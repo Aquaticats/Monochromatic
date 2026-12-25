@@ -620,6 +620,14 @@ idle;
 `TimeoutStartSec`,
 `IOWeight` and `Nice` keep their measured values.
 
+One group writes the Gradle builds' files of library checksums
+([the program](../../gradle/write-library-checksums/README.md)).
+It does nothing on a night when each build's library declarations are those its file names a digest of;
+otherwise it builds that build again and commits only its file.
+It runs before the dependency locks,
+and a failure in it lands nothing and holds back no other group.
+A library whose content changed under the same version is such a failure.
+
 After the groups have committed,
 the update renews the mvm images and removes expired cloud images.
 For each image-keeping backend (`libvirt`,
@@ -650,7 +658,7 @@ and the whole-path fixture in `src/daily-update-whole-path.expensive.unit.test.t
 A machine with no machine-global toolchain is not a failed update:
 when the machine-global plan is not beside its lock,
 the machine-global group runs no step and writes one journal line naming the missing plan,
-and the run goes on to the dependency group.
+and the run goes on to the groups after it.
 A throw anywhere in a group is that group's failure and nothing else:
 nothing from the group lands,
 its files go back to the state read before it began (a file that was not there is removed again),
@@ -1019,11 +1027,21 @@ the update selects the checks to run and tells the owner what it found:
   a clean night notifies nothing.
   When a notification fires it also names those four things,
   with the issue addresses.
-- The notification step runs `notify-send` on `PATH`,
-  or the program named by the environment variable `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER`.
-  The variable belongs to the machine,
-  never to repository configuration;
-  tests point it at a stand-in that records what the update would have shown.
+- The notification is posted through
+  [`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md)
+  on the channel `monochromatic-daily-update`,
+  listed in System Settings as "Daily update needs a look".
+  It pops up with the icon `dialog-warning`,
+  at normal urgency,
+  and goes away by itself.
+  Its body is the first thousand characters;
+  the journal has all of it.
+  A notification that cannot be shown is logged with its reason and changes nothing else about the run.
+  The posting library is built by `pants --no-pantsd export-codegen //package/desktop-notification/core:build`;
+  without it,
+  or with one older than its sources,
+  the run goes on and nothing may pop up,
+  so build it again after its sources change.
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
@@ -1037,9 +1055,13 @@ a red suite,
 a suite that does not end,
 and a declaration-reading failure that keeps the update,
 so a build and the check behind it are shown in order with no build run and no wait,
+`src/daily-update-notification.unit.test.ts` reads the notification's call on a private bus,
+where a process of its own posts it,
 and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with
-recording stand-ins for `gh` and the notification program,
-the latter named by `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER` and recording what the update would have shown.
+a recording stand-in for `gh` and a notification service on a private bus.
+Both post to the notification package's recording service,
+so they need Cargo,
+`dbus-daemon` and that package built.
 The whole-path suite is opt-in,
 so a plain `test:unit` skips it.
 
@@ -2357,7 +2379,7 @@ with no record the plan hands this check the whole tree,
 which on 2026-12-06 was 11,914 paths and 814,151 bytes,
 and run 47677572586 of the workflow ended on `Error: spawn E2BIG`
 (`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`).
-So the step has three arms,
+So the step has these arms,
 and the log says which one ran:
 
 - `whole-tree` passes the linter **no path at all**,
@@ -2378,6 +2400,8 @@ and the log says which one ran:
   Every `.github` workflow and composite action is selected,
   which the walk answered itself.
 - a commit range passes each changed file as an argument of its own.
+- a commit range that changes what the linter reports on unchanged files lints the whole tree instead,
+  and the log names what changed (see "A range that changes what the linter reports").
 - a range whose whole argument list the kernel refuses (`E2BIG`) lints the whole tree instead,
   which covers every file the range names,
   and the log says the kernel refused the list and how long it was.
@@ -2427,6 +2451,53 @@ the whole-tree arm walks the checkout,
 so a page CI names can lint clean here while its edits are in flight.
 To see what CI read,
 read the file at the CI commit with `git show <commit>:<path>`.
+
+### A range that changes what the linter reports
+
+Status:
+unapproved and non-final,
+written by the round that added it on 2026-12-25,
+no review by another vendor has read it.
+
+A push run lints the static files its range changed,
+so a rule that starts to apply to an unchanged file would show up in the daily run alone.
+`ci-push-checks-lint-rule-changes.ts` has the step lint the whole tree when the range added,
+changed or removed one of these:
+
+- a `monochromatic-lint.config.jsonc`,
+  in any folder;
+- a file a configuration gives an option,
+  such as a layout rule's allow list
+  (a file a configuration only lists under `files` or `ignores` is linted as any changed file is);
+- a program of the check itself,
+  `ci-push-checks-lint-*.ts`,
+  because the exemptions decide which findings fail and the selection which files are read;
+- the `cargo:monochromatic-lint` row of `chromapm.lock.json`,
+  which is the release the quick job installs.
+  The rest of the lock changes far more often and starts nothing.
+
+The linter's sources are not in this list:
+the step runs the release the lock names,
+so a change under `package/linter/monochromatic-lint` reaches this check with the lock's row.
+The linter cannot say which rules a new release or configuration changes,
+so no narrower set of files can be chosen than all of them.
+
+Two things stay as they were.
+The runner has no `cargo-dylint`,
+so `rust/avoidable-closure` is skipped here with a warning per package,
+and `closure-rust` is the check that runs it.
+A new release of zizmor does not start it over unchanged workflows.
+
+The quick job's clone holds no file of an older commit,
+so Git fetches the lock of the range's start on demand,
+as it does for the plan,
+and a lock that cannot be read counts as a changed release.
+
+Measured 2026-12-25:
+the whole-tree lint step took 15 to 23 s in the daily runs of 19 to 24 December,
+and the selection,
+replayed over the first-parent commits of `main` since 2026-11-25,
+would have read the whole tree for 119 of 9,442 of them.
 
 ### The Oxlint package check
 
@@ -2613,6 +2684,25 @@ compared by its Pants address,
 and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names with what keeps it from running on a hosted runner.
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
 and when a type check left to a step of the workflow is no longer run by one.
+
+#### Window tests
+
+A package with TypeScript unit tests that also declares a `test.wayland` target has that run after them,
+in the same job,
+where its build output is made already.
+The window test starts the nested compositor itself,
+headless,
+through `package/electron-infra/core`,
+and it counts as passed only when it prints the harness's line that says so
+(`ci-push-checks-package-tests-window.ts`).
+The runner needs of such a package name what the compositor and Electron need,
+and the locked Rust toolchain that builds the compositor
+(`ci-push-checks-tested-package-runner-needs.data.ts`).
+The compositor's build is among what the target runs after,
+so a change to the compositor selects these packages.
+A red run uploads a picture of the screen from each window test that failed,
+as the artifact `window-test-evidence-package-tests-<shard>-of-<shards>`.
+A crate's window test runs in the Rust tests check instead.
 
 #### What a push selects
 
@@ -2814,21 +2904,28 @@ unapproved and non-final,
 written by Claude on 2026-12-24,
 no review by another vendor has read it.
 
-`browser-tests` runs the `*.browser.test.ts` files of every package a push can have changed,
-in Chromium,
-Firefox and WebKit,
+`browser-tests` runs the browser and end-to-end test files of every package a push can have changed,
 in its own job,
 `browser-tests`,
 which needs only `quick`.
 It is a job of its own because it pulls the Playwright image,
 which the unit tests must not wait for.
-No list names the packages:
-a package is one with tracked browser test files.
+A file's name says what it is
+(`src/ci-push-checks-browser-tests-kinds.ts`):
+
+- `*.browser.test.ts` runs by `//:test.browser` (`playwright.browser.config.ts`),
+  in Chromium,
+  Firefox and WebKit;
+- `*.e2e.test.ts` runs by `//:test.e2e` (`playwright.e2e.config.ts`),
+  in Chromium and Firefox.
+
+No list names the packages or the files:
+a package is one with a tracked test file of either name.
 
 #### What a push selects
 
 The selection is the one the package tests check uses,
-over the packages with browser tests:
+over the packages with browser or end-to-end tests:
 
 - A package whose files changed,
   or that depends on a changed package,
@@ -2840,11 +2937,13 @@ over the packages with browser tests:
 - Every package the record names red.
 - Every package when an input all suites share changes:
   what selects every package for the package tests check,
-  the job's programs under `package/monorepo-task/`,
+  the programs the job runs under `package/monorepo-task/`,
+  as "A change under `package/monorepo-task/`" says,
   `playwright.Dockerfile`,
   `playwright.browser.config.ts`,
+  `playwright.e2e.config.ts`,
   `playwright/`,
-  and the two files the root task `//:test.browser` loads to start its container,
+  and the two files the root tasks `//:test.browser` and `//:test.e2e` load to start their container,
   `package/container-limit/core/src/` and `package/test-harness/core-matrix/src/pnpm-store-mount.ts`.
 
 The root `BUILD` is read by its content,
@@ -2867,20 +2966,26 @@ What the harness server gives a suite's pages is read from `playwright/harness-r
 the table of URL prefixes to built folders that `playwright/serve.ts` reads too.
 A suite whose test opens `/` gets the packages `playwright/test-harness.html` imports,
 and a suite whose test names a prefix of the table gets that package.
-Only the browser test files are read for this,
+Only the test files themselves are read for this,
 not the files they import.
+An end-to-end file opens its page from disk,
+so it gets what its own package's build writes
+(`package/dom/core`'s `build` target makes the neutral bundle its page loads).
 
 #### What runs and what passes
 
 One package after another,
-`pants --no-pantsd run //:test.browser -- --reporter=list --retries=0 <files>`,
+and for each kind of file it holds
+`pants --no-pantsd run <task> -- --reporter=list --retries=0 <files>`,
+with that kind's task,
 so a test that fails once is red and no second attempt hides it.
 The job sets `CONTAINER_LIMIT_DISK_WEIGHT=off`,
 because a hosted runner refuses a container with a disk weight.
 
-A package passes when the task ends with status 0,
-every one of its files has a test the reporter listed,
-each of the three browsers has one,
+A package passes when each of its runs passes:
+the task ends with status 0,
+every one of the run's files has a test the reporter listed,
+each browser of that kind has one,
 at least one test passed and none failed.
 The reporter's line shapes are Playwright's own
 (`src/ci-push-checks-browser-tests-report.ts`);
@@ -2896,7 +3001,7 @@ and the job's last step prints the command that runs its files again.
 As the package tests check's:
 `state=0` or `state=<count>:<folder>,...`,
 with `part=<index>/<total>` when the matrix has more than one leg.
-A selected package that holds no browser test file any more is red,
+A selected package that holds no test file of either kind any more is red,
 and stays red until it holds one again or leaves the tree.
 
 #### Naming packages in a manual run
@@ -2925,12 +3030,17 @@ in runs 51713914393 and 51718066724 of 2026-12-25 UTC:
 
 One passing run of each suite does not show that none is flaky.
 
+In run 51729054385 of 2026-12-25 UTC,
+`package/dom/core`'s 48 end-to-end cases and its build took 18 s,
+the slowest case 3.1 s,
+and the job that held only that suite took 2 min 9 s.
+On a developer machine at load average 127,
+each worker's first Chromium context once passed Playwright's default of 30 s,
+so `playwright.e2e.config.ts` allows a case 90 s.
+
 #### What it does not run
 
-`//:test.e2e` is tagged manual and no job runs it.
-Its suites under `package/dom/core` need only that package's `build.js.browser` and open files,
-and passed in the same image on a developer machine on 2026-12-24;
-its other suites sit in `package-paused/`,
+End-to-end suites under `package-paused/`,
 which the Playwright configurations leave out.
 
 ### The Rust lint check
@@ -2949,7 +3059,9 @@ Each matrix leg is one shard;
 (`ci-push-checks-rust-lint-times.data.ts`) and gives each shard its crates longest first.
 `ci-push-checks-rust-lint-job-run.ts` runs one crate after another:
 `cargo fetch --locked`,
-then each target through Pants.
+then each target through Pants,
+then Clippy again for each other system the crate has code for
+(see "Code Linux does not compile").
 
 #### Why it is a job of its own
 
@@ -3017,10 +3129,47 @@ A crate's targets are read from its own `BUILD` file:
 
 A crate is red,
 named in an error annotation and in the run's last lines,
-when a target ends with a status,
+when a target or a run for another system ends with a status,
 when Pants says it ran nothing,
 when its dependencies cannot be fetched with `--locked`,
 and when it declares no target that runs Clippy.
+
+#### Code Linux does not compile
+
+No list names these crates either.
+`rust-code-for-other-systems.ts` reads the `cfg` and `cfg_attr` predicates of a crate's own `.rs` files,
+and a crate has code for Windows or macOS
+when a predicate is false for the job's machine and is not false for that system.
+Its build script is left out,
+because it is compiled for the machine that builds.
+
+The job then runs the cargo arguments of the crate's own Clippy targets again,
+in the crate's folder,
+with `--target x86_64-pc-windows-msvc` or `--target aarch64-apple-darwin`,
+which are targets releases build.
+A crate whose Clippy target starts cargo through a script gets
+`cargo clippy --locked --all-targets -- --deny warnings`.
+Clippy links nothing,
+so no Windows or macOS machine is needed,
+unless a dependency's build script compiles C for that system.
+
+A crate gets no such run for a system when one of these holds:
+
+- its own Clippy targets name a compiler target of that system,
+  as `lint.clippy.windows` does;
+- `unit_test_exempt_packages.json` holds `rust-windows-clippy` or `rust-macos-clippy` for it,
+  with why.
+  The run prints the reason each time it passes the crate over.
+
+`package-test-kinds.ts` refuses an entry that no longer leaves anything out,
+and a changed entry lints its crate again.
+
+Read from the sources,
+so not covered:
+
+- code for another CPU on Linux alone,
+  such as `all(target_os = "linux", target_arch = "aarch64")`;
+- what a macro other than `cfg_select!` chooses without writing a `cfg` predicate in the crate.
 
 #### What a push selects
 
@@ -3036,6 +3185,7 @@ and when it declares no target that runs Clippy.
 - Every crate the record names red.
   A red crate the tree no longer holds is let go,
   because its step could only fail on it for ever.
+- A crate whose `rust-windows-clippy` or `rust-macos-clippy` entry changed.
 - Every crate when a change reaches them all:
   the root `.cargo/config.toml`,
   `clippy.toml` or `rustfmt.toml`,
@@ -3070,7 +3220,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 - The locked toolchain as rustup's default,
   because Pants runs a task without `RUSTUP_TOOLCHAIN`,
   and the compiler targets the crate's Clippy commands name after `--target`,
-  such as `x86_64-pc-windows-gnu`.
+  such as `x86_64-pc-windows-gnu`,
+  and those of the runs for code Linux does not compile.
   `ci-push-checks-rust-lint-job-toolchain.ts` does both.
 - Zig,
   which `package/terminal/app` builds its terminal library with,
@@ -3671,8 +3822,8 @@ an unresolved alias and malformed YAML,
 one job of several offending,
 the step's printed lines and status,
 and the lint step's range and whole-tree calls.
-The lint check's marker is `ci-push-checks-static-changed-v4`,
-so a record written before the permission check ran whole-tree first.
+The permission check took the lint check's marker to `ci-push-checks-static-changed-v4`,
+so a record written before it ran whole-tree first.
 
 The repository default is not read by the check:
 the push-checks job holds no permission for the settings API,
@@ -4399,11 +4550,13 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v4`:
+- `ci-push-checks-static-changed-v5`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
-  or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
+  or the whole tree when the plan's range is the whole tree,
+  when the range changes what the linter reports on unchanged files,
+  or when the range's argument list is refused.
   `v2` is the bump that route and that whole-tree coverage took:
   a `v1` record was written by a step that handed a task runner the paths.
   `v3` is the bump the exemptions took,
@@ -4411,6 +4564,9 @@ and the id in the step's name is what tells their records apart:
   they change what a pass means.
   `v4` is the bump the workflow permission check took:
   the step now fails a workflow that asks for or inherits pull-request write access.
+  `v5` is the bump the whole-tree run on a rule change took:
+  a `v4` record could be written by a push that changed a configuration or the linter's release
+  and read none of the unchanged files they judge.
 - `ci-push-checks-oxlint-packages-v5`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
@@ -4557,6 +4713,59 @@ The Rust tests and Rust lint checks never took the root `BUILD` as a shared inpu
 so a change of a target their crates run selects no crate until the daily run.
 A check added with the root `BUILD` in its shared inputs and no reader keeps selecting everything.
 
+### A change under `package/monorepo-task/`
+
+Status:
+unapproved and non-final,
+written on 2026-12-25,
+no review by another vendor has read it.
+
+`package/monorepo-task/` is a shared input of the plan.
+The closure rule,
+Oxlint package and browser tests checks judge it more closely,
+because most changes there touch a program their jobs never run,
+a release or a publication among them,
+and a check that selects everything holds several runners for an hour:
+
+- A file of the folder that the job runs still selects everything:
+  the programs of its steps and composite actions,
+  those the targets it runs start,
+  the program the link on its search path points to,
+  and everything those import.
+  They are read from the commit under test,
+  only for a range that changed the folder
+  (`src/ci-push-checks-job-files-of-the-other-checks.ts`).
+- Any other file of the folder is judged like a file of any package.
+  What a job imports from outside the folder is judged as before,
+  through the dependency graph.
+- A job that cannot be read keeps the whole folder
+  (`src/ci-push-checks-job-files-as-shared-inputs.ts`).
+
+The package tests check reads its own job the same way,
+as "What a push selects" under "The package tests check" says.
+A wrong answer passes a change to a job without trying the job,
+until the daily run,
+which checks everything.
+`src/ci-push-checks-job-files-as-shared-inputs.unit.test.ts` holds each job's programs to be among its files.
+
+The check catalogue,
+`src/ci-push-checks-catalogue.data.ts`,
+is read by its content,
+because it changes many times a day and every job imports it,
+for the report at its end if for nothing else.
+One thing in it changes what a job runs:
+the tasks its checks name,
+which the package tests job leaves to them.
+So a change of the file tests the packages whose named tasks were added or removed,
+and selects nothing for the closure rule,
+Oxlint package and browser tests checks
+(`src/ci-push-checks-what-a-catalogue-change-reaches.ts`).
+A commit that does not hold the file keeps it a program the jobs run,
+which selects everything.
+`src/ci-push-checks-what-a-catalogue-change-reaches.unit.test.ts` holds every task of a check to be found in the
+file's own source,
+so a task built by a program instead of written would fail the test.
+
 ### What selects a check
 
 A check runs when anything it reads changed in its range.
@@ -4641,8 +4850,10 @@ because the ledger it tests reads every tracked file.
   separated by spaces,
   for the named checks that look at packages one by one:
   `package-tests`,
+  `browser-tests`,
   `oxlint-packages`,
-  `closure-rust` and `rust-tests`.
+  `closure-rust`,
+  `rust-tests` and `rust-lint`.
   Each looks only at the named folders it can check,
   so a mend can be proven without checking every package:
   `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.

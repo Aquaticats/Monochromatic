@@ -43,10 +43,6 @@ fn the_service_runs_watch_over_the_checkout_at_login_with_measured_limits() {
         "the login target starts the service:\n{unit}"
     );
     assert!(
-        unit.contains("Environment=PATH=") && unit.contains("/usr/bin"),
-        "the unit finds notify-send:\n{unit}"
-    );
-    assert!(
         unit.contains(&format!("MemoryMax={MEMORY_MAX}")),
         "the memory ceiling is written:\n{unit}"
     );

@@ -386,6 +386,10 @@ function blobOf(path: string,): string {
   );
 }
 
+// The plan runs at the checkout's root, and reads a file a clean checkout holds from the disk, by its path from there.
+// A test runs from its package folder, where those paths name nothing and the plan would read no package at all.
+process.chdir(REPOSITORY_ROOT,);
+
 /**
  Every path Git tracks in this checkout.
  */
@@ -548,6 +552,30 @@ await describe({
             expect(read.value[0]?.text,).not.toContain('why',);
             expect(read.value[0]?.references,).toStrictEqual(['//:node',],);
             expect(read.value[1]?.references,).toStrictEqual([':a',],);
+          },
+        },),
+        it({
+          name: 'keeps the comma that makes a tuple of one apart from no comma',
+          fn: async () => {
+            /**
+             The declaration's text as read.
+
+             @param text - a file of one declaration
+
+             @returns the text, or an empty one
+
+             @example
+             ```ts
+             textOf('files(name="a")');
+             ```
+             */
+            function textOf(text: string,): string {
+              const read = buildDeclarationsOf(text,);
+              return read.present ? read.value[0]?.text ?? '' : '';
+            }
+            expect(textOf('files(name="a", x=("y",))',),).not.toBe(textOf('files(name="a", x=("y"))',),);
+            expect(textOf('files(name="a", x=["y",], z={"k": 1,},)',),)
+              .toBe(textOf('files(name="a", x=["y"], z={"k": 1})',),);
           },
         },),
         it({
@@ -718,6 +746,15 @@ await describe({
               changedRoot({
                 from: 'name="node", ',
                 to: 'name="node",\n    ',
+              },),
+              // One item to a line, as a formatter writes a list and a call, with the commas that brings.
+              changedRoot({
+                from: 'files(name="sandbox_root_inputs", sources=["pants.toml"])',
+                to: 'files(\n    name="sandbox_root_inputs",\n    sources=[\n        "pants.toml",\n    ],\n)',
+              },),
+              changedRoot({
+                from: 'name="prepare", runnable',
+                to: 'name="prepare",runnable',
               },),
             ]) expect(impactOf({ after, },),).toStrictEqual(NOTHING,);
           },
@@ -1234,6 +1271,10 @@ await describe({
               namedChecks: '',
               manifests: [],
             },);
+            // A plan that read no package would answer every reader with nothing reached.
+            expect(inputs.testablePackages
+              .tested
+              .size,).toBeGreaterThan(0,);
             expect([...inputs.rootImpactReaders
               .keys(),],).toStrictEqual([
                 'package-tests',

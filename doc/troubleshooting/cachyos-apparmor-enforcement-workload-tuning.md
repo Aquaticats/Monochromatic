@@ -7364,3 +7364,73 @@ owner /mnt/encrypted/temp/agent/{,**} rw,
   GitHub CLI may read and write the account's own files below that one folder.
 - **To undo it:**
   put back `/etc/apparmor.d/local/gh.before-the-second-drive-2026-12-24` and reload the profile.
+
+## `ssh-keygen` may write the key Beam's command makes, loaded 2026-12-25T02:26:38-05:00
+
+`beam vm new` ended with
+`Saving key "~/.beam/ssh/tmp…/identity" failed: Permission denied`
+and "Unable to prepare VM SSH identity",
+although the folder belongs to the account.
+The profile of `ssh-keygen` grants `~/.ssh` and the folders its local file names,
+and `~/.beam/ssh` was none of them.
+`/var/log/audit/audit.log` held no record of it when it was read a few minutes later,
+so the cause rests on the profile's text and on the same command working right after the change.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 this line was appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.beam/ssh/{,**} rwl,
+```
+
+- **What it opens:**
+  `ssh-keygen` may make,
+  replace and link the account's own files below that one folder.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh-keygen.before-beams-own-key-2026-12-25` and reload the profile.
+
+## `ssh-keygen` and `ssh` may use `mvm`'s Amazon key and the agents' throwaway keys, loaded 2026-12-25T04:13:17-05:00
+
+The first real `mvm --backend aws create` ended with
+"Saving key failed:
+Permission denied" for `~/.local/share/mvm/aws/id_ed25519`.
+`/var/log/audit/audit.log` held the record
+(`profile="ssh-keygen"`,
+`operation="mknod"`,
+`requested_mask="c"`);
+the journal showed none.
+The local files named the key folders of the `ovh` and `gcloud` backends,
+not this one.
+
+The same log held 12 refusals of `ssh` from the preceding quarter of an hour:
+an agent that tries a virtual machine on another computer had made a throwaway key in its scratch below `~/temp/agent`,
+and `ssh` might not read it
+(`operation="open"`,
+`requested_mask="r"`).
+Two other agents had met the same wall that night and gone around it,
+one by keeping such a key in `~/.ssh` for a while.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 these lines were appended and both profiles reloaded;
+a key was then made and read in the scratch without a refusal:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.local/share/mvm/aws/ rw,
+owner @{HOME}/.local/share/mvm/aws/* rw,
+owner @{HOME}/temp/agent/** rwl,
+
+# /etc/apparmor.d/local/ssh
+owner @{HOME}/.local/share/mvm/aws/{,*} r,
+owner @{HOME}/.local/share/mvm/aws/known_hosts{,.*} rwl,
+owner @{HOME}/temp/agent/** rwkl,
+```
+
+- **What it opens:**
+  both programs may use the account's own files in the agents' scratch,
+  and `mvm`'s key folder for Amazon.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh.before-the-amazon-key-2026-12-25`
+  and `/etc/apparmor.d/local/ssh-keygen.before-the-amazon-key-2026-12-25`,
+  and reload both profiles.

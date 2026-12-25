@@ -6,6 +6,9 @@
  later run's time where both measured a package. `ci-push-checks-tested-package-times.data.json` holds each package that
  took ten seconds or more, in milliseconds by folder; the others averaged a little over five seconds.
 
+ The two Electron packages' times are of run 51739404657 of 2026-12-25 and include their window tests. The one that runs
+ first in a leg builds the nested compositor, about three minutes of its time, which the other then finds built.
+
  @module
  */
 

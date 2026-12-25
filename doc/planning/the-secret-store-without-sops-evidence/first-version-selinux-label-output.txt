@@ -1,0 +1,22 @@
+tools 0, SELinux Enforcing
+policy 0
+unconfined_u:object_r:nightly_backup_exec_t:s0 /opt/apps/nightly.py
+
+### set up
+PRINT_KEY was added.
+Save these changes? (y or n) y
+Saved. The new rules count from now on.
+[exit 0 ]
+unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
+
+### the app with the label
+'print-REAL-99'
+
+### another script in the same Python
+'' secret: /usr/bin/python3.15 runs with the label unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023, and appPasswords.nightly.labels names another
+
+### the same script, started through Python
+'' secret: /usr/bin/python3.15 runs with the label unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023, and appPasswords.nightly.labels names another
+
+### end
+secret is uninstalled for ubuntu.

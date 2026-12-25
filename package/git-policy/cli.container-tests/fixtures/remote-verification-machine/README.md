@@ -131,3 +131,14 @@ with what the Rust writes,
 not recaptured:
 a gate call's preparation runs beside each other the steps that need nothing from each other,
 and the gate and checks scripts time their steps.
+
+## The checks as one Pants command each
+
+On 2026-12-25 the check lines of `cases.json` were edited over the parsed JSON,
+not recaptured:
+the gate no longer starts `test.unit`,
+whose one Pants command canceled the other suites when one failed,
+and starts `format.rust.check`,
+the `test` task of `cli.container-tests`,
+of `cli.e2e` and of `cli.mutation`,
+each as a check of its own beside `lint.types`.

@@ -191,8 +191,10 @@ pub fn start_a_shell() -> Result<i32, String> {
         && value_of(&of_the_person, MARK).is_none()
         && !own.is_empty()
     {
-        remark(&format!("secret: your own setting HTTPS_PROXY={} does not count in this shell",
-            own.display()));
+        remark(&format!(
+            "secret: your own setting HTTPS_PROXY={} does not count in this shell",
+            own.display()
+        ));
     }
     let mut settings: Vec<Variable> = to_trust_the_service(&certificate_files());
     settings.extend(to_go_through_the_service(&go_between));
@@ -204,7 +206,7 @@ pub fn start_a_shell() -> Result<i32, String> {
         });
     }
     let shell: OsString = shell_of_the_person(&of_the_person)?;
-    remark(&format!("{}", what_this_shell_has(&variables)));
+    remark(&what_this_shell_has(&variables));
     let problem: std::io::Error = Command::new(&shell)
         .env_clear()
         .envs(of_the_person)

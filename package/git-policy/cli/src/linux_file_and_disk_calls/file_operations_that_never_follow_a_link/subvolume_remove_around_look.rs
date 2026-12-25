@@ -41,7 +41,7 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BoundaryLook = { found: Boundary[]; unreadable?: string };
+/// type BoundaryLook = { found: Boundary[]; gitPointers: string[]; unreadable?: string };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct BoundaryLook {
@@ -51,6 +51,15 @@ pub struct BoundaryLook {
     /// Why the look could not cover every directory below `top`,
     /// or nothing when it did.
     pub unreadable: Option<String>,
+    /// What:
+    ///     the entries named `.git` below `top` that are no directories,
+    ///     leaving out the one that stands in `top` itself.
+    /// Why:
+    ///     Such a file is how a linked worktree inside the tree names its registration,
+    ///     which is the one thing left to say so when the registration's own record names no folder.
+    ///     The look lists every directory already,
+    ///     so noticing the name costs nothing.
+    pub(crate) git_pointers: Vec<PathBuf>,
 }
 
 /// What:
@@ -100,6 +109,7 @@ pub fn look_for_boundaries(
         Ok(device) => device,
         Err(error) => {
             return BoundaryLook {
+                git_pointers: Vec::new(),
                 found: Vec::new(),
                 unreadable: Some(format!(
                     "{} cannot be asked which filesystem holds it ({error})",
@@ -109,11 +119,13 @@ pub fn look_for_boundaries(
         }
     };
     let mut found: Vec<Boundary> = Vec::new();
+    let mut git_pointers: Vec<PathBuf> = Vec::new();
     let pending: Vec<(OsString, bool)> = match list(top, false) {
         Ok(entries) => entries,
         Err(error) => {
             return BoundaryLook {
                 found,
+                git_pointers,
                 unreadable: Some(format!("{} cannot be listed ({error})", shown.display())),
             };
         }
@@ -124,6 +136,7 @@ pub fn look_for_boundaries(
             Err(error) => {
                 return BoundaryLook {
                     found,
+                    git_pointers,
                     unreadable: Some(format!("{} cannot be held ({error})", shown.display())),
                 };
             }
@@ -135,6 +148,16 @@ pub fn look_for_boundaries(
         while let Some((name, is_directory)) = entries.pop() {
             let below: PathBuf = path.join(&name);
             if !is_directory {
+                // What:     `&&` asks both: the entry is named `.git`, and its directory is not `top` itself.
+                // Why:      the file in `top` is the worktree's own; one further down belongs to something inside it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (name === '.git' && path !== shown) gitPointers.push(below);
+                // ```
+                if name.as_os_str() == ".git" && path.as_path() != shown {
+                    git_pointers.push(below);
+                }
                 continue;
             }
             // The directory is opened once, and what it is is asked of the descriptor that is then read: a name the kernel
@@ -152,6 +175,7 @@ pub fn look_for_boundaries(
                 Err(error) => {
                     return BoundaryLook {
                         found,
+                        git_pointers,
                         unreadable: Some(format!("{} cannot be read ({error})", below.display())),
                     };
                 }
@@ -161,6 +185,7 @@ pub fn look_for_boundaries(
                 Err(error) => {
                     return BoundaryLook {
                         found,
+                        git_pointers,
                         unreadable: Some(format!(
                             "{} cannot be examined ({error})",
                             below.display()
@@ -180,6 +205,7 @@ pub fn look_for_boundaries(
                 Err(error) => {
                     return BoundaryLook {
                         found,
+                        git_pointers,
                         unreadable: Some(format!("{} cannot be listed ({error})", below.display())),
                     };
                 }
@@ -189,6 +215,7 @@ pub fn look_for_boundaries(
     }
     return BoundaryLook {
         found,
+        git_pointers,
         unreadable: None,
     };
 }

@@ -1,0 +1,68 @@
+{
+  "secrets": {
+    // One site, or several, and the key in a header.
+    "GH_TOKEN": {
+      "goesTo": ["(api[.])?github[.]com"],
+      "sentIn": ["authorization"]
+    },
+    "NPM_TOKEN": {
+      "goesTo": ["registry[.]npmjs[.]org"],
+      "sentIn": ["authorization"]
+    },
+    // Every address that ends in storage.example.
+    "STORAGE_KEY": {
+      "goesTo": ["[a-z0-9-]+[.]storage[.]example"],
+      "sentIn": ["authorization", "x-api-key"]
+    },
+    // The key in the text of the request, and in the address.
+    "SEARCH_KEY": {
+      "goesTo": ["api[.]search[.]example"],
+      "sentInText": ["api_key"]
+    },
+    "CLIENT_SECRET": {
+      "goesTo": ["login[.]example"],
+      "sentInText": ["client_secret"]
+    },
+    "BOT_TOKEN": {
+      "goesTo": ["bots[.]example"],
+      "sentInPath": ["/bot"]
+    },
+    // Websocket and gRPC.
+    "LIVE_KEY": {
+      "goesTo": ["(live|grpc)[.]example"],
+      "sentIn": ["authorization"]
+    },
+    // A key that only signs. The first program gets a stand-in, which is wrong here.
+    "SIGNING_KEY": {
+      "goesTo": ["s3[.]example"],
+      "sentIn": ["authorization"]
+    },
+    // Real value, but this program can only reach that site.
+    "UPLOAD_KEY": {
+      "goesTo": ["s3[.]example"],
+      "realValueFor": ["/usr/local/bin/upload"]
+    },
+    "ECHO_KEY": {
+      "goesTo": ["postman-echo[.]com"],
+      "realValueFor": ["/usr/local/bin/rust-tool"]
+    },
+    // Real value without limits.
+    "PGPASSWORD": {
+      "realValueWithoutLimitsFor": ["/usr/bin/psql"]
+    },
+    "RESTIC_PASSWORD": {
+      "realValueWithoutLimitsFor": ["/usr/bin/restic"]
+    },
+    // Never given out. The service signs in with it.
+    "SSH_KEY": {
+      "sshKey": true
+    }
+  },
+  "appPasswords": {
+    // An app that starts by itself.
+    "nightly": {
+      "apps": ["/usr/local/bin/nightly-backup"],
+      "read": ["BACKUP_KEY"]
+    }
+  }
+}

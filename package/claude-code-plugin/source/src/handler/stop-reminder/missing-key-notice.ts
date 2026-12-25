@@ -5,9 +5,13 @@
  @module
  */
 
+import { withTimeout, } from '@monochromatic-dev/async-time-core/ts';
+import type {
+  NotificationChannel,
+  postNotification,
+} from '@monochromatic-dev/desktop-notification-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
-import { execFile, } from 'node:child_process';
 import { createHash, } from 'node:crypto';
 import {
   mkdir,
@@ -19,30 +23,31 @@ import {
   dirname,
   join,
 } from 'node:path';
-import { promisify, } from 'node:util';
 import { GATEWAY_KEY_ENV, } from './situation-judge.ts';
 
 //region Delivery
 
 /**
- Same bound as pi-plugin/agent-settled-notification, where a measured desktop delivery reached 3,060 ms.
+ Channel of the notice, so the person can set it apart from other notifications in System Settings. It pops up.
  */
-const DELIVERY_TIMEOUT_MS = 6_000;
+const MISSING_KEY_CHANNEL: NotificationChannel = {
+  name: 'monochromatic-stop-check-needs-a-key',
+  title: 'Stop check needs a key',
+  description: 'The stop check has no key for its model',
+  icon: '',
+  startsWithoutPopUp: false,
+};
+
+/**
+ Longest a stop waits for the desktop. The notification package bounds each step on the bus, and one post takes
+ several steps. A measured desktop delivery reached 3,060 ms (`pi-plugin/agent-settled-notification`).
+ */
+export const DELIVERY_TIMEOUT_MS = 6_000;
 
 /**
  Only the current user can read or change their notification receipts.
  */
 const PRIVATE_FILE = 0o600;
-
-/**
- Node's callback overload returns a ChildProcess. Keep the adapter's return type explicit.
- */
-const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
-
-/**
- Run without a shell and capture both output streams away from the hook protocol.
- */
-const execute = promisifyExecFile(execFile,);
 
 /**
  Only a successful send leaves a nonempty receipt. An interrupted process may leave an empty reservation.
@@ -101,23 +106,27 @@ async function claimReceipt(path: string,): Promise<boolean> {
 
  @param logPath - locates the receipt directory
 
- @param env - environment of the desktop client
+ @param post - posts the notification, and resolves once the desktop has taken it
+
+ @param libraryFile - notification library to load, for a caller from which it is not found by package name
 
  @example
  ```ts
- await notifyMissingKey({ host, sessionId, logPath, env });
+ await notifyMissingKey({ host, sessionId, logPath, post: postNotification, });
  ```
  */
 export async function notifyMissingKey({
   host,
   sessionId,
   logPath,
-  env,
+  post,
+  libraryFile,
 }: {
   readonly host: string;
   readonly sessionId: string;
   readonly logPath: string;
-  readonly env: NodeJS.ProcessEnv;
+  readonly post: typeof postNotification;
+  readonly libraryFile?: string;
 },): Promise<void> {
   /**
    Delivery errors are diagnostics for the hook log, never its decision.
@@ -159,21 +168,19 @@ export async function notifyMissingKey({
       return;
     }
     try {
-      await execute(
-        'notify-send',
-        [
-          '--app-name=Monochromatic',
-          `${host} stop check needs an LLM Gateway key for Jev`,
-          `Set ${GATEWAY_KEY_ENV} in the hook environment or the encrypted store. Local checks are still active.`,
-        ],
-        {
-          env,
-          timeout: DELIVERY_TIMEOUT_MS,
-          killSignal: 'SIGKILL',
-        },
-      );
+      await withTimeout({
+        promise: post({
+          appName: 'Monochromatic',
+          title: `${host} stop check needs an LLM Gateway key for Jev`,
+          body: `Set ${GATEWAY_KEY_ENV} in the hook environment or the encrypted store. Local checks are still active.`,
+          channel: MISSING_KEY_CHANNEL,
+          ...(libraryFile === undefined ? {} : { libraryFile, }),
+        },),
+        ms: DELIVERY_TIMEOUT_MS,
+        label: 'the missing-key notice',
+      },);
       /**
-       Persist delivery only after a successful process exit.
+       Persist delivery only once the desktop has taken the notice.
        */
       await using receipt = await open(
         path,

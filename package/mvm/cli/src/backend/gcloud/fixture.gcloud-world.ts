@@ -121,6 +121,12 @@ export type WorldFamilyQuotaRefusal = {
 };
 
 /**
+ How one listing's text arrives: whole in small pieces over a while, or half of
+ it and then the end of the command by a signal, by exit status 0, or never.
+ */
+export type WorldListArrival = 'cut' | 'hangs' | 'killed' | 'pieces';
+
+/**
  The scenario and records a case writes for the stand-in.
  */
 export type GcloudWorld = {
@@ -158,11 +164,21 @@ export type GcloudWorld = {
   readonly listFails?: string;
   readonly disksFails?: string;
   readonly machineTypesFails?: string;
+  /**
+   How the list of each next `compute machine-types list` arrives, one word used up by each call, then whole.
+   */
+  readonly machineTypesArrivals?: readonly WorldListArrival[];
+  /**
+   Characters of a `description` each listed machine type carries, so a list can have the size of a real one.
+   */
+  readonly machineTypeDescriptionCharacters?: number;
   readonly deleteFails?: string;
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
   readonly diskCreateFails?: string;
+  readonly diskCapacityZones?: readonly string[];
+  readonly diskQuotaRegions?: readonly string[];
   readonly diskUpdateFails?: string;
   readonly holdAfter?: string;
   readonly holdBefore?: string;
@@ -191,13 +207,27 @@ export type GcloudWorld = {
   readonly sshBindFails?: boolean;
   readonly closeAfterTrue?: boolean;
   readonly tunnelRefusals?: number;
+  /**
+   Characters a refused tunnel writes on standard error before its sentence, and as many after it.
+   */
+  readonly tunnelRefusalNoiseCharacters?: number;
   readonly tunnelDelayMs?: number;
   readonly tunnelOutlivesMachine?: boolean;
   readonly controlHeld?: boolean;
   readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
+  /**
+   Characters a transient failure writes on standard error before its sentence, and as many after it.
+   */
+  readonly sshTransientNoiseCharacters?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
+  /**
+   Folder of a pretend guest (`./fixture.gcloud-guest-files.ts`), whose command
+   lines and copies are then really carried out.
+   */
+  readonly guestFolder?: string;
+  readonly guestVanishesWithTheCommand?: boolean;
 };
 
 /**

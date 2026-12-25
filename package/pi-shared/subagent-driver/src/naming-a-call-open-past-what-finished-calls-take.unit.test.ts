@@ -6,8 +6,9 @@
  Every runs folder here is one this test writes and throws away, and the calls and the clock are handed in, so no test waits for
  one.
 
- The desktop is a stand-in everywhere in this file: a naming hands one notification to the channel it was given, and no case
- starts `notify-send` or reaches a real desktop.
+ The desktop is a stand-in everywhere in this file: a naming hands one notification to the sender it was given, and no case
+ reaches a real desktop. This process's session bus address leads nowhere, so a case that forgot its stand-in could not reach
+ one either.
 
  @module
  */
@@ -20,6 +21,7 @@ import {
   basename,
   join,
 } from 'node:path';
+import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import {
   describe,
   expect,
@@ -37,6 +39,8 @@ import {
   standInRunsFolder,
   startNamingOverdueCalls,
 } from '../dist/final/node/index.mjs';
+
+process.env.DBUS_SESSION_BUS_ADDRESS = NO_BUS;
 
 /**
  The code the operating system gave a missing path.
@@ -129,7 +133,7 @@ type RunUnderTest = {
  Stands in for the desktop in a case whose subject is not the notification: it records what it was told, so a case can say that a
  naming told it nothing.
 
- @returns the notifications it was told, and the channel that records them
+ @returns the notifications it was told, and the sender that records them
 
  @example
  ```ts
@@ -623,7 +627,7 @@ await describe({
       },
     },),
     it({
-      name: 'keeps the line and says what it could not tell the desktop when the channel throws',
+      name: 'keeps the line and says what it could not tell the desktop when the sender throws',
       fn: async () => {
         await using run = await runOf();
         run.calls.push(callOf({
@@ -636,7 +640,7 @@ await describe({
          */
         const refusals: string[] = [];
         /**
-         The naming of this run, whose channel refuses to carry a notification.
+         The naming of this run, whose sender refuses to carry a notification.
          */
         const naming = startNamingOverdueCalls({
           runsFolder: run.runs.path,
@@ -654,7 +658,7 @@ await describe({
             run.problems.push(problem,);
           },
           notifyOfNamedCall: function notifyOfNamedCall() {
-            throw new Error('the channel is gone',);
+            throw new Error('the sender is gone',);
           },
           reportRefusal: function reportRefusal(line,) {
             refusals.push(line,);
@@ -666,7 +670,7 @@ await describe({
         expect(await linesOf(run.runFolder,),).toHaveLength(1,);
         // One line, on the stream an operator reads rather than in the run's feed, which says only what the folder did.
         expect(refusals,).toHaveLength(1,);
-        expect(refusals[0],).toContain('the channel is gone',);
+        expect(refusals[0],).toContain('the sender is gone',);
         expect(run.problems,).toEqual([],);
       },
     },),
@@ -704,6 +708,7 @@ await describe({
           sayNamed: async function sayNamed() {
             throw new Error(refusal,);
           },
+          notifyOfNamedCall: theDesktopStandIn().notifyOfNamedCall,
         },);
         // A journal that fails is no reason for the look to fail: a naming ends, signals and steers nothing.
         await naming.look();

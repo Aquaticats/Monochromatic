@@ -4,7 +4,7 @@
 //!  The test image orders its layers from least to most changing input,
 //!  and the text is pure from its base,
 //!  compile jobs,
-//!  settings file name and wrapper snapshot constants.
+//!  settings file name and the wrapper's crates.
 //!  Captured from `package/git-policy/cli/bin/native-test-containerfile.ts`,
 //!  `native-layered-build.ts` and `native-wrapper-snapshot.ts`.
 //!
@@ -17,24 +17,17 @@
 pub const IMAGE_ROOT_DIRECTORY: &str = "image-root";
 /// Image path of the repository-shaped tree every compile stage builds in.
 pub const IMAGE_PACKAGE_ROOT: &str = "/work/package";
-/// Crate the harnesses test,
-/// as a directory below `package`.
-pub const SUBJECT_CRATE: &str = "git-policy/cli";
-/// Path crates the subject links,
-/// as directories below `package`.
-pub const PATH_CRATES: [&str; 11] = [
-    "disposable-test-folders/core-rust",
-    "jsonc-edit/core-rust",
-    "catalog-specifier/core-rust",
-    "dependent-version-bump-check/core-rust",
-    "parallel-work-within-a-budget/core-rust",
-    "starting-and-watching-programs/core-rust",
-    "fix-packages-after-copying-a-folder/core-rust",
-    "forbidden-strings/cli",
-    "forbidden-strings/core",
-    "linter/monochromatic-lint",
-    "zfs/request-to-openzfs-kernel-device",
-];
+/// Import the folder of the crate the harnesses test.
+/// What:
+///  `SUBJECT_CRATE` is the wrapper's folder below `package`.
+/// Why:
+///  The image's working folder and last layers are that crate's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { subjectCrate } from './crates-read-from-the-manifests';
+/// ```
+pub use crate::crates_read_from_the_manifests::SUBJECT_CRATE;
 /// Cargo arguments that run every target of the wrapper,
 /// the image's default command.
 pub const RUN_ARGUMENTS: [&str; 10] = [
@@ -52,39 +45,63 @@ pub const RUN_ARGUMENTS: [&str; 10] = [
 /// Options that shape a run's reporting and mean nothing to a compile step.
 const RUN_REPORTING_OPTIONS: [&str; 2] = ["--no-fail-fast", "--success-output=final"];
 
-/// Every crate whose manifest the dependency layer reads.
-pub fn wrapper_crates() -> Vec<String> {
-    let mut crates: Vec<String> = vec![SUBJECT_CRATE.to_string()];
-    for crate_directory in PATH_CRATES {
-        crates.push(crate_directory.to_string());
-    }
-    return crates;
-}
-
 /// Serialize a list of strings as a compact JSON array,
 /// matching `JSON.stringify(array)`.
 fn json_array(words: &[&str]) -> String {
     return serde_json::to_string(words).expect("a list of strings always serializes as JSON");
 }
 
-/// The distinct top-level directories of path crates,
-/// in crate order.
-pub fn path_crate_roots() -> Vec<String> {
+/// What:
+///  The folders below `package` to copy before the wrapper's own:
+///  the top folder of each path crate,
+///  once each,
+///  in crate order.
+///  A crate that shares the wrapper's top folder is named whole,
+///  so copying it does not copy the wrapper early.
+///  `&[String]` borrows a list of texts.
+/// Why:
+///  The wrapper changes most,
+///  so its layer comes last.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathCrateRoots(pathCrates: readonly string[]): string[]
+/// ```
+pub fn path_crate_roots(path_crates: &[String]) -> Vec<String> {
+    // What: `split` cuts at each `/`; `next` takes the first piece or nothing, and `unwrap_or` falls back to the text.
+    // Why:  `git-policy` is the wrapper's top folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const subjectTop = subjectCrate.split('/')[0];
+    // ```
+    let subject_top: &str = SUBJECT_CRATE.split('/').next().unwrap_or(SUBJECT_CRATE);
     let mut roots: Vec<String> = Vec::new();
-    for crate_directory in PATH_CRATES {
-        let top_directory: &str = match crate_directory.split('/').next() {
-            Some(value) => value,
-            None => crate_directory,
+    for crate_directory in path_crates {
+        let top_directory: &str = crate_directory.split('/').next().unwrap_or(crate_directory);
+        // What: An `if` with `else` is a value here, the whole folder or the top one.
+        // Why:  See the function's comment.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const root = top === subjectTop ? crateDirectory : top;
+        // ```
+        let root: &str = if top_directory == subject_top {
+            crate_directory
+        } else {
+            top_directory
         };
-        let mut already_present: bool = false;
-        for existing in &roots {
-            if existing == top_directory {
-                already_present = true;
-                break;
-            }
-        }
-        if !already_present {
-            roots.push(top_directory.to_string());
+        // What: `to_owned` copies the borrowed text into an owned `String`;
+        //       `contains` asks whether the list already holds it.
+        // Why:  Each folder is copied once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!roots.includes(root)) roots.push(root);
+        // ```
+        let owned_root: String = root.to_owned();
+        if !roots.contains(&owned_root) {
+            roots.push(owned_root);
         }
     }
     return roots;
@@ -163,7 +180,7 @@ pub fn touched_cargo_run(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TestContainerfileInput = { base: string; jobs: number; settingsFile: string };
+/// type TestContainerfileInput = { base: string; jobs: number; settingsFile: string; pathCrates: readonly string[] };
 /// ```
 #[derive(Debug, Clone, Copy)]
 pub struct TestContainerfileInput<'input> {
@@ -173,6 +190,9 @@ pub struct TestContainerfileInput<'input> {
     pub jobs: u64,
     /// Name of the repository settings file copied beside `clippy.toml`.
     pub settings_file: &'input str,
+    /// Folders below `package` of the path crates the wrapper needs,
+    /// without the wrapper itself.
+    pub path_crates: &'input [String],
 }
 
 /// Containerfile of the gate test image,
@@ -202,13 +222,13 @@ pub fn test_containerfile(input: &TestContainerfileInput<'_>) -> String {
     lines.push(format!("CMD {}", json_array(&RUN_ARGUMENTS)));
     lines.push(format!("RUN {}", json_array(&compile_command_words)));
     lines.push(format!("COPY clippy.toml {} /work/", input.settings_file));
-    for root in path_crate_roots() {
+    for root in path_crate_roots(input.path_crates) {
         lines.push(format!(
             "COPY --chown=1000:1000 package/{root} {IMAGE_PACKAGE_ROOT}/{root}"
         ));
     }
     let mut path_touched: Vec<String> = Vec::new();
-    for crate_directory in PATH_CRATES {
+    for crate_directory in input.path_crates {
         path_touched.push(format!("{IMAGE_PACKAGE_ROOT}/{crate_directory}"));
     }
     lines.push(touched_cargo_run(&path_touched, &compile_words));

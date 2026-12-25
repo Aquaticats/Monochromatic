@@ -102,18 +102,17 @@ pub const CHECK_PROGRAM_WORDS: [&str; 6] = [
 ];
 
 /// What:
+///  `pub use … as …` hands on another module's list under a second name.
 ///  `RENTED_GATE_CHECK_TASKS` are the check targets the gate starts.
 /// Why:
-///  These match the package's recorded unit and type tasks.
+///  A rented gate and a gate on this machine run the same checks,
+///  so the list is written once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RENTED_GATE_CHECK_TASKS = ['//package/git-policy/cli:test.unit', '//package/git-policy/cli:lint.types'];
+/// export { recordedCheckTasks as RENTED_GATE_CHECK_TASKS } from './native-check-answers.ts';
 /// ```
-pub const RENTED_GATE_CHECK_TASKS: [&str; 2] = [
-    "//package/git-policy/cli:test.unit",
-    "//package/git-policy/cli:lint.types",
-];
+pub use crate::gate_verdict_constants::RECORDED_CHECK_TASKS as RENTED_GATE_CHECK_TASKS;
 
 /// What:
 ///  `RENTED_CHECK_CRATE_MANIFESTS` are the manifests whose locked crates the checks need.
@@ -121,7 +120,7 @@ pub const RENTED_GATE_CHECK_TASKS: [&str; 2] = [
 ///  The checks run Cargo offline,
 ///  so a fresh machine has to hold every crate those manifests lock before the first check starts.
 ///  `lint.types` checks the wrapper itself,
-///  and `test.unit` runs the tests of the other crates.
+///  and the `test` targets run the tests of the other crates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,6 +143,17 @@ pub const RENTED_CHECK_CRATE_MANIFESTS: [&str; 4] = [
 /// const CHECK_TASK_PACKAGE_PREFIX = '//package/git-policy/cli:';
 /// ```
 pub const CHECK_TASK_PACKAGE_PREFIX: &str = "//package/git-policy/cli:";
+
+/// What:
+///  `CHECK_TASK_SIDECAR_PREFIX` is what a sidecar package's target starts with before its folder's name.
+/// Why:
+///  The gate prints `cli.e2e.test` and not the whole target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CHECK_TASK_SIDECAR_PREFIX = '//package/git-policy/';
+/// ```
+pub const CHECK_TASK_SIDECAR_PREFIX: &str = "//package/git-policy/";
 
 /// What:
 ///  `RENTED_GATE_LOG` is the gate's own stamped log path.
@@ -225,16 +235,40 @@ pub fn line_as_the_account(line: &str) -> String {
 }
 
 /// What:
-///  `check_source_name_of` removes the package prefix from a check target name.
+///  `check_source_name_of` shortens a check target to the name the gate prints:
+///  `lint.types` for a target of the wrapper package,
+///  and `cli.e2e.test` for the `test` target of its sidecar `cli.e2e`.
+///  `&str` borrows the target and `String` (not `&str`) owns the new name.
 /// Why:
-///  The mark and the call's own line carry the task name without that prefix.
+///  The mark and the call's own line carry the name,
+///  and a second colon would make a reader of `check <name>: exit <n>` split the line early.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkSourceNameOf({ task }) { return task.replace(CHECK_TASK_PACKAGE_PREFIX, ''); }
+/// function checkSourceNameOf(task: string): string {
+///   if (task.startsWith(CHECK_TASK_PACKAGE_PREFIX)) return task.slice(CHECK_TASK_PACKAGE_PREFIX.length);
+///   if (task.startsWith(CHECK_TASK_SIDECAR_PREFIX)) return task.slice(CHECK_TASK_SIDECAR_PREFIX.length).replace(':', '.');
+///   return task;
+/// }
 /// ```
 pub fn check_source_name_of(task: &str) -> String {
-    return task.replace(CHECK_TASK_PACKAGE_PREFIX, "");
+    // What:     `strip_prefix` gives `Some(rest)` when the text starts so, else `None`;
+    //           `if let Some(…)` runs its block only for the first. `.to_string()` copies the borrowed rest.
+    // Why:      the wrapper package's own targets keep the names they always had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (task.startsWith(prefix)) return task.slice(prefix.length);
+    // ```
+    if let Some(name) = task.strip_prefix(CHECK_TASK_PACKAGE_PREFIX) {
+        return name.to_string();
+    }
+    // A sidecar's target keeps its folder's name in front.
+    if let Some(name) = task.strip_prefix(CHECK_TASK_SIDECAR_PREFIX) {
+        return name.replace(':', ".");
+    }
+    // Any other target is named whole.
+    return task.to_string();
 }
 
 /// What:

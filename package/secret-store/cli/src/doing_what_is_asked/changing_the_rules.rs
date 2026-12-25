@@ -256,7 +256,7 @@ pub fn change_the_rules() -> Result<i32, String> {
             break;
         };
         for mistake in mistakes {
-            remark(&format!("{mistake}"));
+            remark(&mistake.to_string());
         }
         if !yes("These rules have a mistake and cannot be saved. Edit them again?")? {
             remove_the_copy(&copy);
@@ -325,7 +325,10 @@ fn make_the_copy(
 /// ```
 fn remove_the_copy(copy: &Path) {
     if let Err(problem) = fs::remove_file(copy) {
-        remark(&format!("secret: {} is left over: {problem}", copy.display()));
+        remark(&format!(
+            "secret: {} is left over: {problem}",
+            copy.display()
+        ));
     }
 }
 
@@ -435,7 +438,7 @@ pub fn save_the_rules(copy: &Path) -> Result<i32, String> {
         return Err(format!("the rules have a mistake: {}", mistakes[0]));
     }
     for line in what_is_different(&before, &after) {
-        say(&format!("{line}"));
+        say(&line);
     }
     if !yes("Save these changes?")? {
         return Err(String::from("nothing was changed"));
@@ -452,6 +455,41 @@ pub fn save_the_rules(copy: &Path) -> Result<i32, String> {
         }
         Err(problem) => Err(format!("the rules could not be saved: {problem}")),
     };
+}
+
+/// What:
+/// Whether a sign is shown as it is,
+/// although Rust would put a backslash in front of it.
+/// Why:
+/// Rules are full of quotes,
+/// and a person has to read what they are about to save.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staysAsItIs = (sign: string) => ['"', "'", '\\', '\t'].includes(sign);
+/// ```
+fn stays_as_it_is(sign: char) -> bool {
+    return matches!(sign, '"' | '\'' | '\\' | '\t');
+}
+
+/// What:
+/// A line in which every sign that cannot be seen is spelled out.
+/// Why:
+/// A terminal acts on some of them,
+/// and could be made to hide a line that way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withNothingHidden = (line: string) => line.replace(/\p{C}/gu, spelledOut);
+/// ```
+fn with_nothing_hidden(line: &str) -> String {
+    let mut shown: String = String::new();
+    for piece in line.split_inclusive(stays_as_it_is) {
+        let plain: &str = piece.trim_end_matches(stays_as_it_is);
+        shown.extend(plain.escape_debug());
+        shown.push_str(&piece[plain.len()..]);
+    }
+    return shown;
 }
 
 /// What:
@@ -485,10 +523,10 @@ fn what_is_different(
     }
     let mut lines: Vec<String> = Vec::new();
     for line in &old[same_start..old.len() - same_end] {
-        lines.push(format!("- {}", line.escape_debug()));
+        lines.push(format!("- {}", with_nothing_hidden(line)));
     }
     for line in &new[same_start..new.len() - same_end] {
-        lines.push(format!("+ {}", line.escape_debug()));
+        lines.push(format!("+ {}", with_nothing_hidden(line)));
     }
     return lines;
 }

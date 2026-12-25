@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/desktop-notification-core",
   "description": "Posts a desktop notification through the Rust library in package/desktop-notification/c-library.",
   "type": "module",
-  "version": "0.0.3",
+  "version": "0.0.5",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
