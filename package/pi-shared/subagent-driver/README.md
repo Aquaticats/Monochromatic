@@ -5262,7 +5262,10 @@ and its findings (`review.md`).
 The reviews folder is `$HOME/temp/agent/change-reviews` unless a command is given another,
 and that name says what the folder holds and no model's name.
 
-A review runs on Pi's virtual reviewer,
+A review runs on Claude Sonnet,
+as a native Claude Code subagent outside this driver
+([the owner's decision](../../../doc/decision/deepseek-writes-and-sonnet-reviews.md)).
+A review started through this driver runs on Pi's virtual reviewer,
 which asks DeepSeek's members in the order of the one record of the pools' models,
 `package/pi-shared/model-pool`.
 The pair is written in `src/run-settings-of-one-run.ts` and read through `src/reviewer-of-a-change.ts`.
