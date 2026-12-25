@@ -136,7 +136,7 @@ use truepeak_core::{
 /// ```ts
 /// type FileIdentity = { device: bigint; inode: bigint; stamp: { size: bigint; modifiedNanos: bigint } };
 /// ```
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct FileIdentity {
     /// The device number of the file.
     device: u64,

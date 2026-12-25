@@ -379,7 +379,6 @@ fn an_unfinished_held_flac_gives_no_bones_without_waiting_for_the_whole_file() {
     let (path, first, second) = two_opens(&bytes);
     std::fs::remove_file(&path).expect("the fixture is removed at once");
     let identity = FileIdentity::of_file(&first).expect("identity");
-    let stamp = Stamp::of(&first.metadata().expect("metadata"));
     let reads = Arc::new(AtomicUsize::new(0));
     let entered = Arc::new(AtomicBool::new(false));
     let gate: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
@@ -543,9 +542,9 @@ fn tap_song(use_held: bool) -> TapRun {
         if answer.is_none()
             && let Ok(found) = receiver.try_recv()
         {
+            bytes_at_estimate = Some(found.1);
             answer = Some(found);
             first_estimate_ms = Some(tapped.elapsed().as_secs_f64() * 1000.0);
-            bytes_at_estimate = Some(found.1);
         }
         std::thread::sleep(Duration::from_millis(1));
     }
