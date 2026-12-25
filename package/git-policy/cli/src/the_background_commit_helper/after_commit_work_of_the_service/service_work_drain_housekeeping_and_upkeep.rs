@@ -131,40 +131,38 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
             left_for_a_later_round.push(item);
             continue;
         }
-        {
-            upkept.push(item.item.repository.clone());
-            let upkeep_began: Instant = Instant::now();
-            match handlers.maintenance_awaiting(&item.item).await {
-                // The upkeep removes no worktree, so no upkeep answers `LeftForAServiceThatSees`; were one to, its words are
-                // said as those of an upkeep that did not run.
-                Verdict::Failed(reason)
-                | Verdict::Retry(reason)
-                | Verdict::LeftForAServiceThatSees(reason) => {
-                    warn(format!("automatic maintenance did not run: {reason}").as_str())
-                }
-                // Only a push answers this, and the upkeep of this kind keeps no record; the address it names is said in the
-                //  journal beside the line that the upkeep ran.
-                Verdict::NoRemoteAtTheAddress {
-                    address,
-                    said,
-                } => warn(format!(
-                    "automatic maintenance ran and answered as a push whose address `{address}` holds no repository did: {said}"
-                ).as_str()),
-                // Only a push answers `Delivered`, and the upkeep of this kind keeps no record; what it said would be a line about
-                //  work that was not a push, so it is said in the journal beside the line that the upkeep ran.
-                Verdict::Delivered {
-                    said,
-                    ..
-                } => log(format!(
-                    "automatic maintenance ran maintenance_ms={} and said: {said}",
-                    upkeep_began.elapsed().as_millis()
-                ).as_str()),
-                Verdict::Done | Verdict::DoneWithNote(_) | Verdict::Skipped(_) => log(format!(
-                    "automatic maintenance ran maintenance_ms={}",
-                    upkeep_began.elapsed().as_millis()
-                ).as_str()),
-            };
-        }
+        upkept.push(item.item.repository.clone());
+        let upkeep_began: Instant = Instant::now();
+        match handlers.maintenance_awaiting(&item.item).await {
+            // The upkeep removes no worktree, so no upkeep answers `LeftForAServiceThatSees`; were one to, its words are
+            // said as those of an upkeep that did not run.
+            Verdict::Failed(reason)
+            | Verdict::Retry(reason)
+            | Verdict::LeftForAServiceThatSees(reason) => {
+                warn(format!("automatic maintenance did not run: {reason}").as_str())
+            }
+            // Only a push answers this, and the upkeep of this kind keeps no record; the address it names is said in the
+            //  journal beside the line that the upkeep ran.
+            Verdict::NoRemoteAtTheAddress {
+                address,
+                said,
+            } => warn(format!(
+                "automatic maintenance ran and answered as a push whose address `{address}` holds no repository did: {said}"
+            ).as_str()),
+            // Only a push answers `Delivered`, and the upkeep of this kind keeps no record; what it said would be a line about
+            //  work that was not a push, so it is said in the journal beside the line that the upkeep ran.
+            Verdict::Delivered {
+                said,
+                ..
+            } => log(format!(
+                "automatic maintenance ran maintenance_ms={} and said: {said}",
+                upkeep_began.elapsed().as_millis()
+            ).as_str()),
+            Verdict::Done | Verdict::DoneWithNote(_) | Verdict::Skipped(_) => log(format!(
+                "automatic maintenance ran maintenance_ms={}",
+                upkeep_began.elapsed().as_millis()
+            ).as_str()),
+        };
         match settle_all_awaiting(held, work_dir, vec![item], DONE).await {
             Some(back) => held = back,
             None => return None,
