@@ -5,6 +5,10 @@
  2026-12-24, on the toolchain nightly-2026-12-24; a crate red in that run stopped at its first failing test, so its time is
  a lower bound. A crate no run has measured takes the default.
 
+ A crate with a window test holds that test's time too, added from run 51723767836 of the same day: the crate's time of
+ the first run plus its `rust-window-test-time` line. The starting library, which the first run did not hold, has both from
+ the second. The compositor's build, which a leg with a window test pays once, is in no crate's time.
+
  @module
  */
 
@@ -19,7 +23,7 @@ export const DEFAULT_CRATE_TEST_MILLISECONDS = 30_000;
 export const CRATE_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   'package/async-prompt/cli': 230_287,
   'package/before-enter/cli': 156_402,
-  'package/browser-selector/desktop-app': 97_442,
+  'package/browser-selector/desktop-app': 389_376,
   'package/browserslist/core-rust': 56_338,
   'package/catalog-specifier/core-rust': 6_609,
   'package/chromapm/cli': 245_873,
@@ -34,9 +38,9 @@ export const CRATE_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   'package/drive-unmount-notice/core-rust': 21_530,
   'package/file-enforcer/cli': 54_688,
   'package/file-enforcer/core-rust': 55_279,
-  'package/file-manager/app': 90_451,
-  'package/file-manager/variant-gtk-sticky': 153_548,
-  'package/file-manager/variant-qt': 220_598,
+  'package/file-manager/app': 98_228,
+  'package/file-manager/variant-gtk-sticky': 157_375,
+  'package/file-manager/variant-qt': 231_428,
   'package/file-read-ahead/core-rust': 9_519,
   'package/fix-packages-after-copying-a-folder/core-rust': 12_970,
   'package/forbidden-strings/cli.fuzz': 199_723,
@@ -61,13 +65,14 @@ export const CRATE_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   'package/music-player/truepeak-core': 49_870,
   'package/music-player/truepeak-core.bench': 11_198,
   'package/nested-wayland-session/cli': 104_357,
+  'package/nested-wayland-session/starting-a-program-in-a-test-rust': 11_736,
   'package/old-leftover-removal/core-rust': 3_312,
   'package/parallel-work-within-a-budget/core-rust': 9_922,
   'package/pnpm-shadow/cli': 82_697,
   'package/podman/lean': 16_385,
   'package/search-shadow/cli': 64_985,
   'package/starting-and-watching-programs/core-rust': 44_323,
-  'package/terminal/app': 803_267,
+  'package/terminal/app': 807_514,
   'package/trash-and-put-back/core-rust': 13_313,
   'package/xml-edit/core-rust': 2_633,
   'package/xml-edit/core-rust.fuzz': 16_589,

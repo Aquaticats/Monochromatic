@@ -3090,6 +3090,19 @@ The longest were `package/terminal/app` at 803 s,
 from which `ci-push-checks-rust-tests-shards.ts` sizes and fills the shards.
 A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it did not start as red.
 
+Run 51723767836 of 2026-12-24 tested the six crates that have a window test,
+in two legs,
+all green.
+The compositor's release build took 2 to 3 minutes in each leg,
+and the window tests took 4 to 11 seconds each,
+because the crate's own test had built the program in release.
+`package/browser-selector/desktop-app` is the exception:
+its `test` builds in debug and its `test.wayland` in release,
+so its window test took 292 s,
+almost all of it compiling.
+The job's log named the driver as `llvmpipe (LLVM 22.1.2, 256 bits)`,
+the compositor's software rasterizer.
+
 A run over every crate happens about once a day on a push,
 when the tool lock moves the nightly compiler,
 and once more in the daily run.

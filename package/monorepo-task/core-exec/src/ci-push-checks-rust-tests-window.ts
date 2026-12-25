@@ -268,10 +268,11 @@ export async function testCrateWindows({
     fetch,
     runNeeded,
   },);
+  print('::endgroup::',);
+  // Outside the folded group, so the job's log says without a click which driver the windows are drawn with.
   if (unusable === '') {
     for (const line of await drawing({ cwd, },)) print(line,);
   }
-  print('::endgroup::',);
   /**
    What became of each window test.
    */
