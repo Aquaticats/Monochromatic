@@ -126,18 +126,25 @@ pub(crate) fn leftover_identity_of(
     target: &Path,
     device: u64,
     inode: u64,
+    birth: Option<(i64, u32)>,
 ) -> String {
     // What: bytes hashed for the identity, starting with a domain word and the path bytes.
     // Why: one folder on one device has one identity, and another path never shares it.
+    // The birth time is hashed where the filesystem reports one and left out where it does not,
+    // so a record an older wrapper wrote without one keeps its old meaning.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const bytes = Buffer.concat([Buffer.from('leftover\0'), Buffer.from(target), u64le(device), u64le(inode)]);
+    // const bytes = Buffer.concat([Buffer.from('leftover\0'), Buffer.from(target), u64le(device), u64le(inode), ...(birth ? [i64le(birth.seconds), u32le(birth.nanos)] : [])]);
     // ```
     let mut bytes: Vec<u8> = Vec::new();
     bytes.extend_from_slice(b"leftover\0");
     bytes.extend_from_slice(target.as_os_str().as_bytes());
     bytes.extend_from_slice(device.to_le_bytes().as_slice());
     bytes.extend_from_slice(inode.to_le_bytes().as_slice());
+    if let Some((seconds, nanos)) = birth {
+        bytes.extend_from_slice(seconds.to_le_bytes().as_slice());
+        bytes.extend_from_slice(nanos.to_le_bytes().as_slice());
+    }
     // What: the digest as lowercase hexadecimal text.
     // Why: a work item's `oid` is written as text and checked for hexadecimal digits.
     // In TS you'd write (pseudocode):
@@ -145,6 +152,69 @@ pub(crate) fn leftover_identity_of(
     // return Buffer.from(sha1(bytes)).toString('hex');
     // ```
     return hexadecimal_of_bytes(sha1(bytes.as_slice()).as_slice());
+}
+
+/// What:
+///  Whether a recorded identity digest names the folder at `target`,
+///  accepting a record an older wrapper wrote without a birth time.
+/// Why:
+///  A new folder at the same path can reuse the recorded inode number;
+///  the birth time tells them apart where the filesystem reports one,
+///  and an older digest still names its folder by device and inode alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leftoverIdentityMatches(recorded: string, target: string): boolean
+/// ```
+pub(crate) fn leftover_identity_matches(
+    recorded: &str,
+    target: &Path,
+) -> bool {
+    let Ok(found) = std::fs::symlink_metadata(target) else {
+        return false;
+    };
+    if !found.is_dir() {
+        return false;
+    }
+    let Ok(identity) =
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of_path(target)
+    else {
+        return false;
+    };
+    if identity.device != found.dev() || identity.inode != found.ino() {
+        return false;
+    }
+    return leftover_identity_matches_object(
+        recorded,
+        target,
+        identity.device,
+        identity.inode,
+        identity.birth,
+    );
+}
+
+/// What:
+///  Whether a recorded identity digest names the object with this device,
+///  inode and birth time,
+///  accepting a record an older wrapper wrote without a birth time.
+/// Why:
+///  The service compares the folder the removal is about to open with the recorded one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leftoverIdentityMatchesObject(recorded: string, target: string, device: bigint, inode: bigint, birth): boolean
+/// ```
+pub(crate) fn leftover_identity_matches_object(
+    recorded: &str,
+    target: &Path,
+    device: u64,
+    inode: u64,
+    birth: Option<(i64, u32)>,
+) -> bool {
+    if recorded == leftover_identity_of(target, device, inode, birth) {
+        return true;
+    }
+    return recorded == leftover_identity_of(target, device, inode, None);
 }
 
 /// What:
@@ -163,7 +233,18 @@ pub(crate) fn leftover_identity(target: &Path) -> Option<String> {
     if !found.is_dir() {
         return None;
     }
-    return Some(leftover_identity_of(target, found.dev(), found.ino()));
+    let identity =
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of_path(target)
+            .ok()?;
+    if identity.device != found.dev() || identity.inode != found.ino() {
+        return None;
+    }
+    return Some(leftover_identity_of(
+        target,
+        identity.device,
+        identity.inode,
+        identity.birth,
+    ));
 }
 
 /// What:

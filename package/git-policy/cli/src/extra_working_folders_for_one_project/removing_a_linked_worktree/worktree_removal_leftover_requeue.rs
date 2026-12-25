@@ -83,8 +83,10 @@ pub(crate) fn requeue_leftovers_for_a_command(
             remove_proof(common_dir, proof.target.as_str());
             continue;
         };
-        if item.oid != proof.identity
-            || !matches!(
+        if !crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::leftover_identity_matches(
+            proof.identity.as_str(),
+            Path::new(proof.target.as_str()),
+        ) || !matches!(
                 standing_of_leftover(common_dir, &item),
                 LeftoverStanding::StillLeftover
             )

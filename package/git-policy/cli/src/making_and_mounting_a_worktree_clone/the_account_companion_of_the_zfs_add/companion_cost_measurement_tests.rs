@@ -32,7 +32,6 @@ use super::{
     Switch,
     run_under,
 };
-use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_deadline::COMPANION_DEADLINE;
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_scratch::RuntimeFolder;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
@@ -49,11 +48,11 @@ use std::time::{
     Instant,
 };
 
-/// The longest one sample's add is waited for:
-/// the deadline the companion beside it is given,
-/// because both terms of the ratio are one add's work on this host and the deadline was measured on it,
-/// so a sample that outlives it is no sample of the work being compared.
-const A_SAMPLE_IS_GIVEN_UP_AT: Duration = COMPANION_DEADLINE;
+/// The longest one sample's add is waited for,
+/// which ends a measurement whose `git` hangs.
+/// A sample add of this round's fixture took a median of 11.35 to 14.04 ms
+/// (`doc/planning/cli-git-zfs-account-companion-cost.md`).
+const A_SAMPLE_IS_GIVEN_UP_AT: Duration = Duration::from_secs(60);
 
 /// How many rounds the arms are interleaved over.
 const ROUNDS: usize = 5;
@@ -148,7 +147,7 @@ fn time_the_companion(
     runtime: &RuntimeFolder,
 ) -> Duration {
     let began: Instant = Instant::now();
-    let verdict = run_under(runtime, switch, COMPANION_DEADLINE);
+    let verdict = run_under(runtime, switch);
     let taken: Duration = began.elapsed();
     assert!(
         verdict.the_managed_attach_goes_ahead(),

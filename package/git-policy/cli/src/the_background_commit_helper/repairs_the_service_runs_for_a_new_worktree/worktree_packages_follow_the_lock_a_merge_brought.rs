@@ -7,7 +7,8 @@
 //!  The add already hands a new worktree's relink to the commit service;
 //!  a merge that changed the lock does the same for the worktree it merged into,
 //!  and says the service will bring its packages up to the lock while a service holds the record or leaves it queued,
-//!  printing the manual command only when no service can take the record or the checkout is the main worktree.
+//!  and names the manual command to have them at once if it has not brought them yet,
+//!  or the manual command alone when no service can take the record or the checkout is the main worktree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -346,7 +347,9 @@ fn tell(text: &str) {
 ///  a worktree made before a lock change kept its old `node_modules` after merging `main`.
 ///  A linked worktree takes the same relink record ending as a new one;
 ///  while a service holds the record or leaves it queued after reading the wake,
-///  the merge says the service will bring the packages up to the lock and where its record shows that it has;
+///  the merge says the service will bring the packages up to the lock,
+///  where its record shows that it has,
+///  and the command to have them at once if it has not;
 ///  only a merge no service can take,
 ///  or one in the main checkout whose `.git` directory is no linked registration,
 ///  prints the manual command instead of starting a tool inside the merge.
@@ -524,7 +527,7 @@ pub(crate) fn packages_follow_the_lock_a_merge_brought(
     ) {
         Ok(record) => tell(
             format!(
-                "monochromatic-git-policy-cli: this merge changed {LOCKFILE}, so the commit service will bring the packages of {} up to the lock; its record {} shows its progress in {}/{{pending,claimed,done,failed}}, and done there means the packages are up to date.\n",
+                "monochromatic-git-policy-cli: this merge changed {LOCKFILE}, so the commit service will bring the packages of {} up to the lock; its record {} shows its progress in {}/{{pending,claimed,done,failed}}, and done there means the packages are up to date; if they are not up to date yet and you want them at once, run {manual}.\n",
                 root.display(),
                 record.id,
                 record.work_dir.display()

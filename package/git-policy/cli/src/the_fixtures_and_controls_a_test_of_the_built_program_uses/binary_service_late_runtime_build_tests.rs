@@ -6,7 +6,7 @@
 //! `fault_trace::a_service_killed_at_each_ftruncate_leaves_a_recoverable_repository`
 //! because one of its services logged `ready` and then,
 //! 1.76 s later,
-//! `cannot start the acceptor of connections: the runtime that runs it has no worker thread`:
+//! `cannot start the tasks of this service: the runtime that runs it has no worker thread`:
 //! a build that missed its one-second deadline stood in for the runtime,
 //! and the service ended at the deadline itself instead of waiting for the build that is kept for it.
 //! The commit of that case failed with the service.
@@ -79,7 +79,7 @@ fn a_service_whose_runtime_build_outlasted_its_deadline_still_lands_the_commit()
         "the service names its stand-in and its cause: {said}"
     );
     assert!(
-        !said.contains("cannot start the acceptor of connections"),
+        !said.contains("cannot start the tasks of this service"),
         "the service did not end for want of a worker: {said}"
     );
     remove_settled(&fixture);
@@ -126,7 +126,7 @@ fn a_runtime_that_arrives_after_the_old_patience_still_lands_the_commit() {
         "the service names its stand-in and its cause: {said}"
     );
     assert!(
-        !said.contains("cannot start the acceptor of connections"),
+        !said.contains("cannot start the tasks of this service"),
         "the service did not end for want of a worker: {said}"
     );
     remove_settled(&fixture);

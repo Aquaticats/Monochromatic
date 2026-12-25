@@ -101,6 +101,10 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is preparing the index for the new worktree",
     ),
     (
+        "zfsCleanList",
+        "it is writing down the untracked files that the restore will remove",
+    ),
+    (
         "zfsRestore",
         "it is restoring the files of the requested commit",
     ),

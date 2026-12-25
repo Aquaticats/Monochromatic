@@ -702,6 +702,60 @@ fn an_owed_clone_of_the_same_slot_leaves_a_new_clone_dataset_name() {
     remove(root.as_path());
 }
 
+/// What:
+///  A new worktree at the slot takes a unique dataset name while the copy an add set aside there stands.
+/// Why:
+///  The set-aside clone keeps the slot's usual dataset name until the commit service or a person removes it.
+#[test]
+fn a_set_aside_clone_of_the_same_slot_leaves_a_new_clone_dataset_name() {
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::{
+        given_up_folder,
+        given_up_key,
+    };
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+    let root: PathBuf = fixture("route-set-aside-slot-dataset");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the checkout's path");
+    let route: RouteFacts = RouteFacts {
+        source_root: repo.clone(),
+        common_dir: repo.join(".git"),
+        git_dir: repo.join(".git"),
+        destination: repo.join(".claude").join("worktrees").join("topic"),
+        slot: String::from("topic"),
+        checkout_dataset: String::from("tank/checkouts/checkout"),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    let nonce: &str = "0123456789abcdef0123456789abcdef";
+    assert_eq!(
+        the_clone_dataset_for_a_new_add(&route, route.clone_dataset(), nonce),
+        "tank/clones/topic",
+        "the usual name while nothing stands there"
+    );
+    let mut record = record_naming(
+        Phase::Settling,
+        route.destination.as_path(),
+        route.common_dir.join("worktrees").join("topic").as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
+    );
+    record.clone_dataset = route.clone_dataset();
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
+    let folder: PathBuf = given_up_folder(route.common_dir.as_path()).join(key.as_str());
+    std::fs::create_dir_all(folder.as_path()).expect("the copy's record folder");
+    let held: std::fs::File = std::fs::File::open(folder.as_path()).expect("the folder opens");
+    write_binding(&held, key.as_str(), &record).expect("the binding writes");
+    assert_eq!(
+        the_clone_dataset_for_a_new_add(&route, route.clone_dataset(), nonce),
+        "tank/clones/topic-0123456789ab"
+    );
+    remove(root.as_path());
+}
+
 /// An add at a slot left settling names `git worktree remove` only while Git lists the worktree.
 #[test]
 fn a_slot_left_settling_without_its_registration_is_not_sent_to_the_removal() {

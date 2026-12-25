@@ -367,6 +367,20 @@ fn a_later_start_with_start_playing_plays_even_when_auto_play_is_off() {
 }
 
 #[test]
+fn a_play_command_starts_a_paused_deck_and_leaves_a_playing_one_alone() {
+    let mut rig = Rig::new("activation-play");
+    rig.visit("other/p.flac", false, false);
+    rig.wait_for_the_named_song("other/p.flac");
+    assert!(!rig.controller.playing, "the deck starts paused");
+    rig.controller.handle_command(Command::Play);
+    assert!(rig.controller.playing, "Play starts the paused deck");
+    let before: usize = rig.updates.lock().expect("sink").len();
+    rig.controller.handle_command(Command::Play);
+    assert!(rig.controller.playing, "the deck keeps playing");
+    assert_eq!(rig.updates.lock().expect("sink").len(), before, "Play while playing does nothing");
+}
+
+#[test]
 fn a_folder_named_alone_selects_nothing_and_does_not_play_by_auto_play() {
     let mut rig = Rig::new("visit-folder");
     chose(rig.tree.path("music"));

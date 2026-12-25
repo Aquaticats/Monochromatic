@@ -337,7 +337,7 @@ pub fn clear_other_adds_records(
     slot: &str,
     nonce: &RequestNonce,
 ) -> Result<(), String> {
-    let names: [String; 10] = [
+    let names: [String; 12] = [
         capture_name(slot),
         marker_name(slot),
         settle_name(slot),
@@ -348,6 +348,8 @@ pub fn clear_other_adds_records(
         left_out_changes_name(slot),
         restore_changes_name(slot),
         clone_written_name(slot),
+        super::unfinished_add_record_names::clean_removes_name(slot),
+        super::unfinished_add_record_names::attempt_name(slot),
     ];
     for name in names {
         let path: PathBuf = home.join(name.as_str());

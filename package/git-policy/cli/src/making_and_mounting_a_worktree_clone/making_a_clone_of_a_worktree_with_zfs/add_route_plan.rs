@@ -355,6 +355,8 @@ impl Stops {
         }
         let started: std::time::Instant = std::time::Instant::now();
         while !until.exists() {
+            // `?` returns the refusal at once: a try that holds here lets go when a removal asks.
+            super::unfinished_add_attempt_record::give_way_if_asked()?;
             if started.elapsed() > HOLD_BOUND {
                 return Err(format!(
                     "the control never released the add at `{step}` ({} did not appear), so it stopped before the step it was meant to measure",

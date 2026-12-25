@@ -115,6 +115,9 @@ pub struct Kept {
     /// What the index holds at the path after the carry,
     /// which decides whether the line may name a command that writes the index.
     pub staged: Staged,
+    /// The short commit whose content the path holds,
+    /// when it was kept as an earlier commit's bytes.
+    pub stale_commit: Option<String>,
 }
 
 /// What:
@@ -152,6 +155,17 @@ pub(crate) fn kept_path(
     why: &'static str,
     staged: Staged,
 ) -> Kept {
+    return kept_stale_path(entry, change, why, staged, None);
+}
+
+/// The kept entry of a path whose bytes are an earlier commit's content.
+pub(crate) fn kept_stale_path(
+    entry: &CapturedPath,
+    change: &Change,
+    why: &'static str,
+    staged: Staged,
+    short_commit: Option<&str>,
+) -> Kept {
     let merge: MergeHolds = if change.exists_after() {
         MergeHolds::Version
     } else {
@@ -163,6 +177,7 @@ pub(crate) fn kept_path(
         worktree: holds_of(entry),
         merge,
         staged,
+        stale_commit: short_commit.map(String::from),
     };
 }
 
@@ -382,6 +397,15 @@ pub(crate) fn kept_line(
     let quoted: String = shell_quote(kept.path.as_slice());
     let named: String = format!("monochromatic-git-policy-cli: {reference}: {path}");
     let why: &str = kept.why;
+    if let Some(short) = kept.stale_commit.as_deref()
+        && kept.merge == MergeHolds::Version
+    {
+        return format!(
+            "{named} {}, because {why}: it holds what commit {short} held and not what the branch holds. The merge's version of {path} is in the merge commit and was not written into the file. {} takes the merged content; `git commit --message <message> -- {quoted}` keeps this one.",
+            stands_words(kept.worktree),
+            restore_words(quoted.as_str(), kept.staged)
+        );
+    }
     return match (kept.worktree, kept.merge) {
         // Nothing of the person's is at the path and the merge writes a file there: the words say what the capture saw and
         //  never how the path came to be empty, because a file a command set aside leaves the same state.
