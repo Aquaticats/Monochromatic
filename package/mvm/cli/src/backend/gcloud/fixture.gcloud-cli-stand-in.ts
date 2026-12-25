@@ -807,7 +807,7 @@ async function listDisks({
         name: disk.name,
         selfLink: `${API_BASE}/${project}/zones/${disk.zone}/disks/${disk.name}`,
         status: disk.status ?? 'READY',
-        type: disk.type ?? 'hyperdisk-balanced',
+        type: `${API_BASE}/${project}/zones/${disk.zone}/diskTypes/${disk.type ?? 'hyperdisk-balanced'}`,
         zone: `${API_BASE}/${project}/zones/${disk.zone}`,
       };
     },),);
@@ -2245,8 +2245,22 @@ async function createDisk({
     argv,
     name: 'zone',
   },);
+  /**
+   Image named after `--image=`, empty text when the disk boots a family.
+   */
+  const namedImage = flagValue({
+    argv,
+    name: 'image',
+  },);
   if (world.diskCreateFails !== undefined) {
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - ${world.diskCreateFails}`,);
+    return;
+  }
+  if ((namedImage !== '')
+    && (world.refuseImages ?? []).includes(namedImage,)) {
+    // Stand-in wording shaped like the instances create refusal of a missing image in this file;
+    // no capture of a real disks create refusal was taken.
+    fail(`(gcloud.compute.disks.create) Could not fetch resource: - The resource 'projects/stand-in/global/images/${namedImage}' was not found`,);
     return;
   }
   /**

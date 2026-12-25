@@ -6,6 +6,8 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import {
   memoryGiBArgument,
@@ -16,11 +18,19 @@ import {
 } from '../size-request.ts';
 import { readGcloudPriceList, } from '../price-lists/gcloud-price-list.ts';
 import {
+  GCLOUD_BOOT_DISK_SIZE_GB,
   GCLOUD_MACHINE_TYPE_ENV,
+  GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
   type GcloudNetworkRoute,
 } from './config.ts';
+import {
+  type GcloudBootImageChoice,
+  type GcloudStoredImageListing,
+  gcloudBootImageOf,
+  lookUpGcloudStoredImages,
+} from './dev-tools-image-choice.ts';
 import {
   chooseGcloudCreatePlan,
   type GcloudCreateOption,
@@ -58,6 +68,22 @@ export type GcloudRunCommitSetup = {
   readonly keptDisk: GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK;
   readonly ordered: readonly GcloudCreateOption[];
   readonly hostMark: string;
+  /**
+   Stored image the fresh candidate disk boots, when one is chosen.
+   */
+  readonly storedImage?: {
+    readonly name: string;
+    readonly project: string;
+  };
+  /**
+   Size in gibibytes of a candidate disk made from {@link storedImage}, or the
+   plain run-commit size when absent.
+   */
+  readonly candidateDiskSizeGb: number;
+  /**
+   Whether a dev-tools image bake starts once this create has made its machine.
+   */
+  readonly startImageBake: boolean;
 };
 
 //endregion Shapes
@@ -114,6 +140,34 @@ export async function resolveGcloudRunCommitSetup({
    */
   const route = gcloudNetworkRoute();
   /**
+   Time this create chooses the stored image and ages it at.
+   */
+  const nowMs = Date.now();
+  /**
+   The stored-image listing, started beside the machine-type choice so it
+   costs no time.
+   */
+  const storedListingPromise = (async function readStoredListing(): Promise<GcloudStoredImageListing> {
+    try {
+      return await lookUpGcloudStoredImages({
+        nowMs,
+        project,
+        rl,
+      },);
+    }
+    catch (error: unknown) {
+      /**
+       Masked reason the listing rejected.
+       */
+      const reason = caughtValueText(error,);
+      rl.debug(`the Google Cloud stored dev-tools image listing failed: ${reason}`,);
+      return {
+        ok: false,
+        reason,
+      };
+    }
+  })();
+  /**
    The host's public key, read before any machine is made.
    */
   const publicKey = await readGcloudPublicKey();
@@ -164,11 +218,50 @@ export async function resolveGcloudRunCommitSetup({
       zones,
     },)
     : NO_RUN_COMMIT_TEMPLATE_DISK;
+  /**
+   Which image a fresh candidate disk boots and whether a bake starts beside
+   this create. It is chosen beside a kept template disk too: a kept disk serves
+   its own zone alone, and a machine in another zone starts from a fresh disk.
+   */
+  const imageChoice: GcloudBootImageChoice = gcloudBootImageOf({
+    architecture: plan.options[0]
+      ?.attempt
+      .architecture
+      ?? 'X86_64',
+    bootDiskGb: GCLOUD_BOOT_DISK_SIZE_GB,
+    listing: await storedListingPromise,
+    nowMs,
+    project,
+  },);
+  if (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) {
+    for (const note of imageChoice.notes) {
+      rl.info(note,);
+    }
+  }
+  /**
+   Stored image the candidate disk boots, when one was chosen.
+   */
+  const storedImage = (imageChoice.bootImage === undefined)
+    ? undefined
+    : {
+      name: imageChoice.bootImage,
+      project: imageChoice.imageProject ?? project.id,
+    };
+  /**
+   Size in gibibytes of a candidate disk this run makes.
+   */
+  const candidateDiskSizeGb = (storedImage === undefined)
+    ? GCLOUD_RUN_COMMIT_DISK_SIZE_GB
+    : GCLOUD_BOOT_DISK_SIZE_GB;
   if ((request.templatePresent) && (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)) {
     rl.info(`the worktree template ${request.templateName} was listed but its disk is gone; making a new template disk`);
   }
   if (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) {
-    rl.info(`trying the kept template disk ${keptDisk.name} in ${keptDisk.zone} first`,);
+    rl.info(`trying the kept template disk ${keptDisk.name} in ${keptDisk.zone} first${
+      (storedImage === undefined)
+        ? ''
+        : `; a machine in another zone starts from the stored dev-tools image ${storedImage.name}`
+    }`,);
   }
   /**
    Priced options with the kept disk's zone first when one exists, so its spot
@@ -192,6 +285,7 @@ export async function resolveGcloudRunCommitSetup({
         },),
     ];
   return {
+    candidateDiskSizeGb,
     fullName,
     hostMark: await runCommitHostMark(),
     keptDisk,
@@ -200,6 +294,8 @@ export async function resolveGcloudRunCommitSetup({
     project,
     publicKey,
     route,
+    ...((storedImage === undefined) ? {} : { storedImage, }),
+    startImageBake: (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) && imageChoice.startBake,
     templateDiskName,
     zones,
   };

@@ -23,6 +23,12 @@ shadow_unrelated = "deny"
 name = "monochromatic_opened_files"
 path = "src/lib.rs"
 
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# Times the address reader at two input sizes in turns (`src/linux/uris_speed_tests.rs`); this crate goes to no registry.
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
+# Compares a hand-over and the program's callback with controls in turns (`src/linux/hand_over_speed_tests.rs`).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+
 [dependencies]
 # The one output a library's lines reach: the program that uses this crate decides where they are printed.
 tracing = { workspace = true }

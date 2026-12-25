@@ -220,7 +220,6 @@ use objc2_foundation::{
 /// ```
 const WINIT_DELEGATE_CLASS: &CStr = c"WinitApplicationDelegate";
 
-
 /// What:
 ///     `OPEN_URLS_TYPE_ENCODING` is the Objective-C type encoding of the added method:
 ///     `void` return,
@@ -749,9 +748,7 @@ pub fn install_macos_open_handler() {
     // ```ts
     // if (added && delegate) app.setDelegate(delegate);
     // ```
-    if added
-        && let Some(previous) = delegate.as_deref()
-    {
+    if added && let Some(previous) = delegate.as_deref() {
         application.setDelegate(Some(previous));
     }
 }
@@ -802,6 +799,8 @@ impl Holder {
     ///     `deliver` is any callable that takes an `Opened`,
     ///     may be called from any thread,
     ///     and is kept for the holder's life.
+    ///     The callback runs during the call,
+    ///     so it hands the songs on and returns at once.
     /// Why:
     ///     The program wires the holder to its engine once the engine exists;
     ///     an open that came while the window was being built is waiting.

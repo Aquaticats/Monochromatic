@@ -1086,6 +1086,7 @@ dependencies = [
  "getrandom 0.4.4",
  "image",
  "libc",
+ "monochromatic-speed-comparison-in-turns",
  "serde_json",
  "smithay",
  "tracing",
@@ -1095,6 +1096,10 @@ dependencies = [
  "zbus_xml",
  "zruntime",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "moxcms"

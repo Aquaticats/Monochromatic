@@ -52,7 +52,7 @@ use std::sync::Arc;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReadonlyArray } from 'typescript';
+/// type ModelRc<Row> = { readonly rows: readonly Row[] };
 /// ```
 use slint::ModelRc;
 /// Slint's own text type.
@@ -192,7 +192,10 @@ pub struct Content {
 pub enum Reading {
     /// The arguments name nothing the window can open;
     /// the text says what to do.
-    Message(String),
+    Message(
+        /// The sentence the window shows in place of a link.
+        String,
+    ),
     /// The arguments name something to open;
     /// the window shows the path and a browser is given the address.
     Target {

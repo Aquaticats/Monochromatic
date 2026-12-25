@@ -26,14 +26,42 @@ and compares what it registered.
 
 ## How fast an extension loads and answers
 
-`expectExtensionWithinTimesOfAnEmptyOne()` is for a plugin's speed test.
-It runs a Node of its own that loads the built extension,
-hands it a Pi that records its handlers,
+`describeHowFastAnExtensionLoadsAndAnswers()` writes one plugin's speed test:
+the suite,
+a disposable folder,
+and the test line naming the calls and the bound.
+It calls `expectExtensionWithinTimesOfAnEmptyOne()`,
+which runs a Node of its own that loads the built extension,
+hands it a Pi that answers every member the plugins call,
 and calls one handler a number of times,
 and compares that run with a Node that loads an extension registering nothing,
 the two taking turns.
-The plugin's test names the event,
-the number of calls and the bound.
+The built file is read to find which host modules it imports;
+the timed child loads those modules before the extension and reports the processor time that took and the whole run's
+processor time on its last line,
+both from `process.cpuUsage()`,
+which counts every thread the process ever had,
+including one that ended.
+The parent takes the host module time off the run,
+using one counter for both,
+so the helper's live-thread `schedstat` reading does not decide this comparison.
+The control loads no host module,
+only an empty extension,
+so every plugin is measured alike:
+its own load and answers against an empty extension.
+The host module names are read from the installed Pi's `dist/core/extensions/virtual-modules.js`:
+they are the ones Pi provides to extensions from its own loaded copies,
+inside Pi their import costs nothing of the plugin's time because the host already has them loaded.
+A plugin that registers no event handler,
+or whose only handler reads a model registry the fake host does not stand up,
+passes `calls: 0` and no event,
+so only its load is timed.
+The timed child gets a throwaway `HOME`,
+`TMPDIR` and working folder,
+refuses `fetch` so no speed test opens a connection,
+and sends a plugin's own standard output to standard error so its lines cannot end the wait.
+Each bound is stated beside the ratios measured on unchanged code,
+over turns of the subject and the control.
 
 ## What the host offers
 

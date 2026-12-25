@@ -11,6 +11,7 @@ import type {
   OxlintProgramAnswer,
   OxlintTaskRunner,
 } from './ci-push-checks-oxlint-program.ts';
+import { UNIT_TEST_TARGET, } from './ci-push-checks-package-tests-tasks-of-a-package.ts';
 
 //region What a package needs built
 
@@ -235,6 +236,50 @@ export function ownBuildsOf({
     JAVASCRIPT_BUILD,
     WHOLE_BUILD,
   ];
+}
+
+/**
+ The builds of one package that come before its own tests.
+ */
+export type OwnBuilds = {
+  /**
+   What runs them, in order.
+   */
+  readonly builds: readonly (() => Promise<OxlintProgramAnswer>)[];
+  /**
+   Whether the package's unit test task runs every one of them itself.
+   */
+  readonly testsRunThem: boolean;
+};
+
+/**
+ Whether a package's unit test task runs each of its builds itself, so that running them before it builds the package twice.
+
+ @param targets - what its `BUILD` file declares
+
+ @param builds - the builds asked about
+
+ @returns whether it does, never for a package with no build
+
+ @example
+ ```ts
+ testsRunEveryBuild({ targets: targetsIn(buildText), builds: ['build'] });
+ ```
+ */
+export function testsRunEveryBuild({
+  targets,
+  builds,
+}: {
+  readonly targets: ReadonlyMap<string, BuildTarget>;
+  readonly builds: readonly OwnBuildTarget[];
+},): boolean {
+  return (builds.length > 0) && builds.every(function runByTheTests(build: OwnBuildTarget,): boolean {
+    return runsOwnTarget({
+      targets,
+      from: UNIT_TEST_TARGET,
+      to: build,
+    },);
+  },);
 }
 
 //endregion The package's own build

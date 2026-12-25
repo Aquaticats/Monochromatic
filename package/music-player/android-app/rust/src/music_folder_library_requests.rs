@@ -232,31 +232,25 @@ impl Session {
         look: &FolderLook,
         day: u32,
     ) -> Report {
+        // `for` builds one observed file per looked file, with its path inside the cache folder.
+        let mut files: Vec<ObservedFile> = Vec::with_capacity(look.files.len());
+        for file in &look.files {
+            files.push(ObservedFile { path: to_cache_path(&self.prefix, &file.path), size: file.size, time_nanos: file.time_nanos });
+        }
         let cache_look: FolderLook = FolderLook {
             opened_folder: self.prefix.clone(),
-            files: look
-                .files
-                .iter()
-                .map(|file| return ObservedFile {
-                    path: to_cache_path(&self.prefix, &file.path),
-                    size: file.size,
-                    time_nanos: file.time_nanos,
-                })
-                .collect(),
+            files,
             ended_without_error: look.ended_without_error,
         };
         let applied: LookReport = self.library.apply_look(&cache_look, day);
         // Every new record, among them that of each new and changed file, and every dropped file is another row.
-        // `.chain` glues iterators end to end, and `.cloned()` copies the bytes so that the set owns them.
         // A file that is missing again on the same day has no new record, so a look without changes adds nothing.
-        self.touched.extend(
-            applied
-                .records_to_add
-                .iter()
-                .map(|record| return &record.path)
-                .chain(applied.dropped.iter())
-                .cloned(),
-        );
+        for record in &applied.records_to_add {
+            self.touched.insert(record.path.clone());
+        }
+        for path in &applied.dropped {
+            self.touched.insert(path.clone());
+        }
         for (path, measured) in std::mem::take(&mut self.unseen) {
             self.record_or_wait(path, measured);
         }
@@ -264,7 +258,9 @@ impl Session {
         match self.library.take_over(&cache_look.files) {
             Ok(taken) => {
                 // What another device's file brought is another row than before.
-                self.touched.extend(taken.records_to_add.into_iter().map(|record| return record.path));
+                for record in taken.records_to_add {
+                    self.touched.insert(record.path);
+                }
             }
             Err(error) => tracing::warn!(?error, "could not take over another device's facts file"),
         }
@@ -358,14 +354,17 @@ impl Session {
     fn write_place(&mut self, state: ListeningState) -> Report {
         let result: ListeningFlushResult = self.library.write_listening_state(state);
         self.kept_place = result.kept.first().cloned();
-        let kept: Vec<Vec<u8>> = result
-            .kept
-            .iter()
-            .filter_map(|held| return to_opened_path(&self.prefix, &held.path))
-            .collect();
-        let problem: Option<Problem> = result.failure.map(|failure| {
-            return problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed);
-        });
+        // `for` keeps the places whose paths lie inside the opened folder.
+        let mut kept: Vec<Vec<u8>> = Vec::new();
+        for held in &result.kept {
+            if let Some(opened) = to_opened_path(&self.prefix, &held.path) {
+                kept.push(opened);
+            }
+        }
+        let problem: Option<Problem> = match result.failure {
+            Some(failure) => Some(problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed)),
+            None => None,
+        };
         return self.report(result.written.len(), problem, kept);
     }
 
@@ -393,26 +392,25 @@ impl Session {
     fn answer_a_write(&mut self, result: FlushResult) -> Report {
         // `is_some` is true when there is a failure, as TS's `!== undefined`.
         self.facts_refused = result.failure.is_some();
-        let problem: Option<Problem> = result.failure.as_ref().map(|failure| {
-            tracing::warn!(
-                kind = ?failure.error.kind(),
-                kept = result.kept.len(),
-                "the music folder facts could not be written; they are kept in memory"
-            );
-            return problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed);
-        });
+        let problem: Option<Problem> = match result.failure.as_ref() {
+            Some(failure) => {
+                tracing::warn!(kind = ?failure.error.kind(), kept = result.kept.len(),
+                    "the music folder facts could not be written; they are kept in memory");
+                Some(problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed))
+            }
+            None => None,
+        };
         // `std::mem::take` moves the set out and leaves an empty one behind.
         let touched: BTreeSet<Vec<u8>> = std::mem::take(&mut self.touched);
         // What:     Of the records that still wait, only the ones touched since the last answer are named.
-        //           `.filter` keeps the elements the closure says true for.
         // Why:      A folder that cannot be written holds more records with each batch.
         //           The app was told of the older ones when they were new and keeps them elsewhere since.
-        let waiting: BTreeSet<&Vec<u8>> = result
-            .kept
-            .iter()
-            .map(|fact| return &fact.path)
-            .filter(|path| return touched.contains(*path))
-            .collect();
+        let mut waiting: BTreeSet<&Vec<u8>> = BTreeSet::new();
+        for fact in &result.kept {
+            if touched.contains(&fact.path) {
+                waiting.insert(&fact.path);
+            }
+        }
         let kept: Vec<Vec<u8>> = opened_paths(&self.prefix, waiting.into_iter());
         let mut report: Report = self.report(result.written.len(), problem, kept);
         report.rows = opened_rows(&self.prefix, &self.library, &touched).into();
