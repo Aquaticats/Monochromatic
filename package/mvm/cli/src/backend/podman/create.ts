@@ -277,9 +277,7 @@ export async function podmanCreate({
         currency: 'USD',
       },
       memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
-      vcpus: floors.request
-        .vcpus
-        ?? 1,
+      vcpus: processors,
     },
     sizeLine: `size ${String(processors,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Podman container on this workstation at 0.0000 USD per hour`,
   };
