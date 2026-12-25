@@ -444,3 +444,14 @@ class FeedbackQueue private constructor(
         val EMPTY: FeedbackQueue = FeedbackQueue(emptyList())
     }
 }
+
+// What:     `fun offeredUndoId(messages): String?` names the shown message whose `Undo` can be pressed, or null.
+// Why:      D163: `Ctrl+Z` is bound only while that message is on the screen, and presses its button.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const offeredUndoId = (messages: FeedbackMessage[]) => messages.find(m => m.kind === "UNDO" && m.actionLabel)?.id ?? null;
+// ```
+/** Returns the id of the shown Undo message that has its action, or null when there is none. */
+fun offeredUndoId(messages: List<FeedbackMessage>): String? =
+    messages.firstOrNull { message -> message.kind == FeedbackKind.UNDO && message.actionLabel != null }?.id

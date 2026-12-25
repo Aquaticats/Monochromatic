@@ -1871,6 +1871,8 @@ Implemented:
 `Ctrl+Shift+G` shows the playing track's folder,
 `Alt+1` and `Alt+2` focus the folder names and the track list,
 `Ctrl+Shift+O` opens the system folder chooser,
+`Ctrl+Z` does what the `Undo` button of the message does while that message is on the screen and no text field is focused,
+and is left alone otherwise (D163),
 `Escape` closes the cover's folder picker,
 inside a focused list the arrows,
 `Home`,
