@@ -1380,7 +1380,7 @@ fn an_upload_that_needed_a_login_at_a_terminal_is_told_the_same_rule() {
 /// ```
 #[test]
 fn an_upload_whose_ssh_key_no_agent_holds_says_how_to_start_an_agent_or_use_a_key_without_a_passphrase()
-{
+ {
     let root: PathBuf = fixture("lfs-upload-ssh-key");
     let counter: PathBuf = root.join("count.txt");
     failing_stand_in(

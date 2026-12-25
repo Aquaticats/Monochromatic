@@ -69,20 +69,9 @@ pub(crate) static SCAN_IS_SLOW: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 /// Slow one scan down when a control armed `LFS_SCAN_MILLISECONDS_SWITCH`.
+#[cfg(test)]
 fn slow_down_for_a_control() {
-    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
-        LFS_SCAN_MILLISECONDS_SWITCH,
-    ) else {
-        return;
-    };
-    let Ok(milliseconds) = text.parse::<u64>() else {
-        return;
-    };
-    #[cfg(test)]
-    SCAN_IS_SLOW.store(true, std::sync::atomic::Ordering::SeqCst);
-    std::thread::sleep(Duration::from_millis(milliseconds));
-    #[cfg(test)]
-    SCAN_IS_SLOW.store(false, std::sync::atomic::Ordering::SeqCst);
+    return tests::slow_down_for_a_control();
 }
 
 /// How many commits are still popped after only known commits remain queued,
@@ -319,6 +308,7 @@ fn objects_from_names(
     scan: &mut Scan<'_>,
     commits: &[Vec<u8>],
 ) -> Option<Vec<String>> {
+    #[cfg(test)]
     slow_down_for_a_control();
     for name in commits {
         let commit: CommitFields = scan.commit(name.as_slice())?;

@@ -590,3 +590,19 @@ fn a_scan_past_its_budget_says_the_plain_sentence_once() {
     assert!(stderr.contains("commits still to look at"), "{stderr}");
     assert!(!stderr.contains("pointer scan has spent"), "{stderr}");
 }
+
+/// Slow one scan down when a control armed `LFS_SCAN_MILLISECONDS_SWITCH`,
+/// marking the window for the ticker.
+pub(super) fn slow_down_for_a_control() {
+    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
+        super::LFS_SCAN_MILLISECONDS_SWITCH,
+    ) else {
+        return;
+    };
+    let Ok(milliseconds) = text.parse::<u64>() else {
+        return;
+    };
+    super::SCAN_IS_SLOW.store(true, std::sync::atomic::Ordering::SeqCst);
+    std::thread::sleep(Duration::from_millis(milliseconds));
+    super::SCAN_IS_SLOW.store(false, std::sync::atomic::Ordering::SeqCst);
+}
