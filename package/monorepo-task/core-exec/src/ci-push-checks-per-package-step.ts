@@ -7,7 +7,10 @@
  @module
  */
 
-import { encodePackageRecordState, } from './ci-push-checks-per-package-record-state.ts';
+import {
+  encodePackageRecordState,
+  PACKAGE_RECORD_STATE_PREFIX,
+} from './ci-push-checks-per-package-record-state.ts';
 import {
   shardTokenOf,
   type PackageShard,
@@ -58,11 +61,14 @@ export function startDeadlineOf(startedAt: number,): number {
 }
 
 /**
- Writes the state token one leg's record step carries: the packages that are red, and which part of the matrix the leg is.
+ Writes the state token one leg's record step carries: the packages that are red, and which part of the matrix the leg is,
+ and for a manual run the packages the leg looked at.
 
  @param redPackages - the leg's red packages
 
  @param shard - the leg
+
+ @param looked - the packages the leg was given, named for a manual run alone
 
  @example
  ```ts
@@ -72,9 +78,11 @@ export function startDeadlineOf(startedAt: number,): number {
 export async function publishRedState({
   redPackages,
   shard,
+  looked = [],
 }: {
   readonly redPackages: readonly string[];
   readonly shard: PackageShard;
+  readonly looked?: readonly string[];
 },): Promise<void> {
   if ((process.env
     .GITHUB_OUTPUT
@@ -83,8 +91,28 @@ export async function publishRedState({
    The token that names this leg's part of the matrix.
    */
   const partToken = shardTokenOf({ shard, },);
+  /**
+   The token that names what a manual run's leg looked at, spelled like the red list.
+   */
+  const lookedToken = looked.length === 0
+    ? ''
+    : encodePackageRecordState(looked,)
+      .replace(
+        PACKAGE_RECORD_STATE_PREFIX,
+        'looked=',
+      );
+  /**
+   The tokens, the absent ones left out.
+   */
+  const tokens = [
+    encodePackageRecordState(redPackages,),
+    partToken,
+    lookedToken,
+  ].filter(function isPresent(token: string,): boolean {
+    return token !== '';
+  },);
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
-    text: `record-state=${encodePackageRecordState(redPackages,)}${partToken === '' ? '' : ` ${partToken}`}\n`,
+    text: `record-state=${tokens.join(' ',)}\n`,
   },);
 }

@@ -12,7 +12,10 @@
 
 name: push-checks
 
-# A record is written only by a push to main, so the other events run the same checks and establish nothing.
+# A record is written by a push to main, so the other events run the same checks and establish nothing for the plan,
+# which reads push runs alone. A manual run records two checks, the Rust tests and the Android app's, for the releases
+# that take those suites' results at a commit (package/monorepo-task/core-exec/src/product-release-proof.ts); the Rust
+# tests record then names the crates the run looked at.
 on:
   push:
     branches: ['main']
@@ -33,8 +36,9 @@ on:
         default: ''
       packages:
         description: >-
-          Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. Those
-          checks must be package-tests, browser-tests, oxlint-packages, closure-rust or rust-tests.
+          Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. At
+          least one of those checks must be package-tests, browser-tests, oxlint-packages, closure-rust or rust-tests; a
+          named check that cannot be narrowed to packages runs whole.
         required: false
         type: string
         default: ''
@@ -1033,7 +1037,7 @@ jobs:
 # As with the package tests check, the record step runs whenever the test step wrote its state, red crates included, and
 # the plan reads the record only when every shard's part is present.
       - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.rust-tests.outputs.record-state }}
-        if: ${{ !cancelled() && needs.quick.outputs.check-rust-tests-record != 'never' && needs.quick.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outputs.record-state != '' }}
+        if: ${{ !cancelled() && (needs.quick.outputs.check-rust-tests-record != 'never' || github.event_name == 'workflow_dispatch') && needs.quick.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outputs.record-state != '' }}
         run: echo The Rust tests check recorded its state at this commit
 # What a person needs to see why a window test failed: the task's output, the program's and the compositor's logs and a
 # picture of its window, in a folder for each red crate. Only a red run uploads them, and they are kept as long as the
@@ -1637,7 +1641,7 @@ jobs:
         continue-on-error: true
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-record == 'on-success' && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
+        if: ${{ !cancelled() && (needs.quick.outputs.check-music-player-android-app-record == 'on-success' || github.event_name == 'workflow_dispatch') && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}

@@ -52,3 +52,29 @@ export const RELEASED_PRODUCTS: readonly ReleasedProduct[] = [
     checkIds: ['music-player-android-app',],
   },
 ];
+
+/**
+ The released product of one id.
+
+ @param id - its id
+
+ @returns the product
+
+ @throws Error for an id no released product has
+
+ @example
+ ```ts
+ releasedProductNamed('ide');
+ ```
+ */
+export function releasedProductNamed(id: string,): ReleasedProduct {
+  /**
+   The entry of that id.
+   */
+  const product = RELEASED_PRODUCTS.find(function isNamed(candidate: ReleasedProduct,): boolean {
+    return candidate.id === id;
+  },);
+  if (product === undefined)
+    throw new Error(`RELEASED_PRODUCT is ${id}, and product-release-proof-products.data.ts names no such product`,);
+  return product;
+}

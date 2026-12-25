@@ -290,111 +290,104 @@ export async function movedSuitesOf({
 //region What one run says
 
 /**
- What one run's records say of everything a release needs.
+ One suite a release needs passed: the Rust tests of one crate, or one check as a whole.
  */
-export type ProductJudgement = {
+export type Suite = {
   /**
-   `passed` when all of it passed, `red` when something is named as failed, `unproven` when something has no result.
+   How a message names it: the crate folder, or the check's id.
    */
-  readonly verdict: PushVerdict;
-  /**
-   What did not pass, one sentence for each reason with what shares it, empty when all did.
-   */
-  readonly reasons: readonly string[];
-};
-
-/**
- What one run says of one crate or check a release needs.
- */
-type SaidOfSuite = {
   readonly name: string;
-  readonly verdict: PushVerdict;
-  readonly reason: string;
+  /**
+   The check of the push checks that runs it.
+   */
+  readonly checkId: string;
+  /**
+   The crate folder, empty for a check taken as a whole.
+   */
+  readonly folder: string;
 };
 
 /**
- What one run's records say of everything a release needs, at the run's own commit.
+ The suites one release needs passed.
 
  @param needs - what the release needs
+
+ @returns the crates' tests, then the checks
+
+ @example
+ ```ts
+ suitesOf(needs);
+ ```
+ */
+export function suitesOf(needs: ProductNeeds,): readonly Suite[] {
+  return [
+    ...needs.crates
+      .map(function ofCrate(folder: string,): Suite {
+        return {
+          name: folder,
+          checkId: RUST_TESTS_CHECK_ID,
+          folder,
+        };
+      },),
+    ...needs.checks
+      .map(function ofCheck(check: PushCheck,): Suite {
+        return {
+          name: check.id,
+          checkId: check.id,
+          folder: '',
+        };
+      },),
+  ];
+}
+
+/**
+ What one run's records say of one suite at the run's commit.
+
+ A push run's record of the Rust tests names the red crates, and every other crate passed, at that push or an earlier one
+ whose pass the push checks carried forward. A manual run carries nothing: it passed the crates its record says it looked
+ at and does not name red, and says nothing of any other.
+
+ @param suite - the suite
 
  @param records - the run's records, by check id
 
  @param headCommit - the run's commit
 
- @returns the verdict with why
+ @param manual - whether the run was started by hand or by a release
+
+ @returns `passed`, `red`, or `unproven` when the run has no result of it
 
  @example
  ```ts
- judgedByRecords({ needs, records, headCommit: run.headSha });
+ saidOfSuite({ suite, records, headCommit: run.headSha, manual: false });
  ```
  */
-export function judgedByRecords({
-  needs,
+export function saidOfSuite({
+  suite,
   records,
   headCommit,
+  manual,
 }: {
-  readonly needs: ProductNeeds;
+  readonly suite: Suite;
   readonly records: ReadonlyMap<string, RecordMark>;
   readonly headCommit: string;
-},): ProductJudgement {
+  readonly manual: boolean;
+},): PushVerdict {
   /**
-   What each needed crate and check says.
+   The crates a manual run's record of this check says it looked at.
    */
-  const said: readonly SaidOfSuite[] = [
-    ...needs.crates
-      .map(function ofCrate(folder: string,): SaidOfSuite {
-        return {
-          name: folder,
-          ...verdictOfCheck({
-            checkId: RUST_TESTS_CHECK_ID,
-            folder,
-            records,
-            headCommit,
-          },),
-        };
-      },),
-    ...needs.checks
-      .map(function ofCheck(check: PushCheck,): SaidOfSuite {
-        return {
-          name: check.id,
-          ...verdictOfCheck({
-            checkId: check.id,
-            folder: '',
-            records,
-            headCommit,
-          },),
-        };
-      },),
-  ];
-  /**
-   The ones that did not pass.
-   */
-  const failing = said.filter(function didNotPass({ verdict, }: SaidOfSuite,): boolean {
-    return verdict !== 'passed';
-  },);
-  return {
-    verdict: failing.some(function isRed({ verdict, }: SaidOfSuite,): boolean {
-      return verdict === 'red';
-    },)
-      ? 'red'
-      : (failing.length === 0 ? 'passed' : 'unproven'),
-    reasons: [...new Set(failing.map(function reasonOf({ reason, }: SaidOfSuite,): string {
-      return reason;
-    },),),]
-      .map(function sentenceOf(reason: string,): string {
-        /**
-         Everything that did not pass for this reason.
-         */
-        const names = failing
-          .filter(function hasReason(one: SaidOfSuite,): boolean {
-            return one.reason === reason;
-          },)
-          .map(function nameOf({ name, }: SaidOfSuite,): string {
-            return name;
-          },);
-        return `${names.join(' ',)}: ${reason}`;
-      },),
-  };
+  const looked = records.get(suite.checkId,)
+    ?.looked
+    ?? [];
+  if (manual && (suite.folder !== '') && (!looked.includes(suite.folder,)))
+    return 'unproven';
+  return verdictOfCheck({
+    checkId: suite.checkId,
+    folder: suite.folder,
+    records,
+    headCommit,
+  },)
+    .verdict;
 }
 
 //endregion What one run says

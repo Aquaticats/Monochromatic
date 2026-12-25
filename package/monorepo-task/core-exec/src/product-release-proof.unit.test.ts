@@ -1,7 +1,8 @@
 /**
- Cases for the proof a release takes from the push checks: which run proves a commit, when a release waits and when it
- is refused. The step program runs as the release workflow starts it, in clones of a throwaway repository whose commits
- are real ones, made with the standing Git in the shared fixture environment; only the Actions API is a stand-in.
+ Cases for the proof a release takes from the push checks: which runs prove a commit, what is started when none will,
+ when a release waits and when it is refused, and what becomes of the branch a run is started on. The step programs run as
+ the release workflows start them, in clones of a throwaway repository whose commits are real ones, made with the
+ standing Git in the shared fixture environment; only the Actions API is a stand-in.
 
  @module
  */
@@ -11,6 +12,7 @@ import { once, } from 'node:events';
 import {
   mkdir,
   mkdtemp,
+  readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -34,8 +36,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   CHECK_CATALOGUE,
+  recordEntriesInJobsOf,
   recordStepNameOf,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { publishRedState, } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
 import {
   createStepFixture,
   type StepFixture,
@@ -342,10 +346,43 @@ function recordName({
 }
 
 /**
- The record steps of a run that passed everything either product needs.
+ The crates the player of the released commit is built from, as a run must have looked at them.
  */
-const ALL_PASSED: readonly string[] = [
+const PLAYER_CRATES: readonly string[] = [
+  'package/music-player/desktop-app',
+  'package/music-player/search-core',
+  'package/shared/core-rust',
+];
+
+/**
+ The token that names what a manual run looked at.
+
+ @param folders - the folders
+
+ @returns the token
+
+ @example
+ ```ts
+ looked(['package/a/core-rust']); // 'looked=1:package/a/core-rust'
+ ```
+ */
+function looked(folders: readonly string[],): string {
+  return `looked=${String(folders.length,)}:${folders.join(',',)}`;
+}
+
+/**
+ The record steps of a push run that passed everything either product needs.
+ */
+const PUSH_PASSED: readonly string[] = [
   recordName({ checkId: 'rust-tests', tokens: 'state=0', },),
+  recordName({ checkId: 'music-player-android-app', tokens: '', },),
+];
+
+/**
+ The record steps of a manual run that looked at the player's crates and passed them and the Android app.
+ */
+const MANUAL_PASSED: readonly string[] = [
+  recordName({ checkId: 'rust-tests', tokens: `state=0 ${looked(PLAYER_CRATES,)}`, },),
   recordName({ checkId: 'music-player-android-app', tokens: '', },),
 ];
 
@@ -354,7 +391,7 @@ const ALL_PASSED: readonly string[] = [
  */
 type StandInRun = {
   readonly id: number;
-  readonly head: string;
+  readonly head?: string;
   readonly status?: string;
   readonly conclusion?: string;
   readonly created?: string;
@@ -362,42 +399,80 @@ type StandInRun = {
 };
 
 /**
- A stand-in `gh`: the run list and each run's jobs from `STAND_IN_LOOKS`, one entry per look and the last one again,
- and every comparison as `ahead`.
+ What the API holds at one look: push runs of `main`, manual runs of the released commit, and the run the release
+ started, as it stands then, listed once it was started.
+ */
+type Look = {
+  readonly push?: readonly StandInRun[];
+  readonly manual?: readonly StandInRun[];
+  readonly started?: StandInRun;
+};
+
+/**
+ A stand-in `gh`. Each look takes the next entry of `STAND_IN_LOOKS`, the last one again once they are used up. What
+ the step changes is written down in `STAND_IN_FOLDER`: every change in `changes`, the branches in `refs.json`.
  */
 const STAND_IN_GH = `
-const { existsSync, readFileSync, writeFileSync } = await import('node:fs');
+const { appendFileSync, existsSync, readFileSync, writeFileSync } = await import('node:fs');
 const argv = process.argv.slice(2);
-const asked = argv[argv.length - 1];
+const method = argv[2];
+const path = argv[3];
+const fields = Object.fromEntries(argv.slice(4).filter((value, index) => index % 2 === 1).map((field) => [field.slice(0, field.indexOf('=')), field.slice(field.indexOf('=') + 1)]));
+const folder = process.env.STAND_IN_FOLDER;
 const looks = JSON.parse(process.env.STAND_IN_LOOKS);
-const counter = process.env.STAND_IN_COUNTER;
-const taken = existsSync(counter) ? Number(readFileSync(counter, 'utf8')) : 0;
-const listing = asked.startsWith('repos/made-up/repository/actions/workflows/push-checks.yml/runs?');
-// A look begins with the list's first page.
-const page = listing ? Number(/&page=([0-9]+)/.exec(asked)[1]) : 0;
-if (page === 1) writeFileSync(counter, String(taken + 1));
-const runs = looks[Math.min(page === 1 ? taken : taken - 1, looks.length - 1)];
-const jobs = /^repos\\/made-up\\/repository\\/actions\\/runs\\/([0-9]+)\\/jobs/.exec(asked);
-if (listing) {
-  process.stdout.write(JSON.stringify({ workflow_runs: runs.slice((page - 1) * 100, page * 100).map((run) => ({ id: run.id, head_sha: run.head, head_branch: 'main', event: 'push', path: '.github/workflows/push-checks.yml', status: run.status ?? 'completed', conclusion: run.conclusion ?? 'success', html_url: 'https://example.invalid/runs/' + run.id, created_at: run.created ?? new Date().toISOString() })) }));
-} else if (jobs !== null) {
-  const run = runs.find((candidate) => String(candidate.id) === jobs[1]);
-  process.stdout.write(JSON.stringify({ jobs: [{ steps: run.steps.map((name) => ({ name, conclusion: 'success' })) }] }));
-} else if (asked.startsWith('repos/made-up/repository/compare/')) {
-  process.stdout.write(JSON.stringify({ status: 'ahead' }));
+const read = (name, otherwise) => existsSync(folder + '/' + name) ? JSON.parse(readFileSync(folder + '/' + name, 'utf8')) : otherwise;
+const keep = (name, value) => writeFileSync(folder + '/' + name, JSON.stringify(value));
+const next = (name) => { const taken = read(name, 0); keep(name, taken + 1); return looks[Math.min(taken, looks.length - 1)]; };
+const answered = (value) => process.stdout.write(JSON.stringify(value));
+const run = (entry, extra) => ({ id: entry.id, head_sha: entry.head ?? extra.head, head_branch: extra.branch, event: extra.event, path: '.github/workflows/push-checks.yml', status: entry.status ?? 'completed', conclusion: entry.conclusion ?? 'success', html_url: 'https://example.invalid/runs/' + entry.id, created_at: entry.created ?? new Date().toISOString() });
+const refs = read('refs.json', {});
+if (method !== 'GET') appendFileSync(folder + '/changes', JSON.stringify({ method, path, fields }) + '\\n');
+if (method === 'POST' && path === 'repos/made-up/repository/git/refs') {
+  refs[fields.ref.slice('refs/heads/'.length)] = fields.sha;
+  keep('refs.json', refs);
+} else if (method === 'POST' && path.endsWith('/push-checks.yml/dispatches')) {
+  if (refs[fields.ref] === undefined) { process.stderr.write('gh: No ref found for: ' + fields.ref + ' (HTTP 422)'); process.exit(1); }
+  keep('started.json', { branch: fields.ref, head: refs[fields.ref] });
+} else if (method === 'DELETE') {
+  const name = path.slice('repos/made-up/repository/git/refs/heads/'.length);
+  if (refs[name] === undefined) { process.stderr.write('gh: Reference does not exist (HTTP 422)'); process.exit(1); }
+  delete refs[name];
+  keep('refs.json', refs);
+} else if (method === 'POST' && path.endsWith('/cancel')) {
+} else if (path.includes('event=workflow_dispatch')) {
+  const look = next('manual-looks');
+  const commit = /head_sha=([0-9a-f]+)/.exec(path)[1];
+  const started = read('started.json', null);
+  const manual = (look.manual ?? []).map((entry) => run(entry, { head: commit, branch: 'a-branch-of-someone', event: 'workflow_dispatch' }));
+  if (started !== null && look.started !== undefined) manual.push(run(look.started, { head: started.head, branch: started.branch, event: 'workflow_dispatch' }));
+  answered({ workflow_runs: manual });
+} else if (path.includes('event=push')) {
+  const page = Number(/&page=([0-9]+)/.exec(path)[1]);
+  const look = page === 1 ? next('push-looks') : looks[Math.min(read('push-looks', 1) - 1, looks.length - 1)];
+  answered({ workflow_runs: (look.push ?? []).slice((page - 1) * 100, page * 100).map((entry) => run(entry, { head: '', branch: 'main', event: 'push' })) });
+} else if (/actions\\/runs\\/[0-9]+\\/jobs/.test(path)) {
+  const id = Number(/actions\\/runs\\/([0-9]+)/.exec(path)[1]);
+  const look = looks[Math.min(Math.max(read('push-looks', 1), read('manual-looks', 1)) - 1, looks.length - 1)];
+  const found = [...(look.push ?? []), ...(look.manual ?? []), ...(look.started === undefined ? [] : [look.started])].find((entry) => entry.id === id);
+  answered({ jobs: [{ steps: found.steps.map((name) => ({ name, conclusion: 'success' })) }] });
 } else {
-  process.stderr.write('not stood in: ' + asked);
+  process.stderr.write('not stood in: ' + method + ' ' + path);
   process.exit(1);
 }
 `;
 
 /**
- The step program as the workflows start it.
+ The step programs as the workflows start them.
  */
-const PROOF_PROGRAM = fileURLToPath(new URL(
+const [PROOF_PROGRAM, CLEANUP_PROGRAM,] = [
   'product-release-proof.ts',
-  import.meta.url,
-),);
+  'product-release-proof-cleanup.ts',
+].map(function programPath(name,) {
+  return fileURLToPath(new URL(
+    name,
+    import.meta.url,
+  ),);
+},);
 
 /**
  Clones the origin as a runner checks it out, at the released commit.
@@ -421,12 +496,12 @@ async function checkout({
   fixture,
   origin,
   released,
-  shallow,
+  shallow = false,
 }: {
   readonly fixture: StepFixture;
   readonly origin: string;
   readonly released: string;
-  readonly shallow: boolean;
+  readonly shallow?: boolean;
 },): Promise<string> {
   const clone = join(
     fixture.root,
@@ -475,7 +550,7 @@ async function checkout({
 }
 
 /**
- Runs the proof step once over a checkout.
+ Runs the proof step over a checkout.
 
  @param fixture - the disposable runner
 
@@ -483,19 +558,17 @@ async function checkout({
 
  @param released - the released commit
 
- @param looks - the runs each look lists
+ @param looks - what each look finds
 
  @param product - the product released
 
- @param dryRun - whether it is a dry run
+ @param waitMinutes - how long it waits
 
- @param waitMinutes - how long a real one waits
-
- @returns the status, what it printed and its outputs
+ @returns the status, what it printed, its summary and what it changed
 
  @example
  ```ts
- await prove({ fixture, clone, released, looks: [[]], product: 'ide', dryRun: 'false', waitMinutes: '0' });
+ await prove({ fixture, clone, released, looks: [{}], product: 'ide', waitMinutes: '0' });
  ```
  */
 async function prove({
@@ -504,70 +577,120 @@ async function prove({
   released,
   looks,
   product = 'music-player',
-  dryRun = 'false',
-  waitMinutes = '0',
+  waitMinutes = '5',
 }: {
   readonly fixture: StepFixture;
   readonly clone: string;
   readonly released: string;
-  readonly looks: readonly (readonly StandInRun[])[];
+  readonly looks: readonly Look[];
   readonly product?: string;
-  readonly dryRun?: string;
   readonly waitMinutes?: string;
 },): Promise<{
   readonly status: Awaited<ReturnType<StepFixture['run']>>['status'];
   readonly said: string;
-  readonly output: string;
+  readonly summary: string;
+  readonly changes: string;
 }> {
+  /**
+   Where the stand-in writes down what was changed.
+   */
+  const folder = join(
+    fixture.runnerTemp,
+    `stand-in-${crypto.randomUUID()}`,
+  );
+  await mkdir(folder,);
   const run = await fixture.run({
     command: [
       process.execPath,
-      PROOF_PROGRAM,
+      PROOF_PROGRAM ?? '',
     ],
     cwd: clone,
     env: {
       GITHUB_REPOSITORY: 'made-up/repository',
+      GITHUB_RUN_ID: '9',
+      GITHUB_RUN_ATTEMPT: '1',
       RELEASED_PRODUCT: product,
       RELEASE_COMMIT: released,
-      DRY_RUN: dryRun,
       WAIT_MINUTES: waitMinutes,
       POLL_SECONDS: '1',
       STAND_IN_LOOKS: JSON.stringify(looks,),
-      STAND_IN_COUNTER: join(
-        fixture.runnerTemp,
-        `looks-${crypto.randomUUID()}`,
-      ),
+      STAND_IN_FOLDER: folder,
     },
   },);
   return {
     status: run.status,
     said: `${run.stdout}${run.stderr}`,
-    output: run.githubOutput,
+    summary: run.githubSummary,
+    changes: await readFile(
+      join(
+        folder,
+        'changes',
+      ),
+      'utf8',
+    ).catch(function none(): string {
+      return '';
+    },),
   };
 }
 
 /**
- The outputs of a proof by one run.
+ A disposable runner with a clone of a throwaway origin at its released commit.
+
+ @param releasedFiles - the files of the released commit
+
+ @returns them, removed together on scope exit
+
+ @example
+ ```ts
+ await using scene = await sceneOf();
+ ```
+ */
+async function sceneOf(releasedFiles: Readonly<Record<string, string>> = RELEASED_FILES,) {
+  const fixture = await createStepFixture();
+  const origin = await originRepository(releasedFiles,);
+  const clone = await checkout({
+    fixture,
+    origin: origin.root,
+    released: origin.released,
+  },);
+  return {
+    fixture,
+    origin,
+    clone,
+    request: {
+      fixture,
+      clone,
+      released: origin.released,
+    },
+    async [Symbol.asyncDispose](): Promise<void> {
+      await origin[Symbol.asyncDispose]();
+      await fixture[Symbol.asyncDispose]();
+    },
+  };
+}
+
+/**
+ The line the summary holds for a proving run.
 
  @param id - the run
 
  @param head - the commit it tested
 
- @returns the outputs' text
+ @returns the line
 
  @example
  ```ts
- provenBy({ id: 1, head: 'abc' });
+ provingLine({ id: 1, head: 'abc' });
  ```
  */
-function provenBy({
+function provingLine({
   id,
   head,
 }: {
   readonly id: number;
   readonly head: string;
 },): string {
-  return `proof-url=https://example.invalid/runs/${String(id,)}\nproof-commit=${head}\n`;
+  return `- https://example.invalid/runs/${String(id,)} at \`${head}\``;
 }
 
 //endregion Stand-in answers
@@ -576,138 +699,235 @@ await describe({
   name: 'product-release-proof.ts',
   children: [
     describe({
-      name: 'proves',
+      name: 'takes the result the push checks already have',
       children: [
         it({
-          name: 'by the run of the released commit, naming the crates the product is built from',
+          name: 'from the push run of the released commit, naming every suite, and starts nothing',
           fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
+            await using scene = await sceneOf();
             const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              looks: [[{
-                id: 1,
-                head: origin.released,
-                steps: ALL_PASSED,
-              },],],
+              ...scene.request,
+              looks: [{ push: [{ id: 1, head: scene.origin.released, steps: PUSH_PASSED, },], },],
             },);
             expect(proof.status,).toBe(0,);
-            expect(proof.output,).toBe(provenBy({
-              id: 1,
-              head: origin.released,
-            },),);
-            expect(proof.said,).toContain('the Rust tests of package/music-player/desktop-app package/music-player/search-core package/shared/core-rust; and music-player-android-app.',);
+            expect(proof.said,).toContain(`${PLAYER_CRATES.join(' ',)} music-player-android-app.`,);
+            expect(proof.summary,).toContain(provingLine({ id: 1, head: scene.origin.released, },),);
+            expect(proof.changes,).toBe('',);
           },
         },),
         it({
-          name: 'by a later run when the run of the commit was replaced and nothing its suites read changed since',
+          name: 'from a later push run when the run of the commit was replaced and nothing its suites read changed since',
           fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
+            await using scene = await sceneOf();
             const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              looks: [[
-                {
-                  id: 2,
-                  head: origin.unrelated,
-                  steps: ALL_PASSED,
-                },
-                {
-                  id: 1,
-                  head: origin.released,
-                  conclusion: 'cancelled',
-                  steps: [],
-                },
-              ],],
+              ...scene.request,
+              looks: [{
+                push: [
+                  { id: 2, head: scene.origin.unrelated, steps: PUSH_PASSED, },
+                  { id: 1, head: scene.origin.released, conclusion: 'cancelled', steps: [], },
+                ],
+              },],
             },);
-            expect(proof.output,).toBe(provenBy({
-              id: 2,
-              head: origin.unrelated,
-            },),);
+            expect(proof.summary,).toContain(provingLine({ id: 2, head: scene.origin.unrelated, },),);
+            expect(proof.changes,).toBe('',);
           },
         },),
         it({
-          name: 'after waiting for a run under way, and pauses between the looks',
+          name: 'from a push run under way, which it waits for and does not start beside',
           fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
+            await using scene = await sceneOf();
             const started = Date.now();
             const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              waitMinutes: '5',
+              ...scene.request,
               looks: [
-                [{
-                  id: 1,
-                  head: origin.released,
-                  status: 'in_progress',
-                  steps: [recordName({ checkId: 'rust-tests', tokens: `state=0 passed=${'b'.repeat(40,)}`, },),],
-                },],
-                [{
-                  id: 1,
-                  head: origin.released,
-                  status: 'in_progress',
-                  steps: ALL_PASSED,
-                },],
+                {
+                  push: [{
+                    id: 1,
+                    head: scene.origin.released,
+                    status: 'in_progress',
+                    steps: [recordName({ checkId: 'rust-tests', tokens: `state=0 passed=${'b'.repeat(40,)}`, },),],
+                  },],
+                },
+                { push: [{ id: 1, head: scene.origin.released, status: 'in_progress', steps: PUSH_PASSED, },], },
               ],
             },);
             expect((Date.now() - started) >= 1_000,).toBe(true,);
-            expect(proof.said,).toContain('Waiting: ',);
-            expect(proof.output,).toBe(provenBy({
-              id: 1,
-              head: origin.released,
-            },),);
+            expect(proof.said,).toContain('Waiting: https://example.invalid/runs/1 is under way',);
+            expect(proof.status,).toBe(0,);
+            expect(proof.changes,).toBe('',);
           },
         },),
         it({
-          name: 'the IDE without the Android checks, which are the player\'s',
+          name: 'for the IDE without the Android checks, which are the player\'s',
           fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
+            await using scene = await sceneOf();
             const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
+              ...scene.request,
               product: 'ide',
-              looks: [[{
-                id: 1,
-                head: origin.released,
-                steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust', },),],
-              },],],
+              looks: [{
+                push: [{
+                  id: 1,
+                  head: scene.origin.released,
+                  steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust', },),],
+                },],
+              },],
             },);
-            expect(proof.output,).toBe(provenBy({
-              id: 1,
-              head: origin.released,
-            },),);
+            expect(proof.status,).toBe(0,);
+            expect(proof.changes,).toBe('',);
+          },
+        },),
+        it({
+          name: 'behind a page of replaced runs, and ends at an older run that already differs without fetching further',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const replaced = Array.from(
+              { length: 100, },
+              function cancelled(
+                _unused,
+                index: number,
+              ): StandInRun {
+                return { id: 100 + index, head: scene.origin.unrelated, conclusion: 'cancelled', steps: [], };
+              },
+            );
+            const paged = await prove({
+              ...scene.request,
+              looks: [{ push: [...replaced, { id: 1, head: scene.origin.released, steps: PUSH_PASSED, },], },],
+            },);
+            expect(paged.summary,).toContain(provingLine({ id: 1, head: scene.origin.released, },),);
+            const stopped = await prove({
+              ...scene.request,
+              waitMinutes: '0',
+              looks: [{
+                push: [
+                  { id: 5, head: scene.origin.product, created: '2000-01-02T00:00:00Z', steps: PUSH_PASSED, },
+                  // A commit nobody holds: reaching it would fail the fetch.
+                  { id: 4, head: 'f'.repeat(40,), created: '2000-01-01T00:00:00Z', steps: PUSH_PASSED, },
+                ],
+              },],
+            },);
+            expect(stopped.said,).toContain('No run passed, and none under way will',);
+            expect(stopped.said,).not
+              .toContain('could not be read',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'starts the run that is missing',
+      children: [
+        it({
+          name: 'at once when no run exists, on a branch at the released commit, for every suite, and is proven by it',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [
+                {},
+                { started: { id: 7, status: 'in_progress', steps: [], }, },
+                { started: { id: 7, steps: MANUAL_PASSED, }, },
+              ],
+            },);
+            expect(proof.status,).toBe(0,);
+            expect(proof.summary,).toContain(provingLine({ id: 7, head: scene.origin.released, },),);
+            expect(proof.changes
+              .split('\n',)
+              .filter(function isLine(line,) {
+                return line !== '';
+              },)
+              .map(function parsed(line,) {
+                return JSON.parse(line,) as unknown;
+              },),).toEqual([
+              {
+                method: 'POST',
+                path: 'repos/made-up/repository/git/refs',
+                fields: { ref: 'refs/heads/release-proof/music-player/9-1', sha: scene.origin.released, },
+              },
+              {
+                method: 'POST',
+                path: 'repos/made-up/repository/actions/workflows/push-checks.yml/dispatches',
+                fields: {
+                  ref: 'release-proof/music-player/9-1',
+                  'inputs[checks]': 'rust-tests music-player-android-app',
+                  'inputs[packages]': PLAYER_CRATES.join(' ',),
+                },
+              },
+            ],);
+          },
+        },),
+        it({
+          name: 'beside a push run that only waits, which a newer push may replace',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [
+                { push: [{ id: 1, head: scene.origin.released, status: 'pending', steps: [], },], },
+                { started: { id: 7, steps: MANUAL_PASSED, }, },
+              ],
+            },);
+            expect(proof.changes,).toContain('push-checks.yml/dispatches',);
+            expect(proof.summary,).toContain('runs/7',);
+          },
+        },),
+        it({
+          name: 'for the suites no run passed, and no others',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [
+                { push: [{ id: 1, head: scene.origin.released, steps: [recordName({ checkId: 'music-player-android-app', tokens: '', },),], },], },
+                {
+                  push: [{ id: 1, head: scene.origin.released, steps: [recordName({ checkId: 'music-player-android-app', tokens: '', },),], },],
+                  started: { id: 7, steps: MANUAL_PASSED, },
+                },
+              ],
+            },);
+            expect(proof.changes,).toContain('"inputs[checks]":"rust-tests"',);
+            expect(proof.summary,).toContain('runs/1',);
+            expect(proof.summary,).toContain('runs/7',);
+          },
+        },),
+        it({
+          name: 'when a manual run looked at other packages alone, which proves nothing of these',
+          fn: async () => {
+            await using scene = await sceneOf();
+            /**
+             A run that passed everything it looked at, which was not every crate the player is built from.
+             */
+            const narrow: StandInRun = {
+              id: 3,
+              steps: [
+                recordName({ checkId: 'rust-tests', tokens: `state=0 ${looked(['package/other/core-rust', 'package/shared/core-rust',],)}`, },),
+                recordName({ checkId: 'music-player-android-app', tokens: '', },),
+              ],
+            };
+            const proof = await prove({
+              ...scene.request,
+              looks: [
+                { manual: [narrow,], },
+                { manual: [narrow,], started: { id: 7, steps: MANUAL_PASSED, }, },
+              ],
+            },);
+            expect(proof.changes,).toContain(`"inputs[packages]":"package/music-player/desktop-app package/music-player/search-core"`,);
+            expect(proof.summary,).toContain('runs/7',);
+          },
+        },),
+        it({
+          name: 'when a manual run\'s record names no looked-at package, or a list cut short',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              waitMinutes: '0',
+              looks: [{
+                manual: [
+                  { id: 3, steps: [recordName({ checkId: 'rust-tests', tokens: 'state=0', },),], },
+                  { id: 4, steps: [recordName({ checkId: 'rust-tests', tokens: 'state=0 looked=3:package/shared/core-rust', },),], },
+                ],
+              },],
+            },);
+            expect(proof.changes,).toContain('"inputs[packages]":"package/music-player/desktop-app package/music-player/search-core package/shared/core-rust"',);
           },
         },),
       ],
@@ -716,273 +936,102 @@ await describe({
       name: 'refuses',
       children: [
         it({
-          name: 'a crate the product is built from that a run found red, naming it',
+          name: 'a suite red in the run it started, naming the suite and the run',
           fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
+            await using scene = await sceneOf();
             const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              looks: [[{
-                id: 1,
-                head: origin.released,
-                status: 'in_progress',
-                steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust', },),],
-              },],],
-              waitMinutes: '5',
+              ...scene.request,
+              looks: [
+                {},
+                {
+                  started: {
+                    id: 7,
+                    conclusion: 'failure',
+                    steps: [
+                      recordName({ checkId: 'rust-tests', tokens: `state=1:package/shared/core-rust ${looked(PLAYER_CRATES,)}`, },),
+                      recordName({ checkId: 'music-player-android-app', tokens: '', },),
+                    ],
+                  },
+                },
+              ],
             },);
             expect(proof.status,).toBe(1,);
-            expect(proof.output,).toBe('',);
-            expect(proof.said,).toContain('package/shared/core-rust: its Rust tests failed',);
+            expect(proof.said,).toContain(`Not released: red at ${scene.origin.released}: package/shared/core-rust failed in https://example.invalid/runs/7.`,);
+            expect(proof.summary,).toBe('',);
+          },
+        },),
+        it({
+          name: 'a suite red in a push run of the commit, without starting anything',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{
+                push: [{
+                  id: 1,
+                  head: scene.origin.released,
+                  status: 'in_progress',
+                  steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust', },),],
+                },],
+              },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('package/shared/core-rust failed in https://example.invalid/runs/1',);
+            expect(proof.changes,).toBe('',);
+          },
+        },),
+        it({
+          name: 'what the run it started ended without passing, naming it',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [
+                {},
+                {
+                  started: {
+                    id: 7,
+                    conclusion: 'failure',
+                    steps: [recordName({ checkId: 'rust-tests', tokens: `state=0 ${looked(PLAYER_CRATES,)}`, },),],
+                  },
+                },
+              ],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain(`https://example.invalid/runs/7, which this release started at ${scene.origin.released}, ended without a pass of music-player-android-app`,);
+          },
+        },),
+        it({
+          name: 'nothing while a newer run is under way, although an older one found a failure, and gives up saying so',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              waitMinutes: '0',
+              looks: [{
+                push: [
+                  { id: 2, head: scene.origin.unrelated, status: 'in_progress', steps: [], },
+                  { id: 1, head: scene.origin.released, created: '2001-01-01T00:00:00Z', steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust', },),], },
+                ],
+              },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('Still no proof',);
+            expect(proof.said,).not
+              .toContain('Not released',);
           },
         },),
         it({
           name: 'a product built from a crate whose tests another check runs, whose record would not say whether they passed',
           fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository({
+            await using scene = await sceneOf({
               ...RELEASED_FILES,
-              ...crate({
-                folder: 'package/music-player/desktop-app',
-                paths: ['../../windows-firewall/rule-core-rust',],
-              },),
-              ...crate({
-                folder: 'package/windows-firewall/rule-core-rust',
-                paths: [],
-              },),
+              ...crate({ folder: 'package/music-player/desktop-app', paths: ['../../windows-firewall/rule-core-rust',], },),
+              ...crate({ folder: 'package/windows-firewall/rule-core-rust', paths: [], },),
             },);
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
-            const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              looks: [[{
-                id: 1,
-                head: origin.released,
-                steps: ALL_PASSED,
-              },],],
-            },);
+            const proof = await prove({ ...scene.request, looks: [{},], },);
             expect(proof.status,).toBe(1,);
             expect(proof.said,).toContain('package/windows-firewall/rule-core-rust, whose tests the Rust tests check leaves to another check',);
-          },
-        },),
-        it({
-          name: 'a commit whose every run ended without one suite',
-          fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
-            const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              waitMinutes: '5',
-              looks: [[{
-                id: 1,
-                head: origin.released,
-                conclusion: 'failure',
-                steps: [recordName({ checkId: 'rust-tests', tokens: 'state=0', },),],
-              },],],
-            },);
-            expect(proof.status,).toBe(1,);
-            expect(proof.said,).toContain('every run that tested it has ended',);
-            expect(proof.said,).toContain('music-player-android-app',);
-          },
-        },),
-        it({
-          name: 'a commit no run can speak for once main moved on with a change to what it is built from, and a dry run only says so',
-          fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
-            const request = {
-              fixture,
-              clone,
-              released: origin.released,
-              waitMinutes: '5',
-              looks: [[{
-                id: 3,
-                head: origin.product,
-                steps: ALL_PASSED,
-              },],],
-            };
-            const [real, dry,] = await Promise.all([
-              prove(request,),
-              prove({
-                ...request,
-                dryRun: 'true',
-              },),
-            ],);
-            expect(real.status,).toBe(1,);
-            expect(real.said,).toContain('with changes to package/music-player/desktop-app, package/shared/core-rust',);
-            expect(dry.status,).toBe(0,);
-            expect(dry.said,).toContain('a real release would be refused',);
-            expect(dry.output,).toBe('proof-url=\nproof-commit=\n',);
-          },
-        },),
-        it({
-          name: 'once its time is up, saying what to run again',
-          fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
-            const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              looks: [[],],
-            },);
-            expect(proof.status,).toBe(1,);
-            expect(proof.said,).toContain('no push run of main that tested',);
-            expect(proof.said,).toContain('Re-run the failed jobs',);
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: 'the search',
-      children: [
-        it({
-          name: 'reads further pages of runs until it reaches the released commit, past a page of replaced ones',
-          fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
-            // One page of replaced runs, all newer than the run that passed.
-            const replaced = Array.from(
-              { length: 100, },
-              function cancelled(
-                _unused,
-                index: number,
-              ): StandInRun {
-                return {
-                  id: 100 + index,
-                  head: origin.unrelated,
-                  conclusion: 'cancelled',
-                  steps: [],
-                };
-              },
-            );
-            const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              looks: [[
-                ...replaced,
-                {
-                  id: 1,
-                  head: origin.released,
-                  steps: ALL_PASSED,
-                },
-              ],],
-            },);
-            expect(proof.output,).toBe(provenBy({
-              id: 1,
-              head: origin.released,
-            },),);
-          },
-        },),
-        it({
-          name: 'waits while a newer run is under way although an older one found a failure',
-          fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
-            const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              looks: [[
-                {
-                  id: 2,
-                  head: origin.unrelated,
-                  status: 'in_progress',
-                  steps: [],
-                },
-                {
-                  id: 1,
-                  head: origin.released,
-                  steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust', },),],
-                },
-              ],],
-            },);
-            expect(proof.status,).toBe(1,);
-            expect(proof.said,).toContain('Still no proof',);
-            expect(proof.said,).not
-              .toContain('This commit is not released',);
-          },
-        },),
-        it({
-          name: 'ends at a run older than the released commit that already differs, and fetches nothing further back',
-          fn: async () => {
-            await using fixture = await createStepFixture();
-            await using origin = await originRepository();
-            const clone = await checkout({
-              fixture,
-              origin: origin.root,
-              released: origin.released,
-              shallow: false,
-            },);
-            const proof = await prove({
-              fixture,
-              clone,
-              released: origin.released,
-              looks: [[
-                {
-                  id: 5,
-                  head: origin.product,
-                  created: '2000-01-02T00:00:00Z',
-                  steps: ALL_PASSED,
-                },
-                // A commit nobody holds: reaching it would fail the fetch.
-                {
-                  id: 4,
-                  head: 'f'.repeat(40,),
-                  created: '2000-01-01T00:00:00Z',
-                  steps: ALL_PASSED,
-                },
-              ],],
-            },);
-            expect(proof.said,).toContain('main has moved past',);
-            expect(proof.said,).not
-              .toContain('fetching',);
           },
         },),
       ],
@@ -996,46 +1045,142 @@ await describe({
             await using fixture = await createStepFixture();
             await using origin = await originRepository();
             const [full, shallow,] = await Promise.all([false, true,].map(async function cloned(isShallow: boolean,) {
-              return checkout({
-                fixture,
-                origin: origin.root,
-                released: origin.released,
-                shallow: isShallow,
-              },);
+              return checkout({ fixture, origin: origin.root, released: origin.released, shallow: isShallow, },);
             },),);
-            // The run tested a commit after the released one, which neither checkout holds yet.
-            const later = origin.unrelated;
-            const proofs = await Promise.all([full, shallow,].map(async function proved(clone,) {
+            /* oxlint-disable eslint/no-await-in-loop -- the two share the disposable runner's files. */
+            const shallowness: string[] = [];
+            for (const clone of [full ?? '', shallow ?? '',]) {
+              // The run tested a commit after the released one, which neither checkout holds yet.
               const proof = await prove({
                 fixture,
-                clone: clone ?? '',
+                clone,
                 released: origin.released,
-                looks: [[{
-                  id: 4,
-                  head: later,
-                  steps: ALL_PASSED,
-                },],],
+                looks: [{ push: [{ id: 4, head: origin.unrelated, steps: PUSH_PASSED, },], },],
               },);
-              return [
-                // The two runs share the disposable runner's output file, which holds both proofs by now.
-                proof.output
-                  .includes(provenBy({
-                    id: 4,
-                    head: later,
-                  },),),
-                await git({
-                  args: [
-                    'rev-parse',
-                    '--is-shallow-repository',
-                  ],
-                  cwd: clone ?? '',
-                },),
-              ];
-            },),);
-            expect(proofs,).toEqual([
-              [true, 'false',],
-              [true, 'true',],
+              expect(proof.summary,).toContain(provingLine({ id: 4, head: origin.unrelated, },),);
+              shallowness.push(await git({ args: ['rev-parse', '--is-shallow-repository',], cwd: clone, },),);
+            }
+            /* oxlint-enable eslint/no-await-in-loop */
+            expect(shallowness,).toEqual(['false', 'true',],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'product-release-proof-cleanup.ts',
+      children: [
+        it({
+          name: 'removes the branch the attempt made, ends its run when the release was cancelled, and takes a branch never made',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const folder = join(
+              scene.fixture.runnerTemp,
+              'cleanup',
+            );
+            await mkdir(folder,);
+            await writeFile(
+              join(
+                folder,
+                'refs.json',
+              ),
+              JSON.stringify({ 'release-proof/music-player/9-1': scene.origin.released, },),
+            );
+            await writeFile(
+              join(
+                folder,
+                'started.json',
+              ),
+              JSON.stringify({ branch: 'release-proof/music-player/9-1', head: scene.origin.released, },),
+            );
+            const clean = async (status: string,) => scene.fixture.run({
+              command: [
+                process.execPath,
+                CLEANUP_PROGRAM ?? '',
+              ],
+              cwd: scene.clone,
+              env: {
+                GITHUB_REPOSITORY: 'made-up/repository',
+                GITHUB_RUN_ID: '9',
+                GITHUB_RUN_ATTEMPT: '1',
+                RELEASED_PRODUCT: 'music-player',
+                RELEASE_COMMIT: scene.origin.released,
+                JOB_STATUS: status,
+                STAND_IN_LOOKS: JSON.stringify([{ started: { id: 7, status: 'in_progress', steps: [], }, },],),
+                STAND_IN_FOLDER: folder,
+              },
+            },);
+            const first = await clean('cancelled',);
+            const second = await clean('failure',);
+            expect([first.status, second.status,],).toEqual([0, 0,],);
+            expect((await readFile(
+              join(
+                folder,
+                'changes',
+              ),
+              'utf8',
+            ))
+              .split('\n',)
+              .filter(function isLine(line,) {
+                return line !== '';
+              },)
+              .map(function parsed(line,) {
+                const change = JSON.parse(line,) as { readonly method: string; readonly path: string; };
+                return `${change.method} ${change.path}`;
+              },),).toEqual([
+              'POST repos/made-up/repository/actions/runs/7/cancel',
+              'DELETE repos/made-up/repository/git/refs/heads/release-proof/music-player/9-1',
+              'DELETE repos/made-up/repository/git/refs/heads/release-proof/music-player/9-1',
             ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the record of a manual run',
+      children: [
+        it({
+          name: 'names what each leg looked at, joined over the legs',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            const output = join(
+              fixture.root,
+              'output',
+            );
+            await writeFile(
+              output,
+              '',
+            );
+            const before = process.env
+              .GITHUB_OUTPUT;
+            process.env
+              .GITHUB_OUTPUT = output;
+            try {
+              await publishRedState({ redPackages: [], shard: { index: 1, total: 2, }, looked: ['package/a/core-rust',], },);
+              await publishRedState({ redPackages: ['package/b/core-rust',], shard: { index: 2, total: 2, }, looked: ['package/b/core-rust',], },);
+            }
+            finally {
+              process.env
+                .GITHUB_OUTPUT = before;
+            }
+            const names = (await readFile(
+              output,
+              'utf8',
+            ))
+              .split('\n',)
+              .filter(function isLine(line,) {
+                return line !== '';
+              },)
+              .map(function stepOf(line,) {
+                return {
+                  name: recordName({ checkId: 'rust-tests', tokens: line.slice('record-state='.length,), },),
+                  succeeded: true,
+                };
+              },);
+            expect(recordEntriesInJobsOf({ jobs: [names,], checks: CHECK_CATALOGUE, },)
+              .get('rust-tests',),).toEqual({
+              state: 'state=1:package/b/core-rust',
+              looked: ['package/a/core-rust', 'package/b/core-rust',],
+            },);
           },
         },),
       ],
