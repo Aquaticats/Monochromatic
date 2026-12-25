@@ -432,6 +432,10 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     'needs.quick.outputs.check-rust-lint-matrix',
     [{ shard: 1, shards: 1, },],
   ],
+  [
+    'needs.quick.outputs.check-rust-tests-matrix',
+    [{ shard: 1, shards: 1, },],
+  ],
   // pnpr-publish.yml's test shards, which run on a fixed Linux label.
   [
     'needs.plan.outputs.matrix',

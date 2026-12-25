@@ -1,0 +1,16 @@
+policy_module(secret_trial, 1.1)
+require { type unconfined_t, unconfined_service_t, setfiles_t; role unconfined_r; }
+type secret_app_search_t;
+domain_type(secret_app_search_t)
+role unconfined_r types secret_app_search_t;
+unconfined_domain(secret_app_search_t)
+# Neither of these is an ordinary file type, so the general rights of a person's programs do not reach them.
+type secret_app_search_exec_t; type secret_password_t;
+fs_associate(secret_app_search_exec_t)
+fs_associate(secret_password_t)
+allow unconfined_t secret_app_search_exec_t:file { getattr open read execute map ioctl };
+allow unconfined_t secret_app_search_t:process { transition siginh rlimitinh };
+type_transition unconfined_t secret_app_search_exec_t:process secret_app_search_t;
+allow secret_app_search_t secret_app_search_exec_t:file { entrypoint getattr open read execute map ioctl };
+allow secret_app_search_t secret_password_t:file { getattr open read };
+allow { setfiles_t unconfined_service_t } { secret_app_search_exec_t secret_password_t }:file { getattr relabelto };

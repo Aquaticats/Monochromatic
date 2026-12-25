@@ -155,3 +155,67 @@ selected profile key,
 data root,
 and exact URL.
 Firefox channel detection still derives the installation from its executable.
+
+## Startup budget for issue 6449 2026-12-24T22:04:21-05:00
+
+**Written by Claude**,
+from the owner's decisions and measurements on the owner's machine.
+The design under "Proposed design" has no owner acceptance yet.
+
+### Owner decisions
+
+- "Budget:
+  20ms from calling it to everything showing on this machine under everything heavily loaded conditions."
+- "I believe spawning a fresh process per link in fact can.
+  And I'm setting that in stone."
+
+### What was measured
+
+All runs used a hidden nested Wayland session while other work loaded the machine.
+"Handed over" means the compositor confirmed that it processed the complete first frame.
+
+- The installed picker was built on 2026-12-02,
+  before the color fix of 2026-12-15 was committed.
+  Its first frame took 178 to 891 ms over 7 launches.
+- The picker built from `main` took 192 to 1096 ms over 7 launches alternated with those.
+  The color fix does not make it faster.
+- A trace of the installed picker counted 707 `openat` calls before its first frame.
+  Font files and font settings account for most of its file lookups.
+  It also starts `dbus-send`,
+  `gsettings` and `fc-match` after its window object exists and before the first frame.
+- A throwaway static program copied a saved picture of the list,
+  drew a link-sized strip from saved glyphs and handed the frame over.
+  With the program and its data in `$XDG_RUNTIME_DIR`,
+  80 of 80 launches took 20 ms or less (median 3.0 ms,
+  slowest 9.6 ms).
+- The same program started from the home file system,
+  after its file was dropped from memory,
+  made 20 ms in 0 of 40 launches (median 42.0 ms).
+  The probe ran at the lowest disk priority,
+  so a real launch may wait less.
+
+### Proposed design
+
+- One small static program per link,
+  with no Slint,
+  winit,
+  font lookup or helper program before the first frame.
+- The program,
+  the browser list and a ready-drawn picture in dark and light live in `$XDG_RUNTIME_DIR`.
+- A short job prepares those files at login and when browsers,
+  profiles or the color scheme change,
+  then exits.
+- The first frame is the saved picture plus the link.
+  Accessibility and a check of the browser list follow after it.
+- An automated test times the complete first frame and fails over budget.
+
+### Limits and unknowns
+
+- The displays refresh at 60 Hz without variable refresh,
+  so a finished frame can wait up to 16.7 ms for the next refresh.
+  Time to the visible screen has not been measured.
+- The probe does not discover browsers,
+  handle input or expose accessibility.
+- Files in `$XDG_RUNTIME_DIR` can be swapped out under memory pressure.
+- When the preparation job has not run,
+  links still have to open from the copy on disk.

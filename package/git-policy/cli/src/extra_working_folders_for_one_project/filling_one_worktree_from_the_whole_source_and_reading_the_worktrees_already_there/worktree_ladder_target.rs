@@ -256,7 +256,7 @@ pub fn prepare_target(
         return Err(String::from("the new HEAD is not an object name"));
     };
     let Some(raw) = database.read(name.as_slice()) else {
-        return Err(String::from("the new HEAD commit is unreadable"));
+        return Err(database.unreadable_words("the new HEAD commit"));
     };
     let Some(fields) = parse_commit(raw.bytes.as_slice(), format) else {
         return Err(String::from(
@@ -277,7 +277,7 @@ pub fn prepare_target(
         untracked_attribute_texts(source, target_config.entries());
     for (path, id) in &source.clean.attribute_blobs {
         let Some(blob) = database.read(id.as_slice()) else {
-            return Err(format!("{} is unreadable", String::from_utf8_lossy(path)));
+            return Err(database.unreadable_words(&String::from_utf8_lossy(path)));
         };
         attribute_texts.push(blob.bytes.clone());
     }

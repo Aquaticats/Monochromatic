@@ -36,6 +36,9 @@ and sinon integration.
    never invoke `bun test` or `playwright` directly
 - Each test file is self-contained with top-level `await describe(...)`;
    no external test runner needed
+- Every passing test file ends with one line that says how many tests ran,
+   and a file that ran none fails its task
+   (see [Test output format](#test-output-format))
 
 ## Running tests
 
@@ -177,6 +180,7 @@ describe({ name: 'valid fixtures', ... })
 For the top-level describe in a file,
 use an empty string `name: ''` when the file tests a single module.
 The empty-name suite is invisible in output -- the filename already identifies what is being tested.
+The file's last line still says how many tests ran (see [Test output format](#test-output-format)).
 Nest the real function-named describes as children.
 
 ```ts
@@ -576,6 +580,36 @@ then asserting on the result or caught error directly.
 `expect.any`
 
 ## Test output format
+
+Under Node,
+every test file that passes ends with one line on standard error:
+
+```text
+[PASS] repository-document-claims.unit.test.ts: 10 tests
+```
+
+It may go on with `, 1 skipped`,
+`, 1 suite skipped` or `, 1 failure the file caught`.
+A test counts once however often it repeats,
+and descriptors a test body runs are not counted.
+A file that fails prints its failure and no such line.
+Browser tests do not get the line.
+
+A file fails,
+with an `[error] [<file>] [FAIL]` line,
+when no test ran or was skipped,
+when the process ends while a test is still running,
+or when a task starts it and no `describe` or `it` ran at all,
+as when a suite is not awaited.
+A file run by hand that starts no test is only recognisable by its missing line.
+Before reading a run as green,
+look for the line of each file.
+
+A task or program that starts a test file and reads its exit status starts it with
+`--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts`,
+as the program behind `test.unit` does.
+Read [the harness contract](../../../package/test-harness/core/README.md#the-line-a-test-file-ends-with)
+before testing a child process that is itself a test file.
 
 Every log line carries the full suite hierarchy as a tag chain.
 The leftmost tag is the outermost `describe`,
