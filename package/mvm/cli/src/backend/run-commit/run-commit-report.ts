@@ -100,6 +100,8 @@ export async function runCommitJobOf({
  Pulls this run's guest metrics file, answering an empty object when it cannot
  be read.
 
+ Asked while the machine still stands: after its end nothing can answer.
+
  @param machineName - ephemeral machine name without mvm's prefix
 
  @param port - chosen provider port
@@ -111,7 +113,7 @@ export async function runCommitJobOf({
  const { text } = await runCommitMetricsTextOf({ machineName: 'wt-1', port });
  ```
  */
-async function runCommitMetricsTextOf({
+export async function runCommitMetricsTextOf({
   machineName,
   port,
 }: {
@@ -138,7 +140,7 @@ async function runCommitMetricsTextOf({
 
 /**
  Prints and saves the report of one finished `run-commit` run, doing nothing
- under `--no-run-report` or when the metrics could not be read.
+ when no metrics were read, as under `--no-run-report`.
 
  @param created - machine facts the create answered
 
@@ -146,55 +148,39 @@ async function runCommitMetricsTextOf({
 
  @param machineCreateMilliseconds - host time spent making and connecting the machine
 
- @param machineName - ephemeral machine name without mvm's prefix
-
- @param port - chosen provider port
+ @param metricsText - text of the guest's metrics file, read before the machine
+ ended; absent when none was read
 
  @param provider - provider that ran the machine
-
- @param quietReport - whether the caller asked for no report
 
  @param status - command exit status the run carried
 
  @example
  ```ts
- await reportRunCommit({ created, job, machineCreateMilliseconds: 1, machineName: 'wt-1', port, provider: 'beam', quietReport: false, status: 0 });
+ await reportRunCommit({ created, job, machineCreateMilliseconds: 1, metricsText: 'version=1', provider: 'beam', status: 0 });
  ```
  */
 export async function reportRunCommit({
   created,
   job,
   machineCreateMilliseconds,
-  machineName,
-  port,
+  metricsText,
   provider,
-  quietReport,
   status,
 }: {
   readonly created: CreatedMachine;
   readonly job: RunJob;
   readonly machineCreateMilliseconds: number;
-  readonly machineName: string;
-  readonly port: RunCommitPort;
+  readonly metricsText?: string;
   readonly provider: string;
-  readonly quietReport: boolean;
   readonly status: number;
 },): Promise<void> {
-  if (quietReport)
-    return;
-  /**
-   Pulled metrics text, absent when the file could not be read.
-   */
-  const { text, } = await runCommitMetricsTextOf({
-    machineName,
-    port,
-  },);
-  if (text === undefined)
+  if (metricsText === undefined)
     return;
   /**
    Guest metrics the pulled text stated.
    */
-  const reading = parseGuestMetrics(text,);
+  const reading = parseGuestMetrics(metricsText,);
   if (reading === NO_GUEST_METRICS)
     return;
   await emitRunReport({

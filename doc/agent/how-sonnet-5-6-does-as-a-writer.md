@@ -8409,3 +8409,69 @@ which did the same for the container tests.
   because it ran for seven hours.
 - **Rounds:**
   one.
+
+### The speed tests of the first windows, 2026-12-25
+
+- **Asked:**
+  a test for each of the window programs that fails when its first picture takes longer than a small multiple
+  of the smallest window beside it.
+- **Time:**
+  343 minutes for the last of three pieces;
+  407,275 tokens.
+- **Done:**
+  that,
+  for four Rust and two Electron windows.
+- **Report against diff:**
+  the session read the diff and it bore the report out.
+- **What to watch:**
+  one hosted process could outlive its compositor;
+  the session found it and it was mended before the landing.
+  It wrote its own taking of turns beside the crate that already does it,
+  which another writer then took out.
+- **Rounds:**
+  two.
+
+### The last two commands a test starts, and the npm publish list, 2026-12-25
+
+- **Asked:**
+  start the last two commands that no test started,
+  and let the npm publish workflow offer every public package.
+- **Time:**
+  228 minutes;
+  220,940 tokens.
+- **Done:**
+  that,
+  with a test that keeps the list complete.
+- **Report against diff:**
+  the session read the diff and it bore the report out.
+- **What to watch:**
+  Oxlint on GitHub was red for a file over the length limit and an array used as a set,
+  which the session mended.
+  Its new tests found two commands of another package that answer bad input badly;
+  it named them and left them.
+- **Rounds:**
+  one.
+
+### The closure check costs half, 2026-12-25
+
+- **Asked:**
+  find why the closure rule takes a quarter of the machine time of a push run,
+  and end what is wasted.
+- **Time:**
+  383 minutes;
+  691,396 tokens.
+- **Done:**
+  54 job minutes where the last two runs of `main` took 104 and 113,
+  on three machines instead of six.
+- **Report against diff:**
+  the session read the diff and it bore the report out.
+- **What to watch:**
+  it measured before it changed anything,
+  and the cause was not the one the brief named:
+  the rule's own library was compiled again for every crate.
+  It compared every finding of both ways,
+  with a violation planted where a shared folder could have hidden one.
+  It says what it weighed and left,
+  and which numbers it did not measure.
+- **Rounds:**
+  one.

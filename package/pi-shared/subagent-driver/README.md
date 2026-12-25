@@ -5735,6 +5735,15 @@ and the listing is the only place that machine appears.
 Each such prefix carries the round whose prompt names it,
 or the words `no prompt names it`.
 
+A rented machine can outlive its round:
+a Beam machine whose name began `fg-` stood paused from 2026-12-18
+until it was destroyed on 2026-12-19 at 23:13:02,
+and no record that is left names its maker.
+Its name and size are not what `run-commit` makes,
+so a direct `mvm create` made it,
+and a round's end deletes only the machines under the round's own prefix.
+Run this command at the end of any round that rents.
+
 The command prints no machine's name,
 no address and no identifier,
 no project,
@@ -9014,6 +9023,19 @@ The lock's arrival order and a dead waiter's ticket are tested in `src/lock-of-a
 it starts waiter processes against a throwaway lock folder and the built package,
 shows that a later waiter cannot take the lock ahead of an earlier one,
 and shows that a killed waiter's ticket is cleared so the next waiter takes the lock.
+
+## Running the driver's commands without Mise
+
+From `package/pi-shared/subagent-driver`,
+run a command through the launcher with:
+
+```sh
+# package/pi-shared/subagent-driver
+../../../node_modules/.bin/launcher exec -- node src/<command>.ts <arguments>
+```
+
+The launcher picks `node` and `pi`;
+notes were delivered through it and the ZFS recovery branch landed.
 
 ## Running this package's tests
 

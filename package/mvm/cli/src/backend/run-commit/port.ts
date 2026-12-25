@@ -13,6 +13,7 @@ import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type {
   CreatedMachine,
 } from '../types.ts';
+import type { GuestCommandOutcome, } from './connection-lost.ts';
 
 //region Shapes
 
@@ -109,6 +110,27 @@ export type RunCommitPort = {
     readonly signal?: AbortSignal;
   },) => Promise<void>;
   /**
+   Whether the worktree template is saved from the state after setup and
+   before the caller's command starts, through two streamed guest phases.
+   Providers that omit it keep the one-script flow.
+   */
+  readonly templateBeforeCommand?: boolean;
+  /**
+   Whether createTemplate stages the template and destroyMachine publishes it
+   only when templateSaved is true; a staged template never becomes visible
+   from an interrupted or connection-lost run.
+   */
+  readonly templateIsStaged?: boolean;
+  /**
+   Streams one guest command line and tells a command's own exit from a lost
+   connection; when omitted, streamCommand answers only an exit status.
+   */
+  readonly streamCommandOutcome?: (input: {
+    readonly name: string;
+    readonly signal?: AbortSignal;
+    readonly words: readonly string[];
+  },) => Promise<GuestCommandOutcome>;
+  /**
    Removes the named worktree template, on providers that replace it by removing.
    */
   readonly removeTemplate: (input: {
@@ -164,6 +186,11 @@ export type RunCommitPort = {
    must not write a second one for it.
    */
   readonly recordsOwnMachine?: boolean;
+  /**
+   Whether this port itself removes a machine a killed run left on the next
+   run of its worktree, so a run-owned record sweep would race it.
+   */
+  readonly removesLeftMachinesItself?: boolean;
 };
 
 /**

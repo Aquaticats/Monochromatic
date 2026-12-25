@@ -47,6 +47,35 @@ The first run creates the disk from `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`
 and attaches it as the instance's boot disk.
 A later run attaches the same disk with `auto-delete=no`,
 so deleting the ephemeral instance leaves the kept disk.
+The template is saved after setup and before the command only on a first run,
+when no worktree template exists yet,
+so a first command that fails still leaves a warm setup;
+later runs save the template after the command,
+when it ended without an interruption or a lost connection.
+A run whose setup phase fails,
+or whose connection is lost,
+saves no template and deletes the template disk with its machine:
+the run boots the kept disk itself,
+because copying it (snapshot plus new disk) measured over ten seconds
+and a publish of the snapshot alone took 61 s on 2026-12-25.
+The next run makes a new template when one was thrown away.
+Google Cloud keeps the machine's own boot disk as the template after a clean
+end and labels it in place;
+no snapshot is made,
+and a run without a clean end
+deletes the disk with its machine.
+What a run changes outside the checkout is still kept in the template saved
+after the command;
+keeping those changes out is a separate task that stays open.
+A template the listing names while its disk is gone is reported in one line
+and replaced by a new template disk in the run's own zone,
+without asking other zones for it.
+The guest command also gets its own empty global Git configuration file under
+`/root/.mvm/gitconfig`,
+created by setup for each run,
+instead of `/dev/null`,
+so `git config --global` writes that file and leaves
+`/dev/null` a character device.
 The kept disk's zone is tried first;
 a capacity refusal tries the standard provisioning model in that zone,
 then another zone that prepares from the start.
