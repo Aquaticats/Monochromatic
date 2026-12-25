@@ -10,7 +10,10 @@ import {
   NOT_TAKEN_MARK,
   TAKEN_MARK,
 } from '../sizes-listing.ts';
-import { priceListClause, type PriceListFacts, } from '../price-lists/price-list-clause.ts';
+import {
+  priceListClause,
+  type PriceListFacts,
+} from '../price-lists/price-list-clause.ts';
 import type {
   AwsOffer,
   AwsRegionRead,

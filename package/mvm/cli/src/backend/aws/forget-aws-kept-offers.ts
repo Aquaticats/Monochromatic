@@ -9,9 +9,35 @@ import {
   changeAwsKeptOffers,
   NO_KEPT_CHANGE,
 } from './kept-offers.ts';
+import type { KeptAwsOffers, } from './kept-offers-file.ts';
 import { refusalKindOfCode, } from './refusal-kinds.ts';
 
 //region Forgetting
+
+/**
+ Kept answers without the instance types, or {@link NO_KEPT_CHANGE} when none
+ are kept.
+
+ @param offers - kept answers
+
+ @returns the answers without types, or {@link NO_KEPT_CHANGE}
+
+ @example
+ ```ts
+ withoutInstanceTypes({}); // NO_KEPT_CHANGE
+ ```
+ */
+function withoutInstanceTypes(
+  offers: Readonly<KeptAwsOffers>,
+): KeptAwsOffers | typeof NO_KEPT_CHANGE {
+  if (offers.instanceTypes === undefined)
+    return NO_KEPT_CHANGE;
+  return {
+    ...((offers.quotas === undefined) ? {} : { quotas: offers.quotas, }),
+    ...((offers.spotPrices === undefined) ? {} : { spotPrices: offers.spotPrices, }),
+    ...((offers.onDemandPrices === undefined) ? {} : { onDemandPrices: offers.onDemandPrices, }),
+  };
+}
 
 /**
  Throws away the kept instance types after Amazon refused a type as gone or
@@ -36,17 +62,7 @@ export async function forgetAwsKeptInstanceTypes({
   await changeAwsKeptOffers({
     ...((dir === undefined) ? {} : { dir, }),
     ...((profile === undefined) ? {} : { profile, }),
-    update: function withoutTypes(offers,) {
-      if (offers.instanceTypes === undefined)
-        return NO_KEPT_CHANGE;
-      return {
-        ...((offers.quotas === undefined) ? {} : { quotas: offers.quotas, }),
-        ...((offers.spotPrices === undefined) ? {} : { spotPrices: offers.spotPrices, }),
-        ...((offers.onDemandPrices === undefined)
-          ? {}
-          : { onDemandPrices: offers.onDemandPrices, }),
-      };
-    },
+    update: withoutInstanceTypes,
     failure: 'the AWS instance types could not be thrown away',
   },);
 }

@@ -9,9 +9,14 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { isKeptAnswerFromBefore, isKeptAnswerFresh, } from '../kept-answer-file.ts';
-import type { PriceListRead, } from '../price-lists/price-list-types.ts';
-import { localDateString, } from '../price-lists/price-list-types.ts';
+import {
+  isKeptAnswerFromBefore,
+  isKeptAnswerFresh,
+} from '../kept-answer-file.ts';
+import {
+  localDateString,
+  type PriceListRead,
+} from '../price-lists/price-list-types.ts';
 import { AWS_ACCOUNT_REGION, } from './config.ts';
 import {
   AwsCallError,
@@ -59,7 +64,11 @@ const LINUX_PRODUCT = 'Linux/UNIX';
  @returns each type's price
  */
 function spotPricesOfKept(kept: KeptSpotPrices,): ReadonlyMap<string, AwsSpotPrice> {
-  return new Map(kept.prices.map(function entry(price,) {
+  /**
+   Prices the kept answer holds.
+   */
+  const { prices, } = kept;
+  return new Map(prices.map(function entry(price,) {
     return [
       price.instanceType,
       price,

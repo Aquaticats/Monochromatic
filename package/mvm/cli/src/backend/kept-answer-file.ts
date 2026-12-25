@@ -12,7 +12,10 @@
  */
 
 import { createHash, } from 'node:crypto';
-import { chmod, writeFile, } from 'node:fs/promises';
+import {
+  chmod,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { writeCacheFileIntoPlace, } from '../write-cache-file-into-place.ts';

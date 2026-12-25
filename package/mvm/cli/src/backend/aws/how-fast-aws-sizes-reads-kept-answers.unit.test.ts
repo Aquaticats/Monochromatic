@@ -60,74 +60,69 @@ await describe({
         /**
          Disposable home and stand-ins.
          */
-        const sandbox = await createSandbox({},);
-        try {
+        await using sandbox = await createSandbox({},);
+        /**
+         State of the stand-ins.
+         */
+        const state = await prepareAwsWorld({
+          sandbox,
+          world: WORLD,
+        },);
+        /**
+         Environment every call gets.
+         */
+        const env = awsEnv({ state, },);
+        /**
+         The AWS data folder holding the kept offers.
+         */
+        const data = join(
+          sandbox.home,
+          '.local',
+          'share',
+          'mvm',
+          'aws',
+        );
+        /**
+         Runs one listing and answers its wall time.
+         */
+        async function listing(): Promise<number> {
           /**
-           State of the stand-ins.
+           When the listing started.
            */
-          const state = await prepareAwsWorld({
+          const started = Date.now();
+          /**
+           What it printed.
+           */
+          const result = await runCli({
+            args: ['sizes',],
+            backendWords: ['--backend', 'aws',],
+            env,
             sandbox,
-            world: WORLD,
           },);
-          /**
-           Environment every call gets.
-           */
-          const env = awsEnv({ state, },);
-          /**
-           The AWS data folder holding the kept offers.
-           */
-          const data = join(
-            sandbox.home,
-            '.local',
-            'share',
-            'mvm',
-            'aws',
-          );
-          /**
-           Runs one listing and answers its wall time.
-           */
-          async function listing(): Promise<number> {
-            /**
-             When the listing started.
-             */
-            const started = Date.now();
-            /**
-             What it printed.
-             */
-            const result = await runCli({
-              args: ['sizes',],
-              backendWords: ['--backend', 'aws',],
-              env,
-              sandbox,
-            },);
-            expect(result.exitCode,).toBe(0,);
-            return Date.now() - started;
-          }
-          // One warm listing so the first timed kept turn sees the file.
-          await listing();
-          /**
-           What was measured.
-           */
-          const measured = await expectWithinTimesOfControl({
-            what: 'the AWS size listing read from the kept offers',
-            mostTimes: MOST_TIMES_FIRST_CALL,
-            subject: listing,
-            control: async function firstListing() {
-              await rm(
-                data,
-                {
-                  force: true,
-                  recursive: true,
-                },
-              );
-              return await listing();
-            },
-          },);
-          expect(measured.ratio,).toBeLessThanOrEqual(MOST_TIMES_FIRST_CALL,);
+          expect(result.exitCode,).toBe(0,);
+          return Date.now() - started;
         }
-        finally {
-          await sandbox[Symbol.asyncDispose]();
-        }
+        // One warm listing so the first timed kept turn sees the file.
+        await listing();
+        /**
+         What was measured.
+         */
+        const measured = await expectWithinTimesOfControl({
+          what: 'the AWS size listing read from the kept offers',
+          mostTimes: MOST_TIMES_FIRST_CALL,
+          subject: listing,
+          control: async function firstListing() {
+            await rm(
+              data,
+              {
+                force: true,
+                recursive: true,
+              },
+            );
+            return await listing();
+          },
+        },);
+        expect(measured.ratio,).toBeLessThanOrEqual(MOST_TIMES_FIRST_CALL,);
       },
       timeout: 300_000,
     },),

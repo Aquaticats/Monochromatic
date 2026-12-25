@@ -61,6 +61,18 @@ const SECONDS_PER_MINUTE = 60;
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
+ Minutes between updates of Amazon's published spot prices, which its Spot
+ pricing page gives (https://aws.amazon.com/ec2/spot/pricing/, read 2026-12-25).
+ */
+const SPOT_PRICE_REFRESH_MINUTES = 5;
+
+/**
+ Minutes a region's quota values are kept, short against a person asking for
+ more and long enough that one piece of work asks nothing.
+ */
+const QUOTA_MAX_AGE_MINUTES = 15;
+
+/**
  Longest the instance types are used, in milliseconds: a day, as the Google
  Cloud machine types are kept, since what a type holds changes rarely.
  */
@@ -91,7 +103,7 @@ export const KEPT_ON_DEMAND_PRICES_MAX_AGE_MS: number = HOURS_PER_DAY
  read 2026-12-25). One update interval keeps "cheapest first" right to the
  precision Amazon publishes, while a second listing a minute later asks nothing.
  */
-export const KEPT_SPOT_PRICES_MAX_AGE_MS: number = 5
+export const KEPT_SPOT_PRICES_MAX_AGE_MS: number = SPOT_PRICE_REFRESH_MINUTES
   * MINUTES_PER_HOUR
   * SECONDS_PER_MINUTE
   * MILLISECONDS_PER_SECOND;
@@ -104,7 +116,7 @@ export const KEPT_SPOT_PRICES_MAX_AGE_MS: number = 5
  quarter hour is short against a person asking for more and long enough that
  repeated listings in one piece of work ask nothing.
  */
-export const KEPT_QUOTAS_MAX_AGE_MS: number = 15
+export const KEPT_QUOTAS_MAX_AGE_MS: number = QUOTA_MAX_AGE_MINUTES
   * MINUTES_PER_HOUR
   * SECONDS_PER_MINUTE
   * MILLISECONDS_PER_SECOND;
@@ -168,13 +180,13 @@ export type KeptOnDemandPrices = {
  Everything kept for one profile, as the file holds it.
  */
 export type KeptAwsOffers = {
-  instanceTypes?: {
+  readonly instanceTypes?: {
     readonly readAt: string;
     readonly types: readonly AwsInstanceType[];
   };
-  quotas?: Record<string, KeptQuotas>;
-  spotPrices?: Record<string, KeptSpotPrices>;
-  onDemandPrices?: Record<string, KeptOnDemandPrices>;
+  readonly quotas?: Readonly<Record<string, KeptQuotas>>;
+  readonly spotPrices?: Readonly<Record<string, KeptSpotPrices>>;
+  readonly onDemandPrices?: Readonly<Record<string, KeptOnDemandPrices>>;
 };
 
 //endregion Types
@@ -263,6 +275,20 @@ function isSpotPrice(value: unknown,): value is AwsSpotPrice {
 }
 
 /**
+ Whether a parsed value is a list of instance type names.
+
+ @param value - parsed JSON value
+
+ @returns whether every entry is text
+ */
+function isAskedTypes(value: unknown,): value is readonly string[] {
+  return Array.isArray(value,)
+    && value.every(function isText(type: unknown,): type is string {
+      return (typeof type) === 'string';
+    },);
+}
+
+/**
  Whether a parsed value is one region's kept spot prices.
 
  @param value - parsed JSON value
@@ -275,11 +301,7 @@ function isKeptSpotPrices(value: unknown,): value is KeptSpotPrices {
     && Array.isArray(value.prices,)
     && value.prices
       .every(isSpotPrice,)
-    && ((value.asked === undefined)
-      || (Array.isArray(value.asked,)
-        && value.asked.every(function isText(type: unknown,): type is string {
-          return (typeof type) === 'string';
-        },)));
+    && ((value.asked === undefined) || isAskedTypes(value.asked,));
 }
 
 /**
@@ -312,6 +334,77 @@ function isKeptInstanceTypes(value: unknown,): value is {
 }
 
 /**
+ Whether a parsed value is a record of kept quota records.
+
+ @param value - parsed JSON value
+
+ @returns whether every entry is a quota record
+
+ @example
+ ```ts
+ isKeptQuotasRecord({}); // true
+ ```
+ */
+function isKeptQuotasRecord(value: unknown,): value is Readonly<Record<string, KeptQuotas>> {
+  return isRecord(value,)
+    && Object.values(value,)
+      .every(isKeptQuotas,);
+}
+
+/**
+ Whether a parsed value is a record of kept spot price records.
+
+ @param value - parsed JSON value
+
+ @returns whether every entry is a spot price record
+
+ @example
+ ```ts
+ isKeptSpotPricesRecord({}); // true
+ ```
+ */
+function isKeptSpotPricesRecord(value: unknown,): value is Readonly<Record<string, KeptSpotPrices>> {
+  return isRecord(value,)
+    && Object.values(value,)
+      .every(isKeptSpotPrices,);
+}
+
+/**
+ Whether a parsed value is a record of kept on-demand price records.
+
+ @param value - parsed JSON value
+
+ @returns whether every entry is an on-demand price record
+
+ @example
+ ```ts
+ isKeptOnDemandPricesRecord({}); // true
+ ```
+ */
+function isKeptOnDemandPricesRecord(
+  value: unknown,
+): value is Readonly<Record<string, KeptOnDemandPrices>> {
+  return isRecord(value,)
+    && Object.values(value,)
+      .every(isKeptOnDemandPrices,);
+}
+
+/**
+ Whether every known section a file carries has its whole shape; unknown extra
+ fields are allowed so two builds of mvm can share one file.
+
+ @param file - parsed file
+
+ @returns whether every known section is whole
+ */
+function isKeptOffersSections(file: Readonly<Record<string, unknown>>,): boolean {
+  return ((file.instanceTypes === undefined) || isKeptInstanceTypes(file.instanceTypes,))
+    && ((file.quotas === undefined) || isKeptQuotasRecord(file.quotas,))
+    && ((file.spotPrices === undefined) || isKeptSpotPricesRecord(file.spotPrices,))
+    && ((file.onDemandPrices === undefined) || isKeptOnDemandPricesRecord(file.onDemandPrices,));
+}
+
+/**
  Reads one profile's kept answers. A file that is absent, damaged or of another
  shape is read as holding nothing, and every answer is asked anew.
 
@@ -335,61 +428,18 @@ export async function readKeptOffers(path: string,): Promise<KeptAwsOffers> {
     ),);
     if (!isRecord(file,))
       return {};
-    /**
-     The answers read whole, section by section.
-     */
-    const offers: KeptAwsOffers = {};
-    if (file.instanceTypes !== undefined) {
-      if (!isKeptInstanceTypes(file.instanceTypes,))
-        return {};
-      offers.instanceTypes = {
-        readAt: file.instanceTypes.readAt,
-        types: file.instanceTypes.types,
-      };
-    }
-    if (file.quotas !== undefined) {
-      if (!isRecord(file.quotas,))
-        return {};
-      /**
-       Quota records read whole.
-       */
-      const quotas: Record<string, KeptQuotas> = {};
-      for (const [region, entry,] of Object.entries(file.quotas,)) {
-        if (!isKeptQuotas(entry,))
-          return {};
-        quotas[region] = entry;
-      }
-      offers.quotas = quotas;
-    }
-    if (file.spotPrices !== undefined) {
-      if (!isRecord(file.spotPrices,))
-        return {};
-      /**
-       Spot price records read whole.
-       */
-      const spotPrices: Record<string, KeptSpotPrices> = {};
-      for (const [region, entry,] of Object.entries(file.spotPrices,)) {
-        if (!isKeptSpotPrices(entry,))
-          return {};
-        spotPrices[region] = entry;
-      }
-      offers.spotPrices = spotPrices;
-    }
-    if (file.onDemandPrices !== undefined) {
-      if (!isRecord(file.onDemandPrices,))
-        return {};
-      /**
-       On-demand price records read whole.
-       */
-      const onDemandPrices: Record<string, KeptOnDemandPrices> = {};
-      for (const [region, entry,] of Object.entries(file.onDemandPrices,)) {
-        if (!isKeptOnDemandPrices(entry,))
-          return {};
-        onDemandPrices[region] = entry;
-      }
-      offers.onDemandPrices = onDemandPrices;
-    }
-    return offers;
+    if (!isKeptOffersSections(file,))
+      return {};
+    return {
+      ...(isKeptInstanceTypes(file.instanceTypes,)
+        ? { instanceTypes: { readAt: file.instanceTypes.readAt, types: file.instanceTypes.types, }, }
+        : {}),
+      ...(isKeptQuotasRecord(file.quotas,) ? { quotas: file.quotas, } : {}),
+      ...(isKeptSpotPricesRecord(file.spotPrices,) ? { spotPrices: file.spotPrices, } : {}),
+      ...(isKeptOnDemandPricesRecord(file.onDemandPrices,)
+        ? { onDemandPrices: file.onDemandPrices, }
+        : {}),
+    };
   }
   catch (error: unknown) {
     if (!hasErrorCode({
@@ -420,7 +470,7 @@ export async function writeKeptOffers({
   offers,
 }: {
   readonly path: string;
-  readonly offers: KeptAwsOffers;
+  readonly offers: Readonly<KeptAwsOffers>;
 },): Promise<void> {
   await mkdir(
     dirname(path,),

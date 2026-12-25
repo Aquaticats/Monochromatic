@@ -68,7 +68,7 @@ export async function updateKeptOffers({
   dir,
   profile,
 }: {
-  readonly update: (offers: KeptAwsOffers,) => KeptAwsOffers | typeof NO_KEPT_CHANGE;
+  readonly update: (offers: Readonly<KeptAwsOffers>,) => KeptAwsOffers | typeof NO_KEPT_CHANGE;
   readonly dir?: string;
   readonly profile?: string;
 },): Promise<void> {
@@ -102,14 +102,19 @@ export async function updateKeptOffers({
    Update of this file that ran before, or none.
    */
   const earlier = pendingUpdates.get(path,) ?? Promise.resolve();
-  // Both handlers apply, so an earlier update that failed does not stop this one.
   /**
-   This update, after the earlier ones finished.
+   This update, after the earlier ones finished, whether they succeeded or not.
    */
-  const current = earlier.then(
-    apply,
-    apply,
-  );
+  const current = (async function afterEarlier(): Promise<void> {
+    try {
+      await earlier;
+    }
+    catch (earlierError: unknown) {
+      // An earlier update's failure is told to its own caller; this update still runs.
+      l.debug(`an earlier update of the kept AWS offers failed: ${caughtValueText(earlierError,)}`,);
+    }
+    await apply();
+  })();
   pendingUpdates.set(
     path,
     current,
@@ -155,7 +160,7 @@ export async function changeAwsKeptOffers({
   profile,
 }: {
   readonly failure: string;
-  readonly update: (offers: KeptAwsOffers,) => KeptAwsOffers | typeof NO_KEPT_CHANGE;
+  readonly update: (offers: Readonly<KeptAwsOffers>,) => KeptAwsOffers | typeof NO_KEPT_CHANGE;
   readonly dir?: string;
   readonly profile?: string;
 },): Promise<void> {
@@ -260,7 +265,7 @@ export async function rememberAwsLimits({
       return {
         ...offers,
         quotas: {
-          ...(offers.quotas ?? {}),
+          ...offers.quotas,
           [region]: {
             onDemand: limits.onDemand,
             readAt: now.toISOString(),
@@ -315,7 +320,7 @@ export async function rememberAwsSpotPrices({
       return {
         ...offers,
         spotPrices: {
-          ...(offers.spotPrices ?? {}),
+          ...offers.spotPrices,
           [region]: {
             asked,
             prices,
@@ -366,7 +371,7 @@ export async function rememberAwsOnDemandPrices({
       return {
         ...offers,
         onDemandPrices: {
-          ...(offers.onDemandPrices ?? {}),
+          ...offers.onDemandPrices,
           [region]: {
             prices,
             readAt: now.toISOString(),

@@ -93,7 +93,10 @@ async function readRegion({
   /**
    What the account may run here.
    */
-  const limits = await readLimits(region, now,);
+  const limits = await readLimits({
+    now,
+    region,
+  },);
   /**
    Types a request may get.
    */

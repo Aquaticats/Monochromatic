@@ -14,7 +14,10 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { isKeptAnswerFromBefore, isKeptAnswerFresh, } from '../kept-answer-file.ts';
+import {
+  isKeptAnswerFromBefore,
+  isKeptAnswerFresh,
+} from '../kept-answer-file.ts';
 import { AWS_ACCOUNT_REGION, } from './config.ts';
 import {
   AwsCallError,
@@ -159,13 +162,16 @@ async function limitOf({
 
  @example
  ```ts
- const limits = await readLimits('us-east-1');
+ const limits = await readLimits({ region: 'us-east-1' });
  ```
  */
-export async function readLimits(
-  region: string,
-  now: Date = new Date(),
-): Promise<AwsLimits> {
+export async function readLimits({
+  region,
+  now = new Date(),
+}: {
+  readonly region: string;
+  readonly now?: Date;
+},): Promise<AwsLimits> {
   /**
    This profile's kept answers.
    */

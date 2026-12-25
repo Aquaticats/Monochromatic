@@ -77,12 +77,18 @@ async function withProcessEnvironment(values: Readonly<Record<string, string>>,)
   delete process.env.MVM_AWS_PROFILE;
   return {
     async [Symbol.asyncDispose](): Promise<void> {
-      for (const [name, value,] of Object.entries(saved,)) {
-        if (value === undefined)
-          delete process.env[name];
-        else
-          process.env[name] = value;
-      }
+      if (saved.MVM_AWS_COMMAND === undefined)
+        delete process.env.MVM_AWS_COMMAND;
+      else
+        process.env.MVM_AWS_COMMAND = saved.MVM_AWS_COMMAND;
+      if (saved.MVM_AWS_DATA_DIR === undefined)
+        delete process.env.MVM_AWS_DATA_DIR;
+      else
+        process.env.MVM_AWS_DATA_DIR = saved.MVM_AWS_DATA_DIR;
+      if (saved.MVM_FAKE_AWS_DIR === undefined)
+        delete process.env.MVM_FAKE_AWS_DIR;
+      else
+        process.env.MVM_FAKE_AWS_DIR = saved.MVM_FAKE_AWS_DIR;
       delete process.env.MVM_AWS_PROFILE;
     },
   };
@@ -124,8 +130,7 @@ function cases(): readonly {
 await describe({
   name: 'AWS kept offers and refusals',
   concurrency: 1,
-  children: [
-    ...cases()
+  children: cases()
       .map(function refusalCase({
         code,
         keptAfter,
@@ -220,5 +225,4 @@ await describe({
           },
         },);
       },),
-  ],
 },);
