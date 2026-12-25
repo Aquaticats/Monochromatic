@@ -59,7 +59,9 @@ function posixQuotedWord(word: string,): string {
  @param words - caller's command words
  
  @param repositoryDir - folder inside the machine holding the checkout
- 
+
+ @param home - home folder the script gives Git, `/root` when omitted
+
  @returns the script, one line per step
 
  @example
@@ -72,11 +74,13 @@ export function runCommitScriptOf({
   source,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
+  home = '/root',
 }: {
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
   readonly words: readonly string[];
   readonly repositoryDir?: string;
+  readonly home?: string;
 },): string {
   if (words.length === 0)
     throw new Error('run-commit needs a command line after --',);
@@ -118,6 +122,7 @@ export function runCommitScriptOf({
     '  exit 75',
     'fi',
     `export GIT_ASKPASS=${posixQuotedWord('',)}`,
+    `export HOME=${posixQuotedWord(home,)}`,
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_CONFIG_GLOBAL=/dev/null',
     'export GIT_CONFIG_NOSYSTEM=1',

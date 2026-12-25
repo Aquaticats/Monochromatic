@@ -223,6 +223,9 @@ struct SweepShared {
     on_measured: Option<crate::sweep_report::MeasureNotify>,
     /// Whether levels belong in the private cache because the music folder cannot be written.
     private_levels: Arc<AtomicBool>,
+    /// Whether the page peek found the cache not open,
+    /// so a worker asks the cache again before measuring.
+    cache_unavailable: bool,
 }
 
 /// What:
@@ -260,6 +263,7 @@ fn run_sweep(job: SweepJob) {
     // ```
     let use_private: bool = job.private_levels.load(Ordering::Acquire);
     let mut known: HashSet<PathBuf> = HashSet::new();
+    let mut cache_unavailable: bool = false;
     page_peek::note_known_levels(&job, &mut known);
     // A refresh sweep (D113) leaves the rows as they are; only what it newly measures or fails is reported.
     if !job.quiet {
@@ -271,7 +275,7 @@ fn run_sweep(job: SweepJob) {
         // reportPeekedPages(job, known);
         // ```
         if use_private {
-            page_peek::report_peeked_pages(&job, &mut known);
+            cache_unavailable = !page_peek::report_peeked_pages(&job, &mut known);
         } else {
             page_peek::report_known_facts(&job, &job.tracks, &mut known);
         }
@@ -312,7 +316,15 @@ fn run_sweep(job: SweepJob) {
     // if (job.quiet && total > 0) known = job.cache.knownPaths(measureTracks);
     // ```
     if job.quiet && total > 0 && use_private {
-        known.extend(job.cache.known_paths(&measure_tracks));
+        let lookup = job.cache.lookup_page_with_fit(&measure_tracks);
+        cache_unavailable = !lookup.available;
+        for (index, path) in measure_tracks.iter().enumerate() {
+            if let Some(Some(decision)) = lookup.decisions.get(index)
+                && decision.kind != truepeak_core::DecisionKind::ProbeEstimate
+            {
+                known.insert(path.clone());
+            }
+        }
     }
     // What:     `let shared = Arc::new(SweepShared { ... })`. Build the shared state around the known set.
     // Why:      One set serves every worker; the cursor and visit counter start at zero.
@@ -337,6 +349,7 @@ fn run_sweep(job: SweepJob) {
         quiet: job.quiet,
         on_measured: job.on_measured,
         private_levels: Arc::clone(&job.private_levels),
+        cache_unavailable,
     });
     // What:     `report_progress(&shared, 0)` when there is work. Show the bar as the analysis starts.
     // Why:      D26: the scan bar appears when analysis starts and leaves when it finishes.
@@ -550,6 +563,14 @@ fn run_worker(shared: Arc<SweepShared>) {
         // A file known already asks nothing of the drive.
         if already_exact(&shared, path) {
             tracing::debug!(path = %path.display(), "skip: already exact");
+        } else if let Some(decision) = cached_after_opening(&shared, path) {
+            (shared.sink)(SweepReport::Measures {
+                generation: shared.generation,
+                measures: vec![(
+                    path.to_path_buf(),
+                    crate::track_measure::measure_from_decision(&decision),
+                )],
+            });
         } else {
             // A track dropped for an eject is measured again once the gate lets the worker go on.
             while !measure_one(path, &shared, &turn) {
@@ -659,6 +680,37 @@ fn already_exact(
     path: &Path,
 ) -> bool {
     return shared.known.contains(path);
+}
+
+/// What:
+///      `fn cached_after_opening(shared, path) -> Option<Decision>` asks the cache again for one track
+///      whose page lookup found the cache not open yet.
+/// Why:
+///       a lookup while the keystore answer is on its way answers without measures,
+///      and measuring may go on;
+///       a worker asks once more before it measures,
+///      so a store that opened promptly is asked first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cachedAfterOpening(shared: SweepShared, path: string): Decision | null {
+///   if (!shared.cacheUnavailable) return null;
+///   const decision = shared.cache.getPath(path);
+///   return decision && decision.kind !== "probeEstimate" ? decision : null;
+/// }
+/// ```
+fn cached_after_opening(
+    shared: &SweepShared,
+    path: &Path,
+) -> Option<truepeak_core::Decision> {
+    if !shared.cache_unavailable {
+        return None;
+    }
+    let decision = shared.cache.get_path(path)?;
+    if decision.kind == truepeak_core::DecisionKind::ProbeEstimate {
+        return None;
+    }
+    return Some(decision);
 }
 
 /// What:

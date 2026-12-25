@@ -8,7 +8,7 @@
  one campaign round: the round's run count from a fresh seed the campaign
  chooses and records, so a counterexample replays from the recorded seed.
 
- The campaign is unbounded across rounds, not within one: an in-process
+ The campaign runs many rounds, not an unbounded loop within one: an in-process
  unbounded property would starve every later property of the same file.
 
  @module

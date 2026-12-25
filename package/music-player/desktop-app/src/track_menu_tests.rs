@@ -150,6 +150,24 @@ fn divider_flags_follow_d7_groups() {
     );
 }
 
+// What:     `#[test] fn a_lent_song_is_not_offered_trash_or_show_in_file_manager()` checks the shortened menu.
+// Why:      A lent song has no host folder to show and nothing may be written beside it (D171).
+#[test]
+fn a_lent_song_is_not_offered_trash_or_show_in_file_manager() {
+    let offered = track_menu_actions_for_lent_song();
+    assert_eq!(
+        offered,
+        [
+            TrackMenuAction::Play,
+            TrackMenuAction::ShuffleFromHere,
+            TrackMenuAction::Details,
+            TrackMenuAction::CopyFilename,
+        ]
+    );
+    assert!(!offered.contains(&TrackMenuAction::MoveToTrash));
+    assert!(!offered.contains(&TrackMenuAction::ShowInFileManager));
+}
+
 // What:     `#[test] fn empty_list_has_no_dividers()` checks that an empty action list yields no flags.
 // Why:      An empty menu draws no dividers.
 #[test]

@@ -522,7 +522,7 @@ await describe({
       fn: async () => {
         await using box = await streamCase();
         /**
-         Bounded time without a connection in this case; the command is silent for three times as long.
+         Bounded time without a connection in this case; the command is silent for twice as long.
          */
         const giveUpMs = 1_000;
         /**
@@ -532,28 +532,78 @@ await describe({
           box.sandbox.home,
           'the-first-connection-was-made',
         );
+        /**
+         Process group number the first connection writes for the case to cut.
+         */
+        const firstConnectionPid = join(
+          box.sandbox.home,
+          'first-connection.pid',
+        );
+        /**
+         Stands once the second connection was made.
+         */
+        const secondConnection = join(
+          box.sandbox.home,
+          'second-connection-was-made',
+        );
+        /**
+         Lets the command print its last line after the cut.
+         */
+        const letGo = join(
+          box.sandbox.home,
+          'after-the-first-cut',
+        );
         // The pretend guest answers a command in one piece at its end, so this case runs the guest's shell line
-        // itself: its output arrives as it is written, and the first connection is cut after twice the bounded time.
+        // itself: its output arrives as it is written. Each connection leads its own process group, and the case
+        // cuts the first group once an output event showed the stream stands.
         box.env.MVM_GCLOUD_SSH_COMMAND = JSON.stringify([
           '/bin/sh',
           '-c',
           [
             'for line; do :; done',
             `export TMPDIR='${box.sandbox.home}'`,
-            `if [ -e '${once}' ]; then exec sh -c "$line"; fi`,
-            `: > '${once}'`,
-            `timeout --signal=KILL ${String((giveUpMs * 2) / 1_000,)} sh -c "$line"`,
-            'exit 255',
+            `if [ ! -e '${once}' ]; then`,
+            `  : > '${once}'`,
+            `  exec setsid sh -c 'printf "%s\\n" "$$" > "$1"; exec sh -c "$2"' mvm-first-connection '${firstConnectionPid}' "$line"`,
+            'fi',
+            `: > '${secondConnection}'`,
+            'exec setsid sh -c "$line"',
           ].join('\n',),
         ],);
         box.env[GCLOUD_STREAM_GIVE_UP_ENV] = String(giveUpMs,);
-        const result = await box.run([
+        /**
+         Whether the command's first output reached the caller.
+         */
+        const started = { value: false, };
+        const running = box.run([
           'sh',
           '-c',
-          `sleep ${String((giveUpMs * 3) / 1_000,)}; printf 'done\\n'`,
-        ],);
+          `printf 'started\\n'; until [ -e '${letGo}' ]; do sleep 0.1; done; printf 'done\\n'`,
+        ], {
+          onStdout(text,) {
+            if (text.includes('started\n',))
+              started.value = true;
+          },
+        },);
+        expect(await box.until(async () => existsSync(firstConnectionPid,) && started.value,),).toBe(true,);
+        // The connection stands and the command stays silent for longer than the bounded time.
+        await delay(giveUpMs * 2,);
+        /**
+         Process group of the first connection.
+         */
+        const firstConnection = Number((await readFile(
+          firstConnectionPid,
+          'utf8',
+        )).trim(),);
+        process.kill(-firstConnection, 'SIGKILL',);
+        expect(await box.until(async () => existsSync(secondConnection,),),).toBe(true,);
+        await writeFile(
+          letGo,
+          '',
+        );
+        const result = await running;
         expect((result.exitCode === 0) ? '' : `status ${String(result.exitCode,)}: ${result.stderr}`,).toBe('',);
-        expect(result.stdout,).toBe('done\n',);
+        expect(result.stdout,).toBe('started\ndone\n',);
         expect(result.stderr.split('broke off',).length - 1,).toBe(1,);
         expect(result.stderr,).toContain('stands again',);
       },

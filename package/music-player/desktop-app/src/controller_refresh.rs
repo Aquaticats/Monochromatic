@@ -243,6 +243,11 @@ impl Controller {
     ) {
         self.music_folder_start.rescan_generation =
             self.music_folder_start.rescan_generation.wrapping_add(1);
+        // A list of opened songs has no watcher and no folder walk: a change asks each remembered song again.
+        if self.source_is_opened_songs {
+            self.refresh_opened_songs();
+            return;
+        }
         // What:     `self.ask_what_changed(change);` hands the change to the question asked on a thread of its own
         //           (`src/controller_folder_questions.rs`).
         // Why:      finding out what the named paths hold now asks the drive, which can take minutes.
@@ -390,6 +395,11 @@ impl Controller {
     pub(crate) fn rescan_everything(&mut self) {
         self.music_folder_start.rescan_generation =
             self.music_folder_start.rescan_generation.wrapping_add(1);
+        // A rescan of the opened songs asks each remembered song whether it is there instead of walking a folder.
+        if self.source_is_opened_songs {
+            self.refresh_opened_songs();
+            return;
+        }
         // What:     `.is_none()` asks whether the optional root is empty, like `=== undefined`.
         // Why:      Without an opened folder there is nothing to walk.
         //

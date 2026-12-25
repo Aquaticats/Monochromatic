@@ -1766,7 +1766,9 @@ so no image label reaches the disk.
 A refused stored image falls back to the plain family with one line saying why
 and starts one bake;
 no image starts one detached bake in `mvm-gcloud-stored-image-bake`.
-A kept template disk still wins over any image.
+In its own zone a kept template disk still wins over any image.
+When that zone has no machine to rent,
+the machine in another zone starts from the stored image and builds no tools again.
 The guest preparation skips every component the image manifest names with the
 same release and install-line digest (Git,
 Node,

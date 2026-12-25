@@ -131,12 +131,6 @@ pub(super) fn run(
                         thread.unpark();
                     }
                 }
-                Read::KnownPaths {
-                    paths,
-                    reply,
-                } => {
-                    let _ = reply.send(actor.known_paths(&paths));
-                }
                 Read::BeginListing => actor.begin_listing(),
                 Read::TryFolderLocks {
                     folder,

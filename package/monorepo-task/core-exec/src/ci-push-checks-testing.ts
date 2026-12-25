@@ -71,6 +71,7 @@ export {
   buildTaskNameOf,
   hasBuildTask,
   runBuildTask,
+  runOxlintTask,
   type OxlintProgramAnswer,
   type OxlintProgramRunner,
   type OxlintTaskLookup,
