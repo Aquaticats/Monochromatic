@@ -485,7 +485,7 @@ jobs:
       - name: Install the repository tools the quick checks run
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: file-enforcer chromapm monochromatic-lint
+          tools: file-enforcer chromapm monochromatic-lint zizmor
       - name: Committed file drift
         id: committed-file-drift
         if: ${{ !cancelled() && steps.plan.outputs.check-committed-file-drift-runs == 'true' }}
