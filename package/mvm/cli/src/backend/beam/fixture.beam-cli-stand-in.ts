@@ -39,6 +39,7 @@ import {
   gunzip,
   gzip,
 } from 'node:zlib';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 
 //region State
 
@@ -1834,6 +1835,7 @@ async function imageBuild(args: readonly string[],): Promise<void> {
  */
 const argv = process.argv
   .slice(2,);
+await pauseStandIn();
 await record(argv,);
 /**
  Where the `container` subcommand stands.

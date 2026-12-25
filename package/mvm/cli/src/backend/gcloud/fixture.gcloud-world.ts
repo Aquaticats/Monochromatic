@@ -17,6 +17,7 @@ import {
 import { join, } from 'node:path';
 
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
+import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
 
 /**
  Absolute path of the stand-in command.
@@ -275,6 +276,7 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
     // No runtime folder, so no connection is kept and none is made in the
     // account's own.
     XDG_RUNTIME_DIR: '',
+    ...standInPauseEnvironment(),
   };
 }
 

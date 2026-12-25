@@ -12,6 +12,7 @@
  */
 
 import { appendFile, } from 'node:fs/promises';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 
 /**
  Exit status meaning the remote side answered.
@@ -40,4 +41,5 @@ const requested = Number(process.env
   .MVM_FAKE_OVH_SSH_EXIT
   ?? '0',);
 
+await pauseStandIn();
 process.exitCode = Number.isFinite(requested,) ? requested : EXIT_OK;

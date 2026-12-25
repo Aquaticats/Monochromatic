@@ -43,6 +43,7 @@ import {
   standInWorld,
   type StandInRecord,
 } from './fixture.stand-in-values.ts';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 
 /**
  State directory shared with the stand-in `gcloud`.
@@ -1006,6 +1007,7 @@ async function client({
 /**
  Words of this invocation.
  */
+await pauseStandIn();
 const [role = '', ...rest] = process.argv
   .slice(2,);
 

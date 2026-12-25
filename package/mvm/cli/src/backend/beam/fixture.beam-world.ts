@@ -21,6 +21,7 @@ import {
 
 import { DEFAULT_TTL_SECONDS, } from '../../../dist/final/node/index.mjs';
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
+import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
 
 /**
  Absolute path of the stand-in command.
@@ -315,6 +316,7 @@ export function beamEnv({ state, }: { readonly state: string; },): {
     MVM_BEAM_QUOTA_RETRY_MS: '1',
     MVM_FAKE_BEAM_DIR: state,
     MVM_FAKE_VIRSH_DIR: dirname(state,),
+    ...standInPauseEnvironment(),
   };
 }
 

@@ -41,6 +41,7 @@ import {
   type OvhRegionStatus,
   type OvhSshKey,
 } from '../../../dist/final/node/index.mjs';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 
 //region Constants
 
@@ -331,7 +332,7 @@ function install({
    The fetch that was there before, restored on dispose.
    */
   const original = globalThis.fetch;
-  globalThis.fetch = function standInFetch(
+  globalThis.fetch = async function standInFetch(
     input: URL | RequestInfo,
     init?: RequestInit,
   ): Promise<Response> {
@@ -372,6 +373,7 @@ function install({
       headers: headersOf(init,),
     };
     calls.push(call,);
+    await pauseStandIn();
     if (answerClock && (path === AUTH_TIME_PATH)) {
       return Promise.resolve(jsonAnswer(STAND_IN_SERVER_TIME,),);
     }

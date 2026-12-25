@@ -24,6 +24,7 @@ import {
 import {
   setTimeout as delay,
 } from 'node:timers/promises';
+import { pauseStandIn, } from '../fixture.stand-in-pause.ts';
 
 /**
  Milliseconds the stand-in waits for its input to end when the test names no
@@ -124,6 +125,8 @@ async function readInput({ deadlineMs, }: { readonly deadlineMs: number; },): Pr
 const reportPath = process.env
   .MVM_FAKE_SSH_INPUT_REPORT
   ?? '';
+
+await pauseStandIn();
 
 /**
  What this invocation read from its input.

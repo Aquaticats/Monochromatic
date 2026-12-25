@@ -30,6 +30,7 @@ import {
   serveStandInTunnel,
   STAND_IN_INSTANCE_ID,
 } from './fixture.stand-in-guest.ts';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 
 //region State
 
@@ -2417,6 +2418,7 @@ async function computeScp({
  */
 const argv = process.argv
   .slice(2,);
+await pauseStandIn();
 await record(argv,);
 /**
  The world the case wrote.

@@ -17,6 +17,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import type { ReadonlyDeep, } from 'type-fest';
+import { pauseStandIn, } from './fixture.stand-in-pause.ts';
 
 //region Shapes
 
@@ -488,5 +489,6 @@ async function createOf({
 
 //endregion Commands
 
+await pauseStandIn();
 process.exitCode = await run(process.argv
   .slice(2,),);
