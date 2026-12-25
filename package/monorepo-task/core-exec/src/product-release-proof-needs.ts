@@ -1,0 +1,373 @@
+/**
+ What a release of one product needs the push checks to have passed, whether a run at another commit tested the same
+ inputs, and what one run's records say of them.
+
+ Imports only `node:` modules and sibling files that do, because the release job runs it with the runner's own Node.
+
+ @module
+ */
+
+import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import { coverageOf, } from './ci-push-checks-coverage.ts';
+import { SelectionError, } from './ci-push-checks-error.ts';
+import {
+  changedPathsOf,
+  committedAtOf,
+} from './ci-push-checks-git.ts';
+import { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
+import {
+  coveredFoldersOf,
+  manifestGraphOf,
+  type DependencyGraph,
+} from './ci-push-checks-manifests.ts';
+import {
+  verdictOfCheck,
+  type PushVerdict,
+} from './ci-push-checks-passed-packages-verdicts.ts';
+import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
+import type { RecordMark, } from './ci-push-checks-records-marks.ts';
+import {
+  RUST_TESTS_CHECK_ID,
+  selectTestedCrates,
+} from './ci-push-checks-rust-tests-check.ts';
+import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
+import type {
+  ProgramRunner,
+  PushCheck,
+} from './ci-push-checks-types.ts';
+import type { ReleasedProduct, } from './product-release-proof-products.data.ts';
+
+//region What one release needs
+
+/**
+ What one release needs passed, with what the released commit says about its crates and checks.
+ */
+export type ProductNeeds = {
+  /**
+   The released commit.
+   */
+  readonly commit: string;
+  /**
+   When it was committed, in milliseconds, or 0 when Git cannot say. A run made before then tested an earlier commit.
+   */
+  readonly committedAt: number;
+  /**
+   The crates the Rust tests check must have passed, ordered.
+   */
+  readonly crates: readonly string[];
+  /**
+   The other checks that must have passed.
+   */
+  readonly checks: readonly PushCheck[];
+  /**
+   What the Rust tests check can test at the released commit.
+   */
+  readonly testable: TestableCrates;
+  /**
+   The released commit's dependency graph, which a check's coverage closes over.
+   */
+  readonly graph: DependencyGraph;
+  /**
+   Reads one file at one commit.
+   */
+  readonly textAt: CommitTextReader;
+};
+
+/**
+ The catalogue's check of one id.
+
+ @param id - the check's id
+
+ @returns the check
+
+ @throws {@link SelectionError} when the catalogue has none, so a renamed check cannot silently stop being asked for
+
+ @example
+ ```ts
+ catalogueCheck('music-player-android-app');
+ ```
+ */
+function catalogueCheck(id: string,): PushCheck {
+  /**
+   The entry, when the catalogue has one.
+   */
+  const check = CHECK_CATALOGUE.find(function isNamed(candidate: PushCheck,): boolean {
+    return candidate.id === id;
+  },);
+  if (check === undefined)
+    throw new SelectionError(`the push checks have no check ${id}, so a release cannot ask whether it passed`,);
+  return check;
+}
+
+/**
+ What a release of one product needs passed, read from the released commit.
+
+ @param product - the released product
+
+ @param commit - the released commit, which this repository holds
+
+ @param runner - the program every read goes through
+
+ @returns the crates and checks, with what deciding about another commit reads
+
+ @throws {@link SelectionError} when a named crate is not one the Rust tests check tests, or a named check is gone
+
+ @example
+ ```ts
+ await productNeedsOf({ product, commit, runner });
+ ```
+ */
+export async function productNeedsOf({
+  product,
+  commit,
+  runner,
+}: {
+  readonly product: ReleasedProduct;
+  readonly commit: string;
+  readonly runner: ProgramRunner;
+},): Promise<ProductNeeds> {
+  /**
+   Every manifest the released commit holds.
+   */
+  const manifests = await manifestsOf({
+    commit,
+    runner,
+  },);
+  /**
+   What the Rust tests check can test at that commit.
+   */
+  const {
+    testableCrates,
+    textAt,
+  } = await packageInputsOf({
+    commit,
+    runner,
+    namedChecks: '',
+    manifests,
+  },);
+  /**
+   Every crate in the released files that the Rust tests check tests.
+   */
+  const crates = coveredFoldersOf({
+    subjects: product.crateRoots,
+    graph: testableCrates.cargoGraph,
+  },)
+    .filter(function isTested(folder: string,): boolean {
+      return testableCrates.tested
+        .has(folder,);
+    },)
+    .toSorted(function byPath(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
+  if (crates.length === 0)
+    throw new SelectionError(`the Rust tests check tests no crate of the ${product.title} at ${commit}, so there is nothing a release could be proven by; its crate folders are named in product-release-proof-products.data.ts`,);
+  /**
+   When the released commit was made.
+   */
+  const committed = await committedAtOf({
+    runner,
+    commit,
+  },);
+  return {
+    commit,
+    committedAt: committed.present ? committed.value
+      .getTime() : 0,
+    crates,
+    checks: product.checkIds
+      .map(catalogueCheck,),
+    testable: testableCrates,
+    graph: manifestGraphOf(manifests,),
+    textAt,
+  };
+}
+
+//endregion What one release needs
+
+//region Whether a run at another commit tested the same
+
+/**
+ What of a release's suites reads differently at another commit than at the released one, as the push checks decide what
+ a change needs tested again. Nothing means a pass at that commit is a pass of the released one.
+
+ @param needs - what the release needs
+
+ @param from - the other commit, which this repository holds
+
+ @param runner - the program every read goes through
+
+ @returns the crates and checks whose inputs differ, empty for none
+
+ @example
+ ```ts
+ await movedSuitesOf({ needs, from: run.headSha, runner });
+ ```
+ */
+export async function movedSuitesOf({
+  needs,
+  from,
+  runner,
+}: {
+  readonly needs: ProductNeeds;
+  readonly from: string;
+  readonly runner: ProgramRunner;
+},): Promise<readonly string[]> {
+  if (from === needs.commit)
+    return [];
+  /**
+   The paths the two commits differ in, read in either direction: a pass at a later commit and one at an earlier commit
+   count alike when nothing a suite reads differs.
+   */
+  const changed = {
+    start: from,
+    paths: new Set(await changedPathsOf({
+      runner,
+      from,
+      to: needs.commit,
+    },),),
+  };
+  /**
+   The crates the push checks would test again for that difference.
+   */
+  const selection = await selectTestedCrates({
+    changed,
+    redPackages: [],
+    testable: needs.testable,
+    headCommit: needs.commit,
+    textAt: needs.textAt,
+  },);
+  /**
+   The release's crates among them.
+   */
+  const crates = selection.all
+    ? needs.crates
+    : needs.crates
+      .filter(function isSelected(folder: string,): boolean {
+        return selection.packages
+          .includes(folder,);
+      },);
+  /**
+   The release's other checks the difference reaches.
+   */
+  const checks = needs.checks
+    .filter(function isReached(check: PushCheck,): boolean {
+      return coverageOf({
+        check,
+        changed,
+        graph: needs.graph,
+      },)
+        .matched
+        .length
+        > 0;
+    },)
+    .map(function idOf(check: PushCheck,): string {
+      return check.id;
+    },);
+  return [
+    ...crates,
+    ...checks,
+  ];
+}
+
+//endregion Whether a run at another commit tested the same
+
+//region What one run says
+
+/**
+ What one run's records say of everything a release needs.
+ */
+export type ProductJudgement = {
+  /**
+   `passed` when all of it passed, `red` when something is named as failed, `unproven` when something has no result.
+   */
+  readonly verdict: PushVerdict;
+  /**
+   What did not pass, one sentence for each reason with what shares it, empty when all did.
+   */
+  readonly reasons: readonly string[];
+};
+
+/**
+ What one run's records say of everything a release needs, at the run's own commit.
+
+ @param needs - what the release needs
+
+ @param records - the run's records, by check id
+
+ @param headCommit - the run's commit
+
+ @returns the verdict with why
+
+ @example
+ ```ts
+ judgedByRecords({ needs, records, headCommit: run.headSha });
+ ```
+ */
+export function judgedByRecords({
+  needs,
+  records,
+  headCommit,
+}: {
+  readonly needs: ProductNeeds;
+  readonly records: ReadonlyMap<string, RecordMark>;
+  readonly headCommit: string;
+},): ProductJudgement {
+  /**
+   What each needed crate and check says.
+   */
+  const said = [
+    ...needs.crates
+      .map(function ofCrate(folder: string,) {
+        return {
+          name: folder,
+          ...verdictOfCheck({
+            checkId: RUST_TESTS_CHECK_ID,
+            folder,
+            records,
+            headCommit,
+          },),
+        };
+      },),
+    ...needs.checks
+      .map(function ofCheck(check: PushCheck,) {
+        return {
+          name: check.id,
+          ...verdictOfCheck({
+            checkId: check.id,
+            folder: '',
+            records,
+            headCommit,
+          },),
+        };
+      },),
+  ];
+  /**
+   The ones that did not pass.
+   */
+  const failing = said.filter(function didNotPass({ verdict, },): boolean {
+    return verdict !== 'passed';
+  },);
+  return {
+    verdict: failing.some(function isRed({ verdict, },): boolean {
+      return verdict === 'red';
+    },)
+      ? 'red'
+      : (failing.length === 0 ? 'passed' : 'unproven'),
+    reasons: [...Map.groupBy(
+      failing,
+      function byReason({ reason, },): string {
+        return reason;
+      },
+    ),].map(function sentenceOf([reason, alike,],): string {
+      return `${alike.map(function nameOf({ name, },): string {
+        return name;
+      },)
+        .join(' ',)}: ${reason}`;
+    },),
+  };
+}
+
+//endregion What one run says
