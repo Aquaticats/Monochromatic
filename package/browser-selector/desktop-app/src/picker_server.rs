@@ -108,17 +108,6 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 /// import * as desktopSession from '@monochromatic-dev/browser-selector/desktop-session';
 /// ```
 use browser_selector_shared_by_client_and_server::desktop_session;
-/// The fonts of the picker's windows.
-/// What:
-///     The library's module for them.
-/// Why:
-///     The first window is made to start without waiting for every system font.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fonts from '@monochromatic-dev/browser-selector/fonts';
-/// ```
-use browser_selector::fonts_of_picker_windows;
 /// The permission to take the keyboard focus.
 /// What:
 ///     The library's module that gives each window its permission.
@@ -404,10 +393,6 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
     // ensureContext().colorScheme = scheme;
     // ```
     let scheme = color_scheme::color_scheme_of_the_desktop();
-    // Slint gets the desktop's interface font before the windowing system starts, so it loads no system fonts
-    // itself; the first window does not wait for them. `_every_font` is kept to the end of this function,
-    // where dropping it waits for the thread that loads the other fonts.
-    let _every_font = fonts_of_picker_windows::start_with_the_interface_font();
     let permissions = focus_permission::select_window_system()
         .map_err(|error| return anyhow::anyhow!("{error}"))?;
     slint::private_unstable_api::ensure_context()

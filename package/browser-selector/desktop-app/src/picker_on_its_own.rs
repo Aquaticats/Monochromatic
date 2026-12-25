@@ -45,17 +45,6 @@ use std::ffi::OsString;
 /// import * as colorScheme from './color_scheme_from_the_desktop_portal_on_linux.ts';
 /// ```
 use crate::color_scheme;
-/// The fonts of the picker's windows.
-/// What:
-///     The module `fonts_of_picker_windows` of this crate.
-/// Why:
-///     The window is made to start without waiting for every system font.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fonts from './fonts_of_picker_windows.ts';
-/// ```
-use crate::fonts_of_picker_windows;
 /// The picker window and what it shows.
 /// What:
 ///     The module `picker_window` of this crate.
@@ -121,16 +110,6 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
         return Ok(());
     }
 
-    // What:     Hands Slint the desktop's interface font before anything starts Slint. `let _every_font = ...`
-    //           keeps the answered value to the end of this function, where dropping it waits for the thread
-    //           that loads the other fonts.
-    // Why:      The window does not wait for every system font, and no way out leaves the thread running.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // using everyFont = startWithTheInterfaceFont();
-    // ```
-    let _every_font = fonts_of_picker_windows::start_with_the_interface_font();
     // What:     The portal's answer is read first, then Slint's context (its global state) is made or reused and
     //           given the scheme. `.map_err(|error| ...)` turns Slint's error into `anyhow`'s, with the arrow
     //           function's parameter between the bars, and `?` returns it at once.
@@ -221,7 +200,7 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
         if let Some(picker_window) = window.upgrade()
             && let Err(error) = picker_window.hide()
         {
-            picker_window.set_message(picker_window::shown_message(&error.to_string()));
+            picker_window.set_message(error.to_string().into());
         }
     });
     let cancel_window = picker.as_weak();
@@ -229,7 +208,7 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
         if let Some(picker_window) = cancel_window.upgrade()
             && let Err(error) = picker_window.hide()
         {
-            picker_window.set_message(picker_window::shown_message(&error.to_string()));
+            picker_window.set_message(error.to_string().into());
         }
     });
     // `run` shows the window and returns when it is closed.

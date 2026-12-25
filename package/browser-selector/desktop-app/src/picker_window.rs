@@ -102,17 +102,6 @@ use crate::browser_discovery;
 /// import * as target from './target.ts';
 /// ```
 use crate::target;
-/// The fonts of the picker's windows.
-/// What:
-///     The module `fonts_of_picker_windows` of this crate.
-/// Why:
-///     Every text a window is given needs a font that draws all of it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fonts from './fonts_of_picker_windows.ts';
-/// ```
-use crate::fonts_of_picker_windows;
 
 /// Slint emits implicit returns and shadowing in generated Rust.
 /// Keep the exemptions inside this module so the maintained source follows the crate lints.
@@ -254,21 +243,8 @@ pub fn content_for(
 /// export function newPicker(content: Content): Picker;
 /// ```
 pub fn new_picker(content: &Content) -> Result<Picker, slint::PlatformError> {
-    // What:     `vec![a, b]` is a list of borrowed texts, with `.as_str()` viewing owned text as borrowed;
-    //           `.extend` appends the rows' texts.
-    // Why:      Every character the window shows has to have a font before the window is made.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await makeReadyToDraw([content.shownTarget, content.message, ...content.choices.map((choice) => choice.label)]);
-    // ```
-    let mut texts = vec![content.shown_target.as_str(), content.message.as_str()];
-    texts.extend(content.choices.iter().map(|choice| return choice.label.as_str()));
-    fonts_of_picker_windows::make_ready_to_draw(&texts);
     // `?` returns the failure at once.
     let picker = Picker::new()?;
-    // The window is there; the first one says which fonts it got.
-    fonts_of_picker_windows::note_that_a_window_was_made();
     // What:     `.as_str()` views owned text as borrowed text and `.into()` converts it into Slint's text type.
     // Why:      The window's properties take that type.
     //
@@ -309,24 +285,8 @@ pub fn could_not_open(
     label: &str,
     reason: &str,
 ) -> SharedString {
-    // `format!` builds the text from the two parts; `&` lends it on.
-    return shown_message(&format!("Could not open {label}. {reason}"));
-}
-
-/// What:
-///     A message for a window that is already made,
-///     with the fonts it needs in place.
-/// Why:
-///     A reason can be in another language than anything the window shows yet.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export async function shownMessage(message: string): Promise<string>
-/// ```
-pub fn shown_message(message: &str) -> SharedString {
-    fonts_of_picker_windows::make_ready_to_draw(&[message]);
-    // `.into()` converts it into Slint's text type.
-    return message.into();
+    // `format!` builds the text from the two parts.
+    return format!("Could not open {label}. {reason}").into();
 }
 
 /// The tests of this file stand beside it.

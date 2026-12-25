@@ -106,6 +106,16 @@ their figures (medians of 698 and 177 ms) are withdrawn.
 
 ### Measured with the interface font supplied
 
+The workaround that hands Slint the interface font alone was built in the package,
+measured,
+and then taken out again:
+the server's first window,
+which it was for,
+was not shown faster,
+and no fewer files were read before a first window.
+Below,
+"present" is the package without it and "new" the package with it.
+
 The present build and the new one,
 started in turn inside a hidden KWin on this desktop on 2026-12-25,
 with the desktop's own fontconfig settings and font cache and 3205 fonts.
@@ -173,12 +183,12 @@ by thread:
   present main thread 55 and font thread 75;
   new main thread 132 (69 of them configuration and caches) and loading thread 81.
 
-So the change opens more files before the first window,
-and the main thread's own path holds about as many as before:
-it saves processor time,
+So the change opened more files before the first window,
+and the main thread's own path held about as many as before:
+it saved processor time,
 and on a slow disk it may save nothing.
 
-The first window looks as the present build's:
+The first window looked as the present build's:
 screen pictures of the two builds were equal byte for byte,
 light and dark,
 for a Latin link,
@@ -222,7 +232,8 @@ Of 2693 ms to the first frame:
 - drawing and handing over the first frame:
   12 percent.
 
-Only the fonts were changed.
+Nothing of this was changed;
+the trace was taken to say where the time goes.
 
 ## Verified workarounds
 
@@ -239,10 +250,13 @@ in the probe).
 
 ### Hand Slint the interface font alone and load every font beside it
 
-This is what `package/browser-selector/desktop-app` does,
-in `src/fonts_of_picker_windows.rs`,
+`package/browser-selector/desktop-app` had this and does not keep it.
+It stood in `src/fonts_of_picker_windows.rs`,
 with the calls into fontconfig in `src/interface_font_through_fontconfig_on_linux.rs`
 and `src/fontconfig_calls_on_linux.rs`.
+The code and its tests are in the history:
+`git log --all --grep='takes the interface font out'` finds the commit that removed them,
+and reverting that commit brings them back.
 
 1. Before anything starts Slint,
    ask fontconfig which fonts stand for `system-ui`,
@@ -301,7 +315,7 @@ struct Shared {
 So the picker replaces `collection` and `source_cache` inside Slint's context,
 through `slint::private_unstable_api::ensure_context()`.
 
-What guards it,
+What guarded it,
 in the package's tests:
 
 - a unit test compares the interface font's face for each weight with the one a load of every system font chooses;
@@ -340,6 +354,14 @@ Tradeoffs:
   or no interface font found,
   nothing changes.
 - Linux only.
+
+What would settle whether to bring it back:
+another session with the server on a quieter disk.
+If fontconfig's configuration is then still most of the cost,
+the next candidate is the answer kept from the last start
+(the family and its files,
+checked against the modification times of fontconfig's configuration files and folders),
+which was not built.
 
 ### Supply the fonts
 

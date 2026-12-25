@@ -55,32 +55,6 @@ The first link after a login,
 or after the server ended,
 waits for the server to start.
 
-## Fonts of the first window
-
-Slint by itself loads every system font before it shows its first window.
-The picker hands it the desktop's interface font alone instead,
-found through fontconfig the way Slint's font library finds it,
-and loads every system font on a thread that nothing waits for.
-
-- A text the interface font draws whole is drawn from it,
-  as it was drawn with every font loaded.
-- A link,
-  a row or a message with a character the interface font lacks
-  (Chinese,
-  Arabic,
-  Devanagari,
-  an emoji and so on) waits for every system font before it is shown,
-  as before.
-- A window made once the loading has ended has every system font.
-- Where fontconfig names no interface font,
-  or `SLINT_DEFAULT_FONT` or `SLINT_FONT_PATH` is set,
-  nothing changes:
-  Slint loads the fonts itself.
-
-The program says on standard error how many font families Slint held for its first window.
-The measurements and the tradeoffs are in
-[the record](../../../doc/troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
-
 ## Picker server
 
 The server is the same picker as a program that stays running,
@@ -218,10 +192,6 @@ each behind a module name that names no system:
   opening with a registered application (`registered_applications_through_gio_on_linux.rs`),
   the color scheme (`color_scheme_from_the_desktop_portal_on_linux.rs`;
   following later changes is Slint's own on Linux),
-  which files the desktop's interface font is
-  (`interface_font_through_fontconfig_on_linux.rs`,
-  over `fontconfig_calls_on_linux.rs`;
-  the rest of `fonts_of_picker_windows.rs` is shared),
   and the permission to take the focus (`focus_permission_through_winit_on_linux.rs`).
 
 The message format and the request fields are the same everywhere:
@@ -239,8 +209,6 @@ pants --no-pantsd export-codegen //package/browser-selector/desktop-app:lint
 
 `test` runs the unit tests and the tests of what the programs do without a window,
 among them that the built client names no library beyond the C library's own.
-The unit tests of the fonts compare the interface font with every system font of the machine,
-and name each script that has no font there.
 `test.wayland` builds the repository's nested compositor and runs both programs inside it,
 headless,
 each test with a home,

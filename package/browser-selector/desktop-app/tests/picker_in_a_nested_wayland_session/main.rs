@@ -15,9 +15,6 @@
 //!   and a client's side of the server played by the test.
 //! - `running_client.rs`:
 //!   a desktop for the real client.
-//! - `first_window_fonts.rs`:
-//!   the fonts of the first window,
-//!   and how it looks.
 //! - `choosing_a_row.rs`:
 //!   what a choice answers and what the browser gets.
 //! - `windows_of_requests.rs`:
@@ -47,8 +44,6 @@
 /// import './choosing_a_row.ts';
 /// ```
 mod choosing_a_row;
-/// The fonts of the first window.
-mod first_window_fonts;
 /// The fixture browsers.
 mod fixtures;
 /// A server in its compositor.
