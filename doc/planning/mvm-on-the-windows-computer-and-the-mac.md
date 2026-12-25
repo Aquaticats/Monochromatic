@@ -73,8 +73,10 @@ gone without a trace.
 - **Make:**
   a scheduled task in the signed-in session starts `winapp` and is removed again;
   the window is minimized as soon as it appears.
-  `winapp` is installed through `winget`,
-  so that its program lies where the firewall lets it connect.
+  `winapp` has to lie in a folder from which the firewall lets programs connect;
+  [from any other it waits a minute and fails](../troubleshooting/winapp-target-sandbox-stops-after-sixty-seconds-when-the-host-firewall-blocks-it.md),
+  and an install through `winget` does not put it into one.
+  Which folder is one of the owner's questions.
 - **Commands,
   both streams,
   exit code,
@@ -174,7 +176,8 @@ end at the deadline.
   adds no firewall rule,
   answers no dialog,
   and restarts nothing.
-- It installs `winapp` and nothing else.
+- On the Windows computer it brings `winapp` and nothing else;
+  on the Mac its small program.
 - `run-commit` comes last:
   for Linux and macOS guests the script of today fits,
   Windows needs one of its own.
@@ -214,6 +217,43 @@ A > B > C,
 because A finds the only place for a macOS job by itself,
 which B does not,
 and B still keeps the computers usable for their owner,
+which C does not.
+
+### From which folder `winapp` may connect on the Windows computer
+
+The firewall there refuses every program that lies in a folder nobody has allowed.
+`winapp` talks to its sandbox over the network,
+so it needs an allowed one.
+
+- **A:
+  the owner allows one folder of `mvm`'s** (one `wfwc allow`),
+  and `mvm` keeps `winapp` there.
+  For it:
+  the permission says what it is for.
+  Against it:
+  whatever lies in that folder may connect anywhere.
+- **B:
+  `mvm` puts `winapp` into a folder that is allowed already.**
+  For it:
+  no change at the firewall;
+  the trial worked so.
+  Against it:
+  it uses a permission that was given for something else.
+- **C:
+  without `winapp`:**
+  `wsb` and a small helper of ours in a shared folder.
+  For it:
+  no connection at all.
+  Against it:
+  commands,
+  streams,
+  files and pictures have to be built anew,
+  and the owner asked for `winapp`.
+
+Ranking:
+A > B > C,
+because A asks for exactly what is needed while B borrows it,
+and B still gives the tool the owner chose,
 which C does not.
 
 ### How `mvm` reaches Linux machines under Hyper-V

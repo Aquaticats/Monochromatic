@@ -397,10 +397,9 @@ with no `winapp` in the command:
 ### Working catalog: winapp in a firewall-allowed folder
 
 The control copied the same `winapp` 0.9.0 folder to a subfolder under `%LOCALAPPDATA%\Microsoft\WinGet\Links\`,
-a folder already allowed by `wfwc`
-(`wfwc 865b76bff2a7 allow Links`).
+a folder already allowed by `wfwc`.
 `wfwc` added an allow rule for the new `winapp.exe` within 2.23 seconds
-(`rule=wfwc 865b76bff2a7 allow Links dir=Outbound action=Allow`).
+(`dir=Outbound action=Allow`).
 Every command then worked:
 
 ```powershell
