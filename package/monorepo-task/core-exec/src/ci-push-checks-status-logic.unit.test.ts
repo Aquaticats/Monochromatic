@@ -660,6 +660,7 @@ await describe({
               'host-evidence-linux',
               'music-player-android-app',
               'oxlint-packages',
+              'package-tests',
               'semantic-bridge-macos',
               'semantic-bridge-windows',
             ],);
