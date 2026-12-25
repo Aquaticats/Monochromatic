@@ -62,7 +62,9 @@ import {
   sep,
 } from 'node:path';
 
-import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+// By its path, not by its package's name: the push checks' Android job runs this program without installing the
+// workspace's packages, where a name resolves to nothing.
+import { listFilesWithGit, } from '../../../test-harness/core/src/list-files-with-git.ts';
 
 import {
   EXCUSE_LIST,
