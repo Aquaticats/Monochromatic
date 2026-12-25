@@ -185,6 +185,9 @@ export async function waitForOriginBuild(
       pollIntervalMilliseconds,
       remaining,
     ),);
+    // A timer may fire a moment early by the clock, and then the loop would ask once more after its last wait.
+    if (remaining <= pollIntervalMilliseconds)
+      break;
   }
   throw new OriginBehindError({
     build,
