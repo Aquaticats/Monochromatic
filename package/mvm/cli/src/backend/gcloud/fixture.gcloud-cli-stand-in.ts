@@ -807,7 +807,7 @@ async function listDisks({
         name: disk.name,
         selfLink: `${API_BASE}/${project}/zones/${disk.zone}/disks/${disk.name}`,
         status: disk.status ?? 'READY',
-        type: disk.type ?? 'hyperdisk-balanced',
+        type: `${API_BASE}/${project}/zones/${disk.zone}/diskTypes/${disk.type ?? 'hyperdisk-balanced'}`,
         zone: `${API_BASE}/${project}/zones/${disk.zone}`,
       };
     },),);
