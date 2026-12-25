@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, } from 'node:child_process';
-import { existsSync, readFileSync, } from 'node:fs';
+import { existsSync, } from 'node:fs';
 import {
   mkdtemp,
   rm,
@@ -151,63 +151,21 @@ await using scratch = {
 /**
  What the scenario printed on its last line.
  */
-/**
- Reads what the kernel and the system's AppArmor profile say when an interface failed,
- so a refusal can be told from a permission problem of a file.
-
- @returns The diagnostic text, never containing a private key.
-
- @example
- ```ts
- systemRefusalDetails();
- ```
- */
-function systemRefusalDetails(): string {
-  let details = '';
-  try {
-    const kernel = execFileSync('sudo', ['--non-interactive', 'dmesg',], { encoding: 'utf8', timeout: 15_000, },);
-    details += kernel.split('\n',).filter((line,) => line.includes('apparmor') || line.includes('wg')).slice(-80,).join('\n',);
-  }
-  catch (readError: unknown) {
-    details += 'dmesg failed: ' + String(readError,);
-  }
-  try {
-    details += '\n--- /etc/apparmor.d/wg ---\n' + readFileSync('/etc/apparmor.d/wg', 'utf8',);
-  }
-  catch (readError: unknown) {
-    details += '\nprofile unavailable: ' + String(readError,);
-  }
-  return details;
-}
-
-let stdout: string;
-try {
-  stdout = execFileSync(
-    'unshare',
-    [
-      '--user',
-      '--net',
-      '--map-root-user',
-      process.execPath,
-      new URL('tunnel-lifecycle.scenario.ts', import.meta.url,).pathname,
-      directory,
-    ],
-    {
-      timeout: SCENARIO_BOUND_MILLISECONDS,
-      encoding: 'utf8',
-    },
-  );
-}
-catch (error: unknown) {
-  const failure = error as { stdout?: unknown; stderr?: unknown; };
-  process.stderr.write(
-    systemRefusalDetails()
-      + '\n--- scenario stdout ---\n' + String(failure.stdout ?? '',)
-      + '\n--- scenario stderr ---\n' + String(failure.stderr ?? '',)
-      + '\n',
-  );
-  throw error;
-}
+const stdout = execFileSync(
+  'unshare',
+  [
+    '--user',
+    '--net',
+    '--map-root-user',
+    process.execPath,
+    new URL('tunnel-lifecycle.scenario.ts', import.meta.url,).pathname,
+    directory,
+  ],
+  {
+    timeout: SCENARIO_BOUND_MILLISECONDS,
+    encoding: 'utf8',
+  },
+);
 /**
  The observations, parsed from the scenario's verdict line.
  */
@@ -216,9 +174,6 @@ const observed = JSON.parse(
     .split('\n',)
     .at(-1,) ?? '{}',
 ) as Observed;
-
-if ((observed.raced.heldExit !== 0) || (observed.solo.exit !== 0))
-  process.stderr.write(systemRefusalDetails() + '\n',);
 
 // The second start of the same interface must refuse at the whole-lifecycle lock,
 // and the first one, released afterwards, must finish with everything it made still there.
