@@ -46,7 +46,6 @@ import {
 } from './wayland-constants.js';
 import {
   assertPathAccessible,
-  expectOkControlCommand,
   listsAWindow,
   sendControlCommand,
   waitForPath,
@@ -60,19 +59,28 @@ import {
 //region Constants
 
 /**
+ How long the hosted process waits to be told to stop before it ends on its own, in milliseconds: longer than the push
+ checks let one package's task run (`TASK_LIMIT_MILLISECONDS`, twenty minutes, in `monorepo-task/core-exec`), so that a
+ test that was killed leaves no process for good.
+ */
+const HOSTED_PROCESS_LIMIT_MS = 1_800_000;
+
+/**
  How long the compositor's list is left alone between two looks while an app is timed, in milliseconds.
  */
 const LOOK_EVERY_WHILE_TIMING_MS = 2;
 
 /**
  What the hosted Node process runs: it writes the display and the session bus the compositor gave it into the file it is
- given, which appears whole, and stays until the compositor ends it.
+ given, which appears whole, and ends with status 0 once a file of that name with `.stop` after it is there, so that the
+ compositor ends with status 0 too and kills nothing.
  */
 const TELL_THE_SESSION = [
-  "const { renameSync, writeFileSync } = require('node:fs');",
+  "const { existsSync, renameSync, writeFileSync } = require('node:fs');",
   "writeFileSync(process.argv[1] + '.new', JSON.stringify([process.env.WAYLAND_DISPLAY, process.env.DBUS_SESSION_BUS_ADDRESS]));",
   "renameSync(process.argv[1] + '.new', process.argv[1]);",
-  'setInterval(() => {}, 60_000);',
+  "setInterval(() => { if (existsSync(process.argv[1] + '.stop')) process.exit(0); }, 100);",
+  `setTimeout(() => process.exit(1), ${String(HOSTED_PROCESS_LIMIT_MS,)});`,
 ].join('\n',);
 
 //endregion Constants
@@ -194,6 +202,8 @@ async function endProcessGroup(child: ChildProcess,): Promise<void> {
 /**
  Starts Electron with the arguments, answers how long the compositor took to list a window of it, and ends it.
 
+ @param electron - Electron's program
+
  @param args - Electron's arguments
 
  @param env - its whole environment
@@ -213,11 +223,13 @@ async function endProcessGroup(child: ChildProcess,): Promise<void> {
  */
 async function millisecondsToFirstWindow(
   {
+    electron,
     args,
     env,
     socketPath,
     logPath,
   }: {
+    readonly electron: string;
     readonly args: readonly string[];
     readonly env: Readonly<Record<string, string>>;
     readonly socketPath: string;
@@ -236,7 +248,7 @@ async function millisecondsToFirstWindow(
   /**
    The app, leading a process group of its own.
    */
-  const child = spawn(electronBinaryPath(), [...args,], {
+  const child = spawn(electron, [...args,], {
     env,
     detached: true,
     stdio: ['ignore', log.fd, log.fd,],
@@ -280,6 +292,10 @@ async function millisecondsToFirstWindow(
 
  @param appDir - staged app directory, defaulting to `dist/app`
 
+ @param nestedWaylandBinary - compositor, defaulting to the one this checkout builds
+
+ @param electron - Electron's program, defaulting to the installed one
+
  @example
  ```ts
  await expectFirstWindowWithinTimesOfSmallest({ what: 'the counter app', packageRoot: process.cwd(), mostTimes: 2, });
@@ -294,6 +310,8 @@ export async function expectFirstWindowWithinTimesOfSmallest(
     appEnvironment = {},
     repoRoot = defaultRepoRoot({ packageRoot, },),
     appDir = defaultAppDir({ packageRoot, },),
+    nestedWaylandBinary = defaultNestedWaylandBinary({ repoRoot, },),
+    electron = electronBinaryPath(),
   }: {
     readonly what: string;
     readonly packageRoot: string;
@@ -302,14 +320,12 @@ export async function expectFirstWindowWithinTimesOfSmallest(
     readonly appEnvironment?: Readonly<Record<string, string>>;
     readonly repoRoot?: string;
     readonly appDir?: string;
+    readonly nestedWaylandBinary?: string;
+    readonly electron?: string;
   },
 ): Promise<void> {
-  /**
-   The compositor this checkout builds.
-   */
-  const compositor = defaultNestedWaylandBinary({ repoRoot, },);
   await assertPathAccessible({ path: appDir, label: 'staged Electron app', },);
-  await assertPathAccessible({ path: compositor, label: 'nested Wayland compositor binary', },);
+  await assertPathAccessible({ path: nestedWaylandBinary, label: 'nested Wayland compositor binary', },);
   /**
    Folders of the run.
    */
@@ -333,7 +349,7 @@ export async function expectFirstWindowWithinTimesOfSmallest(
    The compositor, hosting the sleeping Node process.
    */
   const host = spawn(
-    compositor,
+    nestedWaylandBinary,
     [
       ...headlessCompositorSwitches,
       '--socket',
@@ -351,74 +367,77 @@ export async function expectFirstWindowWithinTimesOfSmallest(
       stdio: 'inherit',
     },
   );
+  /**
+   Ends the compositor when the test is over, passed or not: the hosted process is told to stop, and the compositor ends
+   with it.
+   */
+  await using _hostEnd = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await writeFile(`${sessionPath}.stop`, '',);
+      await waitForSuccessfulExit({ child: host, },);
+    },
+  };
+  await waitForPath({ path: sessionPath, deadlineMs: socketReadyDeadlineMs, },);
+  /**
+   The display and the session bus the compositor gave.
+   */
+  const [display, bus,] = sessionOf(JSON.parse(await readFile(sessionPath, 'utf8',),),);
+  /**
+   What every timed app gets.
+   */
+  const appSessionEnv = {
+    ...appEnvironment,
+    ...sessionEnv,
+    WAYLAND_DISPLAY: display,
+    DBUS_SESSION_BUS_ADDRESS: bus,
+  };
+  /**
+   The smallest window's main process.
+   */
+  const smallestPath = join(fixture.root, 'smallest-window.cjs',);
+  await writeFile(smallestPath, `(${openTheSmallestWindow.toString()})(require('electron'));\n`,);
+  /**
+   Every turn of each side, in the order taken.
+   */
+  const turns = { app: [] as number[], smallest: [] as number[], };
+  /**
+   Takes one turn of one side and records it.
+   */
+  async function turn(side: 'app' | 'smallest',): Promise<number> {
+    /**
+     What the turn took.
+     */
+    const ms = await millisecondsToFirstWindow({
+      electron,
+      args: [offlineProxySwitch, side === 'app' ? appDir : smallestPath,],
+      env: side === 'app' ? appSessionEnv : { ...sessionEnv, WAYLAND_DISPLAY: display, DBUS_SESSION_BUS_ADDRESS: bus, },
+      socketPath: fixture.socketPath,
+      logPath: join(fixture.root, 'timed-apps.log',),
+    },);
+    turns[side].push(Math.round(ms,),);
+    return ms;
+  }
+  // The first start of each fills caches that later starts read, so it is not counted.
+  await turn('app',);
+  await turn('smallest',);
   try {
-    await waitForPath({ path: sessionPath, deadlineMs: socketReadyDeadlineMs, },);
-    /**
-     The display and the session bus the compositor gave.
-     */
-    const [display, bus,] = sessionOf(JSON.parse(await readFile(sessionPath, 'utf8',),),);
-    /**
-     What every timed app gets.
-     */
-    const appSessionEnv = {
-      ...appEnvironment,
-      ...sessionEnv,
-      WAYLAND_DISPLAY: display,
-      DBUS_SESSION_BUS_ADDRESS: bus,
-    };
-    /**
-     The smallest window's main process.
-     */
-    const smallestPath = join(fixture.root, 'smallest-window.cjs',);
-    await writeFile(smallestPath, `(${openTheSmallestWindow.toString()})(require('electron'));\n`,);
-    /**
-     Every turn of each side, in the order taken.
-     */
-    const turns = { app: [] as number[], smallest: [] as number[], };
-    /**
-     Takes one turn of one side and records it.
-     */
-    async function turn(side: 'app' | 'smallest',): Promise<number> {
-      /**
-       What the turn took.
-       */
-      const ms = await millisecondsToFirstWindow({
-        args: [offlineProxySwitch, side === 'app' ? appDir : smallestPath,],
-        env: side === 'app' ? appSessionEnv : { ...sessionEnv, WAYLAND_DISPLAY: display, DBUS_SESSION_BUS_ADDRESS: bus, },
-        socketPath: fixture.socketPath,
-        logPath: join(fixture.root, 'timed-apps.log',),
-      },);
-      turns[side].push(Math.round(ms,),);
-      return ms;
-    }
-    // The first start of each fills caches that later starts read, so it is not counted.
-    await turn('app',);
-    await turn('smallest',);
-    try {
-      await expectWithinTimesOfControl({
-        what: `the first window of ${what}`,
-        subject: async function appTurn(): Promise<number> {
-          return await turn('app',);
-        },
-        control: async function smallestTurn(): Promise<number> {
-          return await turn('smallest',);
-        },
-        mostTimes,
-        rounds,
-      },);
-    }
-    finally {
-      process.stdout.write(
-        `FIRST WINDOW | ${what} | ms ${JSON.stringify(turns.app,)} against ${JSON.stringify(turns.smallest,)} (the first of each not counted)\n`,
-      );
-    }
-    await expectOkControlCommand({ socketPath: fixture.socketPath, command: 'quit', },);
+    await expectWithinTimesOfControl({
+      what: `the first window of ${what}`,
+      subject: async function appTurn(): Promise<number> {
+        return await turn('app',);
+      },
+      control: async function smallestTurn(): Promise<number> {
+        return await turn('smallest',);
+      },
+      mostTimes,
+      rounds,
+    },);
   }
-  catch (error) {
-    host.kill('SIGKILL',);
-    throw error;
+  finally {
+    process.stdout.write(
+      `FIRST WINDOW | ${what} | ms ${JSON.stringify(turns.app,)} against ${JSON.stringify(turns.smallest,)} (the first of each not counted)\n`,
+    );
   }
-  await waitForSuccessfulExit({ child: host, },);
 }
 
 //endregion The comparison

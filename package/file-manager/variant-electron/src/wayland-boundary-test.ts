@@ -153,6 +153,13 @@ async function createFixtureTree(): Promise<FixtureTree> {
 //region Boundary-test steps
 
 /**
+ Most the fastest first window of the Electron file manager may take, as a multiple of the smallest Electron window's: the ratio measured,
+ with a third more. On 2026-12-25 on GitHub's runner (run 51759180334 of `push-checks.yml`) its fastest of ten turns took
+ 373.3 ms against 360.5 ms, 1.04 times, and the turns of one round gave 0.98 to 1.16 times.
+ */
+const MOST_TIMES_THE_SMALLEST_WINDOW = 1.35;
+
+/**
  Runs the complete pure-Wayland interaction test.
  
  @example
@@ -234,7 +241,6 @@ async function runFileManagerWaylandBoundaryTest(): Promise<void> {
       },
     ],
   },);
-  // Measurement only: the bound is set once the spread is known.
   await expectFirstWindowWithinTimesOfSmallest({
     what: 'the Electron file manager',
     appEnvironment: {
@@ -242,8 +248,7 @@ async function runFileManagerWaylandBoundaryTest(): Promise<void> {
       [DEBUG_TINT_ENVIRONMENT_VARIABLE]: '1',
     },
     packageRoot: process.cwd(),
-    mostTimes: 100,
-    rounds: 10,
+    mostTimes: MOST_TIMES_THE_SMALLEST_WINDOW,
   },);
 }
 
