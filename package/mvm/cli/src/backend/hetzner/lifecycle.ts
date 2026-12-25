@@ -63,11 +63,17 @@ import {
 import { resolveHetznerImage, } from './images.ts';
 import {
   chooseServerTypeName,
+  NOT_SIZED,
   resolveCheapestServerType,
 } from './server-types.ts';
 import { HETZNER_CLONE_OVERRIDE_OPTIONS, } from './server-type-fit.ts';
 import { describeChosenMachine, } from './size-line.ts';
-import { priceCurrency, } from './server-type-price.ts';
+import { hetznerCreatedAnswer, } from './created-answer.ts';
+import {
+  hourlyPriceOfType,
+  NOT_OFFERED,
+  priceCurrency,
+} from './server-type-price.ts';
 import { ensureSshKeyId, } from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
 import type {
@@ -209,6 +215,10 @@ export async function hetznerCreate(
    */
   const { fromDefault, } = chosen.floors;
   /**
+   Currency the account prices are stated in, read only when the line needs it.
+   */
+  const currency = (fromDefault) ? await priceCurrency({ rl, },) : '';
+  /**
    The line naming the size this create makes, which the answer an MCP caller gets
    also carries. A type a person named is made exactly as typed and has no record
    this walk read, so its line says only which type it is; a walk the default floors
@@ -217,7 +227,7 @@ export async function hetznerCreate(
    */
   const sizeLine = describeChosenMachine({
     chosen,
-    currency: (fromDefault) ? await priceCurrency({ rl, },) : '',
+    currency,
     locations,
   },);
   rl.info(sizeLine,);
@@ -244,7 +254,22 @@ export async function hetznerCreate(
     ip,
     name,
   },),);
-  return { sizeLine, };
+  /**
+   Hourly gross price of the chosen type, when the walk read one.
+   */
+  const hour = (chosen.record === NOT_SIZED)
+    ? NOT_OFFERED
+    : hourlyPriceOfType({
+      locations,
+      type: chosen.record,
+    },);
+  return hetznerCreatedAnswer({
+    currency,
+    hour,
+    record: chosen.record,
+    serverTypeName: chosen.serverTypeName,
+    sizeLine,
+  },);
 }
 
 //endregion Create

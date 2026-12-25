@@ -3282,6 +3282,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-opened-files"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+ "zbus 6.8.0",
+ "zruntime",
+]
+
+[[package]]
 name = "monochromatic-parallel-work-within-a-budget"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -3369,6 +3378,7 @@ dependencies = [
  "monochromatic-fs-id",
  "monochromatic-media-controls",
  "monochromatic-mounted-volumes",
+ "monochromatic-opened-files",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
  "objc2-app-kit 0.3.2",
