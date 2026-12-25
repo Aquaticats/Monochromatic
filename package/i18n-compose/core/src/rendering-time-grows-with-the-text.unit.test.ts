@@ -124,33 +124,33 @@ function sentenceWithNestedComplements(
    */
   const phrase = Array.from({ length: depth, },)
     .reduce<VerbPhrase<TestSubject, TestVerb, TestNoun>>(
-      function wrapPhrase(inner,) {
-        return {
-          kind: 'verbPhrase',
-          verb: 'want',
-          complement: {
-            kind: 'complement.infinitive',
-            phrase: inner,
-          },
-          adverbials: Array.from(
-            { length: ADVERBIALS_PER_LEVEL, },
-            function adverbialAt() {
-              return {
-                kind: 'adverbial.location' as const,
-                relation: 'at' as const,
-                place: {
-                  kind: 'noun.bare' as const,
-                  noun: 'cat' as const,
-                },
-              };
-            },
-          ),
-        };
-      },
-      {
+    function wrapPhrase(inner,) {
+      return {
         kind: 'verbPhrase',
-        verb: 'save',
-      },
+        verb: 'want',
+        complement: {
+          kind: 'complement.infinitive',
+          phrase: inner,
+        },
+        adverbials: Array.from(
+          { length: ADVERBIALS_PER_LEVEL, },
+          function adverbialAt() {
+            return {
+              kind: 'adverbial.location' as const,
+              relation: 'at' as const,
+              place: {
+                kind: 'noun.bare' as const,
+                noun: 'cat' as const,
+              },
+            };
+          },
+        ),
+      };
+    },
+    {
+      kind: 'verbPhrase',
+      verb: 'save',
+    },
     );
   return {
     kind: 'sentence.declarative',

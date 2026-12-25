@@ -168,8 +168,8 @@ function lastCodePointOf(
     throw new Error('Cannot read last code point from empty token.',);
   if (
     (lastUnit >= LOW_SURROGATE_MIN)
-    && (lastUnit <= LOW_SURROGATE_MAX)
-    && (token.length >= 2)
+      && (lastUnit <= LOW_SURROGATE_MAX)
+      && (token.length >= 2)
   ) {
     /**
      Code point at the code unit before a trail surrogate, which is astral when it leads a pair.
