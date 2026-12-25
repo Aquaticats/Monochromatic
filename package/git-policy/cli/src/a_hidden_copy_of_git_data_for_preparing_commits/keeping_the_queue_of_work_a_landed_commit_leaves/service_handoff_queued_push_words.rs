@@ -159,7 +159,9 @@ pub(crate) fn queued_push_line(
 fn since_words(since: std::time::SystemTime) -> String {
     let millis: i64 = since
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX));
+        .map_or(0, |elapsed| {
+            return i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);
+        });
     return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds(millis);
 }
 

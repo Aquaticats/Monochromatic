@@ -50,13 +50,15 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 /// What:
 ///     `CLAIMED` and `RECOVERING` are the folders a claimed record is in,
 ///     `entries_oldest_first` lists one,
-///     and `id_of_entry` cuts the claim's own suffix off a name.
+///     `id_of_entry` cuts the claim's own suffix off a name,
+///     and `state_directory` names the path of one folder.
 /// Why:
-///     A claim stands in one of the two from the moment a service takes it.
+///     A claim stands in one of the two from the moment a service takes it,
+///     and its record is read from the folder it stands in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CLAIMED, RECOVERING, entriesOldestFirst, idOfEntry } from './workItemStateDirectories';
+/// import { CLAIMED, RECOVERING, entriesOldestFirst, idOfEntry, stateDirectory } from './workItemStateDirectories';
 /// ```
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
@@ -192,8 +194,10 @@ pub(crate) fn push_in_hand(
                 let path: std::path::PathBuf = state_directory(work_dir, state).join(name.as_str());
                 let branch: String = read_plain_text(path.as_path())
                     .ok()
-                    .and_then(|text| WorkItem::decode(text.as_str()).ok())
-                    .map_or_else(String::new, |item| item.branch_ref);
+                    .and_then(|text| {
+                        return WorkItem::decode(text.as_str()).ok();
+                    })
+                    .map_or_else(String::new, |item| return item.branch_ref);
                 return InHand::Running {
                     commit: commit.to_string(),
                     branch,

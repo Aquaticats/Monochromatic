@@ -282,7 +282,10 @@ fn a_push_no_service_took_is_said_with_what_was_met() {
     );
     assert!(none.contains("no commit service took it"), "{none}");
     assert!(none.contains("the service did not start"), "{none}");
-    assert!(none.contains("git monochromatic-git-policy-cli service status"), "{none}");
+    assert!(
+        none.contains("git monochromatic-git-policy-cli service status"),
+        "{none}"
+    );
     assert!(
         none.contains("a push you make of refs/heads/main sends it"),
         "{none}"
@@ -431,7 +434,14 @@ fn the_doctor_names_a_living_service_and_no_service_alike() {
         );
     let mut service: Child = spawn_owned(
         Command::new("sh")
-            .args(["-c", "read line", "service", "run", "--instance", instance.as_str()])
+            .args([
+                "-c",
+                "read line",
+                "service",
+                "run",
+                "--instance",
+                instance.as_str(),
+            ])
             .stdin(Stdio::piped()),
     )
     .expect("a stand-in service starts");
@@ -440,6 +450,10 @@ fn the_doctor_names_a_living_service_and_no_service_alike() {
     let _waited = wait_within(service, FIXTURE_GIT_BOUND);
     let alive: String = living.join("\n");
     assert!(alive.contains("has not taken it up yet"), "{alive}");
+    assert!(
+        alive.contains(format!("has waited {} seconds", WAITED.as_secs()).as_str()),
+        "{alive}"
+    );
     assert!(!alive.contains("no service has looked"), "{alive}");
     let gone: Vec<String> = doctor_queued_push_lines(queue.git_dir.as_path(), SystemTime::now());
     let none: String = gone.join("\n");
@@ -447,7 +461,10 @@ fn the_doctor_names_a_living_service_and_no_service_alike() {
         none.contains("no service has looked at this repository since the record was written"),
         "{none}"
     );
-    assert!(none.contains("git monochromatic-git-policy-cli service status"), "{none}");
+    assert!(
+        none.contains("git monochromatic-git-policy-cli service status"),
+        "{none}"
+    );
     remove(queue.root.as_path());
 }
 
