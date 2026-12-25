@@ -109,7 +109,9 @@ function profileWords(profile: string,): string {
    */
   const typedAsItIs = (withoutAccountNumbers(profile,) === profile)
     && profile.split('',)
-      .every(isOpaqueIdentifierChar,);
+      .every(function plainCharacter(c,) {
+        return isOpaqueIdentifierChar(c,);
+      },);
   return typedAsItIs
     ? ` --profile ${profile}`
     : ` --profile "$${AWS_PROFILE_ENV}"`;

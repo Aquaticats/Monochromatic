@@ -15,7 +15,10 @@ import {
   byHourlyPrice,
   meetsFloors,
 } from '../offer-order.ts';
-import { localDateString, } from '../price-lists/price-list-types.ts';
+import {
+  localDateString,
+  NO_PRICE_RATE,
+} from '../price-lists/price-list-types.ts';
 import {
   describeFloors,
   floorsInEffect,
@@ -26,7 +29,6 @@ import {
   vcpusArgument,
   type SizeRequest,
 } from '../size-request.ts';
-import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import { LISTED_SIZES, } from '../sizes-listing.ts';
 import type {
   SizesAnswer,
@@ -40,6 +42,7 @@ import {
   readOnDemandPrices,
   readRegions,
   readSpotPrices,
+  type AwsLimits,
 } from './reads.ts';
 import {
   largestOffer,
@@ -97,6 +100,22 @@ async function regionsToSearch(location?: string,): Promise<readonly string[]> {
 }
 
 /**
+ Whether the limits leave the account nothing to rent.
+
+ @param spot - vCPUs that may run as spot
+
+ @param onDemand - vCPUs that may run on demand
+
+ @returns whether both are zero
+ */
+function allowsNothing({
+  onDemand,
+  spot,
+}: AwsLimits,): boolean {
+  return (spot <= 0) && (onDemand <= 0);
+}
+
+/**
  Reads one region: its limits first, so that a region where the account may use
  nothing is asked nothing more.
 
@@ -117,7 +136,7 @@ async function readRegion({
    What the account may run here.
    */
   const limits = await readLimits(region,);
-  if ((limits.spot <= 0) && (limits.onDemand <= 0)) {
+  if (allowsNothing(limits,)) {
     return {
       limits,
       region,
@@ -348,9 +367,7 @@ export async function awsSizes({
   },)
     .join('',);
   if (reads.every(function nothingAllowed(read,) {
-    return (read.limits
-      .spot <= 0) && (read.limits
-      .onDemand <= 0);
+    return allowsNothing(read.limits,);
   },)) {
     throw new Error(
       `nothing may be rented at AWS in ${place}: ${limitsClause(reads,)}${leftOutClause}`,

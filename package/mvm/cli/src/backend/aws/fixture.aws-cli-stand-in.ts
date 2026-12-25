@@ -58,7 +58,7 @@ function wordAfter(option: string,): string {
    Where the option stands.
    */
   const index = argv.indexOf(option,);
-  return (index === -1) ? '' : argv[index + 1] ?? '';
+  return (index === (-1)) ? '' : argv[index + 1] ?? '';
 }
 
 /**
@@ -223,9 +223,15 @@ function getProducts(world: AwsWorld,): void {
    The region priced.
    */
   const region = filter.slice(filter.lastIndexOf('=',) + 1,);
+  /**
+   On-demand prices the case gives the region.
+   */
+  const listed = world.regions[region]
+    ?.onDemand
+    ?? {};
   answer({
     FormatVersion: 'aws_v1',
-    PriceList: Object.entries(world.regions[region]?.onDemand ?? {},)
+    PriceList: Object.entries(listed,)
       .map(function product([
         instanceType,
         usd,
@@ -292,7 +298,9 @@ const operation = argv.slice(
   2,
 )
   .join(' ',);
-if ((wordAfter('--output',) !== 'json') || (wordAfter('--region',) === '') || (!argv.includes('--no-cli-pager',))) {
+if ((wordAfter('--output',) !== 'json')
+  || (wordAfter('--region',) === '')
+  || (!argv.includes('--no-cli-pager',))) {
   fail({
     message: 'the stand-in wants --region, --output json and --no-cli-pager',
     status: REFUSED_STATUS,

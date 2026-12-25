@@ -117,7 +117,7 @@ export function maskAwsText(text: string,): string {
   /**
    The text without that account.
    */
-  const shown = (encoded === -1)
+  const shown = (encoded === (-1))
     ? text
     : `${
       text.slice(

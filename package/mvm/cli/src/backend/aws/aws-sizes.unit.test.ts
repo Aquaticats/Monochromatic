@@ -339,7 +339,9 @@ await describe({
           && (!bothAsked.every(function seen(call,) {
             return asked.includes(call,);
           },))) {
+          // oxlint-disable-next-line no-await-in-loop -- one pause between looks
           await delay(20,);
+          // oxlint-disable-next-line no-await-in-loop -- one look at a time
           asked = (await made.calls()).map(namedCall,);
         }
         await releaseStandIns(made.state,);
@@ -450,6 +452,14 @@ await describe({
         const result = await made.mvm(['sizes', '--vcpus', '8',],);
         expect(rowsOf(result.stdout,),).toEqual(['m7i.2xlarge on-demand in us-east-1',],);
         expect((await made.calls()).map(namedCall,),).not.toContain('ec2 describe-spot-price-history us-east-1',);
+        await using spotOnly = await awsCase({
+          regions: {
+            'us-east-1': { ...EAST, quotas: { [ON_DEMAND_CODE]: 0, [SPOT_CODE]: 16, }, },
+          },
+        },);
+        const spotResult = await spotOnly.mvm(['sizes', '--vcpus', '8',],);
+        expect(rowsOf(spotResult.stdout,),).toEqual(['m7i.2xlarge spot in us-east-1',],);
+        expect((await spotOnly.calls()).map(namedCall,),).not.toContain('pricing get-products us-east-1',);
       },
     },),
     it({
@@ -609,7 +619,8 @@ await describe({
       {
         line: 'mvm: aws service-quotas list-service-quotas in us-east-1 printed something that is not JSON',
         name: 'an answer that is not JSON, without repeating it',
-        region: { prints: `not JSON: arn:aws:iam::${ACCOUNT}:user/a-persons-name`, },
+        // The parser quotes how the text begins, so it begins with what may not be shown.
+        region: { prints: `arn:aws:iam::${ACCOUNT}:user/a-persons-name`, },
       },
       {
         line: 'mvm: aws service-quotas list-service-quotas answered no list named Quotas',
@@ -633,6 +644,11 @@ await describe({
           const result = await made.mvm(['sizes',],);
           expect(result.exitCode,).toBe(1,);
           expect(said(result.stderr,),).toEqual([line,],);
+          const verbose = await made.mvm(['--verbose', 'sizes',],);
+          const printed = `${verbose.stdout}\n${verbose.stderr}`;
+          expect(printed,).toContain('aws service-quotas list-service-quotas in us-east-1',);
+          for (const secret of [ACCOUNT, 'arn:',])
+            expect(printed,).not.toContain(secret,);
         },
       },);
     },),

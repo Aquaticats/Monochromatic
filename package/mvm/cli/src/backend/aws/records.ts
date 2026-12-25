@@ -116,11 +116,14 @@ function stringsOf(value: unknown,): readonly string[] {
  @returns whether it holds only lowercase letters, digits and hyphens
  */
 function isRegionName(name: string,): boolean {
-  return (name !== '') && name.split('',)
-    .every(function regionCharacter(c,) {
-      return ((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9'))
-        || (c === '-');
-    },);
+  /**
+   Characters of the name.
+   */
+  const characters = name.split('',);
+  return (name !== '') && characters.every(function regionCharacter(c,) {
+    return ((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9'))
+      || (c === '-');
+  },);
 }
 
 /**

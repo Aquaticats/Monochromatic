@@ -53,7 +53,7 @@ function seriesOf(name: string,): string {
     },);
   return name.slice(
     0,
-    (end === -1) ? name.length : end,
+    (end === (-1)) ? name.length : end,
   );
 }
 
