@@ -76,6 +76,11 @@ export type BodyContent = {
 };
 
 /**
+ Sentinel returned by {@link bodyContent} when a body has no interior token or comment.
+ */
+export const NO_BODY_CONTENT: unique symbol = Symbol('oxlint-stylistic:block-body-newline:no body content',);
+
+/**
  Parameters for {@link firstBraceInNode}.
  */
 type FirstBraceInNodeParams = {
@@ -325,7 +330,7 @@ export function lastBraceInNode({
  lookups stop at the first and last interior units instead of scanning every
  token inside each nested body.
  
- @returns first and last interior units, or null when the body is empty
+ @returns first and last interior units, or {@link NO_BODY_CONTENT} when the body is empty
  
  @example
  ```ts
@@ -336,9 +341,15 @@ export function bodyContent({
   context,
   openBrace,
   closeBrace,
-}: ForeignBorrowed<Readonly<BodyContentParams>>,): BodyContent | null {
+}: ForeignBorrowed<Readonly<BodyContentParams>>,): BodyContent | typeof NO_BODY_CONTENT {
   /* oxlint-disable typescript/no-unsafe-type-assertion -- Brace units came from SourceCode token lookups and carry every host token field, though SyntaxUnit keeps only the fields this rule reads */
+  /**
+   Opening brace widened to the token shape token lookups accept.
+   */
   const openToken = openBrace as unknown as Parameters<Context['sourceCode']['getTokenAfter']>[0];
+  /**
+   Closing brace widened to the token shape token lookups accept.
+   */
   const closeToken = closeBrace as unknown as Parameters<Context['sourceCode']['getTokenBefore']>[0];
   /* oxlint-enable typescript/no-unsafe-type-assertion */
   /**
@@ -346,19 +357,19 @@ export function bodyContent({
    */
   const first = context.sourceCode
     .getTokenAfter(
-      openToken,
-      { includeComments: true, },
+    openToken,
+    { includeComments: true, },
     );
   /**
    Last token or comment before the closing brace.
    */
   const last = context.sourceCode
     .getTokenBefore(
-      closeToken,
-      { includeComments: true, },
+    closeToken,
+    { includeComments: true, },
     );
   if ((first === null) || (last === null))
-    return null;
+    return NO_BODY_CONTENT;
   /**
    Range of the candidate first interior unit.
    */
@@ -376,7 +387,7 @@ export function bodyContent({
    */
   const [, openEnd,] = rangeOfUnit(openBrace,);
   if ((firstRange[0] >= closeStart) || (lastRange[1] <= openEnd))
-    return null;
+    return NO_BODY_CONTENT;
   return {
     first,
     last,
@@ -462,11 +473,26 @@ function lowerBoundUnitStart({
   readonly tokensAndComments: readonly SyntaxUnit[];
   readonly offset: number;
 },): number {
+  /**
+   Lowest candidate index still consistent with ordered unit starts.
+   */
   let low = 0;
+  /**
+   One past the highest candidate index still consistent with ordered unit starts.
+   */
   let high = tokensAndComments.length;
   while (low < high) {
+    /**
+     Midpoint unit index probed this round.
+     */
     const middle = (low + high) >> 1;
+    /**
+     Candidate source unit at midpoint.
+     */
     const unit = tokensAndComments[middle];
+    /**
+     Start offset of the midpoint unit, or infinity when absent.
+     */
     const unitStart = unit === undefined
       ? Number.POSITIVE_INFINITY
       : rangeOfUnit(unit,)[0];
@@ -510,6 +536,9 @@ function sameLineBraceDepth({
     offset: lineStart,
   },);
   for (let index = firstIndex; index < tokensAndComments.length; index += 1) {
+    /**
+     Source unit at the current scan position.
+     */
     const unit = tokensAndComments[index];
     if (unit === undefined)
       break;

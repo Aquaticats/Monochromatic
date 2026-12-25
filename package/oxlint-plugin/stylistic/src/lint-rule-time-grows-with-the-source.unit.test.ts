@@ -58,7 +58,7 @@ const RULE_OPTIONS = { 'require-asterisk-prefix': ['always',], } as const;
 /**
  One base size per source shape, large enough to clear the thread-CPU clock.
  */
-const STATEMENTS_IN_BASE = 1500;
+const STATEMENTS_IN_BASE = 1_500;
 const CHAIN_LINKS_IN_BASE = 400;
 const NESTING_DEPTH_IN_BASE = 160;
 const COMMENTS_IN_BASE = 300;
@@ -194,7 +194,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('short statements', measurement,);
-        expect(runAllRules(shortStatementsSource(STATEMENTS_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(shortStatementsSource(STATEMENTS_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
     it({
@@ -207,7 +208,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('long member chain', measurement,);
-        expect(runAllRules(longChainSource(CHAIN_LINKS_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(longChainSource(CHAIN_LINKS_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
     it({
@@ -220,7 +222,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('deep nesting', measurement,);
-        expect(runAllRules(deepNestingSource(NESTING_DEPTH_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(deepNestingSource(NESTING_DEPTH_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
     it({
@@ -233,7 +236,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('many comments', measurement,);
-        expect(runAllRules(manyCommentsSource(COMMENTS_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(manyCommentsSource(COMMENTS_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
   ],

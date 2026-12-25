@@ -52,7 +52,7 @@ const SUBJECT_FILENAME = join(
  Number of imports in the base subject, large enough to clear the thread-CPU
  clock.
  */
-const IMPORTS_IN_BASE = 1200;
+const IMPORTS_IN_BASE = 1_200;
 
 /**
  Builds a test file with the requested number of relative source imports.
@@ -117,7 +117,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement(measurement,);
-        expect(runAllRules(manyImportsSource(IMPORTS_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(manyImportsSource(IMPORTS_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
   ],

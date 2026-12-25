@@ -54,7 +54,7 @@ const SUBJECT_FILENAME = join(
  The export shape stays below half the plugin's comment cache cap so its
  doubled run still fits one cache and measures rule work, not cache misses.
  */
-const EXPORTED_FUNCTIONS_IN_BASE = 2000;
+const EXPORTED_FUNCTIONS_IN_BASE = 2_000;
 const TAGS_IN_BASE = 150;
 
 /**
@@ -163,7 +163,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('documented exports', measurement,);
-        expect(runAllRules(documentedExportsSource(EXPORTED_FUNCTIONS_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(documentedExportsSource(EXPORTED_FUNCTIONS_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
     it({
@@ -176,7 +177,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('long TSDoc block', measurement,);
-        expect(runAllRules(longTsdocBlockSource(TAGS_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(longTsdocBlockSource(TAGS_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
   ],

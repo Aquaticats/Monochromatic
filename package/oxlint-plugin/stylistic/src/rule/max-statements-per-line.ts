@@ -167,10 +167,15 @@ export const maxStatementsPerLine: CreateOnceRule = {
       }
 
       /**
+       Ascending offset where each source line begins.
+       */
+      const lineStarts = context.sourceCode
+        .lineStartIndices;
+      /**
        Line number of the statement's start offset; bucket key.
        */
       const line = lineAt({
-        lineStarts: context.sourceCode.lineStartIndices,
+        lineStarts,
         offset: rangeOf(node,)[0],
       },);
       /**

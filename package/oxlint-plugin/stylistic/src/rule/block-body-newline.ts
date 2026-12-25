@@ -12,6 +12,7 @@ import type {
 import {
   type BodyBraces,
   type SyntaxUnit,
+  NO_BODY_CONTENT,
   bodyBaseIndent,
   bodyContent,
   firstBraceAfterNode,
@@ -196,7 +197,7 @@ function checkBodyLayout({
     openBrace,
     closeBrace,
   },);
-  if (content === null)
+  if (content === NO_BODY_CONTENT)
     return;
 
   /**

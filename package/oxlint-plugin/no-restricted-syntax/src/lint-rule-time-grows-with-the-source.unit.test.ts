@@ -210,7 +210,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('statement pairs', measurement,);
-        expect(runAllRules(statementPairsSource(STATEMENT_PAIRS_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(statementPairsSource(STATEMENT_PAIRS_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
     it({
@@ -223,7 +224,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('disable comments', measurement,);
-        expect(runAllRules(directiveCommentsSource(COMMENTS_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(directiveCommentsSource(COMMENTS_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
     it({
@@ -236,7 +238,8 @@ await describe({
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement('deep nesting', measurement,);
-        expect(runAllRules(deepNestingSource(NESTING_DEPTH_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runAllRules(deepNestingSource(NESTING_DEPTH_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
       },
     },),
     it({
@@ -248,7 +251,8 @@ await describe({
           size: NESTED_ARROWS_IN_BASE,
         },);
         printMeasurement('known red, nested arrows', measurement,);
-        expect(runArrowRule(nestedArrowSource(NESTED_ARROWS_IN_BASE,),),).toBeGreaterThan(0,);
+        const reports = runArrowRule(nestedArrowSource(NESTED_ARROWS_IN_BASE,),);
+        expect(reports,).toBeGreaterThan(0,);
         expect(measurement.ratio,).toBeGreaterThan(MAX_GROWTH_PER_DOUBLING,);
       },
     },),

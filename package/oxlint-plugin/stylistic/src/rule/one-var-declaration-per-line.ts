@@ -122,6 +122,11 @@ export const oneVarDeclarationPerLine: CreateOnceRule = {
       const sourceText = context.sourceCode
         .getText();
       /**
+       Ascending offset where each source line begins.
+       */
+      const lineStarts = context.sourceCode
+        .lineStartIndices;
+      /**
        Indentation of the declaration keyword; the fix aligns continuations relative to it.
        */
       const baseIndent = baseIndentAt({
@@ -160,11 +165,11 @@ export const oneVarDeclarationPerLine: CreateOnceRule = {
 
         if (
           lineAt({
-            lineStarts: context.sourceCode.lineStartIndices,
+            lineStarts,
             offset: prevRange[1],
           },)
             !== lineAt({
-              lineStarts: context.sourceCode.lineStartIndices,
+              lineStarts,
               offset: currRange[0],
             },)
         ) {

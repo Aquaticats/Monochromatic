@@ -491,8 +491,18 @@ function statementIndexOf({
   readonly statements: StatementList;
   readonly node: ESTree.ExpressionStatement;
 }>,): number {
+  /**
+   Lowest candidate index still consistent with source order.
+   */
   let low = 0;
+  /**
+   Highest candidate index still consistent with source order.
+   */
   let high = statements.length - 1;
+  /**
+   Index of the matching sibling, or -1 when none matches.
+   */
+  let result = -1;
   while (low <= high) {
     /**
      Midpoint statement probed this round.
@@ -503,7 +513,7 @@ function statementIndexOf({
      */
     const statement = statements[middle];
     if (statement === undefined)
-      return -1;
+      break;
     if (statement.start < node.start) {
       low = middle + 1;
       continue;
@@ -512,9 +522,10 @@ function statementIndexOf({
       high = middle - 1;
       continue;
     }
-    return (statement.end === node.end) ? middle : -1;
+    result = (statement.end === node.end) ? middle : -1;
+    break;
   }
-  return -1;
+  return result;
 }
 
 /**
