@@ -215,7 +215,7 @@ pub(crate) fn register(
     identity: Option<FileIdentity>,
     file: &HeldFile,
 ) {
-    // What:     `let Some(identity) = identity else { return; };` names the present identity
+    // What:     `let Some(found_identity) = identity else { return; };` names the present identity
     //           and returns early when there is none.
     // Why:      A test drive or a fake drive has no open file to identify.
     //
@@ -223,7 +223,7 @@ pub(crate) fn register(
     // ```ts
     // if (identity === undefined) return;
     // ```
-    let Some(identity) = identity else {
+    let Some(found_identity) = identity else {
         return;
     };
     // What:     `LISTED.lock()` takes the list for this thread alone;
@@ -253,7 +253,7 @@ pub(crate) fn register(
     // listed.push({ identity, file: new WeakRef(file) });
     // ```
     listed.push(ListedHeld {
-        identity,
+        identity: found_identity,
         file: file.downgrade(),
     });
 }
@@ -366,7 +366,7 @@ pub(crate) fn probe_inputs_from_reader(
     held: Option<&HeldFile>,
     policy: &Policy,
 ) -> (TrackProvenance, Option<Vec<usize>>) {
-    // What:     `if let Some(held) = held` runs the held-file branch only when the engine holds
+    // What:     `if let Some(held_file) = held` runs the held-file branch only when the engine holds
     //           this file.
     // Why:      The estimate then reads the bytes the engine already has or is reading.
     //
@@ -374,8 +374,8 @@ pub(crate) fn probe_inputs_from_reader(
     // ```ts
     // if (held !== undefined) return probeInputsFromHeld(held, policy);
     // ```
-    if let Some(held) = held {
-        return probe_inputs_from_held(held, policy);
+    if let Some(held_file) = held {
+        return probe_inputs_from_held(held_file, policy);
     }
     // What:     `usize::try_from(reader.size())` converts the file size to the memory-size type,
     //           which the sibling `u64` does not fit into a vector on every target.

@@ -279,6 +279,7 @@ impl ReadAhead {
     /// The held file of the track that is about to be heard.
     /// It gets the whole room,
     /// and what is no longer heard stops reading ahead.
+    #[cfg(test)]
     pub(crate) fn play(
         &mut self,
         token: u64,
@@ -442,6 +443,7 @@ impl ReadAhead {
     /// Answers whether the next track is held.
     /// A track that is the playing one is held once;
     /// a new next lets the earlier one go.
+    #[cfg(test)]
     pub(crate) fn hold_next(
         &mut self,
         token: u64,

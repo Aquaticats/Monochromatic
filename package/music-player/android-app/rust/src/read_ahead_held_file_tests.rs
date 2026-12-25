@@ -414,9 +414,9 @@ fn an_unfinished_held_flac_gives_no_bones_without_waiting_for_the_whole_file() {
     let (lock, signalled) = &*gate;
     *lock.lock().expect("gate") = true;
     signalled.notify_all();
-    let start = Instant::now();
+    let whole_start = Instant::now();
     while !held.is_whole() {
-        assert!(start.elapsed() < PATIENCE, "the held FLAC became whole");
+        assert!(whole_start.elapsed() < PATIENCE, "the held FLAC became whole");
         std::thread::sleep(Duration::from_millis(1));
     }
     let (whole_held_provenance, whole_held_bones) = probe_inputs_from_reader(&NeverRead, Some(&held), &policy);
@@ -428,8 +428,8 @@ fn an_unfinished_held_flac_gives_no_bones_without_waiting_for_the_whole_file() {
 /// as both the private-cache and folder-measuring openers do.
 #[test]
 fn a_song_that_plays_now_is_measured_from_its_held_bytes() {
-    let on_disk = wav_track(&vec![ON_DISK; 64]);
-    let in_held = wav_track(&vec![IN_HELD; 64]);
+    let on_disk = wav_track(&[ON_DISK; 64]);
+    let in_held = wav_track(&[IN_HELD; 64]);
     let identity = FileIdentity::of_file(&on_disk).expect("identity");
     let stamp = Stamp::of(&on_disk.metadata().expect("metadata"));
     let mut player = ReadAhead::default();
