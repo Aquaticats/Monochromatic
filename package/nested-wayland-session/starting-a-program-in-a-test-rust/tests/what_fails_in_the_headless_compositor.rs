@@ -2,7 +2,8 @@
 //! it ends without a window,
 //! never shows one,
 //! ends with a failure or never ends,
-//! and that a session left behind is ended.
+//! that a session left behind is ended,
+//! and that a failed test keeps its logs and a picture.
 //!
 //! Run through
 //! `pants --no-pantsd export-codegen //package/nested-wayland-session/starting-a-program-in-a-test-rust:test.wayland`,
@@ -305,4 +306,103 @@ fn a_program_still_running_when_its_session_is_dropped_is_ended() {
         !std::path::Path::new(&process_folder).exists(),
         "the fixture program is ended with its session"
     );
+}
+
+/// What:
+///     The first bytes of every PNG picture.
+///     `[u8; 4]` is an array of exactly four bytes,
+///     the sibling of the growable `Vec<u8>`,
+///     and `b'P'` is the byte of the character `P`.
+/// Why:
+///     A file that starts with them is a picture,
+///     not an empty or a text file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PNG_SIGNATURE = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+/// ```
+const PNG_SIGNATURE: [u8; 4] = [0x89, b'P', b'N', b'G'];
+
+/// What:
+///     A test that fails a wait on purpose,
+///     in a thread of its own so that the failure ends that thread and not this test,
+///     and then reads what was kept.
+/// Why:
+///     The logs and the picture are what a person has of a red window test in CI.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it({ name: 'keeps the logs and a picture of a failed test', skip: !askedFor, fn: ... });
+/// ```
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+fn a_failed_test_keeps_the_logs_and_a_picture_of_the_window() {
+    // `::new` makes the test's folders; `env!` is the folder Cargo gives a test for its files.
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "keeps-its-evidence");
+    let program: String = fixture_program(&folder, "echo started\nexec sleep 120");
+    // What:     `std::thread::scope` runs threads that may use the locals of this function and waits for
+    //           them; `|scope| { ... }` is a function without a name that receives the thing that starts them.
+    //           `scope.spawn(...)` starts one, `.join()` waits for it and answers "its value or the panic
+    //           that ended it", and `.is_err()` asks whether it was the panic.
+    // Why:      The thread fails as a test does: its values are dropped while the panic unwinds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failed = await runSeparately(() => { ... }).then(() => false, () => true);
+    // ```
+    let failed: bool = std::thread::scope(|scope| {
+        return scope
+            .spawn(|| {
+                let mut session: headless::Session = headless::start(&folder, &program, &[]);
+                session.step_limit = SHORT_LIMIT;
+                session.wait_until("window of the fixture", |current| {
+                    return current.windows().starts_with("ok 1");
+                });
+            })
+            .join()
+            .is_err();
+    });
+    assert!(failed, "the wait for a window that never comes fails");
+    // What:     `std::path::Path::new` views a text as a path, `.join` appends to it, `.file_name()` is the
+    //           last name of a path as "a name or nothing" and `.expect(text)` takes the name or stops the
+    //           test with that text.
+    // Why:      The evidence of a test lies under the checkout, in a folder named as its own folder is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const evidence = join(crateFolder, '../../../target/window-test-evidence/from-the-tests', basename(folder.path));
+    // ```
+    let evidence: std::path::PathBuf = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../target/window-test-evidence/from-the-tests")
+        .join(
+            folder
+                .path
+                .file_name()
+                .expect("the test's folder has a name"),
+        );
+    // `std::fs::read_to_string` reads a whole file as text.
+    let program_log: String =
+        std::fs::read_to_string(evidence.join("program.log")).expect("the program's log was kept");
+    assert!(
+        program_log.contains("started"),
+        "the program's log: {program_log}"
+    );
+    assert!(
+        evidence.join("compositor.log").is_file(),
+        "the compositor's log was kept"
+    );
+    // `std::fs::read` reads a whole file as bytes, a `Vec<u8>`.
+    let picture: Vec<u8> =
+        std::fs::read(evidence.join("window.png")).expect("the picture of the window was kept");
+    // `.starts_with` compares the file's first bytes; `&` lends the array.
+    assert!(picture.starts_with(&PNG_SIGNATURE), "the picture is a PNG");
+    // What:     `std::fs::remove_dir_all` removes a folder with what is in it; `.expect` as above.
+    // Why:      This failure is expected, so nothing of it stays for a person to look at.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // rmSync(evidence, { recursive: true });
+    // ```
+    std::fs::remove_dir_all(&evidence).expect("remove the evidence of an expected failure");
 }
