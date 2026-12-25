@@ -195,6 +195,8 @@ impl Controller {
             &self.reported_unplayable,
         ));
         crate::prepared_track_list::free_elsewhere(reported);
+        // So are the failures that wait for a look at the folder.
+        crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.waiting_failures));
         self.replace_known_facts(Default::default());
         // `drop` frees the controller here.
         drop(self);

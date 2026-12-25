@@ -126,6 +126,7 @@ impl Controller {
         self.music_folder_start.last_observed.clear();
         self.music_folder_start.look_retry = None;
         self.music_folder_start.look_retries = 0;
+        self.music_folder_start.look_planned_off_thread = false;
         self.music_folder_start.wake_feed = None;
         self.music_folder_start.listing_settling = None;
         self.music_folder_start.first_restore = None;

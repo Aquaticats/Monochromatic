@@ -1008,12 +1008,14 @@ pub enum Update {
         name: String,
     },
     /// What:
-    ///      `Unplayable(Vec<PathBuf>)` lists files that were skipped because they could not be opened for playback.
+    ///      `Unplayable(Arc<Vec<PathBuf>>)` lists files that were skipped because they could not be opened for playback.
     /// Why:
     ///       A track that cannot be decoded used to be skipped silently (the polish review finding PB1,
     /// D83).
     /// The window marks its row,
     /// and on Linux the desktop gets a notification that names the file (D122).
+    /// The list is shared,
+    ///      so the notification thread copies no path on the engine's thread.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1021,8 +1023,9 @@ pub enum Update {
     /// ```
     Unplayable(
         /// The files that failed to open,
-        /// in the order they were tried.
-        Vec<PathBuf>,
+        /// in the order they were tried,
+        /// shared by the window and the desktop notification.
+        std::sync::Arc<Vec<PathBuf>>,
     ),
     /// What:
     ///      `AudioUnavailable { reason }` says the engine could not open any audio output,
