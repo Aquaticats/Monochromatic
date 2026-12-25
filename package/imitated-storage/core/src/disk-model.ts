@@ -41,6 +41,10 @@ export type DiskModel = {
    How many requests are served at once; a head or a card serves one.
    */
   readonly queueDepth: number;
+  /**
+   TEMPORARY: serves the waiting request the head reaches first, as native command queuing does.
+   */
+  readonly sorts?: true;
   readonly cost: (
     request: BlockRequest,
     state: DiskState,
@@ -192,9 +196,36 @@ function hardDiskCost(
 }
 
 /**
+ TEMPORARY: one turn at 7200 rpm, in milliseconds.
+ */
+const TURN_MS = 8.333;
+
+/**
+ TEMPORARY: a hard disk whose cost grows with the distance and that waits for the sector to come round.
+ Track to track 1 ms, a random jump over the whole device 8.5 ms on average (square root of the distance).
+
+ @param request - request to serve
+ @param state - where the head stands
+ @param nowMs - time now
+ @returns milliseconds
+ */
+function turningDiskCost(request: BlockRequest, state: Readonly<DiskState>, nowMs: number,): number {
+  if (request.kind === 'flush')
+    return HDD_LATENCY_MS * 2;
+  const transfer = request.length / HDD_BYTES_PER_MS;
+  if (request.offset === state.head)
+    return transfer;
+  const seek = HDD_TRACK_SEEK_MS + 14 * Math.sqrt(Math.abs(request.offset - state.head,) / (16 * 1024 * MIB),);
+  const track = HDD_BYTES_PER_MS * TURN_MS;
+  const sector = (request.offset % track) / track;
+  const under = ((nowMs + seek) % TURN_MS) / TURN_MS;
+  return seek + ((sector - under + 1) % 1) * TURN_MS + transfer;
+}
+
+/**
  The imitated disks by name.
  */
-export const DISK_MODELS: Readonly<Record<'card' | 'consumer-ssd' | 'hard-disk' | 'sleeping-disk' | 'unslowed', DiskModel>> = {
+export const DISK_MODELS: Readonly<Record<'queued-hard-disk' | 'card' | 'consumer-ssd' | 'hard-disk' | 'sleeping-disk' | 'unslowed', DiskModel>> = {
   unslowed: {
     queueDepth: SSD_QUEUE_DEPTH,
     cost: function none(): number {
@@ -218,6 +249,11 @@ export const DISK_MODELS: Readonly<Record<'card' | 'consumer-ssd' | 'hard-disk' 
         state,
       },);
     },
+  },
+  'queued-hard-disk': {
+    queueDepth: 32,
+    sorts: true,
+    cost: turningDiskCost,
   },
   'sleeping-disk': {
     queueDepth: 1,
