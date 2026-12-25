@@ -279,6 +279,26 @@ await describe({
       name: checkTask.name,
       children: [
         it({
+          name: 'says how to write the checksum file when Gradle refused a library that does not match it',
+          fn: async () => {
+            /**
+             What Gradle 9.8.1 printed on 2026-12-25 for a checksum file that recorded other content.
+             */
+            const printed = [
+              'Execution failed for task \':resolve\' (registered in build file \'build.gradle.kts\').',
+              '> Dependency verification failed for configuration \':standin\'',
+              '  2 artifacts failed verification:',
+              '    - lib-1.0.jar (test.standin:lib:1.0) from repository maven',
+            ];
+            /**
+             A task that failed with it.
+             */
+            const result = await resultOf({ status: 1, lines: printed, found: false, testsFailed: false, },);
+            expect(result.verdict,).toBe('failed',);
+            expect(result.failing[0],).toContain('pants --no-pantsd export-codegen //package/gradle/write-library-checksums:write',);
+          },
+        },),
+        it({
           name: 'passes a task that exits 0 and shows its work',
           fn: async () => {
             expect((await resultOf({ status: 0, lines: [], found: true, testsFailed: false, },)).verdict,).toBe('passed',);

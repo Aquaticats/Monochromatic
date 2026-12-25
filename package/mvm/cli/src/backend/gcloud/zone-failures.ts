@@ -14,6 +14,7 @@
 
 import { AsyncLocalStorage, } from 'node:async_hooks';
 
+import { excerptOfCommandOutput, } from '../command-output-excerpt.ts';
 import { maskGcloudText, } from './masking.ts';
 import type { GcloudAnswer, } from './runner.ts';
 
@@ -226,7 +227,7 @@ export function gcloudZoneFailuresOf({
   },);
   return [
     new GcloudZoneFailureError({
-      message: `the gcloud command for ${what} did not get an answer from every zone, so what it listed is not everything: ${said.join('; ',)}`,
+      message: `the gcloud command for ${what} did not get an answer from every zone, so what it listed is not everything: ${excerptOfCommandOutput(said.join('; ',),)}`,
       said,
     },),
   ];

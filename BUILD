@@ -1532,6 +1532,27 @@ files(
 )
 
 files(
+    name="workspace_sources_package_gradle_write-library-checksums",
+    sources=[
+        "package/gradle/switch-library-sites/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_terminal_app",
     sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
 )
@@ -3517,6 +3538,12 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/c-library/**",
+        "package/desktop-notification/core-rust/**",
+        # The folders one by one: the whole package would take in `dist`, which a build step of these tasks writes.
+        "package/desktop-notification/core/*",
+        "package/desktop-notification/core/bin/**",
+        "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/hyperscript/core/**",
@@ -6293,6 +6320,7 @@ files(
     sources=[
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6341,6 +6369,7 @@ files(
         "doc/troubleshooting/codex-shell-worker-limits.md",
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6581,7 +6610,19 @@ files(
 
 files(
     name="external_inputs_package_search-shadow_cli",
-    sources=[".github/workflows/cargo-publish.yml"],
+    sources=[
+        ".github/workflows/cargo-publish.yml",
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
 )
 
 files(
