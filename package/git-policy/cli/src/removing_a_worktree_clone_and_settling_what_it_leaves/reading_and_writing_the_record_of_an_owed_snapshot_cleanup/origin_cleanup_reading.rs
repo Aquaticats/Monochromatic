@@ -103,6 +103,25 @@ pub(crate) fn file_identity_of(metadata: &std::fs::Metadata) -> FileIdentity {
 }
 
 /// What:
+///  Whether two identities name one inode of one file system,
+///  whatever bytes it holds.
+/// Why:
+///  Another inode is another file at once.
+///  The same inode with other bytes is a replacement or a damaged record,
+///  and only reading it tells which.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standsAtTheSameInode = (one, other) => one.device === other.device && one.inode === other.inode;
+/// ```
+pub(super) fn stands_at_the_same_inode(
+    one: FileIdentity,
+    other: FileIdentity,
+) -> bool {
+    return one.device == other.device && one.inode == other.inode;
+}
+
+/// What:
 ///  Refuse metadata that is no directory this account owns with its private mode.
 /// Why:
 ///  Both the existing folder check and a listed record's acquisition apply the same owner and mode rule.
