@@ -6630,7 +6630,8 @@ and reads the change time of each of those in use (`ZFS_IOC_OBJ_TO_STATS`).
 An object in no rewritten block keeps the change time it had at the origin snapshot,
 which is older than the clone,
 so this answers what reading every entry's change time answers.
-The account needs to be root or to hold `diff` on the clone.
+The account needs to be root or to hold `diff` on the clone,
+which `zfs allow -d` on the clone container's dataset gives.
 No step of the add requires that permission.
 After the unmount the pool is asked the same again with a second temporary snapshot,
 and the clone is thrown away without a proof when neither answer names an object that new.

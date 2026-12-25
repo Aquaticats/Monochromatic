@@ -1085,9 +1085,10 @@ run the real Git unchanged.
   and only those are read,
   once while the clone is mounted and once after its unmount.
   That needs root,
-  or the `diff` permission on the checkout's descendants,
+  or the `diff` permission on the clone container's descendants,
+  where the clones are,
   which no step of the add requires and `doctor` does not ask for:
-  `zfs allow -d -u <account> diff <checkout dataset>`.
+  `zfs allow -d -u <account> diff <clone container dataset>`.
   Without it the add walks the mounted clone on several threads,
   which takes tens of seconds for a checkout of two million entries.
   The walk puts a write watch on each folder before it reads that folder.
