@@ -5,7 +5,8 @@ Not approved and not final.
 **Written by Claude** wherever it chooses;
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
-Steps 1 and 2 are built (see "What happens today"),
+Steps 1,
+2 and 3 are built (see "What happens today"),
 and Android's steps 8,
 9 and 10
 (**Written by Claude**,
@@ -65,13 +66,47 @@ for every desktop system alike.
   and the list keeps it current without loading it again when it arrives
   (**Written by Claude**,
   open to a veto).
-- Songs on different drives open the first one's folder,
-  and the others are left out,
-  until step 3.
+- Songs on different drives open as one list named "Opened songs",
+  by [`controller_opened_songs.rs`](../desktop-app/src/controller_opened_songs.rs),
+  on one page with the file names as shown paths,
+  and its first named song is selected and sounds at once
+  (**Written by Claude**).
 - Once one named path has answered,
   the other drives are waited for until a second and a half have passed since the start of the look.
-  A spun-down disk can take longer and is then left out.
-  Step 3 has to keep such songs.
+  When the answered paths make a list,
+  an unanswered path whose name is a song's stays in the list at its named place,
+  and the first song that answered is selected;
+  the late song is also asked when working out the common folder
+  (**Written by Claude**).
+- On the list of opened songs,
+  a rescan and a change told by the drive ask each remembered song once whether it is there,
+  on one asking thread for each drive,
+  grouped by the shared drive rule of `named_paths.rs`,
+  which lets a silent drive hold up no other;
+  a drive still answering one asking is not asked again until its thread ends,
+  and a refresh wanted meanwhile runs once when that drive ends;
+  a song is gone only when the folder it lay in still answers as a folder,
+  so a pulled-out drive keeps its songs and the playing song goes on,
+  while a folder deleted with its songs keeps its rows until they are played (the lesser wrong);
+  one without an answer stays,
+  and a song that comes back returns at its place in the list
+  (**Written by Claude**).
+- Trash with Undo is offered for a song of the list only where its folder may be written;
+  the drive's own thread asks each folder once when the list arrives and at each refresh,
+  the menu reads that answer without touching the disk,
+  offers the entry until an answer says no,
+  and a move that fails still says why;
+  in an ordinary folder nothing changes;
+  a move or its Undo asks the list to refresh
+  (**Written by Claude**).
+- Two songs shown under one name are told apart by their folder in the supporting line,
+  only for those names,
+  counted once when the list arrives rather than when the screen is drawn,
+  and none is invented where the folder has no name
+  (**Written by Claude**).
+- The header,
+  the deck's folder line and the media controls name the list "Opened songs"
+  (**Written by Claude**).
 - While the list of the open folder is still on its way,
   a second opening of that folder takes over its song.
   A song that the walk has not found yet,
@@ -519,6 +554,50 @@ Built as (**Written by Claude**):
 - A song the sandbox cannot read is left out and told as unplayable,
   as today.
 
+Tried on 2026-12-25 (UTC) on a rented Ubuntu 24.04 guest
+(Flatpak 1.14.6,
+`xdg-desktop-portal` 1.18.4,
+private `dbus-run-session`,
+Xvfb with `SLINT_BACKEND=software`),
+with the Flatpak built at commit `9e4152410fc`
+(**Written by Claude**,
+unapproved):
+
+- One lent song opened as "Opened songs" with `names=1` and played `outside-one.flac`.
+  Two lent songs of different folders opened as one "Opened songs" list with `names=2`.
+- A folder below `~/Music` beside a lent song opened as "Opened songs" with `names=1`,
+  and only the lent song was in the list.
+- A second start with a lent song handed it to the running player:
+  the first player's log said `the running player took songs from a later start has_activation_token=false files=1`,
+  then `now playing emitted name=outside-three.flac`,
+  and it read and played that lent path.
+- The first player held `dev.monochromatic.musicplayer` on the private session bus
+  (`this start holds the name and serves later opens` from inside the sandbox,
+  and `GetNameOwner` returned a unique name),
+  with no bus permission in the manifest.
+- The document portal ended and came back while a lent song was open,
+  once playing a ten-second lent WAV and once paused:
+  after the portal was killed and the mount remounted,
+  the player wrote no line about the song,
+  and its last `ui_state` stayed at the same row (folder "Opened songs",
+  current index 0).
+- **Show in file manager stays out for a lent song.**
+  Today `src/ui_files.rs:144-148` runs `xdg-open` on the song's parent folder;
+  inside the Flatpak that `xdg-open` called `org.freedesktop.portal.OpenURI.OpenFile`
+  with an fd to the lent folder (seen on the private bus),
+  not `OpenDirectory`.
+  Calling `OpenURI.OpenDirectory` directly from inside the sandbox with an fd to
+  `/run/user/1000/doc/<id>` reached the stand-in `org.freedesktop.FileManager1`
+  with `ShowItems(['file:///run/user/1000/doc/<id>'], '')`,
+  the portal path,
+  not the host folder;
+  that path is gone at logout.
+  The 1.21 source describes the host path returned by `OpenDirectory`
+  (`desktop-portal/open-uri.c:673-675` and `:714-738`,
+  `desktop-portal/xdp-documents.c:476-508`),
+  but 1.18.4 did not return it here;
+  the entry stays out until a portal returns the host folder.
+
 ### macOS
 
 From the documents and the sources:
@@ -595,7 +674,46 @@ and the player compares names byte by byte,
 so the walk of the folder did not find the song it had been given.
 Every song whose stored name holds such a letter is met by this when Finder opens it;
 the change of folders has nothing to do with it.
-It is mended on its own (branch `fix/music-player-desktop-app-a-song-opened-in-finder-is-the-one-its-folder-lists`).
+It is mended on its own (branch `fix/music-player-desktop-app-a-song-opened-in-finder-is-the-one-that-stands-in-its-folder`,
+**Written by Claude**,
+not approved):
+`package/disk-stored-names/core-rust` (`monochromatic-disk-stored-names`) gives each part of a named path the spelling the disk stores.
+On macOS an ASCII part is asked by `getattrlist` with `ATTR_CMN_NAME` and `FSOPT_NOFOLLOW` (its case),
+while a part with any other letter takes its spelling from its folder's listing,
+so symbolic links keep the names they were named with and whatever the volume does the result is what the player's folder walk lists;
+that listing is read once per parent folder and kept as a map from normalized (NFC,
+lower case) key to listed names,
+with an exact name winning and then `getattrlist`'s answer when two entries share a key (a case-sensitive APFS volume).
+on Windows it asks `FindFirstFileW` with the exact name for each part,
+one question per part,
+and a drive or share root stays as it is;
+on Linux and other systems it returns the path unchanged for the usual Linux file systems,
+while FAT,
+exFAT,
+NTFS or a share mounted there may find a name in another case and file managers hand over the names they read.
+`StoredNames` keeps the last parent folder's answer,
+so the songs of one folder ask that folder's parts once and each song's own part after that.
+The player asks it once for each named path before the drive is asked (`src/named_paths.rs`),
+for the folder chosen in the dialog (`src/folder_chooser.rs`),
+and for every folder a look finds as it leaves the looking thread (`src/waiting_for_a_folder.rs`),
+without asking the drive again at each look of a refused or sleeping saved drive (`src/looking_for_the_saved_drive.rs`).
+A song opened from Finder under another normalization or case is selected in the folder's own list,
+the place in the song and the levels stay,
+and a folder open already is not listed again.
+The saved open callback sends `Command::OpenNamedWithSavedSettings`,
+whose engine reads the session on its own thread,
+so the macOS window thread reads no session file there.
+Tests in the crate and in the desktop app cover a song made with one letter and opened with two,
+the other way round,
+another case,
+a song in a subfolder with an umlaut,
+a linked folder that keeps its link name,
+two names differing only in case on a case-sensitive APFS volume,
+a refused drive asked nothing at the second look,
+a hundred songs of one folder asking its parent once and listing the folder once,
+the crate's tests on Windows,
+and the same on an exFAT RAM disk;
+the trial repeats step e and opens a song from Finder in the folder saved at a restart on APFS and on the exFAT RAM disk.
 The trial workflow was branch-only and is removed in the last commit.
 
 Built document types (**Written by Claude**,
@@ -1405,6 +1523,13 @@ D154 asks for it.
   it is a few lines of Kotlin there,
   and both sides run the same table of cases from one file,
   which costs less than a second native binding.
+- **The names the disk stores for a named path** needs nothing of the player either:
+  a path in and each part with the spelling its folder stores out,
+  with symbolic links kept as named.
+  A new crate,
+  `package/disk-stored-names/core-rust`.
+  A program compares paths byte for byte with a folder listing,
+  and Finder and a terminal may hand another normalization or case.
 - **Receiving what a file manager hands over** needs nothing of the player either:
   the D-Bus service and hand-over,
   the Mac's method,
@@ -1441,15 +1566,45 @@ Each is one run.
    Tests in `cli_tests` and the controller's,
    each branch;
    different drives still open the first song's folder until step 3.
-3. Desktop:
-   the virtual folder.
+3. **Built** (Written by Claude):
+   the desktop virtual folder,
+   "Opened songs".
+   Built:
+   `source_root` stays `Option<PathBuf>` with a `source_is_opened_songs` flag;
+   one page with file names and the named order;
+   the first named song selected and sounding while a later drive is silent;
+   a silent drive's named song stays in the list at its place;
+   no walk,
+   watcher,
+   library file or write under the songs' folders;
+   levels in the private cache and found again under another list;
+   the next ordinary start shows the chosen folder and place;
+   `AnotherFolderOpened` sent from a folder to a list and back;
+   a rescan and a drive-reported change ask each remembered song once on one thread for each drive,
+   grouped by the same drive rule as named paths,
+   with a drive still answering not asked again,
+   drop a gone song,
+   keep a song without an answer,
+   and let the playing song go on;
+   a song that comes back returns at its place;
+   trash with Undo for a song of the list,
+   the entry not offered where the drive's own thread answered that the song's folder may not be written,
+   the menu reading that stored answer;
+   the folder in the supporting line for two songs of one name,
+   counted once when the list arrives,
+   only for those names,
+   with none invented where the folder has no name;
+   "Opened songs" in the header,
+   the deck's folder line and the media controls' folder line.
    Tests:
-   one page,
-   nothing written under the songs' folders,
-   levels in the private cache and found again,
-   the next start shows the last real folder,
-   refresh drops a removed song.
-   A test times the opening of 10,000 songs.
+   `controller_opened_songs_tests`,
+   `named_paths_tests`,
+   `controller_visit_tests`,
+   `waiting_for_a_folder_tests`,
+   `ui_screen_view_tests`,
+   `ui_trash_tests`,
+   and the media controls' tests.
+   A test times the opening of 10,000 songs against a 500 ms bar.
 4. **Partly built**:
    `opened-files` for Linux and the hand-over before the window.
    Built (Written by Claude,

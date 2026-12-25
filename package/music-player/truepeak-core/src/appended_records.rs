@@ -162,6 +162,18 @@ pub use self::writer::{
     write_new_file_without_reading_it_back,
     verify_read_back,
 };
+/// The size of one write.
+/// What:
+///     `BYTES_IN_ONE_WRITE` is how many bytes the writer gathers before it writes.
+/// Why:
+///     The test that counts the writes of the waiting levels then holds no number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { BYTES_IN_ONE_WRITE } from "./appended_records/writer";
+/// ```
+#[cfg(test)]
+pub(crate) use self::writer::BYTES_IN_ONE_WRITE;
 
 /// What:
 ///     `start_is_current` reads only a file's start and says whether this version wrote its format.

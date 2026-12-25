@@ -529,6 +529,22 @@ object TruePeakGain {
         return sealed
     }
 
+    /**
+     * Seals bytes after waiting off the main thread until the private cache unlocks or its key store settles, then
+     * seals them with the working generation's key. Never call this on the main thread.
+     */
+    fun sealSelectedAwaitingUnlock(context: Context, plaintext: ByteArray): ByteArray? {
+        /** Shared native service handle the wait and seal use. */
+        val h: Long = handle(context)
+        if (h == 0L) {
+            return null
+        }
+        if (!NativeBridge.nativeAwaitUnlocked(h)) {
+            return null
+        }
+        return sealSelected(context, plaintext)
+    }
+
     /** Open sealed selected-track or ledger bytes using any unlocked generation's secret. */
     fun openSelected(context: Context, sealed: ByteArray): ByteArray? {
         // What:     `val open: SelectionOpen = openSelectionNow(context, sealed)` asks an existing service for the
