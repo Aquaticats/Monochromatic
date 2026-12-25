@@ -452,24 +452,42 @@ await describe({
     it({
       name: 'connects again when the connection breaks off after a silence longer than the bounded time',
       fn: async () => {
+        await using box = await streamCase();
         /**
-         Bounded time without a connection in this case, and a silence twice as long.
+         Bounded time without a connection in this case; the command is silent for three times as long.
          */
-        const giveUpMs = 4_000;
-        await using box = await streamCase({ extraEnv: { [GCLOUD_STREAM_GIVE_UP_ENV]: String(giveUpMs,), }, },);
-        const running = box.run([
+        const giveUpMs = 1_000;
+        /**
+         Stands once the first connection was made.
+         */
+        const once = join(
+          box.sandbox.home,
+          'the-first-connection-was-made',
+        );
+        // The pretend guest answers a command in one piece at its end, so this case runs the guest's shell line
+        // itself: its output arrives as it is written, and the first connection is cut after twice the bounded time.
+        box.env.MVM_GCLOUD_SSH_COMMAND = JSON.stringify([
+          '/bin/sh',
+          '-c',
+          [
+            'for line; do :; done',
+            `export TMPDIR='${box.sandbox.home}'`,
+            `if [ -e '${once}' ]; then exec sh -c "$line"; fi`,
+            `: > '${once}'`,
+            `timeout --signal=KILL ${String((giveUpMs * 2) / 1_000,)} sh -c "$line"`,
+            'exit 255',
+          ].join('\n',),
+        ],);
+        box.env[GCLOUD_STREAM_GIVE_UP_ENV] = String(giveUpMs,);
+        const result = await box.run([
           'sh',
           '-c',
           `sleep ${String((giveUpMs * 3) / 1_000,)}; printf 'done\\n'`,
         ],);
-        expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
-        await delay(giveUpMs * 2,);
-        await box.breakNewestTunnel();
-        const result = await running;
         expect((result.exitCode === 0) ? '' : `status ${String(result.exitCode,)}: ${result.stderr}`,).toBe('',);
         expect(result.stdout,).toBe('done\n',);
+        expect(result.stderr.split('broke off',).length - 1,).toBe(1,);
         expect(result.stderr,).toContain('stands again',);
-        expect((await box.tunnels()).length,).toBe(2,);
       },
     },),
     it({
