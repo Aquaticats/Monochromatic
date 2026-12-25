@@ -1286,6 +1286,39 @@ unapproved and non-final,
 written on 2026-12-24,
 citing no owner acceptance and no review by another vendor.
 
+## Site publish step programs
+
+The steps of `.github/workflows/site-publish.yml` that decide something are programs in `src/`,
+one command per step,
+and each program's header lists the variables it reads.
+They import only `node:` modules and their sibling files,
+so a job runs them with no dependency installed.
+
+- `src/site-publish-stamp-build.ts`:
+  refuses any commit input but the full hash of a commit on `origin/main`,
+  checks it out,
+  and writes `commit` and `build`.
+- `src/site-publish-create-release.ts`:
+  makes the release of the built site,
+  with the archive,
+  `SHA256SUMS` and its signature in one `gh release create`;
+  the signing key and its passphrase reach `gpg` through standard input.
+- `src/site-publish-wait-for-origin.ts`:
+  asks the origin's `site-build.json` every 20 seconds for up to 20 minutes until it names the build.
+
+`src/site-publish-build-id.ts` holds the shape of a build id,
+and `src/site-publish-origin-wait.ts` the wait itself,
+which the tests run with short times.
+The tests are `src/site-publish-*.unit.test.ts`.
+A test that runs the real `gpg` from the disposable step runner would fail on a machine whose AppArmor profile
+for `gpg` leaves out the runner's scratch folder,
+so the release step's tests stand `gpg` in.
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
+citing no owner acceptance and no review by another vendor.
+
 ## The shared setup action
 
 Status:
