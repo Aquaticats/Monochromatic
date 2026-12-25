@@ -161,8 +161,15 @@ function step16Arms({
  @param options - the run's options
 
  @param guest - the guest runner the teardown script is sent through
+
+ @example
+ 
+
+ @param options - the run's options
+
+ @param guest - the guest runner the teardown script is sent through
  */
-function step16Teardown({
+export function step16Teardown({
   options,
   guest
 }: {
@@ -198,8 +205,15 @@ function step16Teardown({
  @param options - the run's options
 
  @param guest - the guest runner the record scripts are sent through
+
+ @example
+ 
+
+ @param options - the run's options
+
+ @param guest - the guest runner the record scripts are sent through
  */
-function step16Record({
+export function step16Record({
   options,
   guest
 }: {
