@@ -1,0 +1,12 @@
+abi <abi/4.0>,
+include <tunables/global>
+# Names the program and allows only what it needs.
+profile secret_app_search /opt/apps/search.py flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/python>
+  /opt/apps/search.py r,
+  /usr/bin/python3* mrix,
+  /run/st.sock rw,
+  unix (create, connect, send, receive, getattr, getopt, setopt) type=stream,
+  owner /home/*/.config/search.password r,
+}

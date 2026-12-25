@@ -125,6 +125,18 @@ it exists so unit tests load a bundle rather than sibling source.
 pants --no-pantsd export-codegen //package/doodle-widget/app:test.unit
 ```
 
+`src/page.browser.test.ts` opens the built `dist/final/index.html` in a browser,
+draws on it,
+works it from the keyboard and reads what it exports.
+Build first,
+then run it in the Playwright container:
+
+```sh
+# from the repository root
+pants --no-pantsd export-codegen //package/doodle-widget/app:build
+pants --no-pantsd run //:test.browser -- package/doodle-widget/app/src/page.browser.test.ts
+```
+
 Unit tests live beside the modules they cover as `*.unit.test.ts`
 and import `dist/final/node/index.mjs`,
 which the task rebuilds first.
