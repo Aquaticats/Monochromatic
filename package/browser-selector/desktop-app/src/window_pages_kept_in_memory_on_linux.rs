@@ -44,21 +44,17 @@ use std::collections::BTreeMap;
 /// // Built in, so there is nothing to import: a numeric address.
 /// ```
 use std::ffi::c_void;
-/// A borrowed path and an owned path.
+/// A borrowed path.
 /// What:
-///     `Path` names a file someone else owns;
-/// `PathBuf` owns its text.
+///     `Path` is a path someone else owns.
 /// Why:
-///     The server's own path is handed to the keeper thread.
+///     The server's own path is read to find its file identity.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 /// An atomic whole number.
 /// What:
 ///     `AtomicUsize` is a number changed safely from several threads.
@@ -220,18 +216,6 @@ const CLEAR_REFS_PATH: &str = "/proc/self/clear_refs";
 /// ```
 const MAPS_PATH: &str = "/proc/self/maps";
 
-/// The path of the process's detailed memory map list.
-/// What:
-///     `/proc/self/smaps` adds `Referenced` and `Locked` bytes to each mapping.
-/// Why:
-///     The scan reads which mappings a window touched from it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SMAPS_PATH = '/proc/self/smaps';
-/// ```
-const SMAPS_PATH: &str = "/proc/self/smaps";
-
 /// The path of the process's resource limits.
 /// What:
 ///     `/proc/self/limits` reports the soft and hard `Max locked memory` limit.
@@ -313,8 +297,6 @@ pub(crate) fn start(this_program: &Path) -> io::Result<()> {
     // const files = programFiles(thisProgram);
     // ```
     let files = tracking_pages::program_files(this_program)?;
-    // `this_program.to_path_buf()` copies the server's path for the keeper thread.
-    let program = this_program.to_path_buf();
     // What:     `mpsc::channel()` makes the two ends of a scan-request channel;
     //           `let (ready_sender, ready_receiver) = mpsc::channel();` makes a one-shot line for the thread's
     //           preparation result.
@@ -338,8 +320,8 @@ pub(crate) fn start(this_program: &Path) -> io::Result<()> {
     thread::Builder::new()
         .name("window pages".into())
         .spawn(move || {
-            // `let mut keeper = Keeper::prepare(program, files);` runs the first split and clear.
-            let mut keeper = Keeper::prepare(program, files);
+            // `let mut keeper = Keeper::prepare(files);` runs the first split and clear.
+            let mut keeper = Keeper::prepare(files);
             // What:     `if ready_sender.send(()).is_err() { return; }` wakes the starting thread or ends when it
             //           is already gone.
             // Why:      Starting returns only after preparation.
@@ -460,7 +442,7 @@ pub(crate) fn scan_after_window_closed() {
 
 /// What:
 ///     The keeper thread's state:
-///     the server's path and file identities,
+///     the server's and client file's identities,
 ///     remembered pages,
 ///     the pages locked now,
 ///     the pass number,
@@ -470,11 +452,9 @@ pub(crate) fn scan_after_window_closed() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Keeper = { program: string; files: ProgramFiles; remembered: Map<number, RememberedPage>; locked: number[]; generation: number; reportedRefusal: boolean; reportedTrackingFailure: boolean };
+/// type Keeper = { files: ProgramFiles; remembered: Map<number, RememberedPage>; locked: number[]; generation: number; reportedRefusal: boolean; reportedTrackingFailure: boolean };
 /// ```
 struct Keeper {
-    /// The server program's own path.
-    program: PathBuf,
     /// Device and inode of the server program and client file.
     files: reading_and_choosing_pages::ProgramFiles,
     /// Pages windows touched,
@@ -497,7 +477,7 @@ struct Keeper {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Keeper { static prepare(program: string, files: ProgramFiles): Keeper; afterWindowClosed(): void; }
+/// class Keeper { static prepare(files: ProgramFiles): Keeper; afterWindowClosed(): void; }
 /// ```
 impl Keeper {
     /// What:
@@ -509,27 +489,23 @@ impl Keeper {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static prepare(program: string, files: ProgramFiles): Keeper {
-    ///   const keeper = new Keeper(program, files);
+    /// static prepare(files: ProgramFiles): Keeper {
+    ///   const keeper = new Keeper(files);
     ///   keeper.splitMappings();
     ///   keeper.clearReferences();
     ///   return keeper;
     /// }
     /// ```
-    fn prepare(
-        program: PathBuf,
-        files: reading_and_choosing_pages::ProgramFiles,
-    ) -> Self {
+    fn prepare(files: reading_and_choosing_pages::ProgramFiles) -> Self {
         // What:     `Self { ... }` builds the record with no remembered or locked pages and the flags unset;
         //           `Vec::new()` makes an empty list.
         // Why:      Each server starts with nothing locked by this keeper.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const keeper = { program, files, remembered: new Map(), locked: [], generation: 0, reportedRefusal: false, reportedTrackingFailure: false };
+        // const keeper = { files, remembered: new Map(), locked: [], generation: 0, reportedRefusal: false, reportedTrackingFailure: false };
         // ```
         let mut keeper = Self {
-            program,
             files,
             remembered: BTreeMap::new(),
             locked: Vec::new(),
@@ -828,8 +804,10 @@ impl Keeper {
         // const allowedPages = limit === undefined ? Number.MAX_SAFE_INTEGER : Math.floor(Math.max(0, limit - otherLocked) / pageSize);
         // ```
         let allowed_pages = match limit {
-            Some(limit) => usize::try_from(limit.saturating_sub(other_locked) / page_size_bytes)
-                .unwrap_or(usize::MAX),
+            Some(limit_bytes) => usize::try_from(
+                limit_bytes.saturating_sub(other_locked) / page_size_bytes,
+            )
+            .unwrap_or(usize::MAX),
             None => usize::MAX,
         };
         // What:     `let mut priorities = Vec::new();` builds the page list with each page's priority and
@@ -1047,7 +1025,7 @@ fn read_locked_bytes(path: &str) -> u64 {
         let number = rest
             .split_whitespace()
             .next()
-            .and_then(|text| return text.parse::<u64>().ok())
+            .and_then(|field_text| return field_text.parse::<u64>().ok())
             .unwrap_or(0);
         // `return number * 1024;` converts kilobytes to bytes.
         return number * 1024;

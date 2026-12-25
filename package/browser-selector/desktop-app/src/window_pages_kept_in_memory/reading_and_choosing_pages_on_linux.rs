@@ -242,7 +242,7 @@ fn parse_mapping_header(line: &str) -> Option<Mapping> {
     let (start_text, end_text) = range.split_once('-')?;
     let start = u64::from_str_radix(start_text, 16).ok()?;
     let end = u64::from_str_radix(end_text, 16).ok()?;
-    let offset = u64::from_str_radix(offset, 16).ok()?;
+    let offset_number = u64::from_str_radix(offset, 16).ok()?;
     // What:     `.split_once(':')?` splits the device's major and minor hex numbers;
     //           `u32::from_str_radix(..., 16).ok()?` parses each; `<< 20 |` packs them as Linux does.
     // Why:      The keeper compares device and inode to recognize a replaced file.
@@ -272,7 +272,7 @@ fn parse_mapping_header(line: &str) -> Option<Mapping> {
         start,
         end,
         permissions: permissions.to_owned(),
-        offset,
+        offset: offset_number,
         device: device_number,
         inode: inode_number,
         path: path.to_owned(),
