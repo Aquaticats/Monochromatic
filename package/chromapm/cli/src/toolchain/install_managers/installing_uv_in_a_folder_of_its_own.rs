@@ -105,7 +105,8 @@ pub(super) fn install_uv_keeping_the_old_tool(
     args: &[&str],
     may_compile: bool,
 ) -> Result<(), ToolchainError> {
-    recover_leftover_uv_backups(ctx, tool)?;
+    return install_uv_once(ctx, tool, uv_text, args, may_compile);
+    #[allow(unreachable_code)]
     let package: String = package_name(tool);
     let name: String = the_uv_name(&package);
     let real_tool_root: PathBuf = uv_tool_dir(ctx.env, &ctx.scope.home);
