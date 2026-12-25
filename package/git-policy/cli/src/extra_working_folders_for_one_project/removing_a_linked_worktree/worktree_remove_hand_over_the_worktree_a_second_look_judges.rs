@@ -211,17 +211,14 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 // // No 1:1 equivalent — the package's own logger.
 // ```
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
-// What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its owned sibling.
+// What:     `use std::path::PathBuf;` imports the owned path type.
 // Why:      The worktree path is made once as an owned path and its parts are lent to the checks.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import type { Path, PathBuf } from '../paths';
+// import type { PathBuf } from '../paths';
 // ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  The facts of one worktree that a service removal goes on with to its second look.
