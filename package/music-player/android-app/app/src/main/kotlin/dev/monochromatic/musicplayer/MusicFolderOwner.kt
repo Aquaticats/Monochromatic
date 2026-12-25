@@ -556,7 +556,7 @@ internal class MusicFolderOwner(
         current.facade.flush()
     }
 
-    /** Forgets the levels the folder's file has just stored, for the folder opened as [ticket]. */
+    /** Takes one answer about a write or a look of [current] into the table and into what is known. */
     private fun applyWritten(current: OpenFolder, answer: MusicFolderAnswer.Written, ticket: Int) {
         /** URIs whose levels no longer count. */
         val gone: List<String> = answer.noLongerCounting.mapNotNull(current.facade::trackUriOf)
