@@ -309,16 +309,12 @@ impl ReadAhead {
     /// holding no second copy and letting a wrong next go.
     pub(crate) fn play_again(&mut self) -> Option<HeldSource> {
         let room = self.room();
-        let Some(playing) = self.playing.as_ref() else {
-            return None;
-        };
+        let playing = self.playing.as_ref()?;
         if playing.file.is_spent() {
             return None;
         }
         self.forget_next();
-        let Some(kept) = self.playing.as_ref() else {
-            return None;
-        };
+        let kept = self.playing.as_ref()?;
         kept.file.allow(room, true);
         list_heard(&kept.file);
         return Some(source_of(kept.file.clone(), kept.length));
@@ -339,9 +335,7 @@ impl ReadAhead {
         if let Some(old) = self.playing.take() {
             old.file.allow(room, false);
         }
-        let Some(kept) = self.next.take() else {
-            return None;
-        };
+        let kept = self.next.take()?;
         kept.file.allow(room, true);
         list_heard(&kept.file);
         let source = source_of(kept.file.clone(), kept.length);
