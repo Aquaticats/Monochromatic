@@ -62,8 +62,8 @@ await describe({
               'utf8',
             );
             await writeFile(
-              join(directory.path, 'dist', 'pdf-client', 'pdf-export-bundle-entry.js',),
-              'export function exportAsPdf() {}\n',
+              join(directory.path, 'dist', 'pdf-client', 'js-pdf-bundle-entry.js',),
+              'export function jsPDF() {}\n',
               'utf8',
             );
 

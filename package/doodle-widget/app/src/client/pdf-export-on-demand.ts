@@ -1,33 +1,37 @@
 /**
- Loads the PDF exporter bundle on the first PDF export, so the page does not parse or run its PDF writer while a
- person only opens the page and draws on it.
+ Loads the PDF writer library on the first PDF export, so the page does not parse or run it while a person only
+ opens the page and draws on it.
  */
 
 import { PDF_EXPORTER_SOURCE_ELEMENT_ID, } from '../pdf-exporter-source-element-id.ts';
 import type { ExportDeps, } from './export.ts';
+import {
+  exportPagesAsPdf,
+  type JsPdfConstructor,
+} from './export-pdf-pages.ts';
 
 /**
- Shape of the module exported by the lazily loaded PDF exporter bundle.
+ Shape of the module exported by the lazily loaded PDF writer bundle.
  */
-type PdfExporterModule = {
-  readonly exportAsPdf: (deps: ExportDeps,) => Promise<void>;
+type JsPdfModule = {
+  readonly jsPDF: JsPdfConstructor;
 };
 
 /**
- Promises of the PDF exporter module, holding at most one entry once a first export started.
+ Promises of the PDF writer module, holding at most one entry once a first export started.
  */
-const pdfExporterReadies: Promise<PdfExporterModule>[] = [];
+const pdfWriterReadies: Promise<JsPdfModule>[] = [];
 
 /**
- Reads the embedded PDF exporter source text from its JSON script element.
+ Reads the embedded PDF writer source text from its JSON script element.
 
- @returns bundled PDF exporter JavaScript source
+ @returns bundled PDF writer JavaScript source
 
  @throws Error when the page lacks the source element or it does not hold a JSON string
  */
-function readPdfExporterSource(): string {
+function readPdfWriterSource(): string {
   /**
-   Script element carrying the inert PDF exporter source.
+   Script element carrying the inert PDF writer source.
    */
   const element = document.getElementById(PDF_EXPORTER_SOURCE_ELEMENT_ID,);
   if (!(element instanceof HTMLScriptElement))
@@ -37,48 +41,48 @@ function readPdfExporterSource(): string {
    */
   const { textContent, } = element;
   if (textContent === null)
-    throw new Error('the PDF exporter source script has no text',);
+    throw new Error('the PDF writer source script has no text',);
   /**
    Parsed JSON value, expected to be the source string.
    */
   const source: unknown = JSON.parse(textContent,);
   if ((typeof source) !== 'string')
-    throw new Error('the PDF exporter source script does not hold a JSON string',);
+    throw new Error('the PDF writer source script does not hold a JSON string',);
   return source;
 }
 
 /**
- Checks whether a dynamically loaded module has the PDF exporter function.
+ Checks whether a dynamically loaded module has the PDF writer constructor.
 
  @param value - value resolved by the dynamic import
 
- @returns `true` when value exports a callable `exportAsPdf`
+ @returns `true` when value exports a callable `jsPDF`
  */
-function isPdfExporterModule(value: unknown,): value is PdfExporterModule {
+function isJsPdfModule(value: unknown,): value is JsPdfModule {
   if (((typeof value) !== 'object') || (value === null))
     return false;
-  if (!('exportAsPdf' in value))
+  if (!('jsPDF' in value))
     return false;
-  return (typeof value.exportAsPdf) === 'function';
+  return (typeof value.jsPDF) === 'function';
 }
 
 /**
- Imports one blob URL as a module and checks that it exports the PDF exporter, revoking the URL afterwards.
+ Imports one blob URL as a module and checks that it exports the PDF writer, revoking the URL afterwards.
 
- @param url - blob URL holding the bundled PDF exporter source
+ @param url - blob URL holding the bundled PDF writer source
 
- @returns the checked PDF exporter module
+ @returns the checked PDF writer module
 
- @throws Error when the loaded module does not export `exportAsPdf`
+ @throws Error when the loaded module does not export `jsPDF`
  */
-async function importCheckedPdfExporter(url: string,): Promise<PdfExporterModule> {
+async function importCheckedPdfWriter(url: string,): Promise<JsPdfModule> {
   try {
     /**
      Value the blob module resolved to.
      */
     const loaded: unknown = await import(url,);
-    if (!isPdfExporterModule(loaded,))
-      throw new Error('the loaded PDF exporter module does not export exportAsPdf',);
+    if (!isJsPdfModule(loaded,))
+      throw new Error('the loaded PDF writer module does not export jsPDF',);
     return loaded;
   }
   finally {
@@ -87,25 +91,25 @@ async function importCheckedPdfExporter(url: string,): Promise<PdfExporterModule
 }
 
 /**
- Returns the PDF exporter module, importing the embedded source on first use and sharing that one promise with
- later callers.
+ Returns the PDF writer module, importing the embedded source on first use and sharing that one promise with later
+ callers.
 
- @returns the PDF exporter module
+ @returns the PDF writer module
 
- @throws Error when the embedded source cannot become a module exposing `exportAsPdf`
+ @throws Error when the embedded source cannot become a module exposing `jsPDF`
  */
-async function loadPdfExporter(): Promise<PdfExporterModule> {
+async function loadPdfWriter(): Promise<JsPdfModule> {
   /**
    First entry of the shared promise list, when a first load already started.
    */
-  const [existing,] = pdfExporterReadies;
+  const [existing,] = pdfWriterReadies;
   if (existing !== undefined)
     return existing;
   /**
-   Blob holding the bundled PDF exporter source.
+   Blob holding the bundled PDF writer source.
    */
   const blob = new Blob(
-    [readPdfExporterSource(),],
+    [readPdfWriterSource(),],
     { type: 'text/javascript', },
   );
   /**
@@ -113,25 +117,25 @@ async function loadPdfExporter(): Promise<PdfExporterModule> {
    */
   const url = URL.createObjectURL(blob,);
   /**
-   Shared promise of the checked exporter module.
+   Shared promise of the checked PDF writer module.
    */
-  const ready: Promise<PdfExporterModule> = importCheckedPdfExporter(url,);
-  pdfExporterReadies.push(ready,);
+  const ready: Promise<JsPdfModule> = importCheckedPdfWriter(url,);
+  pdfWriterReadies.push(ready,);
   try {
     return await ready;
   }
   catch (error) {
-    pdfExporterReadies.length = 0;
+    pdfWriterReadies.length = 0;
     throw error;
   }
 }
 
 /**
- Exports the pages as a PDF after loading the PDF exporter bundle on first use.
+ Exports the pages as a PDF after loading the PDF writer library on first use.
 
  @param deps - shared export dependencies
 
- @throws Error when the embedded PDF exporter source cannot be loaded
+ @throws Error when the embedded PDF writer source cannot be loaded
 
  @example
  ```ts
@@ -140,8 +144,11 @@ async function loadPdfExporter(): Promise<PdfExporterModule> {
  */
 export async function exportAsPdfWhenAsked(deps: ExportDeps,): Promise<void> {
   /**
-   PDF exporter module loaded on demand.
+   PDF writer module loaded on demand.
    */
-  const exporter = await loadPdfExporter();
-  await exporter.exportAsPdf(deps,);
+  const writer = await loadPdfWriter();
+  await exportPagesAsPdf({
+    deps,
+    JsPdfConstructor: writer.jsPDF,
+  },);
 }

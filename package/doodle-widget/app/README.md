@@ -23,8 +23,8 @@ and inlines everything (HTML via h-html,
 CSS via h-css,
 JavaScript) into a single `dist/final/index.html` file.
 
-The PDF exporter is bundled on its own and embedded as inert JSON text in a
-second script data block.
+The PDF writer library is bundled on its own and embedded as inert JSON text in
+a second script data block.
 The page loads it on the first PDF export,
 so opening the page and drawing on it neither parses nor runs the PDF writer.
 
