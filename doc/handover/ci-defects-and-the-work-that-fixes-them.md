@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T05:10-05:00.
+as of 2026-12-25T05:58-05:00.
 
 With a writer:
 
@@ -52,10 +52,6 @@ With a writer:
   When no run on `main` proves the commit,
   the release starts the push checks for it itself,
   because of 120 player commits a run on `main` would have proven 13.
-- `perf/monorepo-task-core-exec-the-heavy-linux-job-ends-with-the-others`:
-  that job took 61 minutes in run 51739747663,
-  42 of them one step,
-  while every other job was done after 30.
 - `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
   101 and 111 job minutes in the last two finished runs on `main`,
   a quarter of each.
@@ -66,7 +62,8 @@ With a writer:
   on `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
   the container tests of the list of tasks that no workflow runs,
   every night,
-  and the sandbox setup that reads the checkout's own install and not the whole package store.
+  and the sandbox setup that reads the checkout's own install and not the whole package store,
+  with the counts of what a start of `launcher` and of `pnpm-shadow` reads.
 - the sixth bundle,
   on `feat/monorepo-task-core-exec-the-nightly-container-tests-count-as-run`:
   the check that every test task is run by a job or listed with a reason,
@@ -76,14 +73,11 @@ With a writer:
   which its lifecycle test showed on its first run in CI.
 - `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
   four container tests of the scanner build on an image that only one computer has.
-- `test/environment-launcher-counts-the-disk-work-of-a-start` and
-  `test/pnpm-shadow-cli-counts-the-disk-work-of-a-command`.
-- `docs/troubleshooting-what-uses-up-the-hourly-limit-of-github`.
-- `perf/multi-programs-ask-git-for-the-files-of-the-repository`:
-  programs that walk every folder to find our files.
+- `perf/environment-launcher-starts-from-one-bundled-file`:
+  a start of `launcher` opens 74 source files of ours,
+  and took 126 to 138 ms where its bundle took 46 and an empty Node 25
+  (measured in turns on 2026-12-25).
 - `test/multi-how-fast-a-window-shows-its-first-picture`.
-- `refactor/async-prompt-cli-comparing-two-programs-in-turns-is-a-crate-of-its-own`,
-  if a second user of it exists.
 - `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
   a crate release takes the tested commit and not whatever `main` holds,
   so nothing on `main` waits for a release and no release is refused because `main` moved
@@ -141,6 +135,13 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
 - **Four of 38 finished push runs passed** in that window (360 more were replaced while waiting,
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
+
+- **A push run took 65 minutes because of one job of 61.**
+  On `main` since 2026-12-25T05:55-05:00 that job is three,
+  of about 13,
+  19 and 14 minutes on GitHub;
+  a replay of an earlier run puts the end at about 35.
+  No run of `main` has shown it yet.
 
 ## Packages that CI does not test
 
@@ -317,6 +318,13 @@ Found by a review on 2026-12-24 and confirmed at the source.
   or any test on ARM64 Linux with glibc,
   though both releases ship ARM64 Linux files.
   No real release has passed the gate yet.
+- **No single dry run of the music player has passed on every platform at one commit.**
+  The test that failed on macOS is mended:
+  a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);
+  the other platforms passed the day before,
+  at an earlier commit (run 51723983874).
+  A release proves it,
+  and the owner wants no rehearsal of everything as a routine.
 - **The private registry takes a package once the push checks passed its tests**,
   on `main` since 2026-12-25T01:28-05:00.
   The first one (run 51748270337) sent out 105 versions
