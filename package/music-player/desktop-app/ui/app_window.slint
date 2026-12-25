@@ -817,8 +817,8 @@ export component AppWindow inherits Window {
         open(i) => { root.search-open(i); }
     }
 
-    // The button in place of the deck, and the card it opens into (D162). It stands under the folders in the wide form,
-    // where the deck stands, and is hidden where Search covers that place. The deck in its card is a third one: it is
+    // The button in place of the deck, and the deck it opens into in the deck's own place (D162): across the window,
+    // or under the folders in the wide form, and is hidden where Search covers that place. The deck in its card is a third one: it is
     // only there to be seen while the window is short or the card still travels.
     deck-button := DeckAsAButton {
         x: 0px;
@@ -828,12 +828,7 @@ export component AppWindow inherits Window {
         visible: (root.route == 0 || (root.route == 1 && root.unfolded)) && !root.deck-in-place;
         open: root.deck-short ? root.deck-open : true;
         reduced-motion: root.reduced-motion;
-        list-right: root.unfolded ? root.width / 2 : root.width;
-        card-center: root.unfolded ? root.width / 4 : root.width / 2;
-        // Growing tall again, the card ends on the very place the deck then takes.
-        card-margin: root.deck-short ? 8px : 0px;
-        widest-card: root.deck-short ? 480px : root.unfolded ? root.width / 2 : root.width;
-        card-side-padding: root.deck-short ? 16px : side-deck.pad-x;
+        deck-width: root.unfolded ? root.width / 2 : root.width;
         album: root.deck-folder;
         track: root.deck-title;
         mode: root.playback-mode;
@@ -865,8 +860,6 @@ export component AppWindow inherits Window {
             mode: root.playback-mode;
             shuffle-folder-label: root.shuffle-folder-label;
             font-family: "Inter Variable";
-            pad-x: deck-button.card-side-padding;
-            surface-color: deck-button.card-surface;
             keeps-tab: root.deck-short;
             seek(s) => { root.seek(s); }
             previous => { root.prev(); }

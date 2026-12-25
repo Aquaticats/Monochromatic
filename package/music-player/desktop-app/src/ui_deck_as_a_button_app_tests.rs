@@ -369,15 +369,54 @@ fn a_card_taller_than_the_window_brings_every_control_into_view() {
 }
 
 #[test]
-fn a_press_beside_the_card_where_the_button_stood_does_not_open_it_again() {
-    // Wide enough for the card to leave the button's place free, and still narrow.
-    let window = (590.0, 427.0);
-    let (app, _host) = app_at(window);
+fn a_press_where_the_button_will_stand_while_the_deck_still_travels_back_is_the_lists() {
+    let (app, _host) = app_at(SHORT);
     let (x, y, width, height) = box_of(&button(&app).expect("the button"));
     open(&app);
+    tap(&app, "Escape");
+    advance(10);
     press(&app, x + width / 2.0, y + height / 2.0);
     advance(SETTLED_MS);
-    assert!(!app.get_deck_open(), "the press closes the deck and is the list's");
+    assert!(!app.get_deck_open(), "it does not open again");
+}
+
+#[test]
+fn the_deck_opens_in_the_place_and_at_the_size_of_a_tall_windows_deck() {
+    for (width, short, tall) in [(370.0, 427.0, 800.0), (900.0, 360.0, 800.0)] {
+        let (app, host) = app_at((width, tall));
+        let laid_out = decks(&app)[0];
+        size(&app, (width, short));
+        let column = if app.get_unfolded() { width / 2.0 } else { width };
+        let (x, y, button_width, button_height) = box_of(&button(&app).expect("the button"));
+        assert!((x + button_width + 16.0 - column).abs() < 0.5 && (y + button_height + 16.0 - short).abs() < 0.5, "{width}: lower right of the deck's area {x} {y}");
+        open(&app);
+        let opened = decks(&app)[0];
+        assert!((opened.0 - laid_out.0).abs() < 0.5 && (opened.2 - laid_out.2).abs() < 0.5 && (opened.3 - laid_out.3).abs() < 0.5, "{width}: {opened:?} {laid_out:?}");
+        assert!((opened.1 + opened.3 - short).abs() < 0.5, "{width}: at the foot {opened:?}");
+        host.clear();
+        if app.get_unfolded() {
+            // The right column is beside the deck.
+            press(&app, width - 100.0, TOP_ROW + 30.0);
+            assert!(!app.get_deck_open(), "a press in the right column closes");
+            assert!(host.sent_texts().iter().any(|sent| return sent.starts_with("select")), "{:?}", host.sent_texts());
+        }
+    }
+}
+
+#[test]
+fn only_the_list_under_the_button_keeps_room_at_its_end() {
+    let (app, _host) = app_at((900.0, 360.0));
+    load_many(&app);
+    for _ in 0..100 {
+        app.window().dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(800.0, TOP_ROW + 40.0),
+            delta_x: 0.0,
+            delta_y: -200.0,
+        });
+        advance(100);
+    }
+    let (_, top, _, height) = box_of(&named(&app, "39 Song").into_iter().next().expect("the last row is shown"));
+    assert!((top + height - 360.0).abs() < 0.5, "the track list keeps its whole height {top} {height}");
 }
 
 #[test]

@@ -91,9 +91,6 @@ const BUTTON: f32 = 56.0;
 /// How far the component floats the button from the edges,
 /// its own default.
 const EDGE: f32 = 16.0;
-/// How far the open card stays from the window's edges,
-/// its own default.
-const MARGIN: f32 = 8.0;
 /// The most of its whole way anything moves in one millisecond:
 /// the radius on closing,
 /// whose curve cubic-bezier(0,
@@ -230,11 +227,11 @@ fn starts_at_the_button_ends_at_the_card_and_comes_back() {
         assert!(near(closed.x, width - EDGE - BUTTON / 2.0) && near(closed.y, height - EDGE - BUTTON / 2.0), "{closed:?}");
         assert!(near(closed.r, BUTTON / 2.0) && closed.face == 1.0, "{closed:?}");
         let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
-        let middle = height - MARGIN - open.card_h / 2.0;
+        let middle = height - open.card_h / 2.0;
         assert!(near(open.x, width / 2.0) && near(open.y, middle), "{width}x{height} {open:?}");
-        assert!(near(open.card_x, (width - open.card_w) / 2.0) && near(open.card_y, height - MARGIN - open.card_h), "{open:?}");
+        assert!(near(open.card_x, 0.0) && near(open.card_w, width) && near(open.card_y, height - open.card_h), "{open:?}");
         assert!(near(open.r, (open.card_w / 2.0).hypot(open.card_h / 2.0)), "{open:?}");
-        assert!(window.get_card_fits(), "{width}x{height}: the whole deck fits its card {open:?}");
+        assert_eq!(window.get_card_fits(), open.card_h < height, "{width}x{height}: the card knows whether the whole deck shows {open:?}");
         assert!(open.face == 0.0 && open.card_h > 0.0, "{open:?}");
         let again = *sample(&window, false, SETTLED_MS).last().expect("a last shape");
         assert!(near(again.x, closed.x) && near(again.y, closed.y) && near(again.r, closed.r), "{again:?}");
@@ -273,7 +270,7 @@ fn never_jumps() {
         let closed = shape(&window);
         let mut shapes = sample(&window, true, 150);
         let half_way = *shapes.last().expect("a last shape");
-        let foot = height - MARGIN - half_way.card_h / 2.0;
+        let foot = height - half_way.card_h / 2.0;
         assert!(half_way.x < closed.x - 1.0 && half_way.x > width / 2.0 + 1.0, "the turn is taken half-way: {half_way:?}");
         shapes.extend(sample(&window, false, 100));
         shapes.extend(sample(&window, true, SETTLED_MS));
@@ -374,8 +371,8 @@ fn closes_and_lets_the_list_act_beside_the_open_card() {
     let (width, height) = SIZES[2];
     let window = window_at(width, height);
     let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
-    // Above the card, and in the margin at its left.
-    for (x, y) in [(width / 2.0, open.card_y / 2.0), (open.card_x / 2.0, height - MARGIN - open.card_h / 2.0)] {
+    // Above the card, far from it and just at its edge.
+    for (x, y) in [(width / 2.0, open.card_y / 2.0), (open.card_x + EDGE, open.card_y - 1.0)] {
         let before = (window.get_list_presses(), window.get_list_scrolls(), window.get_close_requests());
         press(&window, x, y);
         window.invoke_learn_of_pointer(x, y);

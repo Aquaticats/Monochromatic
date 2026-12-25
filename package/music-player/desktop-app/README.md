@@ -2457,14 +2457,19 @@ the folder list in the wide one.
 Its quarters show the first character of the folder and of the title,
 whether it plays,
 and the mode.
-Pressing it opens the whole deck in a card at the foot of the window,
-travelling and growing from the button;
+Pressing it opens the deck where it stands in a tall window,
+as wide and as high and with the same shape:
+across the bottom of the narrow window,
+or across the bottom of the left column in the wide form,
+over the list and taking no room from it.
+The button stands in the lower right corner of that area.
+The deck travels and grows from the button's centre to its own middle;
 resizing across the limit takes the deck over by the same motion.
 
 A press,
-a touch or a turn of the wheel beside the open card closes it and does there what it always does.
+a touch or a turn of the wheel anywhere outside the open deck closes it and does there what it always does.
 Slint markup cannot see a press and let it pass,
-so the window's one winit event filter (`src/ui_window_focus.rs`) tells the card about each.
+so the window's one winit event filter (`src/ui_window_focus.rs`) tells the deck about each.
 Escape closes it too.
 Opened,
 the keyboard is on Play and Tab goes round the deck;
@@ -2476,9 +2481,9 @@ whether it plays,
 the mode,
 and that it opens the controls.
 
-The list gets scroll room so its last row comes clear of the button,
+The list under the button gets scroll room so its last row comes clear of it,
 and messages stand above the button.
-A card taller than the window scrolls.
+A deck taller than the window scrolls.
 With reduced motion the deck appears and goes at once:
 Windows drops animations in Slint itself,
 on Linux the player reads and follows the settings portal (`src/system_motion.rs`),

@@ -395,8 +395,7 @@ export component TransportDeck inherits Rectangle {
     // Edge length of the drawn transport glyphs, on the 24 by 24 grid of the Android icons.
     property <length> icon-size: 24px;
     // Shared outside edge for the heading, clock digits and own-row mode control (D136).
-    // The round button's card gives less, so the smallest window keeps the two-by-two mode control (D162).
-    in property <length> pad-x: 31px;
+    property <length> pad-x: 31px;
     // Outer vertical padding above the heading and below the mode control.
     property <length> pad-y: 16px;
     // Vertical gap between the heading, seek row, transport row and mode control.
@@ -1396,7 +1395,7 @@ export component TransportDeck inherits Rectangle {
         y: 0px;
         width: root.width;
         height: root.height;
-        background: root.surface-color.with-alpha(0.62);
+        background: Theme.deck.with-alpha(0.62);
         TouchArea {
             mouse-cursor: not-allowed;
         }
@@ -1405,8 +1404,6 @@ export component TransportDeck inherits Rectangle {
     // Deck background and height: the deck takes exactly its content height. A host that hides the deck reads that
     // height here to give it none.
     out property <length> full-height: root.content-h;
-    // The card the round button opens into may take a lighter surface.
-    in property <color> surface-color: Theme.deck;
-    background: root.surface-color;
+    background: Theme.deck;
     height: root.content-h;
 }
