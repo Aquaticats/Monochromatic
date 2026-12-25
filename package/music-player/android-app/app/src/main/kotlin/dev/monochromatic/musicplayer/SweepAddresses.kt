@@ -18,24 +18,13 @@ package dev.monochromatic.musicplayer
  * ```
  */
 internal fun sweepAddressesOf(library: List<Track>): List<String> {
-    // What:     `library.packedRows()` asks the list for the packed rows behind it, or null when it holds records
-    //           only; `PackedTracks?` is the packed list or null, TS's `PackedTracks | undefined`.
-    // Why:      the app's list has columns, so each address is made when read and none is held for a song.
+    // What:     `library.map { track -> track.uri }` calls the block for every track and builds a new
+    //           `ArrayList` of the results; each element is the track's URI string.
+    // Why:      This is the broken state the failing control sees: every address is held as a string.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const rows: PackedTracks | undefined = library.packedRows();
+    // return library.map((track) => track.uri);
     // ```
-    /** The packed rows of the library, when the list is a view of them. */
-    val rows: PackedTracks? = library.packedRows()
-    // What:     `if (rows != null) PackedUris(rows) else ...` picks a read-only view over the address column of
-    //           [rows], or a new list made by `library.map` when there are no rows.
-    // Why:      a view makes each address only when a caller reads that place, so no second list of all addresses
-    //           stands beside the packed list.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return rows !== undefined ? new PackedUrisView(rows) : library.map((track) => track.uri);
-    // ```
-    return if (rows != null) PackedUris(rows) else library.map { track -> track.uri }
+    return library.map { track -> track.uri }
 }
