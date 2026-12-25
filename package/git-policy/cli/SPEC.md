@@ -1589,13 +1589,18 @@ and those entries wait in memory until the write round that holds them commits;
 one copy put hundreds of thousands of them into one round on 2026-12-25.
 The ZFS copy therefore bounds every write round in table entries as well as bytes:
 a file at or below `ZFS_CLONE_MINIMUM_FILE_BYTES` (32 KiB,
-the measured threshold)
+the checkout's measured `recordsize=32K`)
 is filled by its bytes rather than cloned,
 a larger one is cloned and counts as one entry per 32 KiB record its size spans (`ZFS_BLOCK_BYTES`),
 and before adding a file that would take a portion past `ZFS_CLONE_PORTION_BLOCK_BOUND` (65,536 entries)
-the copy fsyncs one staged file of the portion,
-which makes the pool commit that write round before the next portion starts;
+the copy waits until the transaction group holding the portion is replaced by a newer one in the pool's
+world-readable `/proc/spl/kstat/zfs/<pool>/txgs` record,
+so that write round commits and its new table entries leave memory before the next portion starts;
 a single file larger than the bound gets a portion of its own.
+A file fsync on ZFS commits only the intent log and returned while the cloned blocks' table entries stayed in the open
+round in the same guest measurement,
+and the wait reads the record without root with the crate's bounded reader,
+failing after `ZFS_WRITE_ROUND_WAIT_LIMIT` if no new round appears.
 The constants and the rented-guest measurement of the old and new copies are in
 `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_zfs_clone_memory_bound.rs`.
 The copy settles itself against the source in bounded passes,

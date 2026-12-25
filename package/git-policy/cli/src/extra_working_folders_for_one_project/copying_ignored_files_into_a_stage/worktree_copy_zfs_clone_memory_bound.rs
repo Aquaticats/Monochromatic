@@ -33,12 +33,13 @@ use std::time::Duration;
 ///  in bytes,
 /// that the ZFS copy fills by its own bytes instead of cloning.
 /// Why:
-///  Measured on 2026-12-25 in a guest whose pool uses the checkout's `recordsize=32K`:
-///  cloning one block saves one block's write at most,
+///  One ZFS block of the checkout's measured `recordsize=32K`
+///  (`package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md`,
+///  the `zfs get` output of 2026-12-24T18:00-05:00) is 32 KiB,
+///  so cloning a file at or below it saves one block's write at most,
 ///  while every clone adds a table entry and a metadata lookup to the pool's write round.
-///  The guest measurement of cloning against copying by bytes for small files is in
-///  `doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md`'s follow-up measurement recorded in this
-///  file's commit message.
+///  Measured on a rented ZFS guest on 2026-12-25 over the 197,342-file tree of 26.22 GiB:
+///  the old all-clone copy added 1,031,596 table entries and this threshold's new copy added 861,435.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,8 +70,14 @@ pub(crate) const ZFS_BLOCK_BYTES: u64 = 32 * 1024;
 /// Why:
 ///  A write round holds its new table entries in memory until it commits,
 ///  so the bound keeps one round's pending entries small.
-///  The value is the one measured on the rented ZFS guest in this change's commit message:
-///  the new way's longest write round and highest kernel memory beside the old way's over the same tree.
+///  Measured on a rented ZFS guest on 2026-12-25 over the same 197,342-file tree in two turns:
+///  the old copy took 18.59 s and 18.11 s with longest write rounds of 2.86 s and 2.44 s,
+///  the bounded copy took 82.15 s and 82.64 s with longest write rounds of 1.04 s and 1.07 s,
+///  adding 861,435 entries against the old copy's 1,031,596,
+///  and its 14 waits per copy cost 66.40 s and 66.46 s in total (longest 5.03 s and 5.23 s).
+///  A larger bound would wait fewer times;
+///  this bound kept every wait at the pool's five-second
+///  transaction-group timeout and its rounds about 2.5 times shorter than the old copy's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
