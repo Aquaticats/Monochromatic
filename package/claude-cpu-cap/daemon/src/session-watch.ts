@@ -24,7 +24,10 @@ import {
   type Logger,
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
-import { SESSION_LIMITS_CHANNEL, } from './constants.ts';
+import {
+  HOST_MEMORY_CHANNEL,
+  SESSION_LIMITS_CHANNEL,
+} from './constants.ts';
 import { pathExists, } from './files.ts';
 import { watchHookRuns, } from './hook-run-watch.ts';
 import { readMemoryTaken, } from './memory-taken.ts';
@@ -362,8 +365,9 @@ export async function watchSessionsAndMemory({
         memoryAlerting: memoryEvent === 'alert',
       },),
       body: alerts.join('\n',),
-      // Short host memory concerns the whole computer, so a notification that says it pops up, also beside a session's.
-      ...(memoryEvent === 'alert' ? {} : { channel: SESSION_LIMITS_CHANNEL, }),
+      // Short host memory concerns the whole computer, so a notification that says it goes on the channel that pops up,
+      // also beside a session's.
+      channel: memoryEvent === 'alert' ? HOST_MEMORY_CHANNEL : SESSION_LIMITS_CHANNEL,
     },);
   }
   return {
