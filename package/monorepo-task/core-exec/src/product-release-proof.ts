@@ -32,6 +32,7 @@ import {
   runStep,
   say,
 } from './github-actions-step-support.ts';
+import { failingTestsOf, } from './product-release-proof-failing-tests.ts';
 import {
   productNeedsOf,
   suitesOf,
@@ -42,6 +43,7 @@ import {
   namesOf,
   proofSearchOf,
   type ProofAnswer,
+  type SuiteFailure,
 } from './product-release-proof-search.ts';
 import {
   proofRefOf,
@@ -185,6 +187,49 @@ async function publishProof({
 }
 
 /**
+ Names the failing tests of what did not pass, as far as the logs name them.
+
+ @param failures - the suites with the run of each
+
+ @param repository - the repository
+
+ @returns the sentences, each led by a space, or an empty string
+
+ @example
+ ```ts
+ await namedTestsOf({ failures, repository: 'o/n' });
+ ```
+ */
+async function namedTestsOf({
+  failures,
+  repository,
+}: {
+  readonly failures: readonly SuiteFailure[];
+  readonly repository: string;
+},): Promise<string> {
+  /**
+   What each suite's logs name.
+   */
+  const sentences = await Promise.all(failures.map(async function ofFailure({
+    suite,
+    run,
+  }: SuiteFailure,): Promise<string> {
+    /**
+     The lines that name failing tests.
+     */
+    const lines = await failingTestsOf({
+      runner: runProgram,
+      repository,
+      runId: run.id,
+      suite,
+      attempts: READ_ATTEMPTS,
+    },);
+    return lines.length === 0 ? '' : ` ${suite.name}: ${lines.join('; ',)}.`;
+  },),);
+  return sentences.join('',);
+}
+
+/**
  Looks until there is proof, or a suite is red, or the time is up, and starts the run that is missing.
 
  @throws {@link SelectionError} for a bad name or number, or a start that is refused
@@ -276,8 +321,15 @@ async function proveRelease(): Promise<void> {
       return;
     }
     if (answer.state === 'refused') {
+      /**
+       The tests the logs name, one sentence for each suite that names any.
+       */
+      const named = await namedTestsOf({
+        failures: answer.failures,
+        repository,
+      },);
       failWith({
-        message: `::error::Not released: ${answer.reason}.`,
+        message: `::error::Not released: ${answer.reason}.${named}`,
         status: 1,
       },);
     }

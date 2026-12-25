@@ -113,7 +113,7 @@ async function apiChange({
   readonly path: string;
   readonly fields: readonly string[];
 },): Promise<ProgramRun> {
-  return runner({
+  return await runner({
     program: 'gh',
     args: [
       'api',
@@ -168,11 +168,8 @@ async function requireApiChange({
     path,
     fields,
   },);
-  if (answer.code !== 0) {
-    throw new SelectionError(`${method} ${path} was refused: ${answer.stderr
-      .trim()} ${answer.stdout
-      .trim()}`,);
-  }
+  if (answer.code !== 0)
+    throw new SelectionError(`${method} ${path} was refused: ${answer.stderr} ${answer.stdout}`,);
 }
 
 /**

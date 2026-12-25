@@ -374,11 +374,13 @@ export function saidOfSuite({
   readonly manual: boolean;
 },): PushVerdict {
   /**
-   The crates a manual run's record of this check says it looked at.
+   What the run recorded of the suite's check.
    */
-  const looked = records.get(suite.checkId,)
-    ?.looked
-    ?? [];
+  const record = records.get(suite.checkId,);
+  /**
+   The crates a manual run's record says it looked at.
+   */
+  const looked = record?.looked ?? [];
   if (manual && (suite.folder !== '') && (!looked.includes(suite.folder,)))
     return 'unproven';
   return verdictOfCheck({

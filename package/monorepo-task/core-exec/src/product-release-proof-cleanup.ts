@@ -29,10 +29,14 @@ import {
 
 await runStep(async function removeBranch(): Promise<void> {
   /**
+   What is released.
+   */
+  const product = releasedProductNamed(requiredEnvironment('RELEASED_PRODUCT',),);
+  /**
    The branch this attempt may have made.
    */
   const ref = proofRefOf({
-    productId: releasedProductNamed(requiredEnvironment('RELEASED_PRODUCT',),).id,
+    productId: product.id,
     runId: requiredEnvironment('GITHUB_RUN_ID',),
     attempt: requiredEnvironment('GITHUB_RUN_ATTEMPT',),
   },);

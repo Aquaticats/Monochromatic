@@ -92,15 +92,14 @@ export async function publishRedState({
    */
   const partToken = shardTokenOf({ shard, },);
   /**
-   The token that names what a manual run's leg looked at, spelled like the red list.
+   What a manual run's leg looked at, spelled like the red list, without its prefix.
    */
-  const lookedToken = looked.length === 0
-    ? ''
-    : encodePackageRecordState(looked,)
-      .replace(
-        PACKAGE_RECORD_STATE_PREFIX,
-        'looked=',
-      );
+  const spelled = encodePackageRecordState(looked,)
+    .slice(PACKAGE_RECORD_STATE_PREFIX.length,);
+  /**
+   The token that names it, empty for a run that names nothing.
+   */
+  const lookedToken = looked.length === 0 ? '' : `looked=${spelled}`;
   /**
    The tokens, the absent ones left out.
    */

@@ -1124,13 +1124,18 @@ await describe({
               ],
               namedPackages: ['package/or-throw/core',],
             },);
-            expect(decisions.filter(function runs(decision: CheckDecision,): boolean {
-              return decision.run;
-            },)
+            /**
+             The checks the plan starts.
+             */
+            const running = decisions
+              .filter(function runs(decision: CheckDecision,): boolean {
+                return decision.run;
+              },)
               .map(function idOf(decision: CheckDecision,): string {
                 return decision.id;
               },)
-              .toSorted(),).toStrictEqual([
+              .toSorted();
+            expect(running,).toStrictEqual([
               'music-player-android-app',
               PACKAGE_TESTS_CHECK_ID,
             ],);

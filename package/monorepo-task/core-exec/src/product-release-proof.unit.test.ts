@@ -39,7 +39,6 @@ import {
   recordEntriesInJobsOf,
   recordStepNameOf,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
-import { publishRedState, } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
 import {
   createStepFixture,
   type StepFixture,
@@ -310,6 +309,11 @@ async function originRepository(releasedFiles: Readonly<Record<string, string>> 
 
 //endregion A throwaway repository
 
+/**
+ The built seam that holds the writer of a leg's record state.
+ */
+const RUST_TESTS_SEAM = new URL('../dist/final/node/ci-push-checks-rust-tests-testing.mjs', import.meta.url,).href;
+
 //region Stand-in answers
 
 /**
@@ -396,6 +400,7 @@ type StandInRun = {
   readonly conclusion?: string;
   readonly created?: string;
   readonly steps: readonly string[];
+  readonly log?: string;
 };
 
 /**
@@ -454,7 +459,11 @@ if (method === 'POST' && path === 'repos/made-up/repository/git/refs') {
   const id = Number(/actions\\/runs\\/([0-9]+)/.exec(path)[1]);
   const look = looks[Math.min(Math.max(read('push-looks', 1), read('manual-looks', 1)) - 1, looks.length - 1)];
   const found = [...(look.push ?? []), ...(look.manual ?? []), ...(look.started === undefined ? [] : [look.started])].find((entry) => entry.id === id);
-  answered({ jobs: [{ steps: found.steps.map((name) => ({ name, conclusion: 'success' })) }] });
+  answered({ jobs: [{ id: found.id * 10, conclusion: found.conclusion ?? 'success', steps: found.steps.map((name) => ({ name, conclusion: 'success' })) }] });
+} else if (/actions\\/jobs\\/[0-9]+\\/logs/.test(path)) {
+  const job = Number(/actions\\/jobs\\/([0-9]+)/.exec(path)[1]);
+  const all = looks.flatMap((look) => [...(look.push ?? []), ...(look.manual ?? []), ...(look.started === undefined ? [] : [look.started])]);
+  process.stdout.write(all.find((entry) => entry.id * 10 === job && entry.log !== undefined)?.log ?? '');
 } else {
   process.stderr.write('not stood in: ' + method + ' ' + path);
   process.exit(1);
@@ -599,6 +608,14 @@ async function prove({
     `stand-in-${crypto.randomUUID()}`,
   );
   await mkdir(folder,);
+  // Empty, so that a run that changes nothing leaves a file to read.
+  await writeFile(
+    join(
+      folder,
+      'changes',
+    ),
+    '',
+  );
   const run = await fixture.run({
     command: [
       process.execPath,
@@ -627,10 +644,31 @@ async function prove({
         'changes',
       ),
       'utf8',
-    ).catch(function none(): string {
-      return '';
-    },),
+    ),
   };
+}
+
+/**
+ The changes a step made, as the stand-in wrote them down.
+
+ @param written - its file's text
+
+ @returns each change in order
+
+ @example
+ ```ts
+ changesOf('{"method":"DELETE","path":"p","fields":{}}\n');
+ ```
+ */
+function changesOf(written: string,): readonly { readonly method: string; readonly path: string; readonly fields: unknown; }[] {
+  return written
+    .split('\n',)
+    .filter(function isLine(line: string,): boolean {
+      return line !== '';
+    },)
+    .map(function parsed(line: string,) {
+      return JSON.parse(line,) as { readonly method: string; readonly path: string; readonly fields: unknown; };
+    },);
 }
 
 /**
@@ -829,14 +867,7 @@ await describe({
             },);
             expect(proof.status,).toBe(0,);
             expect(proof.summary,).toContain(provingLine({ id: 7, head: scene.origin.released, },),);
-            expect(proof.changes
-              .split('\n',)
-              .filter(function isLine(line,) {
-                return line !== '';
-              },)
-              .map(function parsed(line,) {
-                return JSON.parse(line,) as unknown;
-              },),).toEqual([
+            expect(changesOf(proof.changes,),).toEqual([
               {
                 method: 'POST',
                 path: 'repos/made-up/repository/git/refs',
@@ -951,12 +982,21 @@ await describe({
                       recordName({ checkId: 'rust-tests', tokens: `state=1:package/shared/core-rust ${looked(PLAYER_CRATES,)}`, },),
                       recordName({ checkId: 'music-player-android-app', tokens: '', },),
                     ],
+                    log: [
+                      '2026-12-25T09:00:00.000Z ##[group]package/shared/core-rust: test (1 of 1)',
+                      '2026-12-25T09:00:01.000Z         FAIL [   0.010s] (1/2) stand-in tests::red_one',
+                      '2026-12-25T09:00:02.000Z ##[endgroup]',
+                      '2026-12-25T09:00:03.000Z         FAIL [   0.010s] (1/1) other tests::of_another_crate',
+                    ].join('\n',),
                   },
                 },
               ],
             },);
             expect(proof.status,).toBe(1,);
             expect(proof.said,).toContain(`Not released: red at ${scene.origin.released}: package/shared/core-rust failed in https://example.invalid/runs/7.`,);
+            expect(proof.said,).toContain('package/shared/core-rust: FAIL [   0.010s] (1/2) stand-in tests::red_one.',);
+            expect(proof.said,).not
+              .toContain('of_another_crate',);
             expect(proof.summary,).toBe('',);
           },
         },),
@@ -1112,21 +1152,20 @@ await describe({
             const first = await clean('cancelled',);
             const second = await clean('failure',);
             expect([first.status, second.status,],).toEqual([0, 0,],);
-            expect((await readFile(
+            /**
+             What the two cleanups changed.
+             */
+            const made = changesOf(await readFile(
               join(
                 folder,
                 'changes',
               ),
               'utf8',
-            ))
-              .split('\n',)
-              .filter(function isLine(line,) {
-                return line !== '';
-              },)
-              .map(function parsed(line,) {
-                const change = JSON.parse(line,) as { readonly method: string; readonly path: string; };
+            ),)
+              .map(function asLine(change,): string {
                 return `${change.method} ${change.path}`;
-              },),).toEqual([
+              },);
+            expect(made,).toEqual([
               'POST repos/made-up/repository/actions/runs/7/cancel',
               'DELETE repos/made-up/repository/git/refs/heads/release-proof/music-player/9-1',
               'DELETE repos/made-up/repository/git/refs/heads/release-proof/music-player/9-1',
@@ -1142,45 +1181,93 @@ await describe({
           name: 'names what each leg looked at, joined over the legs',
           fn: async () => {
             await using fixture = await createStepFixture();
-            const output = join(
-              fixture.root,
-              'output',
-            );
-            await writeFile(
-              output,
-              '',
-            );
-            const before = process.env
-              .GITHUB_OUTPUT;
-            process.env
-              .GITHUB_OUTPUT = output;
-            try {
-              await publishRedState({ redPackages: [], shard: { index: 1, total: 2, }, looked: ['package/a/core-rust',], },);
-              await publishRedState({ redPackages: ['package/b/core-rust',], shard: { index: 2, total: 2, }, looked: ['package/b/core-rust',], },);
-            }
-            finally {
-              process.env
-                .GITHUB_OUTPUT = before;
-            }
-            const names = (await readFile(
-              output,
-              'utf8',
-            ))
-              .split('\n',)
-              .filter(function isLine(line,) {
-                return line !== '';
-              },)
-              .map(function stepOf(line,) {
-                return {
-                  name: recordName({ checkId: 'rust-tests', tokens: line.slice('record-state='.length,), },),
-                  succeeded: true,
-                };
+            /**
+             Writes one leg's record state as the Rust tests step does, and answers it as the workflow's record step.
+             */
+            const recordOfLeg = async (leg: Readonly<Record<string, unknown>>,) => {
+              const run = await fixture.run({
+                command: [
+                  process.execPath,
+                  '--input-type=module-typescript',
+                  '-e',
+                  'const { publishRedState, } = await import(process.env.SEAM); await publishRedState(JSON.parse(process.env.LEG));',
+                ],
+                cwd: fixture.root,
+                env: {
+                  SEAM: RUST_TESTS_SEAM,
+                  LEG: JSON.stringify(leg,),
+                },
               },);
-            expect(recordEntriesInJobsOf({ jobs: [names,], checks: CHECK_CATALOGUE, },)
+              return {
+                name: recordName({
+                  checkId: 'rust-tests',
+                  tokens: run.githubOutput
+                    .trim()
+                    .slice('record-state='.length,),
+                },),
+                succeeded: true,
+              };
+            };
+            const first = await recordOfLeg({ redPackages: [], shard: { index: 1, total: 2, }, looked: ['package/a/core-rust',], },);
+            const second = await recordOfLeg({ redPackages: ['package/b/core-rust',], shard: { index: 2, total: 2, }, looked: ['package/b/core-rust',], },);
+            expect(recordEntriesInJobsOf({ jobs: [[first, second,],], checks: CHECK_CATALOGUE, },)
               .get('rust-tests',),).toEqual({
               state: 'state=1:package/b/core-rust',
               looked: ['package/a/core-rust', 'package/b/core-rust',],
             },);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the release workflows',
+      children: [
+        it({
+          name: 'make a job wait for the proof exactly when it attests or publishes, and let no build attest',
+          fn: async () => {
+            for (const file of ['ide-release.yml', 'music-player-release.yml',]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- one workflow after the other names the one that fails
+              const jobs = (await readFile(
+                new URL(`../../../../.github/workflows/${file}`, import.meta.url,),
+                'utf8',
+              ))
+                .split('\njobs:\n',)[1]
+                ?.split(/\n(?=  [a-z][a-z-]*:\n)/u,)
+                ?? [];
+              /**
+               Each job's name with whether it makes something public or immutable, and whether it needs the proof.
+               */
+              const held = jobs
+                .filter(function isNotProof(job: string,): boolean {
+                  return !job.trimStart()
+                    .startsWith('proof:',);
+                },)
+                .map(function ofJob(job: string,) {
+                  return {
+                    job: job.trimStart()
+                      .split(':',)[0],
+                    publishes: job.includes('actions/attest-build-provenance',) || job.includes('create-github-pre-release.ts',),
+                    waits: /\n    needs: \[[^\]]*\bproof\b/u.test(job,),
+                  };
+                },);
+              expect(held.filter(function differs({ publishes, waits, },): boolean {
+                return publishes !== waits;
+              },),).toEqual([],);
+              expect(held.filter(function publishes(job,): boolean {
+                return job.publishes;
+              },)
+                .map(function nameOf(job,) {
+                  return job.job;
+                },),).toEqual(['checksums', 'release',],);
+            }
+            for (const action of ['music-player-alpine', 'music-player-desktop', 'music-player-notices',]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- one action after the other names the one that fails
+              expect(await readFile(
+                new URL(`../../../../.github/actions/${action}/action.yml`, import.meta.url,),
+                'utf8',
+              ),).not
+                .toContain('attest-build-provenance',);
+            }
           },
         },),
       ],
