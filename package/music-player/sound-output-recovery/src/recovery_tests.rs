@@ -33,7 +33,10 @@ fn waits_double_up_to_the_longest() {
 fn a_person_is_told_once_after_the_output_stayed_away() {
     let start = Instant::now();
     let mut recovery = Recovery::starting_at(start, SETTLE_AFTER_LOSS);
-    assert_eq!(recovery.take_due_telling(start + TELL_AFTER - Duration::from_nanos(1)), None);
+    assert_eq!(
+        recovery.take_due_telling(start + TELL_AFTER - Duration::from_nanos(1)),
+        None
+    );
     assert_eq!(recovery.take_due_telling(start + TELL_AFTER), Some(false));
     assert_eq!(recovery.take_due_telling(start + TELL_AFTER * 2), None);
 }
@@ -47,7 +50,10 @@ fn asking_starts_the_waits_over_and_is_answered_in_the_app() {
     recovery.mark_told();
     recovery.ask_again(start + Duration::from_nanos(1));
     assert!(recovery.is_due(start + Duration::from_nanos(1)));
-    assert_eq!(recovery.take_due_telling(start + TELL_AFTER * 2), Some(true));
+    assert_eq!(
+        recovery.take_due_telling(start + TELL_AFTER * 2),
+        Some(true)
+    );
 }
 
 #[test]

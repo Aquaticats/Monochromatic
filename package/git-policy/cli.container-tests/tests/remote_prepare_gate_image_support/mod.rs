@@ -126,7 +126,8 @@ pub fn make_repository_root(root: &Path) {
         for name in crate_entries.names {
             let path: PathBuf = crate_dir.join(name);
             if *name == "Cargo.toml" {
-                fs::write(path.as_path(), "[package]\nname = \"fixture\"\n").expect("manifest");
+                fs::write(path.as_path(), manifest_of(crate_entries.crate_folder))
+                    .expect("manifest");
             } else if *name == "Cargo.lock" {
                 fs::write(path.as_path(), "version = 3\n").expect("lockfile");
             } else {
@@ -134,6 +135,23 @@ pub fn make_repository_root(root: &Path) {
             }
         }
     }
+}
+
+/// The manifest of one crate of the made-up repository.
+/// The wrapper's names every recorded crate as a path dependency,
+/// which is what the gate reads its crates from.
+fn manifest_of(crate_folder: &str) -> String {
+    let mut manifest: String = String::from("[package]\nname = \"fixture\"\n");
+    if crate_folder == "git-policy/cli" {
+        manifest.push_str("[dependencies]\n");
+        for (index, row) in CRATE_ENTRIES.iter().enumerate().skip(1) {
+            manifest.push_str(&format!(
+                "crate-{index} = {{ path = \"../../{}\" }}\n",
+                row.crate_folder
+            ));
+        }
+    }
+    return manifest;
 }
 
 /// Build scripted metadata,

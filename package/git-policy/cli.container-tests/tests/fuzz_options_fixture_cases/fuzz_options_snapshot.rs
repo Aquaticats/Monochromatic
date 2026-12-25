@@ -15,13 +15,12 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PATH_CRATES, SUBJECT_CRATE, WRAPPER_CRATES, wrapper_snapshot_entries } from './native-wrapper-snapshot.ts';
+/// import { CRATE_ENTRIES, SUBJECT_CRATE, snapshot_entries_of } from './native-wrapper-snapshot.ts';
 /// ```
 use git_policy_cli_container_tests::fuzz_options_snapshot::{
-    PATH_CRATES,
+    CRATE_ENTRIES,
     SUBJECT_CRATE,
-    WRAPPER_CRATES,
-    wrapper_snapshot_entries,
+    snapshot_entries_of,
 };
 /// What:
 ///  `Value` is the parsed JSON fixture document.
@@ -102,7 +101,7 @@ const SYNTHETIC_ROOT: &str = "/fixture-root";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect([subjectCrate, ...pathCrates]).toEqual(fixture.wrapperCrates);
+/// expect(recordedCrateEntries.map((row) => row.crateFolder)).toEqual(fixture.wrapperCrates);
 /// ```
 #[test]
 fn crate_list_matches_captured_tables() {
@@ -112,20 +111,18 @@ fn crate_list_matches_captured_tables() {
         .iter()
         .map(|item| return String::from(string(item)))
         .collect();
-    let actual_path_crates: Vec<String> = PATH_CRATES
-        .iter()
-        .map(|crate_name| return String::from(*crate_name))
-        .collect();
-    assert_eq!(actual_path_crates, captured_path_crates);
     let captured_wrapper_crates: Vec<String> = array(field(&fixture, "wrapperCrates"))
         .iter()
         .map(|item| return String::from(string(item)))
         .collect();
-    let actual_wrapper_crates: Vec<String> = WRAPPER_CRATES
+    let mut wrapper_crates: Vec<String> = vec![String::from(SUBJECT_CRATE)];
+    wrapper_crates.extend(captured_path_crates);
+    assert_eq!(wrapper_crates, captured_wrapper_crates);
+    let recorded_table: Vec<String> = CRATE_ENTRIES
         .iter()
-        .map(|crate_name| return String::from(*crate_name))
+        .map(|row| return String::from(row.crate_folder))
         .collect();
-    assert_eq!(actual_wrapper_crates, captured_wrapper_crates);
+    assert_eq!(recorded_table, captured_wrapper_crates);
 }
 
 /// What:
@@ -135,7 +132,7 @@ fn crate_list_matches_captured_tables() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(wrapperSnapshotEntries({ context })).toEqual(fixture.entries);
+/// expect(snapshotEntriesOf(recorded, packageRoot, context)).toEqual(fixture.entries);
 /// ```
 #[test]
 fn snapshot_entries_match_captured_pairs() {
@@ -143,7 +140,8 @@ fn snapshot_entries_match_captured_pairs() {
     let package_root: &Path = Path::new(SYNTHETIC_PACKAGE_ROOT);
     let root: &Path = Path::new(SYNTHETIC_ROOT);
     let context: std::path::PathBuf = root.join("snapshot-context");
-    let actual = wrapper_snapshot_entries(package_root, &context);
+    // The recorded table is handed in: the made-up package root holds no manifest to read.
+    let actual = snapshot_entries_of(CRATE_ENTRIES, package_root, &context);
     let expected: &[Value] = array(field(&fixture, "entries"));
     assert_eq!(actual.len(), expected.len());
     for (index, entry) in actual.iter().enumerate() {

@@ -16,6 +16,7 @@ use super::remote_machine_hooks_fixture_tree::{
     scratch_case,
     write_fixture_lock,
 };
+use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 use git_policy_cli_container_tests::remote_machine_hooks_production::ProductionRemoteMachineHooks;
 use git_policy_cli_container_tests::remote_machine_main::main as run_main;
 use git_policy_cli_container_tests::rented_commit_source::RentedCommitSource;
@@ -44,7 +45,8 @@ pub fn replay_main_case(
     };
     let mut runner: FixtureRunner = FixtureRunner::from_input_rules(input);
     let mut hooks: ProductionRemoteMachineHooks =
-        ProductionRemoteMachineHooks::with_lock_path(Some(lock_path));
+        // The record holds the crates kept by hand when it was made, so they are handed in.
+        ProductionRemoteMachineHooks::with_lock_path(Some(lock_path)).handing_in(CRATE_ENTRIES);
     let mut report_lines: Vec<String> = Vec::new();
     let mut report = |line: &str| {
         report_lines.push(line.to_owned());

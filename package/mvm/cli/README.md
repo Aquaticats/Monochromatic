@@ -668,7 +668,11 @@ reaches mvm's output.
 
 `mvm run-commit` runs one command line in a checkout of the current worktree's commit on a fresh machine and returns that command's output and exit code.
 It knows nothing of tasks,
-so any shell command line works:
+so any shell command line works.
+A line of several steps goes on after one that fails,
+as in any shell,
+and the exit code is that of the last step:
+join steps with `&&` when a failure is to end the line.
 
 ```sh
 # Run one command line on a fresh machine from the worktree's prepared template
@@ -838,6 +842,20 @@ The guest command runs under
 `sudo --non-interactive -- systemd-run --scope --expand-environment=no --slice=workload.slice --property=IOWeight=10 --`,
 the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
+So on Google Cloud the command is root and its checkout lies below `/root`,
+which the login account `ubuntu` may not enter.
+`--pull` therefore reads as root:
+root copies the named file into a folder of `ubuntu`,
+`scp` fetches that copy,
+and the copy is removed.
+When that fails,
+root reads the file over SSH as base64,
+which needs neither `scp` nor room on the machine for a copy.
+When both ways fail,
+the message holds what each answered and what stands at the path on the machine
+(`namei --long` and `ls -l`,
+read as root),
+and the machine is destroyed only after that.
 `mvm --backend gcloud leftovers` names kept template disks,
 and `mvm --backend gcloud destroy --all` reports them as kept templates.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that
@@ -1213,8 +1231,16 @@ A create,
 `run-commit` and `sizes` keep the machine types each zone offers for a day
 under mvm's cache folder,
 in `gcloud-machine-types/`,
-so only the first of them in a day waits for them;
+so only the first of them in a day waits for them,
+whichever worktree's build of mvm reads them;
 delete that folder to have the types read anew.
+A list of types that did not arrive whole
+(the command was ended,
+at its deadline of three minutes or by a signal,
+or its JSON stops in the middle)
+is asked for once more before the listing is given up,
+and a message that quotes `gcloud` shows the beginning,
+the end and the length of a long output.
 Under `local-beam-gcloud` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
@@ -1388,12 +1414,25 @@ region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
 When this workstation and every Beam and Google Cloud offer refuse for capacity or full quota,
 for a `create` or a `run-commit`,
-the provider sends one desktop notification through `notify-send`
+the provider posts one desktop notification
 and writes the refusal line into the record,
 including that AWS joins the lineup when the three are all full
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 "AWS joins the lineup when local,
 Beam and Google Cloud are all full").
+The notification goes through
+[`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md)
+on the channel `monochromatic-mvm-no-room-left`,
+which System Settings lists as "No room for a machine";
+it pops up until the person switches its pop-up off there.
+The record also says whether the owner was told,
+and why not.
+A notification that cannot be shown is logged and changes nothing else about the command.
+Posting needs that package's native library,
+which `pants --no-pantsd export-codegen //package/desktop-notification/core:build` compiles with Cargo,
+and which this package's `build` and `watch:build` tasks build too.
+Where the library is missing,
+`mvm` does its work all the same and says why nothing was shown.
 An image one of the three cannot make,
 such as CachyOS on a Beam virtual machine,
 never sends it,

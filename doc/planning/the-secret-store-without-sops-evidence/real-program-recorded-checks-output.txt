@@ -1,0 +1,34 @@
+# secret check
+   appPasswords.nightly: there is no such app password; to make it, type: secret app-password nightly
+# a false site with a certificate of nobody
+   secret: the request to api.github.com was not answered: client error (Connect): invalid peer certificate: Other(OtherError(CaUsedAsEndEntity))
+   its log has 0 lines
+   and after a careless program: the false site received: Bearer a-test
+# a program that outlives its shell
+   you
+   later: {"message":"Bad credentials"}
+   later: gh: Bad credentials (HTTP 401)
+# a key in a file, in the same shell and in the next
+   api.github.com received: gh-REAL-made-up-5c0e
+   api.github.com received: standin-GH_TOKEN-21317-232757-db5fdea238b0eb8eaa7453263be4bec9
+   log: api.github.com did not get GH_TOKEN: the shell it was made for is closed; open a new one with: secret shell
+# a container that shares the network
+   image 0
+   api.github.com received: gh-REAL-made-up-5c0e
+# a container with a network of its own
+   curl: (7) Failed to connect to api.github.com:443 over proxy 127.0.0.1 after 0 ms: Could not connect to server
+# a passphrase of a backup, given to restic only
+   in the shell: []
+   Fatal: Fatal: create repository at /home/you/good-backup failed: config file already exists
+   Fatal: an empty password is not allowed by default. Pass the flag `--insecure-no-password` to restic to disable this check
+# a job that systemd starts
+   ended 0
+   the backup starts, with the key ending in up-52b7
+   the backup starts, with the key ending in 52b7
+# whatever is not in the rules: another variable with a stand-in for the wrong header
+   api.github.com received: nothing
+# how long
+   true                           1 ms
+   secret status                  1 ms
+   secret list                    3 ms
+   secret run true                3 ms

@@ -10,7 +10,7 @@
  @module
  */
 
-import { execFileSync, spawn as startProcess, } from 'node:child_process';
+import { execFileSync, spawn as startProcess, spawnSync, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   existsSync,
@@ -67,6 +67,7 @@ import {
   prepareBeamWorld,
   readBeamWorld,
 } from './backend/beam/fixture.beam-world.ts';
+import { prepareStandInGuest, } from './backend/gcloud/fixture.gcloud-guest-files.ts';
 import {
   gcloudCalls,
   gcloudEnv,
@@ -1093,6 +1094,41 @@ await describe({
             }
             expect(caught,).toBeInstanceOf(Error,);
             expect((caught as Error).message,).toContain('needs a command line after --',);
+          },
+        },),
+        it({
+          name: 'goes on after a failing step of the command line and answers with the status of its last one',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             Checkout and bare remote the script fetches from.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             Status the last step of the line ends with.
+             */
+            const lastStatus = 3;
+            /**
+             The script as a machine runs it, with its checkout inside the sandbox.
+             */
+            const script = runCommitScriptOf({
+              repositoryDir: join(sandbox.home, 'machine', 'repository',),
+              source: {
+                commit: fixture.commit,
+                remoteUrl: fixture.bare,
+              },
+              words: [`false; echo "went on with $a_name_nobody_set"; exit ${String(lastStatus,)}`,],
+            },);
+            const ran = spawnSync(
+              'sh',
+              ['-c', script,],
+              {
+                encoding: 'utf8',
+                env: gitEnvOf(sandbox,),
+              },
+            );
+            expect(ran.stdout,).toBe('went on with \n',);
+            expect(ran.status,).toBe(lastStatus,);
           },
         },),
         it({
@@ -3040,11 +3076,19 @@ await describe({
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);
+            /**
+             Pretend guest holding the report where only its `sudo` may read.
+             */
+            await using guest = await prepareStandInGuest({
+              files: { 'report.txt': Buffer.from('the report\n',), },
+              folder: join(sandbox.state, 'guest',),
+              repository: RUN_COMMIT_REPOSITORY_DIR,
+            },);
             const state = await prepareGcloudWorld({
               sandbox,
               world: {
+                guestFolder: guest.folder,
                 machineTypes: gcloudStandardMachineTypes(),
-                pullContents: 'the report\n',
                 sshExitCode: 0,
                 zones: gcloudStandardZones(),
               },
@@ -3061,7 +3105,12 @@ await describe({
             const scpCalls = await gcloudCallsOf({ first: 'compute', second: 'scp', state, },);
             expect(scpCalls).toHaveLength(1,);
             expect(scpCalls[0]?.join(' ',),).toContain('ubuntu@mvm-',);
-            expect(scpCalls[0]?.join(' ',),).toContain(':/root/mvm-run-commit/repository/report.txt',);
+            expect(scpCalls[0]?.at(-2,)?.endsWith('/pulled',),).toBe(true,);
+            const staged = await gcloudCallsOf({ first: 'compute', second: 'ssh', state, },);
+            expect(staged.some(function copiesTheReportByRoot(call,) {
+              return call.join(' ',)
+                .includes(`'${RUN_COMMIT_REPOSITORY_DIR}/report.txt'`,);
+            },),).toBe(true,);
             const failedFixture = await gitFixture({ label: 'gcloud-failed', sandbox, },);
             const failedState = await prepareGcloudWorld({
               sandbox,

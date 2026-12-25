@@ -40,6 +40,7 @@ pub fn materialize_minimal_repository(root: &Path) {
             }
         }
     }
+    crate::recorded_wrapper_crates::declare_recorded_crates(&root.join("package"));
 }
 
 /// Collect every `.rs` file below the stand-in package tree in path order.
