@@ -104,7 +104,13 @@ fn pools_need_the_zfs_module_this_program_knows() {
     // The stand-in has no description of the module, so it is refused, once and for all.
     space.read(&kernel.folders, &mut sheet);
     assert!(matches!(space.zfs, Zfs::Refused));
+    assert!(
+        space
+            .take_missing()
+            .is_some_and(|reason| return reason.starts_with("ZFS pools have no used space here"))
+    );
     space.read(&kernel.folders, &mut sheet);
+    assert_eq!(space.take_missing(), None);
     assert!(sheet.lines().is_empty());
 }
 

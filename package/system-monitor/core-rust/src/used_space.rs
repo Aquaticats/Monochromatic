@@ -135,7 +135,7 @@ enum Zfs {
         ZfsDevice,
     ),
     /// The module cannot be asked;
-    /// the reason was logged.
+    /// the reason was handed on.
     Refused,
 }
 
@@ -144,6 +144,9 @@ enum Zfs {
 pub struct UsedSpace {
     /// The way to the pools.
     zfs: Zfs,
+    /// Why pools have no line,
+    /// until someone takes it.
+    missing: Option<String>,
 }
 
 /// What:
@@ -212,6 +215,19 @@ impl UsedSpace {
     }
 
     /// What:
+    ///     Why pools have no line,
+    ///     told once.
+    ///     `take` hands out what is there and leaves `None` behind.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// takeMissing(): string | undefined
+    /// ```
+    pub fn take_missing(&mut self) -> Option<String> {
+        return self.missing.take();
+    }
+
+    /// What:
     ///     Asks the kernel for each imported pool.
     /// Why:
     ///     The module makes a folder for each pool it has imported.
@@ -263,7 +279,14 @@ impl UsedSpace {
     ) -> Option<&ZfsDevice> {
         // `matches!` tells whether a value is of one kind.
         if matches!(self.zfs, Zfs::NotAsked) {
-            self.zfs = open_zfs(folders);
+            self.zfs = match open_zfs(folders) {
+                Ok(device) => Zfs::Open(device),
+                Err(reason) => {
+                    tracing::warn!(reason);
+                    self.missing = Some(reason);
+                    Zfs::Refused
+                }
+            };
         }
         // `&self.zfs` lends the value, so the device stays where it is.
         return match &self.zfs {
@@ -273,22 +296,25 @@ impl UsedSpace {
     }
 }
 
-/// Checks the module and opens its device.
-fn open_zfs(folders: &KernelFolders) -> Zfs {
+/// What:
+///     Checks the module and opens its device.
+///     An error is a sentence for the person in front of the screen,
+///     with the technical reason in a line of its own.
+fn open_zfs(folders: &KernelFolders) -> Result<ZfsDevice, String> {
     let checked = check_module_layout(&LayoutRequest {
         base_btf: &folders.sys.join("kernel/btf/vmlinux"),
         module_btf: &folders.sys.join("kernel/btf/zfs"),
     });
     if let Err(refusal) = checked {
-        tracing::warn!(%refusal, "this ZFS module is not the one this program knows, so pools have no used space");
-        return Zfs::Refused;
+        return Err(format!(
+            "ZFS pools have no used space here, because this program does not know the ZFS that is running.\n{refusal}"
+        ));
     }
     return match ZfsDevice::open() {
-        Ok(device) => Zfs::Open(device),
-        Err(error) => {
-            tracing::warn!(%error, "ZFS cannot be asked, so pools have no used space");
-            Zfs::Refused
-        }
+        Ok(device) => Ok(device),
+        Err(error) => Err(format!(
+            "ZFS pools have no used space here, because ZFS could not be asked.\n{error}"
+        )),
     };
 }
 

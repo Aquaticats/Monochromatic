@@ -52,8 +52,10 @@ and the graph it starts in.
   The number is the pool's top dataset with everything below it,
   snapshots included,
   which `df` leaves out.
-  That package knows OpenZFS 2.4.4 and refuses any other release,
-  and then pools have no line.
+  Before the first question it compares the layout that the running module publishes with that of OpenZFS 2.4.4.
+  Another release with the same layout works;
+  with another layout pools have no line,
+  and `Everything::take_missing` says why.
 - Used space of other disks:
   the mount table and `statvfs`,
   once for each device.

@@ -161,6 +161,21 @@ impl Everything {
             .read(&self.folders, &self.graphics_cards.names(), &mut self.sheet);
         return &self.sheet;
     }
+
+    /// What:
+    ///     What this computer has and cannot be read,
+    ///     as a sentence for a person,
+    ///     told once.
+    /// Why:
+    ///     A graph that is simply not there looks like a fault nobody noticed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// takeMissing(): string | undefined
+    /// ```
+    pub fn take_missing(&mut self) -> Option<String> {
+        return self.used_space.take_missing();
+    }
 }
 
 /// The controls of this file,
