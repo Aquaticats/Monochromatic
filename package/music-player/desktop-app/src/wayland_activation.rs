@@ -198,13 +198,15 @@ impl Dispatch<XdgActivationV1, ()> for QueueState {
 /// Ask the compositor to raise `window` with `token`.
 ///
 /// What:
-///     `pub(crate) fn activate_standing_window(window: &Window, token: &str) -> Result<(), String>`
+///     `pub(crate) fn activate_standing_window(window: &Window, token: &str) -> Result<(), Box<dyn std::error::Error>>`
 ///     opens a Wayland connection on winit's display,
 ///     binds `xdg_activation_v1`,
 ///     sends `activate(token, winit's surface)` and flushes.
 ///     `&Window` lends winit's window;
 ///     `&str` lends the activation token text;
-///     `Result<(), String>` is either success with no value or the failure text.
+///     `Result<(), Box<dyn std::error::Error>>` is either success with no value or whichever error a step failed with;
+///     `Box<dyn ...>` holds an error of any type behind one pointer,
+///     and `?` puts it there by itself.
 /// Why:
 ///     winit offers no call to activate an existing window,
 ///     and a new connection leaves winit's connection and event loop untouched.
@@ -217,7 +219,7 @@ impl Dispatch<XdgActivationV1, ()> for QueueState {
 pub(crate) fn activate_standing_window(
     window: &Window,
     token: &str,
-) -> Result<(), String> {
+) -> Result<(), Box<dyn std::error::Error>> {
     // What:     `let (RawDisplayHandle::Wayland(display), RawWindowHandle::Wayland(handle)) = ...`
     //           pattern-matches two raw handle enums into their Wayland variants.
     // Why:      `Backend::from_foreign_display` and `ObjectId::from_ptr` take the Wayland pointers.
@@ -237,8 +239,7 @@ pub(crate) fn activate_standing_window(
         // window.displayHandle().asRaw();
         // ```
         window
-            .display_handle()
-            .map_err(|error| return error.to_string())?
+            .display_handle()?
             .as_raw(),
         // What:     `window.window_handle()` hands the window handle; `.as_raw()` views it as the raw enum.
         // Why:      The Wayland surface pointer is the second field of the pair.
@@ -248,18 +249,17 @@ pub(crate) fn activate_standing_window(
         // window.windowHandle().asRaw();
         // ```
         window
-            .window_handle()
-            .map_err(|error| return error.to_string())?
+            .window_handle()?
             .as_raw(),
     ) else {
-        // What:     `return Err("window is not on Wayland".to_string());` leaves with an owned error text.
+        // What:     `return Err("window is not on Wayland".into());` leaves with an error made of that text.
         // Why:      X11 and macOS windows have other raw handles and another raise path.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // throw new Error('window is not on Wayland');
         // ```
-        return Err("window is not on Wayland".to_string());
+        return Err("window is not on Wayland".into());
     };
 
     // What:     `unsafe { Backend::from_foreign_display(display.display.as_ptr().cast()) }` builds a
@@ -281,7 +281,7 @@ pub(crate) fn activate_standing_window(
     // ```
     let connection = Connection::from_backend(backend);
     // What:     `registry_queue_init::<QueueState>(&connection)` does the registry round trip
-    //           and answers the globals list and an event queue; `.map_err(..)?` returns its error text.
+    //           and answers the globals list and an event queue; `?` leaves with its error.
     // Why:      Binding a global needs the globals list that only this initialisation reads.
     //
     // In TS you'd write (pseudocode):
@@ -289,7 +289,7 @@ pub(crate) fn activate_standing_window(
     // const { globals, queue } = registryQueueInit(connection);
     // ```
     let (globals, queue) =
-        registry_queue_init::<QueueState>(&connection).map_err(|error| return error.to_string())?;
+        registry_queue_init::<QueueState>(&connection)?;
     // What:     `queue.handle()` borrows the queue's handle.
     // Why:      `globals.bind` needs the queue handle that receives the new object's events.
     //
@@ -299,7 +299,7 @@ pub(crate) fn activate_standing_window(
     // ```
     let queue_handle = queue.handle();
     // What:     `globals.bind::<XdgActivationV1, _, _>(&queue_handle, 1..=1, ())` binds version 1
-    //           of the activation global; `.map_err(..)?` turns "no such global" into an error text.
+    //           of the activation global; `?` leaves with the error "no such global".
     // Why:      A compositor without `xdg_activation_v1` cannot raise the window this way.
     //
     // In TS you'd write (pseudocode):
@@ -307,8 +307,7 @@ pub(crate) fn activate_standing_window(
     // const activation = globals.bind(XdgActivationV1, 1, 1);
     // ```
     let activation = globals
-        .bind::<XdgActivationV1, _, _>(&queue_handle, 1..=1, ())
-        .map_err(|error| return error.to_string())?;
+        .bind::<XdgActivationV1, _, _>(&queue_handle, 1..=1, ())?;
 
     // What:     `unsafe { ObjectId::from_ptr(WlSurface::interface(), handle.surface.as_ptr().cast()) }`
     //           names the existing one-wayland-object identity of winit's surface from its pointer.
@@ -319,8 +318,7 @@ pub(crate) fn activate_standing_window(
     // ```ts
     // const id = ObjectId.fromPtr(WlSurface.interface, handle.surface);
     // ```
-    let id = unsafe { ObjectId::from_ptr(WlSurface::interface(), handle.surface.as_ptr().cast()) }
-        .map_err(|error| return error.to_string())?;
+    let id = unsafe { ObjectId::from_ptr(WlSurface::interface(), handle.surface.as_ptr().cast()) }?;
     // What:     `WlSurface::from_id(&connection, id)` wraps that id into a `wl_surface` proxy.
     // Why:      `activate` takes a proxy surface.
     //
@@ -328,7 +326,7 @@ pub(crate) fn activate_standing_window(
     // ```ts
     // const surface = WlSurface.fromId(connection, id);
     // ```
-    let surface = WlSurface::from_id(&connection, id).map_err(|error| return error.to_string())?;
+    let surface = WlSurface::from_id(&connection, id)?;
 
     // What:     `activation.activate(token.to_string(), &surface)` sends the activation request.
     //           `.to_string()` copies the borrowed token into the owned string the protocol takes;
@@ -340,12 +338,13 @@ pub(crate) fn activate_standing_window(
     // activation.activate(token, surface);
     // ```
     activation.activate(token.to_string(), &surface);
-    // What:     `connection.flush()` writes queued requests to the compositor; `.map_err(..)` returns its error.
+    // What:     `connection.flush()` writes queued requests to the compositor; `?` leaves with its error.
     // Why:      The request reaches the compositor only after a flush.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // connection.flush();
     // ```
-    return connection.flush().map_err(|error| return error.to_string());
+    connection.flush()?;
+    return Ok(());
 }

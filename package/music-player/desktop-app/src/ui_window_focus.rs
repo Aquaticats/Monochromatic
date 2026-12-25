@@ -240,7 +240,7 @@ fn raised_on_wayland(
         Some(Ok(())) => true,
         // An X11 window is told here too, so this is no warning.
         Some(Err(reason)) => {
-            tracing::debug!(reason, "the window was not raised through Wayland");
+            tracing::debug!(%reason, "the window was not raised through Wayland");
             false
         }
         None => false,
