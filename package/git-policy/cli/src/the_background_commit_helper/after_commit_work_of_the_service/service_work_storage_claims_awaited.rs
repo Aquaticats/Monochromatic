@@ -32,9 +32,10 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::{
     ClaimsOfALook,
-    claim_all_of,
     claim_batch_of,
 };
+#[cfg(test)]
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_all_of;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
@@ -60,6 +61,7 @@ use std::time::Duration;
 /// await claimAllWithinAwaiting(ceiling, workDir, kinds)
 /// ```
 /// so a control can reach the bound this step keeps in a moment (`service_round_tests.rs`).
+#[cfg(test)]
 pub(crate) async fn claim_all_within_awaiting(
     ceiling: Duration,
     work_dir: &Path,

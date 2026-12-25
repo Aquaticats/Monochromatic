@@ -5390,7 +5390,7 @@ fn a_relink_during_a_hundred_slow_housekeeping_items_begins_within_one_items_bou
     enqueue(work.as_path(), &relink).expect("the relink is queued");
     let bound: Duration = A_HUNDREDS_ITEM_TAKES * 10;
     let began = relink_began_rx.recv_timeout(bound);
-    let _joined = drain_thread.join().expect("the drain thread ends");
+    drain_thread.join().expect("the drain thread ends");
     let most: usize = handler.most.load(std::sync::atomic::Ordering::SeqCst);
     assert!(
         claimed_while_running <= crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::HOUSEKEEPING_ITEMS_CEILING,

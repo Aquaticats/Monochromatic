@@ -227,6 +227,7 @@ pub(crate) struct ClaimsOfALook {
 /// ```ts
 /// const { claimed, waitingForPrograms } = claimAllOf(workDir, kinds)
 /// ```
+#[cfg(test)]
 pub(crate) fn claim_all_of(
     work_dir: &Path,
     kinds: &[WorkKind],
