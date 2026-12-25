@@ -253,6 +253,14 @@ fn serve(
             return;
         }
     };
+    // The claim takes only a callable with no state parameter, and the closure carries `shared` into it.
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "claim takes a callable without a state parameter, so the closure must carry `shared`"
+        )
+    )]
     let held: Option<FolderClaim> = claim(&located.folder_key, || return shared.abandoned());
     if held.is_none() {
         return;
@@ -260,8 +268,11 @@ fn serve(
     // What:     `Instant::now()` reads a clock that only goes forward, like `performance.now()`.
     // Why:      A start waits for this read, so the log says how long it took.
     let began: std::time::Instant = std::time::Instant::now();
-    let opened = (located.folders)()
-        .and_then(|(cache, app)| return MusicFolderLibrary::open(cache, app, identity));
+    // `match` opens the library from the two folders, or keeps the folder error.
+    let opened = match (located.folders)() {
+        Ok((cache, app)) => MusicFolderLibrary::open(cache, app, identity),
+        Err(error) => Err(error),
+    };
     // `mut` lets the next step change the library.
     let mut library: MusicFolderLibrary = match opened {
         Ok((library, _)) => library,

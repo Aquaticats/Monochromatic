@@ -20,6 +20,13 @@ import {
 } from './ci-push-checks-container-tests-check.ts';
 import { containerTestsShardMatrixOf, } from './ci-push-checks-container-tests-shards.ts';
 import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
+import {
+  decideFuzzCheck,
+  FUZZ_CHECK_ID,
+  namedFuzzTasksDecisionOf,
+} from './ci-push-checks-fuzz-check.ts';
+import { fuzzTasksShardMatrixOf, } from './ci-push-checks-fuzz-shards.ts';
+import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { oxlintShardMatrixOf, } from './ci-push-checks-oxlint-shards.ts';
@@ -100,54 +107,6 @@ export function unnamedDecisionOf(check: PushCheck,): CheckDecision {
 }
 
 /**
- Nothing to test, for a plan that was given no test targets.
-
- @returns no target and no folder
-
- @example
- ```ts
- nothingTestable();
- ```
- */
-export function nothingTestable(): TestablePackages {
-  return {
-    tested: new Map(),
-    leftOut: new Set(),
-    present: new Set(),
-    sharedInputs: [],
-    jobFiles: [],
-  };
-}
-
-/**
- No container task, for a plan that was given none.
-
- @returns no task
-
- @example
- ```ts
- noContainerTasks();
- ```
- */
-export function noContainerTasks(): TestableContainerTasks {
-  return { tested: new Map(), };
-}
-
-/**
- Reads no file, for a plan that was given no reader.
-
- @returns an empty text
-
- @example
- ```ts
- await nothingToRead();
- ```
- */
-export function nothingToRead(): Promise<string> {
-  return Promise.resolve('',);
-}
-
-/**
  The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
 
  @returns the matrix
@@ -207,6 +166,8 @@ export type PackagePlanner = {
 
  @param containerTasks - what the container tests check can run
 
+ @param fuzzTasks - what the fuzz check can run
+
  @param isNamed - whether a manual run names this check
 
  @param headCommit - the commit under test
@@ -237,6 +198,7 @@ export function packagePlannerOf({
   lintedFolders,
   crates,
   containerTasks,
+  fuzzTasks,
   isNamed,
   headCommit,
   textAt,
@@ -255,6 +217,7 @@ export function packagePlannerOf({
   readonly lintedFolders?: ReadonlySet<string>;
   readonly crates: TestableCrates;
   readonly containerTasks: TestableContainerTasks;
+  readonly fuzzTasks: TestableFuzzTasks;
   readonly isNamed: boolean;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
@@ -408,6 +371,26 @@ export function packagePlannerOf({
         return namedContainerTestsDecisionOf({
           named,
           testable: containerTasks,
+        },);
+      },
+    },);
+  }
+  if (id === FUZZ_CHECK_ID) {
+    return present({
+      decision: async function decideFuzzTasks(): Promise<PackageDecision> {
+        return await decideFuzzCheck({
+          ...run,
+          isNamed,
+          testable: fuzzTasks,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: fuzzTasksShardMatrixOf,
+      namedDecision: function decideNamedFuzzTasks({ named, }: { readonly named: readonly string[]; },): PackageDecision {
+        return namedFuzzTasksDecisionOf({
+          named,
+          testable: fuzzTasks,
         },);
       },
     },);

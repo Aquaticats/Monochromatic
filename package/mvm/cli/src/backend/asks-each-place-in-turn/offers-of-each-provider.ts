@@ -9,6 +9,7 @@ import {
   PREFERRED_TIER,
   type BeamTier,
 } from '../beam/config.ts';
+import type { AwsChainOffer, } from '../aws/chain-offers.ts';
 import {
   beamAllocation,
   beamTiersToTry,
@@ -25,6 +26,7 @@ import type { SizeRequest, } from '../size-request.ts';
 import type { CloudOffer, } from './cloud-offer.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
 import {
+  awsOfferArgs,
   beamContainerOfferArgs,
   beamOfferArgs,
   gcloudOfferArgs,
@@ -45,6 +47,14 @@ import {
 const BEAM_COMPANY = {
   company: 'Beam',
   oneLimitForContainersAndMachines: true,
+} as const;
+
+/**
+ Amazon's side of the same comparison; Amazon sells no container mvm can use.
+ */
+const AMAZON_COMPANY = {
+  company: 'Amazon',
+  oneLimitForContainersAndMachines: false,
 } as const;
 
 /**
@@ -220,6 +230,55 @@ export function beamMachineOffers({
         region: 'global',
       };
     },);
+}
+
+/**
+ Amazon's EC2 machines, each with the price the size listing read. Every line
+ says that Amazon keeps no template between runs, so each later run pays the
+ setup again on a fresh machine.
+
+ @param args - base virtual create request
+
+ @param offers - offers built from Amazon's size listing, spot prices and limits
+
+ @returns the same machines as cloud offers
+
+ @example
+ ```ts
+ awsMachineOffers({ args: { name: 'dev-01' }, offers });
+ ```
+ */
+export function awsMachineOffers({
+  args,
+  offers,
+}: {
+  readonly args: VirtualCreateRequest;
+  readonly offers: readonly AwsChainOffer[];
+},): readonly CloudOffer[] {
+  return offers.map(function machine({
+    offer,
+    priceReadOn,
+    priceReason,
+    priceStatus,
+  },): CloudOffer {
+    return {
+      ...AMAZON_COMPANY,
+      args: awsOfferArgs({
+        args,
+        offer,
+      },),
+      description: `AWS ${offer.name} ${offer.market} in ${offer.region}, which keeps no template between runs so each run prepares a fresh machine from scratch`,
+      ...((offer.usdPerHour === undefined) ? {} : { priceUsdPerHour: offer.usdPerHour, }),
+      ...((priceReadOn === undefined) ? {} : { priceReadOn, }),
+      ...((priceReason === undefined) ? {} : { priceReason, }),
+      kind: 'virtual-machine',
+      memoryGiB: offer.memoryGiB,
+      priceStatus,
+      provider: 'aws',
+      region: offer.region,
+      vcpus: offer.vcpus,
+    };
+  },);
 }
 
 /**

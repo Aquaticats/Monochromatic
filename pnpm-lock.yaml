@@ -2016,6 +2016,9 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/download-retry-core':
+        specifier: workspace:*
+        version: link:../../download-retry/core
       '@monochromatic-dev/shell-argument-core':
         specifier: workspace:*
         version: link:../../shell-argument/core
@@ -2519,6 +2522,18 @@ importers:
       nano-spawn:
         specifier: 'catalog:'
         version: 3.0.0
+
+  package/download-retry/core:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
 
   package/dsh-plugin/cost-dismissal:
     dependencies:
@@ -3729,6 +3744,9 @@ importers:
       '@monochromatic-dev/desktop-notification-core':
         specifier: workspace:*
         version: link:../../desktop-notification/core
+      '@monochromatic-dev/download-retry-core':
+        specifier: workspace:*
+        version: link:../../download-retry/core
       '@optique/core':
         specifier: 'catalog:'
         version: 1.4.0
@@ -6141,6 +6159,9 @@ importers:
 
   package/test-container/core:
     dependencies:
+      '@monochromatic-dev/download-retry-core':
+        specifier: workspace:*
+        version: link:../../download-retry/core
       '@monochromatic-dev/mutation-test-cli-cargo-mutants':
         specifier: workspace:*
         version: link:../../mutation-test/cli-cargo-mutants

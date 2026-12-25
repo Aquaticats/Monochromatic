@@ -1,3 +1,4 @@
+import { curlDownloadRetryFlags, } from '@monochromatic-dev/download-retry-core/ts';
 import {
   decimalDigits,
   usesOnly,
@@ -287,6 +288,7 @@ export function buildCratesIoArguments({
     String(maxTimeSeconds),
     '--user-agent',
     userAgent,
+    ...curlDownloadRetryFlags(),
     cratesIoUrl({
       crateName,
       version
