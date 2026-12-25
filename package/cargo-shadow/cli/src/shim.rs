@@ -543,10 +543,10 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
                 }
                 warn_after_cargo(&arguments, &mut std::io::stderr());
             }
-            if let Some(snapshot) = &unchecked_run_lock {
-                if let Some(line) = crate::shadow_step::restore_unchecked_run_lock(snapshot) {
-                    eprintln!("{line}");
-                }
+            if let Some(snapshot) = &unchecked_run_lock
+                && let Some(line) = crate::shadow_step::restore_unchecked_run_lock(snapshot)
+            {
+                eprintln!("{line}");
             }
             // Like hub after git's version: only after a successful top-level `--version` or `--help` of cargo itself,
             // so the notice follows cargo's own text on standard error and never adds to standard output. A closed
