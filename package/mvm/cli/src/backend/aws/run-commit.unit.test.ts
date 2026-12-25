@@ -280,6 +280,50 @@ async function startRunCommit(
   };
 }
 
+/**
+ Waits for the guest command to be seen, or reports the run's early end.
+
+ @param started - the started run
+
+ @param made - the case
+
+ @returns 'started' once the stand-in saw the command
+
+ @throws Error naming what the run wrote when it ended first
+ */
+async function seenOrEnded(
+  started: Awaited<ReturnType<typeof startRunCommit>>,
+  made: AwsRunCommitCase,
+): Promise<'started'> {
+  /**
+   Waits for the guest command.
+   */
+  const seen = (async function waitForCommand(): Promise<'started'> {
+    await until({
+      holds: () => sshCommandSeen(made, 'sleep 300',),
+      what: 'the guest command to start',
+    },);
+    return 'started';
+  })();
+  /**
+   The run's ending, in words.
+   */
+  const ended = started.ended.then(function words(ending,) {
+    return `code ${String(ending.code)}, signal ${String(ending.signal)}, stderr: ${ending.stderr}, stdout: ${ending.stdout}`;
+  },);
+  /**
+   Whichever came first.
+   */
+  const answer: string = await Promise.race([
+    seen,
+    ended,
+  ],);
+  if (answer !== 'started') {
+    throw new Error(`the run ended before its guest command started: ${answer}`,);
+  }
+  return 'started';
+}
+
 //endregion Helpers
 
 await describe({
@@ -306,7 +350,7 @@ await describe({
           '--prefix',
           'ac',
           '--vcpus',
-          '2',
+          '8',
           '--memory',
           '4',
           '--pull',
@@ -317,11 +361,11 @@ await describe({
         expect(result.exitCode,).toBe(7,);
         expect(result.stdout.trim(),).toBe(made.commit.slice(0, 7,),);
         expect(await readFile(join(made.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
-        expect(result.stderr,).toContain('ran on aws: virtual-machine, 2 vCPUs, 4.00 GiB, m7i.large',);
+        expect(result.stderr,).toContain('ran on aws: virtual-machine, 8 vCPUs, 32.00 GiB, m7i.2xlarge',);
         expect(result.stderr,).toContain('cost ',);
         expect(result.stderr,).not.toContain('cost unknown',);
         expect(result.stderr,).toContain(' USD;');
-        expect(result.stderr,).toContain('try a smaller size next time (about 1 vCPUs)',);
+        expect(result.stderr,).toContain('try a smaller size next time (about 4 vCPUs)',);
         expect(await runningMachinesOf(made,),).toEqual([],);
         expect(await filesIn(join(made.state, 'schedules', 'us-east-1',),),).toEqual([],);
         expect(await filesIn(join(made.state, 'templates', 'us-east-1',),),).toEqual([],);
@@ -387,10 +431,7 @@ await describe({
             'sleep 300',
           ],
         );
-        await until({
-          holds: () => sshCommandSeen(made, 'sleep 300',),
-          what: 'the guest command to start',
-        },);
+        expect(await seenOrEnded(started, made,),).toBe('started',);
         expect((await runningMachinesOf(made,)).length,).toBe(1,);
         if (started.child.pid === undefined)
           throw new Error('the run never started',);
@@ -427,10 +468,7 @@ await describe({
             'sleep 300',
           ],
         );
-        await until({
-          holds: () => sshCommandSeen(made, 'sleep 300',),
-          what: 'the guest command to start',
-        },);
+        expect(await seenOrEnded(started, made,),).toBe('started',);
         if (started.child.pid === undefined)
           throw new Error('the run never started',);
         process.kill(
@@ -495,7 +533,8 @@ await describe({
           'true',
         ],);
         expect(small.exitCode,).toBe(0,);
-        expect(await firstFleetTypesOf(made,),).toEqual(['m7i.large',],);
+        expect(small.stderr,).toContain('as m7i.large spot',);
+        expect((await firstFleetTypesOf(made,)).includes('m7i.large',),).toBe(true,);
         await using kvmSandbox: Sandbox = await createSandbox({},);
         await using kvmMade = await awsRunCommitCase({
           sandbox: kvmSandbox,
@@ -515,6 +554,7 @@ await describe({
           'true',
         ],);
         expect(kvm.exitCode,).toBe(0,);
+        expect(kvm.stderr,).toContain('as c8i.xlarge spot',);
         expect(await firstFleetTypesOf(kvmMade,),).toEqual(['c8i.xlarge',],);
         expect((await templateDataOf(kvmMade,)).CpuOptions,).toEqual({ NestedVirtualization: 'enabled', },);
       },

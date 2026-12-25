@@ -68,6 +68,7 @@ export function awsRegionOf({
   return {
     onDemand: {
       'c8i.xlarge': '0.4032000000',
+      'm7i.2xlarge': '0.4032000000',
       'm7i.large': '0.1008000000',
       'm7i.xlarge': '0.2016000000',
     },
@@ -76,11 +77,13 @@ export function awsRegionOf({
       { type: 'm7i.large', usd: smallPrice, zone: 'us-east-1a', },
       { type: 'm7i.xlarge', usd: '0.0800', zone: 'us-east-1a', },
       { type: 'c8i.xlarge', usd: kvmPrice, zone: 'us-east-1a', },
+      { type: 'm7i.2xlarge', usd: '0.1600', zone: 'us-east-1a', },
     ],
     types: [
       { memoryMiB: 4_096, name: 'm7i.large', vcpus: 2, },
       { memoryMiB: 16_384, name: 'm7i.xlarge', vcpus: 4, },
       { memoryMiB: 16_384, name: 'c8i.xlarge', vcpus: 4, },
+      { memoryMiB: 32_768, name: 'm7i.2xlarge', vcpus: 8, },
     ],
   };
 }
