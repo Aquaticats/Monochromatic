@@ -21,6 +21,7 @@
 use super::commit::{
     git_text,
     remove_settled,
+    run_commit,
     wrapped_commit,
 };
 /// The one reading of a command's own line that gives both the bound the wait keeps and the bound the line states.
@@ -3137,6 +3138,133 @@ fn a_file_set_back_on_purpose_is_refused_by_the_built_program_and_keeps_its_byte
             snapshot(&fixture, repo.as_path()),
             before,
             "nothing changed"
+        );
+        remove_settled(&fixture);
+    }
+}
+
+/// An ordinary commit writes and removes no file on disk for the cases a person meets every day.
+#[test]
+fn an_ordinary_commit_touches_no_file_on_disk() {
+    // 1. git rm --cached keeps the untracked file.
+    {
+        let fixture: Fixture = fixture("commit-rm-cached-keeps");
+        let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+        std::fs::write(repo.join("settings.local"), b"local\n").expect("file");
+        git(&fixture, repo.as_path(), &["add", "--", "settings.local"]);
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=base"],
+        );
+        git(
+            &fixture,
+            repo.as_path(),
+            &["rm", "--cached", "--quiet", "--", "settings.local"],
+        );
+        let out: Observed = run_commit(
+            &fixture,
+            repo.as_path(),
+            &[
+                "commit",
+                "--quiet",
+                "--message=untrack",
+                "--",
+                "settings.local",
+            ],
+        );
+        assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
+        assert_eq!(
+            std::fs::read(repo.join("settings.local")).expect("kept"),
+            b"local\n"
+        );
+        remove_settled(&fixture);
+    }
+    // 2. git apply --cached with the old bytes on disk leaves the file alone.
+    {
+        let fixture: Fixture = fixture("commit-apply-cached-keeps");
+        let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+        std::fs::write(repo.join("a.txt"), b"old\n").expect("file");
+        git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=base"],
+        );
+        let patch: PathBuf = fixture.root.join("change.patch");
+        std::fs::write(
+            &patch,
+            b"diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-old\n+new\n",
+        )
+        .expect("patch");
+        git(
+            &fixture,
+            repo.as_path(),
+            &["apply", "--cached", patch.to_str().expect("path")],
+        );
+        let out: Observed = run_commit(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=patch", "--", "a.txt"],
+        );
+        assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
+        assert_eq!(std::fs::read(repo.join("a.txt")).expect("file"), b"old\n");
+        remove_settled(&fixture);
+    }
+    // 3. A staged mode change only leaves the worktree mode as it was.
+    {
+        let fixture: Fixture = fixture("commit-mode-change-keeps");
+        let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+        std::fs::write(repo.join("a.txt"), b"same\n").expect("file");
+        git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=base"],
+        );
+        git(
+            &fixture,
+            repo.as_path(),
+            &["update-index", "--chmod=+x", "--", "a.txt"],
+        );
+        let out: Observed = run_commit(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=mode", "--", "a.txt"],
+        );
+        assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode = std::fs::metadata(repo.join("a.txt"))
+            .expect("file")
+            .permissions()
+            .mode()
+            & 0o111;
+        assert_eq!(mode, 0, "the worktree file was not chmodded by the commit");
+        remove_settled(&fixture);
+    }
+    // 4. A symlink replaced in the index by a regular file keeps the file on disk.
+    {
+        let fixture: Fixture = fixture("commit-symlink-to-file-keeps");
+        let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+        std::os::unix::fs::symlink("target", repo.join("link")).expect("link");
+        git(&fixture, repo.as_path(), &["add", "--", "link"]);
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=base"],
+        );
+        std::fs::remove_file(repo.join("link")).expect("remove link");
+        std::fs::write(repo.join("link"), b"file now\n").expect("file");
+        git(&fixture, repo.as_path(), &["add", "--", "link"]);
+        let out: Observed = run_commit(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=type", "--", "link"],
+        );
+        assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
+        assert_eq!(
+            std::fs::read(repo.join("link")).expect("file"),
+            b"file now\n"
         );
         remove_settled(&fixture);
     }
