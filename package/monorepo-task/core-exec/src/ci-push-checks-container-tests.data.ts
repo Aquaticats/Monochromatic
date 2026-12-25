@@ -88,9 +88,14 @@ export const CONTAINER_TEST_NEEDS: readonly ContainerTestNeed[] = [
     of: 'package/git-policy/cli',
     needs: [
       'tool:cargo-shadow',
+      'crates:package/git-policy/cli.bench',
       'crates:package/git-policy/cli.container-tests',
+      'crates:package/git-policy/cli.e2e',
+      'crates:package/git-policy/cli.fuzz',
+      'crates:package/git-policy/cli.mutation',
     ],
-    reason: 'its tasks start programs of package/git-policy/cli.container-tests, which Cargo builds offline',
+    reason: 'its tasks start programs of package/git-policy/cli.container-tests, which Cargo builds offline, and its gate '
+      + 'reads the lock of every sidecar offline too',
   },
   {
     of: 'package/ide/app',
