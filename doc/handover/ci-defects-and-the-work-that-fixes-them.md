@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T05:58-05:00.
+as of 2026-12-25T06:25-05:00.
 
 With a writer:
 
@@ -68,8 +68,8 @@ With a writer:
   on `feat/monorepo-task-core-exec-the-nightly-container-tests-count-as-run`:
   the check that every test task is run by a job or listed with a reason,
   fitted to the nightly job.
-- `fix/wg-cli-quicker-wg-may-read-the-peers-under-ubuntus-apparmor-profile`:
-  `wg-quicker` cannot add its peers on Ubuntu 26.04,
+  In it is `fix/wg-cli-quicker-wg-may-read-the-peers-under-ubuntus-apparmor-profile`:
+  `wg-quicker` could not add its peers on Ubuntu 26.04,
   which its lifecycle test showed on its first run in CI.
 - `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
   four container tests of the scanner build on an image that only one computer has.
@@ -78,15 +78,18 @@ With a writer:
   and took 126 to 138 ms where its bundle took 46 and an empty Node 25
   (measured in turns on 2026-12-25).
 - `test/multi-how-fast-a-window-shows-its-first-picture`.
-- `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
-  a crate release takes the tested commit and not whatever `main` holds,
-  so nothing on `main` waits for a release and no release is refused because `main` moved
-  ([why](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)).
-  A review found that an alpha of a library would never have reached `main`;
-  the writer mends that and four smaller things.
-  It lands only while no release is running,
-  because one on its way would be stranded.
+- `test/fy-cli-counts-the-disk-work-of-a-call`,
+  `test/backup-path-cli-counts-the-disk-work-of-a-backup` and
+  `test/fs-id-cli-counts-the-disk-work-of-a-question`.
 
+On `main` since 2026-12-25T06:21-05:00 and waiting for its first real use:
+a crate release publishes the commit it names,
+whatever `main` does meanwhile
+([how, and the rescue](../decision/releases-run-in-ci.md)).
+Rehearsals on GitHub passed for a crate with a GitHub release and for an alpha of a library.
+No rehearsal can show the upload,
+nor the move of `main` under its protection;
+the next alpha of the Git wrapper does.
 
 Both this computer and GitHub are full
 (load 96 on 30 threads and all 20 machines running with 12 jobs waiting,
