@@ -4408,9 +4408,6 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
-      '@oxlint/plugins':
-        specifier: 'catalog:'
-        version: 1.99.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
