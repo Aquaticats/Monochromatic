@@ -219,8 +219,9 @@ writeFileSync(${JSON.stringify(shRecordFile)}, JSON.stringify({
   argHasKey: args.some((word) => word.includes(key)),
   inputHasKey: input.includes(key),
 }));
-const child = spawn('wg', ['addconf', args[3] ?? '', '/dev/stdin'], {
+const child = spawn('/bin/sh', ['-c', 'cat | wg addconf "$1" /dev/stdin', 'sh', args[3] ?? ''], {
   stdio: ['pipe', 'inherit', 'inherit'],
+  env: { ...process.env, PATH: (process.env.PATH ?? '') + ':/usr/bin:/bin' },
 });
 child.stdin.end(input);
 child.on('close', (code) => process.exit(code ?? 1));
@@ -451,6 +452,8 @@ await describe({
         expect(record.wg.args,).toEqual(['addconf', INTERFACE, '/dev/stdin',],);
         expect(record.wg.keyInArgs,).toBe(false,);
         expect(record.wg.parentArgHasKey,).toBe(false,);
+        expect(record.wg.isFifo,).toBe(true,);
+        expect(record.wg.isSocket,).toBe(false,);
         expect(record.wg.configMatches,).toBe(true,);
         expect(printed.includes(PRIVATE_KEY,),).toBe(false,);
       },
