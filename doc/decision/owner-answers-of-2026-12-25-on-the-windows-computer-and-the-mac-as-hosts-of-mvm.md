@@ -53,8 +53,13 @@ write our own."
 - UTM comes first.
   It is installed on the Mac already.
 - If a trial shows that UTM cannot do the job,
-  the next step is our own program on Apple's framework,
-  not Tart and not Lume.
+  what UTM itself is built from comes next.
+  At about 03:01 the owner added:
+  "Prefer what UTM uses before writing our own,
+  even if UTM can't."
+- A program of our own comes last,
+  and fills only what those parts leave open.
+  Tart and Lume were offered and not chosen.
 
 ## What the two investigations found before these answers
 
