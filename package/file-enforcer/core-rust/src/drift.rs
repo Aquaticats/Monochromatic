@@ -376,9 +376,12 @@ fn compute_drift_cached(report: &mut PlanReport) -> Result<Vec<Drift>, Diagnosti
                 });
             }
             (Planned::Removed, Observed::Absent) => {}
-            (Planned::Removed, Observed::File {
-                ..
-            }) => {
+            (
+                Planned::Removed,
+                Observed::File {
+                    ..
+                },
+            ) => {
                 let actual = report.view.drift_actual_bytes(&path)?;
                 drifts.push(Drift {
                     path,
