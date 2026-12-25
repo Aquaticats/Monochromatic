@@ -897,23 +897,32 @@ in each run.
 **Written by Claude**,
 open to a veto.
 The kept list is now a sequence of framed pieces,
-each sealed under the private cache key,
+sealed under the private cache key when the folder cannot hold its own facts file,
 with a header inside each piece carrying its own magic,
 write tag,
 piece index,
 total rows,
 row count and last flag.
+A folder that holds its own facts file writes the same pieces in clear after a four-byte `MHLU` file marker,
+so writing and reading it need neither the private cache nor its key store.
 A piece moved,
 left out,
 doubled,
 taken from another write,
 tampered with or cut short makes the read answer empty;
 an old whole-list file reads as empty and the next walk writes it again.
-Writing seals one piece at a time into `<name>.next` and renames it over the old file after the last piece,
+Writing puts one piece at a time into `<name>.next` and renames it over the old file after the last piece,
 so a write cut off at any byte leaves the previous list usable;
 no `fsync` was added.
 Reading fills `PackedTracksBuilder` piece by piece;
 no whole-list clear or sealed byte array stands.
+A clear list whose folder turns read-only is sealed in place by `keepSealed`,
+or removed if the private cache
+refuses the seal;
+an old sealed file is replaced by a clear one when a walk finds its folder writable again.
+The last place of a writable folder stands in the folder's own listening-state file,
+as `write_listening_state` writes it,
+not in the kept list.
 
 The JVM probe `MusicFolderHeldListProbeTest` on a rented Beam machine (4 vCPUs),
 one run of 2026-12-25,

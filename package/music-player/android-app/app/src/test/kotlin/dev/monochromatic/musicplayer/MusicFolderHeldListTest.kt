@@ -152,6 +152,7 @@ import org.junit.runner.RunWith
 // // jsdom, for Android
 // ```
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLog
 
 /** A folder of a provider that is not the device's own storage, as this device's address text. */
 private const val OTHER_FOLDER: String = "content://dev.probe.files.docs/tree/hang"
@@ -213,7 +214,7 @@ private class Memory : MusicFolderHeldLists {
 
     override fun read(folder: String): List<Pair<String, String>> = lists[folder] ?: emptyList()
 
-    override fun write(folder: String, tracks: List<Pair<String, String>>): Boolean {
+    override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean {
         writes += 1
         lists[folder] = tracks
         return true
@@ -262,6 +263,7 @@ class MusicFolderHeldListTest {
             override fun worked(folder: String) = Unit
         },
         control = { task -> task.run() },
+        known = MusicFolderKnownLevels(later = { action -> action() }),
         heldLists = memory,
         heldWork = { task -> if (heldAtOnce) task.run() else waiting.add(task) },
     )
@@ -311,9 +313,12 @@ class MusicFolderHeldListTest {
         val both = FolderWalkResult(walk.tracks + other, emptyList(), true)
         owner.follow { OTHER_FOLDER }
         owner.offerWalk(OTHER_FOLDER, both) { OTHER_FOLDER }
+        facades[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
         owner.offerWalk(OTHER_FOLDER, FolderWalkResult(both.tracks.reversed(), emptyList(), true)) { OTHER_FOLDER }
+        facades[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
         assertEquals(1, memory.writes)
         owner.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
+        facades[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
         assertEquals(2, memory.writes)
         assertEquals(HELD, memory.read(OTHER_FOLDER))
     }
@@ -484,6 +489,85 @@ class MusicFolderHeldListTest {
         assertEquals(0, cacheCalls)
     }
 
+    /** A folder that cannot be written keeps its list sealed, and a clear one is sealed or removed when it turns so. */
+    @Test(timeout = 10_000L)
+    fun aFolderThatCannotBeWrittenKeepsItsSealedList() {
+        /** Folder of the app's own storage holding the list. */
+        val directory: File = scratch.newFolder()
+        /** The list class with a stand-in key store. */
+        val lists = files(directory)
+        assertTrue(lists.write(OTHER_FOLDER, HELD, sealed = true))
+        /** Bytes of the one file on disk, read as text that keeps every byte distinct. */
+        val disk: String = directory.listFiles()!!.single().readBytes().toString(Charsets.ISO_8859_1)
+        assertFalse(disk.contains("a.flac"))
+        assertTrue(lists.isSealed(OTHER_FOLDER))
+        assertEquals(HELD, lists.read(OTHER_FOLDER))
+        /** Folder whose list starts clear and whose folder turns read-only. */
+        val turning: File = scratch.newFolder()
+        /** The list class over [turning]. */
+        val turningLists = files(turning)
+        assertTrue(turningLists.write(SECOND_FOLDER, HELD, sealed = false))
+        assertFalse(turningLists.isSealed(SECOND_FOLDER))
+        turningLists.keepSealed(SECOND_FOLDER)
+        assertTrue(turningLists.isSealed(SECOND_FOLDER))
+        /** Bytes of the file after the folder turned read-only. */
+        val sealedDisk: String = turning.listFiles()!!.single().readBytes().toString(Charsets.ISO_8859_1)
+        assertFalse(sealedDisk.contains("a.flac"))
+        assertEquals(HELD, turningLists.read(SECOND_FOLDER))
+        /** Folder of a clear list whose sealing is refused. */
+        val refusing: File = scratch.newFolder()
+        /** The list class whose key store never answers. */
+        val noKey = files(refusing, seal = { _ -> null })
+        assertTrue(noKey.write(OTHER_FOLDER, HELD, sealed = false))
+        noKey.keepSealed(OTHER_FOLDER)
+        assertEquals(0, refusing.listFiles()!!.size)
+    }
+
+    /** A second start reads the kept list written while the cache slept before any walk. */
+    @Test(timeout = 10_000L)
+    fun aSecondStartShowsTheKeptListBeforeAnyWalk() {
+        /** Folder of the app's own storage holding the list. */
+        val directory: File = scratch.newFolder()
+        /** Number of times the sleeping private cache was asked to seal or unseal. */
+        var cacheCalls: Int = 0
+        /** The list class with a private cache that never opened. */
+        val lists = MusicFolderHeldListFiles(
+            directory = directory,
+            seal = { cacheCalls += 1; null },
+            unseal = { cacheCalls += 1; null },
+        )
+        assertTrue(lists.write(OTHER_FOLDER, HELD, sealed = false))
+        /** Facades the second start opens. */
+        val opened: MutableList<Silent> = mutableListOf()
+        /** Owner whose control and held work run on this thread. */
+        val second = MusicFolderOwner(
+            facadeFor = { _ -> Silent().also(opened::add) },
+            gains = object : MusicFolderGains {
+                override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
+
+                override fun forget(uris: List<String>) = Unit
+            },
+            writes = object : MusicFolderWrites {
+                override fun switched(folder: String?) = Unit
+
+                override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
+
+                override fun worked(folder: String) = Unit
+            },
+            control = { task -> task.run() },
+            known = MusicFolderKnownLevels(later = { action -> action() }),
+            heldLists = lists,
+            heldWork = { task -> task.run() },
+        )
+        second.follow { OTHER_FOLDER }
+        /** The list the start asks for. */
+        val list = second.listOf(OTHER_FOLDER)
+        assertTrue(list.isCompleted)
+        assertEquals(HELD, list.getCompleted())
+        assertEquals(HELD, opened[0].remembered.poll(5L, TimeUnit.SECONDS))
+        assertEquals(0, cacheCalls)
+    }
+
     @Test
     fun theListIsOnTheDiskOnlySealedAndSurvivesTheProcess() {
         val directory: File = scratch.newFolder()
@@ -499,12 +583,17 @@ class MusicFolderHeldListTest {
         assertEquals(emptyList<Pair<String, String>>(), files(directory).read(SECOND_FOLDER))
     }
 
-    /** A key store that does not answer leaves no list to read, and nothing is written in clear text instead. */
+    /** A key store that does not answer leaves no list to read, logs the refusal, and writes nothing in clear. */
     @Test
     fun withoutTheKeyThereIsNoHeldList() {
         val directory: File = scratch.newFolder()
+        ShadowLog.clear()
         assertFalse(files(directory, seal = { _ -> null }).write(OTHER_FOLDER, HELD))
         assertEquals(0, directory.listFiles()!!.size)
+        assertTrue(
+            ShadowLog.getLogs().any { line -> line.msg.contains("could not be sealed") },
+            "the refused write logged no line",
+        )
         files(directory).write(OTHER_FOLDER, HELD)
         assertEquals(
             emptyList<Pair<String, String>>(),

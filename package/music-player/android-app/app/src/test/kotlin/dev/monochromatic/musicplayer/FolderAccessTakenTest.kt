@@ -46,7 +46,7 @@ private class KeptLists : MusicFolderHeldLists {
 
     override fun read(folder: String): List<Pair<String, String>> = emptyList()
 
-    override fun write(folder: String, tracks: List<Pair<String, String>>): Boolean = false
+    override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean = false
 
     override fun keepOnly(folder: String?) {
         kept.add(folder)

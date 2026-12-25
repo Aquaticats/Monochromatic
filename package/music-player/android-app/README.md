@@ -482,6 +482,32 @@ a refused write and a full card to distinct `io::ErrorKind` values
 The app's own folder `music-folder-library` holds the notes and installation writer number
 and is excluded from backup and device transfer in both `backup_rules.xml` and `data_extraction_rules.xml`.
 
+## The kept list of a folder of another provider
+
+A folder whose provider is not Android's own storage cannot have track addresses built from paths,
+so [`MusicFolderHeldListFiles`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderHeldList.kt)
+keeps the list of its last whole walk under `no_backup/music-folder-lists`,
+named by the hash of the folder address.
+For a folder that holds its own facts file
+(the place `FILE` of the folder's levels),
+the list is written in clear pieces with the file marker `MHLU`:
+the folder's own facts file names every song in the clear anyway,
+and a clear list is written and read without opening the private cache or asking its key store.
+That keeps the private cache asleep while the folder holds the levels,
+and a second start shows the list before any walk.
+For a folder that cannot be written
+(the place `PRIVATE`),
+the list is sealed piece by piece with the private cache's key and never holds names in the clear;
+when a clear list's folder turns read-only,
+`keepSealed` seals that list in place or removes it if sealing is refused,
+and an old sealed file is replaced by a clear one when its folder takes writing again.
+Every refused held-list write leaves a `MusicFolderHeldList` warning in the log.
+The last place of such a folder stands in its own listening-state file in the folder,
+as `MusicFolderCache.writeListeningState` and `truepeak-core`'s `write_listening_state` write it,
+not in the kept list.
+`MusicFolderHeldListTest`,
+`MusicFolderHeldListPiecesTest` and `FolderStartHeapTest` pin these rules.
+
 ## The chosen folder's library in the running app
 
 One [`MusicFolderOwner`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderOwner.kt) serves the process

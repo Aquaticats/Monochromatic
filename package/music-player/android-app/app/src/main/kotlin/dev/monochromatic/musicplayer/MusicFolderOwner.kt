@@ -192,6 +192,9 @@ internal class MusicFolderOwner(
     /** A digest of the list held for one folder as last read or written; touched only on [heldWork]. */
     private var heldNow: Pair<String, String>? = null
 
+    /** Whether the list of one folder was sealed as last read or written; touched only on [heldWork]. */
+    private var heldSealedNow: Pair<String, Boolean>? = null
+
     init {
         // A list the app holds anyway is read instead of an equal one of the folder's own.
         known.tookUp = { rows ->
@@ -250,7 +253,11 @@ internal class MusicFolderOwner(
                 }
                 // A walk that is not whole would take tracks out of the held list.
                 if (walk.complete && heldLists.keeps(folder)) {
-                    heldWork.execute { hold(folder, walk.tracks) }
+                    /** The walk's tracks, kept until the folder's answer tells whether its list needs a seal. */
+                    val walked: List<Track> = walk.tracks
+                    known.atFirstAnswer(folder) {
+                        heldWork.execute { hold(folder, walked) }
+                    }
                 }
             }
         }
@@ -364,6 +371,16 @@ internal class MusicFolderOwner(
     /** Asks for what is held to be written. */
     fun flush() {
         synchronized(lock) { open }?.facade?.flush()
+    }
+
+    /** Seals the held list of [folder] after its folder turned to the private cache for its levels. */
+    internal fun keepHeldListSealed(folder: String) {
+        heldWork.execute {
+            if (known.placeOf(folder) == MusicFolderPlace.PRIVATE) {
+                heldLists.keepSealed(folder)
+                heldSealedNow = folder to heldLists.isSealed(folder)
+            }
+        }
     }
 
     /** Switches to [folder] on the control thread. */
@@ -630,6 +647,7 @@ internal class MusicFolderOwner(
             if (heldLists.keeps(current.folder)) {
                 held = heldLists.read(current.folder)
                 heldNow = current.folder to digestOf(held)
+                heldSealedNow = current.folder to heldLists.isSealed(current.folder)
             }
             if (held.isNotEmpty()) {
                 current.facade.remember(held)
@@ -688,18 +706,30 @@ internal class MusicFolderOwner(
 
     /** Writes the list of a whole walk of [folder] when it differs from what is held. Runs on [heldWork]. */
     private fun hold(folder: String, walked: List<Track>) {
+        /** Where the folder's levels belong now, which also says whether its list needs a seal. */
+        val place: MusicFolderPlace = known.placeOf(folder)
+        if (place != MusicFolderPlace.FILE && place != MusicFolderPlace.PRIVATE) {
+            return
+        }
+        /** Whether names must stay out of clear text in the app's own storage. */
+        val sealed: Boolean = place == MusicFolderPlace.PRIVATE
         /** The walk in path order, since a provider may list the same folder in another order; no pair is stored. */
         val sorted: List<Pair<String, String>> = walked.packedRows()?.let { rows -> PackedFileList(rows) }
             ?: pairsOf(walked).sortedBy { (_, path) -> path }
         /** The digest of what is held for this folder, unknown after another folder's. */
         val before: String? = heldNow?.takeIf { it.first == folder }?.second
+        /** Whether the file held for this folder was sealed. */
+        val beforeSealed: Boolean = heldSealedNow?.takeIf { it.first == folder }?.second ?: false
         /** The digest of the walk's list. */
         val after: String = digestOf(sorted)
-        if (after == before) {
+        if (after == before && sealed == beforeSealed) {
             return
         }
-        if (heldLists.write(folder, sorted)) {
+        if (heldLists.write(folder, sorted, sealed)) {
             heldNow = folder to after
+            heldSealedNow = folder to sealed
+        } else {
+            Log.w(OWNER_LOG_TAG, "a folder's held list was not written")
         }
     }
 
