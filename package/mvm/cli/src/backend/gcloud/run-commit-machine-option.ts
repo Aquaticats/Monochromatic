@@ -43,10 +43,9 @@ import {
   runCommitInstanceArgs,
 } from './run-commit-machine-args.ts';
 import {
-  runCommitDiskLabels,
   runCommitMachineLabels,
 } from './run-commit-disk-owner.ts';
-import { createCandidateDisk, } from './run-commit-machine-disk.ts';
+import { prepareGcloudRunCommitDisk, } from './run-commit-machine-option-disk.ts';
 import {
   classifyCreateFailure,
   removeFailedAttempt,
@@ -139,52 +138,20 @@ export async function tryGcloudRunCommitOption({
   const diskName = usesKept ? setup.keptDisk
     .name : setup.templateDiskName;
   if (!usesKept) {
-    if (candidate.created && (candidate.zone
-      !== option.attempt
-        .zone)) {
-      await dropCandidate();
-    }
-    if (!candidate.created) {
-      candidate.asked = true;
-      /**
-       What had no room for the disk, or that it was made.
-       */
-      const disk = await createCandidateDisk({
-        attempt: option.attempt,
-        labels: runCommitDiskLabels({
-          hostMark: setup.hostMark,
-          runName: request.templateName,
-        },),
-        project: setup.project,
-        templateDiskName: setup.templateDiskName,
-      },);
-      if (disk !== 'made') {
-        /**
-         Zone or region the disk found no room in.
-         */
-        const place = (disk === 'no-room-in-region')
-          ? option.attempt
-            .region
-          : option.attempt
-            .zone;
-        state.refusals
-          .push(`${place}: no room for the boot disk`,);
-        rl.info(`${place} has no room for the boot disk; trying the next ${(disk === 'no-room-in-region')
-          ? 'region'
-          : 'zone'}`,);
-        return (state.interrupted === undefined)
-          ? {
-            kind: 'next-option',
-            noDiskRoomIn: place,
-          }
-          : { kind: 'interrupted', };
-      }
-      candidate.created = true;
-      candidate.zone = option.attempt
-        .zone;
-      if (state.interrupted !== undefined)
-        return { kind: 'interrupted', };
-    }
+    /**
+     Whether the disk stands, or what this option came to without one.
+     */
+    const disk = await prepareGcloudRunCommitDisk({
+      candidate,
+      dropCandidate,
+      option,
+      request,
+      rl,
+      setup,
+      state,
+    },);
+    if (disk !== 'ready')
+      return disk;
   }
   /**
    Create line naming this option.
