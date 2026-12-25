@@ -207,7 +207,7 @@ function transientUnitArguments({
  ```
  */
 async function probeTransientService(): Promise<
-    | { readonly cgroupPath: string }
+  | { readonly cgroupPath: string }
     | { readonly failure: string }
   > {
   /**
@@ -448,7 +448,10 @@ async function runSuite({ unit, }: { readonly unit?: string; },): Promise<number
   /**
    The cleanup the signal started, and the signal the step received.
    */
-  const { serviceEnded, signal: receivedSignal, } = stopping;
+  const {
+    serviceEnded,
+    signal: receivedSignal,
+  } = stopping;
   if (serviceEnded !== undefined)
     await serviceEnded;
   if (receivedSignal !== undefined)

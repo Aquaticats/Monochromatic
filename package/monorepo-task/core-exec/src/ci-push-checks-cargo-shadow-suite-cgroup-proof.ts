@@ -45,7 +45,7 @@ export const APP_SLICE_NAME = 'app.slice';
  What a cgroup v2 membership reading answered: a path or the absence of a v2 line.
  */
 export type CgroupPathReading =
-    | { readonly path: string }
+  | { readonly path: string }
     | { readonly absent: true };
 
 //endregion Constants
