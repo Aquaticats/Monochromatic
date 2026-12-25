@@ -3090,7 +3090,12 @@ fn a_file_set_back_on_purpose_is_refused_by_the_built_program_and_keeps_its_byte
         git(
             &fixture,
             repo.as_path(),
-            &["switch", "--quiet", "--create", "feature", base.as_str()],
+            &["switch", "--quiet", "--create", "feature"],
+        );
+        git(
+            &fixture,
+            repo.as_path(),
+            &["reset", "--quiet", "--hard", base.as_str()],
         );
         std::fs::write(repo.join("a.txt"), b"TOPIC\ntwo\nthree\n").expect("topic");
         git(
