@@ -213,8 +213,8 @@ fn a_session_manager_stopped_with_its_sinks_is_no_pull_out() {
         let manager = objects()
             .into_iter()
             .find(|object| {
-                return object["type"] == "PipeWire:Interface:Client"
-                    && object["info"]["props"]["application.name"] == "WirePlumber";
+                let name = object["info"]["props"]["application.name"].as_str().unwrap_or_default();
+                return object["type"] == "PipeWire:Interface:Client" && name.starts_with("WirePlumber");
             })
             .expect("the session manager's connection")["info"]["props"]["application.process.id"]
             .to_string();
