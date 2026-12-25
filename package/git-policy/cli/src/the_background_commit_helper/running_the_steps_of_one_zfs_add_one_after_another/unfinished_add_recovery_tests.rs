@@ -282,7 +282,11 @@ fn a_kept_set_aside_copy_is_named_only_to_a_command_about_it() {
         common.join("worktrees").join("topic").as_path(),
         Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
     );
-    let key: String = given_up_key(record.clone_guid.expect("a settling record names its clone"));
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
     let folder: PathBuf = given_up_folder(common.as_path()).join(key.as_str());
     std::fs::create_dir_all(folder.as_path()).expect("the copy's record folder");
     let held: std::fs::File = std::fs::File::open(folder.as_path()).expect("the folder opens");
