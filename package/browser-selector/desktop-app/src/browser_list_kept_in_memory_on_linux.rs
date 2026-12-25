@@ -203,6 +203,21 @@ const READ_AGAIN: &str = "browser list read again";
 const CHANGE_IGNORED: &str = "browser list change ignored";
 
 /// What:
+///     How long GIO's change waits before the reading thread asks GIO again.
+///     It is the same half second as the folder watcher's quiet time
+///     (`package/debounced-folder-watch/core-rust/src/watch.rs`,
+///     `DEBOUNCE_MS`).
+/// Why:
+///     GIO's monitors for several folders can fire for one burst of desktop changes;
+///     waiting lets one reading see all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const QUIET_AFTER_GIO_CHANGE = Duration.fromMillis(500);
+/// ```
+const QUIET_AFTER_GIO_CHANGE: Duration = Duration::from_millis(500);
+
+/// What:
 ///     The reason a change wakes the reading thread:
 ///     a folder burst that matters,
 ///     a burst that changed no source,
@@ -602,8 +617,32 @@ fn read_again_on_changes(
                 browsers = folder_browsers;
             }
             ChangeToRead::RegisteredApplications => {
-                // Removed for the red test run: GIO's answer is asked for and ignored.
-                let _gio_browsers = registered_applications::web_browsers();
+                // `.clone()` copies the new GIO map for the same reason as above.
+                let gio_browsers = registered_applications::web_browsers();
+                // What:     `if gio_browsers == browsers` compares the two maps by value.
+                // Why:      GIO wakes on a change that leaves the browser rows the same,
+                //           and that must not read the whole list.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (mapsEqual(freshBrowsers, browsers)) { log('browser list change ignored'); continue; }
+                // ```
+                if gio_browsers == browsers {
+                    write_line(&format!("picker server: {CHANGE_IGNORED}"));
+                    continue;
+                }
+                if !read_the_list(
+                    &known,
+                    &mut already_told,
+                    &followed,
+                    gio_browsers.clone(),
+                    &current,
+                    &followable,
+                    &logged_fallback,
+                ) {
+                    return;
+                }
+                browsers = gio_browsers;
             }
         }
     }
@@ -735,16 +774,52 @@ fn start_gio_monitor(change_sender: mpsc::Sender<ChangeToRead>) -> Result<(), St
                 // const monitor = Gio.AppInfoMonitor.get();
                 // ```
                 let monitor = gio::AppInfoMonitor::get();
+                // What:     `pending` is set while one quiet timer runs for GIO's burst.
+                // Why:      A second GIO signal before the timer fires joins the same reading.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const pending = { value: false };
+                // ```
+                let pending = Arc::new(AtomicBool::new(false));
+                let callback_context = context.clone();
                 // What:     `.connect_changed(move |_| { ... })` connects a signal handler that outlives this call.
-                // Why:      Each firing sends one event to the reading thread;
+                // Why:      Each firing starts one quiet timer whose end sends one event to the reading thread;
                 //           the handler and monitor stay alive while the main loop runs.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const handler = monitor.connect('changed', () => changeSender.send('registered-applications'));
+                // const handler = monitor.connect('changed', () => {
+                //   if (pending.value) return;
+                //   pending.value = true;
+                //   setTimeout(() => { pending.value = false; changeSender.send('registered-applications'); }, 500);
+                // });
                 // ```
                 let _handler = monitor.connect_changed(move |_monitor| {
-                    let _sent = change_sender.send(ChangeToRead::RegisteredApplications);
+                    if pending.swap(true, Ordering::AcqRel) {
+                        return;
+                    }
+                    let pending_for_timeout = Arc::clone(&pending);
+                    let sender_for_timeout = change_sender.clone();
+                    // What:     `timeout_source_new(...).attach(Some(&callback_context))` arms a timer on the monitor's
+                    //           own GLib context.
+                    // Why:      The timer must run in the same main loop that runs the monitor.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const source = GLib.timeoutSourceNew(500); source.attach(callbackContext);
+                    // ```
+                    let quiet_timer = gio::glib::timeout_source_new(
+                        QUIET_AFTER_GIO_CHANGE,
+                        Some("app info monitor quiet time"),
+                        gio::glib::Priority::DEFAULT,
+                        move || {
+                            pending_for_timeout.store(false, Ordering::Release);
+                            let _sent = sender_for_timeout.send(ChangeToRead::RegisteredApplications);
+                            return gio::glib::ControlFlow::Break;
+                        },
+                    );
+                    let _attached = quiet_timer.attach(Some(&callback_context));
                 });
                 // What:     `MainLoop::new(Some(&context), false)` makes a main loop over `context`.
                 // Why:      The monitor's signal source runs only while that loop iterates.
@@ -901,17 +976,6 @@ fn path_matters(
     let Some(name) = path.file_name().and_then(|part| return part.to_str()) else {
         return false;
     };
-    // Removed for the red test run: every structural change and every SQLite file matters again.
-    if structural {
-        return true;
-    }
-    if name.ends_with(".sqlite")
-        || name.ends_with(".sqlite-wal")
-        || name.ends_with(".sqlite-shm")
-        || name.ends_with(".sqlite-journal")
-    {
-        return true;
-    }
     // A followed folder that exists matters when it is removed or renamed.
     if structural && followed.existing.contains_key(path) {
         return true;
