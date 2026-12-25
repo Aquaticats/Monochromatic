@@ -17,8 +17,16 @@ fn snapshot_push_and_git_cases_match_the_committed_fixture() {
     };
     let mut hosts: RecordingHosts = RecordingHosts::new(log_text.as_str());
     let root: PathBuf = repository_root();
-    push_the_worktree_snapshot_with(&chosen, root.as_path(), &backend, &mut hosts)
-        .expect("worktree snapshot pushes");
+    // The record holds the crates kept by hand when it was made, so they are handed in.
+    let entries: Vec<SnapshotEntry> = recorded_rented_entries(root.as_path());
+    push_the_snapshot_entries_with(
+        &chosen,
+        root.as_path(),
+        &backend,
+        &mut hosts,
+        entries.as_slice(),
+    )
+    .expect("worktree snapshot pushes");
     let expected_wt: &Value = &fixture["pushWorktreeSnapshot"]["expected"];
     assert_eq!(hosts.normalized_calls(), expected_wt["calls"]);
     let list_path: PathBuf = log_dir.join("snapshot-files.txt");

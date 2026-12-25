@@ -439,6 +439,7 @@ fn containerfile_states_the_pid_namespace_controls_ran_elsewhere() {
         base: "x",
         jobs: 4,
         settings_file: "s",
+        path_crates: &[],
     });
     assert!(text.contains("CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1"));
 }
