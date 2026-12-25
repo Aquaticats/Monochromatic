@@ -468,51 +468,57 @@ except making rows.
     ceiling down about 70 bytes.
 12. **Callers of `libraryTracks()`,
     `PlayerHost`'s `pageTracks`,
-    `PeakSweep` and the folder walk's differences read the one list**:
+    `PeakSweep` and the folder walk's differences read the one list** (done):
     walk the sorted runs instead of making sets of all addresses.
-    Check:
-    a list that fails on a full read while these run.
 
-    Partly done.
-    The sweep reads the installed list when its own listing names the same files with the same sizes and times,
-    and the folder owner and the names of a provider's songs read it too once it names the same files.
-    At 100,000 songs on the JVM `FolderStartHeapTest` goes a start with a kept folder,
-    in bytes a song before these mends and after them:
+    - Rust hands the kept list to Kotlin in runs of 512 rows
+      (`OPENED_ROWS_AT_ONCE` in `rust/src/music_folder_library_events.rs`),
+      one run to an event,
+      with `moreFollows` saying whether another comes.
+    - A kept list read while no list is installed puts its levels into the columns of its own rows,
+      not into a map by address.
+    - A run no listing has named keeps its levels and lengths,
+      not its paths and facts.
+    - The first walk over a list shown from the held list fills that list's rows,
+      which know the walk's storage unit,
+      instead of adding a second row for every song.
+    - The sweep compares its listing of the media index with the app's list row by row
+      and builds nothing while they are the same.
 
-    - A folder of the media index:
-      the kept list read,
-      367 and 115;
-      a measuring begun,
-      462 and 122;
-      the most seen at once,
-      672 and 237.
-    - A provider whose addresses no path gives:
-      the first list shown,
-      510 and 135;
-      the folder walked,
-      1215 and 138;
-      the most seen at once,
-      1215 and 261.
+13. **The whole chain at a million** (done):
+    `MillionSongsHeapTest` lists,
+    installs,
+    feeds Search,
+    shuffles over all,
+    reads the kept list,
+    walks,
+    measures,
+    rescans,
+    and then takes in a second list of a million different songs while the first still plays.
+    Its ceilings are taken from the run.
+    Counted on a JVM with a computer's object layout,
+    in bytes a song:
 
-    The most at once is while the kept list is read:
-    Rust hands the whole list over as arrays (paths,
-    sizes,
-    times,
-    levels),
-    and Kotlin now makes its objects for 512 rows at a time.
-    Not done:
-    Rust does not hand the list over in runs,
-    the sweep still lists the index itself before it lets that listing go,
-    and no list that fails on a full read was written.
+    - At rest,
+      everything read: 100.
+    - Highest with one list installed:
+      while the last run of the kept list arrives,
+      when the owner's rows of the kept list stand beside the installed rows
+      (`PEAK_CEILING`).
+    - A second list of other songs beside the first:
+      183,
+      and 187 once it is installed.
+      A change of folder needs the same.
+    - A list that changed makes the sweep build a second one for as long as it compares,
+      about 90 more.
 
-13. **The whole chain at a million**:
-    listing,
-    install,
-    search intake,
-    shuffle over all,
-    one rescan.
-    Check:
-    a test that holds the peak and the settled heap under ceilings taken from this run.
+    Not counted:
+    the app's own heap without a library,
+    garbage not yet collected,
+    and the folder pane's names (about 270 bytes a song with one folder name under one letter for each 120 songs),
+    which at a million do not fit beside the list.
+    Nothing was counted on a phone.
+
 14. **Window of the queue**,
     after the owner answers;
     it needs only step 1 and can be done as soon as the answer comes.
@@ -724,13 +730,11 @@ so each figure is above what a phone would reach.
   as here,
   the folder pane adds about 270 bytes a song:
   about 200,000 and 290,000.
-- After 12 and 13:
-  at rest still about 420,000.
-  Measuring can come down to the same,
-  if the sweep then holds nothing a song.
-- Without the owner's list and the pending measures too,
-  about 110 bytes a song:
-  over two million,
+- After 12 and 13,
+  as `MillionSongsHeapTest` counts on the JVM:
+  about 100 bytes a song at rest
+  and under 215 at the most with one list,
+  so a million songs fit,
   the folder pane aside.
 
 ## Open
@@ -740,8 +744,9 @@ so each figure is above what a phone would reach.
   Android's runtime lays objects out differently.
   Count on a device after step 13.
 - **The app's own heap** without a library is not in any figure.
-- **A rescan** must change the one list and not build a second one beside it:
-  two at a million are about 200 MB of 256.
+- **A rescan** of a folder as it was changes the one list and builds no second one.
+  A list of other songs does stand beside the first until it takes its place:
+  two at a million are about 187 MB of 256.
 - **Not counted**:
   the analysis sweep's ledger,
   the temporary sets of a rescan,

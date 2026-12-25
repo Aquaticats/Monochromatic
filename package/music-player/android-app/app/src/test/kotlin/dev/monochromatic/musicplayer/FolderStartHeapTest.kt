@@ -36,7 +36,7 @@ private const val INDEX_RESTING_CEILING: Long = 135L
 private const val PROVIDER_RESTING_CEILING: Long = 165L
 
 /** Bytes a song at the most: the list, and what one run of the kept list's rows takes while it is read. */
-private const val INDEX_PEAK_CEILING: Long = 215L
+private const val INDEX_PEAK_CEILING: Long = 140L
 
 /** Bytes a song while the sweep's listing of the index is in hand: a second packed list is over 90 on top. */
 private const val SWEEP_LISTING_CEILING: Long = 135L
@@ -48,7 +48,7 @@ private const val EARLY_KEPT_CEILING: Long = 120L
 private const val MEASURING_MORE_CEILING: Long = 40L
 
 /** Bytes a song while the walk's list takes the first one's place: two packed lists and one run's objects. */
-private const val PROVIDER_PEAK_CEILING: Long = 230L
+private const val PROVIDER_PEAK_CEILING: Long = 170L
 
 /** Bytes a song of a kept list no path of which has an address yet: its levels and lengths, by path. */
 private const val UNNAMED_CEILING: Long = 130L
@@ -95,7 +95,7 @@ class FolderStartHeapTest {
         owner.follow { tree.toString() }
         known.adopt(listed)
         // Opened paths are below the chosen folder.
-        native.opens(SONGS, listed::pathAt) { run ->
+        native.opens(SONGS, listed::pathAt, listed::sizeBytesAt, listed::modifiedMsAt) { run ->
             if (run == keptListRunCount(SONGS) - 2) {
                 states.between("all runs of the kept list but the last are in")
             }
@@ -159,7 +159,13 @@ class FolderStartHeapTest {
         owner.follow { tree.toString() }
         native.opens(SONGS, paths::get)
         val early: Long = states.settled("kept list read, nothing installed")
-        val scanned: ListedScan = scanTheIndexedFolder()
+        val scanned: ListedScan = scanListing { onBatch ->
+            val indexed: List<Track> =
+                FolderIndexSource.query(ApplicationProvider.getApplicationContext<Application>(), tree)!!
+            states.between("the index is listed beside the kept list")
+            onBatch(indexed)
+            indexed
+        }
         scanned.answer = null
         scanned.library = null
         val listed: PackedTracks = scanned.controller.listedRows()!!.packedRows()!!

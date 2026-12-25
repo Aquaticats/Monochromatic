@@ -35,14 +35,20 @@ internal fun keptSizeOf(song: Int): Long = 1_000L + song
 internal fun keptMillisOf(song: Int): Long = 1_700_000_000_000L + song
 
 /** Run number [run] of the kept list as the folder's file of [songs] songs opens it: every other song measured. */
-internal fun keptListRun(run: Int, songs: Int, pathOf: (Int) -> String): MusicFolderEventResult =
+internal fun keptListRun(
+    run: Int,
+    songs: Int,
+    pathOf: (Int) -> String,
+    sizeOf: (Int) -> Long = ::keptSizeOf,
+    millisOf: (Int) -> Long = ::keptMillisOf,
+): MusicFolderEventResult =
     MusicFolderEventResult().also { event ->
         val from: Int = run * RUST_ROWS_AT_ONCE
         val rows: Int = minOf(RUST_ROWS_AT_ONCE, songs - from)
         event.kind = 1
         event.paths = Array(rows) { row -> pathOf(from + row) }
-        event.sizes = LongArray(rows) { row -> keptSizeOf(from + row) }
-        event.timesNanos = LongArray(rows) { row -> keptMillisOf(from + row) * 1_000_000L }
+        event.sizes = LongArray(rows) { row -> sizeOf(from + row) }
+        event.timesNanos = LongArray(rows) { row -> millisOf(from + row) * 1_000_000L }
         event.gains = FloatArray(rows) { row -> if ((from + row) % 2 == 0) 0.5f else Float.NaN }
         event.durations = DoubleArray(rows) { row -> if ((from + row) % 2 == 0) 60.0 else Double.NaN }
         event.kinds = ByteArray(rows) { 2 }
@@ -211,9 +217,15 @@ internal class AnsweringNative(private val beforeAdding: () -> Unit = {}) : Musi
      * Hands the kept list of [songs] songs to the owner as Rust does, one run of rows to an answer, and calls
      * [afterRun] with the number of each run once the owner is done with it.
      */
-    fun opens(songs: Int, pathOf: (Int) -> String, afterRun: (Int) -> Unit = {}) {
+    fun opens(
+        songs: Int,
+        pathOf: (Int) -> String,
+        sizeOf: (Int) -> Long = ::keptSizeOf,
+        millisOf: (Int) -> Long = ::keptMillisOf,
+        afterRun: (Int) -> Unit = {},
+    ) {
         for (run in 0 until keptListRunCount(songs)) {
-            answer { keptListRun(run, songs, pathOf) }
+            answer { keptListRun(run, songs, pathOf, sizeOf, millisOf) }
             afterRun(run)
         }
     }
