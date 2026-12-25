@@ -7,18 +7,35 @@ read the source of `package/git-policy/cli` and of
 `package/fix-packages-after-copying-a-folder/core-rust` on `main`,
 read the repository's own records and the add timing log,
 and took cheap directory and file readings in the main checkout.
-Changed in commit `80e24b59825`:
+Changed in commits `80e24b59825` and after:
 on the Git checkout and reflink routes a directory named `target` beside a `Cargo.toml` is no longer copied,
 a `target` folder with no Cargo manifest beside it and a `target` symlink are still copied,
-and an absent in-tree build directory is filled from the source by the commit service instead of the add copying it.
+and for both Cargo layouts an absent build directory is filled from the source by the commit service instead of the add copying it.
 The filling of build folders below `~/.cargo/build` is unchanged.
-The new unit and executable controls were written but not run on a rented machine in this run:
-the gcloud machine timed out during SSH banner exchange after its first offline check failed for want of a fetched registry,
-so no result and no red-without-the-repair run is claimed.
-A unit and a binary control for this route are in
-`worktree_copy_prune_tests.rs` and `binary_package_repair_tests.rs`.
+On a rented Beam machine `cargo check --locked --all-targets`,
+`cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` passed,
+and the focused controls passed:
+`worktree_copy_prune::tests::a_file_by_file_copy_leaves_out_cargo_build_folders_and_keeps_other_target_folders`,
+`the_cargo_repair_of_a_worktree_tests::an_absent_in_tree_state_is_filled_from_the_source`,
+`package_repair::an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder` (which now covers both layouts,
+`FillFromTheSource` in the end,
+and a build started at once),
+and `package_repair::a_build_started_at_once_is_correct_and_the_add_starts_no_clean`.
+The library modules `worktree_copy_prune`,
+`worktree_copy_selection`,
+`worktree_copy_manifest`,
+`worktree_copy_compare`,
+`worktree_copy_settling` and `the_cargo_repair_of_a_worktree_tests` ran 92 tests:
+91 passed and one pre-existing environment failure,
+`listing_outside_a_repository_fails_with_cause`,
+did not;
+the source-rules and placement controls ran 311 and 4 tests and passed.
+With the leave-out temporarily reverted in a commit of this branch,
+the two package-repair binary controls above failed,
+and the leave-out was restored in the next commit.
 Open:
-the throwaway-repository probe on a rented machine was not run;
+the throwaway-repository read/write count probe on a rented machine was not run;
+the package linter reports pre-existing `rust/max-lines` and file-order findings outside the touched files and could not run `rust/avoidable-closure` because `cargo-dylint` is not installed there;
 the Windows and macOS targets were not checked;
 no grouping of ignored files into "at once" and "later" is built yet;
 the items missing for a background service are listed in Answer 4;
