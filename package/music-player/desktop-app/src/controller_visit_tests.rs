@@ -33,8 +33,7 @@ const PLACE: f64 = 41.0;
 /// chosen from the places `decode_seek_tests` proves decodable.
 const POSITION: f64 = 0.05;
 /// The bar a press's turn is held to at a million rows walked,
-/// from `a_press_costs_the_same_however_many_rows_the_walk_has_shown` in
-/// `controller_press_during_the_walk_tests`.
+/// from `a_press_costs_the_same_however_many_rows_the_walk_has_shown` in `controller_press_during_the_walk_tests`.
 const PRESS_BAR: Duration = Duration::from_millis(500);
 
 struct Rig {
