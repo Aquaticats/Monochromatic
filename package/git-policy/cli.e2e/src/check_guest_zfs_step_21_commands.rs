@@ -362,7 +362,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 /// Build the script-helper backend words for one guest.
 /// What:
 ///  `backend_words_for` returns the shared words record,
-///  reading a virtual provider record only for `local-beam-gcloud`.
+///  reading a virtual provider record only for `auto`.
 ///  `chosen` and `provider_records_directory` are borrowed;
 ///  the result owns its word lists.
 /// Why:
@@ -370,7 +370,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// backend.hostnameOf(name) reads recordedProviderOf({ name }) for local-beam-gcloud;
+/// backend.hostnameOf(name) reads recordedProviderOf({ name }) for auto;
 /// ```
 pub fn backend_words_for(
     backend: &GuestBackend,
@@ -378,13 +378,13 @@ pub fn backend_words_for(
     provider_records_directory: &Path,
 ) -> GuestScriptBackendWords {
     // The virtual provider's hostname depends on its machine record.
-    // Why: Concrete backends ignore provider text while local-beam-gcloud reads it.
+    // Why: Concrete backends ignore provider text while auto reads it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (backend.kind === 'local-beam-gcloud') { ... }
+    // if (backend.kind === 'auto') { ... }
     // ```
-    if backend.kind == GuestBackendKind::LocalBeamGcloud {
+    if backend.kind == GuestBackendKind::AsksEachPlaceInTurn {
         // Read the concrete provider word for this machine name.
         // Why: `libvirt` answers the run name and cloud providers answer `mvm-<name>`.
         //

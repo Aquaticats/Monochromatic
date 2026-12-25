@@ -2809,7 +2809,6 @@ or the build or needed task that kept them from running.
 with its reason:
 a lingering user manager,
 unprivileged user namespaces,
-the repository's history,
 the job's Node on the system path,
 a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
@@ -3043,7 +3042,7 @@ and a crate red for Clippy would have been checked again by the closure rule on 
 because the two would share one record.
 
 The two checks share no build as they stand:
-most targets lint the release profile,
+29 of the 83 `lint.clippy` targets lint the release profile (counted on 2026-12-25),
 and Pants hands a task no `CARGO_TARGET_DIR`.
 `cargo clippy` in the dev profile,
 run by hand in the folder the closure rule had just built,
@@ -3280,8 +3279,12 @@ were selected most,
 1,513 and 1,360 times,
 because they depend on the wrapper's crate.
 
-A manual run of `rust-tests` may name the crates to test in its `packages` input,
-which records nothing.
+A manual run of `rust-tests` may name the crates to test in its `packages` input.
+It records nothing the plan reads.
+Its record step names the red crates and,
+as `looked=<count>:<folder>,...`,
+the crates it looked at,
+for the product releases ([below](#product-releases-take-the-push-checks-results)).
 
 #### What passes
 
@@ -3616,11 +3619,18 @@ a leg whose list names no package fails and records nothing;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
 and the plan writes the package list and shard matrix into the quick job's outputs.
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
-which `src/ci-push-checks-closure-package-times.ts` holds with the run it comes from.
-The assignment fills the longest package first onto the lightest part,
-so no part of the whole selection is estimated more than a quarter above the mean
-and every selected package is in exactly one part;
-`src/ci-push-checks-closure-rust.unit.test.ts` controls that property.
+which `src/ci-push-checks-closure-package-times.ts` holds with where it comes from.
+The packages of one folder below `package/`,
+such as the crates of `package/git-policy`,
+go to one shard:
+they depend on much the same,
+and a shard compiles a dependency they build alike once.
+Each such family goes,
+longest first,
+onto the lightest shard,
+so every selected package is in exactly one shard
+and no run starts more shards than it has families;
+`src/ci-push-checks-closure-rust.unit.test.ts` controls those properties.
 `src/ci-push-checks-closure-changed.ts` warms the driver with the same command `lint-monochromatic-lint.ts` runs,
 fetches each package's locked Cargo dependencies,
 then runs `monochromatic-lint` over the package folder with the repository's own `monochromatic-lint.config.jsonc`,
@@ -3649,6 +3659,78 @@ The red packages are written into the record step's state token so the next push
 `src/ci-push-checks-closure-rust.unit.test.ts` controls the plan's selection cases,
 the judgement cases,
 and the system-library mapping.
+
+#### One target folder for the packages of a shard
+
+Written by Claude on 2026-12-25,
+no review by another vendor has read it,
+and no owner acceptance is recorded.
+
+`src/ci-push-checks-closure-build-folder.ts` names one folder under the runner's temporary folder,
+and `src/ci-push-checks-closure-changed.ts` gives it as `CARGO_TARGET_DIR` to the warm run and to every package.
+`cargo dylint` builds the rule's library under the target folder of the package it checks,
+and every Rust package here is a workspace of its own with a folder of its own,
+so before this each package compiled the library again,
+and every dependency another package already had.
+
+Measured on a rented 4-processor machine on 2026-12-25T04:50:00-05:00,
+each package into an empty folder of its own,
+as the job then did,
+over the 69 packages the job checked,
+5,023 s of linter time in all:
+
+- The rule's library,
+  about 32 s in every package:
+  2,204 s.
+- The packages' dependencies:
+  2,618 s.
+- The packages' own crates,
+  checked from scratch without the rule:
+  157 s.
+  With the rule,
+  after touching their sources,
+  they took 115 s,
+  so the rule itself costs nothing that these runs can show.
+
+With one folder the 57 packages that machine reached before its 19 GB disk filled took 1,781 s,
+where each in a folder of its own they took 4,290 s.
+
+On GitHub on 2026-12-25,
+over the same commit,
+every finding of both ways was printed and one violation was planted in `package/jsonc-edit/core-rust`:
+runs 51785226513 (a folder per package) and 51785346971 (one folder per shard) printed the same 2,642 finding lines
+for 71 packages,
+the planted one among them.
+They took 111 and 73 job minutes,
+and their longest shards 23 and 15 minutes,
+with the shards sized as before.
+Run 51794114335 kept the packages of one folder below `package/` together
+and sized three shards where there had been six:
+56 job minutes,
+and 22 minutes for the longest shard.
+Run 51798123629,
+with the times of run 51794114335 in the table as they are now,
+checked 72 packages in 54 job minutes,
+21 for its longest shard.
+The two `main` runs before this,
+51739747663 and 51733266028,
+took 104 and 113 job minutes on six shards,
+with 21 and 29 minutes for the longest.
+
+Two further savings were weighed and left:
+
+- Keeping the folder between runs.
+  The library's build folder is 160 MB,
+  and a shard spends about a minute and a half building the library and the Dylint driver,
+  so a cache would save a few job minutes a run.
+- Running the rule in the Rust lint job,
+  where Clippy compiles most of these crates.
+  It could share the dependency builds of the crates Clippy lints in the dev profile,
+  which hold most of what is left of this job's time.
+  It needs the Clippy tasks to be given the folder (Pants passes them no `CARGO_TARGET_DIR`),
+  one plan and one shard table for both checks with a record each,
+  and 29 crates lint the release profile,
+  which shares nothing with this check.
 
 ### The Android app check
 
@@ -4483,6 +4565,7 @@ no review by another vendor has read it.
 
 `package-test-kinds` is one quick check.
 It fails for a package without a kind of test it needs,
+for a package without a speed test and no entry that says why (`HFM`),
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
 for a Rust crate without a format check,
@@ -4581,6 +4664,33 @@ A comment never counts.
   `parse`,
   `scan`,
   `toml` and their like).
+- Every package needs a speed test (`HFM`),
+  or an entry in `speed_test_entries.json` that says why not.
+  A speed test is a test file a task runs whose code uses one of the repository's speed-test helpers,
+  never a file named for speed:
+  - a command a person waits for (`A`):
+    `expectDiskWorkOfRunWithin`,
+    `countDiskWork`,
+    `expectDiskWorkWithin` or `readingEachFileOnce` for disk work,
+    `expectWithinTimesOfControl` or `timeAProgramRun` for processor time taken in turns,
+    or the crate `package/speed-comparison-in-turns/core-rust` in Rust;
+  - a hook or an on-call process (`B`):
+    `expectAnswerWithinTimesOfDoingNothing` for a Claude Code plugin,
+    `expectExtensionWithinTimesOfAnEmptyOne` for a Pi plugin,
+    `expectToolListWithinTimesOfAnEmptyServer` for an MCP server,
+    or `expectWithinTimesOfControl`;
+  - a function over large input (`C`):
+    `expectLinearTimeGrowth` or `expectLinearTimeGrowthAsync` in TypeScript,
+    the crate `package/time-growth-with-input-size/core-rust` in Rust,
+    or `countDiskWork` where disk work is the cost;
+  - a window's or page's first picture (`D`):
+    `expectWithinTimesOfControl` in TypeScript or `package/speed-comparison-in-turns/core-rust` in Rust;
+  - the Android app's cost tests:
+    `liveHeapBytes`,
+    `liveHeapClasses` or `allocatedBytes`.
+  A Rust test may also read `package/time-growth-with-input-size/core-rust` through a `#[path]` attribute,
+  or start `count-disk-work-for-a-test-in-another-language.ts` through Node.
+  A test named for speed that calls none of these does not count.
 
 #### The package's statement
 
@@ -4648,6 +4758,40 @@ The other kinds are `uses-the-built-file`,
 An entry that excuses nothing any more is refused,
 so it goes when its gap closes.
 
+#### The list of speed-test entries
+
+`speed_test_entries.json` at the repository root holds every package that has no speed test,
+read by this check and by the push-checks plan as a root configuration file.
+Each entry names exactly one of three kinds,
+with its reason in a sentence a stranger understands:
+
+```jsonc
+// speed_test_entries.json
+{
+  "package/a/b": {
+    "covered-by": {
+      "package": "package/c/d",
+      "reason": "its cost is the caller's: package/c/d's speed test runs through it"
+    }
+  },
+  "package/e/f": { "nothing-takes-time": "why nothing in it takes time" },
+  "package/g/h": { "test-still-to-be-written": "why its speed test is still to be written" }
+}
+```
+
+`covered-by` names the caller whose speed test runs through this package,
+`nothing-takes-time` says the package has no work of its own to time,
+and `test-still-to-be-written` says a speed test,
+of the package or of its caller,
+is still to be written.
+An entry for a package that has a speed test is refused,
+so is one that names a covering package without a speed test,
+and so is one for a package that is gone.
+Entries of the kind `test-still-to-be-written` are for the packages that were here before this rule,
+so their number only goes down:
+a speed test ends its package's entry,
+and a new package comes with its test.
+
 #### What it cannot see
 
 - Whether the program a test names is reached when the test runs,
@@ -4661,7 +4805,8 @@ so it goes when its gap closes.
   its file is compiled,
   so it counts.
 - A module a macro declares.
-- Speed tests (`HFM`) are not asked for.
+- A speed test that uses a package's own timing helper and none of the shared helpers above,
+  so the package still needs an entry until its test uses a shared helper.
 
 The controls are in `src/package-test-kinds.unit.test.ts`
 and `src/package-test-kinds-program.unit.test.ts`.
@@ -4674,6 +4819,8 @@ unrun files and stale entries let through,
 untracked files not seen,
 and both rules for `.expensive.` files.
 The browser and hostile-input rules have planted cases and were not broken on purpose.
+The speed-test rule was:
+a planted package without a speed test and without an entry ended the check red.
 
 #### Test tasks no job runs
 
@@ -5094,10 +5241,44 @@ because the ledger it tests reads every tracked file.
   so a mend can be proven without checking every package:
   `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.
   The plan fails for a folder none of the named checks can check,
-  for packages without `checks`
-  and for a named check that does not look at packages one by one.
+  for packages without `checks`,
+  and when none of the named checks looks at packages one by one.
+  A named check that cannot be narrowed to packages runs whole.
   Like every manual run,
-  it records nothing.
+  it records nothing the plan reads.
+
+### Product releases take the push checks' results
+
+`.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml` have a `proof` job
+beside their builds,
+and the jobs that attest and publish need it.
+`src/product-release-proof-products.data.ts` names what each product needs passed:
+the Rust tests of the crates it is built from,
+and for the music player the Android host checks.
+
+- A suite counts as passed from a push run of `main`,
+  or from a manual run of the released commit,
+  that tested it as the commit holds it.
+  A manual run counts only for the crates its record says it looked at.
+- A suite no run passed,
+  and none under way will,
+  the job runs:
+  it makes a branch `release-proof/<product>/<run>-<attempt>` at the released commit,
+  starts `push-checks.yml` there with those checks and crates,
+  and removes the branch when it ends.
+- A red suite refuses the release,
+  naming the suite and the run.
+  A red newer than a pass wins,
+  and what cannot be read is never a pass
+  (the decision record says how each case is read).
+- Only a push run that is queued or in progress is waited for.
+  A `pending` one may still be replaced by a newer push.
+
+The job needs `contents: write` for the branch and `actions: write` to start,
+read and cancel runs.
+The job's own token may make a branch at a commit whose workflow files differ from the default branch's,
+and gets `403` without `contents: write`
+([run 51757797934](https://github.com/Aquaticats/Monochromatic/actions/runs/51757797934)).
 
 ### Limits
 
@@ -5116,3 +5297,6 @@ because the ledger it tests reads every tracked file.
 - The program reads the tree of the commit under test,
   not the working tree,
   so a dirty checkout changes nothing it decides.
+bash-output-filter:
+  output passed the filter's 120000-byte bound,
+  forwarding 94464 bytes after it unfiltered

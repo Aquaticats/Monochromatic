@@ -355,6 +355,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ...[
     '.github/workflows/site-publish.yml',
     'package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs',
+    // The guardrail's list of programs whose start is heavy work holds both names, and its built file holds the same list;
+    // neither runs a command.
+    'package/claude-code-plugin/guardrail/bundle/node/index.mjs',
+    'package/pi-plugin/guardrail/src/heavy-work-programs.ts',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',
     'package/container-limit/core/src/container-starts-in-source-text.ts',
@@ -362,6 +366,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/container-limit/core/src/rust-comments-in-source-text.ts',
     'package/claude-code-plugin/source/src/handler/bash-output-filter/validation.ts',
     'package/forbidden-strings/cli/bin/scanner-run.ts',
+    // The stand-in program body of the started-command tests names the tool and starts no container.
+    'package/forbidden-strings/cli/bin/started-test-container-stand-ins.ts',
     'package/forbidden-strings/cli/data/betterleaks-default-config.toml',
     // The pnpr image tasks call the two scripts above and name podman only in their descriptions.
     'package/config/pnpr/BUILD',
@@ -371,11 +377,14 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
     // This stand-in names `podman` only as a provider key and a refusal label; it starts no container.
-    'package/mvm/cli/src/backend/local-beam-gcloud/fixture.run-commit-container-child.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/fixture.run-commit-container-child.ts',
     // The words a full provider answers with, by provider; `podman` is one of the names.
-    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-quota-refusals.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     'package/mvm/cli/src/backend/run-commit/run-commit-work-needs.ts',
     'package/mvm/cli/src/backend/run-commit/toolchain-pins.ts',
+    // The report of a run compares providers by key; `podman` is the key of the local containers.
+    'package/mvm/cli/src/backend/run-report/run-report.ts',
+    'package/mvm/cli/src/backend/run-report/run-summary-lines.ts',
     'package/mvm/cli/src/backend/ovh/images.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
@@ -509,6 +518,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ...[
     'package/cargo-shadow/cli/bin/test-suite.ts',
     'package/mvm/cli/src/backend/podman/create.ts',
+    // Runs a compile in a container on a machine rented for it alone, bounded by what the machine was asked to have.
+    'package/mvm/cli/src/dev-tools-compiled-program-build-providers.ts',
     'package/terminal-recording/recorder/src/environment-arguments.ts',
     'package/git-policy/cli.container-tests/src/base_image_command_build_test_image.rs',
     'package/git-policy/cli.container-tests/src/base_image_command_download_control.rs',
@@ -621,12 +632,12 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mutation-test/cli-cargo-mutants/src/mutation_units_images.rs',
     'package/mutation-test/cli-cargo-mutants/src/mutation_units_podman.rs',
     'package/mvm/cli/src/backend/container-routes/unsupported-clone.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/chain-types.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/create-container-local-step.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/create-failure-kinds.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-chain.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-local-admission.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-ports.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/chain-types.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/create-container-local-step.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/create-failure-kinds.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-chain.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-local-admission.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-ports.ts',
     'package/mvm/cli/src/backend/local-container-toolchain.ts',
     'package/mvm/cli/src/backend/podman/config.ts',
     'package/mvm/cli/src/backend/podman/index.ts',

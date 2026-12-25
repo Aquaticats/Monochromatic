@@ -91,6 +91,31 @@ use music_player::engine::CommandSender;
 /// ```
 use music_player::session::Session;
 
+/// Import Slint's weak window handle.
+/// What:
+///     `slint::Weak<AppWindow>` is a reference to the window that does not keep it alive.
+/// Why:
+///     The bus callback runs on zbus's helper thread,
+///     and bringing the window forward must happen on the window's own thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Weak } from 'slint';
+/// ```
+use slint::Weak;
+/// Import the desktop window type.
+/// What:
+///     `AppWindow` is Slint's generated window handle;
+///     the sibling `Window` is its platform window wrapper.
+/// Why:
+///     A weak handle to it lets the bus thread queue the bring-to-front on the UI thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AppWindow } from './app.slint';
+/// ```
+use crate::AppWindow;
+
 /// Import the application's bus name.
 /// What:
 ///     `identity::app_id()` answers the application id of this run,
@@ -119,7 +144,12 @@ pub(crate) enum AtStart {
     HandedOver,
     /// This start took the name and serves later starts;
     /// it goes on as the player.
-    Holding(Arc<Holder>),
+    Holding(
+        /// The name on the bus,
+        /// shared with the quit,
+        /// which gives it up first.
+        Arc<Holder>,
+    ),
     /// There is no bus,
     /// or the name was taken and this start had no songs to hand over,
     /// or the holder refused or did not answer;
@@ -184,6 +214,7 @@ pub(crate) fn hand_over_at_start(paths: &[PathBuf]) -> AtStart {
 pub(crate) fn deliver_opens_to(
     holder: &Holder,
     sender: CommandSender,
+    window: Weak<AppWindow>,
 ) {
     // What:     `holder.deliver_to(move |opened| ...)` stores the callback and calls it for each open.
     // Why:      The bus helper thread calls the callback later, after this function has returned.
@@ -193,9 +224,36 @@ pub(crate) fn deliver_opens_to(
     // holder.deliverTo((opened) => { ... });
     // ```
     holder.deliver_to(move |opened| {
-        // What:     `opened.activation_token` is the caller's token, logged for now and not used yet.
-        // Why:      Bringing the window to the front is a separate change;
-        //           this records that the token reached the running player.
+        // What:     `let token = opened.activation_token.clone();` keeps the caller's token for the window's thread.
+        // Why:      `visit_command` consumes the opened batch below,
+        //           and bringing the window forward is queued on the UI thread with this copy.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const token = opened.activationToken;
+        // ```
+        let token: Option<String> = opened.activation_token.clone();
+        // What:     `window.upgrade_in_event_loop(move |app| ...)` queues `front_for_a_later_start` on the window's thread.
+        // Why:      The bus helper thread must not touch the window directly;
+        //           a closed event loop simply ignores the queued call.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const _ = window.upgradeInEventLoop((app) => { frontForALaterStart(app, token); });
+        // ```
+        // What:     `token_for_window` is a second owner of the same token for the queued callback.
+        // Why:      The outer callback runs once per open, so it cannot hand its only token away.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const tokenForWindow = token;
+        // ```
+        let token_for_window: Option<String> = token.clone();
+        let _ = window.upgrade_in_event_loop(move |app| {
+            crate::ui_window_focus::front_for_a_later_start(app, token_for_window);
+        });
+        // What:     `opened.activation_token` is the caller's token, logged for diagnosis.
+        // Why:      The log records whether a token reached the running player.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -223,6 +281,32 @@ pub(crate) fn deliver_opens_to(
         // ```
         sender.send(visit_command(opened, &session));
     });
+}
+
+/// What:
+///     `listen_for_files_opened_in_finder` adds the macOS delegate method that receives
+///     songs and folders a person opens in Finder,
+///     after Slint has made its event loop and before it runs.
+/// Why:
+///     macOS sends `application:openURLs:` to the running app's delegate instead of starting
+///     a second program;
+///     on Linux and Windows there is nothing to add and this does nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listenForFilesOpenedInFinder = (): void => {
+///   installMacosOpenHandler();
+/// };
+/// ```
+pub(crate) fn listen_for_files_opened_in_finder() {
+    // What:     `install_macos_open_handler()` asks for the method to be added.
+    // Why:      The holder from `hand_over_or_serve` is already wired and shares the same delivery state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // installMacosOpenHandler();
+    // ```
+    monochromatic_opened_files::install_macos_open_handler();
 }
 
 /// What:

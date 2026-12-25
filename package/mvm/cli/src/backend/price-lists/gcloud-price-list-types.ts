@@ -47,9 +47,10 @@ export type GcloudRateEntry = {
    */
   readonly region: string;
   /**
-   Resource the rate prices: one vCPU or one gibibyte of memory.
+   Resource the rate prices: one vCPU, one gibibyte of memory, or one graphics
+  card named by `family` such as `nvidia-tesla-t4`.
    */
-  readonly resource: 'CPU' | 'RAM';
+  readonly resource: 'CPU' | 'GPU' | 'RAM';
   /**
    Usage type the catalog calls this rate.
    */

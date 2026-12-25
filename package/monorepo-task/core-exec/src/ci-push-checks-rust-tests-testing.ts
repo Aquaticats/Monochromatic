@@ -12,6 +12,7 @@ export {
   CHECK_CATALOGUE,
 } from './ci-push-checks-catalogue.ts';
 export { manifestGraphOf, } from './ci-push-checks-manifests.ts';
+export { publishRedState, } from './ci-push-checks-per-package-step.ts';
 export {
   decideRustTestsCheck,
   RUST_TESTS_CHECK_ID,

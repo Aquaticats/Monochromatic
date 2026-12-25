@@ -99,5 +99,5 @@ The capture driver was a scratch Node TypeScript script and is not committed.
   ordering and error paths,
   not the guest's own execution.
 - `awaitDetachedGuestScript` timeout polling is not captured because every captured script ends at once.
-- The local provider record case covers `local-beam-gcloud` only with a libvirt record.
+- The local provider record case covers `auto` only with a libvirt record.
 - The default log folder path is not a CLI side-effect case because it would write inside the package target folder.

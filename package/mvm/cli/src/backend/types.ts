@@ -26,6 +26,17 @@ import type {
 //region Backend kind
 
 /**
+ The word typed for the virtual provider that asks this computer, Beam, Google
+ Cloud and the places added later in turn.
+
+ @example
+ ```ts
+ const word: string = AUTO_BACKEND_KIND;
+ ```
+ */
+export const AUTO_BACKEND_KIND = 'auto';
+
+/**
  Discriminant naming each supported provider.
  Extended as backends land (Hyper-V, Apple Virtualization, more clouds).
  
@@ -42,7 +53,7 @@ export type BackendKind =
     | 'gcloud-run'
     | 'hetzner'
     | 'libvirt'
-    | 'local-beam-gcloud'
+    | typeof AUTO_BACKEND_KIND
     | 'ovh'
     | 'podman';
 
@@ -559,6 +570,7 @@ export type Backend = {
    */
   readonly runCommit?: (args: {
     readonly name?: string;
+    readonly location?: string;
     readonly prefix?: string;
     readonly quotaWaitSeconds?: number;
     readonly vcpus?: number;

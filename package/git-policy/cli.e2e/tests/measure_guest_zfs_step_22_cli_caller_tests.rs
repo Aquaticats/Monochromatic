@@ -130,7 +130,7 @@ fn binary_rejects_unknown_steps_and_backends_with_isolated_paths() {
     assert!(missing.stdout.is_empty());
     assert_eq!(
         String::from_utf8_lossy(missing.stderr.as_slice()),
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n"
     );
     assert!(!root.join("missing-check").exists());
     let unknown: Output = run_command(isolated_command(root.as_path(), &mut |command| {
@@ -145,7 +145,7 @@ fn binary_rejects_unknown_steps_and_backends_with_isolated_paths() {
     assert_eq!(unknown.status.code(), Some(1));
     assert_eq!(
         String::from_utf8_lossy(unknown.stderr.as_slice()),
-        "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
+        "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n"
     );
 }
 
@@ -267,7 +267,7 @@ fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
     assert!(output.stdout.is_empty(), "missing backend stdout");
     assert_eq!(
         String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
     assert!(!logs.exists(), "missing backend leaves no log folder");

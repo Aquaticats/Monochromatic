@@ -16,6 +16,7 @@ import {
   ChromapmLockError,
   parseVersionOutput,
 } from './chromapm-lock-read.ts';
+import { fetchDownloadWithRetries, } from './download-retry.ts';
 
 //region Running a candidate: which version is it
 
@@ -174,13 +175,15 @@ export async function downloadBytes(url: string,): Promise<Uint8Array> {
     /**
      The response; redirects are followed because release assets are served from another host.
      */
-    const response = await fetch(
+    const response = await fetchDownloadWithRetries({
       url,
-      {
-        redirect: 'follow',
-        signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS,),
+      init: function freshTimeout() {
+        return {
+          redirect: 'follow',
+          signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS,),
+        };
       },
-    );
+    },);
     if (!response.ok)
       throw new ChromapmLockError(`downloading ${url} answered HTTP ${String(response.status,)}`,);
     return new Uint8Array(await response.arrayBuffer(),);

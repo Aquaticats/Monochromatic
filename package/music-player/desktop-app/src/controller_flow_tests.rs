@@ -432,6 +432,12 @@ fn a_playable_library_reports_nothing_unplayable() {
 
 #[test]
 fn removing_the_selected_file_reports_it_and_stops_playback() {
+    // Wine keeps a deleted file's name in the folder while the decoder holds it open,
+    // so the rescan still finds the song.
+    if crate::wine_for_tests::runs_under_wine() {
+        eprintln!("skipped: under Wine a deleted file the decoder still holds open keeps its name until the handle closes");
+        return;
+    }
     let library = Library::new("file-gone", &["A/1.flac", "A/2.flac"]);
     let mut controller = library.controller();
     open(&mut controller, &library);

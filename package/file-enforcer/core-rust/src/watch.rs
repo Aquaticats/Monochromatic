@@ -193,6 +193,8 @@ pub fn watch_connection(
         "watch-started",
         "watching; the first run brings every generated file current",
     ));
+    #[cfg(test)]
+    crate::test_support::delay_watch_step("before-first-cycle");
     let mut changed: BTreeSet<String> = BTreeSet::new();
     let mut pending: BTreeSet<String> = BTreeSet::new();
     let mut announced: BTreeSet<String> = BTreeSet::new();
@@ -263,6 +265,8 @@ pub fn watch_connection(
         // the watch produced no event. One more cycle, started after the watch exists, settles it:
         // anything changed later is reported by the watcher.
         if armed_new {
+            #[cfg(test)]
+            crate::test_support::delay_watch_step("after-arming-new");
             let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
             if !announce_open_writes(&mut sink, &blocked, &mut announced) {
                 cycle(
@@ -287,6 +291,8 @@ pub fn watch_connection(
         }
         match receiver.recv_timeout(TICK) {
             Ok(first) => {
+                #[cfg(test)]
+                crate::test_support::delay_watch_step("after-event-received");
                 let mut lost = events_lost(&first);
                 let mut forgotten: BTreeSet<PathBuf> = BTreeSet::new();
                 for path in changed_watched_directories(&first, &current) {
@@ -307,6 +313,8 @@ pub fn watch_connection(
                     rescan |=
                         collect_changed(&root, next, &mut changed, &mut pending, &mut announced);
                 }
+                #[cfg(test)]
+                crate::test_support::delay_watch_step("after-event-debounce");
                 if rescan {
                     // What: Lock the shared watch cache and drop its cached copies.
                     // Why: A lost event or replaced watched folder makes every cached fact untrusted.

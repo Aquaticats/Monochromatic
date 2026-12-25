@@ -280,6 +280,107 @@ const TRACKED: readonly string[] = spawnSync(
   },);
 
 /**
+ Every tracked path that is not one of the tools every test is given.
+ */
+const READABLE_TRACKED: readonly string[] = TRACKED
+  .filter(function isNotToolInput(path: string,): boolean {
+    return !TOOL_INPUTS.some(function isTool(tool: string,): boolean {
+      return pathMatches({
+        path,
+        pattern: tool,
+      },);
+    },);
+  },)
+  .toSorted();
+
+/**
+ The leading text of a glob up to its first wildcard, which every path it matches starts with.
+
+ @param pattern - the glob
+
+ @returns its literal prefix
+
+ @example
+ ```ts
+ literalPrefixOf('package/a/core/src/**'); // 'package/a/core/src/'
+ ```
+ */
+function literalPrefixOf(pattern: string,): string {
+  for (let at = 0; at < pattern.length; at += 1) {
+    /**
+     The pattern character at this position.
+     */
+    const character = pattern.charAt(at,);
+    if ((character === '*') || (character === '?')) return pattern.slice(0, at,);
+  }
+  return pattern;
+}
+
+/**
+ Where the first path not ordered before a prefix stands in a sorted list.
+
+ @param paths - the sorted paths
+
+ @param prefix - the text every later path is at or after
+
+ @returns the position
+
+ @example
+ ```ts
+ lowerBoundOf(['a', 'c',], 'b'); // 1
+ ```
+ */
+function lowerBoundOf(paths: readonly string[], prefix: string,): number {
+  /**
+   The range still to halve.
+   */
+  const range = {
+    low: 0,
+    high: paths.length,
+  };
+  while (range.low < range.high) {
+    /**
+     The middle position of the range.
+     */
+    const middle = Math.floor((range.low + range.high) / 2);
+    if ((paths[middle] ?? '') < prefix) range.low = middle + 1;
+    else range.high = middle;
+  }
+  return range.low;
+}
+
+/**
+ The first tracked path a glob reads, among the paths that are not tools every test is given.
+
+ @param pattern - the glob
+
+ @returns the path alone in a list, or an empty one when the checkout holds no tracked file the glob reads
+
+ @example
+ ```ts
+ firstReadableTrackedMatching('README.md'); // ['README.md']
+ ```
+ */
+function firstReadableTrackedMatching(pattern: string,): readonly string[] {
+  /**
+   The text every matching path starts with.
+   */
+  const prefix = literalPrefixOf(pattern,);
+  for (let at = lowerBoundOf(READABLE_TRACKED, prefix,); at < READABLE_TRACKED.length; at += 1) {
+    /**
+     The path at this position.
+     */
+    const path = READABLE_TRACKED[at] ?? '';
+    if ((prefix !== '') && (!path.startsWith(prefix,))) break;
+    if (pathMatches({
+      path,
+      pattern,
+    },)) return [path,];
+  }
+  return [];
+}
+
+/**
  A commit the stand-in ranges start at.
  */
 const BASE = 'a'.repeat(40,);
@@ -381,6 +482,19 @@ const UNTESTED = [...GRAPH.folderOfName
  await namedRun({ namedChecks: ['package-tests'], namedPackages: ['package/or-throw/core'] });
  ```
  */
+/**
+ The package folders that hold a Rust crate.
+ */
+const CARGO_FOLDERS: ReadonlySet<string> = new Set(PACKAGE_FOLDERS.filter(function holdsCrate(folder: string,): boolean {
+  return textOf(`${folder}/Cargo.toml`,) !== '';
+},),);
+/**
+ The package folders that declare the Oxlint check.
+ */
+const LINTED_FOLDERS: ReadonlySet<string> = new Set(PACKAGE_FOLDERS.filter(function declaresLint(folder: string,): boolean {
+  return textOf(`${folder}/BUILD`,).includes('name="lint.oxlint",',);
+},),);
+
 async function namedRun({
   namedChecks,
   namedPackages,
@@ -395,9 +509,7 @@ async function namedRun({
     dayStart: '',
     checks: CHECK_CATALOGUE,
     graph: GRAPH,
-    cargoFolders: new Set(PACKAGE_FOLDERS.filter(function holdsCrate(folder: string,): boolean {
-      return textOf(`${folder}/Cargo.toml`,) !== '';
-    },),),
+    cargoFolders: CARGO_FOLDERS,
     recordOf: function none() {
       return { kind: 'absent', } as const;
     },
@@ -408,9 +520,7 @@ async function namedRun({
       };
     },
     testablePackages: TESTABLE,
-    lintedFolders: new Set(PACKAGE_FOLDERS.filter(function declaresLint(folder: string,): boolean {
-      return textOf(`${folder}/BUILD`,).includes('name="lint.oxlint",',);
-    },),),
+    lintedFolders: LINTED_FOLDERS,
     namedChecks,
     namedPackages,
   },);
@@ -458,17 +568,7 @@ await describe({
                A tracked file the glob reads. The tools every test is given are declared inputs of every task, and a task
                reads of them only what the job runs, which selects every package by the job's own files.
                */
-              const sample = TRACKED.find(function isRead(path: string,): boolean {
-                return (!TOOL_INPUTS.some(function isTool(tool: string,): boolean {
-                  return pathMatches({
-                    path,
-                    pattern: tool,
-                  },);
-                },)) && pathMatches({
-                  path,
-                  pattern: glob,
-                },);
-              },);
+              const [sample,] = firstReadableTrackedMatching(glob,);
               if (sample === undefined) continue;
               samples.set(
                 sample,
@@ -1129,6 +1229,36 @@ await describe({
           },
         },),
         it({
+          name: 'runs whole a named check that cannot be narrowed to packages, beside one that can',
+          fn: async () => {
+            /**
+             The plan of a run that names a check of each kind and one package.
+             */
+            const decisions = await namedRun({
+              namedChecks: [
+                PACKAGE_TESTS_CHECK_ID,
+                'music-player-android-app',
+              ],
+              namedPackages: ['package/or-throw/core',],
+            },);
+            /**
+             The checks the plan starts.
+             */
+            const running = decisions
+              .filter(function runs(decision: CheckDecision,): boolean {
+                return decision.run;
+              },)
+              .map(function idOf(decision: CheckDecision,): string {
+                return decision.id;
+              },)
+              .toSorted();
+            expect(running,).toStrictEqual([
+              'music-player-android-app',
+              PACKAGE_TESTS_CHECK_ID,
+            ],);
+          },
+        },),
+        it({
           name: 'lints only the named crates in a run that names the Rust lint check, and records nothing',
           fn: async () => {
             const decisions = await namedRun({
@@ -1146,7 +1276,7 @@ await describe({
           },
         },),
         it({
-          name: 'fails the plan for a folder no named check can check, for names without a check, and for a check that decides as one',
+          name: 'fails the plan for a folder no named check can check, for names without a check, and for checks of which none can be narrowed',
           fn: async () => {
             for (const [namedChecks, namedPackages, word,] of [
               [
@@ -1162,7 +1292,7 @@ await describe({
               [
                 ['lint',],
                 ['package/or-throw/core',],
-                'the check lint',
+                'none of the checks it names (lint)',
               ],
             ] as const) {
               /**
@@ -1273,7 +1403,6 @@ await describe({
                 needs: [
                   'user-manager',
                   'user-namespaces',
-                  'history',
                   'system-node',
                   'tool:sops',
                   'tool:dprint',
@@ -1304,7 +1433,6 @@ await describe({
             },),).toStrictEqual({
               userManager: true,
               userNamespaces: true,
-              history: true,
               systemNode: true,
               tools: [
                 'age',
@@ -1321,7 +1449,6 @@ await describe({
             },),).toStrictEqual({
               userManager: false,
               userNamespaces: false,
-              history: false,
               systemNode: false,
               tools: [],
               rustToolchain: false,

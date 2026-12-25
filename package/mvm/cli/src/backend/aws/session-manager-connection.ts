@@ -131,10 +131,8 @@ export function awsProxyCommand(region: string,): string {
       PORT_WORD,
       '--region',
       region,
-      ...((profile === '') ? [] : [
-        '--profile',
-        profile,
-      ]),
+      '--profile',
+      profile,
     ].map(function escapedForSsh(word,) {
       return ((word === HOST_WORD) || (word === PORT_WORD))
         ? word
@@ -152,8 +150,13 @@ export function awsProxyCommand(region: string,): string {
  @param region - region of the machine
 
  @returns argument words
+
+ @example
+ ```ts
+ connectionOptions('us-east-1');
+ ```
  */
-function connectionOptions(region: string,): readonly string[] {
+export function connectionOptions(region: string,): readonly string[] {
   return [
     '-F',
     '/dev/null',
@@ -191,8 +194,13 @@ const SUPERVISOR_GRACE_MS = 5_000;
 
  Written as text because it runs in a separate Node process whose command is
  this executable itself, with no file path that must survive bundling.
+
+ @example
+ ```ts
+ SUPERVISOR_SCRIPT;
+ ```
  */
-const SUPERVISOR_SCRIPT = `
+export const SUPERVISOR_SCRIPT = `
 const { spawn } = require('node:child_process');
 const [command, deadlineText, ...args] = process.argv.slice(1);
 const deadlineMs = Number(deadlineText);

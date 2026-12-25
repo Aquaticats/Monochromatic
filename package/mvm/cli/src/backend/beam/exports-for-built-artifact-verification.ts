@@ -173,6 +173,20 @@ export {
 export { lockRootOf, } from '../run-commit/run-commit-work-needs.ts';
 export { runCommitNeedsOf, } from '../run-commit/run-commit-work-needs.ts';
 export {
+  CONNECTION_LOST_EXIT_STATUS,
+  guestCommandOutcomeOf,
+} from '../run-commit/connection-lost.ts';
+export {
+  RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
+  RUN_COMMIT_GIT_CONFIG_PATH,
+  RUN_COMMIT_PHASE_MARKER_DIRECTORY,
+  RUN_COMMIT_SETUP_MARKER,
+  runCommitCommandScriptOf,
+  runCommitEnvironmentLinesOf,
+  runCommitSetupScriptOf,
+} from '../run-commit/run-commit-phase-scripts.ts';
+export { exportedNamesOf, } from '../run-commit/setup-exports-reach-the-command.ts';
+export {
   PODMAN_RELEASE,
   readToolchainPins,
   TOOLCHAIN_LOCK_FILE_NAME,

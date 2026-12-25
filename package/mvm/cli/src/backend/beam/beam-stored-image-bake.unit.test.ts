@@ -13,11 +13,9 @@ import {
   access,
   appendFile,
 } from 'node:fs/promises';
-import {
-  join,
-  resolve as resolvePath,
-} from 'node:path';
+import { join, } from 'node:path';
 
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import {
   describe,
   expect,
@@ -67,12 +65,10 @@ const DIGEST = '0123456789abcdef0123456789abcdef';
 const FIXED_NOW_MS = 1_766_500_000_000;
 
 /**
- Repository root holding the lock file a bake reads when no recipe is given.
+ Repository root holding the lock file a bake reads when no recipe is given,
+ found from wherever the test runner started the file.
  */
-const REPOSITORY_ROOT = resolvePath(
-  process.cwd(),
-  '../../..',
-);
+const REPOSITORY_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
  Starts the held fake `systemd-run` waits for before it records its own: itself,
