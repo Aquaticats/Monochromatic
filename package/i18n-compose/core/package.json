@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/i18n-compose-core",
   "description": "Type-safe, no-codegen i18n composition. Renders localized UI text from explicit semantic grammar nodes for ca, en, zh; consumer owns vocabulary, library owns language mechanics.",
   "type": "module",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

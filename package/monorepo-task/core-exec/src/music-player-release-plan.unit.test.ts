@@ -60,6 +60,7 @@ const EVERY_PLATFORM = [
   'windows-arm64',
   'linux-musl-x64',
   'linux-musl-arm64',
+  'linux-flatpak-x64',
   'android',
 ];
 
@@ -258,7 +259,7 @@ await describe({
           fn: async function refusesSubset() {
             const run = await runPlan({ platforms: 'android', dryRun: false, ref: 'refs/heads/main', },);
             expect(run.status,).toBe(1,);
-            expect(run.stderr,).toContain('::error::A real release builds every platform, and this run was asked for 1 of 9: android.',);
+            expect(run.stderr,).toContain('::error::A real release builds every platform, and this run was asked for 1 of 10: android.',);
             expect(run.outputs,).toEqual({},);
           },
         },),
@@ -585,7 +586,20 @@ await describe({
             const run = await runPlan({ platforms: 'android', dryRun: true, ref: BRANCH_REF, },);
             expect(run.status,).toBe(0,);
             expect(run.outputs.build_desktop,).toBe('false',);
+            expect(run.outputs.build_flatpak,).toBe('false',);
+            expect(run.outputs.desktop_notices,).toBe('false',);
             expect(run.outputs.build_android,).toBe('true',);
+          },
+        },),
+        it({
+          name: 'runs the Flatpak job and writes the desktop notices for it, with no desktop job',
+          fn: async function switchesOfFlatpak() {
+            const run = await runPlan({ platforms: 'linux-flatpak-x64', dryRun: true, ref: BRANCH_REF, },);
+            expect(run.status,).toBe(0,);
+            expect(run.outputs.build_desktop,).toBe('false',);
+            expect(run.outputs.build_flatpak,).toBe('true',);
+            expect(run.outputs.desktop_notices,).toBe('true',);
+            expect(run.outputs.build_android,).toBe('false',);
           },
         },),
         it({
