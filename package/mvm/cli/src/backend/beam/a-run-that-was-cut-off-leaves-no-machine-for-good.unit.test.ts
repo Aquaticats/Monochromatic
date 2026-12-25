@@ -171,6 +171,7 @@ async function gitFixture(sandbox: Sandbox,): Promise<string> {
   git([
     'init',
     '--quiet',
+    '--initial-branch=main',
     work,
   ],);
   git([
