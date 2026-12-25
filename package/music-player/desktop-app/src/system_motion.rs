@@ -84,7 +84,7 @@ pub(crate) fn follow(app: &crate::AppWindow) {
                 let connection = Connection::session().await?;
                 return listen(&connection, |less| {
                     tracing::info!(less, "the system's reduced motion setting");
-                    if let Err(error) = weak.upgrade_in_event_loop(move |app| app.set_reduced_motion(less)) {
+                    if let Err(error) = weak.upgrade_in_event_loop(move |window| window.set_reduced_motion(less)) {
                         tracing::debug!(%error, "the window is gone, so it is not told about motion");
                     }
                 })

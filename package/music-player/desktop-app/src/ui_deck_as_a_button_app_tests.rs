@@ -317,8 +317,8 @@ fn a_message_stands_above_the_button_and_above_the_open_card() {
     let (app, _host) = app_at(SHORT);
     crate::ui_overlays::show_error(&app, "A message.");
     advance(SETTLED_MS);
-    let message = |app: &AppWindow| {
-        return box_of(&ElementHandle::find_by_element_id(app, "FeedbackOverlay::card").next().expect("a message"));
+    let message = |window: &AppWindow| {
+        return box_of(&ElementHandle::find_by_element_id(window, "FeedbackOverlay::card").next().expect("a message"));
     };
     let (_, button_top, _, _) = box_of(&button(&app).expect("the button"));
     let closed = message(&app);
@@ -363,7 +363,7 @@ fn a_card_taller_than_the_window_brings_every_control_into_view() {
             tap(&app, "Tab");
         }
         advance(SETTLED_MS);
-        let (_, top, _, height) = box_of(&named(&app, control).into_iter().next().unwrap_or_else(|| panic!("{control} is drawn")));
-        assert!(top >= -0.5 && top + height <= 260.5, "{control}: {top} {height}");
+        let (_, top, _, tall) = box_of(&named(&app, control).into_iter().next().unwrap_or_else(|| panic!("{control} is drawn")));
+        assert!(top >= -0.5 && top + tall <= 260.5, "{control}: {top} {tall}");
     }
 }

@@ -69,7 +69,8 @@ fn the_message_stands_above_the_controls_or_in_their_title_lines_never_both() {
         (900.0, 600.0, false),
         (900.0, 360.0, false),
         (480.0, 600.0, false),
-        (360.0, 360.0, true),
+        // Short (D162): the deck is the round button, so the words stay in the pane.
+        (360.0, 360.0, false),
     ] {
         let app = without_folder(width, height);
         assert_eq!(
@@ -88,20 +89,29 @@ fn the_message_stands_above_the_controls_or_in_their_title_lines_never_both() {
 }
 
 #[test]
-fn the_narrow_window_moves_the_words_exactly_when_they_stop_fitting() {
-    let app = without_folder(480.0, 600.0);
-    let mut moved = Vec::new();
-    for height in (360..=600).rev() {
-        app.window()
-            .set_size(slint::LogicalSize::new(480.0, height as f32));
-        settle();
-        moved.push(app.get_first_run_in_controls());
+fn the_narrow_window_moves_the_words_into_the_controls_once_and_out_when_the_button_takes_over() {
+    let app = without_folder(360.0, 900.0);
+    // The largest text, at which the words need more room than the two rows that make a window short (D162).
+    let mut sizes = music_player::text_size::TextSizes::default();
+    for element in music_player::text_size::TextElement::ALL {
+        sizes = sizes.with(element, music_player::text_size::MAX_TEXT_SIZE_PX);
     }
-    assert!(!moved[0] && moved[moved.len() - 1], "both places are reached");
+    crate::ui_text_size::apply_sizes(&app, sizes);
+    settle();
+    let mut places = Vec::new();
+    for height in (360..=900).rev() {
+        app.window()
+            .set_size(slint::LogicalSize::new(360.0, height as f32));
+        settle();
+        let in_controls = app.get_first_run_in_controls();
+        assert!(!(in_controls && app.get_deck_short()), "{height}: no controls to stand in");
+        places.push((in_controls, app.get_deck_short()));
+    }
+    places.dedup();
     assert_eq!(
-        moved.windows(2).filter(|pair| return pair[0] != pair[1]).count(),
-        1,
-        "one crossing"
+        places,
+        [(false, false), (true, false), (false, true)],
+        "above the controls, then in their title lines, then above the button"
     );
 }
 

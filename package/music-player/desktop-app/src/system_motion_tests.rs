@@ -21,6 +21,10 @@ struct Portal {
     reduced: u32,
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the unwrap is written by zbus's interface macro, not here"
+)]
 #[zbus::interface(name = "org.freedesktop.portal.Settings")]
 impl Portal {
     fn read_one(

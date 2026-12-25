@@ -116,9 +116,9 @@ pub(crate) fn wire_front(
     let mut cursor: (f32, f32) = (0.0, 0.0);
     app.window().on_winit_window_event(move |window, event| {
         if let Some((x, y)) = pointer_seen(event, &mut cursor, window.scale_factor())
-            && let Some(app) = deck.upgrade()
+            && let Some(front) = deck.upgrade()
         {
-            app.invoke_deck_pointer(x, y);
+            front.invoke_deck_pointer(x, y);
         }
         // `match` picks what each change calls.
         match front_change(event) {
