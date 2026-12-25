@@ -237,7 +237,7 @@ pub(crate) fn settle_owed_index_updates(
         }
         match settle_one(git, repository, git_dir, live_index, &owed) {
             Ok(()) => settled += 1,
-            Err(reason) => reasons.push(reason),
+            Err(reason) => reasons.push(format!("batch {}: {reason}", owed.seq)),
         }
     }
     if reasons.is_empty() {

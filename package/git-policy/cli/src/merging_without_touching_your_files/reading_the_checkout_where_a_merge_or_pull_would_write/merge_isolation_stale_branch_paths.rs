@@ -337,13 +337,14 @@ fn blob_bytes(
 /// ```ts
 /// function aStalePathThatWouldGetMarkers(session, root, head, mergeTree, stale): StalePath | undefined;
 /// ```
-pub(crate) fn a_stale_path_that_would_get_markers(
+pub(crate) fn stale_paths_that_would_get_markers(
     session: &Session,
     root: &Path,
     head: &str,
     merge_tree: &str,
     stale: &[StalePath],
-) -> Result<Option<StalePath>, Bail> {
+) -> Result<Vec<StalePath>, Bail> {
+    let mut found: Vec<StalePath> = Vec::new();
     for path in stale {
         let head_entries = tree_entries(
             &session.context,
@@ -375,14 +376,14 @@ pub(crate) fn a_stale_path_that_would_get_markers(
             merge_by_word(base.as_slice(), ours.as_slice(), theirs.as_slice()),
             WordMerge::Conflict { .. }
         ) {
-            return Ok(Some(StalePath {
+            found.push(StalePath {
                 path: path.path.clone(),
                 commit: path.commit.clone(),
                 object: path.object.clone(),
-            }));
+            });
         }
     }
-    return Ok(None);
+    return Ok(found);
 }
 
 /// The tree `git merge-tree --write-tree` computes for two commits,

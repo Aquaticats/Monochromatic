@@ -54,11 +54,12 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 /// The paths whose bytes are only an earlier commit's bytes on this branch.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_stale_branch_paths::{
     StalePath,
-    a_stale_path_that_would_get_markers,
     merge_tree_object,
     short_commit,
     stale_branch_paths,
+    stale_paths_that_would_get_markers,
 };
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::KeptStalePath;
 /// The questions an isolated merge asks Git.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
     Session,
@@ -400,28 +401,22 @@ pub(crate) fn attempt_round(
     if opens_editor && !staged_work && !judging_here {
         return Err(Bail::Forward(None));
     }
+    let mut kept_stale_paths: Vec<KeptStalePath> = Vec::new();
     if !stale.is_empty()
         && let Some(tree) = merge_tree_object(&session, head, target)?
-        && let Some(conflict) = a_stale_path_that_would_get_markers(
+    {
+        for marker_path in stale_paths_that_would_get_markers(
             &session,
             root,
             head,
             tree.as_str(),
             stale.as_slice(),
-        )?
-    {
-        let short: String = short_commit(&session, conflict.commit.as_str())?;
-        let file: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(
-            conflict.path.as_slice(),
-        );
-        let file_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(conflict.path.as_slice());
-        let merge_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(reference.as_bytes());
-        return Err(refused(
-            1,
-            format!(
-                "monochromatic-git-policy-cli: git merge {merge_operand}: {file} holds what commit {short} held and not what the branch holds, so the merge would write conflict markers into it and nothing was changed. If nobody wanted that, run `git restore {file_operand}`; if somebody did, commit it with `git commit --message <message> -- {file_operand}`; then run `git merge {merge_operand}` again.\n"
-            ),
-        ));
+        )? {
+            kept_stale_paths.push(KeptStalePath {
+                path: marker_path.path.clone(),
+                short_commit: short_commit(&session, marker_path.commit.as_str())?,
+            });
+        }
     }
     // The merge tree and the word pass over its conflicts run at the top of the work tree too, so the same pair is
     //  carried there.
@@ -478,6 +473,7 @@ pub(crate) fn attempt_round(
         edited,
         second_pass_files.as_slice(),
         open_merge.as_ref(),
+        kept_stale_paths.as_slice(),
     );
 }
 

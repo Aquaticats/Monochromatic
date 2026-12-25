@@ -3064,83 +3064,126 @@ fn the_summary_switches_decide_the_printed_diffstat() {
     remove_settled(&fixture);
 }
 
-/// A file a person set back on purpose to an earlier commit's bytes,
-/// staged or unstaged,
-/// is refused before the merge changes anything and keeps every byte,
-/// with a message naming the file,
-/// the commit and both ways on.
+/// What:
+///  A file set back to an earlier commit's bytes,
+///  staged or unstaged,
+///  which a clean merge would have written markers into,
+///  keeps the person's bytes whole,
+///  is named on standard error,
+///  and the merge still lands with exit status 0.
 #[test]
-fn a_file_set_back_on_purpose_is_refused_by_the_built_program_and_keeps_its_bytes() {
+fn a_file_set_back_on_purpose_is_kept_whole_by_the_built_program() {
     for staged in [true, false] {
         let fixture: Fixture = fixture(format!("merge-set-back-program-{staged}").as_str());
         let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-        std::fs::write(repo.join("a.txt"), b"one\ntwo\nthree\n").expect("base");
+        std::fs::write(repo.join("a.txt"), b"one\nD\nthree\n").expect("earlier");
         git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
         git(
             &fixture,
             repo.as_path(),
-            &["commit", "--quiet", "--message=base"],
+            &["commit", "--quiet", "--message=earlier"],
         );
-        let base: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
+        let earlier: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_owned();
-        std::fs::write(repo.join("a.txt"), b"MAIN\ntwo\nthree\n").expect("main");
+        std::fs::write(repo.join("a.txt"), b"one\nB\nthree\n").expect("head");
         git(
             &fixture,
             repo.as_path(),
-            &["commit", "--quiet", "--all", "--message=main"],
+            &["commit", "--quiet", "--all", "--message=head"],
         );
         git(
             &fixture,
             repo.as_path(),
             &["switch", "--quiet", "--create", "feature"],
         );
-        git(
-            &fixture,
-            repo.as_path(),
-            &["reset", "--quiet", "--hard", base.as_str()],
-        );
-        std::fs::write(repo.join("a.txt"), b"TOPIC\ntwo\nthree\n").expect("topic");
+        std::fs::write(repo.join("a.txt"), b"one\nT\nthree\n").expect("topic");
         git(
             &fixture,
             repo.as_path(),
             &["commit", "--quiet", "--all", "--message=topic"],
         );
         git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
-        std::fs::write(repo.join("a.txt"), b"one\ntwo\nthree\n").expect("set back");
+        std::fs::write(repo.join("a.txt"), b"one\nD\nthree\n").expect("set back");
         if staged {
             git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
         }
-        let short_base: String = git_text(
+        let short_earlier: String = git_text(
             &fixture,
             repo.as_path(),
-            &["rev-parse", "--short", base.as_str()],
+            &["rev-parse", "--short", earlier.as_str()],
         )
         .trim()
         .to_owned();
-        let before: Snapshot = snapshot(&fixture, repo.as_path());
         let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
         let said: String = text(&observed.stderr);
-        assert_eq!(observed.code, Some(1), "{said}");
+        assert_eq!(observed.code, Some(0), "{said}");
         assert!(said.contains("a.txt"), "names the file: {said}");
         assert!(
-            said.contains("holds what commit") && said.contains(short_base.as_str()),
+            said.contains("holds what commit") && said.contains(short_earlier.as_str()),
             "names the commit: {said}"
         );
+        assert!(said.contains("The merge's version of a.txt is in the merge commit and was not written into the file"), "says where the merge's version is: {said}");
         assert!(
-            said.contains("git restore --") && said.contains("a.txt"),
+            said.contains("git restore --")
+                && said.contains("a.txt")
+                && said.contains("takes the merged content"),
             "names restore: {said}"
         );
-        assert!(said.contains("commit it"), "names commit: {said}");
+        assert!(
+            said.contains("git commit --message <message> --") && said.contains("keeps this one"),
+            "names commit: {said}"
+        );
         assert_eq!(
-            std::fs::read(repo.join("a.txt")).expect("the file"),
-            b"one\ntwo\nthree\n",
+            std::fs::read(repo.join("a.txt")).expect("file"),
+            b"one\nD\nthree\n",
             "every byte is kept"
         );
         assert_eq!(
-            snapshot(&fixture, repo.as_path()),
-            before,
-            "nothing changed"
+            git_text(&fixture, repo.as_path(), &["show", "HEAD:a.txt"]),
+            "one\nT\nthree",
+            "merge commit holds the merge's content"
+        );
+        assert_eq!(
+            git_text(&fixture, repo.as_path(), &["show", ":a.txt"]),
+            if staged {
+                "one\nD\nthree"
+            } else {
+                "one\nT\nthree"
+            },
+            "the staged layer stays staged and the unsaved layer stays unsaved"
+        );
+        if staged {
+            git(
+                &fixture,
+                repo.as_path(),
+                &[
+                    "restore",
+                    "--no-enforce-worktree",
+                    "--source=HEAD",
+                    "--",
+                    "a.txt",
+                ],
+            );
+        } else {
+            git(
+                &fixture,
+                repo.as_path(),
+                &[
+                    "restore",
+                    "--no-enforce-worktree",
+                    "--source=HEAD",
+                    "--staged",
+                    "--worktree",
+                    "--",
+                    "a.txt",
+                ],
+            );
+        }
+        assert_eq!(
+            std::fs::read(repo.join("a.txt")).expect("file"),
+            b"one\nT\nthree\n",
+            "git restore gives the merged content"
         );
         remove_settled(&fixture);
     }

@@ -23849,6 +23849,25 @@ so the person who asks what stands on disk learns it exists
 (`src/the_background_commit_helper/landing_commits/owed_index_record_report.rs`,
 `src/the_background_commit_helper/landing_commits/owed_index_update.rs`).
 
+An ordinary landing,
+including a commit that concludes a merge,
+a cherry-pick or a revert,
+writes and removes no file on disk except the paths a policy correction changed:
+each path is written there only while the file still holds exactly the bytes the wrapper read for the correction,
+and its permissions stay as they stood,
+with only the executable bits following the correction's mode.
+Its owed record holds the path,
+the mode and the object names of the bytes before and after;
+a missing corrections file means no corrections to write.
+A merge settles the owed records of its index first,
+each record on its own,
+so a record that cannot be settled keeps only its own debt and is named while later records settle.
+A file whose bytes are an earlier commit's content and which carrying through the merge would have written conflict markers keeps the person's bytes whole,
+on both layers,
+is named on standard error with that earlier commit's short name,
+its merge's version stays in the merge commit,
+and the merge still lands with exit status 0.
+
 The notice names two commands that work:
 `git reset -- <paths>` to take the branch's content,
 and `git add -- <paths>` followed by a plain commit to take the worktree's.

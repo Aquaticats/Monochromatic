@@ -130,7 +130,7 @@ pub fn carry(
     wait: LockWait,
     out: &mut dyn std::io::Write,
 ) -> Result<Report, CarryFailure> {
-    return match run_on_runtime(carry_awaiting(
+    return carry_with_stale_paths(
         context,
         root,
         git_dir,
@@ -140,6 +140,35 @@ pub fn carry(
         transaction_id,
         wait,
         out,
+        &[],
+    );
+}
+
+/// What:
+///  `carry` with the paths kept whole because they hold an earlier commit's content.
+pub fn carry_with_stale_paths(
+    context: &GitContext,
+    root: &Path,
+    git_dir: &Path,
+    changes: &[Change],
+    capture: &Capture,
+    landed: &[LandedFile],
+    transaction_id: &str,
+    wait: LockWait,
+    out: &mut dyn std::io::Write,
+    stale_paths: &[crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::KeptStalePath],
+) -> Result<Report, CarryFailure> {
+    return match run_on_runtime(carry_awaiting_with(
+        context,
+        root,
+        git_dir,
+        changes,
+        capture,
+        landed,
+        transaction_id,
+        wait,
+        out,
+        stale_paths,
     )) {
         Ok(found) => found,
         Err(refusal) => Err(CarryFailure::Failed(format!("{refusal}"))),
@@ -173,6 +202,35 @@ pub async fn carry_awaiting<W: std::io::Write + ?Sized>(
     wait: LockWait,
     out: &mut W,
 ) -> Result<Report, CarryFailure> {
+    return carry_awaiting_with(
+        context,
+        root,
+        git_dir,
+        changes,
+        capture,
+        landed,
+        transaction_id,
+        wait,
+        out,
+        &[],
+    )
+    .await;
+}
+
+/// What:
+///  `carry_awaiting` with the paths kept whole because they hold an earlier commit's content.
+pub async fn carry_awaiting_with<W: std::io::Write + ?Sized>(
+    context: &GitContext,
+    root: &Path,
+    git_dir: &Path,
+    changes: &[Change],
+    capture: &Capture,
+    landed: &[LandedFile],
+    transaction_id: &str,
+    wait: LockWait,
+    out: &mut W,
+    stale_paths: &[crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::KeptStalePath],
+) -> Result<Report, CarryFailure> {
     // The merge of one layer runs from the top of the worktree, where a relative global option of the invocation does not reach.
     let rooted_context: GitContext = rooted(context);
     let runner: ContextRunner<'_> = runner_of(&rooted_context, root);
@@ -193,9 +251,14 @@ pub async fn carry_awaiting<W: std::io::Write + ?Sized>(
                 .map_err(CarryFailure::Failed)?;
         let captured_object: Option<&str> = entry.worktree.as_ref().map(blob_of);
         let merged_object: Option<&str> = new_oid_of(change);
+        let stale_short: Option<&str> = stale_paths
+            .iter()
+            .find(|kept| return kept.path == entry.path)
+            .map(|kept| return kept.short_commit.as_str());
         let (worktree, note, target) =
-            plan_worktree_awaiting((&runner, context, root), change, entry).await?;
-        let index: IndexWrite = plan_index_awaiting(&runner, change, entry).await?;
+            plan_worktree_awaiting((&runner, context, root), change, entry, stale_short).await?;
+        let index: IndexWrite =
+            plan_index_awaiting(&runner, change, entry, stale_short.is_some()).await?;
         // What stands at the path is the capture, the merge's own, or the bytes this carry writes:
         // a carry that was killed after writing one layer finds its
         //  own bytes there and writes the same ones again. Anything else was written by someone else since the capture, and

@@ -7127,6 +7127,12 @@ Now the merge runs and the person's work is carried across it:
   a mode the pass cannot take,
   a file the merge deletes and a file the person deleted each keep the person's own side whole and are named;
   the merge's version is in the merge commit.
+  A file whose bytes are an earlier commit's content of that path on the branch and which the merge touches so that carrying it would write conflict markers is kept the same way:
+  both its staged and its unsaved layer stay whole,
+  no markers are written,
+  the line names the path and the earlier commit's short name,
+  says the merge's version is in the merge commit and was not written into the file,
+  and names `git restore` for the merged content and `git commit --message <message> -- <file>` to keep this one.
   A path written again while the merge ran is left alone and named,
   and the naming is true:
   nothing was written to it before the check that found it changed.

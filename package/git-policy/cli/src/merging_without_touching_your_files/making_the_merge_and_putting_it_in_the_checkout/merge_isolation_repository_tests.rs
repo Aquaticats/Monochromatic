@@ -2635,42 +2635,36 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
 }
 
 /// What:
-///  A file set back on purpose to an earlier commit's bytes,
-///  staged or unstaged,
-///  is never touched or marked by a merge that would write markers:
-///  the merge ends before changing anything and names the file,
-///  the commit,
-///  and both ways on.
+///  A file set back to an earlier commit's bytes keeps the person's bytes whole,
+///  is named on standard error,
+///  and the merge lands with exit status 0.
 #[test]
-fn a_file_set_back_on_purpose_is_refused_and_keeps_every_byte() {
+fn a_file_set_back_on_purpose_is_kept_whole() {
     for staged in [true, false] {
         let parent: PathBuf = fixture(format!("merge-set-back-{staged}").as_str());
         let repo: PathBuf = repository(parent.as_path(), "repo");
-        std::fs::write(repo.join("a.txt"), b"one\ntwo\nthree\n").expect("base");
+        std::fs::write(repo.join("a.txt"), b"one\nD\nthree\n").expect("earlier");
         git(repo.as_path(), &["add", "--", "a.txt"]);
-        git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
-        let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-        std::fs::write(repo.join("a.txt"), b"MAIN\ntwo\nthree\n").expect("main");
+        git(repo.as_path(), &["commit", "--quiet", "--message=earlier"]);
+        let earlier: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+        std::fs::write(repo.join("a.txt"), b"one\nB\nthree\n").expect("head");
         git(
             repo.as_path(),
-            &["commit", "--quiet", "--all", "--message=main"],
+            &["commit", "--quiet", "--all", "--message=head"],
         );
-        let main: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-        git(
-            repo.as_path(),
-            &["switch", "--quiet", "--create", "topic", base.as_str()],
-        );
-        std::fs::write(repo.join("a.txt"), b"TOPIC\ntwo\nthree\n").expect("topic");
+        git(repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
+        std::fs::write(repo.join("a.txt"), b"one\nT\nthree\n").expect("topic");
         git(
             repo.as_path(),
             &["commit", "--quiet", "--all", "--message=topic"],
         );
         git(repo.as_path(), &["switch", "--quiet", "main"]);
-        std::fs::write(repo.join("a.txt"), b"one\ntwo\nthree\n").expect("set back");
+        std::fs::write(repo.join("a.txt"), b"one\nD\nthree\n").expect("set back");
         if staged {
             git(repo.as_path(), &["add", "--", "a.txt"]);
         }
-        let short_base: String = git_text(repo.as_path(), &["rev-parse", "--short", base.as_str()]);
+        let short_earlier: String =
+            git_text(repo.as_path(), &["rev-parse", "--short", earlier.as_str()]);
         let outcome: IsolatedMerge = attempted(
             repo.as_path(),
             Route::Direct,
@@ -2683,28 +2677,25 @@ fn a_file_set_back_on_purpose_is_refused_and_keeps_every_byte() {
             ..
         } = &outcome
         else {
-            panic!("the merge was refused: {outcome:?}");
+            panic!("the merge was completed: {outcome:?}");
         };
-        assert_eq!(*code, 1, "{stderr}");
-        assert!(stderr.contains("a.txt"), "names the file: {stderr}");
+        assert_eq!(*code, 0, "{stderr}");
         assert!(
-            stderr.contains("holds what commit") && stderr.contains(short_base.as_str()),
-            "names the commit: {stderr}"
+            stderr.contains("a.txt") && stderr.contains(short_earlier.as_str()),
+            "names the file and commit: {stderr}"
         );
         assert!(
-            stderr.contains("git restore --") && stderr.contains("a.txt"),
-            "names restore: {stderr}"
+            stderr.contains("takes the merged content") && stderr.contains("keeps this one"),
+            "names both ways: {stderr}"
         );
-        assert!(stderr.contains("commit it"), "names commit: {stderr}");
         assert_eq!(
-            std::fs::read(repo.join("a.txt")).expect("the file"),
-            b"one\ntwo\nthree\n",
+            std::fs::read(repo.join("a.txt")).expect("file"),
+            b"one\nD\nthree\n",
             "every byte is kept"
         );
         assert_eq!(
-            git_text(repo.as_path(), &["rev-parse", "HEAD"]),
-            main,
-            "the branch did not move"
+            git_text(repo.as_path(), &["show", "HEAD:a.txt"]),
+            "one\nT\nthree"
         );
         remove(parent.as_path());
     }
