@@ -7,7 +7,7 @@
  @module
  */
 
-import { folderOfTask, } from './ci-push-checks-container-tests-check.ts';
+import { folderOfTask, } from './ci-push-checks-container-tests-targets.ts';
 import {
   CONTAINER_TEST_MILLISECONDS,
   DEFAULT_CONTAINER_TEST_MILLISECONDS,
@@ -58,18 +58,21 @@ function folderMillisecondsOf({
   readonly addresses: readonly string[];
   readonly folder: string;
 },): number {
-  return addresses.filter(function isOfFolder(address: string,): boolean {
+  /**
+   The folder's selected tasks.
+   */
+  const own = addresses.filter(function isOfFolder(address: string,): boolean {
     return folderOfTask(address,) === folder;
-  },)
-    .reduce(
-      function addTask(
-        total: number,
-        address: string,
-      ): number {
-        return total + (CONTAINER_TEST_MILLISECONDS[address] ?? DEFAULT_CONTAINER_TEST_MILLISECONDS);
-      },
-      0,
-    );
+  },);
+  return own.reduce(
+    function addTask(
+      total: number,
+      address: string,
+    ): number {
+      return total + (CONTAINER_TEST_MILLISECONDS[address] ?? DEFAULT_CONTAINER_TEST_MILLISECONDS);
+    },
+    0,
+  );
 }
 
 /**
@@ -85,7 +88,9 @@ function folderMillisecondsOf({
  ```
  */
 function foldersOfTasks(addresses: readonly string[],): readonly string[] {
-  return orderedFoldersOf(addresses.map(folderOfTask,),);
+  return orderedFoldersOf(addresses.map(function folderOfAddress(address: string,): string {
+    return folderOfTask(address,);
+  },),);
 }
 
 /**

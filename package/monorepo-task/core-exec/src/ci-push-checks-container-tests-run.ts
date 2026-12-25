@@ -12,18 +12,19 @@
  */
 
 import { statfs, } from 'node:fs/promises';
-import { existsSync, } from 'node:fs';
-import { join, } from 'node:path';
 
 import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import {
   CONTAINER_TEST_NEEDS,
+  TASK_NEED,
   type ContainerTestNeed,
 } from './ci-push-checks-container-tests.data.ts';
 import {
-  folderOfTask,
-  TASK_NEED,
-} from './ci-push-checks-container-tests-check.ts';
+  CACHYOS_IMAGE_NEED,
+  CRATES_NEED,
+  stepsBeforeTask,
+} from './ci-push-checks-container-tests-needs.ts';
+import { folderOfTask, } from './ci-push-checks-container-tests-targets.ts';
 import {
   failingLinesOf,
   redReasonOf,
@@ -51,21 +52,6 @@ import {
  The longest one task may run before it is stopped: past the longest timeout a `BUILD` file gives a container task.
  */
 const TASK_LIMIT_MILLISECONDS = 3_900_000;
-
-/**
- The mark of a need that names a repository tool, which the runner's setup installs.
- */
-const TOOL_NEED = 'tool:';
-
-/**
- The mark of a need that names another crate whose locked dependencies are fetched first.
- */
-const CRATES_NEED = 'crates:';
-
-/**
- The need of the pull of the CachyOS image the runner's processor supports.
- */
-const CACHYOS_IMAGE_NEED = 'cachyos-image';
 
 /**
  The program that names that image.
@@ -244,192 +230,57 @@ async function meetNeed({
 
 //endregion What a job runs
 
-//region What a task needs first
-
-/**
- The needs of one task and of the tasks it needs, in the order they are met: the needed tasks' own needs before them.
-
- @param address - the task
-
- @param needs - the needs data
-
- @param hasCrate - whether a folder holds a crate, whose locked dependencies are fetched first
-
- @returns each need once, a task as `task:<address>` and a crate as `crates:<folder>`
-
- @example
- ```ts
- stepsBeforeTask({ address: '//package/a/core:test.container', needs: [], hasCrate: () => false }); // []
- ```
- */
-export function stepsBeforeTask({
-  address,
-  needs,
-  hasCrate,
-}: {
-  readonly address: string;
-  readonly needs: readonly ContainerTestNeed[];
-  readonly hasCrate: (folder: string,) => boolean;
-},): readonly {
-  readonly word: string;
-  readonly folder: string;
-}[] {
-  /**
-   The steps found, in the order they are met.
-   */
-  const steps: {
-    readonly word: string;
-    readonly folder: string;
-  }[] = [];
-  /**
-   The words already listed.
-   */
-  const listed = new Set<string>();
-  /**
-   The tasks already asked for their needs.
-   */
-  const asked = new Set<string>();
-  /**
-   What is still to do: ask a task for its needs, or list a step once everything it needs is listed.
-   */
-  const pending: {
-    readonly ask: string;
-    readonly word: string;
-    readonly folder: string;
-  }[] = [{
-    ask: address,
-    word: '',
-    folder: folderOfTask(address,),
-  },];
-  while (pending.length > 0) {
-    /**
-     The next thing to do.
-     */
-    const next = pending.pop();
-    if (next === undefined) break;
-    if (next.ask === '') {
-      if (!listed.has(next.word,)) {
-        listed.add(next.word,);
-        steps.push({
-          word: next.word,
-          folder: next.folder,
-        },);
-      }
-      continue;
-    }
-    if (asked.has(next.ask,)) continue;
-    asked.add(next.ask,);
-    /**
-     The package of the task asked.
-     */
-    const folder = folderOfTask(next.ask,);
-    /**
-     Its needs: the fetch of its crate, its package's and its own, leaving out the tools the runner's setup meets.
-     */
-    const words = [
-      ...(hasCrate(folder,) ? [`${CRATES_NEED}${folder}`,] : []),
-      ...needs.filter(function isForTask(need: ContainerTestNeed,): boolean {
-        return (need.of === folder) || (need.of === next.ask);
-      },)
-        .flatMap(function wordsOf(need: ContainerTestNeed,): readonly string[] {
-          return need.needs;
-        },)
-        .filter(function isStep(word: string,): boolean {
-          return word.startsWith(TASK_NEED,) || word.startsWith(CRATES_NEED,) || (word === CACHYOS_IMAGE_NEED);
-        },),
-    ];
-    // Pushed last first, so the stack gives them back in order; a needed task's own needs go on top of it.
-    for (const word of words.toReversed()) {
-      pending.push({
-        ask: '',
-        word,
-        folder,
-      },);
-      if (word.startsWith(TASK_NEED,)) pending.push({
-        ask: word.slice(TASK_NEED.length,),
-        word: '',
-        folder,
-      },);
-    }
-  }
-  return steps;
-}
-
-/**
- The repository tools the tasks of one job need, those of the tasks they need among them.
-
- @param addresses - the job's tasks
-
- @param needs - the needs data
-
- @returns each tool's name once, ordered
-
- @example
- ```ts
- toolsOfTasks({ addresses: ['//package/terminal/app:test.container'], needs: CONTAINER_TEST_NEEDS }); // ['zig']
- ```
- */
-export function toolsOfTasks({
-  addresses,
-  needs,
-}: {
-  readonly addresses: readonly string[];
-  readonly needs: readonly ContainerTestNeed[];
-},): readonly string[] {
-  /**
-   Every task the job runs: its own and the ones they need.
-   */
-  const tasks = addresses.flatMap(function tasksOfAddress(address: string,): readonly string[] {
-    return [
-      address,
-      ...stepsBeforeTask({
-        address,
-        needs,
-        hasCrate: function noCrate(): boolean {
-          return false;
-        },
-      },)
-        .filter(function isTask(step,): boolean {
-          return step.word
-            .startsWith(TASK_NEED,);
-        },)
-        .map(function addressOfStep(step,): string {
-          return step.word
-            .slice(TASK_NEED.length,);
-        },),
-    ];
-  },);
-  /**
-   What names each of them: its address and its package.
-   */
-  const named = new Set(tasks.flatMap(function namesOfTask(task: string,): readonly string[] {
-    return [
-      task,
-      folderOfTask(task,),
-    ];
-  },),);
-  return [...new Set(needs.filter(function isNamed(need: ContainerTestNeed,): boolean {
-    return named.has(need.of,);
-  },)
-    .flatMap(function wordsOf(need: ContainerTestNeed,): readonly string[] {
-      return need.needs;
-    },)
-    .filter(function isTool(word: string,): boolean {
-      return word.startsWith(TOOL_NEED,);
-    },)
-    .map(function nameOfTool(word: string,): string {
-      return word.slice(TOOL_NEED.length,);
-    },),),].toSorted(function byName(
-      left: string,
-      right: string,
-    ): number {
-      return left.localeCompare(right,);
-    },);
-}
-
-//endregion What a task needs first
-
 //region Running the tasks of one job
+
+/**
+ The answer of {@link firstFailedNeedOf} when every need ended well.
+ */
+const EVERY_NEED_MET: unique symbol = Symbol('every need ended well',);
+
+/**
+ Meets the needs of one task in order and stops at the first that fails.
+
+ @param steps - the needs, in the order they are met
+
+ @param once - meets one need, or answers with what meeting it left before
+
+ @returns the failed need with what it left, or {@link EVERY_NEED_MET}
+
+ @example
+ ```ts
+ await firstFailedNeedOf({ steps: [], once }); // EVERY_NEED_MET
+ ```
+ */
+async function firstFailedNeedOf({
+  steps,
+  once,
+}: {
+  readonly steps: readonly {
+    readonly word: string;
+    readonly folder: string;
+  }[];
+  readonly once: (step: {
+    readonly word: string;
+    readonly folder: string;
+  },) => Promise<PackageTestRun>;
+},): Promise<typeof EVERY_NEED_MET | {
+  readonly word: string;
+  readonly run: PackageTestRun;
+}> {
+  /* oxlint-disable eslint/no-await-in-loop -- a need may build what the next one uses, so they run in order. */
+  for (const step of steps) {
+    /**
+     What the need left.
+     */
+    const run = await once(step,);
+    if (redReasonOf({ run, },) !== '') return {
+      word: step.word,
+      run,
+    };
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  return EVERY_NEED_MET;
+}
 
 /**
  The free space of the disk the checkout is on, as the job's log says it.
@@ -470,10 +321,11 @@ export function containerRedReasonOf({ run, }: { readonly run: PackageTestRun; }
    */
   const reason = redReasonOf({ run, },);
   if (reason !== '') return reason;
-  return testsRunOf({ output: run.output, },)
-      .includes(0,)
-    ? 'a nextest run of its task ran no test'
-    : '';
+  /**
+   What each nextest run of it ran.
+   */
+  const counts = testsRunOf({ output: run.output, },);
+  return counts.includes(0,) ? 'a nextest run of its task ran no test' : '';
 }
 
 /**
@@ -511,7 +363,7 @@ function containerFailingLinesOf({ output, }: { readonly output: string; },): re
 
  @param needs - the needs data
 
- @param hasCrate - whether a folder holds a crate
+ @param crateFolders - the folders that hold a crate, whose locked dependencies are fetched before their tasks
 
  @param runNeed - meets one need that is no task
 
@@ -536,13 +388,7 @@ export async function runContainerTasks({
   deadline = Number.POSITIVE_INFINITY,
   now = Date.now,
   needs = CONTAINER_TEST_NEEDS,
-  hasCrate = function hasCargoManifest(folder: string,): boolean {
-    return existsSync(join(
-      cwd,
-      folder,
-      'Cargo.toml',
-    ),);
-  },
+  crateFolders = new Set<string>(),
   runNeed = meetNeed,
   runTask = runContainerTask,
   freeSpace = freeGibibytesOf,
@@ -554,7 +400,7 @@ export async function runContainerTasks({
   readonly deadline?: number;
   readonly now?: () => number;
   readonly needs?: readonly ContainerTestNeed[];
-  readonly hasCrate?: (folder: string,) => boolean;
+  readonly crateFolders?: ReadonlySet<string>;
   readonly runNeed?: ContainerNeedRunner;
   readonly runTask?: ContainerTaskRunner;
   readonly freeSpace?: (cwd: string,) => Promise<string>;
@@ -637,33 +483,22 @@ export async function runContainerTasks({
     const startedAt = now();
     print(`::group::${address} (${String(at + 1,)} of ${String(addresses.length,)})`,);
     /**
-     The first need that failed, and what it left.
+     The first need that failed, when one did.
      */
-    let failedNeed: {
-      readonly word: string;
-      readonly run: PackageTestRun;
-    } | undefined;
-    for (const step of stepsBeforeTask({
-      address,
-      needs,
-      hasCrate,
-    },)) {
-      /**
-       What the need left.
-       */
-      const run = await once(step,);
-      if (redReasonOf({ run, },) !== '') {
-        failedNeed = {
-          word: step.word,
-          run,
-        };
-        break;
-      }
-    }
+    const failedNeed = await firstFailedNeedOf({
+      steps: stepsBeforeTask({
+        address,
+        needs,
+        hasCrate: function hasCrate(folder: string,): boolean {
+          return crateFolders.has(folder,);
+        },
+      },),
+      once,
+    },);
     /**
      What the task left, or what the need that kept it from starting left.
      */
-    const run = failedNeed === undefined
+    const run = failedNeed === EVERY_NEED_MET
       ? await once({
         word: `${TASK_NEED}${address}`,
         folder: folderOfTask(address,),
@@ -672,7 +507,7 @@ export async function runContainerTasks({
     /**
      Why it is red, or an empty string.
      */
-    const reason = failedNeed === undefined
+    const reason = failedNeed === EVERY_NEED_MET
       ? containerRedReasonOf({ run, },)
       : `${failedNeed.word}, which it needs, failed: ${redReasonOf({ run, },)}`;
     print('::endgroup::',);

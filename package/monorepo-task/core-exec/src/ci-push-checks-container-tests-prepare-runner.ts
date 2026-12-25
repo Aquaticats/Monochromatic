@@ -11,9 +11,7 @@
  ```
  */
 
-import {
-  toolsOfTasks,
-} from './ci-push-checks-container-tests-run.ts';
+import { toolsOfTasks, } from './ci-push-checks-container-tests-needs.ts';
 import { containerTestsShardTasksOf, } from './ci-push-checks-container-tests-shards.ts';
 import { CONTAINER_TEST_NEEDS, } from './ci-push-checks-container-tests.data.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';

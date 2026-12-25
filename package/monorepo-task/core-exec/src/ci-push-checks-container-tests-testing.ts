@@ -6,27 +6,31 @@
 
 export {
   CONTAINER_TESTS_CHECK_ID,
-  CONTAINER_TESTS_SHARED_INPUT_PATTERNS,
   decideContainerTestsCheck,
-  isContainerTaskAddress,
-  keptRedTasksOf,
   nameableContainerTestsOf,
   namedContainerTestsDecisionOf,
-  selectContainerTests,
 } from './ci-push-checks-container-tests-check.ts';
+export {
+  stepsBeforeTask,
+  toolsOfTasks,
+} from './ci-push-checks-container-tests-needs.ts';
 export {
   containerRedReasonOf,
   containerSummaryLinesOf,
   runContainerTasks,
-  stepsBeforeTask,
-  toolsOfTasks,
   type ContainerTaskOutcome,
 } from './ci-push-checks-container-tests-run.ts';
+export {
+  CONTAINER_TESTS_SHARED_INPUT_PATTERNS,
+  keptRedTasksOf,
+  selectContainerTests,
+} from './ci-push-checks-container-tests-selection.ts';
 export {
   containerTestsShardMatrixOf,
   containerTestsShardTasksOf,
 } from './ci-push-checks-container-tests-shards.ts';
 export {
+  isContainerTaskAddress,
   isContainerTestCandidateName,
   testableContainerTasksOf,
   type ContainerTestExemption,

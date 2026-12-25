@@ -182,7 +182,10 @@ function isEmptyBody(target: BuildTarget,): boolean {
    The words the runnable is given.
    */
   const [flag, script, ...rest] = target.args;
-  return (target.runnable === '//:node') && (flag === '-e') && (script === '') && (rest.length === 0);
+  return (target.runnable === '//:node')
+    && (flag === '-e')
+    && (script === '')
+    && (rest.length === 0);
 }
 
 /**
@@ -346,6 +349,56 @@ function taskDependencyFoldersOf({
 
 //endregion What one task is
 
+//region Naming a task
+
+/**
+ Whether one text is the address of a package's task, as the record names a red one.
+
+ @param text - the text
+
+ @returns whether it is `//package/<category>/<name>:<target>`
+
+ @example
+ ```ts
+ isContainerTaskAddress('//package/a/core:test.container'); // true
+ ```
+ */
+export function isContainerTaskAddress(text: string,): boolean {
+  /**
+   Where the folder ends.
+   */
+  const colonAt = text.indexOf(':',);
+  return text.startsWith('//',)
+    && (colonAt !== (-1))
+    && (text.length > (colonAt + 1))
+    && isPackageFolder(text.slice(
+      '//'.length,
+      colonAt,
+    ),);
+}
+
+/**
+ The package folder of one task.
+
+ @param address - the task's address
+
+ @returns the folder
+
+ @example
+ ```ts
+ folderOfTask('//package/a/core:test.container'); // 'package/a/core'
+ ```
+ */
+export function folderOfTask(address: string,): string {
+  return addressOf({
+    from: '',
+    address,
+  },)
+    .folder;
+}
+
+//endregion Naming a task
+
 //region Every task
 
 /**
@@ -430,7 +483,9 @@ export function testableContainerTasksOf({
    The tasks found so far.
    */
   const tested = new Map<string, ContainerTestTask>();
-  for (const folder of [...buildFiles.keys(),].filter(isPackageFolder,)) {
+  for (const folder of [...buildFiles.keys(),].filter(function isOfPackage(named: string,): boolean {
+    return isPackageFolder(named,);
+  },)) {
     /**
      The package's own targets.
      */
@@ -441,15 +496,18 @@ export function testableContainerTasksOf({
        */
       const address = `//${folder}:${name}`;
       if ((!isContainerTestCandidateName(name,)) || notThisChecks.has(address,)) continue;
-      if ((ownBodiesOf({
+      /**
+       The targets that do the task's own work, none for a wrapper of other tasks.
+       */
+      const bodies = ownBodiesOf({
         targets,
         name,
-      },)
-        .length
-        === 0) || (!needsPodman({
+      },);
+      if (bodies.length === 0) continue;
+      if (!needsPodman({
         targets,
         name,
-      },))) continue;
+      },)) continue;
       tested.set(
         address,
         {

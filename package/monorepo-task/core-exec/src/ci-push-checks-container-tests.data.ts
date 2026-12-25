@@ -12,6 +12,11 @@
 
 import type { ContainerTestExemption, } from './ci-push-checks-container-tests-targets.ts';
 
+/**
+ The mark of a need that is a Pants task.
+ */
+export const TASK_NEED = 'task:';
+
 //region What no run can run
 
 /**

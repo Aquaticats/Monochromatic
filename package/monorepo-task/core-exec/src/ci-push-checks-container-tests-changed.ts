@@ -15,6 +15,9 @@
  ```
  */
 
+import { glob, } from 'node:fs/promises';
+import { dirname, } from 'node:path';
+
 import {
   containerSummaryLinesOf,
   runContainerTasks,
@@ -102,11 +105,21 @@ async function runContainerTestsStep(): Promise<void> {
   say(`Running ${String(addresses.length,)} container task(s): ${addresses.join(' ',)}`,);
   await settleToolchain({ cwd, },);
   /**
+   The folders that hold a crate, whose locked dependencies are fetched before their tasks.
+   */
+  const crateFolders = new Set((await Array.fromAsync(glob(
+    'package/*/*/Cargo.toml',
+    { cwd, },
+  ),)).map(function folderOfManifest(manifest: string,): string {
+    return dirname(manifest,);
+  },),);
+  /**
    What became of each.
    */
   const outcomes = await runContainerTasks({
     addresses,
     cwd,
+    crateFolders,
     deadline: startDeadlineOf(startedAt,),
   },);
   for (const line of containerSummaryLinesOf({ outcomes, },)) say(line,);

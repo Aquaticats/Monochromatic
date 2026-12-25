@@ -78,6 +78,7 @@ run_shell_command(
     command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin service_manager_proof -- \"$@\"",
     execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
+    runnable_dependencies=["//:podman"],
 )
 
 # task //package/git-policy/cli:test:service-manager:install
@@ -119,6 +120,7 @@ run_shell_command(
     command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin service_manager_install_proof -- \"$@\"",
     execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager.install_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
+    runnable_dependencies=["//:podman"],
     tags=["manual"],
 )
 
