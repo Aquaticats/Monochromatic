@@ -419,6 +419,17 @@ and `music-player` takes any number of songs and folders there.
 - A path that is not there and a file that is no song are passed over when something else opens.
   A drive that has not answered after a second and a half is passed over too,
   once another has answered.
+- On Linux a start with songs hands them to a player already running on the session bus
+  through `org.freedesktop.Application.Open`
+  ([`opened-files`](../../opened-files/core-rust/README.md),
+  Written by Claude),
+  and ends successfully before it opens a window,
+  a cache or a sound output.
+  The running player takes them as a visit with its own Auto-play on select setting
+  and playback mode,
+  and gives the bus name up as the first step of its quit.
+  A start without songs is still a player of its own.
+  The caller's activation token is passed to the running player and not used yet.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,

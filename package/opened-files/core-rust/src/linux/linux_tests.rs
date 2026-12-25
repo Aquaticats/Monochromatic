@@ -238,6 +238,25 @@ fn the_token_of_the_call_reaches_the_program() {
         with_startup.activation_token.as_deref(),
         Some("startup-id-old")
     );
+    let both_platform = HashMap::from([
+        (
+            platform_data::ACTIVATION_TOKEN,
+            Variant::from("wayland-token"),
+        ),
+        (
+            platform_data::DESKTOP_STARTUP_ID,
+            Variant::from("startup-id-old"),
+        ),
+    ]);
+    raw_open(&bus.address, APP, song.clone(), both_platform)
+        .expect("the served object answers Open");
+    let with_both = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    assert_eq!(with_both.activation_token.as_deref(), Some("wayland-token"));
+    let non_text_platform = HashMap::from([(platform_data::ACTIVATION_TOKEN, Variant::from(true))]);
+    raw_open(&bus.address, APP, song.clone(), non_text_platform)
+        .expect("the served object answers Open");
+    let with_non_text = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    assert_eq!(with_non_text.activation_token, None);
     let no_token = HashMap::new();
     raw_open(&bus.address, APP, song, no_token).expect("the served object answers Open");
     let plain = receiver.recv_timeout(PATIENCE).expect("the open arrives");
@@ -629,4 +648,54 @@ fn the_public_entry_holds_the_name_from_the_session_bus_of_the_environment_and_s
     child.command("end");
     let status = child.child.wait().expect("the child ends");
     assert!(status.success(), "the child ended with {status}");
+}
+
+/// A child that checks the token forwarding reads its environment.
+#[test]
+#[ignore = "runs only as the child of a forwarding test"]
+fn forwarding_token_in_a_child_process() {
+    if std::env::var_os(CHILD_ROLE).is_none() {
+        return;
+    }
+    let data = platform_data::from_environment();
+    let wayland = match data.get(platform_data::ACTIVATION_TOKEN) {
+        Some(Variant::Str(text)) => text.to_string(),
+        other => panic!("no wayland token: {other:?}"),
+    };
+    let startup = match data.get(platform_data::DESKTOP_STARTUP_ID) {
+        Some(Variant::Str(text)) => text.to_string(),
+        other => panic!("no startup id: {other:?}"),
+    };
+    assert_eq!(wayland, "wayland-token");
+    assert_eq!(startup, "startup-id-old");
+    println!("{ANSWER}ready");
+}
+
+#[test]
+fn the_environment_token_is_forwarded_under_both_specification_keys() {
+    let output = Command::new(std::env::current_exe().expect("the test binary has a path"))
+        .args([
+            "--exact",
+            "linux::tests::forwarding_token_in_a_child_process",
+            "--ignored",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .env(CHILD_ROLE, "yes")
+        .env("XDG_ACTIVATION_TOKEN", "wayland-token")
+        .env("DESKTOP_STARTUP_ID", "startup-id-old")
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .env_remove("XDG_RUNTIME_DIR")
+        .output()
+        .expect("the test binary runs again");
+    assert!(
+        output.status.success(),
+        "the child failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("ANSWER ready"),
+        "the child did not answer: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
 }
