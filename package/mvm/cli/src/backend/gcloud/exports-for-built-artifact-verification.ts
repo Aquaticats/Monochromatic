@@ -167,6 +167,23 @@ export { gcloudRemoveNetwork, } from './remove-network.ts';
 export {
   RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
 } from '../run-commit/command-not-started.ts';
+export {
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  runCommitMachineGoneSentence,
+} from '../run-commit/machine-gone.ts';
+export {
+  streamGcloudCommand,
+} from './run-commit-stream.ts';
+export {
+  streamDetachedGcloudCommand,
+} from './run-commit-detached-stream.ts';
+export {
+  DETACHED_CHUNK_BYTES,
+  DETACHED_RECORD_PREFIX,
+  DETACHED_RUNNER_MARKER,
+  detachedRecordOfLine,
+  detachedRunnerScript,
+} from './run-commit-guest-runner.ts';
 /**
  Google Cloud host key, host-key policy and connection arguments, exposed for
  built-artifact verification.

@@ -14,6 +14,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from './machine-gone.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
@@ -330,13 +331,19 @@ async function runOnChosenPort({
     ],
   },);
   /**
+   Whether the machine was already gone, so nothing is left to pull or save.
+   */
+  const machineWasGone = commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
+  /**
    Result files that could not be copied out of the machine.
    */
-  const failures = await bringBackRunCommitResults({
-    machineName,
-    pullFile: port.pullFile,
-    targets: results,
-  },);
+  const failures = machineWasGone
+    ? []
+    : await bringBackRunCommitResults({
+      machineName,
+      pullFile: port.pullFile,
+      targets: results,
+    },);
   for (const failure of failures) {
     rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
   }
@@ -346,6 +353,7 @@ async function runOnChosenPort({
    A run whose guest ended before its command started keeps no template.
    */
   if ((!interrupted.flag)
+    && (!machineWasGone)
     && (commandExitCode !== RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS)) {
     try {
       /**

@@ -1,0 +1,438 @@
+/**
+ A streamed Google Cloud command whose connection drops: the command keeps
+ running in the guest, the caller reconnects from its committed offsets and sees
+ every byte once, and a gone machine ends the run with its own status.
+
+ Every case uses the stand-in `gcloud` and the stand-in `ssh` (which models
+ OpenSSH) with the stand-in guest. The stand-ins are written by hand for this
+ package; nothing here is a claim about what the real programs do.
+
+ @module
+ */
+
+import { spawn, } from 'node:child_process';
+import {
+  mkdtemp,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  join,
+} from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
+
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+} from '../../../dist/final/node/index.mjs';
+import {
+  checkedSandboxEnvironment,
+  createSandbox,
+  type Sandbox,
+} from '../../fixture.cli-harness.ts';
+import { it, LAST_RESORT_MS, } from '../../fixture.test-limits.ts';
+import {
+  gcloudEnv,
+  prepareGcloudWorld,
+  type GcloudWorld,
+} from './fixture.gcloud-world.ts';
+
+//region Constants
+
+const ZONE = 'northamerica-northeast1-a';
+
+const NAME = 'dev';
+
+const MACHINE = {
+  id: '111',
+  name: 'mvm-dev',
+  zone: ZONE,
+};
+
+const CHILD = join(
+  import.meta.dirname,
+  'fixture.stream-detached-child.ts',
+);
+
+//endregion Constants
+
+//region Helpers
+
+/**
+ One case's world and the child that streams a command in it.
+
+ @param world - what else the stand-in world holds
+
+ @param runtime - runtime folder for the kept-connection path, or absent for a fresh one
+
+ @returns handles to start the child and break its connection
+
+ */
+async function streamCase({
+  runtime,
+  world = {},
+}: {
+  readonly runtime?: string;
+  readonly world?: GcloudWorld;
+} = {},) {
+  /**
+   Folders of this case.
+   */
+  const sandbox: Sandbox = await createSandbox({ domains: [], },);
+  /**
+   Stand-in world directory.
+   */
+  const state = await prepareGcloudWorld({
+    sandbox,
+    world: {
+      instances: [MACHINE,],
+      zones: [{ name: ZONE, region: 'northamerica-northeast1', status: 'UP', },],
+      ...world,
+    },
+  },);
+  /**
+   Runtime folder short enough for a socket, as the kept-connection cases use.
+   */
+  const folder = runtime ?? await mkdtemp(join(
+    process.env
+      .XDG_RUNTIME_DIR ?? '/run/user/1000',
+    'sd-',
+  ),);
+  /**
+   Stand-in `ssh` and `scp`.
+   */
+  const standIn = join(
+    import.meta.dirname,
+    'fixture.openssh-stand-in.ts',
+  );
+  /**
+   Environment of the child.
+   */
+  const env = {
+    ...gcloudEnv({ state, }),
+    MVM_GCLOUD_SCP_COMMAND: JSON.stringify([
+      process.execPath,
+      standIn,
+      'scp',
+    ],),
+    MVM_GCLOUD_SSH_COMMAND: JSON.stringify([
+      process.execPath,
+      standIn,
+      'ssh',
+    ],),
+    MVM_GCLOUD_ZONES: ZONE,
+    XDG_RUNTIME_DIR: folder,
+  };
+  /**
+   Tunnel process numbers the stand-in recorded, oldest first.
+   */
+  async function tunnels(): Promise<readonly number[]> {
+    try {
+      return (await readFile(
+        join(
+          state,
+          'tunnels.jsonl',
+        ),
+        'utf8',
+      )).trim()
+        .split('\n',)
+        .filter(function present(line,) {
+          return line !== '';
+        },)
+        .map(Number,);
+    }
+    catch {
+      return [];
+    }
+  }
+  /**
+   Waits until a condition holds, or the case's bound passes.
+   *
+   * @param holds - condition to wait for
+   *
+   * @returns whether it held
+   */
+  async function until(holds: () => Promise<boolean> | boolean,): Promise<boolean> {
+    /**
+     When this wait gives up.
+     */
+    const deadline = Date.now() + LAST_RESORT_MS;
+    while (Date.now() < deadline) {
+      // oxlint-disable-next-line no-await-in-loop -- one look at a time
+      if (await holds())
+        return true;
+      // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval
+      await delay(50,);
+    }
+    return false;
+  }
+  /**
+   Starts one streamed command in the stand-in guest.
+   *
+   * @param words - guest command words
+   *
+   * @returns the collected output and exit status
+   */
+  async function run(words: readonly string[],) {
+    /**
+     Child process of the streamer.
+     */
+    const child = spawn(
+      process.execPath,
+      [
+        CHILD,
+        JSON.stringify({
+          name: NAME,
+          words,
+        },),
+      ],
+      {
+        env: checkedSandboxEnvironment({
+          env,
+          home: sandbox.home,
+        },),
+        stdio: [
+          'ignore',
+          'pipe',
+          'pipe',
+        ],
+      },
+    );
+    /**
+     Standard output bytes.
+     */
+    const out: Buffer[] = [];
+    /**
+     Standard error bytes.
+     */
+    const err: Buffer[] = [];
+    child.stdout.on(
+      'data',
+      function collect(chunk: Buffer,) {
+        out.push(chunk,);
+      },
+    );
+    child.stderr.on(
+      'data',
+      function collect(chunk: Buffer,) {
+        err.push(chunk,);
+      },
+    );
+    /**
+     Exit status the child ended with.
+     */
+    const exitCode = await new Promise<number>(function ended(resolve,) {
+      child.once(
+        'close',
+        function closed(code,) {
+          resolve(((typeof code) === 'number') ? code : -1,);
+        },
+      );
+    },);
+    return {
+      exitCode,
+      stderr: Buffer.concat(err,)
+        .toString('utf8',),
+      stdoutBytes: Buffer.concat(out,),
+      stdout: Buffer.concat(out,)
+        .toString('utf8',),
+    };
+  }
+  /**
+   Kills the newest tunnel of this case, as a connection dropping does.
+   *
+   * @returns the tunnel it killed, or 0 when none stood
+   */
+  async function breakNewestTunnel(): Promise<number> {
+    /**
+     Tunnels standing now.
+     */
+    const all = await tunnels();
+    /**
+     Newest tunnel.
+     */
+    const pid = all.at(-1,) ?? 0;
+    if (pid !== 0) {
+      try {
+        process.kill(
+          pid,
+          'SIGKILL',
+        );
+      }
+      catch (error: unknown) {
+        process.stderr.write(`tunnel ${String(pid,)} already gone: ${String(error,)}\n`,);
+      }
+    }
+    return pid;
+  }
+  return {
+    breakNewestTunnel,
+    env,
+    folder,
+    run,
+    sandbox,
+    state,
+    tunnels,
+    until,
+    async writeWorld(change: Partial<GcloudWorld>,) {
+      await writeFile(
+        join(
+          state,
+          'world.json',
+        ),
+        JSON.stringify({
+          instances: [MACHINE,],
+          zones: [{ name: ZONE, region: 'northamerica-northeast1', status: 'UP', },],
+          ...world,
+          ...change,
+        },),
+      );
+    },
+    async [Symbol.asyncDispose](): Promise<void> {
+      await sandbox[Symbol.asyncDispose]();
+    },
+  };
+}
+
+//endregion Helpers
+
+await describe({
+  name: '',
+  children: [
+    it({
+      name: 'reconnects once in the middle of a line and of a UTF-8 character and prints every byte once',
+      fn: async () => {
+        await using box = await streamCase();
+        // First byte of '€' is 0xE2, its remaining bytes are printed after the break.
+        /**
+         * Command that prints part of a line and a partial UTF-8 character, waits, then prints the rest.
+         */
+        const script = "printf 'before-e2:' ; printf '\\342' ; sleep 1 ; printf '\\202\\254 after\\n' ; exit 0";
+        const running = box.run([
+          'sh',
+          '-c',
+          script,
+        ],);
+        expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
+        // Let the first bytes reach the caller, then drop the tunnel.
+        await delay(400,);
+        await box.breakNewestTunnel();
+        const result = await running;
+        expect(result.stdoutBytes,).toEqual(Buffer.from('before-e2:€ after\n', 'utf8',),);
+        expect(result.exitCode,).toBe(0,);
+        expect((await box.tunnels()).length,).toBe(2,);
+      },
+    },),
+    it({
+      name: 'reconnects twice and still prints every line once, running the command once',
+      fn: async () => {
+        await using box = await streamCase();
+        /**
+         * Command that appends to its folder once, then prints three lines with pauses.
+         */
+        const script = "echo x >> once.txt; printf 'one\\n'; sleep 1; printf 'two\\n'; sleep 1; printf 'three\\n'";
+        const running = box.run([
+          'sh',
+          '-c',
+          script,
+        ],);
+        expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
+        await delay(400,);
+        await box.breakNewestTunnel();
+        expect(await box.until(async () => (await box.tunnels()).length === 2,),).toBe(true,);
+        await delay(400,);
+        await box.breakNewestTunnel();
+        const result = await running;
+        expect(result.stdout,).toBe('one\ntwo\nthree\n',);
+        expect(result.exitCode,).toBe(0,);
+        expect((await box.tunnels()).length,).toBe(3,);
+        /**
+         * Lines in the command's own counter file.
+         */
+        const once = await readFile(
+          join(
+            box.state,
+            'guest-111',
+            'once.txt',
+          ),
+          'utf8',
+        );
+        expect(once,).toBe('x\n',);
+      },
+    },),
+    it({
+      name: 'gives up with the machine-gone status and says so when the machine is gone',
+      fn: async () => {
+        await using box = await streamCase();
+        const running = box.run([
+          'sh',
+          '-c',
+          "printf 'started\\n'; sleep 2; printf 'late\\n'",
+        ],);
+        expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
+        await delay(400,);
+        await box.writeWorld({ instances: [], },);
+        await box.breakNewestTunnel();
+        const result = await running;
+        expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(result.stderr,).toContain('is gone',);
+        expect(result.stderr,).toContain('mvm-dev',);
+      },
+    },),
+    it({
+      name: 'prints a 50 MB command output unchanged',
+      fn: async () => {
+        await using box = await streamCase();
+        const size = 50 * 1024 * 1024;
+        const result = await box.run([
+          'sh',
+          '-c',
+          `head -c ${String(size,)} /dev/zero | tr '\\0' 'a'`,
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdoutBytes.length,).toBe(size,);
+        expect(result.stdoutBytes.every(function allA(byte,) {
+          return byte === 0x61;
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'waits through a silent command on one connection',
+      fn: async () => {
+        await using box = await streamCase();
+        const result = await box.run([
+          'sh',
+          '-c',
+          'sleep 2; printf "done\\n"',
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toBe('done\n',);
+        expect((await box.tunnels()).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'keeps the command statuses 0, 1 and 255 apart from a dropped connection',
+      fn: async () => {
+        await using box = await streamCase();
+        for (const status of [
+          0,
+          1,
+          255,
+        ]) {
+          // oxlint-disable-next-line no-await-in-loop -- one status at a time
+          const result = await box.run([
+            'sh',
+            '-c',
+            `exit ${String(status,)}`,
+          ],);
+          expect(result.exitCode,).toBe(status,);
+        }
+        expect((await box.tunnels()).length,).toBe(3,);
+      },
+    },),
+  ],
+},);

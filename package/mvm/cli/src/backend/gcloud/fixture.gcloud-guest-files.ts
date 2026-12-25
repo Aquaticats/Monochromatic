@@ -202,6 +202,19 @@ export async function prepareStandInGuest({
       sudoScriptOf(folder,),
       { mode: 0o755, },
     ),
+    // A stand-in `systemd-run` that runs its command in the foreground, as
+    // `--scope` does on a real guest.
+    ...(Object.keys(programs,)
+      .includes('systemd-run',)
+      ? []
+      : [writeFile(
+        join(
+          dirname(sudo,),
+          'systemd-run',
+        ),
+        '#!/bin/sh\nwhile [ "$1" != "--" ] && [ $# -gt 0 ]; do shift; done\n[ "$1" = "--" ] && shift\nexec "$@"\n',
+        { mode: 0o755, },
+      ),]),
     ...Object.entries(programs,)
       .map(async function install(entry: readonly [
         string,
