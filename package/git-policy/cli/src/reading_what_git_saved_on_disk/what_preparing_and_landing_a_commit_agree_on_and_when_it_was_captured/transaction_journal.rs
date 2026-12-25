@@ -308,13 +308,13 @@ pub(crate) fn write_correction_debts(
         });
     }
     let text: String = correction_debts_json(debts.as_slice());
-    std::fs::write(scratch.join(CORRECTIONS_FILE_NAME), text.as_bytes())
+    return std::fs::write(scratch.join(CORRECTIONS_FILE_NAME), text.as_bytes());
 }
 
 /// Reads the corrections a request carried,
 /// or none when it carried none.
 pub(crate) fn read_correction_debts(scratch: &std::path::Path) -> Vec<CorrectionDebt> {
     let text: String =
-        std::fs::read_to_string(scratch.join(CORRECTIONS_FILE_NAME)).unwrap_or_default();
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(scratch.join(CORRECTIONS_FILE_NAME).as_path()).unwrap_or_default();
     return correction_debts_of_json(text.as_str());
 }

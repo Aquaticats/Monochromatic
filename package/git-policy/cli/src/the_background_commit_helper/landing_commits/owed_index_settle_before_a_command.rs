@@ -172,10 +172,10 @@ pub(crate) fn settle_owed_index_updates(
         }
         let old_entries = tree_entries(git, repository, owed.old.as_str(), names.as_slice())
             .map_err(|code| {
-                format!(
+                return format!(
                     "the old tree of batch {} cannot be read ({code:?})",
                     owed.seq
-                )
+                );
             })?;
         let live_entries =
             index_entries(git, repository, live_index, names.as_slice()).map_err(|code| {
