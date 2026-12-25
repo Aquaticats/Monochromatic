@@ -337,7 +337,10 @@ fn a_rule_with_notify_posts_on_the_shell_line_check_channel() {
     assert_eq!(call.app_name, "before-enter");
     assert_eq!(call.summary, "before-enter: notifier");
     assert_eq!(call.body, "before-enter: rule \"notifier\": look up");
-    assert_eq!(call.channel.as_deref(), Some("monochromatic-shell-line-check"));
+    assert_eq!(
+        call.channel.as_deref(),
+        Some("monochromatic-shell-line-check")
+    );
     // `Some(1)` is the urgency byte of a normal notification.
     assert_eq!(call.urgency, Some(1));
     assert_eq!(call.expire_timeout, EXPIRY_SERVER_DEFAULT);
@@ -397,7 +400,11 @@ fn a_silent_desktop_does_not_hold_the_shell_and_the_reason_is_written() {
     assert!(reason.contains("before-enter: notifier"), "{reason}");
     assert!(reason.contains("no answer in time"), "{reason}");
     // The process that posts did wait for the desktop, one step on the bus.
-    assert!(started.elapsed() >= DBUS_STEP_BOUND, "{:?}", started.elapsed());
+    assert!(
+        started.elapsed() >= DBUS_STEP_BOUND,
+        "{:?}",
+        started.elapsed()
+    );
 }
 
 /// A shell on a machine without a desktop goes on as before.
@@ -447,9 +454,17 @@ fn a_post_that_hangs_outside_the_bus_is_ended() {
     let started: Instant = Instant::now();
     let output: Output = check_on(home.path(), &bus.address);
     assert_eq!(common::stdout_text(&output), ANSWER);
-    assert!(started.elapsed() < DBUS_STEP_BOUND, "{:?}", started.elapsed());
+    assert!(
+        started.elapsed() < DBUS_STEP_BOUND,
+        "{:?}",
+        started.elapsed()
+    );
     let reason: String = written_reason(home.path());
     assert!(reason.contains("did not end within"), "{reason}");
-    assert!(started.elapsed() >= DBUS_STEP_BOUND, "{:?}", started.elapsed());
+    assert!(
+        started.elapsed() >= DBUS_STEP_BOUND,
+        "{:?}",
+        started.elapsed()
+    );
     assert!(titles(&calls).is_empty());
 }

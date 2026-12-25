@@ -245,7 +245,9 @@ fn time_one_check(
 /// How many notifications the stand-in has been sent;
 /// none where there is no stand-in.
 fn arrived(calls: Option<&Calls>) -> usize {
-    return calls.map_or(0, |list| return list.lock().expect("the recorded calls").len());
+    return calls.map_or(0, |list| {
+        return list.lock().expect("the recorded calls").len();
+    });
 }
 
 /// What:
