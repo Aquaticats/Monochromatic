@@ -1975,7 +1975,12 @@ and before the controller received that part,
 lands on the row of the new part
 (read from the protocol,
 not measured).
-`Next` on the last song of the queue goes to the first song of the queue.
+`Next` from the notification,
+the lock screen,
+headphones or a controller is the player's own `Next`,
+whatever row media3 names:
+in a shuffle mode it draws a song when the history ends at the current one,
+and after the last song of the queue it goes to the first one.
 A controller cannot add,
 remove or reorder songs:
 `BrainPlayer` does not offer that command.

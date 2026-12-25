@@ -904,6 +904,24 @@ class BrainPlayer(
             controller.prev()
             return Futures.immediateVoidFuture()
         }
+        // What:     The same test for "next" and "next item".
+        // Why:      media3 knows the rows only and names the row after the current one, or after the last row the
+        //           first one. A shuffle history ends at the current song until the brain draws another, so that row
+        //           would replay the history from its start; and after the last row of a part of a long queue the row
+        //           would be the part's first. The brain's own Next, which the app's button calls, is right in every
+        //           mode.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (command === NEXT || command === NEXT_ITEM) { controller.next(); return Promise.resolve(); }
+        // ```
+        /** Whether a Next button or key asked, and not a tap on a row. */
+        val nextAsked: Boolean = seekCommand == Player.COMMAND_SEEK_TO_NEXT ||
+            seekCommand == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
+        if (nextAsked) {
+            controller.next()
+            return Futures.immediateVoidFuture()
+        }
         // What:     `val hasPosition: Boolean = positionMs != C.TIME_UNSET`
         //           declares a read-only `Boolean` `hasPosition` that is true
         //           when the caller passed a real position (i.e. it is NOT the
@@ -946,19 +964,6 @@ class BrainPlayer(
          * its source and use.
          */
         val targetSec: Double = if (hasPosition) positionMs / MILLIS_PER_SEC else 0.0
-        // What:     `val wrapped: Boolean = ...` is true when a Next button asked for row 0 while the last row was
-        //           current. `&&` is TS's "and", `||` its "or".
-        // Why:      media3 knows the rows only, so after their last one it asks for their first. The last row is
-        //           current only at the end of the queue (the part moves before), where Next goes to the start of the
-        //           queue, not of the part.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const wrapped = isNext && mediaItemIndex === 0 && rowsCurrent === rows.length - 1;
-        // ```
-        /** Whether a Next button or key went past the end of the queue. */
-        val wrapped: Boolean = mediaItemIndex == 0 && rowsCurrent == rows.lastIndex &&
-            (seekCommand == Player.COMMAND_SEEK_TO_NEXT || seekCommand == Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
         // What:     `val queuePlace: Int = if (...) ... else ...` uses `if` as a value (TS's `cond ? a : b`).
         //           `C.INDEX_UNSET` is media3's "no row named".
         // Why:      Rows are a part of a long queue (decision D169): the row's queue position is its place in the rows
@@ -966,14 +971,11 @@ class BrainPlayer(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const queuePlace = mediaItemIndex === INDEX_UNSET ? INDEX_UNSET
-        //   : wrapped ? 0 : rowsPartStart + mediaItemIndex;
+        // const queuePlace = mediaItemIndex === INDEX_UNSET ? INDEX_UNSET : rowsPartStart + mediaItemIndex;
         // ```
         /** Queue position asked for, or media3's mark for "the current one". */
         val queuePlace: Int = if (mediaItemIndex == C.INDEX_UNSET) {
             C.INDEX_UNSET
-        } else if (wrapped) {
-            0
         } else {
             rowsPartStart + mediaItemIndex
         }
