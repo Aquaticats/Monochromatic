@@ -1840,6 +1840,7 @@ which is what `Time to take action` at 30 seconds stores,
 it left after 29.0 s;
 one run of each arm,
 the settings deleted again after.
+Neither the pause nor the longer time has been tried on a physical phone.
 
 [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
 reads both signals in composition,

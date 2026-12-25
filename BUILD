@@ -594,6 +594,7 @@ files(
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
+        "package/speed-comparison-in-turns/core-rust/**",
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
@@ -1544,6 +1545,11 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],
+)
+
+files(
+    name="workspace_sources_package_cpu-temperature_cli",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
 )
 
 files(
@@ -2674,7 +2680,7 @@ files(
 
 files(
     name="workspace_sources_package_fy_cli-rust",
-    sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**"],
+    sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**", "package/speed-comparison-in-turns/core-rust/**"],
 )
 
 files(
@@ -3696,6 +3702,11 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],
+)
+
+files(
+    name="workspace_sources_package_nested-wayland-session_cli",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
 )
 
 files(
@@ -6339,6 +6350,7 @@ files(
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
         "package/scratch/parent/**",
+        "package/speed-comparison-in-turns/core-rust/**",
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
