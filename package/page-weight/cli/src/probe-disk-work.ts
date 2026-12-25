@@ -3,7 +3,6 @@
  */
 
 import { countDiskWork, } from '@monochromatic-dev/test-harness-core/ts/count-disk-work-of-a-run.ts';
-import { diskWorkLines, } from '@monochromatic-dev/test-harness-core-expect/ts/disk-work.ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   mkdir,
@@ -32,7 +31,19 @@ const SITE_FILES: Readonly<Record<string, string>> = {
 
 function print(title: string, counted: Awaited<ReturnType<typeof countDiskWork>>,): void {
   console.log(`===== ${title} =====`);
-  console.log(diskWorkLines(counted,).join('\n',),);
+  for (const path of [...counted.paths.keys(),].toSorted()) {
+    const work = counted.paths.get(path,);
+    const present = Object.entries(work ?? {})
+      .filter(function happened([, value,]) {
+        return value > 0;
+      },)
+      .map(function named([kind, value,]) {
+        return `${kind} ${String(value,)}`;
+      },)
+      .join(', ',);
+    console.log(`${path}: ${present}`,);
+  }
+  console.log(`programs started: ${counted.programs.join(', ',) || 'none'}`,);
   console.log(`stderr: ${JSON.stringify(counted.errorText,)}`,);
 }
 
