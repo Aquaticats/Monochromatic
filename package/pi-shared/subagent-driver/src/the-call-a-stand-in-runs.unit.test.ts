@@ -496,7 +496,12 @@ await describe({
             );
             // The tool this machine has answers `--version` itself, and the guard's own status is spent on refusals only.
             expect(run.status,).toBe(0,);
-            expect((run.stdout),).toContain('systemd 262',);
+            /**
+             What the tool in the folder a shell looks in prints, asked without the guard: its release is this machine's own.
+             */
+            const theToolItself = spawnSync('/usr/bin/systemctl', ['--user', '--version',], { encoding: 'utf8', },);
+            expect((theToolItself.stdout).startsWith('systemd ',),).toBe(true,);
+            expect((run.stdout),).toBe(theToolItself.stdout,);
           },
         },),
         //endregion A call that runs

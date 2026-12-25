@@ -89,6 +89,15 @@ data class PlayerUiState(
 
     /** Rows belonging to the displayed page. */
     val pageItems: List<PageEntry> = emptyList(),
+    // What:     `val installedList: Int` counts the lists the player has installed.
+    // Why:      Compose keeps the state it has when a new one equals it, and `pageItems` of two lists with the same
+    //           names are equal row for row: the older list would stay in memory, about 110 bytes a song.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // installedList: number; // makes the two states unequal
+    // ```
+    val installedList: Int = 0,
 
     /** Current track's load-order index, or null when nothing is selected. */
     val currentIndex: Int? = null,

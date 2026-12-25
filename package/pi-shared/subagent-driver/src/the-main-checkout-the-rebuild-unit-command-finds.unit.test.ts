@@ -15,15 +15,23 @@
 
  The case that starts the command at the top of the checkout this file runs in is the shape of a run: a run works in a worktree of the
  main checkout, and its own copy of this package is what Pants starts. The units may name neither, because a worktree is removed with
- the run that works in it (`src/the-pi-plugins-rebuild-unit.ts`, `requireMainCheckout`).
+ the run that works in it (`src/the-pi-plugins-rebuild-unit.ts`, `requireMainCheckout`). The cases about a linked worktree and
+ about the reflog make a repository of their own, so they say the same in a checkout that is no worktree and holds no reflog.
 
  @module
  */
 
 import { execFile, } from 'node:child_process';
 import { existsSync, } from 'node:fs';
-import { mkdtemp, realpath, rm, } from 'node:fs/promises';
-import { dirname, join, resolve, } from 'node:path';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { dirname, join, } from 'node:path';
 import { promisify, } from 'node:util';
 
 import {
@@ -32,6 +40,13 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  PATH_UNIT_NAME,
+  SERVICE_UNIT_NAME,
+  mainOfThePiPluginsRebuildUnit,
+  runCommandWithChildProcess,
+} from '../dist/final/node/index.mjs';
+import { makeThrowawayGitFolder, } from './throwaway-git-folder-fixture.ts';
 
 //region The command this checkout ships
 
@@ -76,11 +91,6 @@ const REFLOG_FILE_PARTS: readonly string[] = [
  only keeps a start that hangs from holding the case.
  */
 const START_MILLISECONDS = 180_000;
-
-/**
- How long one Git question may take: the three questions a case asks are answered from this checkout's own Git directory.
- */
-const GIT_MILLISECONDS = 60_000;
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -243,49 +253,6 @@ function refusalIn({ text, }: { readonly text: string },): string | typeof NO_RE
 //region The checkout this file runs in
 
 /**
- One start of a Git question in a folder.
-
- @param args - Git's own words, without the program's name
-
- @param cwd - the folder Git runs in
-
- @returns what Git printed on standard output, trimmed
-
- @throws Error when Git did not end with status 0, naming what it printed
-
- @example
- ```ts
- const answer = await gitIn({ args: ['rev-parse', 'HEAD'], cwd: checkoutTop });
- ```
- */
-async function gitIn({
-  args,
-  cwd,
-}: {
-  readonly args: readonly string[];
-  readonly cwd: string;
-},): Promise<string> {
-  /**
-   What Git printed and how it ended.
-   */
-  const started = await startCommand({
-    program: 'git',
-    args: [
-      '-C',
-      cwd,
-      ...args,
-    ],
-    cwd,
-  },);
-  if (started.status !== 0) {
-    throw new Error(
-      `git ${args.join(' ',)} ended with status ${String(started.status,)}: ${started.stderr}`,
-    );
-  }
-  return started.stdout.trim();
-}
-
-/**
  Says whether a path is there, by the operating system's own answer about the name alone.
 
  @param path - the path to look for
@@ -340,76 +307,6 @@ async function checkoutTopAroundThePackage(): Promise<string> {
     throw new Error(`no folder from ${PACKAGE_FOLDER} up to the filesystem root holds a ${CHECKOUT_MARKER}`,);
   }
   return found;
-}
-
-/**
- The main checkout the checkout this file runs in belongs to, asked of Git at the top of that checkout, which is the one folder the
- wrapper answers in.
-
- @param checkoutTop - the top of the checkout this file runs in
-
- @returns the folder holding the Git directory every worktree of it shares
-
- @example
- ```ts
- const main = await mainCheckoutOf({ checkoutTop });
- ```
- */
-async function mainCheckoutOf({ checkoutTop, }: { readonly checkoutTop: string },): Promise<string> {
-  /**
-   What Git answered about the Git directory every worktree of the checkout shares: `.git` in the main checkout, and an absolute path
-   inside it when the question is asked at the top of a worktree.
-   */
-  const commonDirectory = await gitIn({
-    args: [
-      'rev-parse',
-      '--git-common-dir',
-    ],
-    cwd: checkoutTop,
-  },);
-  return dirname(resolve(
-    checkoutTop,
-    commonDirectory,
-  ),);
-}
-
-/**
- Says whether a folder is a linked worktree of the checkout it belongs to, which the units may not name.
-
- @param folder - the folder to ask about
-
- @returns whether it is a worktree rather than the checkout itself
-
- @example
- ```ts
- const worktree = await isAWorktree({ folder: checkoutTop });
- ```
- */
-async function isAWorktree({ folder, }: { readonly folder: string },): Promise<boolean> {
-  /**
-   The Git directory of that folder itself.
-   */
-  const own = await gitIn({
-    args: [
-      'rev-parse',
-      '--absolute-git-dir',
-    ],
-    cwd: folder,
-  },);
-  /**
-   The Git directory every worktree of it shares.
-   */
-  const common = await gitIn({
-    args: [
-      'rev-parse',
-      '--git-common-dir',
-    ],
-    cwd: folder,
-  },);
-  return (await realpath(own,)) !== (await realpath(resolve(
-    folder,
-    common,
-  ),));
 }
 
 //endregion The checkout this file runs in
@@ -510,6 +407,81 @@ function expectAReachedCheck({
 
 //endregion One case's home and the words it passes
 
+//region A checkout of the case's own
+
+/**
+ Where this package lies inside a checkout.
+ */
+const PACKAGE_PARTS: readonly string[] = [
+  'package',
+  'pi-shared',
+  'subagent-driver',
+];
+
+/**
+ A repository of the case's own with a commit on `main`, and a linked worktree of it, both made by Git itself.
+ */
+type ACheckoutWithAWorktree = {
+  /**
+   The main checkout.
+   */
+  readonly checkout: string;
+
+  /**
+   The linked worktree.
+   */
+  readonly worktree: string;
+
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Makes a repository holding what the command reads of this package, commits it on `main`, which writes the reflog, and adds a
+ linked worktree. A checkout a job on a hosted runner makes has no reflog of `main` and is no worktree, so the case makes its own.
+
+ @returns the two folders and their remover
+
+ @throws Error when Git does not make them, naming what it printed
+
+ @example
+ ```ts
+ await using made = await makeACheckoutWithAWorktree();
+ ```
+ */
+async function makeACheckoutWithAWorktree(): Promise<ACheckoutWithAWorktree> {
+  const fixture = await makeThrowawayGitFolder({ prefix: 'pi-plugins-rebuild-unit-checkout-', },);
+  const checkout = join(fixture.path, 'checkout',);
+  const worktree = join(fixture.path, 'worktree-one',);
+  const packageFolder = join(checkout, ...PACKAGE_PARTS,);
+  await mkdir(join(packageFolder, 'src',), { recursive: true, },);
+  await cp(join(PACKAGE_FOLDER, 'systemd',), join(packageFolder, 'systemd',), { recursive: true, },);
+  await writeFile(join(packageFolder, 'src', 'refresh-the-built-files-while-main-moves.ts',), '', 'utf8',);
+  /* oxlint-disable eslint/no-await-in-loop -- each Git step needs the one before it */
+  for (const words of [
+    ['init', '-q', '-b', 'main',],
+    ['config', 'user.name', 'Fixture',],
+    ['config', 'user.email', 'fixture@example.invalid',],
+    ['add', '--all',],
+    ['commit', '--quiet', '--message', 'base',],
+    ['worktree', 'add', '-q', '-b', 'side', worktree,],
+  ]) {
+    const answered = await fixture.git({ folder: checkout, words, },);
+    if (answered.status !== 0) {
+      throw new Error(`git ${words.join(' ',)} ended with status ${String(answered.status,)}: ${answered.stderr}`,);
+    }
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  return {
+    checkout,
+    worktree,
+    async [Symbol.asyncDispose]() {
+      await fixture[Symbol.asyncDispose]();
+    },
+  };
+}
+
+//endregion A checkout of the case's own
+
 await describe({
   name: 'the checkout the rebuild unit command finds for itself',
   children: [
@@ -565,15 +537,9 @@ await describe({
     },),
     it({
       name: 'still refuses a linked worktree named with --repository, which the default never names',
-      skip: (await isAWorktree({ folder: await checkoutTopAroundThePackage(), },))
-        ? false
-        : 'this checkout is not a worktree of another one, so there is no worktree to name',
       fn: async () => {
         await using aHome = await makeAHome();
-        /**
-         The top of the checkout this file runs in, which is a worktree.
-         */
-        const checkoutTop = await checkoutTopAroundThePackage();
+        await using made = await makeACheckoutWithAWorktree();
         /**
          What the command printed when the worktree was named outright.
          */
@@ -583,9 +549,9 @@ await describe({
             COMMAND_PATH,
             ...checkWordsIn({ home: aHome.home, },),
             '--repository',
-            checkoutTop,
+            made.worktree,
           ],
-          cwd: checkoutTop,
+          cwd: made.worktree,
         },);
         expect(started.status,).toBe(1,);
         expect(started.stderr,).toContain('is a linked worktree',);
@@ -601,36 +567,57 @@ await describe({
       timeout: START_MILLISECONDS,
     },),
     it({
-      name: 'names the main checkout of this checkout, which is the folder the units and the watched reflog are read from',
+      name: 'names in the units the main checkout of the worktree its code lies in, and the reflog real Git keeps there',
       fn: async () => {
+        await using aHome = await makeAHome();
+        await using made = await makeACheckoutWithAWorktree();
+        // The reflog is Git's own, written by the commit, and the path unit would watch nothing without it.
+        const reflog = join(
+          made.checkout,
+          CHECKOUT_MARKER,
+          ...REFLOG_FILE_PARTS,
+        );
+        expect(isThere({ path: reflog, },),).toBe(true,);
+        const reported: string[] = [];
+        const exitCode = await mainOfThePiPluginsRebuildUnit({
+          argv: [
+            '--install',
+            '--home',
+            aHome.home,
+          ],
+          codeFolderOf: function theWorktreesSourceFolder() {
+            return join(
+              made.worktree,
+              ...PACKAGE_PARTS,
+              'src',
+            );
+          },
+          // Git answers for itself; the service manager, its verifier and the search for an interpreter are answered here, so no
+          // unit of this account is touched.
+          run: async function gitAlone(request,) {
+            if (request.command === 'git') return await runCommandWithChildProcess(request,);
+            return {
+              status: 0,
+              stdout: (request.command === 'which') ? `${process.execPath}\n` : '',
+              stderr: '',
+            };
+          },
+          report: function keep(line,) {
+            reported.push(line,);
+          },
+        },);
+        expect({ exitCode, reported, },).toMatchObject({ exitCode: 0, },);
         /**
-         The top of the checkout this file runs in.
+         The two units as they were written into the home.
          */
-        const checkoutTop = await checkoutTopAroundThePackage();
-        /**
-         The main checkout that checkout belongs to.
-         */
-        const mainCheckout = await mainCheckoutOf({ checkoutTop, },);
-        // A run works in a worktree, whose own top is not the folder any unit may name, and the checkout it was made from holds the
-        // reflog the path unit watches.
-        expect(isThere({
-          path: join(
-            mainCheckout,
-            CHECKOUT_MARKER,
-            ...REFLOG_FILE_PARTS,
-          ),
-        },),).toBe(true,);
-        expect(isThere({
-          path: join(
-            mainCheckout,
-            'package',
-            'pi-shared',
-            'subagent-driver',
-            'src',
-            'refresh-the-built-files-while-main-moves.ts',
-          ),
-        },),).toBe(true,);
+        const [service, watch,] = await Promise.all([SERVICE_UNIT_NAME, PATH_UNIT_NAME,].map(async function readOne(unitName,) {
+          return await readFile(join(aHome.home, '.config', 'systemd', 'user', unitName,), 'utf8',);
+        },),);
+        expect(service,).toContain(`WorkingDirectory=${made.checkout}\n`,);
+        expect(watch,).toContain(reflog,);
+        expect(`${service}${watch}`,).not.toContain(made.worktree,);
       },
+      timeout: START_MILLISECONDS,
     },),
   ],
 },);

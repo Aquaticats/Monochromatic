@@ -3,6 +3,9 @@
  made through the wrapper starts its service in the fixture's own runtime directory with its journal in the fixture's own home, and
  the fixture's disposer asks that service to leave before it removes both folders.
 
+ The case about the service needs the wrapper as the `git` of this process's `PATH`; the case about the folders needs only the
+ standing Git, so it runs on a machine without the wrapper too.
+
  @module
  */
 
@@ -17,9 +20,24 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { errorCodeOf, } from '../dist/final/node/index.mjs';
-import { makeThrowawayGitFolder, } from './throwaway-git-folder-fixture.ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  GitWrapperPreflightError,
+  errorCodeOf,
+  refuseUnlessTheWrapperAnswersGit,
+  runCommandWithChildProcess,
+} from '../dist/final/node/index.mjs';
+import {
+  GIT_WRAPPER_ABSENT_VARIABLE,
+  howToGoOnWithoutAnAbsentNeed,
+} from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
+import {
+  type ThrowawayGitFolder,
+  makeThrowawayGitFolder,
+} from './throwaway-git-folder-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -95,13 +113,135 @@ async function pathExists(path: string,): Promise<boolean> {
   }
 }
 
+/**
+ Asks whether the `git` of this process's `PATH` is the wrapper, the way a launcher's preflight asks it.
+
+ @returns the lack of the wrapper, or nothing when it answers
+
+ @example
+ ```ts
+ const { lack, } = await probeTheWrapper();
+ ```
+ */
+async function probeTheWrapper(): Promise<NeedProbe> {
+  /**
+   The search path the fixture's wrapper commands are given, which is this process's own.
+   */
+  const { PATH: searchPath, } = process.env;
+  try {
+    await refuseUnlessTheWrapperAnswersGit({
+      run: runCommandWithChildProcess,
+      ...(searchPath === undefined ? {} : { sessionPath: searchPath, }),
+      workingFolder: scratchRoot(),
+    },);
+    return {};
+  }
+  catch (error) {
+    if (!(error instanceof GitWrapperPreflightError)) {
+      throw error;
+    }
+    return {
+      lack: {
+        reason: `the git on PATH is not this repository's wrapper, so no commit service can start: ${error.message}`,
+        variable: GIT_WRAPPER_ABSENT_VARIABLE,
+      },
+    };
+  }
+}
+
+/**
+ Makes a repository with an identity of its own inside a fixture.
+
+ @param fixture - the folder the repository lies in
+
+ @returns the repository's folder
+
+ @example
+ ```ts
+ const checkout = await makeACheckout({ fixture, });
+ ```
+ */
+async function makeACheckout({ fixture, }: { readonly fixture: ThrowawayGitFolder },): Promise<string> {
+  /**
+   The checkout the fixture's commit is made in.
+   */
+  const checkout = join(
+    fixture.path,
+    'checkout',
+  );
+  await mkdir(checkout, { recursive: true, },);
+  /**
+   What initialising the repository answered.
+   */
+  const initialized = await fixture.git({
+    folder: checkout,
+    words: ['init', '-q', '-b', 'main',],
+  },);
+  expect(initialized.status,).toBe(0,);
+  /**
+   What setting the commit identity answered.
+   */
+  const named = await fixture.git({
+    folder: checkout,
+    words: ['config', 'user.name', 'Fixture',],
+  },);
+  expect(named.status,).toBe(0,);
+  /**
+   What setting the commit email answered.
+   */
+  const emailed = await fixture.git({
+    folder: checkout,
+    words: ['config', 'user.email', 'fixture@example.invalid',],
+  },);
+  expect(emailed.status,).toBe(0,);
+  return checkout;
+}
+
+/**
+ What the machine says about the wrapper, asked once before the suite.
+ */
+const WRAPPER = await probeTheWrapper();
+
 await describe({
   name: makeThrowawayGitFolder.name,
   children: [
     it({
-      name: 'leaves no commit service process and no folder behind after a wrapper commit in its repository',
+      name: 'leaves no folder behind after a commit in its repository',
       timeout: 120_000,
       fn: async () => {
+        /**
+         What the fixture was, saved before its scope ends so the checks after it can name the folders.
+         */
+        const finished = await (async function commitInAFixture() {
+          await using fixture = await makeThrowawayGitFolder({ prefix: 'pi-git-folders-', },);
+          /**
+           The checkout the commit is made in.
+           */
+          const checkout = await makeACheckout({ fixture, },);
+          /**
+           What the commit made through the standing Git answered.
+           */
+          const committed = await fixture.git({
+            folder: checkout,
+            words: ['commit', '--allow-empty', '--message', 'base',],
+          },);
+          expect(committed.status,).toBe(0,);
+          // A positive control: both folders are there while the fixture is.
+          expect(await pathExists(fixture.path,),).toBe(true,);
+          expect(await pathExists(fixture.runtimeDirectory,),).toBe(true,);
+          return {
+            path: fixture.path,
+            runtimeDirectory: fixture.runtimeDirectory,
+          };
+        })();
+        expect(await pathExists(finished.path,),).toBe(false,);
+        expect(await pathExists(finished.runtimeDirectory,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'leaves no commit service process and no folder behind after a wrapper commit in its repository',
+      timeout: 120_000,
+      ...testWithItsNeeds({ ...WRAPPER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
         /**
          What the fixture was, saved before its scope ends so the checks after it can name the folders.
          */
@@ -110,35 +250,7 @@ await describe({
           /**
            The checkout the fixture's commit is made in.
            */
-          const checkout = join(
-            fixture.path,
-            'checkout',
-          );
-          await mkdir(checkout, { recursive: true, },);
-          /**
-           What initialising the repository answered.
-           */
-          const initialized = await fixture.git({
-            folder: checkout,
-            words: ['init', '-q', '-b', 'main',],
-          },);
-          expect(initialized.status,).toBe(0,);
-          /**
-           What setting the commit identity answered.
-           */
-          const named = await fixture.git({
-            folder: checkout,
-            words: ['config', 'user.name', 'Fixture',],
-          },);
-          expect(named.status,).toBe(0,);
-          /**
-           What setting the commit email answered.
-           */
-          const emailed = await fixture.git({
-            folder: checkout,
-            words: ['config', 'user.email', 'fixture@example.invalid',],
-          },);
-          expect(emailed.status,).toBe(0,);
+          const checkout = await makeACheckout({ fixture, },);
           /**
            What the commit made through the wrapper answered, which is what starts the service.
            */
@@ -161,7 +273,7 @@ await describe({
         expect(await commitServicesOf({ home: finished.home, },),).toEqual([],);
         expect(await pathExists(finished.path,),).toBe(false,);
         expect(await pathExists(finished.runtimeDirectory,),).toBe(false,);
-      },
+      }, },),
     },),
   ],
 },);

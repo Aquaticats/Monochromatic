@@ -165,6 +165,12 @@ mod ui_window_focus;
 /// and their buttons answered (D160).
 mod media_controls_feed;
 
+/// Controls that are made once the window has a handle,
+/// as Windows asks;
+/// other systems compile it for its tests only.
+#[cfg(any(windows, test))]
+mod media_controls_start;
+
 /// Platform file actions behind the track menu:
 /// show in the file manager,
 /// copy the file name,
@@ -1180,12 +1186,23 @@ fn main() -> Result<()> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // engine.send({ kind: 'openPath', path, play: cli.startPlaying });
+        // const session = Session.load();
+        // engine.send({ kind: 'openPath', path, play: cli.startPlaying, volume: session.volume, playbackMode });
         // ```
         Some(path) => {
+            // What:     `Session::load()` reads the saved session, defaults if none.
+            // Why:      The saved volume and mode hold for a named path too; a quit saves what the player then has.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const session = Session.load();
+            // ```
+            let session = Session::load();
             engine.send(Command::OpenPath {
                 path,
                 play: cli.start_playing,
+                volume: session.volume,
+                playback_mode: session.playback_mode,
             });
         }
         // What:     `None => { ... }`, nothing was named.
