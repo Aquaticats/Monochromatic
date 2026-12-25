@@ -20,7 +20,7 @@ import {
   expect,
   it,
   type WorkAllowed,
-} from '@monochromatic-dev/test-harness-core';
+} from '@monochromatic-dev/test-harness-core/ts';
 import {
   expectDiskWorkOfRunWithin,
   readingEachFileOnce,

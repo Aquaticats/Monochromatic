@@ -70,7 +70,8 @@ fn a_field_or_word_nobody_knows_is_refused() {
     // `.replace` makes a changed copy of the request.
     let misspelled: String = EVERY_FIELD.replace("\"stays\"", "\"stay\"");
     let unknown_word: String = EVERY_FIELD.replace("critical", "urgent");
-    let misspelled_in_the_channel: String = EVERY_FIELD.replace("startsWithoutPopUp", "startsWithoutPopup");
+    let misspelled_in_the_channel: String =
+        EVERY_FIELD.replace("startsWithoutPopUp", "startsWithoutPopup");
     let bare_name: String = EVERY_FIELD.replace(
         "\"channel\":{",
         "\"channel\":\"org.example.kind\",\"was\":{",

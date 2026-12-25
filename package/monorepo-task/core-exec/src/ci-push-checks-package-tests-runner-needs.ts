@@ -17,7 +17,7 @@ export type PackageRunnerNeed = {
    */
   readonly folder: string;
   /**
-   One of `user-manager`, `user-namespaces`, `history`, `system-node`, `tool:<name>`, `rust:<component>`,
+   One of `user-manager`, `user-namespaces`, `history`, `system-node`, `tool:<name>`, `rust`, `rust:<component>`,
    `apt:<package>`, `task:<Pants address>`, `image:<container image>`, `lfs:<include patterns>` or
    `env:<name>=<value>`.
    */
@@ -53,7 +53,11 @@ export type LegNeeds = {
    */
   readonly tools: readonly string[];
   /**
-   The components of the locked Rust toolchain to install, empty when no package needs that toolchain.
+   Whether a package of the leg needs the locked Rust toolchain, with components or without.
+   */
+  readonly rustToolchain: boolean;
+  /**
+   The components of the locked Rust toolchain to install beside it, none when no package reads one.
    */
   readonly rustComponents: readonly string[];
   /**
@@ -65,7 +69,7 @@ export type LegNeeds = {
 /**
  The needs that are a single word, each with the field that says it is needed.
  */
-const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'history' | 'systemNode'> = new Map([
+const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'history' | 'systemNode' | 'rustToolchain'> = new Map([
   [
     'user-manager',
     'userManager',
@@ -81,6 +85,10 @@ const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'histor
   [
     'system-node',
     'systemNode',
+  ],
+  [
+    'rust',
+    'rustToolchain',
   ],
 ] as const,);
 
@@ -301,6 +309,7 @@ export function legNeedsOf({
     userNamespaces: false,
     history: false,
     systemNode: false,
+    rustToolchain: false,
   };
   /**
    The named needs found so far.
@@ -338,6 +347,9 @@ export function legNeedsOf({
   return {
     ...flags,
     ...named,
+    rustToolchain: flags.rustToolchain || (named.rustComponents
+      .length
+      > 0),
   };
 }
 

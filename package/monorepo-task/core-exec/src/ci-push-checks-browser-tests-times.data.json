@@ -1,6 +1,7 @@
 {
   "package/done/app": 24648,
   "package/done/variant-postcss": 30196,
+  "package/dom/core": 17792,
   "package/doodle-widget/app": 24249,
   "package/fs-path/core": 13871,
   "package/logger/core": 32135,
