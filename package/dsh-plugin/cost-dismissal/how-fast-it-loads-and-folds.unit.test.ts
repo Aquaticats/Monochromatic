@@ -37,9 +37,14 @@ const MESSAGES = 4;
  Most processor time the load and the folds may take, as a multiple of loading a module that does nothing,
  the two taking turns.
 
- Provisional bound while the rented-machine spread is measured.
+ One and a half times the highest measured ratio, rounded up to a half.
+ Measured 2026-12-24: 4.33 to 4.89 over fifteen runs of five turns each on a Linux workstation
+ (Node 26.15.1, load average 55 to 90 on 30 threads), twelve of this file alone and three through this package's
+ test task, and 5.65 once on a GitHub `ubuntu-latest` runner in the package tests check.
+ Measured 2026-12-25 on a rented machine of 4 processors (Node 26.15.1), four runs of five turns each:
+ 6.01 to 7.82.
  */
-const MOST_TIMES_A_MODULE_THAT_DOES_NOTHING = 1000;
+const MOST_TIMES_A_MODULE_THAT_DOES_NOTHING = 12.0;
 
 await describe({
   name: 'how fast the cost-dismissal dsh plugin loads and folds',
