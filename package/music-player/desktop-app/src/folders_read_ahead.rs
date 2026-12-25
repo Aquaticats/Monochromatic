@@ -27,10 +27,19 @@
 //!     and the longest wait of a song read meanwhile was 115,
 //!     620 and 990 ms.
 //!     The search stayed at one there.
-//!     It stayed at one over an imitated share 90 ms away too,
-//!     where its trials of two at once measured no faster than one,
-//!     though 32 at once read 100 folders in 4 s and one in 47 s:
-//!     an open fault.
+//!     Over an imitated SMB share 90 ms away,
+//!     the kernel's SMB client without `tcpnodelay` holds a small request until the one before is answered (Nagle's algorithm),
+//!     so two folders asked at once gain nothing while four gain
+//!     (100 folders:
+//!     47 s at one,
+//!     12 s at four).
+//!     A trial of two that brings nothing therefore tries four once,
+//!     and a hard disk that gains nothing at four settles back on one.
+//!     Without a guard that trial of four made a song read on the hard disk wait 316 ms
+//!     against 114 ms with one folder at a time,
+//!     so no trial of four is asked while a song file is open on the drive.
+//!     Why the client holds the request and the mount option that turns it off:
+//!     [the Linux SMB client record](../../../../doc/troubleshooting/linux-smb-client-holds-back-small-requests-until-the-one-before-is-answered.md).
 
 /// Import the count of what is open on the drive,
 /// from this crate's `files_on_the_drive.rs`.
@@ -325,6 +334,11 @@ impl Shared {
         // the walk goes on one folder at a time, as it would without this file.
         // It does not stop, because a file that never sounds would then leave the list unfinished.
         if self.how.heard.is_raised() {
+            return false;
+        }
+        // A song file stays open on the drive until the whole file is in memory:
+        // more than two folders asked meanwhile would make its next read wait behind all of them.
+        if questions.count.allowed() > 2 && crate::files_on_the_drive::a_file_is_open() {
             return false;
         }
         // A silent question holds up its own folder and no other.
