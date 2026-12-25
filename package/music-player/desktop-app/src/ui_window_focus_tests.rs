@@ -14,9 +14,31 @@ use i_slint_backend_winit::winit::event::{
 
 use super::{
     Front,
+    Way,
     front_change,
     pointer_seen,
+    way_for_token,
 };
+
+/// A non-empty token chooses the compositor activation,
+/// while an empty or absent one chooses attention.
+#[test]
+fn a_token_activates_and_an_empty_or_absent_token_asks_for_attention() {
+    // What:     `matches!` matches the variant and keeps the token text out for the comparison.
+    // Why:      The trial showed an empty token does nothing, so only a present token activates.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(wayForToken('token')).toEqual({ kind: 'withToken', token: 'token' });
+    // ```
+    match way_for_token(Some("token")) {
+        Way::WithToken(text) => assert_eq!(text, "token"),
+        Way::Attention => panic!("a token must choose compositor activation"),
+    }
+    assert!(matches!(way_for_token(Some("")), Way::Attention));
+    assert!(matches!(way_for_token(Some("   ")), Way::Attention));
+    assert!(matches!(way_for_token(None), Way::Attention));
+}
 
 /// Coming to the front and losing it are told apart,
 /// and other events change nothing.

@@ -17,9 +17,9 @@ import { deleteGcloudInstance, } from './destroy-and-list.ts';
 import {
   listGcloudDisks,
   gcloudMachinesHolding,
-  waitUntilGcloudGone,
   type GcloudLog,
 } from './machine-presence.ts';
+import { waitUntilGcloudGone, } from './wait-until-a-gcloud-machine-is-gone.ts';
 import type { GcloudProject, } from './runner.ts';
 
 //region State

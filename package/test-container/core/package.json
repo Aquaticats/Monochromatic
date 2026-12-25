@@ -12,6 +12,7 @@
     "LICENSES"
   ],
   "dependencies": {
+    "@monochromatic-dev/download-retry-core": "workspace:*",
     "@monochromatic-dev/mutation-test-cli-cargo-mutants": "workspace:*",
     "@monochromatic-dev/test-harness-core-matrix": "workspace:*"
   },

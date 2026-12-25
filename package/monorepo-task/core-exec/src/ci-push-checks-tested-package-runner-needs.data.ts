@@ -6,7 +6,6 @@
 
  - `user-manager`: a lingering systemd user manager for the job's account
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
- - `history`: the repository's whole history and a local `main` branch
  - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
  - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
  - `rust`: the locked Rust toolchain
@@ -70,13 +69,12 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/monorepo-task/core-exec',
     needs: [
-      'history',
       'tool:dprint',
       'rust:rustfmt',
       'task://package/forbidden-strings/cli:build',
       'task://package/terminal-recording/recorder:build',
     ],
-    reason: 'its tests replay past commits of main, format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
+    reason: 'its tests format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
   },
   {
     folder: 'package/music-player/desktop-e2e',

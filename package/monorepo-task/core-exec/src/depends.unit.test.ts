@@ -51,11 +51,6 @@ const STUCK_CHILD_SLEEP_SECONDS = 30;
 const RANDOM_SUFFIX_RANGE = 1_000_000;
 
 /**
- How long in milliseconds the stop test looks for the pipeline it started before it stops the CLI anyway.
- */
-const SLEEP_APPEARS_WITHIN_MS = 5_000;
-
-/**
  Milliseconds between two looks of the stop test.
  */
 const SLEEP_APPEARS_POLL_MS = 50;
@@ -1327,12 +1322,10 @@ await describe({
               ],
             );
             const cli = await running.nodeChildProcess;
-            /**
-             Moment after which the stop test gives up waiting for its pipeline to appear.
-             */
-            const lookUntil = Date.now() + SLEEP_APPEARS_WITHIN_MS;
+            // The pipeline appears when the machine gets to it, among dozens of programs this file starts at once: the look
+            // ends with the pipeline, with a CLI that ended without one, or with the time the harness gives the test.
             for await (const _tick of everyMs(SLEEP_APPEARS_POLL_MS,)) {
-              if ((sleepPidsWithArgument(pipelineSleep,).length > 0) || (Date.now() > lookUntil))
+              if ((sleepPidsWithArgument(pipelineSleep,).length > 0) || (cli.exitCode !== null))
                 break;
             }
             const startedBeforeStop = sleepPidsWithArgument(pipelineSleep,);

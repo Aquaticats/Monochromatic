@@ -23,7 +23,7 @@ import dev.monochromatic.musicplayer.core.Session
  * What one preference read of the saved session holds: the plain session values and the sealed selected-track bytes
  * when the store keeps a sealed selection.
  *
- * @param session plain session values, with the selection filled only for the legacy plaintext keys
+ * @param session plain session values, with no selection until sealed bytes open
  * @param sealedSelection sealed selected-track bytes, or null when the store holds no sealed selection
  */
 class StoredSessionRead(

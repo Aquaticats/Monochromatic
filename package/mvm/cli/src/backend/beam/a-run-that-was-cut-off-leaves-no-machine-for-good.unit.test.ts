@@ -887,8 +887,19 @@ await describe({
           dir: recordsDir,
           name: lateName,
         },),).toBe(true,);
+        await until({
+          holds: async function workerDone(): Promise<boolean> {
+            return !(await fileExists(join(
+              recordsDir,
+              'run-sweep-locks',
+              'sweep-beam.lock',
+            ),));
+          },
+          what: 'the first worker to finish',
+        },);
         /**
-         World after the machine appears.
+         World after the machine appears, once the first worker has looked and
+         finished without one.
          */
         const before = await readBeamWorld({ state, },);
         await writeFile(
@@ -910,16 +921,6 @@ await describe({
           }, null, 2,)}
 `,
         );
-        await until({
-          holds: async function workerDone(): Promise<boolean> {
-            return !(await fileExists(join(
-              recordsDir,
-              'run-sweep-locks',
-              'sweep-beam.lock',
-            ),));
-          },
-          what: 'the first worker to finish',
-        },);
         /**
          Command whose worker sees the machine.
          */
