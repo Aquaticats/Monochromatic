@@ -324,6 +324,7 @@ await describe({
         const first = lines[1] ?? '';
         expect(first.startsWith('* m7i.xlarge spot in eu-west-1 (4 vCPUs, 16 GiB): 0.07 USD per hour in zone eu-west-1a, from Amazon\'s spot price history read on ',),).toBe(true,);
         expect(first.endsWith(', excluding tax, disk and public address  <- the one a create would take',),).toBe(true,);
+        expect(first,).not.toContain(')}',);
         expect(lines[2],).toContain('0.08 USD per hour in zone us-east-1b',);
         expect(lines[4],).toContain('0.19 USD per hour, from the AWS price list read on ',);
         expect(lines[5],).toBe('Amazon\'s limit for Standard instance types is 32 vCPUs for spot and 32 for on-demand in eu-west-1, us-east-1; what already runs there is not subtracted',);

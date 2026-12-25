@@ -112,14 +112,22 @@ function priceWords({
      Time the spot prices were read.
      */
     const readAt = read.spotPricesReadAt ?? now.toISOString();
-    return `${String(offer.usdPerHour,)} USD per hour in zone ${offer.zone ?? 'unnamed'}, from Amazon's spot price history read on ${
-      localDateString(new Date(readAt,),)
-    } (${ageWords({
+    /**
+     How old the spot prices are, in words.
+     */
+    const age = ageWords({
       now,
       readAt,
-    },)})}${
-      (read.spotPricesReason === undefined) ? '' : `, stale: ${read.spotPricesReason}`
-    }, ${PRICE_LEAVES_OUT}`;
+    },);
+    /**
+     Why the spot prices are stale, or empty text when they are current.
+     */
+    const stale = (read.spotPricesReason === undefined)
+      ? ''
+      : `, stale: ${read.spotPricesReason}`;
+    return `${String(offer.usdPerHour,)} USD per hour in zone ${offer.zone ?? 'unnamed'}, from Amazon's spot price history read on ${
+      localDateString(new Date(readAt,),)
+    } (${age})${stale}, ${PRICE_LEAVES_OUT}`;
   }
   /**
    Where the on-demand prices came from and how old they are.
