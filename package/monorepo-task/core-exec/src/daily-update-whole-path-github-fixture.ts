@@ -11,6 +11,24 @@ import type {
 } from './daily-update-whole-path-fixture-types.ts';
 
 /**
+ The record steps of the push run that checked the night before's commit, as the stand-in's program spells them.
+ */
+const NIGHT_BEFORE_RECORDS = JSON.stringify([
+  recordStepOf({
+    check: 'rust-lint',
+    state: 'state=2:package/a/broken-crate,package/c/red-crate',
+  },),
+  recordStepOf({
+    check: 'package-tests',
+    state: 'state=0',
+  },),
+  recordStepOf({
+    check: 'oxlint-packages',
+    state: 'state=0',
+  },),
+],);
+
+/**
  The fake `gh`: records its calls and answers like an empty tracker.
  */
 export const FAKE_GH: string = `#!/usr/bin/env node
@@ -28,11 +46,7 @@ if (args[0] === 'api') {
   if (/\\/jobs\\/1\\/logs/.test(path)) {
     process.stdout.write('##[error]package/a/broken-crate failed the Rust lint: //package/a/broken-crate:lint:clippy ended with exit status 101\\n');
   } else if (/\\/runs\\/1\\/jobs/.test(path)) {
-    const records = [
-      '${recordStepOf({ check: 'rust-lint', state: 'state=2:package/a/broken-crate,package/c/red-crate', },)}',
-      '${recordStepOf({ check: 'package-tests', state: 'state=0', },)}',
-      '${recordStepOf({ check: 'oxlint-packages', state: 'state=0', },)}',
-    ];
+    const records = ${NIGHT_BEFORE_RECORDS};
     process.stdout.write(JSON.stringify({ jobs: [{ id: 1, steps: records.map((name) => ({ name, conclusion: 'success' })) }] }));
   } else {
     process.stdout.write(JSON.stringify({ total_count: 1, workflow_runs: [{ id: 1, head_sha: head, created_at: '2026-12-20T00:00:00Z', conclusion: 'failure' }] }));
