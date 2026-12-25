@@ -48,6 +48,17 @@ for the same browser-neutral reason as `scratch-root.ts`.
 so both paths answer one
 definition.
 
+## Text contrast in a browser test
+
+`@monochromatic-dev/test-harness-core/ts/text-contrast-against-its-background.ts`
+is for Playwright tests that ask whether a person can read a page.
+`textContrastAgainstItsBackground` is handed to `locator.evaluate`;
+it answers the WCAG 2 contrast ratio of the element's text
+and whether what is behind it is the darker side,
+following slots and shadow roots and mixing translucent backgrounds.
+It reads background colours only,
+and refuses an element with nothing opaque behind it.
+
 ## Scratch root and temporary directories
 
 `@monochromatic-dev/test-harness-core/scratch-root` is the Node-only subpath
