@@ -7,6 +7,7 @@
 
 import {
   probeLocalResources,
+  type GpuProbeAnswer,
   type LocalResourceProbe,
   type LocalResourceSources,
 } from '../../dist/final/node/index.mjs';
@@ -79,7 +80,13 @@ function missing(path: string,): Error & { code: string; } {
 /**
  One mount table line.
 
- @param mount - mount point, file system type, source and device number
+ @param device - device number of the mounted file system
+
+ @param fileSystem - type of the file system
+
+ @param mountPoint - folder it is mounted on
+
+ @param source - device or pool the mount names
 
  @returns the line
 
@@ -117,13 +124,61 @@ export function mountLine({
  */
 export function diskstatsText(busy: Readonly<Record<string, number>>,): string {
   return Object.entries(busy,)
-    .map(function line([
-      name,
-      milliseconds,
-    ],) {
+    .map(function line(entry: readonly [string, number],) {
+      /**
+       Disk and its busy milliseconds.
+       */
+      const [
+        name,
+        milliseconds,
+      ] = entry;
       return `   8       0 ${name} 1 0 8 0 1 0 8 0 0 ${String(milliseconds,)} 0 0 0 0 0 0 0\n`;
     },)
     .join('',);
+}
+
+/**
+ No graphics processor, as a computer without `nvidia-smi` answers.
+
+ @returns the answer
+
+ @example
+ ```ts
+ await noGraphicsProcessor();
+ ```
+ */
+function noGraphicsProcessor(): Promise<GpuProbeAnswer> {
+  return Promise.resolve({ kind: 'absent', },);
+}
+
+/**
+ No file system, for the disk readings, which ask for none.
+
+ @param path - path asked about
+
+ @returns a refusal
+
+ @example
+ ```ts
+ await noFileSystem('/a');
+ ```
+ */
+function noFileSystem(path: string,): Promise<never> {
+  return Promise.reject(missing(path,),);
+}
+
+/**
+ A wait that takes no time.
+
+ @returns at once
+
+ @example
+ ```ts
+ await noWait();
+ ```
+ */
+function noWait(): Promise<void> {
+  return Promise.resolve();
 }
 
 /**
@@ -157,7 +212,8 @@ export function standInSources({
   const files = new Map<string, string>([
     [
       '/proc/self/mountinfo',
-      `${computer.mounts.join('\n',)}\n`,
+      `${computer.mounts
+        .join('\n',)}\n`,
     ],
   ],);
   /**
@@ -178,7 +234,8 @@ export function standInSources({
    */
   const links = new Map<string, string>(Object.entries(computer.links ?? {},),);
   for (const device of computer.devices ?? []) {
-    folders.get('/sys/class/block',)?.push(device.name,);
+    folders.get('/sys/class/block',)
+      ?.push(device.name,);
     folders.set(
       `/sys/class/block/${device.name}`,
       (device.partitionOf === undefined) ? ['dev',] : [
@@ -217,7 +274,8 @@ export function standInSources({
     index,
     devices,
   ] of (computer.btrfs ?? []).entries()) {
-    folders.get('/sys/fs/btrfs',)?.push(`id-${String(index,)}`,);
+    folders.get('/sys/fs/btrfs',)
+      ?.push(`id-${String(index,)}`,);
     folders.set(
       `/sys/fs/btrfs/id-${String(index,)}/devices`,
       [...devices,],
@@ -232,50 +290,42 @@ export function standInSources({
   };
   return {
     diskBusySampleIntervalMs: 1,
-    gpu: async function absent() {
-      return { kind: 'absent', };
-    },
-    listDirectory: async function list(path: string,) {
+    gpu: noGraphicsProcessor,
+    listDirectory: function list(path: string,): Promise<readonly string[]> {
       /**
        Names in the folder.
        */
       const names = folders.get(path,);
-      if (names === undefined)
-        throw missing(path,);
-      return names;
+      return (names === undefined) ? noFileSystem(path,) : Promise.resolve(names,);
     },
-    now: function clock() {
+    now: function clock(): number {
       reads.clock += 1;
       return (reads.clock - 1) * elapsedMs;
     },
-    readText: async function read(path: string,) {
+    readText: function read(path: string,): Promise<string> {
       if (path === '/proc/diskstats') {
         /**
          Counters of this read.
          */
-        const text = counters[reads.counters];
+        const counted = counters[reads.counters];
         reads.counters += 1;
-        if (text === undefined)
-          throw missing(path,);
-        return text;
+        return (counted === undefined) ? noFileSystem(path,) : Promise.resolve(counted,);
       }
       /**
        Text of the file.
        */
       const text = files.get(path,);
-      if (text === undefined)
-        throw missing(path,);
-      return text;
+      return (text === undefined) ? noFileSystem(path,) : Promise.resolve(text,);
     },
-    resolvePath: async function resolve(path: string,) {
-      if (computer.missing?.includes(path,) === true)
-        throw missing(path,);
-      return links.get(path,) ?? path;
+    resolvePath: function resolve(path: string,): Promise<string> {
+      if (computer.missing
+        ?.includes(path,)
+        === true)
+        return noFileSystem(path,);
+      return Promise.resolve(links.get(path,) ?? path,);
     },
-    statfs: async function noStatfs(path: string,) {
-      throw missing(path,);
-    },
-    wait: async function noWait() {},
+    statfs: noFileSystem,
+    wait: noWait,
   };
 }
 
@@ -357,7 +407,10 @@ export async function probeWithOnlyTheDiskBusy(busyPercent: number,): Promise<Lo
         return `cpu  0 0 0 ${String(PERCENT * processor.reads,)} 0 0 0 0 0 0\n${
           Array.from(
             { length: PERCENT, },
-            function oneProcessor(_nothing, index,) {
+            function oneProcessor(
+              _nothing,
+              index,
+            ) {
               return `cpu${String(index,)} 0 0 0 0 0 0 0 0 0 0\n`;
             },
           )
@@ -373,13 +426,13 @@ export async function probeWithOnlyTheDiskBusy(busyPercent: number,): Promise<Lo
       }
       return await sources.readText(path,);
     },
-    statfs: async function emptyFileSystem() {
-      return {
+    statfs: function emptyFileSystem() {
+      return Promise.resolve({
         bavail: PERCENT,
         bfree: PERCENT,
         blocks: PERCENT,
         bsize: 4_096,
-      };
+      },);
     },
     worktreeDir: '/home/a/work',
   },);

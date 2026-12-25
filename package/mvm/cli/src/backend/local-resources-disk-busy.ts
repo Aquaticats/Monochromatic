@@ -9,7 +9,10 @@
  @module
  */
 
-import { disksBelow, } from './local-resources-disks-below-a-path.ts';
+import {
+  disksBelow,
+  type DisksBelowAPath,
+} from './local-resources-disks-below-a-path.ts';
 import {
   DISK_BUSY_SAMPLE_INTERVAL_MS,
   measuredReading,
@@ -135,16 +138,21 @@ function busyReading({
   /**
    Counter at the start.
    */
-  const before = first.busy.get(disk,);
+  const before = first.busy
+    .get(disk,);
   /**
    Counter at the end.
    */
-  const after = second.busy.get(disk,);
+  const after = second.busy
+    .get(disk,);
   /**
    Whole milliseconds between the reads.
    */
   const elapsed = Math.round(second.at - first.at,);
-  if ((before === undefined) || (after === undefined) || (after < before) || (elapsed <= 0)) {
+  if ((before === undefined)
+    || (after === undefined)
+    || (after < before)
+    || (elapsed <= 0)) {
     return nonMeasuredReading({
       detail: `no usable pair of counters for ${disk}`,
       resource,
@@ -163,6 +171,15 @@ function busyReading({
     ),
   },);
 }
+
+/**
+ One of the two folders with the disks below it.
+ */
+type FolderOnItsDisks = {
+  readonly below: DisksBelowAPath;
+  readonly path: string;
+  readonly resource: string;
+};
 
 /**
  Reads how busy every disk below the data folder and the worktree is, over one
@@ -196,7 +213,7 @@ export async function readDiskBusy({
   /**
    Disks of every folder.
    */
-  const found = await Promise.all(folders.map(async function of(folder,) {
+  const found = await Promise.all(folders.map(async function of(folder,): Promise<FolderOnItsDisks> {
     return {
       ...folder,
       below: await disksBelow({
@@ -208,10 +225,11 @@ export async function readDiskBusy({
   /**
    Readings of the folders whose disks are unknown.
    */
-  const untold = found.flatMap(function unknownOf(folder,): readonly ResourceReading[] {
+  const untold = found.flatMap(function unknownOf(folder: FolderOnItsDisks,): readonly ResourceReading[] {
     return ('unknown' in folder.below)
       ? [nonMeasuredReading({
-        detail: folder.below.unknown,
+        detail: folder.below
+          .unknown,
         resource: folder.resource,
         source: '/proc/self/mountinfo',
         status: 'unknown',
@@ -221,8 +239,11 @@ export async function readDiskBusy({
   /**
    Every disk once.
    */
-  const disks = [...new Set(found.flatMap(function disksOf(folder,) {
-    return ('disks' in folder.below) ? folder.below.disks : [];
+  const disks = [...new Set(found.flatMap(function disksOf(folder: FolderOnItsDisks,) {
+    return ('disks' in folder.below)
+      ? folder.below
+        .disks
+      : [];
   },),),];
   if (disks.length === 0)
     return untold;

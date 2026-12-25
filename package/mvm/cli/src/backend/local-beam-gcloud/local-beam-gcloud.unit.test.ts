@@ -1239,23 +1239,21 @@ await describe({
   name: 'sizes under the LXO line for what a job asks',
   concurrency: 1,
   children: [
-    ...([
-      { share: LXO_JOB_THRESHOLD_PERCENT, stays: true, },
-      { share: LXO_JOB_THRESHOLD_PERCENT + 1, stays: false, },
-    ]).map(function sizesCase({ share, stays, },): ReturnType<typeof it> {
-      return it({
-        name: `lists ${stays ? 'this workstation' : 'the cloud offers'} for ${String(share,)}% of its processors`,
-        fn: async () => {
-          await using world = await buildWorld({ probe: idleProbe(), },);
-          /**
-           What the listing answered.
-           */
-          const answer = await world.backend.sizes({ needs: ['own-kernel'], vcpus: share, },);
-          expect(answer.lines.includes('libvirt sizes',),).toBe(stays,);
-        },
-      },);
-    },),
-  ],
+    { share: LXO_JOB_THRESHOLD_PERCENT, stays: true, },
+    { share: LXO_JOB_THRESHOLD_PERCENT + 1, stays: false, },
+  ].map(function sizesCase({ share, stays, },): ReturnType<typeof it> {
+    return it({
+      name: `lists ${stays ? 'this workstation' : 'the cloud offers'} for ${String(share,)}% of its processors`,
+      fn: async () => {
+        await using world = await buildWorld({ probe: idleProbe(), },);
+        /**
+         What the listing answered.
+         */
+        const answer = await world.backend.sizes({ needs: ['own-kernel'], vcpus: share, },);
+        expect(answer.lines.includes('libvirt sizes',),).toBe(stays,);
+      },
+    },);
+  },),
 },);
 
 //endregion The job line and no other place
@@ -1283,7 +1281,8 @@ await describe({
       return it({
         name: `overflows to Google Cloud on a Beam ${testCase.label} refusal and passes zero quota wait to Beam`,
         fn: async () => {
-          await using world = await buildWorld({ probe: thresholdProbe(), },);
+          // A workstation that cannot run the guest is no fallback, so Google Cloud keeps the caller's quota wait.
+          await using world = await buildWorld({ toolchain: unusableToolchain(), },);
           world.beam.scenario.createError = new BeamCreateFailureError({
             kind: testCase.kind,
             message: `Beam refused for ${testCase.label}`,

@@ -363,7 +363,10 @@ export async function attemptWithRoom({
        */
       const notAboutRoom = WORKSTATION_PROVIDERS.has(attempt.provider,)
         ? pass.refusals
-          .filter(function isNotAboutRoom(_refusal, index,) {
+          .filter(function isNotAboutRoom(
+            _refusal,
+            index,
+          ) {
             /**
              Kind and provider of the same refusal.
              */

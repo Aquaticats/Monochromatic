@@ -18,7 +18,10 @@
  @module
  */
 
-import { dirname, basename, } from 'node:path';
+import {
+  basename,
+  dirname,
+} from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -81,7 +84,7 @@ type Mount = {
  */
 export type DisksBelowAPath =
   | { readonly disks: readonly string[]; }
-  | { readonly unknown: string; };
+    | { readonly unknown: string; };
 
 //endregion Types
 
@@ -108,17 +111,25 @@ function unescapeMountField(text: string,): string {
     first = '',
     ...escaped
   ] = text.split('\\',);
+  /**
+   Each escape turned into its character, with the text that follows it.
+   */
+  const decoded = escaped.map(function decode(piece,) {
+    /**
+     Code of the escaped character.
+     */
+    const code = Number.parseInt(
+      piece.slice(
+        0,
+        OCTAL_ESCAPE_DIGITS,
+      ),
+      OCTAL_BASE,
+    );
+    return `${String.fromCodePoint(code,)}${piece.slice(OCTAL_ESCAPE_DIGITS,)}`;
+  },);
   return [
     first,
-    ...escaped.map(function decoded(piece,) {
-      return `${String.fromCodePoint(Number.parseInt(
-        piece.slice(
-          0,
-          OCTAL_ESCAPE_DIGITS,
-        ),
-        OCTAL_BASE,
-      ),)}${piece.slice(OCTAL_ESCAPE_DIGITS,)}`;
-    },),
+    ...decoded,
   ].join('',);
 }
 
@@ -173,7 +184,7 @@ function parseMountLine(line: string,): readonly Mount[] {
 
  @param path - absolute path without links
 
- @returns the mount, or nothing when no line is above the path
+ @returns the mount alone, or nothing when no line is above the path
 
  @example
  ```ts
@@ -186,22 +197,25 @@ function mountHolding({
 }: {
   readonly path: string;
   readonly table: string;
-},): Mount | undefined {
+},): readonly Mount[] {
   return table.split('\n',)
     .flatMap(parseMountLine,)
     .filter(function isAbove(mount,) {
-      return (mount.mountPoint === '/') || (path === mount.mountPoint)
+      return (mount.mountPoint === '/')
+        || (path === mount.mountPoint)
         || path.startsWith(`${mount.mountPoint}/`,);
     },)
-    .reduce<Mount | undefined>(
-      function deeper(
-        held,
-        mount,
-      ) {
-        return ((held === undefined) || (mount.mountPoint.length >= held.mountPoint.length)) ? mount : held;
-      },
-      undefined,
-    );
+    // The sort is stable, so among equal mount points the last of the table stays last.
+    .toSorted(function byDepth(
+      one,
+      other,
+    ) {
+      return one.mountPoint
+        .length
+        - other.mountPoint
+          .length;
+    },)
+    .slice(-1,);
 }
 
 //endregion Mount table
@@ -237,13 +251,17 @@ async function resolveNearest({
   const candidates = [path,];
   for (let above = dirname(path,); above !== candidates.at(-1,); above = dirname(above,))
     candidates.push(above,);
-  for (const candidate of candidates) {
-    try {
-      return await sources.resolvePath(candidate,);
-    }
-    catch (error: unknown) {
-      l.debug(`${candidate} does not resolve: ${caughtValueText(error,)}`,);
-    }
+  /**
+   Every candidate resolved or refused, all at once: there are only as many as
+   the path is deep.
+   */
+  const answers = await Promise.allSettled(candidates.map(async function resolveOne(candidate,) {
+    return await sources.resolvePath(candidate,);
+  },),);
+  for (const answer of answers) {
+    if (answer.status === 'fulfilled')
+      return answer.value;
+    l.debug(`no path to resolve: ${caughtValueText(answer.reason,)}`,);
   }
   throw new Error(`neither ${path} nor a folder above it resolves`,);
 }
@@ -363,17 +381,24 @@ async function devicesOfMount({
         sources,
       },);
     },),);
-    return names.filter(function isMember(_name, index,) {
+    return names.filter(function isMember(
+      _name,
+      index,
+    ) {
       return members[index] === true;
     },);
   }
-  if (!mount.source.startsWith('/dev/',))
+  if (!mount.source
+    .startsWith('/dev/',))
     return [];
   /**
    A file system such as btrfs has a device number of its own with major 0, which
    names no device, so its source is followed instead.
    */
-  const link = mount.device.startsWith('0:',) ? mount.source : `/sys/dev/block/${mount.device}`;
+  const link = mount.device
+    .startsWith('0:',)
+    ? mount.source
+    : `/sys/dev/block/${mount.device}`;
   /**
    The device the source or the number names.
    */
@@ -402,66 +427,74 @@ async function devicesOfMount({
 }
 
 /**
- Follows block devices down to the disks: through the devices below a mapped one,
- and from a partition to the disk it is a part of.
+ Follows one block device down to its disks: through the devices below a mapped
+ one, and from a partition to the disk it is a part of.
 
- @param devices - device names to start from
+ @param device - device name to start from
+
+ @param followed - devices on the way down to it, which end a walk that would go round
 
  @param sources - probe sources
 
- @returns disk names, each once
+ @returns disk names, a disk once for every way to it
 
  @example
  ```ts
- await disksUnder({ devices: ['dm-0'], sources });
+ await disksUnder({ device: 'dm-0', followed: new Set(), sources });
  ```
  */
 async function disksUnder({
-  devices,
+  device,
+  followed,
   sources,
 }: {
-  readonly devices: readonly string[];
+  readonly device: string;
+  readonly followed: ReadonlySet<string>;
   readonly sources: LocalResourceSources;
 },): Promise<readonly string[]> {
+  if (followed.has(device,))
+    return [];
   /**
-   Devices still to follow.
+   Devices a mapped device lies on.
    */
-  const waiting = [...devices,];
-  /**
-   Devices already followed, which bounds the walk.
-   */
-  const followed = new Set<string>();
-  /**
-   Disks found.
-   */
-  const disks = new Set<string>();
-  for (let name = waiting.pop(); name !== undefined; name = waiting.pop()) {
-    if (followed.has(name,))
-      continue;
-    followed.add(name,);
+  const below = await namesIn({
+    path: `/sys/class/block/${device}/slaves`,
+    sources,
+  },);
+  if (below.length > 0) {
     /**
-     Devices a mapped device lies on.
+     The way down, with this device on it.
      */
-    const below = await namesIn({
-      path: `/sys/class/block/${name}/slaves`,
-      sources,
-    },);
-    if (below.length > 0) {
-      waiting.push(...below,);
-      continue;
-    }
+    const way = new Set([
+      ...followed,
+      device,
+    ],);
     /**
-     The device's own folder, whose parent is the disk when it is a partition.
+     Disks under each of the devices below.
      */
-    const folder = await namesIn({
-      path: `/sys/class/block/${name}`,
-      sources,
-    },);
-    disks.add(folder.includes('partition',)
-      ? basename(dirname(await sources.resolvePath(`/sys/class/block/${name}`,),),)
-      : name,);
+    const found = await Promise.all(below.map(async function under(next,) {
+      return await disksUnder({
+        device: next,
+        followed: way,
+        sources,
+      },);
+    },),);
+    return found.flat();
   }
-  return [...disks,];
+  /**
+   The device's own folder, whose parent is the disk when it is a partition.
+   */
+  const folder = await namesIn({
+    path: `/sys/class/block/${device}`,
+    sources,
+  },);
+  if (!folder.includes('partition',))
+    return [device,];
+  /**
+   Where the partition lies among the computer's buses, below its disk.
+   */
+  const place = await sources.resolvePath(`/sys/class/block/${device}`,);
+  return [basename(dirname(place,),),];
 }
 
 /**
@@ -496,22 +529,33 @@ export async function disksBelow({
     /**
      Mount that holds it.
      */
-    const mount = mountHolding({
+    const [mount,] = mountHolding({
       path: resolved,
       table: await sources.readText('/proc/self/mountinfo',),
     },);
     if (mount === undefined)
       return { unknown: `/proc/self/mountinfo names no mount above ${resolved}`, };
     /**
-     Disks below the devices the mount names.
+     Block devices the mount names.
      */
-    const disks = await disksUnder({
-      devices: await devicesOfMount({
-        mount,
-        sources,
-      },),
+    const devices = await devicesOfMount({
+      mount,
       sources,
     },);
+    /**
+     Disks below each of them.
+     */
+    const found = await Promise.all(devices.map(async function under(device,) {
+      return await disksUnder({
+        device,
+        followed: new Set(),
+        sources,
+      },);
+    },),);
+    /**
+     Every disk once.
+     */
+    const disks = [...new Set(found.flat(),),];
     return (disks.length === 0)
       ? { unknown: `${path} is on a ${mount.fileSystem} file system from ${mount.source}, for which no disk could be told`, }
       : { disks, };

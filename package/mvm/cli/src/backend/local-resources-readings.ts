@@ -247,7 +247,9 @@ export async function readCpu(sources: LocalResourceSources,): Promise<ResourceR
        Character after `cpu`, a digit on a processor's own line.
        */
       const after = line.charAt('cpu'.length,);
-      return line.startsWith('cpu',) && (after >= '0') && (after <= '9');
+      return line.startsWith('cpu',)
+        && (after >= '0')
+        && (after <= '9');
     },)
     .length;
   return {

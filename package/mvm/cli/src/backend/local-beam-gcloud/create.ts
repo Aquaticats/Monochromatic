@@ -17,8 +17,6 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { kindOfBeamCreateFailure, } from '../beam/failure.ts';
-import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
-import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
 import { kindOfGcloudCreateFailure, } from '../gcloud/failure.ts';
 import {
   machineKindForNeeds,
@@ -26,36 +24,24 @@ import {
   type MachineKind,
 } from '../machine-kind.ts';
 import { kindOfContainerRouteFailure, } from '../route-failure.ts';
-import { localDateString, } from '../price-lists/price-list-types.ts';
-import type { CloudRunPriceListRead, } from '../price-lists/cloudrun-price-list.ts';
 import {
   allProvidersFull,
   tellOwnerAllFull,
 } from './create-all-full.ts';
 import {
-  runLocalContainerStep,
-  type LocalContainerStepOutcome,
-} from './create-container-local-step.ts';
-import {
   adoptOrClearCreatingRecord,
   ensureNameIsFree,
   NO_ADOPTED_MACHINE,
 } from './create-existing-machine.ts';
-import {
-  runLocalStep,
-  type LocalStepOutcome,
-} from './create-local-step.ts';
-import {
-  localPriceLine,
-  offerPriceLine,
-} from './create-offer-lines.ts';
+import { offerPriceLine, } from './create-offer-lines.ts';
 import {
   isCapacityKind,
   movesToNextOffer,
   providerWords,
   type OfferFailureKind,
 } from './create-failure-kinds.ts';
-import { planCloudOffers, } from './create-offers.ts';
+import { readCloudOffers, } from './create-read-cloud-offers.ts';
+import { stepsOnThisWorkstation, } from './create-this-workstation.ts';
 import {
   imageExclusions,
   refuseImageNoPlaceMakes,
@@ -82,11 +68,6 @@ export type {
   ProviderAttempt,
   VirtualCreateRequest,
 } from './create-attempt.ts';
-
-//region Failure kinds
-
-//endregion Failure kinds
-
 
 //region Create over the chain
 
@@ -192,150 +173,39 @@ export async function createOverChain({
    */
   const notAboutRoom: string[] = [];
   /**
-   Runs the local step of the needed kind.
-
-   @param whateverTheLoad - whether no other place took the job
-
-   @returns what the step answered
+   What this workstation can be asked to do for this create.
    */
-  async function tryHere(whateverTheLoad: boolean,): Promise<LocalStepOutcome | LocalContainerStepOutcome> {
-    /**
-     What both kinds of step are given.
-     */
-    const step = {
-      args: {
-        ...args,
-        needs,
-      },
-      ctx,
-      exclusions,
-      name,
-      refusals,
-      rl,
-      whateverTheLoad,
-    };
-    return (kind === 'container')
-      ? await runLocalContainerStep(step,)
-      : await runLocalStep({
-        ...step,
-        localOnly,
-      },);
-  }
-  /**
-   Answers a machine this workstation made, with the line naming its zero hourly
-   charge.
-
-   @param made - what the local create answered
-
-   @returns the created machine
-   */
-  function madeHere(made: CreatedMachine,): CreatedMachine {
-    /**
-     The line naming this workstation's zero hourly charge.
-     */
-    const line = localPriceLine({
-      kind,
-      pricedOn: localDateString(ctx.now(),),
-    },);
-    rl.info(line,);
-    return {
-      ...made,
-      notes: [
-        ...(made.notes
-          ?? []),
-        line,
-      ],
-    };
-  }
-  /**
-   What the local step of the needed kind answered.
-   */
-  const local = await tryHere(false,);
-  if (local.kind === 'made')
-    return madeHere(local.made,);
-  /**
-   Beam's published tier prices read at this choice.
-   */
-  const beamPrices = await ctx.readBeamPriceList();
-  /**
-   Google Cloud's Compute Engine prices read at this choice, for virtual machines only.
-   */
-  const gcloudPrices = (kind === 'virtual-machine')
-    ? await ctx.readGcloudPriceList()
-    : {
-      reason: 'a container job uses no Compute Engine offer',
-      status: 'unavailable' as const,
-    };
-  /**
-   Cloud Run's job prices read at this choice, for containers only.
-   */
-  const cloudRunPrices: CloudRunPriceListRead = (kind === 'container')
-    ? await ctx.readCloudRunPriceList()
-    : {
-      reason: 'a virtual machine job uses no Cloud Run offer',
-      status: 'unavailable' as const,
-    };
-  /**
-   Google Cloud offers built from its catalogue and price list.
-   */
-  const gcloudOffers: readonly GcloudPricedOffer[] = ((kind === 'container') || exclusions.has('gcloud',))
-    ? []
-    : await (async function offersOrFailure(): Promise<readonly GcloudPricedOffer[]> {
-      try {
-        return await ctx.listGcloudOffers({
-          args,
-          prices: gcloudPrices,
-        },);
-      }
-      catch (error: unknown) {
-        /**
-         What the listing refused with.
-         */
-        const failure = `Google Cloud offer listing failed: ${caughtValueText(error,)}`;
-        refusals.push(failure,);
-        notAboutRoom.push(failure,);
-        return [];
-      }
-    })();
-  /**
-   Cloud Run offers built from its price list.
-   */
-  const cloudRunOffers: readonly CloudRunPricedOffer[] = ((kind === 'container') && (!exclusions.has('gcloud-run',)))
-    ? await (async function runOffersOrFailure(): Promise<readonly CloudRunPricedOffer[]> {
-      try {
-        return await ctx.listCloudRunOffers({
-          args: {
-            ...args,
-            needs,
-          },
-          prices: cloudRunPrices,
-        },);
-      }
-      catch (error: unknown) {
-        /**
-         What the listing refused with.
-         */
-        const failure = `Cloud Run offer listing failed: ${caughtValueText(error,)}`;
-        refusals.push(failure,);
-        notAboutRoom.push(failure,);
-        return [];
-      }
-    })()
-    : [];
-  /**
-   Every cloud offer in hourly price order and the named fallback notes.
-   */
-  const plan = planCloudOffers({
+  const workstation = stepsOnThisWorkstation({
     args: {
       ...args,
       needs,
     },
-    beamPrices,
-    cloudRunOffers,
-    cloudRunPrices,
+    ctx,
     exclusions,
-    gcloudOffers,
-    gcloudPrices,
+    kind,
+    localOnly,
+    name,
+    notAboutRoom,
+    refusals,
+    rl,
+  },);
+  /**
+   What the local step of the needed kind answered.
+   */
+  const local = await workstation.beforeEveryOtherPlace();
+  if (local.kind === 'made')
+    return workstation.madeHere(local.made,);
+  /**
+   Every cloud offer in hourly price order and the named fallback notes.
+   */
+  const plan = await readCloudOffers({
+    args,
+    ctx,
+    exclusions,
+    kind,
+    needs,
+    notAboutRoom,
+    refusals,
   },);
   for (const note of plan.notes) {
     rl.info(note,);
@@ -459,40 +329,9 @@ export async function createOverChain({
    What the local step came to in the end: a machine passed over only for its
    load takes the job now that no other place did.
    */
-  const last = local.passedOverForLoad
-    ? await (async function hereAfterAll(): Promise<LocalStepOutcome | LocalContainerStepOutcome> {
-      try {
-        return await tryHere(true,);
-      }
-      catch (error: unknown) {
-        throw new Error(
-          `creating ${name} failed: every other place refused: ${refusals.join('; ',)}; then this workstation: ${caughtValueText(error,)}`,
-          { cause: error, },
-        );
-      }
-    })()
-    : local;
-  if (last.kind === 'made') {
-    /**
-     The machine made here after every other place.
-     */
-    const here = madeHere(last.made,);
-    if (notAboutRoom.length === 0)
-      return here;
-    /**
-     The line telling the person what to look at.
-     */
-    const told = `mvm: a cloud refused for a reason that is not room: ${notAboutRoom.join('; ',)}`;
-    rl.info(told,);
-    return {
-      ...here,
-      notes: [
-        ...(here.notes
-          ?? []),
-        told,
-      ],
-    };
-  }
+  const last = local.passedOverForLoad ? await workstation.afterEveryOtherPlace() : local;
+  if (last.kind === 'made')
+    return workstation.madeHere(last.made,);
   /**
    Whether every cloud offer refused for capacity or full quota while this
    workstation also had no room.
