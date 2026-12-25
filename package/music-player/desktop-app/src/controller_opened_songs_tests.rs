@@ -959,6 +959,19 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
     // On the other drive than song a: two songs of one folder would open that folder, which keeps levels in its own file.
     put_song(&tree.path("two"), "d.flac");
     let song_d: PathBuf = tree.path("two/d.flac");
+    // Windows copies keep the fixture's size and modification time, so the cache would answer
+    // this new file from the same stat record; give it a time of its own so it must be measured.
+    let new_song = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&song_d)
+        .expect("the new song opens");
+    let later = new_song
+        .metadata()
+        .expect("the new song's time")
+        .modified()
+        .expect("a modified time")
+        + Duration::from_secs(1);
+    new_song.set_modified(later).expect("the new song's time is set");
     second.named_paths_how = Some(HowToLook {
         mount_points: vec![tree.path("one"), tree.path("two")],
         ask: Arc::new(crate::named_paths::kind_of) as Ask,
