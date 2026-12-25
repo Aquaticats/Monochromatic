@@ -13,23 +13,55 @@ package dev.monochromatic.musicplayer
 import android.content.Context
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
-import dev.monochromatic.musicplayer.core.FeedbackKind
-import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.NOTIFICATIONS_REASON_SENTENCE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
-/** Message id of the reason, by which the overlay dismisses it and lets its text take as many lines as it needs. */
-internal const val NOTIFICATION_REASON_ID: String = "notification-reason"
+/**
+ * Type size of the reason: the smallest bold size that counts as large text for contrast (18.66 px and up, WCAG 2),
+ * because under the scrim of the system's dialog no pair of colors reaches the contrast small text needs.
+ */
+private const val REASON_TEXT_SP: Int = 19
+
+/** Widest the reason grows, which also keeps it inside the left half of an unfolded screen. */
+private val REASON_MAXIMUM_WIDTH = 360.dp
+
+/** Below this window height the dialog reaches nearly to the top and the bottom (Material's compact height). */
+private val SHORT_WINDOW_HEIGHT = 480.dp
+
+/**
+ * Share of a short window's width beside the system's dialog: the dialog's edge was measured at 22 percent of the
+ * width on a phone on its side at twice the text size (Android 17 emulator, 2026-12-24).
+ */
+private const val REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW: Float = 0.21f
 
 /** Preferences file of the one remembered fact below. */
 private const val QUESTION_PREFS: String = "notification-question"
@@ -69,25 +101,6 @@ object NotificationQuestion {
         waiting = false
     }
 
-    // What:     `FeedbackMessage?` is "a message or null".
-    // Why:      The overlay draws the reason like its other messages; it stays out of the queue, so no time ends it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // message(): FeedbackMessage | null
-    // ```
-    /** The message to draw now, or null. */
-    fun message(): FeedbackMessage? = if (waiting) {
-        FeedbackMessage(
-            id = NOTIFICATION_REASON_ID,
-            text = NOTIFICATIONS_REASON_SENTENCE,
-            kind = FeedbackKind.NOTICE,
-            actionLabel = null,
-        )
-    } else {
-        null
-    }
-
     // What:     `launch(Dispatchers.Unconfined)` runs the collector at once on whichever thread changes the value;
     //           `filter` passes only the values that pass the test.
     // Why:      A measuring that runs and ends while no window is open must still be followed by the question when a
@@ -113,28 +126,54 @@ object NotificationQuestion {
         context.getSharedPreferences(QUESTION_PREFS, Context.MODE_PRIVATE).getInt(KEY_MEASURED_TOTAL, 0)
 }
 
-// What:     `fun BoxScope.notificationReasonOverlay(...)` draws inside a `Box`, at its bottom start.
-// Why:      The player draws the reason among its own messages; every other page, such as Permissions, has no
-//           message overlay, and the question can be put or wait while one of them is shown.
+// What:     `fun BoxScope.notificationReasonOverlay()` draws inside a `Box`, at its bottom start.
+// Why:      Android's dialog stands in the middle of the screen over a dark scrim, and covered the message at the
+//           place of the other messages (D29) in every posture tried. The bottom edge stays clear, and in a short
+//           window the strip beside the dialog does. Black and white keep the most contrast the scrim leaves. No
+//           control is drawn, since no touch reaches the app while the dialog is up.
 //
 // In TS you'd write (pseudocode):
 // ```tsx
-// function NotificationReasonOverlay({ unfolded, creaseWidthPx }) { ... }
+// function NotificationReasonOverlay() { return waiting ? <Pill>{SENTENCE}</Pill> : null; }
 // ```
-/** The reason on a page without the player's messages, above the navigation bar. */
+/** The reason at the bottom of whichever page is shown, while the question waits. */
 @Composable
-internal fun BoxScope.notificationReasonOverlay(unfolded: Boolean, creaseWidthPx: Float?) {
-    /** The message, or null while no question waits. */
-    val message: FeedbackMessage = NotificationQuestion.message() ?: return
-    feedbackOverlayPlacement(
-        deckHeightDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-        unfolded = unfolded,
-        creaseWidthPx = creaseWidthPx,
+internal fun BoxScope.notificationReasonOverlay() {
+    if (!NotificationQuestion.waiting) {
+        return
+    }
+    /** The window's size, which says where the dialog leaves room. */
+    val window: DpSize = LocalWindowInfo.current.containerDpSize
+    /** Widest the message may be. */
+    val maximumWidth: Dp = if (window.height < SHORT_WINDOW_HEIGHT) {
+        minOf(REASON_MAXIMUM_WIDTH, window.width * REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW)
+    } else {
+        REASON_MAXIMUM_WIDTH
+    }
+    /** Whether the app is drawn dark, and the message therefore light. */
+    val dark: Boolean = MaterialTheme.colorScheme.surface.luminance() < HALF_LUMINANCE
+    Surface(
+        color = if (dark) Color.White else Color.Black,
+        contentColor = if (dark) Color.Black else Color.White,
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier
+            .align(Alignment.BottomStart)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(8.dp)
+            .widthIn(max = maximumWidth),
     ) {
-        feedbackOverlay(
-            messages = listOf(message),
-            onDismiss = { NotificationQuestion.answered() },
-            onAction = { },
+        Text(
+            text = NOTIFICATIONS_REASON_SENTENCE,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = REASON_TEXT_SP.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }
+
+/** Relative luminance that parts a dark surface from a light one. */
+private const val HALF_LUMINANCE: Float = 0.5f

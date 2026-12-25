@@ -9,9 +9,11 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.AnalysisControl
@@ -46,6 +48,12 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Tracks of the invented measuring. */
 private const val TRACKS: Int = 5
+
+/** Share of the height above the lowest quarter. */
+private const val LOWEST_QUARTER_FROM: Float = 0.75f
+
+/** Share of a short window's width left of the system's dialog. */
+private const val BESIDE_THE_DIALOG_UNTIL: Float = 0.25f
 
 /** The asker, on real activities driven through their lifecycle. */
 @RunWith(RobolectricTestRunner::class)
@@ -247,13 +255,23 @@ class NotificationReasonWiringTest {
         message().assertIsDisplayed()
     }
 
+    /** Android's dialog stands in the middle, so the message stands below it (measured on an emulator). */
     @Test
-    fun itCanBeDismissed() {
+    fun onAnUprightPhoneItStandsInTheLowestQuarter() {
         show()
         NotificationQuestion.asked()
-        composeTestRule.onNodeWithContentDescription("Dismiss notice").performClick()
-        message().assertDoesNotExist()
-        assertFalse(NotificationQuestion.waiting)
+        val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        assertTrue(message().getUnclippedBoundsInRoot().top > window.bottom * LOWEST_QUARTER_FROM)
+    }
+
+    /** On a phone on its side only the strip beside the dialog is free. */
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun inAShortWindowItStaysBesideTheDialog() {
+        show()
+        NotificationQuestion.asked()
+        val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        assertTrue(message().getUnclippedBoundsInRoot().right < window.right * BESIDE_THE_DIALOG_UNTIL)
     }
 
     @Test
