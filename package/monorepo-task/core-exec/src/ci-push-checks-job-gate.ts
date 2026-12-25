@@ -54,7 +54,9 @@ function runJobGate(): Promise<void> {
     job,
     checksRun: requiredEnvironment('CHECKS_RUN',),
     steps: stepResultsOf({ text: requiredEnvironment('STEPS',), },),
-    checksElsewhere: process.env.CHECKS_ELSEWHERE ?? '',
+    checksElsewhere: process.env
+      .CHECKS_ELSEWHERE
+      ?? '',
   },);
   if (failed.length === 0) {
     say(`Every check the job "${job}" ran passed.`,);
