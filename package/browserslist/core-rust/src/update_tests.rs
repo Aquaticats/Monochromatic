@@ -106,8 +106,8 @@ fn live_check_reads_and_skips_when_the_network_is_down() {
         cache_dir: directory.path().join("cache"),
         registry_url: registry.url(),
     };
-    let checked = check_latest_data(&source, &format!("{}/mozilla.json", registry.url()))
-        .expect("checks");
+    let checked =
+        check_latest_data(&source, &format!("{}/mozilla.json", registry.url())).expect("checks");
     match checked {
         LiveDataCheck::Read(lock) => {
             assert_eq!(lock.caniuse_lite.version, "1.0.30009999");
@@ -137,8 +137,14 @@ fn live_check_reads_and_skips_when_the_network_is_down() {
 fn live_check_reports_unreadable_data() {
     let registry = fixture_registry();
     let broken = build_tgz(&[
-        ("package/data/agents.js", b"module.exports={A:{A:[0],C:[1],B:true}};\n".as_slice()),
-        ("package/data/browsers.js", crate::fixture::BROWSERS_JS.as_bytes()),
+        (
+            "package/data/agents.js",
+            b"module.exports={A:{A:[0],C:[1],B:true}};\n".as_slice(),
+        ),
+        (
+            "package/data/browsers.js",
+            crate::fixture::BROWSERS_JS.as_bytes(),
+        ),
         (
             "package/data/browserVersions.js",
             crate::fixture::BROWSER_VERSIONS_JS.as_bytes(),
@@ -150,11 +156,7 @@ fn live_check_reports_unreadable_data() {
         200,
         version_document("1.0.30009999", &integrity),
     );
-    registry.set_route(
-        "/caniuse-lite/-/caniuse-lite-1.0.30009999.tgz",
-        200,
-        broken,
-    );
+    registry.set_route("/caniuse-lite/-/caniuse-lite-1.0.30009999.tgz", 200, broken);
     let lock = fixture_lock();
     registry.set_route(
         "/node-releases/latest",

@@ -316,7 +316,11 @@ fn clean_staging(
             else {
                 continue;
             };
-            if !pid.is_empty() && pid.chars().all(|character| return character.is_ascii_digit()) {
+            if !pid.is_empty()
+                && pid
+                    .chars()
+                    .all(|character| return character.is_ascii_digit())
+            {
                 let _ = fs::remove_file(entry.path());
             }
         }

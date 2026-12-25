@@ -16,6 +16,10 @@ use crate::config_decode::ConfigScope;
 use crate::event::Event;
 /// Imports `OutputScope` from `crate::output_scope`.
 use crate::output_scope::OutputScope;
+/// Imports `read_text`,
+/// `scratch_dir`,
+/// `write_files` from `crate::test_support`.
+use crate::real_fs_stamp::stamp_of;
 /// Imports `RuleRegistry` from `crate::registry`.
 use crate::registry::RuleRegistry;
 /// Imports `RunMode`,
@@ -26,18 +30,14 @@ use crate::run::{
     RunRequest,
     WatchPaths,
 };
-/// Imports `RpcSink` from `crate::server_connection`.
-use crate::server_connection::RpcSink;
 /// Imports `ServerOptions`,
 /// `Shared` from `crate::server`.
 use crate::server::{
     ServerOptions,
     Shared,
 };
-/// Imports `read_text`,
-/// `scratch_dir`,
-/// `write_files` from `crate::test_support`.
-use crate::real_fs_stamp::stamp_of;
+/// Imports `RpcSink` from `crate::server_connection`.
+use crate::server_connection::RpcSink;
 /// Imports `read_text`,
 /// `scratch_dir`,
 /// `write_files` from `crate::test_support`.
@@ -46,6 +46,8 @@ use crate::test_support::{
     scratch_dir,
     write_files,
 };
+/// Imports `Observed` from `crate::view_types`.
+use crate::view_types::Observed;
 /// Imports `DependencyStamp`,
 /// `WatchCache` from `crate::watch_cache`.
 use crate::watch_cache::{
@@ -54,8 +56,6 @@ use crate::watch_cache::{
 };
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
-/// Imports `Observed` from `crate::view_types`.
-use crate::view_types::Observed;
 /// Imports `cycle` from `crate::watch_round`.
 use crate::watch_round::cycle;
 /// Imports `Value` from `serde_json`.
@@ -70,20 +70,20 @@ use std::collections::{
     BTreeMap,
     BTreeSet,
 };
-/// Imports `Read` from `std::io`.
-use std::io::Read;
 /// Imports `ErrorKind` from `std::io`.
 use std::io::ErrorKind;
+/// Imports `Read` from `std::io`.
+use std::io::Read;
 /// Imports `UnixStream` from `std::os::unix::net`.
 use std::os::unix::net::UnixStream;
+/// Imports `Mutex` from `std::sync`.
+use std::sync::Mutex;
 /// Imports `AtomicBool`,
 /// `AtomicUsize` from `std::sync::atomic`.
 use std::sync::atomic::{
     AtomicBool,
     AtomicUsize,
 };
-/// Imports `Mutex` from `std::sync`.
-use std::sync::Mutex;
 /// Imports `Duration`,
 /// `Instant` from `std::time`.
 use std::time::{
@@ -220,8 +220,8 @@ impl CycleHarness {
         &mut self,
         path: &str,
     ) {
-        let metadata = std::fs::symlink_metadata(self.dir.path().join(path))
-            .expect("the changed file exists");
+        let metadata =
+            std::fs::symlink_metadata(self.dir.path().join(path)).expect("the changed file exists");
         let stamp = stamp_of(&metadata);
         let mut cache = self.cache.lock().expect("the watch cache is not poisoned");
         if let Some(entry) = cache.files.get_mut(path) {
@@ -264,7 +264,8 @@ fn emitted_events(stream: &mut UnixStream) -> Vec<Event> {
         if message["method"] != "event" {
             continue;
         }
-        let event = Event::from_json(&message["params"]).expect("an event notification carries an event");
+        let event =
+            Event::from_json(&message["params"]).expect("an event notification carries an event");
         events.push(event);
     }
     return events;
@@ -285,15 +286,13 @@ fn watch_own_write_and_source_change_in_one_round_are_not_a_hand_edit() {
     let mut harness = CycleHarness::new();
     let initial = harness.round(&BTreeSet::new());
     assert!(
-        initial.iter().any(|event| return event.code == "file-written"),
+        initial
+            .iter()
+            .any(|event| return event.code == "file-written"),
         "the first cycle writes the generated file: {initial:?}"
     );
-    assert_eq!(
-        read_text(harness.dir.path(), "CLAUDE.md"),
-        "head\nold\n"
-    );
-    std::fs::write(harness.dir.path().join("AGENTS.md"), "new\n")
-        .expect("the source is writable");
+    assert_eq!(read_text(harness.dir.path(), "CLAUDE.md"), "head\nold\n");
+    std::fs::write(harness.dir.path().join("AGENTS.md"), "new\n").expect("the source is writable");
     let mut changed: BTreeSet<String> = BTreeSet::new();
     changed.insert("AGENTS.md".to_string());
     changed.insert("CLAUDE.md".to_string());
@@ -306,10 +305,7 @@ fn watch_own_write_and_source_change_in_one_round_are_not_a_hand_edit() {
         warnings.is_empty(),
         "the watch's own write and the source change share one round and are not a hand edit: {events:?}"
     );
-    assert_eq!(
-        read_text(harness.dir.path(), "CLAUDE.md"),
-        "head\nnew\n"
-    );
+    assert_eq!(read_text(harness.dir.path(), "CLAUDE.md"), "head\nnew\n");
 }
 
 /// What:
@@ -336,10 +332,7 @@ fn a_hand_edit_right_after_the_watch_write_is_still_reported() {
             .any(|event| return event.code == "generated-file-edited"),
         "a hand edit right after the watch write is reported: {events:?}"
     );
-    assert_eq!(
-        read_text(harness.dir.path(), "CLAUDE.md"),
-        "head\nold\n"
-    );
+    assert_eq!(read_text(harness.dir.path(), "CLAUDE.md"), "head\nold\n");
 }
 
 /// What:
@@ -355,8 +348,7 @@ fn a_hand_edit_right_after_the_watch_write_is_still_reported() {
 fn a_hand_edit_beside_a_source_change_in_one_round_is_still_reported() {
     let mut harness = CycleHarness::new();
     harness.round(&BTreeSet::new());
-    std::fs::write(harness.dir.path().join("AGENTS.md"), "new\n")
-        .expect("the source is writable");
+    std::fs::write(harness.dir.path().join("AGENTS.md"), "new\n").expect("the source is writable");
     std::fs::write(harness.dir.path().join("CLAUDE.md"), "edited by hand\n")
         .expect("the generated file is writable");
     harness.force_stamp_collision("AGENTS.md");
@@ -370,8 +362,5 @@ fn a_hand_edit_beside_a_source_change_in_one_round_is_still_reported() {
             .any(|event| return event.code == "generated-file-edited"),
         "a hand edit beside a source change is reported: {events:?}"
     );
-    assert_eq!(
-        read_text(harness.dir.path(), "CLAUDE.md"),
-        "head\nnew\n"
-    );
+    assert_eq!(read_text(harness.dir.path(), "CLAUDE.md"), "head\nnew\n");
 }
