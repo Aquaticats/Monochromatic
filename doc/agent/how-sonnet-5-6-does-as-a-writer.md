@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The folder walk on a busy Mac, 2026-12-25
+
+- **Asked:**
+  to make the walk ask many folders at once on a busy machine too,
+  since its tests failed on macOS and held up the release.
+- **Time:**
+  two hours and 24 minutes,
+  ended by itself.
+- **Done:**
+  made the old code fail in 19 of 20 runs on the Mac at background priority,
+  gave the search a rule for rates that jump,
+  mended a test that trusted a fixed sleep,
+  and compared fixed counts with the search on an imitated hard disk and a distant share.
+- **Report against diff:**
+  held.
+  It said that the Mac got 40 runs instead of 100,
+  and that the walk still asks a distant share for one folder at a time.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The player that stood still and did not quit, 2026-12-25
 
 - **Asked:**
