@@ -1,0 +1,3 @@
+# Temporary, for one diagnostic run of the push checks: every test runs, whatever fails before it. To be removed.
+[profile.default]
+fail-fast = false
