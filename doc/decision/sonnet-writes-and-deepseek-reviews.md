@@ -39,9 +39,36 @@ the owner typed:
   The session had started them again that afternoon,
   because a reviewer had been named;
   both that were running were stopped.
-- **DeepSeek does the reviews at a gate and the audits.**
+- **DeepSeek does the reviews at a gate.**
+  The session had also written "and the audits",
+  which the owner's words of 2026-12-24 do not cover.
   With Sonnet as the writer,
   a review on Sonnet would come from the writer's own vendor.
+
+## What the owner said on 2026-12-24
+
+Claude had started 61 DeepSeek reviewers on the clusters of a duplicate-code report,
+each with a list of up to 50 clusters,
+and had called one filled list one result.
+The owner stopped it:
+
+> Didn't you break the rule of one subagent one thing?
+
+> And I also said Sonnet is writer and DS is reviewer for now.
+
+> And the existing one agent many things work has to be discarded.
+
+> Use your own Claude Code native sonnet subagents as writers.
+
+> And "long reviews" have a specific meaning -
+> to judge a chunk of changes that interlock together by a lot of writers altogether.
+
+- The rule for one agent and one task was written for the candidates of a vet,
+  and now names every item that is judged on its own.
+- A long review has the owner's meaning,
+  so an audit of code that already stands is not one.
+- The work was thrown away.
+  It had cost 22.61 USD at the prices Pi records.
 
 ## How the session read the rest
 
