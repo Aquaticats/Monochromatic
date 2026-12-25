@@ -241,25 +241,5 @@ pub fn make_the_machine_after_a_listing<R: RemoteMachineProgramRunner>(
     create_words: Option<&[String]>,
     report: &mut dyn FnMut(&str),
 ) -> Result<bool, RemoteMachineCreateFailure> {
-    let backend_word: &str = kind_word(backend.kind);
-    let making: String = format!(
-        "git-policy rented machine: making '{}' on the {backend_word} backend",
-        chosen.name
-    );
-    report(making.as_str());
-    let computed: Vec<String> = match create_words {
-        Some(words) => words.to_vec(),
-        None => create_words_for(backend),
-    };
-    run_guest_recipe_step(
-        runner,
-        chosen.name.as_str(),
-        chosen.log_dir.as_str(),
-        "create",
-        computed.as_slice(),
-        backend,
-        report,
-    )
-    .map_err(RemoteMachineCreateFailure::Recipe)?;
-    return Ok(true);
+    return make_the_machine_beside(runner, chosen, backend, create_words, None, report);
 }
