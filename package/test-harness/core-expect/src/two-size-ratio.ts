@@ -171,6 +171,46 @@ function minimumBaseMs(clock: MeasurementClock,): number {
 }
 
 /**
+ How many times a measurement doubles its own base size to reach a time its
+ clock can read.
+
+ A test states a size that was enough on the computer it was written on; a
+ faster one finishes the same work under the floor (0.66 ms on a rented machine
+ for a size that took 1.4 ms at home, 2026-12-25). Six doublings make the
+ smallest readable work 64 times cheaper than the stated size needs, and still
+ end soon for work that takes no time at any size.
+ */
+export const MAX_SIZE_DOUBLINGS = 6;
+
+/**
+ Whether the fastest base round is long enough for the clock that timed it.
+
+ Shared with the measurement of async work.
+
+ @param clock - Clock the rounds were timed on
+
+ @param pairs - Timed rounds of one base size
+
+ @returns True when a ratio can be read from these rounds
+
+ @example
+ ```ts
+ baseTimingIsReadable({ clock: 'wall', pairs: [{ baseMs: 1, doubledMs: 2, },], },); // true
+ ```
+ */
+export function baseTimingIsReadable({
+  clock,
+  pairs,
+}: {
+  readonly clock: MeasurementClock;
+  readonly pairs: readonly TimedPair[];
+},): boolean {
+  return smallest(pairs.map(function baseOf({ baseMs, },) {
+    return baseMs;
+  },),) >= minimumBaseMs(clock,);
+}
+
+/**
  Rounds discarded before measurement,
  so engine warmup costs cannot masquerade as superlinear growth.
  */
@@ -414,7 +454,7 @@ export function measurementFromRounds({
    */
   const baseFloorMs = minimumBaseMs(clock,);
   if (base.bestMs < baseFloorMs) {
-    throw new TwoSizeRatioInputError(`base ${clockDescription(clock)} timing ${base.bestMs} ms is below the ${baseFloorMs} ms this harness reads reliably, so no growth figure is readable from it; raise size until the base timing clears that floor.`,);
+    throw new TwoSizeRatioInputError(`base ${clockDescription(clock)} timing ${base.bestMs} ms is below the ${baseFloorMs} ms this harness reads reliably, so no growth figure is readable from it; the size was doubled ${MAX_SIZE_DOUBLINGS} times from the one asked for, so give the work under test more to do for each unit of size.`,);
   }
   /**
    Best and worst of the doubled-size rounds.
@@ -470,7 +510,7 @@ export function measurementFromRounds({
 
  @param run - Work under test; its return value is ignored
 
- @param size - Base input size; pick one whose base timing clears the clock floor
+ @param size - Base input size to begin with; it is doubled while its base timing is too short for the clock
 
  @param repeats - Measured rounds per size; these feed the trimmed paired ratio, and it must stay independent of size
 
@@ -508,55 +548,81 @@ export function measureTwoSizeRatio<Input>({
    Resolved clock and its millisecond reader.
    */
   const resolvedClock = resolveClock(clock,);
-  for (let round = 0; round < WARMUP_ROUNDS; round += 1) {
+  /**
+   Times every round of one base size and of its double, after the warmup.
+
+   @param baseSize - base size of these rounds
+
+   @returns each base round with the doubled round after it
+   */
+  function roundsAt(baseSize: number,): readonly TimedPair[] {
+    for (let round = 0; round < WARMUP_ROUNDS; round += 1) {
+      /**
+       Input of one discarded warmup round.
+       */
+      const warmupInput = grow(baseSize * 2,);
+      timeOne({
+        run,
+        input: warmupInput,
+        nowMs: resolvedClock.nowMs,
+      },);
+    }
     /**
-     Input of one discarded warmup round.
+     Measured rounds, each base round with the doubled round after it.
      */
-    const warmupInput = grow(size * 2,);
-    timeOne({
-      run,
-      input: warmupInput,
-      nowMs: resolvedClock.nowMs,
-    },);
+    const pairs: TimedPair[] = [];
+    for (let round = 0; round < repeats; round += 1) {
+      /**
+       Input of one base-size round.
+       */
+      const baseInput = grow(baseSize,);
+      /**
+       Elapsed time of one base-size round.
+       */
+      const baseMs = timeOne({
+        run,
+        input: baseInput,
+        nowMs: resolvedClock.nowMs,
+      },);
+      /**
+       Input of one doubled-size round.
+       */
+      const doubledInput = grow(baseSize * 2,);
+      /**
+       Elapsed time of one doubled-size round.
+       */
+      const doubledMs = timeOne({
+        run,
+        input: doubledInput,
+        nowMs: resolvedClock.nowMs,
+      },);
+      pairs.push({
+        baseMs,
+        doubledMs,
+      },);
+    }
+    return pairs;
   }
   /**
-   Measured rounds, each base round with the doubled round after it.
+   Base size measured so far, and its rounds.
    */
-  const pairs: TimedPair[] = [];
-  for (let round = 0; round < repeats; round += 1) {
-    /**
-     Input of one base-size round.
-     */
-    const baseInput = grow(size,);
-    /**
-     Elapsed time of one base-size round.
-     */
-    const baseMs = timeOne({
-      run,
-      input: baseInput,
-      nowMs: resolvedClock.nowMs,
-    },);
-    /**
-     Input of one doubled-size round.
-     */
-    const doubledInput = grow(size * 2,);
-    /**
-     Elapsed time of one doubled-size round.
-     */
-    const doubledMs = timeOne({
-      run,
-      input: doubledInput,
-      nowMs: resolvedClock.nowMs,
-    },);
-    pairs.push({
-      baseMs,
-      doubledMs,
-    },);
+  const measured = {
+    size,
+    pairs: roundsAt(size,),
+  };
+  for (let doublings = 0; doublings < MAX_SIZE_DOUBLINGS; doublings += 1) {
+    if (baseTimingIsReadable({
+      clock: resolvedClock.name,
+      pairs: measured.pairs,
+    },))
+      break;
+    measured.size *= 2;
+    measured.pairs = roundsAt(measured.size,);
   }
   return measurementFromRounds({
     clock: resolvedClock.name,
-    size,
-    pairs,
+    size: measured.size,
+    pairs: measured.pairs,
   },);
 }
 
@@ -703,7 +769,7 @@ export function assertUsableBound(maxRatio: number,): void {
 
  @param run - Work under test; its return value is ignored
 
- @param size - Base input size; pick one whose base timing clears the clock floor
+ @param size - Base input size to begin with; it is doubled while its base timing is too short for the clock
 
  @param repeats - Measured rounds per size; these feed the trimmed paired ratio, and it must stay independent of size
 
