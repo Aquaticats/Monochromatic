@@ -507,13 +507,7 @@ Everything that works on the queue needs no change.
   it is opened,
   as D171 says,
   and the remembered folder stays the one the person chose.
-  What that does,
-  read from the code and not measured:
-  the walk lists hidden folders too,
-  so the whole home folder is walked,
-  its songs are measured,
-  a watcher stands on it,
-  and the hidden `.monochromatic-music-player` folder is written into it.
+  What that costs is under "What opening a home folder costs".
   The same hidden folder appears in any folder a song is opened from.
 - On Android the opened folder is the deepest folder below the granted tree that holds them,
   found from the document ids.
@@ -523,6 +517,64 @@ Everything that works on the queue needs no change.
 - A mix of folders and songs on the command line:
   a folder counts as itself in the common folder;
   one folder alone is opened as today.
+
+## What opening a home folder costs
+
+Measured on 2026-12-25 on a rented guest with 7 processors and 16 GB,
+release build without link-time optimization,
+one run of each.
+The home folder is invented:
+303,520 files in some 30,500 folders,
+most of them small files in hidden folders and projects,
+with 2,020 songs of 12 KB each.
+Two songs are named,
+one in `Downloads` and one in `Music`,
+so the home folder is opened.
+The storages are those of [`imitated-storage`](../../imitated-storage/core/README.md):
+the guest's own disk,
+and a hard disk that is the computer's only one.
+The songs are tiny,
+so measuring a real library takes far longer than here.
+
+- Guest's own disk,
+  first visit:
+  the song is selected after 4.5 s,
+  which is when the walk ends;
+  every level is known after 7.6 s.
+  Second visit:
+  0.06 s and 1.0 s.
+- Hard disk,
+  first visit:
+  the window names the folder after 0.1 s,
+  the song is selected after **280 s**,
+  every level is known after 316 s.
+  Second visit:
+  0.25 s and 1.0 s.
+- The watcher takes **30,508 watches**,
+  one for each folder,
+  out of the person's limit for all programs
+  (129,235 on the guest where this was counted).
+  It was counted on the guest's own disk;
+  the time to set them on a hard disk was not measured.
+- The hidden `.monochromatic-music-player` folder written into the home folder holds 380 KB after the quit.
+- The quit takes under 0.1 s.
+
+Suggested,
+and not built (**Written by Claude**),
+best first:
+
+1. Load the named song as soon as its folder is opened,
+   without waiting for the walk.
+   The path has answered already.
+   This takes the 280 s away from what the person waits for,
+   here and in every large folder visited for the first time.
+2. For the home folder or a drive's root opened from outside,
+   leave hidden folders out of the walk and the watcher,
+   unless a named song lies in one.
+   How much of the 280 s and of the watches that saves depends on the home folder and was not measured.
+3. Leave the record folder as it is:
+   it is small,
+   and it is why the second visit is fast.
 
 ## What stands on its own
 
