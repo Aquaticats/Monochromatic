@@ -104,7 +104,7 @@ impl Candidate {
 
 /// Resolve the executable once per source.
 /// Never search relative entries or the media directory implicitly.
-pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
+pub(crate) fn installed_ffmpeg() -> Option<PathBuf> {
     let path = std::env::var_os("PATH").unwrap_or_default();
     let search_path = std::env::split_paths(&path);
     // Finder launches usually have a shorter PATH than a terminal.

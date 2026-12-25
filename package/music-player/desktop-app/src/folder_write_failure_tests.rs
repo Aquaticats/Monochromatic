@@ -20,6 +20,7 @@ use super::*;
 /// Imports the mountinfo entry type and parser the fact gathering uses.
 use super::facts::{
     MountEntry,
+    mount_of,
     parse_mountinfo,
     select_mount,
 };
@@ -567,6 +568,19 @@ fn a_later_mount_stacked_on_the_same_point_wins() {
     // ```
     let chosen: Option<&MountEntry> = select_mount(&entries, "/music/album");
     assert_eq!(chosen.map(|entry| return entry.file_system.as_str()), Some("xfs"));
+}
+
+/// A mount over a parent folder hides the mounts that were below it.
+#[test]
+fn a_mount_over_a_parent_hides_the_deeper_mount_below_it() {
+    // What:     A stand-in table: a drive at `/media/x/music`, then another mounted over `/media/x`.
+    // Why:      the folder is on the drive mounted later, although the hidden mount point is longer.
+    //
+    // In TS you'd write (pseudocode):
+    // const table = [root, hidden, over].join("\n");
+    let table: &[u8] = b"36 1 8:1 / / rw - ext4 /dev/sda1 rw\n37 36 8:2 / /media/x/music rw - vfat /dev/sdb1 rw\n38 36 8:3 / /media/x ro - xfs /dev/sdc1 rw";
+    let chosen: Option<MountEntry> = mount_of(table, std::path::Path::new("/media/x/music/album"));
+    assert_eq!(chosen.map(|entry| return entry.file_system), Some(String::from("xfs")));
 }
 
 /// A folder that vanished before it could be asked gives only the system reason,

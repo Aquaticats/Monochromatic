@@ -480,6 +480,20 @@ const INPUT_OUTPUT_ERROR_NUMBER: i32 = libc::EIO;
 const INPUT_OUTPUT_ERROR_NUMBER: i32 = 1117;
 
 /// What:
+/// `mount_of` picks,
+/// from a mount table,
+/// the mount that holds the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mountOf(table: Buffer, folder: string): MountEntry | undefined
+/// ```
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn mount_of(table: &[u8], folder: &Path) -> Option<MountEntry> {
+    let entries: Vec<MountEntry> = parse_mountinfo(&String::from_utf8_lossy(table));
+    return select_mount(&entries, &folder.to_string_lossy()).cloned();
+}
+
 /// `mount_for_folder` reads the mountinfo entry that the folder currently lies on.
 /// Why:
 /// the mount gives the file system,
@@ -506,29 +520,12 @@ fn mount_for_folder(folder: &Path) -> Option<MountEntry> {
     //
     // In TS you'd write (pseudocode):
     // const contents = fs.readFileSync("/proc/self/mountinfo", "utf8");
-    let contents: String = match std::fs::read_to_string("/proc/self/mountinfo") {
+    let contents: Vec<u8> = match std::fs::read("/proc/self/mountinfo") {
         Ok(text) => text,
         Err(_) => return None,
     };
-    // What:     Parse the mount table and select the deepest mount containing the resolved folder.
     // Why:      nested and stacked mounts must resolve to the one the folder is actually on.
-    //
-    // In TS you'd write (pseudocode):
-    // const entries = parseMountinfo(contents);
-    // const matched = selectMount(entries, resolved);
-    let entries: Vec<MountEntry> = parse_mountinfo(&contents);
-    // What:     `to_string_lossy()` lends the resolved path as display text without requiring UTF-8.
-    // Why:      mountinfo parse results are strings, and a non-UTF-8 folder path must not panic.
-    //
-    // In TS you'd write (pseudocode):
-    // const folderText = resolved;
-    let folder_text: std::borrow::Cow<'_, str> = resolved.to_string_lossy();
-    // What:     Clone the selected entry so it outlives the temporary mount list; `.cloned()` maps `Option<&T>` to `Option<T>`.
-    // Why:      the caller needs an owned entry after the parsed vector drops.
-    //
-    // In TS you'd write (pseudocode):
-    // return matched;
-    return select_mount(&entries, &folder_text).cloned();
+    return mount_of(&contents, &resolved);
 }
 
 /// What:

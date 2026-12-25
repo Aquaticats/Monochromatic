@@ -10,6 +10,15 @@
 /// Decode HE-AAC tracks through an installed FFmpeg.
 #[path = "decode_he_aac.rs"]
 mod he_aac;
+/// Where FFmpeg is,
+/// for the tests that need to know whether one is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { installedFfmpeg } from './decode_he_aac.ts';
+/// ```
+#[cfg(test)]
+pub(crate) use he_aac::installed_ffmpeg;
 
 /// What:
 ///      `use std::fs::File;` brings the file-handle type into scope.

@@ -132,6 +132,17 @@ impl Drop for OpenOnTheDrive {
     }
 }
 
+/// Keep the count from changing while a test looks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdTheCount(): Lock
+/// ```
+#[cfg(test)]
+pub(crate) fn hold_the_count() -> impl Sized {
+    return OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+}
+
 /// How many files are open on the drive now.
 pub(crate) fn open_now() -> usize {
     return *OPEN.lock().unwrap_or_else(PoisonError::into_inner);
