@@ -114,11 +114,19 @@ impl SearchService {
         let worker_shared: Arc<Shared> = Arc::clone(&shared);
         trace("service:before-spawn-worker");
         let worker: JoinHandle<()> =
-            thread::spawn(move || work(worker_shared, receiver, Box::new(deliver)));
+            thread::spawn(move || {
+                trace("worker:closure-start");
+                work(worker_shared, receiver, Box::new(deliver));
+                trace("worker:closure-after-work");
+            });
         trace("service:after-spawn-worker");
         let streamer_shared: Arc<Shared> = Arc::clone(&shared);
         let streamer: JoinHandle<()> =
-            thread::spawn(move || stream_loop(streamer_shared, stream_receiver));
+            thread::spawn(move || {
+                trace("stream:closure-start");
+                stream_loop(streamer_shared, stream_receiver);
+                trace("stream:closure-after-loop");
+            });
         trace("service:after-spawn-streamer");
         return SearchService {
             shared,
@@ -384,7 +392,8 @@ impl SearchService {
         let running: Vec<JoinHandle<()>> =
             std::mem::take(&mut *self.threads.lock().unwrap_or_else(PoisonError::into_inner));
         trace("service:shutdown:after-lock");
-        for handle in running {
+        for (index, handle) in running.into_iter().enumerate() {
+            eprintln!("[trace] joining handle {index} id={:?}", handle.thread().id());
             trace("service:shutdown:before-join");
             let _joined = handle.join();
             trace("service:shutdown:after-join");

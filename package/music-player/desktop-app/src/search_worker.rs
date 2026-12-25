@@ -190,6 +190,7 @@ pub(crate) fn work(
     deliver: Box<dyn Fn(SearchAnswer) + Send>,
 ) {
     trace("worker:start");
+    eprintln!("[trace] worker thread id={:?}", std::thread::current().id());
     let mut current: Option<(u64, String)> = None;
     let mut refresh_due: Option<Instant> = None;
     let mut last_answer: Instant = Instant::now();
