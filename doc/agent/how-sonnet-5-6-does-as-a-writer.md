@@ -6218,3 +6218,86 @@ which did the same for the container tests.
 - **Rounds:**
   "Every test of the package" was too large a task for one agent;
   the slow run that finds them and the mending of each file would have been two.
+
+### A command removes a dead index lock as a commit does, 2026-12-24
+
+- **Asked:**
+  Let a merge,
+  an add and a pull remove a dead empty `index.lock` at once,
+  by the proof a commit already uses.
+- **Time:**
+  Three rounds,
+  the last of 47 minutes.
+- **Done:**
+  Four commits.
+  The proof is moved to where both the service and the commands may use it,
+  not copied.
+  Asked for a condition on the process namespace,
+  it built it and named what that condition still leaves open:
+  a command in a user namespace of its own cannot read the open files of a Git outside.
+  The second condition was added for that.
+  Each condition is shown red without it.
+- **Report against diff:**
+  They agree.
+  It says which wider set of tests it did not run again after the last round.
+- **Found by the session:**
+  Two conditions were added by the session,
+  the second one from the writer's own remark.
+- **Rounds:**
+  It found a test that waits three seconds by the clock and fails under load,
+  and showed the cause by setting the wait to nothing.
+
+### The sweep of lock records looks at every worktree, 2026-12-24
+
+- **Asked:**
+  Before a record of a lock's holder is removed,
+  look for a standing lock in the common Git directory and in each linked worktree,
+  however full the common one is.
+- **Time:**
+  37 minutes,
+  152 tool calls.
+- **Done:**
+  Two commits.
+  Each Git directory counts for itself,
+  and a directory that cannot be seen whole keeps every record.
+  The number of folders read for a hundred worktrees is counted in a test:
+  204.
+  The limit has its measured reason beside it.
+- **Report against diff:**
+  They agree.
+  It names one skipped folder as its own choice,
+  and one guard it did not break on purpose.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It found the same weakness in the pass a command makes itself,
+  in a file it was not to touch,
+  and said so instead of reaching for it.
+
+### A pack that arrives within one clock tick is seen, 2026-12-24
+
+- **Asked:**
+  Find an object whose pack arrived in the same clock tick as the last recorded change,
+  and do not let one unreadable pack index end the whole listing.
+- **Time:**
+  38 minutes,
+  110 tool calls.
+- **Done:**
+  One commit.
+  A folder time younger than a tenth of a second is not trusted,
+  as Git treats its own index.
+  An index is passed over exactly where Git refuses it,
+  read from Git's source and quoted;
+  one that only Git can read still hands the store to Git.
+  An older test expected the opposite for a junk index,
+  and it says so.
+- **Report against diff:**
+  They agree,
+  with a table of each guard,
+  the tests that fail without it and the log.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Small tasks with one result took half an hour each and needed no second round.
