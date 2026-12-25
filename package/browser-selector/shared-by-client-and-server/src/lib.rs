@@ -29,6 +29,8 @@
 //!   the socket and who is on it.
 //! - `desktop_session_on_linux.rs`:
 //!   which screen a program runs on.
+//! - `file_pages_asked_of_a_helper_on_linux.rs`:
+//!   what a waiting server asks a helper program to hold in memory.
 
 /// The connection between the client and the server.
 /// What:
@@ -46,6 +48,19 @@ pub mod connection_between_client_and_server;
 /// The desktop session a program runs in.
 #[path = "desktop_session_on_linux.rs"]
 pub mod desktop_session;
+/// What a waiting server asks a helper program to hold in memory.
+/// What:
+///     `#[path = "..."] pub mod name;` makes the named file a module under that name,
+///     and `pub` offers it to the programs.
+/// Why:
+///     The file's name says it is for Linux and the module's name does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as filePagesAskedOfAHelper from './file_pages_asked_of_a_helper_on_linux.ts';
+/// ```
+#[path = "file_pages_asked_of_a_helper_on_linux.rs"]
+pub mod file_pages_asked_of_a_helper;
 /// The operating system's text as bytes.
 #[path = "native_text_as_bytes_on_unix.rs"]
 pub mod native_text;

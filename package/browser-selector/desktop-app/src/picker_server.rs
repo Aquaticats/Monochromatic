@@ -26,8 +26,18 @@
 //!   the command line,
 //!   the start and the end.
 //!
-//! The Linux file that keeps the client's program in memory is part of this program
-//! and stands in `client_file_kept_in_memory_on_linux.rs`.
+//! The Linux files that keep the pages a waiting server's next window needs in memory are part of this
+//! program:
+//! - `client_file_kept_in_memory_on_linux.rs`:
+//!   the client's program file.
+//! - `mapped_pages_on_linux.rs`:
+//!   the server's mappings and present pages.
+//! - `server_private_pages_on_linux.rs`:
+//!   the server's own private pages.
+//! - `held_file_pages_on_linux.rs`:
+//!   the helper programs and the file pages they hold.
+//! - `server_pages_kept_in_memory_on_linux.rs`:
+//!   the keeper thread that runs after each window closes.
 
 /// Read the command line.
 /// What:
@@ -220,6 +230,26 @@ mod picker_server_open_requests;
 /// ```
 #[path = "client_file_kept_in_memory_on_linux.rs"]
 mod client_file_kept_in_memory;
+/// What:
+///     `#[path = "..."] mod name;` makes the named file a module of this program under that module name.
+/// Why:
+///     The files' names say they are for Linux and the module names do not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as mappedPages from './mapped_pages_on_linux.ts';
+/// ```
+#[path = "mapped_pages_on_linux.rs"]
+mod mapped_pages;
+/// The server's own private pages kept in memory.
+#[path = "server_private_pages_on_linux.rs"]
+mod server_private_pages;
+/// The helper programs that hold the server's file pages in memory.
+#[path = "held_file_pages_on_linux.rs"]
+mod held_file_pages;
+/// The keeper thread that runs after each window closes.
+#[path = "server_pages_kept_in_memory_on_linux.rs"]
+mod server_pages_kept_in_memory;
 
 /// What:
 ///     How long the server runs without a window before it ends,
@@ -407,6 +437,20 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
     if let Err(error) = client_file_kept_in_memory::keep_client_file_beside(&this_program) {
         write_line(&format!(
             "picker server: the client file is not kept in memory: {error}"
+        ));
+    }
+    // What:     Starts the thread that after each closed window locks the server's private pages and offers
+    //           its present file pages to helper programs; `if let Err(error) = ...` writes one line when no
+    //           such thread could be started.
+    // Why:      The waiting server then holds what its next window needs, and the pass runs off the event loop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { startPagesKeeper(thisProgram); } catch (error) { writeLine(`picker server: ${error}`); }
+    // ```
+    if let Err(error) = server_pages_kept_in_memory::start(&this_program) {
+        write_line(&format!(
+            "picker server: the pages a window needs are not kept in memory: {error}"
         ));
     }
     // What:     Reads the desktop's color scheme, sets up the windowing system, then makes Slint's context (its
