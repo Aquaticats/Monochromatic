@@ -5807,3 +5807,40 @@ which did the same for the container tests.
   and so recommended posting nothing.
 - **Rounds:**
   one.
+
+### A new worktree gets only the libraries it can use, 2026-12-24
+
+- **Asked:**
+  Filter the pre-copied build folder of a new worktree to what it can use:
+  no incremental data and nothing of this repository's own packages.
+  The filling itself stays,
+  as the owner wants it.
+- **Time:**
+  157 minutes,
+  464 tool calls:
+  more than twice the hour,
+  the last of them spent waiting for a comparison of the whole suite.
+- **Done:**
+  Three commits:
+  the filter,
+  its step back when cargo does not answer,
+  the decision's amendment and the page.
+  Five guards,
+  each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It says that no build from a full folder was made,
+  so there is no time to compare with,
+  and that a stale source folder carries little of use,
+  filtered or not.
+- **Found by the session:**
+  Nothing to change.
+  The session read the change while the writer waited,
+  and ended the wait:
+  the release's gate runs the same comparison.
+- **What to watch:**
+  Tell a writer in the brief which check belongs to the gate.
+  Three writers of this day each spent an hour or more on a whole suite as root on a rented machine,
+  where about 260 tests fail that have nothing to do with the change.
+- **Rounds:**
+  None.
