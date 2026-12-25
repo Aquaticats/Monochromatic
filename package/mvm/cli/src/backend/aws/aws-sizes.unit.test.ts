@@ -346,7 +346,7 @@ await describe({
         const spot = calls.find(function isSpot(call,) {
           return call[1] === 'describe-spot-price-history';
         },) ?? [];
-        expect(spot.slice(spot.indexOf('--instance-types',) + 1, spot.indexOf('--region',),),).toEqual([PLAIN.name,],);
+        expect(spot.slice(spot.indexOf('--instance-types',) + 1, spot.indexOf('--profile',),),).toEqual([PLAIN.name,],);
       },
     },),
     it({
@@ -432,7 +432,7 @@ await describe({
         },);
         const result = await made.mvm(['sizes',],);
         expect(result.exitCode,).toBe(1,);
-        expect(said(result.stderr,),).toEqual(['mvm: the AWS sign-in has ended: type `aws sso login`',],);
+        expect(said(result.stderr,),).toEqual(['mvm: the AWS sign-in has ended: type `aws sso login --profile mvm`',],);
       },
     },),
     it({
@@ -595,7 +595,7 @@ await describe({
         const result = await made.mvm(['sizes', '--vcpus', '8',],);
         expect(result.exitCode,).toBe(1,);
         expect(said(result.stderr,),).toEqual([
-          'mvm: nothing at AWS can be made with at least 8 vCPUs: Amazon\'s limit for Standard instance types is 5 vCPUs for spot and 5 for on-demand in us-east-1; the largest size that fits is m7i.xlarge spot in us-east-1 (4 vCPUs, 16 GiB); name a smaller size with --server-type or lower the floors',
+          'mvm: nothing at AWS can be made with at least 8 vCPUs and at least 16 GiB of memory: Amazon\'s limit for Standard instance types is 5 vCPUs for spot and 5 for on-demand in us-east-1; the largest size that fits is m7i.xlarge spot in us-east-1 (4 vCPUs, 16 GiB); name a smaller size with --server-type or lower the floors',
         ],);
       },
     },),
@@ -762,7 +762,7 @@ await describe({
         const result = await made.mvm(['sizes',],);
         expect(result.exitCode,).toBe(1,);
         expect(result.stdout,).toBe('',);
-        expect(said(result.stderr,),).toEqual(['mvm: the AWS sign-in has ended: type `aws sso login`',],);
+        expect(said(result.stderr,),).toEqual(['mvm: the AWS sign-in has ended: type `aws sso login --profile mvm`',],);
       },
     },),
     it({
