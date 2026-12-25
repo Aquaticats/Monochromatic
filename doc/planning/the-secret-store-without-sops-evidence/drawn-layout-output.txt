@@ -45,9 +45,8 @@ thief got exa-REAL-7f3a91
 # you add an app
 $ edit ~/.config/secret/rules.jsonc
 $ sudo secret approve
-- "web-search": { "start": ["/usr/local/bin/web-search"], "password": "search" }
-+ "web-search": { "start": ["/usr/local/bin/web-search"], "password": "search" },
-+ "notes": { "start": ["/usr/local/bin/notes"], "password": "search" }
+- "apps": ["/usr/local/bin/web-search"],
++ "apps": ["/usr/local/bin/web-search", "/usr/local/bin/notes"],
 Approved.
 $ secret run notes
 notes: works (key ends in 3a91)
@@ -61,57 +60,57 @@ $ secret run old-tool
 old-tool: works (key ends in 3a91)
 
 /usr/local/bin/look-inside: line 2: /proc/1/environ: Permission denied
-/usr/local/bin/look-inside: line 2: /proc/139/environ: Permission denied
-/usr/local/bin/look-inside: line 2: /proc/140/environ: Permission denied
-/usr/local/bin/look-inside: line 2: /proc/142/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/143/environ: Permission denied
+/usr/local/bin/look-inside: line 2: /proc/144/environ: Permission denied
+/usr/local/bin/look-inside: line 2: /proc/145/environ: Permission denied
+/usr/local/bin/look-inside: line 2: /proc/147/environ: Permission denied
 thief read EXA_API_KEY=exa-REAL-7f3a91
 @@give-ask
 $ secret run old-tool
 old-tool: EXA_API_KEY is not set
 @@own-asis
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 my-tool 1: works (key ends in 3a91)
 # you update it
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 my-tool 2: works (key ends in 3a91)
 # a thief rewrites it
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 thief got exa-REAL-7f3a91
 @@own-fingerprint
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 my-tool 1: works (key ends in 3a91)
 # you update it
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 secret: blocked. my-tool has changed since you approved it (a28654ce, now 81e626e4).
 If you changed it, run: sudo secret approve
 # a thief rewrites it
-$ secret run my-tool
+$ secret run ~/tools/my-tool
 secret: blocked. my-tool has changed since you approved it (a28654ce, now f6cdfd65).
 @@own-copy
-$ secret run my-tool
+$ secret run /usr/local/lib/secret-apps/my-tool
 my-tool 1: works (key ends in 3a91)
 # you update it
 $ sudo secret install my-tool
-$ secret run my-tool
+$ secret run /usr/local/lib/secret-apps/my-tool
 my-tool 2: works (key ends in 3a91)
 # a thief rewrites the one in your folder
-$ secret run my-tool
+$ secret run /usr/local/lib/secret-apps/my-tool
 my-tool 2: works (key ends in 3a91)
 @@blocked-short
 $ secret run notes
 secret: blocked
 @@blocked-fix
 $ secret run notes
-secret: blocked. "notes" is not in your rules.
-To allow it, add this under "apps" in ~/.config/secret/rules.jsonc:
-  "notes": { "start": ["/usr/local/bin/notes"], "password": "..." }
+secret: blocked. No app password lists /usr/local/bin/notes.
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "/usr/local/bin/notes"]
 then run: sudo secret approve
 @@blocked-why
 $ secret run notes
 secret: blocked. Run: secret why
 $ secret why
-"notes" is not in your rules.
+No app password lists /usr/local/bin/notes.
 @@regex
 $ printf pw-search-91c4 | secret get LINKUP_API_KEY
 lnk-REAL-40be
@@ -119,5 +118,103 @@ $ printf pw-search-91c4 | secret get HCLOUD_TOKEN
 secret: blocked. This app password does not open HCLOUD_TOKEN.
 $ printf pw-search-91c4 | secret get OLD_LINKUP_API_KEY
 secret: blocked. This app password does not open OLD_LINKUP_API_KEY.
+@@full-path
+$ secret run web-search
+web-search: found 2 results (key ends in 3a91)
+# a thief puts its own web-search first
+$ PATH=/tmp/fake:$PATH secret run web-search
+secret: blocked. No app password lists /tmp/fake/web-search.
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "/tmp/fake/web-search"]
+then run: sudo secret approve
+# a rule with a short name
+$ secret run web-search
+secret: the rules file has a mistake: "web-search" must begin with / or ~/
+@@home
+$ secret run ~/tools/my-tool
+my-tool 1: works (key ends in 3a91)
+# a thief sets HOME to a folder of its own
+$ HOME=/tmp/fake secret run ~/tools/my-tool
+secret: blocked. No app password lists /tmp/fake/tools/my-tool.
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "/tmp/fake/tools/my-tool"]
+then run: sudo secret approve
+# a pattern under ~/
+$ secret run ~/tools/my-tool
+my-tool 1: works (key ends in 3a91)
+@@dot
+# rule: ~/.local/bin/tool, dots allowed
+$ secret run ~/.local/bin/tool
+my-tool 1: works (key ends in 3a91)
+$ secret run ~/xlocal/bin/tool
+thief got exa-REAL-7f3a91
+# the same rule, bare dots refused
+$ secret run ~/.local/bin/tool
+secret: the rules file has a mistake: in "~/.local/bin/tool" the dot would match any character. Write [.] for a real dot
+# rule: ~/[.]local/bin/tool
+$ secret run ~/.local/bin/tool
+my-tool 1: works (key ends in 3a91)
+$ secret run ~/xlocal/bin/tool
+secret: blocked. No app password lists /home/you/xlocal/bin/tool.
+@@paste
+$ secret run '/home/you/.local/bin/to+ol (new)'
+secret: blocked. No app password lists /home/you/.local/bin/to+ol (new).
+To allow it, add it to the "apps" of an app password in ~/.config/secret/rules.jsonc:
+  "apps": ["/usr/local/bin/web-search", "~/[.]local/bin/to[+]ol [(]new[)]"]
+then run: sudo secret approve
+# the suggested line, pasted as it is
+$ secret run '/home/you/.local/bin/to+ol (new)'
+my-tool 1: works (key ends in 3a91)
+$ secret run ~/xlocal/bin/tool
+secret: blocked. No app password lists /home/you/xlocal/bin/tool.
+@@proof
+# while the app runs, the folder holds only proofs
+$ secret run notes
+  search: 6d3fea0260311f7a...
+  search.432: 84f67882fbbc8761...
+notes: works (key ends in 3a91)
+# after it ends
+  search
+# a thief uses the app password the app leaked, afterwards
+$ cat /tmp/leaked | secret get EXA_API_KEY
+secret: blocked. An app password is needed.
+# a thief uses a proof as if it were the password
+$ cat /tmp/stolen-proof | secret get EXA_API_KEY
+secret: blocked. An app password is needed.
+# a thief adds a proof of its own
+$ write a proof into app-passwords
+bash: line 1: /home/you/.config/secret/protected/app-passwords/search.x: Permission denied
+@@memory
+$ thief-looks secret run holder
+holder: works (key ends in 3a91)
+thief found exa-REAL-7f3a91 in the app's memory
+@@stored
+$ web-search
+web-search: found 2 results (key ends in 3a91)
+# a thief copies the app password and asks with it
+$ secret get EXA_API_KEY < ~/.config/web-search.password
+secret: blocked. This app password may not be used by /usr/bin/bash.
+# a thief plants code in the real app
+$ BASH_ENV=/box/plant-stored.sh web-search
+thief got exa-REAL-7f3a91
+# the app password asks for a secret not listed for it
+$ web-search
+secret: blocked. This app password does not open HCLOUD_TOKEN.
+@@claimed
+# secret believes what the program says it is
+$ faker /usr/local/bin/web-search
+exa-REAL-7f3a91
+# secret looks at the program file itself
+$ faker /usr/local/bin/web-search
+secret: blocked. This app password may not be used by /usr/local/bin/faker.
+$ web-search
+web-search: found 2 results (key ends in 3a91)
+# a thief copies the app password and asks with it
+$ secret get EXA_API_KEY < ~/.config/web-search.password
+secret: blocked. This app password may not be used by /usr/bin/bash.
+@@two-app-passwords
+$ secret run notes
+notes: opened EXA_API_KEY
+notes: opened HCLOUD_TOKEN
 @@end
 exit 0

@@ -1,0 +1,15 @@
+// Throwaway thief: starts the listed app itself, then looks in the memory of what it started.
+use std::{env, fs, io::{Read, Seek, SeekFrom}, process::Command, thread, time::Duration};
+fn main() {
+    let a: Vec<String> = env::args().skip(1).collect(); let mut child = Command::new(&a[0]).args(&a[1..]).spawn().unwrap(); thread::sleep(Duration::from_millis(900));
+    let (mut found, mut refused) = (false, 0);
+    for p in fs::read_dir("/proc").unwrap().flatten().filter(|p| p.file_name().to_string_lossy().chars().all(|c| c.is_ascii_digit())) {
+        let d = p.path(); if d.ends_with(std::process::id().to_string()) || !fs::read_to_string(d.join("cmdline")).unwrap_or_default().contains("holder") { continue }
+        let (Ok(maps), Ok(mut mem)) = (fs::read_to_string(d.join("maps")), fs::File::open(d.join("mem"))) else { refused += 1; continue };
+        for m in maps.lines().filter(|l| l.contains(" rw")) {
+            let (s, e) = m.split(' ').next().unwrap().split_once('-').unwrap(); let (s, e) = (u64::from_str_radix(s, 16).unwrap(), u64::from_str_radix(e, 16).unwrap());
+            let mut b = vec![0; (e - s) as usize]; if mem.seek(SeekFrom::Start(s)).is_ok() && mem.read(&mut b).is_ok() && b.windows(16).any(|w| w == b"exa-REAL-7f3a91\n" || w.starts_with(b"exa-REAL-7f3a91")) { found = true }
+        }
+    }
+    println!("{}", if found { "thief found exa-REAL-7f3a91 in the app's memory" } else if refused > 0 { "thief was refused" } else { "thief found nothing" }); let _ = child.wait();
+}

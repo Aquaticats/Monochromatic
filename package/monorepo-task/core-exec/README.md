@@ -2924,6 +2924,186 @@ the plugin,
 file and command in a red line,
 and the workflow's step order and record.
 
+### The package test kinds check
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
+citing no owner acceptance of its design;
+no review by another vendor has read it.
+
+`package-test-kinds` is one quick check.
+It fails for a package without a kind of test it needs,
+for an entry of the excuse list that no longer holds,
+and for a test file no task runs.
+Its program is `src/package-test-kinds.ts`,
+and its parts are the `src/package-test-kinds-*.ts` siblings.
+It imports Node builtins only,
+so the step runs before any dependency is installed.
+Run it on a checkout with:
+
+```sh
+# from the repository root
+node package/monorepo-task/core-exec/src/package-test-kinds.ts
+```
+
+It judges the files a commit of everything would hold:
+tracked files still on disk,
+and untracked files Git does not ignore,
+so a new package is judged before it is added.
+
+#### Which packages are judged
+
+Every folder `package/<category>/<name>`,
+except `test-fixture` packages and sidecars.
+A sidecar is `<name>` with `.bench`,
+`.conformance`,
+`.container-tests`,
+`.e2e`,
+`.fixture`,
+`.fuzz`,
+`.matrix` or `.mutation` beside a package `<name>`;
+its tests count toward its sibling where the kind says so.
+
+#### What a package needs and what supplies it
+
+A test file counts only when some task runs it.
+A comment never counts.
+
+- A package with code needs a test of its own (`PKG`).
+  A folder with code and no manifest is refused,
+  because the check cannot tell what it is.
+- Each command needs a test that starts it (`VB1`):
+  each `bin` of `package.json`,
+  each `[[bin]]`,
+  `src/main.rs` and `src/bin/`.
+  A Rust test starts one with `CARGO_BIN_EXE_<name>`,
+  `cargo_bin`,
+  or `Command` on a `target/release/` or `target/debug/` path.
+  A TypeScript test starts one by naming its entry in a string literal and being able to start a process;
+  `index`,
+  `main` entries and built binaries have to be named with their folder.
+  A string an assertion compares with,
+  and an import of the module,
+  do not count.
+- A plugin or a server needs a test that uses the built file its users get (`VB1`,
+  `VUB`):
+  an import or a string under `dist/` or `bundle/`,
+  the source file the manifest ships as it is,
+  `CARGO_BIN_EXE_`,
+  or a hook run as its manifest runs it.
+  A package is one by `pi.extensions`,
+  a plugin manifest,
+  a dependency on `@oxlint/plugins` or on a server library,
+  a `codex-plugin` folder,
+  or a folder named `mcp` or ending `-mcp`.
+- A web page needs a test in a browser (`VB5`):
+  a `*.browser.test.ts` or `*.e2e.test.ts` a task runs,
+  a test that imports Playwright or the Wayland window test,
+  or one that starts `agent-browser`.
+  A package is one by `index.html` at its root or in `src/`,
+  a `rolldown.client.config.ts`,
+  or component sources.
+- A package that reads text of any length needs a test with large or hostile input (`RG2`,
+  `STB`):
+  a test file whose name says so
+  (`adversarial`,
+  `broken`,
+  `deep`,
+  `fuzz`,
+  `growth`,
+  `hostile`,
+  `huge`,
+  `large`,
+  `malformed`),
+  a test that uses `fast-check`,
+  `proptest` or another input generator,
+  a `.fuzz` or `.conformance` sidecar,
+  or a file named in the package's statement.
+  A package is taken to read text by a word of its folder name
+  (`edit`,
+  `lint`,
+  `parse`,
+  `scan`,
+  `toml` and their like).
+
+#### The package's statement
+
+A manifest cannot show that a package reads text.
+`package-kind.json` in the package folder says what the manifests do not:
+
+```jsonc
+// package/<category>/<name>/package-kind.json
+{
+  "alsoIs": ["reads-text"],
+  "largeOrHostileInputTests": ["src/splitting.unit.test.ts"]
+}
+```
+
+`alsoIs` takes `command`,
+`plugin-or-server`,
+`web-page` and `reads-text`.
+An unknown word is refused,
+so a misspelling is never silent.
+
+#### Test files no task runs
+
+A task runs a file when a Pants target names it,
+a folder listing in its script takes it,
+the unit test runner or a Playwright config finds it,
+`cargo` compiles it into a test,
+Gradle runs its class,
+or a test that is run imports it.
+A command a package's `README.md` documents counts for an `.expensive.` test file only.
+
+#### The list of excuses
+
+`unit_test_exempt_packages.json` at the repository root is the one list,
+read by this check and by the unit test runner (`own-tests`).
+
+```jsonc
+// unit_test_exempt_packages.json
+{
+  "package/a/b": {
+    "own-tests": "why there is nothing to test",
+    "starts-the-command": { "the-command": { "closingBranch": "test/a-branch-that-adds-the-test" } },
+    "unrun-test-files": { "app/src/test/**": "why no task runs these" }
+  }
+}
+```
+
+The other kinds are `uses-the-built-file`,
+`runs-in-a-browser` and `large-or-hostile-input`.
+An entry that excuses nothing any more is refused,
+so it goes when its gap closes.
+
+#### What it cannot see
+
+- Whether the program a test names is reached when the test runs,
+  or whether the test checks anything.
+- A test that can start a process and writes a command's entry somewhere else than the start reads as starting it.
+  So does one that spawns a script importing the built entry,
+  where the library entry and the command's entry are one file.
+- A package that reads text without its folder name or statement saying so.
+- A Rust test every task filters out by name,
+  or one marked `#[ignore]`:
+  its file is compiled,
+  so it counts.
+- A module a macro declares.
+- Speed tests (`HFM`) are not asked for.
+
+The controls are in `src/package-test-kinds.unit.test.ts`
+and `src/package-test-kinds-program.unit.test.ts`.
+Seen red with the rule broken:
+comments read in either language,
+a compared string taken as a start,
+no process needed,
+any test taken to use the built file,
+unrun files and stale entries let through,
+untracked files not seen,
+and both rules for `.expensive.` files.
+The browser and hostile-input rules have planted cases and were not broken on purpose.
+
 ### The semantics markers
 
 A marker is the handshake a record must carry.
@@ -2983,6 +3163,8 @@ and the id in the step's name is what tells their records apart:
   `pnpr-config-drift`.
 - `ci-push-checks-plugin-bundles-v1`:
   `plugin-bundles`.
+- `ci-push-checks-package-test-kinds-v1`:
+  `package-test-kinds`.
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
