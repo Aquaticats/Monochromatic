@@ -728,6 +728,7 @@ mod how_fast_listing_targets_is {
         answer_to,
         list_targets_sample,
         sealed_command,
+        symlink,
     };
 
     /// What:
