@@ -139,6 +139,12 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `mvm/cli` in `main`'s run 51712529308 and the others in runs of their branches
   (51707350633,
   51714066850 and 51718245011).
+- **Three tests fail now and then on GitHub**,
+  each in work:
+  `wayland-control.unit.test.ts` of `electron-infra/core` (runs 51714066850 and 51718966390),
+  `kernel-buffer.unit.test.ts` of `hardware-error/watch` (run 51718966390),
+  and the validation tests of `codex-plugin/bash-limit` (runs 51689012866 and 51718966390).
+  All three passed in `main`'s run 51712529308.
 - **Five Rust crates are red on GitHub**
   and without a mend on `main`:
   `async-prompt/cli`,
@@ -153,8 +159,6 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   the first that tested all of them,
   and passed in runs 51715573653 and 51719161868;
   their branch is landing.
-  `codex-plugin/bash-limit` was red once and passed since;
-  why is not known.
 - **Two crates are unformatted and show red**:
   `async-prompt/cli` (92 files) and `git-policy/cli.bench`,
   found by the Rust lint job that is on `main` since 2026-12-24.
