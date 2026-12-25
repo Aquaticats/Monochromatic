@@ -245,7 +245,7 @@ impl Regex {
         &self,
         lines: &[&[u8]],
     ) -> Vec<bool> {
-        return table_kernel_dispatch!(self, lines, is_match_batch_scalar)
+        return table_kernel_dispatch!(self, lines, is_match_batch_scalar);
     }
 
     /// Benchmark hook:
@@ -268,7 +268,7 @@ impl Regex {
         &self,
         lines: &[&[u8]],
     ) -> Vec<bool> {
-        return table_kernel_dispatch!(self, lines, is_match_batch_interleaved)
+        return table_kernel_dispatch!(self, lines, is_match_batch_interleaved);
     }
 
     /// Benchmark hook:
@@ -311,7 +311,7 @@ impl Regex {
         &self,
         lines: &[&[u8]],
     ) -> Vec<bool> {
-        return table_kernel_dispatch!(self, lines, is_match_batch_interleaved_w::<N>)
+        return table_kernel_dispatch!(self, lines, is_match_batch_interleaved_w::<N>);
     }
 
     /// Benchmark hook:
@@ -334,7 +334,7 @@ impl Regex {
         &self,
         lines: &[&[u8]],
     ) -> Vec<bool> {
-        return table_kernel_dispatch!(self, lines, is_match_batch_tight_w::<N>)
+        return table_kernel_dispatch!(self, lines, is_match_batch_tight_w::<N>);
     }
 
     /// Benchmark hook:
@@ -358,7 +358,7 @@ impl Regex {
         &self,
         lines: &[&[u8]],
     ) -> Vec<bool> {
-        return table_kernel_dispatch!(self, lines, is_match_batch_sheng)
+        return table_kernel_dispatch!(self, lines, is_match_batch_sheng);
     }
 
     /// Benchmark hook:
@@ -382,7 +382,7 @@ impl Regex {
         &self,
         lines: &[&[u8]],
     ) -> Vec<bool> {
-        return table_kernel_dispatch!(self, lines, is_match_batch_sheng2)
+        return table_kernel_dispatch!(self, lines, is_match_batch_sheng2);
     }
 }
 

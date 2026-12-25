@@ -287,9 +287,11 @@ impl StripLayout {
     ) {
         self.placements.replace(placements.clone());
         let column_count = placement_queries::column_count_of(&placements);
-        self.focused_column.set(
-            placement_queries::clamped_focused_column(self.focused_column.get(), column_count),
-        );
+        self.focused_column
+            .set(placement_queries::clamped_focused_column(
+                self.focused_column.get(),
+                column_count,
+            ));
         self.ensure_columns(column_count);
         let live: HashMap<PaneId, (usize, usize)> = placement_queries::live_positions(&placements);
         self.remove_stale(&live);

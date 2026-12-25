@@ -44,6 +44,7 @@ import {
   isFileCommand,
 } from './fixture.fake-guest-files.ts';
 import { SESSION_DAEMON_UNIT_MARKER, } from './fixture.fake-systemd-run.ts';
+import { pauseStandIn, } from './fixture.stand-in-pause.ts';
 
 //region Shapes
 
@@ -1541,6 +1542,7 @@ const [subcommand, ...tokens] = process.argv
     + 2,
   );
 
+await pauseStandIn();
 await appendFile(
   join(
     directory,

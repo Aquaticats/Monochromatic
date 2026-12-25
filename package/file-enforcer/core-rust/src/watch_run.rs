@@ -13,6 +13,10 @@
 use crate::event::EventSink;
 /// Imports `OutputScope` from `crate::output_scope`.
 use crate::output_scope::OutputScope;
+/// Imports `RuleRegistry` from `crate::registry`.
+use crate::registry::RuleRegistry;
+/// Imports `config_digest` from `crate::run`.
+use crate::run::config_digest;
 /// Imports `plan_and_diff_with_cache` from `crate::run`.
 use crate::run::plan_and_diff_with_cache;
 /// Imports `EXIT_CLEAN`,
@@ -32,16 +36,12 @@ use crate::run::{
     emit_warnings,
     load_rules,
 };
-/// Imports `config_digest` from `crate::run`.
-use crate::run::config_digest;
 /// Imports `finish_check`,
 /// `finish_write` from `crate::run_finish`.
 use crate::run_finish::{
     finish_check,
     finish_write,
 };
-/// Imports `RuleRegistry` from `crate::registry`.
-use crate::registry::RuleRegistry;
 /// Imports `WatchCache` from `crate::watch_cache`.
 use crate::watch_cache::WatchCache;
 
@@ -83,19 +83,14 @@ pub(crate) fn run_watch_detailed(
     } else {
         request.outputs
     };
-    let (report, drifts) = match plan_and_diff_with_cache(
-        &request.root,
-        &rules,
-        is_write,
-        outputs,
-        Some(cache),
-    ) {
-        Ok(pair) => pair,
-        Err(error) => {
-            emit_errors(sink, &[error]);
-            return EXIT_DRIFT;
-        }
-    };
+    let (report, drifts) =
+        match plan_and_diff_with_cache(&request.root, &rules, is_write, outputs, Some(cache)) {
+            Ok(pair) => pair,
+            Err(error) => {
+                emit_errors(sink, &[error]);
+                return EXIT_DRIFT;
+            }
+        };
     let (read_files, read_directories) = report.view.read_paths();
     paths.files = read_files;
     paths.directories = read_directories;

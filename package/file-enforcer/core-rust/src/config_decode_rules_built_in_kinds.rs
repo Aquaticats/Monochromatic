@@ -292,11 +292,7 @@ pub(crate) fn decode_split_lines(
     let source = repo_path(reader, object, "source", pointer);
     let directory = repo_path(reader, object, "directory", pointer);
     let prefix = reader.text(object, "prefix", pointer);
-    if prefix.is_empty()
-        || prefix == "."
-        || prefix == ".."
-        || !is_filename_fragment(&prefix)
-    {
+    if prefix.is_empty() || prefix == "." || prefix == ".." || !is_filename_fragment(&prefix) {
         reader.error(
             &format!("{pointer}/prefix"),
             "must be a non-empty filename prefix without path separators, . or ..",
