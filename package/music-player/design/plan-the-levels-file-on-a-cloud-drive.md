@@ -14,10 +14,16 @@ which holds facts and levels
   (the way the plan called G).
   One file per device stays,
   with no second place for levels.
+- A write is also due when more than 32,768 levels wait since the last successful write,
+  unless that write was refused.
+  That bounds the levels held in memory on a fast measuring run,
+  and what a crash or a kill loses there.
 - A player that is killed,
   or a computer that loses its power,
   loses what was measured since the last write:
-  the wait is the whole bound.
+  at most that waiting limit on fast measuring,
+  and the time rule's window on a slow drive,
+  whichever is smaller.
   So does a quit on a drive that does not answer.
 - With `rclone mount` nothing is sent in parts:
   every upload is the whole facts file.
@@ -44,9 +50,67 @@ because the wait starts when a write ends.
   2 s at 1,000 songs,
   22 s at 10,000,
   under 4 minutes at 100,000 and 36 minutes at a million.
+- A write is also due when more than 32,768 levels wait,
+  unless the last write was refused;
+  then the 5-minute wait below holds it.
+  32,768 is a choice from measurements:
+  a waiting level holds 378 bytes in one run and 368 in a repeat in Android's Java heap
+  (`WaitingLevelsHeapTest`,
+  2026-12-25 on a rented machine,
+  JVM histogram),
+  so the bound is about 12 MB on a phone;
+  at 12,000 to 16,000 songs a minute that is one write every 2 to 3 minutes on fast storage.
+  One write at a million songs appends only the waiting records.
+  Measured 2026-12-25 in the in-memory test folder (`waiting_levels_write_tests`):
+  onto a file of a million songs,
+  16,384,
+  32,768 and 131,072 waiting levels asked for
+  1 opening for reading,
+  1 opening for appending,
+  0 new files,
+  3 reads of 524,340 bytes (the 12-byte start and two tail frames),
+  2,425,088,
+  4,850,176 or 19,402,752 bytes in 3,
+  5 or 19 writes,
+  and 1 sync;
+  those records have 52-byte paths and no content id.
+  The records are gathered into pieces of 1 MiB,
+  the most one request carries on Linux to a file system that runs as a program
+  (Android's shared storage,
+  many USB sticks,
+  network mounts);
+  one by one they had been one write for each level.
+  The processor time of one write grew 3.95 times for four times the levels
+  (32,768:
+  40 to 44 ms;
+  131,072:
+  162 to 165 ms).
+  The plan's 271 bytes a measured song stays the wait rule's estimate.
+  On Android's side of the same write (`OwnerWriteCostTest`),
+  applying 16,384 and 65,536 written levels in 512-row answers
+  asked the facade for a track address 49,152 and 196,608 times (three a row),
+  reported every row changed once,
+  and took 193 to 263 ms and 714 to 770 ms (3.7 times for four times the rows);
+  nothing walked all waiting levels in a run.
+  A cloud drive at 2 songs a second reaches the time rule first:
+  32,768 levels would take 4.5 hours there,
+  while the time wait is shorter.
 - A level measured when nothing was written since the folder was opened,
   or longer ago than the wait,
   is written at once.
+- On Android,
+  a write's answer releases the written levels from
+  `MusicFolderKnownLevels.local` and `MusicFolderMeasuring.unwritten` at once.
+  In the trial at a million songs a pending facts note appeared at 18:31 and still stood
+  when the app crashed at 18:39,
+  eight minutes later,
+  at 285,561 of 900,000 songs with its 256 MB heap;
+  the Java heap did not fall after the note appeared.
+  The log had no line of the write,
+  so what it was doing is not known.
+  With the count bound,
+  a crash or a kill loses at most 32,768 levels on fast measuring,
+  about 12 MB on a phone and one append's worth of file bytes.
 - After a write the folder refused,
   the next one by this rule waits at least 5 minutes.
 - The end of a measuring run,
