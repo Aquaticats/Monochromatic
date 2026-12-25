@@ -123,6 +123,12 @@ Build the extension and the notification library it loads:
 pants --no-pantsd export-codegen //package/pi-plugin/agent-settled-notification:build
 ```
 
+`build.js.node` names the library's build too,
+so the Pi subagent driver,
+which rebuilds plugins when `main` moves,
+builds the library before it bundles the extension
+([the built files Pi loads](../../pi-shared/subagent-driver/README.md#the-built-files-pi-loads)).
+
 Add the package to global Pi settings:
 
 ```json
