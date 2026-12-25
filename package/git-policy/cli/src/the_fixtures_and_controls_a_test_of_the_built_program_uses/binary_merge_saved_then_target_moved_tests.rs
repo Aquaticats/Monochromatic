@@ -638,3 +638,80 @@ fn a_saved_merge_that_captured_edits_is_named_when_its_target_moved() {
     assert!(there.contains("saved over uncommitted changes"), "{there}");
     remove_settled(&fixture);
 }
+
+/// While another merge is open the saved merge waits and that merge is left as it is,
+/// and it lands after the open one concludes.
+#[test]
+fn a_saved_merge_whose_target_moved_waits_while_another_merge_is_open() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-open-merge");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "--create", "third"]);
+    commit_of_another_session(&fixture, repo.as_path(), "third.txt", "third\n");
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    git(&fixture, repo.as_path(), &["merge", "--quiet", "--no-ff", "--no-commit", "third"]);
+    let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(records_of(repo.as_path()).len(), 1, "the merge waits: {waiting}");
+    assert!(repo.join(".git/MERGE_HEAD").exists(), "{waiting}");
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--no-edit"]);
+    let concluded: String = answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_landed_on(&fixture, repo.as_path(), concluded.as_str(), text.as_str());
+    remove_settled(&fixture);
+}
+
+/// A worktree switched to another branch gets nothing of the saved merge.
+#[test]
+fn a_saved_merge_is_not_made_again_on_another_branch() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-other-branch");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    let saved: String = kept_refs(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "--create", "elsewhere"]);
+    let elsewhere: String =
+        commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "elsewhere"]),
+        elsewhere,
+        "{text}"
+    );
+    assert_eq!(records_of(repo.as_path()).len(), 1, "the merge stays saved: {text}");
+    assert_eq!(kept_refs(&fixture, repo.as_path()), saved, "{text}");
+    remove_settled(&fixture);
+}
+
+/// A signed saved merge is not signed again without the person,
+/// and is named.
+#[test]
+fn a_saved_merge_that_was_signed_is_not_made_again() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-signed");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    let side_ref: String = kept_refs(&fixture, repo.as_path());
+    let raw: String = git_text(&fixture, repo.as_path(), &["cat-file", "commit", side_ref.as_str()]);
+    let signed: String = raw.replacen("\n\n", "\ngpgsig stand-in\n\n", 1);
+    let file: PathBuf = fixture.root.join("signed-commit");
+    std::fs::write(file.as_path(), signed.as_bytes()).expect("the signed commit");
+    let oid: String = answer(
+        &fixture,
+        repo.as_path(),
+        &["hash-object", "-t", "commit", "-w", "--", file.to_str().expect("a UTF-8 fixture path")],
+    );
+    git(&fixture, repo.as_path(), &["update-ref", side_ref.as_str(), oid.as_str()]);
+    let record: PathBuf = records_of(repo.as_path())[0].clone();
+    let written: String = std::fs::read_to_string(record.as_path()).expect("the record");
+    let value: serde_json::Value = serde_json::from_str(written.as_str()).expect("record JSON");
+    let before: &str = value["newOid"].as_str().expect("the saved commit");
+    std::fs::write(record.as_path(), written.replace(before, oid.as_str())).expect("the record");
+    release_held_lock(repo.as_path());
+    let moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "main"]), moved, "{text}");
+    assert!(text.contains("is signed"), "{text}");
+    remove_settled(&fixture);
+}
