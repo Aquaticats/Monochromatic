@@ -16,6 +16,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
@@ -28,6 +29,7 @@ import {
   compiledProgramKey,
   ensureCompiledProgram,
   pruneOlderKeysOf,
+  remoteBuildScriptOf,
   type CompiledProgramBuildProvider,
   type DevToolsCompiledProgramInput,
 } from '../dist/final/node/index.mjs';
@@ -52,32 +54,111 @@ const PROGRAM: DevToolsCompiledProgramInput = {
 
  @param events - list every call appends its name to
 
- @param fail - whether the build step fails
+ @param options - failure phases and provider identity
 
  @returns the stand-in provider
  */
 function standInProvider(
   events: string[],
-  fail = false,
+  options: {
+    readonly failBuild?: boolean;
+    readonly failFetch?: boolean;
+    readonly name?: string;
+  } = {},
 ): CompiledProgramBuildProvider {
+  /**
+   Provider name used in calls and errors.
+   */
+  const providerName = options.name ?? 'stand-in';
   return {
     async build({ program, },) {
-      events.push(`build:${program.name}`,);
-      if (fail)
-        throw new Error('build failed in stand-in',);
+      events.push(`${providerName}:build:${program.name}`,);
+      if (options.failBuild === true)
+        throw new Error(`${providerName} build failed in stand-in`,);
     },
     async create({ baseImage, name, },) {
-      events.push(`create:${baseImage}:${name}`,);
+      events.push(`${providerName}:create:${baseImage}:${name}`,);
     },
     async destroy({ name, },) {
-      events.push(`destroy:${name}`,);
+      events.push(`${providerName}:destroy:${name}`,);
     },
     async fetch({ program, },) {
-      events.push(`fetch:${program.name}`,);
-      return Buffer.from('stand-in archive',);
+      events.push(`${providerName}:fetch:${program.name}`,);
+      if (options.failFetch === true)
+        throw new Error(`${providerName} fetch failed in stand-in`,);
+      return Buffer.from(`stand-in archive ${providerName}`,);
     },
     kind: 'beam-container',
-    name: 'stand-in',
+    name: providerName,
+  };
+}
+
+/**
+ Runs the real build script text in a real `sh` with temp paths.
+
+ @param buildLines - build lines whose middle line is tried
+
+ @returns exit code and whether the archive was made
+ */
+async function runRealBuildScript(
+  buildLines: readonly string[],
+): Promise<{ readonly archiveExists: boolean; readonly exitCode: number }> {
+  /**
+   Disposable folder for this script run.
+   */
+  const base = await mkdtemp(join(scratchRoot(), 'compiled-real-sh-',),);
+  /**
+   Home folder of the build process.
+   */
+  const home = join(base, 'home',);
+  await mkdir(home, { recursive: true, },);
+  /**
+   Folder the installer prefix would live under.
+   */
+  const devToolsRoot = join(base, 'opt',);
+  /**
+   Archive path the script would create.
+   */
+  const archivePath = join(base, 'archive.tar.gz',);
+  /**
+   Script file written from the real builder.
+   */
+  const scriptPath = join(base, 'build.sh',);
+  await writeFile(
+    scriptPath,
+    remoteBuildScriptOf({
+      archivePath,
+      devToolsRoot,
+      home,
+      program: {
+        ...PROGRAM,
+        buildLines,
+      },
+    },),
+  );
+  let exitCode = 0;
+  try {
+    await nanoSpawn(
+      'sh',
+      [scriptPath,],
+      { env: { ...process.env, PATH: process.env.PATH ?? '', }, },
+    );
+  }
+  catch (error: unknown) {
+    if (!(error instanceof SubprocessError))
+      throw error;
+    exitCode = error.exitCode ?? (-1);
+  }
+  let archiveExists = true;
+  try {
+    await stat(archivePath,);
+  }
+  catch {
+    archiveExists = false;
+  }
+  return {
+    archiveExists,
+    exitCode,
   };
 }
 
@@ -109,7 +190,7 @@ await describe({
             destinationPath,
             key: 'key',
             program: PROGRAM,
-            providers: [standInProvider(events, true),],
+            providers: [standInProvider(events, { failBuild: true, }),],
           },);
         }
         catch (error: unknown) {
@@ -122,7 +203,7 @@ await describe({
           return event.startsWith('destroy:',);
         },),).toBe(true,);
         expect(events.some(function created(event,) {
-          return event.startsWith('create:docker.io/library/ubuntu:24.04:',);
+          return event.includes(':create:docker.io/library/ubuntu:24.04:',);
         },),).toBe(true,);
         let exists = true;
         try {
@@ -160,13 +241,121 @@ await describe({
           },
           providers: [standInProvider(events,),],
         },);
-        expect(await readFile(destinationPath, 'utf8',),).toBe('stand-in archive',);
+        expect(await readFile(destinationPath, 'utf8',),).toBe('stand-in archive stand-in',);
         expect(events.some(function created(event,) {
-          return event.startsWith('create:docker.io/cachyos/cachyos-v4:latest:',);
+          return event.includes(':create:docker.io/cachyos/cachyos-v4:latest:',);
         },),).toBe(true,);
         expect(events.some(function destroyed(event,) {
           return event.startsWith('destroy:',);
         },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'the real script text in sh ends status 1 and leaves no archive when a middle build line fails',
+      fn: async () => {
+        for (const buildLines of [
+          ['true', 'false', 'true',],
+          ['true', 'mvm-no-such-build-program-xyz', 'true',],
+        ]) {
+          // oxlint-disable-next-line no-await-in-loop -- one failing script text per case
+          const result = await runRealBuildScript(buildLines,);
+          expect(result.exitCode,).toBe(1,);
+          expect(result.archiveExists,).toBe(false,);
+        }
+      },
+    },),
+    it({
+      name: 'a provider that dies in build is destroyed and the next provider builds the archive',
+      fn: async () => {
+        /**
+         Folder this case builds in.
+         */
+        const baseDir = await mkdtemp(join(scratchRoot(), 'compiled-build-fallback-',),);
+        /**
+         Destination the second provider writes.
+         */
+        const destinationPath = join(baseDir, 'git.tar.gz',);
+        /**
+         Calls both providers recorded.
+         */
+        const events: string[] = [];
+        await buildOnRentedMachine({
+          baseDir,
+          destinationPath,
+          key: 'key',
+          program: PROGRAM,
+          providers: [
+            standInProvider(
+              events,
+              { failBuild: true, name: 'first', },
+            ),
+            standInProvider(
+              events,
+              { name: 'second', },
+            ),
+          ],
+        },);
+        expect(await readFile(destinationPath, 'utf8',),).toBe('stand-in archive second',);
+        expect(events.some(function destroyed(event,) {
+          return event.startsWith('first:destroy:',);
+        },),).toBe(true,);
+        expect(events.some(function fetched(event,) {
+          return event === 'second:fetch:git';
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'when every provider dies the error names each provider reason and leaves no archive',
+      fn: async () => {
+        /**
+         Folder this case builds in.
+         */
+        const baseDir = await mkdtemp(join(scratchRoot(), 'compiled-build-all-fail-',),);
+        /**
+         Destination the failed build must not write.
+         */
+        const destinationPath = join(baseDir, 'git.tar.gz',);
+        /**
+         Calls both providers recorded.
+         */
+        const events: string[] = [];
+        let message = '';
+        try {
+          await buildOnRentedMachine({
+            baseDir,
+            destinationPath,
+            key: 'key',
+            program: PROGRAM,
+            providers: [
+              standInProvider(
+                events,
+                { failBuild: true, name: 'first', },
+              ),
+              standInProvider(
+                events,
+                { failFetch: true, name: 'second', },
+              ),
+            ],
+          },);
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+          message = error.message;
+        }
+        expect(message,).toContain('first build failed in stand-in',);
+        expect(message,).toContain('second fetch failed in stand-in',);
+        expect(events.filter(function destroyed(event,) {
+          return event.includes(':destroy:',);
+        },).length,).toBe(2,);
+        let exists = true;
+        try {
+          await stat(destinationPath,);
+        }
+        catch {
+          exists = false;
+        }
+        expect(exists,).toBe(false,);
       },
     },),
     it({

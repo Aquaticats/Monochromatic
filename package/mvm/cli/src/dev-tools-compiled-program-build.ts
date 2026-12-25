@@ -93,10 +93,74 @@ export function compiledProgramBuildImageOf(base: string,): string {
 }
 
 /**
- Shell script that runs one program's recipe build steps inside a container of
- the target base and archives the installed prefix.
+ Script file with the recipe's lines and the archive step, run by {@link remoteBuildScriptOf}
+ as a process of its own with `set -eu` in force.
 
  @param program - source and recipe build lines of the program
+
+ @param archivePath - guest path of the finished archive
+
+ @param devToolsRoot - root folder the recipe installs the program under
+
+ @param home - home folder of the build process
+
+ @returns a POSIX shell script
+
+ @example
+ ```ts
+ compiledProgramRecipeScriptOf({ program });
+ ```
+ */
+export function compiledProgramRecipeScriptOf({
+  archivePath,
+  devToolsRoot,
+  home,
+  program,
+}: {
+  readonly archivePath?: string;
+  readonly devToolsRoot?: string;
+  readonly home?: string;
+  readonly program: DevToolsCompiledProgramInput;
+},): string {
+  /**
+   Guest path of the finished archive.
+   */
+  const chosenArchivePath = archivePath ?? compiledProgramArchivePathOf(program.name,);
+  /**
+   Folder the recipe installs the program under.
+   */
+  const chosenDevToolsRoot = devToolsRoot ?? DEV_TOOLS_ROOT;
+  /**
+   Home folder of the build process.
+   */
+  const chosenHome = home ?? '/root';
+  /**
+   Folder the recipe installs the program under.
+   */
+  const folder = program.name;
+  return [
+    'set -eu',
+    `export HOME=${chosenHome}`,
+    `mkdir --parents ${chosenDevToolsRoot}`,
+    ...program.buildLines,
+    `mkdir --parents ${dirname(chosenArchivePath,)}`,
+    `tar --create --gzip --file ${chosenArchivePath} --directory ${chosenDevToolsRoot} ${folder}`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ Shell script that writes the recipe's lines into a script file of their own
+ and runs that file as a process of its own with `set -eu` in force, keeping
+ its output in a log file and tailing that log when it fails.
+
+ @param program - source and recipe build lines of the program
+
+ @param archivePath - guest path of the finished archive
+
+ @param devToolsRoot - root folder the recipe installs the program under
+
+ @param home - home folder of the build process
 
  @returns a POSIX shell script
 
@@ -105,34 +169,52 @@ export function compiledProgramBuildImageOf(base: string,): string {
  remoteBuildScriptOf({ program });
  ```
  */
-export function remoteBuildScriptOf({ program }: {
+export function remoteBuildScriptOf({
+  archivePath,
+  devToolsRoot,
+  home,
+  program,
+}: {
+  readonly archivePath?: string;
+  readonly devToolsRoot?: string;
+  readonly home?: string;
   readonly program: DevToolsCompiledProgramInput;
 },): string {
   /**
-   Guest path of the finished archive.
+   Home folder of the build process.
    */
-  const archivePath = compiledProgramArchivePathOf(program.name,);
+  const chosenHome = home ?? '/root';
   /**
-   Folder the recipe installs the program under.
+   Path of the recipe's own script file inside the build environment.
    */
-  const folder = program.name;
+  const recipePath = join(
+    chosenHome,
+    'mvm-compiled-recipe.sh',
+  );
+  /**
+   Path of the build output log inside the build environment.
+   */
+  const logPath = join(
+    chosenHome,
+    'mvm-compiled-build.log',
+  );
+  /**
+   The recipe script encoded so no line of it is read by the outer shell.
+   */
+  const encoded = Buffer.from(
+    compiledProgramRecipeScriptOf({
+      archivePath,
+      devToolsRoot,
+      home,
+      program,
+    },),
+    'utf8',
+  ).toString('base64',);
   return [
     'set -eu',
-    'export HOME=/root',
-    `mkdir --parents ${DEV_TOOLS_ROOT}`,
-    'build_log=/root/mvm-compiled-build.log',
-    'if ! (',
-    '  {',
-    ...program.buildLines.map(function indented(line,) {
-      return `    ${line}`;
-    },),
-    `    mkdir --parents ${dirname(archivePath,)}`,
-    `    tar --create --gzip --file ${archivePath} --directory ${DEV_TOOLS_ROOT} ${folder}`,
-    `  } > "$build_log" 2>&1`,
-    '); then',
-    '  tail --lines=200 "$build_log" >&2',
-    '  exit 1',
-    'fi',
+    `printf '%s' '${encoded}' | base64 --decode > ${recipePath}`,
+    `build_log=${logPath}`,
+    `sh ${recipePath} > "$build_log" 2>&1 || { tail --lines=200 "$build_log" >&2; exit 1; }`,
     '',
   ].join('\n',);
 }
@@ -360,11 +442,11 @@ async function buildWithProviders({
       await teardownOnce();
     },
   };
+  /**
+   Failures each provider gave, in the order tried.
+   */
+  const failures: string[] = [];
   try {
-    /**
-     Failures the providers gave while creating an environment, in the order tried.
-     */
-    const failures: string[] = [];
     for (const provider of providers) {
       try {
         // oxlint-disable-next-line no-await-in-loop -- Beam's container is tried first, then the next provider
@@ -373,8 +455,6 @@ async function buildWithProviders({
           name,
           program,
         },);
-        active = provider;
-        break;
       }
       catch (error: unknown) {
         /**
@@ -383,39 +463,61 @@ async function buildWithProviders({
         const reason = `${provider.name}: ${caughtValueText(error,)}`;
         rl.debug(reason,);
         failures.push(reason,);
+        continue;
+      }
+      active = provider;
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one provider's build at a time
+        await provider.build({
+          baseImage,
+          name,
+          program,
+          script,
+          scriptPath,
+        },);
+        /**
+         Bytes of the finished archive.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- the same provider's fetch
+        const bytes = await provider.fetch({
+          name,
+          program,
+        },);
+        // oxlint-disable-next-line no-await-in-loop -- write the archive before tearing down
+        await writeFile(
+          destinationPath,
+          bytes,
+        );
+        // oxlint-disable-next-line no-await-in-loop -- destroy the provider that succeeded
+        await teardownOnce();
+        if (teardown.failure !== undefined) {
+          throw new Error(
+            `the build of ${program.name} ${program.release} finished but its environment could not be destroyed: ${caughtValueText(teardown.failure,)}`,
+            { cause: teardown.failure, },
+          );
+        }
+        return bytes;
+      }
+      catch (error: unknown) {
+        /**
+         This provider's build or fetch failure in words.
+         */
+        const reason = `${provider.name}: ${caughtValueText(error,)}`;
+        rl.debug(reason,);
+        failures.push(reason,);
+        // oxlint-disable-next-line no-await-in-loop -- destroy the failed provider's environment before the next
+        await teardownOnce();
+        if (teardown.failure !== undefined) {
+          failures.push(`${provider.name} cleanup: ${caughtValueText(teardown.failure,)}`,);
+        }
+        active = undefined;
+        teardown.started = undefined;
+        teardown.failure = undefined;
       }
     }
-    if (active === undefined) {
-      throw new Error(
-        `no provider built ${program.name} ${program.release} (${key}), so the renewal waits for the next night and the image from before stays in use; ${failures.join('; ',)}`,
-      );
-    }
-    await active.build({
-      baseImage,
-      name,
-      program,
-      script,
-      scriptPath,
-    },);
-    /**
-     Bytes of the finished archive.
-     */
-    const bytes = await active.fetch({
-      name,
-      program,
-    },);
-    await writeFile(
-      destinationPath,
-      bytes,
+    throw new Error(
+      `no provider built ${program.name} ${program.release} (${key}), so the renewal waits for the next night and the image from before stays in use; ${failures.join('; ',)}`,
     );
-    await teardownOnce();
-    if (teardown.failure !== undefined) {
-      throw new Error(
-        `the build of ${program.name} ${program.release} finished but its environment could not be destroyed: ${caughtValueText(teardown.failure,)}`,
-        { cause: teardown.failure, },
-      );
-    }
-    return bytes;
   }
   catch (error: unknown) {
     await teardownOnce();

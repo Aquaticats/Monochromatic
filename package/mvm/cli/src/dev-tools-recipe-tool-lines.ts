@@ -79,6 +79,54 @@ export function compiledProgramBuildLinesOf({
     ...((program === 'git')
       ? gitBuildLinesOf({ pins, },)
       : opensshBuildLinesOf({ pins, },)),
+    ...((program === 'git')
+      ? [
+        `export PATH=${DEV_TOOLS_GIT_PREFIX}/bin:$PATH`,
+        `${DEV_TOOLS_GIT_PREFIX}/bin/git --version | grep --fixed-strings --quiet ${quotedWord(`git version ${pins.git.release}`,)}`,
+        `test -x ${DEV_TOOLS_GIT_PREFIX}/libexec/git-core/git-remote-https`,
+        ...libraryChecksLinesOf([
+          `${DEV_TOOLS_GIT_PREFIX}/bin/git`,
+          `${DEV_TOOLS_GIT_PREFIX}/libexec/git-core/git-remote-https`,
+        ],),
+      ]
+      : [
+        `openssh_ssh_version=$(${DEV_TOOLS_OPENSSH_PREFIX}/bin/ssh -V 2>&1 || true)`,
+        `printf '%s\\n' "$openssh_ssh_version" | grep --fixed-strings --quiet ${quotedWord(`OpenSSH_${pins.openssh.release}`,)}`,
+        `openssh_sshd_version=$(${DEV_TOOLS_OPENSSH_PREFIX}/sbin/sshd -V 2>&1 || true)`,
+        `printf '%s\\n' "$openssh_sshd_version" | grep --fixed-strings --quiet ${quotedWord(`OpenSSH_${pins.openssh.release}`,)}`,
+        ...libraryChecksLinesOf([
+          `${DEV_TOOLS_OPENSSH_PREFIX}/bin/ssh`,
+          `${DEV_TOOLS_OPENSSH_PREFIX}/sbin/sshd`,
+        ],),
+      ]),
+  ];
+}
+
+/**
+ Shell lines that fail the build when `ldd` cannot read one installed binary or
+ names any library as `not found`.
+
+ @param binaries - absolute paths of the installed binaries to check
+
+ @returns shell lines ending the build with a sentence when a check fails
+
+ @example
+ ```ts
+ libraryChecksLinesOf(['/opt/mvm-dev-tools/git/bin/git']);
+ ```
+ */
+function libraryChecksLinesOf(binaries: readonly string[],): readonly string[] {
+  return [
+    `for compiled_program_binary in ${binaries.join(' ',)}; do`,
+    '  if ! compiled_program_ldd=$(ldd "$compiled_program_binary" 2>&1); then',
+    "    printf 'mvm: ldd failed for %s: %s\\n' \"$compiled_program_binary\" \"$compiled_program_ldd\" >&2",
+    '    exit 1',
+    '  fi',
+    "  if printf '%s\\n' \"$compiled_program_ldd\" | grep --fixed-strings 'not found' >/dev/null; then",
+    "    printf 'mvm: %s names a missing library: %s\\n' \"$compiled_program_binary\" \"$compiled_program_ldd\" >&2",
+    '    exit 1',
+    '  fi',
+    'done',
   ];
 }
 
