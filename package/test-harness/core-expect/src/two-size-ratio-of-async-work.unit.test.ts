@@ -9,10 +9,10 @@ import {
   expectLinearTimeGrowthAsync,
   measureTwoSizeRatioAsync,
   MOST_SERIES,
+  type TwoSizeMeasurement,
   TwoSizeRatioError,
   TwoSizeRatioInputError,
 } from '@monochromatic-dev/test-harness-core-expect';
-import type { TwoSizeMeasurement, } from '@monochromatic-dev/test-harness-core-expect';
 
 /**
  Base input size whose one-pass work clears the thread CPU clock's readable floor with room for host variation.

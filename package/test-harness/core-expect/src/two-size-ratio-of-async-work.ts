@@ -15,6 +15,8 @@ import {
 } from './measurement-clock.ts';
 import {
   assertGrowthOverSeriesAsync,
+} from './linear-growth-bound.ts';
+import {
   assertMeasurableRequest,
   baseTimingIsReadable,
   MAX_SIZE_DOUBLINGS,
@@ -248,7 +250,7 @@ export async function expectLinearTimeGrowthAsync<Input,>({
 }: AsyncMeasurementRequest<Input> & {
   readonly maxRatio?: number;
 },): Promise<TwoSizeMeasurement> {
-  return assertGrowthOverSeriesAsync({
+  return await assertGrowthOverSeriesAsync({
     maxRatio,
     measureOneSeries: function measureOneSeries(): Promise<TwoSizeMeasurement> {
       return measureTwoSizeRatioAsync(request,);
