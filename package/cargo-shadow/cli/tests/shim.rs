@@ -92,7 +92,7 @@ check_lock() { lock=Cargo.lock; [ -f \"$lock\" ] || lock=package/x/y/Cargo.lock;
 echo \"$@\" >> \"$FAKE_CARGO_LOG\"\n\
 if [ \"$1\" = update ]; then\n\
   case \" $* \" in\n\
-    *\" --locked \"*) check_lock ;;\n\
+    *\" --locked \"*) if ! check_lock; then exit 1; fi ;;\n\
   esac\n\
   printf '# satisfied\\nversion = 4\\n' > Cargo.lock\n\
   exit 0\n\
