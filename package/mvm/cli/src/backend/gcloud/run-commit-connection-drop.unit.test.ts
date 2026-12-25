@@ -365,9 +365,25 @@ await describe({
       fn: async () => {
         await using box = await streamCase();
         /**
-         Command that appends to its folder once, then prints three lines with pauses.
+         Command that appends to its folder once, then prints three lines, each later one only once the case lets it:
+         it still runs at both cuts, however slow the computer is.
          */
-        const script = String.raw`echo x >> once.txt; printf 'one\n'; sleep 2; printf 'two\n'; sleep 2; printf 'three\n'`;
+        const script = String.raw`echo x >> once.txt; printf 'one\n'; until [ -e after-first-cut ]; do sleep 0.1; done; printf 'two\n'; until [ -e after-second-cut ]; do sleep 0.1; done; printf 'three\n'`;
+        /**
+         Lets the command print its next line.
+
+         @param name - file the command waits for
+         */
+        async function letItGoOn(name: string,): Promise<void> {
+          await writeFile(
+            join(
+              box.state,
+              'guest-111',
+              name,
+            ),
+            '',
+          );
+        }
         const running = box.run([
           'sh',
           '-c',
@@ -377,8 +393,11 @@ await describe({
         await delay(600,);
         await box.breakNewestTunnel();
         expect(await box.until(async () => (await box.tunnels()).length === 2,),).toBe(true,);
+        await letItGoOn('after-first-cut',);
         await delay(600,);
         await box.breakNewestTunnel();
+        expect(await box.until(async () => (await box.tunnels()).length === 3,),).toBe(true,);
+        await letItGoOn('after-second-cut',);
         const result = await running;
         expect(result.stdout,).toBe('one\ntwo\nthree\n',);
         expect(result.exitCode,).toBe(0,);
@@ -406,7 +425,7 @@ await describe({
         const running = box.run([
           'sh',
           '-c',
-          String.raw`printf 'started\n'; sleep 2; printf 'late\n'`,
+          String.raw`printf 'started\n'; sleep 10; printf 'late\n'`,
         ],);
         expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
         await delay(400,);

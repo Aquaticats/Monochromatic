@@ -12,6 +12,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
+import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
@@ -274,6 +275,15 @@ export function createGcloudRunCommitPort({
         target,
         words,
       },);
+      // The detached stream gave up or its machine went away: the command may still be writing there, so the run is
+      // a lost one and keeps no template, with the status that says which loss it was.
+      if (runCommitCommandWasLost(code,)) {
+        return {
+          code,
+          detail: `the command stream ended with status ${String(code,)}`,
+          kind: 'connection-lost',
+        };
+      }
       return guestCommandOutcomeOf({
         code,
         detail: `gcloud compute ssh exited ${String(code,)}`,
