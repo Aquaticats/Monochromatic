@@ -245,6 +245,15 @@ async function exportAs(page: Page, format: 'pdf' | 'png' | 'svg',): Promise<{ n
 
 //endregion Fixtures and helpers
 
+/**
+ Time one case may take, browser and server start included. At a load average near 110 on 30 processors,
+ with disk reads stalling every task a third of the time, the first case of a Firefox or WebKit worker took
+ 13 to 21 seconds, and in one run WebKit passed Playwright's 30 seconds before it had a page.
+ */
+const CASE_TIMEOUT_MS = 90_000;
+
+test.describe.configure({ timeout: CASE_TIMEOUT_MS, },);
+
 //region Cases
 
 for (const colorScheme of ['light', 'dark',] as const) {
