@@ -31,6 +31,11 @@ import {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   runCommitMachineGoneSentence,
 } from '../run-commit/machine-gone.ts';
+import { GcloudNoAnswerError, } from './a-gcloud-call-that-got-no-answer.ts';
+import {
+  GcloudMachineNotFoundError,
+  machineStatusSaysGone,
+} from './find-machine.ts';
 import { maskGcloudText, } from './masking.ts';
 import { projectIdMaskingWriter, } from './project-id-masking-writer.ts';
 import {
@@ -70,6 +75,17 @@ const RECONNECT_MAX_DELAY_MS = 5_000;
  Exit status of a run a signal interrupted, as shells report .
  */
 const INTERRUPTED_EXIT_STATUS = 130;
+
+/**
+ What the bounded no-record check answered: end the stream with a status, or
+ keep trying another connection.
+ */
+type GiveUpAnswer =
+  | { readonly kind: 'keep-trying'; }
+    | {
+      readonly kind: 'gave-up';
+      readonly status: number;
+    };
 
 //endregion Constants
 
@@ -195,6 +211,57 @@ export async function streamDetachedGcloudCommand({
     brokeOff: false,
     stoodAgain: false,
   };
+  /**
+   Ends the stream when no connection carried a record for the bounded time,
+   writing the give-up sentence and answering its status, or answers keep-trying.
+
+   @returns status to end with, or keep-trying
+   */
+  function giveUpWithoutRecord(): GiveUpAnswer {
+    /**
+     Milliseconds since a connection the guest runner answered on last stood (or
+     since this call started).
+     */
+    const withoutRecordMs = Date.now() - state.lastStoodAt;
+    if (withoutRecordMs < giveUpMs)
+      return { kind: 'keep-trying', };
+    /**
+     SSH's last words, masked for the project id.
+     */
+    const maskedWords = (state.lastSshWords === '')
+      ? ''
+      : maskGcloudText({
+        project: target.project
+          .id,
+        text: state.lastSshWords,
+      },);
+    if (!state.sawAnyRecord) {
+      process.stderr
+        .write(`${noRecordSentence({
+        fullName,
+        giveUpMs,
+        sshWords: maskedWords,
+      })}\n`,);
+      stdoutMasker.end(process.stdout,);
+      stderrMasker.end(process.stderr,);
+      return {
+        kind: 'gave-up',
+        status: RUN_COMMIT_NO_RECORD_EXIT_STATUS,
+      };
+    }
+    process.stderr
+      .write(`${connectionLostSentence({
+      fullName,
+      giveUpMs,
+      sshWords: maskedWords,
+    })}\n`,);
+    stdoutMasker.end(process.stdout,);
+    stderrMasker.end(process.stderr,);
+    return {
+      kind: 'gave-up',
+      status: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+    };
+  }
   for (;;) {
     if (wasAborted(signal,))
       break;
@@ -211,8 +278,9 @@ export async function streamDetachedGcloudCommand({
       catch (error: unknown) {
         if (wasAborted(signal,))
           break;
-        if (String(error,)
-          .includes('no Google Cloud machine is named',)) {
+        // Only an answer that named the machine stopped or terminated, or answered without it, says the machine is gone.
+        // A listing that never answered happened on this computer: it is said as such and the connection keeps trying.
+        if (error instanceof GcloudMachineNotFoundError) {
           process.stderr
             .write(`${runCommitMachineGoneSentence({
             fullName,
@@ -222,8 +290,32 @@ export async function streamDetachedGcloudCommand({
           stderrMasker.end(process.stderr,);
           return RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
         }
+        if (error instanceof GcloudNoAnswerError) {
+          process.stderr
+            .write(`mvm: ${error.message}; the connection to ${fullName} keeps trying\n`,);
+          /**
+           Status the bounded give-up ended with, when no record came for its time.
+           */
+          const gaveUp = giveUpWithoutRecord();
+          if (gaveUp.kind === 'gave-up')
+            return gaveUp.status;
+          state.reconnectDelayMs = RECONNECT_DELAY_MS;
+          // oxlint-disable-next-line no-await-in-loop -- pause before the next reconnect attempt
+          await wait(RECONNECT_DELAY_MS,);
+          continue;
+        }
         throw error;
       }
+    }
+    if (machineStatusSaysGone(attemptTarget.machine,)) {
+      process.stderr
+        .write(`${runCommitMachineGoneSentence({
+        fullName,
+        provider: 'gcloud',
+      })}\n`,);
+      stdoutMasker.end(process.stdout,);
+      stderrMasker.end(process.stderr,);
+      return RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
     }
     state.attemptAnswered = false;
     // oxlint-disable-next-line no-await-in-loop -- one connection attempt at a time
@@ -293,42 +385,11 @@ export async function streamDetachedGcloudCommand({
     if (state.attemptAnswered)
       state.lastStoodAt = Date.now();
     /**
-     Milliseconds since a connection the guest runner answered on last stood (or
-     since this call started).
+     Status the bounded give-up ended with, when no record came for its time.
      */
-    const withoutRecordMs = Date.now() - state.lastStoodAt;
-    if (withoutRecordMs >= giveUpMs) {
-      /**
-       SSH's last words, masked for the project id.
-       */
-      const maskedWords = (state.lastSshWords === '')
-        ? ''
-        : maskGcloudText({
-          project: target.project
-            .id,
-          text: state.lastSshWords,
-        },);
-      if (!state.sawAnyRecord) {
-        process.stderr
-          .write(`${noRecordSentence({
-          fullName,
-          giveUpMs,
-          sshWords: maskedWords,
-        })}\n`,);
-        stdoutMasker.end(process.stdout,);
-        stderrMasker.end(process.stderr,);
-        return RUN_COMMIT_NO_RECORD_EXIT_STATUS;
-      }
-      process.stderr
-        .write(`${connectionLostSentence({
-        fullName,
-        giveUpMs,
-        sshWords: maskedWords,
-      })}\n`,);
-      stdoutMasker.end(process.stdout,);
-      stderrMasker.end(process.stderr,);
-      return RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS;
-    }
+    const gaveUp = giveUpWithoutRecord();
+    if (gaveUp.kind === 'gave-up')
+      return gaveUp.status;
     if (!told.brokeOff) {
       process.stderr
         .write(`mvm: connection to ${fullName} broke off; reconnecting\n`,);
