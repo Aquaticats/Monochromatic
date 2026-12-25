@@ -358,6 +358,7 @@ Bash shell and CLI tool quirks that cause confusing behavior:
    producing interleaved output that misrepresents execution order
 - [Clack note formatter snapshots need newer nested `styleText()` behavior](clack-note-nested-styletext-node-floor.md)
 - [GitHub CLI implicit repository lookup invokes a PATH-shadowed Git wrapper](gh-implicit-repository-git-wrapper.md)
+- [`gh run watch` spends one annotation read per job each refresh, and `gh api rate_limit` shows another count](gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)
 - [GitHub CLI JSON readbacks rewrite literal control escapes](github-cli-json-control-escapes.md)
 - [A `pgrep --full` wait loop matches its own shell and never exits](pgrep-wait-loop-matches-itself.md),
    so the step it was gating silently never runs
