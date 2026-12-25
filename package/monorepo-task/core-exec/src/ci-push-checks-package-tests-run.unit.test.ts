@@ -256,6 +256,39 @@ await describe({
       name: testPackages.name,
       children: [
         it({
+          name: 'leaves a task the container tests job runs out of the package tests job',
+          fn: async () => {
+            /**
+             The other test tasks run.
+             */
+            const ran: string[] = [];
+            await testPackages({
+              folders: ['package/one/core',],
+              cwd: '/nowhere',
+              needsOf: needsFrom({},),
+              targetsOf: async function targets() {
+                return targetsIn('adhoc_tool(\n    name="test.unit",\n)\nadhoc_tool(\n    name="test.scripts",\n)\nadhoc_tool(\n    name="test.container",\n)\n',);
+              },
+              runTest: async function test() {
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              runTestTask: async function testTask({ task, },) {
+                ran.push(task,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(ran,).toStrictEqual(['//package/one/core:test:scripts',],);
+          },
+        },),
+        it({
           name: 'gives a package\'s stated variables to its own tests and to no other package\'s',
           fn: async () => {
             /**
