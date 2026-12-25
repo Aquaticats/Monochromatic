@@ -198,7 +198,7 @@ await describe({
       },
     },),
     it({
-      name: 'asks anew for a damaged file and for one another version of mvm wrote',
+      name: 'asks anew for a damaged file',
       fn: async () => {
         await using made = await keptCase();
         await made.read();
@@ -223,21 +223,40 @@ await describe({
         await made.read();
         await writeFile(
           path,
-          JSON.stringify({
-            ...JSON.parse(whole,) as object,
-            mvmVersion: '0.0.0-another',
-          },),
-        );
-        await made.read();
-        await writeFile(
-          path,
           whole.replace(
             '"vcpus":4',
             '"vcpus":"four"',
           ),
         );
         await made.read();
-        expect(made.asked,).toHaveLength(4,);
+        expect(made.asked,).toHaveLength(3,);
+      },
+    },),
+    it({
+      name: 'uses the file a build of mvm with another package version wrote, so every worktree shares one answer',
+      fn: async () => {
+        await using made = await keptCase();
+        await made.read();
+        /**
+         The kept file.
+         */
+        const path = await onlyFile(made.dir,);
+        /**
+         Its content, as a build of another version would leave it.
+         */
+        const content: unknown = JSON.parse(await readFile(
+          path,
+          'utf8',
+        ),);
+        await writeFile(
+          path,
+          JSON.stringify({
+            ...content as object,
+            mvmVersion: '0.0.0-another',
+          },),
+        );
+        expect(await made.read(),).toEqual([...ZONES,],);
+        expect(made.asked,).toHaveLength(1,);
       },
     },),
     it({

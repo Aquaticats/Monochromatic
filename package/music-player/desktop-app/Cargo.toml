@@ -216,6 +216,13 @@ cpal = { workspace = true }
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 libc = { workspace = true }
 
+# The Mac's "Reduce motion" setting and its notification (src/system_motion_from_the_mac_workspace.rs, D172), at the
+# versions Slint's winit backend and arboard already pull.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = { workspace = true }
+objc2-app-kit = { workspace = true, default-features = false, features = ["std", "NSWorkspace", "NSAccessibility"] }
+objc2-foundation = { workspace = true, default-features = false, features = ["std", "NSNotification", "NSOperation", "NSString", "block2"] }
+
 # Windows-only runtime bindings. Four Windows features need the Win32 API:
 # - src/measure.rs lowers the background sweep thread with SetThreadPriority /
 #   THREAD_PRIORITY_IDLE (the Windows counterpart to Linux SCHED_IDLE and macOS
@@ -235,7 +242,7 @@ libc = { workspace = true }
 # machinery; the same crate also exposes the threading call, so one dependency
 # covers both. The same crate builds for both Windows ABIs (MSVC and GNU).
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { workspace = true, features = ["Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 # `alsa-fallback` makes the Linux output try PipeWire first and the default ALSA device second (src/output_linux.rs).
 # Alpine Linux and other minimal installs run no sound server by default, so the Alpine build turns it on
@@ -312,6 +319,7 @@ i-slint-core = "pinned"
 [workspace.dependencies]
 anyhow = ">=1.0.105"
 arboard = ">=3.7.0"
+block2 = ">=0.6.2"
 clap = ">=4.6.10"
 cpal = ">=0.18.2"
 directories = ">=6"
@@ -322,6 +330,8 @@ i-slint-core = "=1.19.1"
 icu_provider = ">=2.4.0"
 icu_segmenter = ">=2.4.0"
 libc = ">=0.2.192"
+objc2-app-kit = { version = ">=0.3.2", default-features = false }
+objc2-foundation = { version = ">=0.3.2", default-features = false }
 opus = ">=0.4"
 pipewire = ">=0.10.1"
 rfd = ">=0.18.0"

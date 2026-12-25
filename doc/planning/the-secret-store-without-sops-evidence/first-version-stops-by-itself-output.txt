@@ -1,0 +1,46 @@
+
+### set up
+ECHO_KEY was added.
+Saved. The new rules count from now on.
+
+### nobody needs it
+The service works. It is version 0.1.0-alpha.1.
+it stopped after 6086 ms: Result=success ActiveState=inactive
+its door: active
+
+### a question starts it again
+The service works. It is version 0.1.0-alpha.1.
+active
+
+### questions keep it
+after 15 s with questions: active
+it stopped after 3043 ms: Result=success ActiveState=inactive
+
+### a stand-in from before it stopped
+This shell has stand-ins for ECHO_KEY. To leave it, type: exit
+Bearer echo-REAL-made-up
+in between: inactive
+Bearer echo-REAL-made-up
+
+### a slow answer is not cut off
+This shell has stand-ins for ECHO_KEY. To leave it, type: exit
+{"delay":"9"} HTTP 200 after 9.131738 s
+it stopped after 6080 ms: Result=success ActiveState=inactive
+
+### log
+secret-store-1000.service: Deactivated successfully.
+Stopped secret-store-1000.service - Puts the secrets of ubuntu into their requests.
+Starting secret-store-1000.service - Puts the secrets of ubuntu into their requests...
+Started secret-store-1000.service - Puts the secrets of ubuntu into their requests.
+secret-store-1000.service: Deactivated successfully.
+Starting secret-store-1000.service - Puts the secrets of ubuntu into their requests...
+Started secret-store-1000.service - Puts the secrets of ubuntu into their requests.
+secret-store-1000.service: Deactivated successfully.
+Starting secret-store-1000.service - Puts the secrets of ubuntu into their requests...
+Started secret-store-1000.service - Puts the secrets of ubuntu into their requests.
+secret-store-1000.service: Deactivated successfully.
+Starting secret-store-1000.service - Puts the secrets of ubuntu into their requests...
+Started secret-store-1000.service - Puts the secrets of ubuntu into their requests.
+secret-store-1000.service: Deactivated successfully.
+NRestarts=0
+secret is uninstalled for ubuntu.

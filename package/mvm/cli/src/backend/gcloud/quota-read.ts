@@ -9,7 +9,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { LIST_TIMEOUT_MS, } from './config.ts';
 import { isRecord, } from './record-fields.ts';
-import { parseGcloudJson, } from './records.ts';
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import {
   runGcloud,
   type GcloudProject,

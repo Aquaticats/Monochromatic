@@ -1,5 +1,6 @@
 //! What the notification server says it can do and who it says it is,
-//! and the form the body of a notification takes for it,
+//! the form the body of a notification takes for it,
+//! and the form a job view's texts take for the job server,
 //! Linux only.
 
 /// What:
@@ -27,8 +28,53 @@ use zbus::Proxy;
 /// ```
 use std::time::Instant;
 
+/// What:
+///     `Connection` is the client's open line to the bus;
+///     a proxy is made on one.
+/// Why:
+///     The job server is asked over the connection its job view is requested on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Connection } from 'some-dbus-client';
+/// ```
+use zbus::Connection;
+
 /// Imports the bound on a wait that the caller chooses.
 use crate::linux::dbus_step_bound::within;
+/// What:
+///     `DBUS_STEP_BOUND` is the longest one step on the bus may take,
+///     a length of time.
+/// Why:
+///     The job server's answer is waited for that long and no longer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DBUS_STEP_BOUND } from './dbus_step_bound';
+/// ```
+use crate::linux::dbus_step_bound::DBUS_STEP_BOUND;
+/// What:
+///     `NOTIFICATIONS_PATH` is the address of the notification server's object inside its program,
+///     a fixed text.
+/// Why:
+///     The object there is the one that says who a program is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOTIFICATIONS_PATH } from './freedesktop';
+/// ```
+use crate::linux::freedesktop::NOTIFICATIONS_PATH;
+/// What:
+///     `NOTIFICATIONS_INTERFACE` is the name of the set of methods that object offers,
+///     a fixed text.
+/// Why:
+///     `GetServerInformation` is one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOTIFICATIONS_INTERFACE } from './freedesktop';
+/// ```
+use crate::linux::freedesktop::NOTIFICATIONS_INTERFACE;
 /// What:
 ///     `step` runs one bus call and waits for it on this thread,
 ///     for a bounded time.
@@ -84,6 +130,61 @@ pub(crate) struct ServerAnswer {
     /// Whether the server is Plasma,
     /// once it said who it is.
     plasma: Option<bool>,
+}
+
+/// What:
+///     `says_it_is_plasma` asks the program behind `proxy` who it is with `GetServerInformation`,
+///     which answers its name,
+///     vendor,
+///     version and specification version,
+///     and gives `true` for Plasma's name and vendor only.
+///     The question ends at `deadline`.
+///     `&Proxy<'_>` lends the proxy;
+///     `'_` stands for however long the proxy's connection is borrowed.
+///     `zbus::Result<bool>` is either a yes-or-no or the bus's error;
+///     `bool` is TypeScript's `boolean`.
+/// Why:
+///     The notification server and the job server are both asked this,
+///     and each caller says in its own words who did not answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// saysItIsPlasma(proxy: Proxy, deadline: number): Promise<boolean>
+/// ```
+fn says_it_is_plasma(
+    proxy: &Proxy<'_>,
+    deadline: Instant,
+) -> zbus::Result<bool> {
+    // What:     `(String, String, String, String)` is the four texts of the answer as one value.
+    //           `within` ends the wait after the time left and `block_on` runs it on this thread.
+    //           `saturating_duration_since` is the time from now to the deadline, none once it has passed.
+    // Why:      The call is bounded by the work it belongs to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = Promise.race([proxy.GetServerInformation(), sleep(deadline - now)]);
+    // ```
+    let asked: zbus::Result<(String, String, String, String)> = zbus::block_on(within(
+        deadline.saturating_duration_since(Instant::now()),
+        proxy.call("GetServerInformation", &()),
+    ));
+    // What:     `asked?` takes the four texts out, or hands the error to the caller at once.
+    //           `(name, vendor, _, _)` names the first two and ignores the others.
+    // Why:      Only the name and the vendor tell Plasma apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [name, vendor] = await asked;
+    // ```
+    let (name, vendor, _, _) = asked?;
+    // What:     `Ok(..)` is the success case of the result.
+    // Why:      These are what Plasma answers (`libnotificationmanager/server_p.cpp` of Plasma 6.8.4).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return name === 'Plasma' && vendor === 'KDE';
+    // ```
+    return Ok(name == "Plasma" && vendor == "KDE");
 }
 
 /// Methods of `ServerAnswer`.
@@ -196,23 +297,16 @@ impl ServerAnswer {
         if let Some(known) = self.plasma {
             return known;
         }
-        // What:     `(String, String, String, String)` is the four texts of the answer as one value.
-        //           `within` ends the wait after the time left and `block_on` runs it on this thread.
-        // Why:      The call is bounded by the work it belongs to.
+        // What:     `match` picks one branch for success (`Ok`) and one for failure (`Err`).
+        //           `%error` writes the error's own words into the log line.
+        // Why:      Only an answer is kept.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [name, vendor] = await Promise.race([proxy.GetServerInformation(), sleep(deadline - now)]);
+        // try { return (this.plasma = await saysItIsPlasma(proxy, deadline)); } catch (error) { return false; }
         // ```
-        let asked: zbus::Result<(String, String, String, String)> = zbus::block_on(within(
-            deadline.saturating_duration_since(Instant::now()),
-            proxy.call("GetServerInformation", &()),
-        ));
-        // `(name, vendor, _, _)` takes the first two texts and ignores the others.
-        match asked {
-            Ok((name, vendor, _, _)) => {
-                // What Plasma answers (`libnotificationmanager/server_p.cpp` of Plasma 6.8.4).
-                let plasma: bool = name == "Plasma" && vendor == "KDE";
+        match says_it_is_plasma(proxy, deadline) {
+            Ok(plasma) => {
                 self.plasma = Some(plasma);
                 return plasma;
             }
@@ -320,4 +414,89 @@ fn as_markup(text: &str) -> String {
         }
     }
     return made;
+}
+
+/// What:
+///     `job_server_reads_markup` says whether the job views of the program with the unique bus name `owner`
+///     read a job's count and the reason of its failure as markup.
+///     `&Connection` lends the connection and `&str` a view of the name.
+///     `pub(crate)` lets the rest of this library use it and nothing outside.
+/// Why:
+///     A job server cannot be asked that,
+///     and a server that shows plain text would show the entities.
+///     So it is asked who it is,
+///     that program itself,
+///     at the object path of the notification server,
+///     and only Plasma's answer counts.
+///     Plasma serves that object from the process that serves its job views,
+///     also while another program holds the name of the notification server.
+///     An error,
+///     another name and no answer in time all count as "reads no markup".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// jobServerReadsMarkup(connection: Connection, owner: string): Promise<boolean>
+/// ```
+pub(crate) fn job_server_reads_markup(
+    connection: &Connection,
+    owner: &str,
+) -> bool {
+    // What:     `Proxy::new(..)` makes the stand-in for one object of the program named `owner`, and `step`
+    //           waits for that. `.and_then(..)` runs the arrow function only when it worked, and
+    //           `|proxy| return ..` is that function. `&proxy` lends the proxy to the question, and
+    //           `Instant::now() + DBUS_STEP_BOUND` is the moment the question ends.
+    // Why:      The question goes to the program that holds the job server's name and to no other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = makeProxy(connection, owner, NOTIFICATIONS_PATH, NOTIFICATIONS_INTERFACE)
+    //     .then((proxy) => saysItIsPlasma(proxy, Date.now() + DBUS_STEP_BOUND));
+    // ```
+    let asked: zbus::Result<bool> = step(Proxy::new(
+        connection,
+        owner,
+        NOTIFICATIONS_PATH,
+        NOTIFICATIONS_INTERFACE,
+    ))
+    .and_then(|proxy| return says_it_is_plasma(&proxy, Instant::now() + DBUS_STEP_BOUND));
+    // What:     `match` picks one branch for success (`Ok`) and one for failure (`Err`).
+    // Why:      A failure is logged and counts as "no".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return await asked; } catch (error) { log.debug(error); return false; }
+    // ```
+    match asked {
+        Ok(plasma) => return plasma,
+        Err(error) => {
+            tracing::debug!(%error, "the job server did not say who it is; its texts are sent as given");
+            return false;
+        }
+    }
+}
+
+/// What:
+///     `text_for_a_job_view` turns the caller's plain `text` into what the job server has to get to show it,
+///     for the count and for why a job failed,
+///     the two texts Plasma reads as markup.
+///     `&str` is a borrowed view of a text and `String` an owned one,
+///     so the result is the caller's to keep.
+/// Why:
+///     Sent as given,
+///     Plasma 6.8.4 would take `<file>` for an element and drop it;
+///     a server that shows plain text would show the entities.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const textForAJobView = (readsMarkup: boolean, text: string): string => (readsMarkup ? asMarkup(text) : text);
+/// ```
+pub(crate) fn text_for_a_job_view(
+    reads_markup: bool,
+    text: &str,
+) -> String {
+    if reads_markup {
+        return as_markup(text);
+    }
+    // `.to_string()` copies the borrowed text into an owned `String`, which both branches hand back.
+    return text.to_string();
 }

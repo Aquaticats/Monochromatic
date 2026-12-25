@@ -334,6 +334,8 @@ where the bundle is 72,393 bytes.
 Every per-entry config now stages into a folder of its own,
 inside the output directory's sibling staging directory (`dist/final/.node.building/<chunk name>`),
 and renames each emitted file into place.
+(Since 2026-12-25 each build's folder sits beside the output directory,
+as `dist/final/.node.building-<process>-<random>`.)
 `package/config/rolldown/src/per-entry-atomic-output.unit.test.ts` guards it.
 
 The record is a cache of one question and not a lock on the answer:

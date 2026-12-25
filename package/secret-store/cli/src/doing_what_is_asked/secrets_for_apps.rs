@@ -206,8 +206,12 @@ pub fn change_an_app_password(
         Ok(password) => password,
         Err(problem) => return Err(format!("{name} could not be saved: {problem}")),
     };
-    remark(&format!("The new app password {name} is shown only now. Give it to the app to keep."));
-    remark(&format!("The rules say which app may use it, under appPasswords.{name}."));
+    remark(&format!(
+        "The new app password {name} is shown only now. Give it to the app to keep."
+    ));
+    remark(&format!(
+        "The rules say which app may use it, under appPasswords.{name}."
+    ));
     let line: Zeroizing<String> = Zeroizing::new(format!("{}\n", *password));
     return match io::stdout().write_all(line.as_bytes()) {
         Ok(()) => Ok(0),

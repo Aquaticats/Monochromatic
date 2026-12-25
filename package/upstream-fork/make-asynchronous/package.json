@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fork of make-asynchronous (by Sindre Sorhus, MIT) rewritten to TypeScript: run a serialized function in a worker thread without blocking the main thread, with an async-iterable variant.",
   "type": "module",
-  "version": "0.0.14",
+  "version": "0.0.15",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {

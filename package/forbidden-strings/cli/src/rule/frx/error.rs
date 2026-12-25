@@ -101,6 +101,56 @@ pub enum LoadError {
         line: usize,
     },
     /// What:
+    ///     A tail-format section whose body holds several significant lines,
+    ///     every one of them plain text with no character that means something to the engine.
+    /// Why:
+    ///     Such a body is words appended under one header,
+    ///     which would be joined into one long word that nobody wrote.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type PlainTextLines = { headerLine: number; line: number };
+    /// ```
+    PlainTextLines {
+        /// 1-based source line of the header of the section.
+        header_line: usize,
+        /// 1-based source line of the second significant line,
+        ///  the first that was joined to another;
+        ///  carries no rule text.
+        line: usize,
+    },
+    /// What:
+    ///     A one-line `/PATTERN/` holding a raw tab that no escape,
+    ///     character class or set operator accounts for.
+    /// Why:
+    ///     The always verbose engine skips it,
+    ///     as it skips a space.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type PlainTab = { line: number };
+    /// ```
+    PlainTab {
+        /// 1-based source line of the pattern;
+        ///  carries no rule text.
+        line: usize,
+    },
+    /// What:
+    ///     A line that opens a `/PATTERN/` and carries a `#` comment after the closing slash.
+    /// Why:
+    ///     With text after its last slash the line is read as a literal,
+    ///     so the pattern never runs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type CommentAfterPattern = { line: number };
+    /// ```
+    CommentAfterPattern {
+        /// 1-based source line of the pattern;
+        ///  carries no rule text.
+        line: usize,
+    },
+    /// What:
     ///     A one-line `/PATTERN/` holding a space that no escape,
     ///     character class or set operator accounts for.
     /// Why:
@@ -176,6 +226,31 @@ impl fmt::Display for LoadError {
                 return write!(
                     f,
                     "line {line}: a '/PATTERN/FLAGS' line is not alone in the section opened at line {header_line}, so the whole body would be one pattern; give each rule its own '==> name <==' header, or, inside a pattern of several lines, write a leading '/' as '[/]'",
+                );
+            }
+            LoadError::PlainTextLines {
+                header_line,
+                line,
+            } => {
+                return write!(
+                    f,
+                    "line {line}: the section opened at line {header_line} holds several lines of plain text, so they would all be one word; give each rule its own '==> name <==' header, or, for one long literal over two lines, write a part of it in a '(?:...)' group",
+                );
+            }
+            LoadError::PlainTab {
+                line,
+            } => {
+                return write!(
+                    f,
+                    "line {line}: a raw tab in a '/PATTERN/' is skipped, because the engine is always verbose; write '\\t' to match a tab, or remove it",
+                );
+            }
+            LoadError::CommentAfterPattern {
+                line,
+            } => {
+                return write!(
+                    f,
+                    "line {line}: a comment after the closing '/' makes the whole line a literal, so the pattern never runs; put the comment on a line of its own",
                 );
             }
             LoadError::PlainSpace {

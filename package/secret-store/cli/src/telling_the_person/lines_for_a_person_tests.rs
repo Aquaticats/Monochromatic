@@ -1,7 +1,7 @@
 //! What:
 //! Writing a line to somebody who is there,
-to somebody who has gone,
-and to a full disk.
+//! to somebody who has gone,
+//! and to a full disk.
 //! Why:
 //! Only the last one is a problem.
 //!
@@ -42,7 +42,10 @@ struct Refuses(ErrorKind);
 /// Being written to is all it can do.
 impl Write for Refuses {
     /// Refuses.
-    fn write(&mut self, _bytes: &[u8]) -> io::Result<usize> {
+    fn write(
+        &mut self,
+        _bytes: &[u8],
+    ) -> io::Result<usize> {
         return Err(self.0.into());
     }
 

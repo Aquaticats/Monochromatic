@@ -110,7 +110,7 @@ await watch({
   env: config.env,
   tree: recordedHost(config.files,).tree,
   journal: quietJournal,
-  notify: async function collect(): Promise<void> {
+  post: async function collect(): Promise<void> {
     // A control must never put a notification on this machine's screen, so the collector keeps nothing.
   },
   l,

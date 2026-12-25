@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/function-arity-core",
   "description": "Function arity wrappers for narrowing callbacks to their first one or two positional arguments.",
   "type": "module",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

@@ -5,8 +5,8 @@
 
  One file stands for each project, named by a digest so that no project id is
  written in clear, and holding only the fields mvm reads. A file that is
- absent, damaged or written by another version of mvm is read as holding
- nothing. Each zone keeps the time it was read, and a zone older than a day is
+ absent or damaged is read as holding nothing, and the builds of mvm that share
+ one cache folder share the file, whatever their package versions. Each zone keeps the time it was read, and a zone older than a day is
  asked again. A zone that did not answer is not kept, so it is asked again the
  next time.
 
@@ -22,7 +22,6 @@ import { writeFile, } from 'node:fs/promises';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import packageManifest from '../../../package.json' with { type: 'json', };
 import { writeCacheFileIntoPlace, } from '../../write-cache-file-into-place.ts';
 import {
   isFresh,
@@ -227,7 +226,6 @@ export async function keptGcloudMachineTypes({
         await writeFile(
           temporaryPath,
           JSON.stringify({
-            mvmVersion: packageManifest.version,
             zones: Object.fromEntries(keeping,),
           },),
           'utf8',

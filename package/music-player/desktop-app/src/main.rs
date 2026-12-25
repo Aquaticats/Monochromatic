@@ -161,8 +161,7 @@ mod ui_wire;
 /// Window focus callback that reports a lost front.
 mod ui_window_focus;
 /// Whether the system asks for less motion,
-/// for the round button's deck (D162).
-#[cfg(target_os = "linux")]
+/// and what the player does then (D172).
 mod system_motion;
 
 /// The deck published to the system's media controls,
@@ -1164,8 +1163,8 @@ fn main() -> Result<()> {
             watch.read_again();
         }
     });
-    #[cfg(target_os = "linux")]
-    system_motion::follow(&app);
+    // Held until the event loop ends: it follows the system's "less motion" setting (D172).
+    let _system_motion = system_motion::follow(&app);
     // What:     `Rc::clone(&engine) as Rc<dyn ui_host::Host>` is one more owner of the engine, seen as "what the
     //           buttons send to".
     // Why:      The system's media controls and media keys press the same buttons (D160). Started once the buttons are
