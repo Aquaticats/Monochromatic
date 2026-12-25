@@ -172,3 +172,9 @@ mod builtin_baseline_tests;
 //           path, is a product defect; both only show at this boundary.
 #[path = "integration/runtime_cache_and_compile_rules_tests.rs"]
 mod runtime_cache_and_compile_rules_tests;
+// What:     `#[path = "integration/refused_rule_file_tests.rs"]
+//           mod refused_rule_file_tests;` declares the module covering the
+//           rule files the scanner refuses to load and the forms beside them.
+// Why:      A refused file must exit 2 naming the line and nothing of the rule.
+#[path = "integration/refused_rule_file_tests.rs"]
+mod refused_rule_file_tests;

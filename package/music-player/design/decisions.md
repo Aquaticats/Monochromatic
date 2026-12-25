@@ -5905,6 +5905,12 @@ How that is read (**Written by Claude**):
 - Only the list under the button keeps room at its end;
   with two panes the track list keeps its whole height.
 - Everything outside that deck is "beside it".
+- The opened deck never covers the top row or the header,
+  as in a tall window.
+  Where the rest is too low for the whole deck,
+  as in a window of 360 by 360,
+  the deck scrolls inside.
+  So a click or a finger always finds a place beside it.
 
 Turned down with it:
 a smallest window height,

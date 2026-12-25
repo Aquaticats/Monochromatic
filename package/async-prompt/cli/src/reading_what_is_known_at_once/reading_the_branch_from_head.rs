@@ -188,8 +188,8 @@ pub fn read_branch_from_head(git_folder: &Path) -> Option<BranchFromHead> {
     // ```ts
     // if (line.length !== 40 && line.length !== 64) return undefined;
     // ```
-    let has_hash_length: bool = line.len() == SHA1_OBJECT_ID_HEX_LENGTH
-        || line.len() == SHA256_OBJECT_ID_HEX_LENGTH;
+    let has_hash_length: bool =
+        line.len() == SHA1_OBJECT_ID_HEX_LENGTH || line.len() == SHA256_OBJECT_ID_HEX_LENGTH;
     // A line of any other length is not an object id.
     if !has_hash_length {
         return None;
@@ -244,5 +244,7 @@ pub fn read_branch_from_head(git_folder: &Path) -> Option<BranchFromHead> {
     // ```ts
     // return { kind: 'detached', shortObjectId: short };
     // ```
-    return Some(BranchFromHead::DetachedAtShortObjectId(short_id.to_string()));
+    return Some(BranchFromHead::DetachedAtShortObjectId(
+        short_id.to_string(),
+    ));
 }

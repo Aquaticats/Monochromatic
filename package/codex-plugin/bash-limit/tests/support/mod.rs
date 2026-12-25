@@ -130,7 +130,13 @@ pub fn fixture_in(home: &Path) -> io::Result<PathBuf> {
     fs::create_dir(parent.join("codex"))?;
     fs::write(parent.join("codex/cgroup.procs"), "")?;
     // Keep the October deployment as a compatibility case even when the shipped defaults change.
-    write_budget(&parent, LEGACY_MEMORY_GIB, LEGACY_SWAP_MIB, LEGACY_CPUS, LEGACY_TASKS)?;
+    write_budget(
+        &parent,
+        LEGACY_MEMORY_GIB,
+        LEGACY_SWAP_MIB,
+        LEGACY_CPUS,
+        LEGACY_TASKS,
+    )?;
     // Return the successfully constructed independent directory.
     return Ok(parent);
 }
@@ -188,9 +194,15 @@ pub fn write_budget(
     // Write the input and each corresponding newline-terminated kernel file.
     fs::write(unit_path(parent)?, unit)?;
     fs::write(parent.join("memory.max"), format!("{}\n", memory_gib * GIB))?;
-    fs::write(parent.join("memory.swap.max"), format!("{}\n", swap_mib * MIB))?;
+    fs::write(
+        parent.join("memory.swap.max"),
+        format!("{}\n", swap_mib * MIB),
+    )?;
     fs::write(parent.join("pids.max"), format!("{tasks}\n"))?;
-    fs::write(parent.join("cpu.max"), format!("{} {PERIOD_US}\n", cpus * PERIOD_US))?;
+    fs::write(
+        parent.join("cpu.max"),
+        format!("{} {PERIOD_US}\n", cpus * PERIOD_US),
+    )?;
     // The caller owns cleanup.
     return Ok(());
 }
@@ -215,7 +227,10 @@ pub fn invoke(
     // What: `get` returns an optional item and `unwrap_or` supplies a fallback for incomplete invocations.
     // Why: A malformed argument list must never select the user's real home.
     // TypeScript equivalent: `const home = args[1] ?? testDirectory;`
-    let home = arguments.get(1).copied().unwrap_or(env!("CARGO_TARGET_TMPDIR"));
+    let home = arguments
+        .get(1)
+        .copied()
+        .unwrap_or(env!("CARGO_TARGET_TMPDIR"));
     // The disposable cgroup directory also serves as the child's home.
     return invoke_os(&os_arguments, input, Path::new(home));
 }
@@ -259,8 +274,28 @@ pub fn invoke_os(
         // Return the error from this zero-argument closure (`||`).
         return io::Error::other("native hook stdin pipe missing");
     })?;
-    // Convert borrowed text to borrowed UTF-8 bytes for the pipe.
-    pipe.write_all(input.as_bytes())?;
+    // What:
+    // `write_all` returns `Result<()>`, and `match` tells its failures apart.
+    // `as_bytes` lends the text as UTF-8 bytes.
+    // Why:
+    // A hook that refuses its arguments exits without reading standard input,
+    // so whether this write finds the pipe still open depends on which of the two processes runs first:
+    // it ended `BrokenPipe` on a GitHub runner.
+    // Codex ignores exactly that error and reads the exit status
+    // (`codex-rs/hooks/src/engine/command_runner.rs` at tag `rust-v0.180.0`, function `run_command`),
+    // so the test does the same and judges the child by what it answered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { child.stdin.write(input); } catch (error) { if (error.code !== 'EPIPE') throw error; }
+    // ```
+    match pipe.write_all(input.as_bytes()) {
+        Ok(()) => {}
+        // `if` after the pattern takes this branch only for a closed pipe.
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => {}
+        // `Err(error)` hands every other failure to the test.
+        Err(error) => return Err(error),
+    }
     // wait_with_output closes stdin before waiting, allowing read-to-end in the hook.
     return child.wait_with_output();
 }
