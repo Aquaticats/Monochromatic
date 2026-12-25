@@ -121,8 +121,14 @@ export async function runGcloudKeptDiskSweepWorker({
     projectId,
     zone,
   } = parsed;
-  if (((typeof diskName) !== 'string') || ((typeof zone) !== 'string') || ((typeof projectId) !== 'string') || !Array.isArray(projectArgs,))
-    throw new Error('the kept-disk sweep task is incomplete',);
+  if ((typeof diskName) !== 'string')
+    throw new Error('the kept-disk sweep task is missing its disk name',);
+  if ((typeof zone) !== 'string')
+    throw new Error('the kept-disk sweep task is missing its zone',);
+  if ((typeof projectId) !== 'string')
+    throw new Error('the kept-disk sweep task is missing its project',);
+  if (!Array.isArray(projectArgs,))
+    throw new Error('the kept-disk sweep task is missing its project arguments',);
   /**
    Words after the executable for the project this command names.
    */
@@ -155,8 +161,10 @@ export async function runGcloudKeptDiskSweepWorker({
        */
       const providerText = maskGcloudText({
         project: projectId,
-        text: [answer.stderr, answer.stdout,]
-          .join('',)
+        text: [
+          answer.stderr,
+          answer.stdout,
+        ].join('',)
           .trim(),
       },);
       /**
