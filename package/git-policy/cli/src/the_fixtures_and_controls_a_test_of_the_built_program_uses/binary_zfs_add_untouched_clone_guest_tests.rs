@@ -268,6 +268,21 @@ fn the_look_at(
     .unwrap_or_default();
 }
 
+/// The claim file the look through the set-aside clones holds while it runs.
+/// It is the name `settling_given_up_clones.rs` passes to `take_claim`.
+const SET_ASIDE_LOOK_CLAIM: &str = "pass.claim";
+
+/// Whether a commit service's look through the set-aside clones runs now.
+fn the_set_aside_look_runs(fixture: &Fixture) -> bool {
+    return git_policy_cli::converting_the_main_checkout::single_owner_claim::live_owner_of(
+        fixture.home().join("given-up-clones").as_path(),
+        std::ffi::OsStr::new(SET_ASIDE_LOOK_CLAIM),
+    )
+    .ok()
+    .flatten()
+    .is_some();
+}
+
 /// How long a control waits for the commit service,
 /// whose look may be made to take [`LOOK_TAKES`].
 const THE_SERVICES_LOOK: Duration = Duration::from_secs(300);
@@ -1918,12 +1933,15 @@ fn add_that_compares(
     );
     while_comparing(fixture, key.as_str());
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the comparison");
+    // The look holds the set-aside clones' claim until it ends.
+    // `a_try_is_owed` names only the tries to settle unfinished adds,
+    // so it answers false while the look still runs.
     serve_the_services_look(
         fixture,
         key.as_str(),
         fixture.clone(name).as_str(),
         "the end of the service's pass",
-        &|| return !fixture.a_try_is_owed(),
+        &|| return !the_set_aside_look_runs(fixture),
     );
     return (output, key);
 }
