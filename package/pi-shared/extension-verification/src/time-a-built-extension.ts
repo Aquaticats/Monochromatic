@@ -34,7 +34,7 @@ import { timeAProgramRun, } from '@monochromatic-dev/test-harness-core/ts/time-a
  end the wait before the calls finish.
  */
 const LOAD_AND_CALL = [
-  'const [url, eventName, eventJson, calls, contextJson] = process.argv.slice(1);',
+  'const [url, eventName, eventJson, calls] = process.argv.slice(1);',
   '// No speed test opens a connection: a plugin that reads live data falls back, as it does with no network.',
   'globalThis.fetch = async function refusedByTheSpeedTest() {',
   '  throw new TypeError(\'network is disabled in the extension speed test\');',
@@ -80,10 +80,7 @@ const LOAD_AND_CALL = [
   '  getPendingNamespaces: () => [],',
   '  events: { on: () => noop, once: () => noop, off: noop, emit: noop },',
   '};',
-  'const extraContext = JSON.parse(contextJson);',
-  'const context = extraContext === null',
-  '  ? { cwd: process.cwd(), hasUI: true, ui }',
-  '  : { cwd: process.cwd(), hasUI: true, ui, ...extraContext };',
+  'const context = { cwd: process.cwd(), hasUI: true, ui };',
   '// A plugin printing to standard output must not end the wait before the calls finish, so its lines go to standard error.',
   'const writeDone = process.stdout.write.bind(process.stdout);',
   'process.stdout.write = function toStandardError(chunk, encoding, callback) {',
@@ -142,8 +139,6 @@ export class NoProcessorTimeError extends Error {
 
  @param rounds - counted runs of each before the first verdict
 
- @param context - extra handler context fields merged over the shared minimal context
-
  @returns what was measured, when the bound holds
 
  @throws Error when `calls` is above zero and the event or its payload is absent
@@ -166,7 +161,6 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
     mostTimes,
     folder,
     rounds,
-    context,
   }: {
     readonly builtExtensionUrl: string;
     readonly eventName?: string;
@@ -175,7 +169,6 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
     readonly mostTimes: number;
     readonly folder: string;
     readonly rounds?: number;
-    readonly context?: Readonly<Record<string, unknown>>;
   },
 ): Promise<TimeAgainstControl> {
   if ((calls > 0) && ((eventName === undefined) || (event === undefined)))
@@ -216,7 +209,6 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
         eventName ?? '',
         JSON.stringify(event ?? {},),
         String(times,),
-        JSON.stringify(context ?? null,),
       ],
       env: {
         HOME: folder,
@@ -297,10 +289,6 @@ export type ExtensionSpeedTest = {
    Most processor time the run may take, as a multiple of the control.
    */
   readonly mostTimes: number;
-  /**
-   Extra handler context fields merged over the shared minimal context.
-   */
-  readonly context?: Readonly<Record<string, unknown>>;
 };
 
 /**
@@ -326,7 +314,6 @@ export async function describeHowFastAnExtensionLoadsAndAnswers(
     event,
     calls,
     mostTimes,
-    context,
   }: ExtensionSpeedTest,
 ): Promise<void> {
   /**
@@ -350,7 +337,6 @@ export async function describeHowFastAnExtensionLoadsAndAnswers(
             calls,
             mostTimes,
             folder: folder.path,
-            ...(context === undefined ? {} : { context, }),
           },);
         },
       },),
