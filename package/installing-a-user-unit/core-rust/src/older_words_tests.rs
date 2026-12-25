@@ -1,20 +1,24 @@
-//! The tests of the reload-free manager commands:
-//! the three answers of the lingering question,
-//! and the one sentence a person reads when the manager keeps the older copy of the service.
+//! The tests of the three answers of the lingering question,
+//! and of the sentence a person reads when the manager keeps the older copy of a unit.
 
-use crate::lean_manager_commands::{
+use crate::older_words::{
     LingeringAnswer,
     RELOAD_RECORD_PATH,
-    the_service_runs_with_the_older_words,
+    WhatRuns,
+    the_older_words_sentence,
     when_the_manager_next_reads_its_unit_files,
 };
 
-/// A hand-written held-unit line in the manager's list-units shape,
-/// named by this package's unit.
-/// No capture of this unit exists in the repository;
-/// the shape is the one
-/// `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md` captures for the plugin unit.
-const HELD_LINE: &str = "cargo-shadow-lean.service loaded active running Remove build folders continuously (cargo-shadow lean run)";
+/// A hand-written stand-in for a held-unit line in the manager's list-units shape,
+/// the one `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md` captures for the plugin unit.
+const HELD_LINE: &str = "example.service loaded active running Example";
+
+/// A program's three parts of the sentence.
+const RUNS: WhatRuns<'static> = WhatRuns {
+    now: "the service runs again, with the OLDER words the manager holds as it read them",
+    consequence: "the work keeps running under those words",
+    written: "the file this install wrote is read",
+};
 
 #[test]
 fn a_lingering_account_reads_the_file_at_the_next_boot_only() {
@@ -41,7 +45,7 @@ fn an_unreadable_lingering_answer_names_both_cases_and_says_it_did_not_answer() 
 #[test]
 fn the_older_words_sentence_names_the_held_line_when_the_file_counts_and_the_reload_record() {
     let held: Vec<String> = vec![String::from(HELD_LINE)];
-    let sentence: String = the_service_runs_with_the_older_words(&held, LingeringAnswer::Yes);
+    let sentence: String = the_older_words_sentence(&RUNS, &held, LingeringAnswer::Yes);
     assert!(
         sentence.contains("OLDER words the manager holds"),
         "{sentence}"
@@ -59,7 +63,7 @@ fn the_older_words_sentence_names_the_held_line_when_the_file_counts_and_the_rel
 #[test]
 fn the_older_words_sentence_names_the_login_for_an_account_that_does_not_linger() {
     let held: Vec<String> = vec![String::from(HELD_LINE)];
-    let sentence: String = the_service_runs_with_the_older_words(&held, LingeringAnswer::No);
+    let sentence: String = the_older_words_sentence(&RUNS, &held, LingeringAnswer::No);
     assert!(
         sentence.contains("the next login after every session of this account has ended"),
         "{sentence}"
