@@ -58,14 +58,15 @@ async function textsOf(paths: readonly string[],): Promise<ReadonlyMap<string, s
     string,
     string,
   ][]> {
+    const file = join(
+      REPOSITORY_ROOT,
+      path,
+    );
     try {
       return [[
         path,
         await readFile(
-          join(
-            REPOSITORY_ROOT,
-            path,
-          ),
+          file,
           'utf8',
         ),
       ],];
@@ -80,18 +81,35 @@ async function textsOf(paths: readonly string[],): Promise<ReadonlyMap<string, s
 }
 
 /**
- Every `BUILD` file's targets by its folder, the root's under the empty folder. No pattern descends freely, because the
- Rust packages' `uses/` folders are links that a free descent would follow in circles.
+ The texts of the files some patterns name.
+
+ @param patterns - path patterns from the repository root
+
+ @returns text of each file
+ */
+async function textsMatching(patterns: readonly string[],): Promise<ReadonlyMap<string, string>> {
+  const paths = await Array.fromAsync(glob(
+    patterns,
+    { cwd: REPOSITORY_ROOT, },
+  ),);
+  return await textsOf(paths,);
+}
+
+/**
+ The text of every `BUILD` file. No pattern descends freely, because the Rust packages' `uses/` folders are links that a
+ free descent would follow in circles.
+ */
+const BUILD_TEXTS = await textsMatching([
+  'BUILD',
+  'package/*/*/BUILD',
+  'package/*/*/*/BUILD',
+],);
+
+/**
+ Every `BUILD` file's targets by its folder, the root's under the empty folder.
  */
 const TARGETS_BY_FOLDER: ReadonlyMap<string, ReadonlyMap<string, BuildTarget>> = new Map(
-  [...await textsOf(await Array.fromAsync(glob(
-    [
-      'BUILD',
-      'package/*/*/BUILD',
-      'package/*/*/*/BUILD',
-    ],
-    { cwd: REPOSITORY_ROOT, },
-  ),),),].map(function targetsOfFile([path, text,],): readonly [
+  [...BUILD_TEXTS,].map(function targetsOfFile([path, text,],): readonly [
     string,
     ReadonlyMap<string, BuildTarget>,
   ] {
@@ -176,7 +194,7 @@ function writtenMatrixValues({
     [key]: listed,
   } = matrix as Readonly<Record<string, unknown>>;
   return [
-    ...(Array.isArray(listed,) ? listed : []),
+    ...(Array.isArray(listed,) ? listed as readonly unknown[] : []),
     ...(Array.isArray(include,)
       ? include.map(function valueOf(leg: unknown,): unknown {
         return (leg as Readonly<Record<string, unknown>>)[key];
@@ -197,10 +215,9 @@ function mayRunOffLinux(job: Job,): boolean {
   const label = job['runs-on'];
   if ((typeof label) !== 'string')
     return label !== undefined;
-  const written = String(label,);
-  if (!written.includes('${{',))
-    return written.includes('macos',) || written.includes('windows',);
-  const key = written.split('matrix.',)[1]
+  if (!label.includes('${{',))
+    return label.includes('macos',) || label.includes('windows',);
+  const key = label.split('matrix.',)[1]
     ?.split('}',)[0]
     ?.trim();
   const values = key === undefined
@@ -466,7 +483,10 @@ async function startedByJob({
   readonly job: Job;
 },): Promise<Started> {
   const commands = await commandsOf(job.steps ?? [],);
-  const programs = await programsFrom(commands.flatMap(programsStartedBy,),);
+  const entries = commands.flatMap(function programsOfCommand(command,): readonly string[] {
+    return programsStartedBy(command,);
+  },);
+  const programs = await programsFrom(entries,);
   const starts = [...programs,].map(function startsOfProgram([path, text,],) {
     return startsOf({
       path,
@@ -502,10 +522,7 @@ async function startedByJob({
  Every job of every workflow that may run off Linux, with what it starts.
  */
 const OFF_LINUX: readonly Started[] = await Promise.all(
-  [...await textsOf(await Array.fromAsync(glob(
-    '.github/workflows/*.{yml,yaml}',
-    { cwd: REPOSITORY_ROOT, },
-  ),),),].flatMap(function jobsOfWorkflow([path, text,],) {
+  [...await textsMatching(['.github/workflows/*.{yml,yaml}',],),].flatMap(function jobsOfWorkflow([path, text,],) {
     const workflow = parse(text,) as { readonly jobs?: Readonly<Record<string, Job>>; };
     return Object.entries(workflow.jobs ?? {},)
       .filter(function isOffLinux([, job,],): boolean {
