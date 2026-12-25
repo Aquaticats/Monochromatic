@@ -78,6 +78,7 @@ function releaseLeg(changes: Readonly<Record<string, unknown>> = {},): Readonly<
     requiresPublishPass: true,
     speedCheck: '',
     notTestedBecause: '',
+    alpha: false,
     ...changes,
   };
 }

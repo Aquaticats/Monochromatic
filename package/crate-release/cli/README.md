@@ -204,7 +204,9 @@ and both matter to whoever waits for it:
   which the other jobs read as their matrices:
   `test-crate`,
   `publish-crate` (with `publish-crate-stage-2` and `-stage-3` for a crate that builds on another the same run uploads),
-  `build-binary` and `create-release`.
+  `publish-crate-alpha`,
+  `build-binary`,
+  `create-release` and `create-release-alpha`.
   A job of another crate is not listed,
   a kind of job with nothing to do is `skipped`,
   a skipped job is no failure,
@@ -215,7 +217,7 @@ on the runner its registry entry names.
 A crate's publish job runs the steps of `.github/actions/cargo-publish-crate`.
 A release job waits for that job only where the entry's `githubRelease.waitsForPublish` is true,
 which is every crate but `forbidden-strings` and `monochromatic-lint`.
-Every release job waits for the crate's tests,
+Every release job but an alpha's waits for the crate's tests,
 those two included
 ("A crate's tests come before its upload and release").
 
@@ -274,9 +276,35 @@ Both keep every waiting dispatch in the queue instead of letting an arriving one
 No crate is attested,
 uploaded to crates.io or released on GitHub unless its own tests passed in the publish run,
 on the commit that run publishes.
-An alpha and a beta,
-which go to GitHub alone,
-are tested like every other version.
+An alpha is the one exception;
+a beta,
+which goes to GitHub alone like an alpha,
+is tested.
+
+An alpha waits for no extra work
+("What an alpha release leaves out"),
+so it has no `test-crate` job:
+
+- The `detect` job plans its publish and release jobs apart,
+  as `publish-crate-alpha` and `create-release-alpha`,
+  which need no test job.
+  So an alpha does not wait for the tests of another crate of the same push.
+- It decides what is an alpha with `releaseRunsCargoCheck`,
+  the function that decides whether the release command runs `cargo check`,
+  and writes the answer into each matrix entry.
+  The step programs read that entry and never the version.
+- Each of its publish and release jobs says in one line of the log that the crate is not tested there.
+- The push checks test a crate on `main` when its version changes.
+  The release's own bump commit starts no workflow
+  (`doc/decision/releases-run-in-ci.md`,
+  "Consequences"),
+  so they see it at a later push or scheduled run,
+  after the alpha is out.
+- The publish runs of different pushes still wait in one queue,
+  so an alpha pushed while an earlier run is publishing waits for that whole run,
+  its tests included.
+
+For every other version:
 
 - The `detect` job plans one `test-crate` job for each crate it plans a publish job for.
 - The job holds no publishing credential:
@@ -305,8 +333,8 @@ are tested like every other version.
   the test record is a gate of its own,
   so a refused upload of a tested version leaves their release as it was.
 
-Two kinds of crate are published without a test run here,
-and each step that publishes one says `NOT TESTED` as a warning of the run:
+Two kinds of crate are published without a test run here whatever the version,
+and each step that publishes one that is no alpha says `NOT TESTED` as a warning of the run:
 
 - a crate no hosted runner can test,
   named with its reason in `ci-push-checks-rust-tests-exemptions.data.ts`;
@@ -464,9 +492,8 @@ A release of an alpha runs
   a release that checks the crate gets that refresh for free,
   because `cargo check` rewrites the lockfile.
   What an alpha gets instead of the check depends on the crate:
-  a crate that ships a binary is tested by `cargo-publish.yml` from the same commit before anything of it is released,
-  and compiled there for both Linux targets,
-  so its evidence follows the push,
+  a crate that ships a binary is compiled by `cargo-publish.yml` on both Linux targets from the same commit,
+  so its compile evidence follows the push,
   while a library crate,
   which has no binary job and no GitHub release,
   is not compiled again at all before its bump reaches `main`,
@@ -478,6 +505,8 @@ A release of an alpha runs
   which is what "fixes in alpha.11" asks for.
 - no `cargo publish --dry-run`,
   which every version that never goes to crates.io leaves out.
+- no test job in the publish run
+  ("A crate's tests come before its upload and release").
 
 The release command prints one `no <step>: <why>` line for each step it leaves out,
 before the first step runs,

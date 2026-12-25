@@ -13,6 +13,7 @@ import type { GithubReleaseSettings, } from './crate-publish-settings.ts';
 import type { CrateRegistry, } from './crate-registry.ts';
 import type { PublishStateDetection, } from './detect-publish-state.ts';
 import type { Lookup, } from './lookup.ts';
+import { releaseRunsCargoCheck, } from './release-steps.ts';
 import {
   type BuildLeg,
   buildLegsOf,
@@ -63,15 +64,27 @@ export type FailedTagLookup = {
  */
 export type PublishPlan = {
   /**
-   The test jobs: one for every crate with a publish job, except a crate the registry says the workflow does not test.
+   The test jobs: one for every crate with a publish job, except an alpha and a crate the registry says the workflow does
+   not test.
    */
   readonly tests: readonly TestLeg[];
   /**
-   The publish jobs by stage: a crate of a later stage builds on a crate of an earlier one.
+   The publish jobs that wait for the test jobs, by stage: a crate of a later stage builds on a crate of an earlier one.
    */
   readonly publishStages: readonly (readonly PublishLeg[])[];
+  /**
+   The publish jobs of alphas, which wait for no test job. An alpha uploads nothing to crates.io, so it needs no stage.
+   */
+  readonly alphaPublishes: readonly PublishLeg[];
   readonly builds: readonly BuildLeg[];
+  /**
+   The GitHub releases that wait for the test and publish jobs.
+   */
   readonly releases: readonly ReleaseLeg[];
+  /**
+   The GitHub releases of alphas, which wait for no test job.
+   */
+  readonly alphaReleases: readonly ReleaseLeg[];
   readonly speedChecks: readonly string[];
   readonly held: readonly HeldCrate[];
   readonly failedTagLookups: readonly FailedTagLookup[];
@@ -334,8 +347,9 @@ export async function planPublish({
   for (const {
     crate,
     entry: { publishSettings },
+    state: { version },
   } of jobs) {
-    if (publishSettings.notTestedBecause !== '')
+    if ((publishSettings.notTestedBecause !== '') && releaseRunsCargoCheck(version))
       notes.push(`${crate} is published NOT TESTED by this run: ${publishSettings.notTestedBecause}`);
   }
   for (const {
@@ -372,6 +386,21 @@ export async function planPublish({
       }),
     }];
   });
+  /**
+   Every publish job, of an alpha and of any other version.
+   */
+  const publishLegs = jobs.map(function jobOf(one) {
+    return publishLegOf(one);
+  });
+  /**
+   Every release of this run; a rehearsal releases nothing.
+   */
+  const releaseLegs = (dryRun ? [] : building).filter(function isNotHeld({ publishing: one }: Building) {
+    return !heldNames.has(one.crate);
+  })
+    .map(function releaseOf(built: Building) {
+      return releaseLegOf(built);
+    });
   return {
     // A crate of a later stage is tested with the others: its tests read the crates it builds on from this checkout, not
     // from crates.io.
@@ -384,24 +413,26 @@ export async function planPublish({
         _unused,
         index,
       ) {
-        return jobs.filter(function inStage({ crate }: PublishingCrate) {
-          return (stages.get(crate) ?? 1) === (index + 1);
-        })
-          .map(function jobOf(one) {
-            return publishLegOf(one);
-          });
+        return publishLegs.filter(function waitsInStage({
+          crate,
+          alpha,
+        }) {
+          return (!alpha) && ((stages.get(crate) ?? 1) === (index + 1));
+        });
       },
     ),
+    alphaPublishes: publishLegs.filter(function isAlpha({ alpha }) {
+      return alpha;
+    }),
     builds: building.flatMap(function buildsOf({ builds }: Building) {
       return builds;
     }),
-    // A rehearsal releases nothing.
-    releases: (dryRun ? [] : building).filter(function isNotHeld({ publishing: one }: Building) {
-      return !heldNames.has(one.crate);
-    })
-      .map(function releaseOf(built: Building) {
-        return releaseLegOf(built);
-      }),
+    releases: releaseLegs.filter(function waitsForTests({ alpha }) {
+      return !alpha;
+    }),
+    alphaReleases: releaseLegs.filter(function isAlpha({ alpha }) {
+      return alpha;
+    }),
     speedChecks: [...new Set(publishing.flatMap(function speedCheckOf({ entry }: PublishingCrate) {
       /**
        The speed check the crate's release waits for, empty for none.

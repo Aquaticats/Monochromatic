@@ -265,6 +265,7 @@ function legOf(
     version: '1.0.0',
     directory: `package/${crate}/cli`,
     locked: false,
+    alpha: false,
     notTestedBecause: '',
     // As forbidden-strings and monochromatic-lint: the release does not wait for the publish job.
     requiresPublishPass: false,
@@ -789,6 +790,60 @@ await describe({
               leg: legOf({ crate: 'a', },),
             },);
             expect(run.status,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'lets an alpha upload and release without a record, saying in one line each that it waits for no extra work',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            // The registry names this crate untested too: an alpha of it says it is an alpha, and warns of nothing.
+            const leg = legOf({
+              crate: 'a',
+              changes: {
+                alpha: true,
+                version: '1.0.0-alpha.1',
+                notTestedBecause: 'its suite runs elsewhere',
+              },
+            },);
+            const upload = await runStepOf({
+              fixture,
+              program: PUBLISH_PROGRAM,
+              step: 'require-tested',
+              leg,
+            },);
+            const release = await runStepOf({
+              fixture,
+              program: RELEASE_PROGRAM,
+              step: 'refuse-unready',
+              leg,
+            },);
+            for (const run of [upload, release,]) {
+              expect(run.status,).toBe(0,);
+              expect(run.stdout,).toContain('a 1.0.0-alpha.1 is not tested here, because an alpha waits for no extra work; the push checks test the crate on main when its version changes.\n',);
+              expect(run.stdout.includes('::warning::',),).toBe(false,);
+            }
+          },
+        },),
+        it({
+          name: 'lets nothing past without a record but a leg the plan marked as an alpha',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            // Not marked, whatever its version looks like; no mark at all; and a mark that is only a text.
+            for (const changes of [{ version: '1.0.0-alpha.1', }, { alpha: undefined, }, { alpha: 'true', },]) {
+              for (const [program, step,] of [[PUBLISH_PROGRAM, 'require-tested',], [RELEASE_PROGRAM, 'refuse-unready',],] as const) {
+                // oxlint-disable-next-line eslint/no-await-in-loop -- one step at a time keeps a failure's leg named.
+                const run = await runStepOf({
+                  fixture,
+                  program,
+                  step,
+                  leg: legOf({
+                    crate: 'a',
+                    changes,
+                  },),
+                },);
+                expect([changes, step, run.status,],).toEqual([changes, step, 1,],);
+              }
+            }
           },
         },),
         it({

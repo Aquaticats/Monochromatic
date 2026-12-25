@@ -178,6 +178,21 @@ const everyCrate: Readonly<Record<string, string>> = Object.fromEntries([...regi
   ];
 }));
 
+/**
+ Versions the label rule does not read as alphas: the three it names beside alpha, and forms that only look like one.
+ */
+const notAlphaVersions: readonly string[] = [
+  '1.0.0',
+  '1.0.0-rc.1',
+  '1.0.0-beta.1',
+  '1.0.0-alpha',
+  '1.0.0-Alpha.1',
+  '1.0.0-alpha.1.2',
+  '1.0.0-alphabet.1',
+  '1.0.0-dev.alpha.1',
+  '1.0.0+alpha.1',
+];
+
 //endregion Fixtures
 
 await describe({
@@ -381,7 +396,8 @@ await describe({
                 'monochromatic-nested-wayland-session': '0.8.0',
               },
             });
-            const [chromapm, wayland] = plan.releases;
+            const [chromapm] = plan.alphaReleases;
+            const [wayland] = plan.releases;
             expect(chromapm?.tag).toBe('monochromatic-chromapm-v0.4.0-alpha.1');
             expect(chromapm?.title).toBe('chromapm v0.4.0-alpha.1');
             expect(chromapm?.notes).toBe('chromapm v0.4.0-alpha.1, from the monochromatic-chromapm crate. Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only. Linux (x86_64 and aarch64, gnu and static musl) and macOS arm64. Verify an archive with sha256sum --check against the checksums file or with gh attestation verify.');
@@ -430,15 +446,92 @@ await describe({
           },
         }),
         it({
-          name: 'gives a test job the folder of its crate, for an alpha too',
+          name: 'gives a test job the folder of its crate',
           fn: async () => {
-            const plan = await planOf({ publishing: { 'monochromatic-nested-wayland-session': '0.1.0-alpha.1' } });
-            // An alpha goes to GitHub releases alone, and is tested before it gets there.
+            const plan = await planOf({ publishing: { 'monochromatic-nested-wayland-session': '0.1.0' } });
             expect(plan.tests).toEqual([{
               crate: 'monochromatic-nested-wayland-session',
-              version: '0.1.0-alpha.1',
+              version: '0.1.0',
               directory: 'package/nested-wayland-session/cli',
             }]);
+          },
+        }),
+        it({
+          name: 'gives an alpha no test job, and plans its publish and release jobs apart from those that wait for tests',
+          fn: async () => {
+            const plan = await planOf({ publishing: { 'monochromatic-nested-wayland-session': '0.1.0-alpha.1' } });
+            expect(plan.tests).toEqual([]);
+            expect(stagesOf(plan).flat()).toEqual([]);
+            expect(plan.releases).toEqual([]);
+            expect(plan.alphaPublishes.map(function markOf(leg) {
+              return [
+                leg.crate,
+                leg.alpha,
+              ];
+            })).toEqual([[
+              'monochromatic-nested-wayland-session',
+              true,
+            ]]);
+            expect(plan.alphaReleases.map(function markOf(leg) {
+              return [
+                leg.crate,
+                leg.alpha,
+              ];
+            })).toEqual([[
+              'monochromatic-nested-wayland-session',
+              true,
+            ]]);
+          },
+        }),
+        it({
+          name: 'holds no alpha behind the tests of a release of the same push',
+          fn: async () => {
+            const plan = await planOf({
+              publishing: {
+                'monochromatic-nested-wayland-session': '0.1.0-alpha.1',
+                'monochromatic-chromapm': '0.4.0',
+              },
+            });
+            expect(plan.tests.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual(['monochromatic-chromapm']);
+            expect(stagesOf(plan).flat()).toEqual(['monochromatic-chromapm']);
+            expect(plan.releases.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual(['monochromatic-chromapm']);
+            expect(plan.alphaPublishes.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual(['monochromatic-nested-wayland-session']);
+            expect(plan.alphaReleases.map(function crateOf(leg) {
+              return leg.crate;
+            })).toEqual(['monochromatic-nested-wayland-session']);
+          },
+        }),
+        it({
+          name: 'never sends a version that is not an alpha the way of an alpha, whatever it looks like',
+          fn: async () => {
+            for (const version of notAlphaVersions) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- one plan at a time keeps a failure's version named.
+              const plan = await planOf({ publishing: { 'monochromatic-nested-wayland-session': version } });
+              expect([
+                version,
+                plan.alphaPublishes.length,
+                plan.alphaReleases.length,
+              ]).toEqual([
+                version,
+                0,
+                0,
+              ]);
+              expect(plan.tests.map(function versionOf(leg) {
+                return leg.version;
+              })).toEqual([version]);
+              for (const leg of plan.publishStages.flat())
+                expect(leg.alpha).toBe(false);
+              for (const leg of plan.releases)
+                expect(leg.alpha).toBe(false);
+              expect(stagesOf(plan).flat()).toEqual(['monochromatic-nested-wayland-session']);
+              expect(plan.releases).toHaveLength(1);
+            }
           },
         }),
         it({

@@ -18,6 +18,7 @@ import type {
 import type { RegistryEntry, } from './crate-registry.ts';
 import type { CratePublishState, } from './detect-publish-state.ts';
 import { CrateReleaseError, } from './error.ts';
+import { releaseRunsCargoCheck, } from './release-steps.ts';
 
 /**
  One crate's test job, which its publish job and its release job require to have passed.
@@ -48,9 +49,13 @@ export type PublishLeg = {
    */
   readonly recordsPass: boolean;
   /**
-   Why the run has no test job for the crate, empty when it has one and this job requires its record.
+   Why the registry has no test job for the crate, empty when it has one and this job requires its record.
    */
   readonly notTestedBecause: string;
+  /**
+   Whether the version is an alpha, which has no test job and is published without a record.
+   */
+  readonly alpha: boolean;
 };
 
 /**
@@ -108,9 +113,13 @@ export type ReleaseLeg = {
    */
   readonly speedCheck: string;
   /**
-   Why the run has no test job for the crate, empty when it has one and this job requires its record.
+   Why the registry has no test job for the crate, empty when it has one and this job requires its record.
    */
   readonly notTestedBecause: string;
+  /**
+   Whether the version is an alpha, which has no test job and is released without a record.
+   */
+  readonly alpha: boolean;
 };
 
 /**
@@ -147,7 +156,24 @@ export function releaseTag({
 }
 
 /**
- The test job of one crate, none for a crate the registry says the workflow does not test.
+ Whether a version is published without its tests in this run: an alpha waits for no extra work. The release command
+ decides its own extra work for alphas with the same function, so the run never reads a version a second time.
+
+ @param version - version
+
+ @returns true for an alpha alone
+
+ @example
+ ```ts
+ isPublishedUntested('1.0.0-alpha.1');
+ ```
+ */
+function isPublishedUntested(version: string): boolean {
+  return !releaseRunsCargoCheck(version);
+}
+
+/**
+ The test job of one crate, none for an alpha and none for a crate the registry says the workflow does not test.
 
  @param crate - crate name
 
@@ -171,7 +197,7 @@ export function testLegsOf({
    What the entry says of publishing.
    */
   const settings = entry.publishSettings;
-  if (settings.notTestedBecause !== '')
+  if (isPublishedUntested(state.version) || (settings.notTestedBecause !== ''))
     return [];
   return [{
     crate,
@@ -218,6 +244,7 @@ export function publishLegOf({
       ?.waitsForPublish
       === true,
     notTestedBecause: settings.notTestedBecause,
+    alpha: isPublishedUntested(state.version),
   };
 }
 
@@ -452,5 +479,6 @@ export function releaseLegOf({
     notTestedBecause: publishing.entry
       .publishSettings
       .notTestedBecause,
+    alpha: isPublishedUntested(version),
   };
 }

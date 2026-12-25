@@ -2632,6 +2632,9 @@ and a record store that cannot be read fails the check without running it.
 
 The `test-crate` job of `.github/workflows/cargo-publish.yml` tests one crate before anything of it is uploaded
 or released,
+except an alpha,
+which has no such job and no record (`package/crate-release/cli/README.md`,
+"A crate's tests come before its upload and release"),
 through this check's preparing step,
 runner and tables.
 `crate-publish-test-step.ts` is its step program,

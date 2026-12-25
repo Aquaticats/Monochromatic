@@ -1079,8 +1079,8 @@ await describe({
 //region The executable the detect job runs
 
 /**
- The output names the program declares: the test jobs, one per publish stage, then the builds, releases, speed checks
- and failures.
+ The output names the program declares: the test jobs, one per publish stage, the publish jobs of alphas, then the
+ builds, releases, releases of alphas, speed checks and failures.
  */
 const outputNames: readonly string[] = [
   planOutputFields.tests,
@@ -1090,8 +1090,10 @@ const outputNames: readonly string[] = [
       return `${planOutputFields.publishStagePrefix}${String(index + 1)}`;
     },
   ),
+  planOutputFields.alphaPublishes,
   planOutputFields.builds,
   planOutputFields.releases,
+  planOutputFields.alphaReleases,
   planOutputFields.speedChecks,
   detectionOutputFields.failed,
   detectionOutputFields.errors,
