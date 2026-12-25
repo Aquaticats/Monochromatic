@@ -59,6 +59,12 @@ following slots and shadow roots and mixing translucent backgrounds.
 It reads background colours only,
 and refuses an element with nothing opaque behind it.
 
+`@monochromatic-dev/test-harness-core/ts/address-a-server-prints.ts`
+is for tests that start a server:
+`addressPrintedAfter` reads its output up to the line that names the address,
+keeps reading afterwards,
+and fails with everything printed when the server ends first.
+
 ## Scratch root and temporary directories
 
 `@monochromatic-dev/test-harness-core/scratch-root` is the Node-only subpath
