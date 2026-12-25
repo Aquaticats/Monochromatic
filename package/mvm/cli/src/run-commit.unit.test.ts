@@ -89,6 +89,7 @@ import {
   UNDECIDING_QUOTA_WAIT_SECONDS,
 } from './fixture.test-limits.ts';
 import { releaseStandIns, } from './fixture.stand-in-hold.ts';
+import { endAtTheLastResort, } from './fixture.wait-with-an-end.ts';
 
 //region Helpers
 
@@ -533,6 +534,10 @@ async function startRunCommitChild({
       ],
     },
   );
+  /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
   const stdout: Buffer[] = [];
   const stderr: Buffer[] = [];
   child.stdout?.on('data', (chunk: Buffer,) => {
@@ -544,6 +549,7 @@ async function startRunCommitChild({
   const closed = once(child, 'close',);
   const ended = (async function waitForClose() {
     const result: readonly unknown[] = await closed;
+    bound.throwIfEnded();
     return {
       code: ((typeof result[0]) === 'number') ? result[0] : 1,
       stderr: Buffer.concat(stderr,).toString('utf8',),
@@ -833,6 +839,10 @@ async function startGcloudRunCommitChild({
       stdio: ['ignore', 'pipe', 'pipe',],
     },
   );
+  /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
   const stdout: Buffer[] = [];
   const stderr: Buffer[] = [];
   child.stdout?.on('data', (chunk: Buffer,) => {
@@ -844,6 +854,7 @@ async function startGcloudRunCommitChild({
   const closed = once(child, 'close',);
   const ended = (async function waitForClose() {
     const result: readonly unknown[] = await closed;
+    bound.throwIfEnded();
     return {
       code: ((typeof result[0]) === 'number') ? result[0] : 1,
       stderr: Buffer.concat(stderr,).toString('utf8',),
@@ -1949,9 +1960,10 @@ await describe({
             },);
             await waitForAnExecCall({ child: first.child, state, },);
             first.child.kill('SIGKILL',);
-            await first.ended;
-            // The killed caller's stand-in outlives it and would hold on.
+            // The killed caller's stand-in outlives it and holds the caller's output open, so it is let go before the
+            // caller's end is waited for: that end comes only once the output closes.
             await releaseStandIns(state,);
+            await first.ended;
             /**
              Next caller clears the dead owner's lock and runs.
              */

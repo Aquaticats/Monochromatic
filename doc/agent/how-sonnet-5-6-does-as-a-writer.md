@@ -8298,3 +8298,28 @@ which did the same for the container tests.
   because the session's landing check does not run Oxlint on packages.
 - **Rounds:**
   one.
+
+### A hanging mvm test file is named, 2026-12-25
+
+- **Asked:**
+  a test file of `package/mvm/cli` that hangs is ended and named instead of taking the whole task with it,
+  and the waits in those tests get an end.
+- **Time:**
+  188 minutes;
+  624,235 tokens.
+- **Done:**
+  that,
+  in the runner every package shares,
+  and beyond it the cause of the red check on `main`:
+  one case waited 300 s for a stand-in that waited for it.
+- **Report against diff:**
+  the session read the runner's source and it bore the report out.
+- **What to watch:**
+  it opened with what mattered most and was not asked for:
+  `main` was red and passed with five seconds to spare.
+  It called the 300 s case "very likely" the hang asked about and said that the log could not prove it.
+  It took each guard out and named the test that failed.
+  It started a run on GitHub without being asked and said so.
+  It listed about 12,700 log folders on the owner's computer for two minutes before it stopped that itself.
+- **Rounds:**
+  one.

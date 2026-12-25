@@ -29,7 +29,10 @@ import {
   podmanCreate,
 } from './create.ts';
 import { podmanExec, } from './exec.ts';
-import { podmanOutputExcerpt, runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 
