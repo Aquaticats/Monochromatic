@@ -350,11 +350,7 @@ pub(crate) fn reach_watch_gap(root: &Path) {
         let matches_root = slot
             .as_ref()
             .is_some_and(|pending| return pending.root == root);
-        if matches_root {
-            slot.take()
-        } else {
-            None
-        }
+        if matches_root { slot.take() } else { None }
     };
     let Some(gap) = armed_gap else {
         return;

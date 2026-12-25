@@ -15,6 +15,10 @@
  @module
  */
 
+import {
+  LAST_RESORT_MS,
+} from './fixture.test-limits.ts';
+
 /**
  Name of the file in the fake virsh's state directory that stands for the session daemon's started unit.
  */
@@ -68,26 +72,6 @@ export const STARTS_ARRIVED_FILE = 'systemd-run-arrivals';
 export const STARTS_TO_MEET_ENV = 'MVM_FAKE_SYSTEMD_RUN_STARTS_TO_MEET';
 
 /**
- Milliseconds a start the stand-in holds waits for the others to arrive.
-
- Basis: measured here on 2026-11-29, a whole-suite run of this package brought an
- `mvm` process from its spawn to its first question in 6.2 to 7.5 s, against 1.2 s
- alone, so a second process may be that long behind the first one; fifteen seconds
- covers that and the start it then waits on, and a start held longer than this is a
- case whose second process never came.
- */
-const STARTS_TO_MEET_WAIT_MS = 15_000;
-
-/**
- Milliseconds a start scripted `held` stays running before it would answer.
-
- Longer than the three-second deadline the held-start case gives mvm, so mvm's own
- deadline stops the start first, and short enough that an orphaned stand-in ends
- within a test timeout.
- */
-const HELD_START_MS = 15_000;
-
-/**
  JavaScript body of the stand-in, for `writeExecutable` in the CLI harness.
 
  @param sessionDaemonUnit - name of the unit whose marker the fake `virsh` waits for
@@ -133,7 +117,7 @@ export function systemdRunBody({ sessionDaemonUnit, }: { readonly sessionDaemonU
     '};',
     'if (startsToMeet > 1) {',
     '  appendFileSync(arrivalsFile, \'.\');',
-    `  const meetDeadline = Date.now() + ${String(STARTS_TO_MEET_WAIT_MS,)};`,
+    `  const meetDeadline = Date.now() + ${String(LAST_RESORT_MS,)};`,
     '  while ((startsArrived() < startsToMeet) && (Date.now() < meetDeadline)) {',
     '    // A blocking wait, not a busy loop: the stand-in adds no host load while it waits.',
     '    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);',
@@ -158,7 +142,7 @@ export function systemdRunBody({ sessionDaemonUnit, }: { readonly sessionDaemonU
     // A held start records itself and blocks past every case's deadline; mvm's own deadline stops it.
     'if (outcome === \'held\') {',
     String.raw`  appendFileSync(callsFile, JSON.stringify({ accepted: false, args }) + '\n');`,
-    `  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(HELD_START_MS,)});`,
+    `  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(LAST_RESORT_MS,)});`,
     '  process.exit(1);',
     '}',
     // A blocking wait, not a busy loop: the stand-in adds no host load while it waits.

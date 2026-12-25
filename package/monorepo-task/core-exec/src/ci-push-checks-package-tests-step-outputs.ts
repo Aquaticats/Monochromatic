@@ -49,7 +49,8 @@ export function packageTestsOutputLinesOf({
       return outcome.redTasks;
     },)
       .map(function commandOfTask(task: string,): string {
-        return commandLineOfTask({ words: [task,], },);
+        // A task with forwarded words, such as the browser tests' files, is written with them after a space.
+        return commandLineOfTask({ words: task.split(' ',), },);
       },),),
   ];
   return [

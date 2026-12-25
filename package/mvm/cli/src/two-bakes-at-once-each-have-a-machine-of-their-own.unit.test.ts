@@ -35,11 +35,14 @@ import {
   type TestContext,
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import {
+  it,
+  LAST_RESORT_MS,
+} from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -103,11 +106,6 @@ const IMAGES_DIR = join(
   'mvm',
   'images',
 );
-
-/**
- Longest one case may take: the longest a single `virsh` call may take, twice.
- */
-const CASE_DEADLINE_MS = VIRSH_DEADLINE_MS * 2;
 
 /**
  Milliseconds between two looks for the held conversion.
@@ -288,7 +286,7 @@ if (args[0] === 'create') {
   if (existsSync(${JSON.stringify(held,)})) copy();
   else {
     writeFileSync(${JSON.stringify(held,)}, '', { flag: 'wx' });
-    const deadline = Date.now() + ${String(CASE_DEADLINE_MS,)};
+    const deadline = Date.now() + ${String(LAST_RESORT_MS,)};
     const look = () => {
       if (existsSync(${JSON.stringify(release,)})) copy();
       else if (Date.now() > deadline) process.exitCode = 1;
@@ -472,7 +470,7 @@ async function untilHeld({
   /**
    Latest moment the conversion may be reached.
    */
-  const deadline = Date.now() + CASE_DEADLINE_MS;
+  const deadline = Date.now() + LAST_RESORT_MS;
   // oxlint-disable-next-line no-await-in-loop -- one look after the other
   while (!(await readdir(join(held, '..',),)).includes('held',)) {
     if (settled.done || (Date.now() > deadline)) {
@@ -660,7 +658,6 @@ await describe({
       children: [
         it({
           name: 'both publish their own template when both bake a Linux system',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             /**
              This case's stand-ins.
@@ -689,7 +686,6 @@ await describe({
 
         it({
           name: 'both publish their own template when a Linux system bakes during a Windows installation',
-          timeout: CASE_DEADLINE_MS,
           fn: async ctx => {
             /**
              This case's stand-ins.
@@ -727,7 +723,6 @@ await describe({
       children: [
         it({
           name: 'is removed by the next bake, and nothing else is',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             /**
              Number of a bake process that is gone.

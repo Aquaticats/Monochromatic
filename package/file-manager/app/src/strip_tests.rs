@@ -21,7 +21,13 @@ fn a_directory_read_applies_only_to_the_latest_request_for_the_same_live_pane() 
     assert!(directory_read_applies(&state, Some(7), root, path, 7));
     assert!(directory_read_applies(&state, Some(8), root, path, 8));
     assert!(!directory_read_applies(&state, Some(8), root, path, 7));
-    assert!(!directory_read_applies(&state, Some(7), root, Path::new("/other"), 7));
+    assert!(!directory_read_applies(
+        &state,
+        Some(7),
+        root,
+        Path::new("/other"),
+        7
+    ));
 
     state.close(root);
     assert!(!directory_read_applies(&state, Some(7), root, path, 7));

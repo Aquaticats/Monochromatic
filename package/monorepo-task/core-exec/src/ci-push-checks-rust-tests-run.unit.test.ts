@@ -290,6 +290,60 @@ await describe({
           },
         },),
         it({
+          name: 'runs a crate\'s prerequisite tasks before what its needs name, and gives them and its test the longer limit',
+          fn: async () => {
+            /**
+             What was asked of the stand-ins, in order.
+             */
+            const asked: string[] = [];
+            await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              needs: [
+                {
+                  folder: 'package/a/core-rust',
+                  needs: ['task://package/c/core:build',],
+                  reason: 'fixture',
+                },
+              ],
+              prerequisites: {
+                'package/a/core-rust': {
+                  tasks: ['//package/d/app:image',],
+                  limitMilliseconds: 7,
+                },
+              },
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runNeeded: async function runNeeded({ step, limitMilliseconds, },) {
+                asked.push(`before ${step.target} ${String(limitMilliseconds,)}`,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              runTest: async function runTest({ folder, limitMilliseconds, },) {
+                asked.push(`test ${folder} ${String(limitMilliseconds,)}`,);
+                return {
+                  status: 0,
+                  output: PASSING,
+                };
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(asked,).toEqual([
+              'before //package/d/app:image 7',
+              'before //package/c/core:build 7',
+              'test package/a/core-rust 7',
+            ],);
+          },
+        },),
+        it({
           name: 'is red for each crate whose earlier task failed, runs that task once and runs no test of them',
           fn: async () => {
             /**

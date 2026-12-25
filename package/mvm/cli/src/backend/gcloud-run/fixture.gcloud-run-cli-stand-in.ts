@@ -16,6 +16,7 @@ import {
   readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 
 //region Shapes
 
@@ -139,6 +140,7 @@ function isFakeGcloudRunWorld(value: unknown,): value is FakeGcloudRunWorld {
  */
 const args = process.argv
   .slice(2,);
+await pauseStandIn();
 await appendFile(
   callsPath,
   `${JSON.stringify({ args, },)}\n`,
