@@ -95,6 +95,7 @@ class QueuePartPlace {
         // ```ts
         // const clearOfFirst = start === 0 || current >= start + MARGIN;
         // ```
+        /** Whether the current song is far enough from the first song of the old part. */
         val clearOfFirst: Boolean = start == 0 || current >= start + QUEUE_PART_MARGIN
         /** The same for the last song of the old part. */
         val clearOfLast: Boolean = if (start + QUEUE_PART_SONGS >= size) {
@@ -127,6 +128,7 @@ class QueuePartPlace {
         // ```ts
         // const centred = Math.min(Math.max(current - SONGS / 2, 0), Math.max(0, size - SONGS));
         // ```
+        /** Start that puts [current] in the middle, pushed inside the ends of the queue. */
         val centred: Int = (current - QUEUE_PART_SONGS / 2).coerceIn(0, maxOf(0, size - QUEUE_PART_SONGS))
         /** A shuffle history at its end would move the part by one song for each new song. */
         val creeping: Boolean = size > queueSize && centred > start && centred < start + QUEUE_PART_MARGIN

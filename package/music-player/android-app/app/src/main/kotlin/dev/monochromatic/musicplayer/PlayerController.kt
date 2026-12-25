@@ -2932,7 +2932,9 @@ class PlayerController(private val engine: AudioEngine) {
         val part: IntRange = if (alone) {
             0..0
         } else {
-            queuePart.place(current = if (held != null) heldPosition else queue.cursorPosition() ?: 0, size = order.size)
+            /** Position of the shown song: the one still shown while another opens, else the queue's cursor. */
+            val shown: Int = if (held != null) heldPosition else queue.cursorPosition() ?: 0
+            queuePart.place(current = shown, size = order.size)
         }
         // What:     `snapshotItems.itemsFor(...)` returns the timeline rows from a cache that rebuilds only what
         //           changed.

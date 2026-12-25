@@ -92,5 +92,9 @@ class QueuePartTest {
         val shorter: Int = MILLION - 900
         assertEquals(shorter - QUEUE_PART_SONGS until shorter, place.place(current = shorter - 50, size = shorter))
         assertEquals(0 until 20, place.place(current = 10, size = 20))
+        // A current song far from both edges of the old part, in a queue that now ends inside that part.
+        place.place(current = MILLION - 1, size = MILLION)
+        val cut: Int = MILLION - 700
+        assertEquals(cut - QUEUE_PART_SONGS until cut, place.place(current = cut - 100, size = cut))
     }
 }

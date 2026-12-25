@@ -527,13 +527,15 @@ except making rows.
     which at a million do not fit beside the list.
     Nothing was counted on a phone.
 
-14. **Window of the queue**,
-    after the owner answers;
-    it needs only step 1 and can be done as soon as the answer comes.
-    A seek from a controller is a place in the window and must be moved to the place in the queue.
+14. ~~**Window of the queue**~~ (done,
+    D169):
+    `core/QueuePart.kt` says which part of the queue gets rows,
+    at most 1,000 around the shown song,
+    and `BrainPlayer` moves a row a controller names to its place in the queue.
     Check:
-    a queue of a million gives at most 1,000 rows,
-    and seeking in them plays the right track.
+    `QueuePartTest`,
+    `QueuePartControllerTest`
+    and `MillionSongsHeapTest.aQueueOfAMillionIsPublishedAsItsPart`.
 
 15. **The open page is made row by row** (done):
     the places of a page's rows and headings are laid out when the library is built,
