@@ -418,25 +418,15 @@ with the query in its headline.
 #### Settings on the cover display
 
 Settings shows a preview of each template.
-The list opens with the notice that the player reads Android's media library,
-with its **Learn more** action.
 Playback holds **Auto-play on select**,
 Appearance holds **Invert theme** and Memory holds **Memory for track levels**.
 The Memory row shows Automatic and its limit in MB,
 with minus,
 the chosen number,
 plus and **Reset to Automatic** in the row itself.
-About holds **Permissions** above **Licenses**.
 Android uses the phone's text size.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display in dark appearance">
-
-Tap **Permissions** under About to see what the app may do.
-Each entry says what the permission is for,
-what goes without it,
-and whether it is **Allowed** or **Not allowed**.
-
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-permissions-fold-cover-light.avif" width="360" alt="The Permissions page on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-permissions-fold-cover-dark.avif" width="360" alt="The Permissions page on the cover display in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/2884b750ed5a3904f3c3f1352a0885b1263d7e4f496d2a98f3a4583148ae43e1/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display with the Memory group in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/e4e478a349efb7268ea6214b9b8baee12481a47d4b75ba535eaed810c771a6be/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display with the Memory group in dark appearance">
 
 Tap **Licenses** under About to see the notices.
 On this narrow display **Back** returns to Settings.
@@ -451,6 +441,13 @@ The same template editor over a library of loose files only,
 where the Folder field reads None for this track.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/6b83ea601a0bb5a562e454229b9440e81a2de9444056976786433589dbcb4888/package/music-player/asset/readme/android-template-none-fold-cover-light.avif" width="360" alt="The template editor over loose files on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/e862959e84cd109d25f1e3cf85cf762eba98d5485706c6c770df847d83bb0b37/package/music-player/asset/readme/android-template-none-fold-cover-dark.avif" width="360" alt="The template editor over loose files on the cover display in dark appearance">
+
+#### Before the music permission
+
+The first launch asks for audio access before the library is read,
+and a device whose music permission is refused says so and offers to open a folder instead.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/cbb729e6b45d9e9eeca94ae6e8794b0684095eaa9ac58e460060125a8e6f24f4/package/music-player/asset/readme/android-empty-fold-cover-light.avif" width="360" alt="The first-run pane on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/99e2d06f8a85d242701e53498d4dcbce7fea833d2d8b852e09492c057b0b2dbf/package/music-player/asset/readme/android-empty-fold-cover-dark.avif" width="360" alt="The first-run pane on the cover display in dark appearance">
 
 #### The media card
 
@@ -495,21 +492,15 @@ with the deck under the track list.
 Turned on its side,
 the phone is 640 dp wide,
 so the app draws its two panes.
-Its height leaves less room than two track rows beside the full deck,
-so the deck becomes a round button over the list.
-The button shows four quarters:
-the album letter,
-the track letter,
-play or pause,
-and the current mode.
-Pressing it opens the full deck over the list,
-and a press or scroll beside it closes it again and acts.
+While the top bar is shown on this short screen,
+the deck scrolls vertically and its second row of mode buttons starts below the bottom edge.
+In Search,
+the top bar is hidden so all four mode buttons fit,
+with the folder shuffle label shortened to make room.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-deck-button-phone-landscape-light.avif" width="500" alt="The round button in landscape in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-deck-button-phone-landscape-dark.avif" width="500" alt="The round button in landscape in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/ce6beaa780b66a2406e4e59accc251e0df31936457a97276e84d6a7505f72670/package/music-player/asset/readme/android-player-phone-landscape-light.avif" width="500" alt="The phone in landscape in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/ab7e5f28cfe64b91f0fdffd03ddb5cff6eb130809bba1eede86a9d27774ef635/package/music-player/asset/readme/android-player-phone-landscape-dark.avif" width="500" alt="The phone in landscape in dark appearance, with a track playing">
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-player-phone-landscape-light.avif" width="500" alt="The phone in landscape in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-player-phone-landscape-dark.avif" width="500" alt="The phone in landscape in dark appearance, with a track playing">
-
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-search-phone-landscape-light.avif" width="500" alt="Search on the phone in landscape, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/OID/package/music-player/asset/readme/android-search-phone-landscape-dark.avif" width="500" alt="Search on the phone in landscape, in dark appearance">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/1427f78b6eb8e31a845b2994b3af0c1bd627fb80b0ae86546a83861d2ec22761/package/music-player/asset/readme/android-search-phone-landscape-light.avif" width="500" alt="Search on the phone in landscape, in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/8de84fc130f5472a6845a1530137fb70314792e1b0c081e39aafd233e47dd5cd/package/music-player/asset/readme/android-search-phone-landscape-dark.avif" width="500" alt="Search on the phone in landscape, in dark appearance">
 
 #### The Fold in tabletop posture
 
