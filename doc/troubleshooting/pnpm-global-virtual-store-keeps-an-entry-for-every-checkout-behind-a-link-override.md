@@ -74,8 +74,29 @@ store layout `v11`.
 
 ### What the real store holds
 
-The counts of the scan follow in the next commit,
-which the scan now running decides.
+The program at [Which entries are dead](#which-entries-are-dead),
+run on 2026-12-25 from 02:59 to 03:30 (-05:00) on a busy disk,
+found:
+
+- 100,778 entries,
+  of which 94,161 are bound to a checkout;
+- 5,978 checkouts those are bound to that are gone
+  (5,937 worktrees under `.claude/worktrees/`,
+  36 folders under `~/temp`,
+  5 elsewhere in the home folder),
+  and 106 that are there;
+- 92,402 dead entries;
+  no entry bound to a gone checkout is held by a living folder;
+- 1,759 entries bound to a checkout that is there,
+  212 of them held by nothing (older installs of it);
+- 6,617 entries bound to nothing,
+  which every checkout shares;
+- no link out of the store that leads elsewhere than into `package/pnpm-override`.
+
+The most dead entries of one package version were 5,993,
+for `@mdx-js/mdx` 3.1.1;
+`mdast-util-to-hast` 13.2.2 had 5,976.
+Nothing was removed.
 
 ### One checkout, two checkouts, three kinds of override
 
@@ -339,6 +360,29 @@ the tarball has to be packed again after each change to a shim,
 byte for byte the same from the same source,
 or the lockfile's integrity changes.
 Tried only in the throwaway workspace and applied nowhere.
+
+## What would end the growth
+
+Suggestions;
+none is decided or applied.
+
+- An override that does not lead into the checkout:
+  the packed tarball tried in `Verified workarounds`,
+  or the shims published to a registry and overridden by version,
+  which was not tried.
+- A worktree's removal takes its entries with it.
+  That is the Git wrapper's (`package/git-policy`).
+  pnpm keeps no record from a checkout to its entries:
+  following the folder's links before removing it finds what its last installs left linked,
+  and the entries of its older installs stay.
+  Finding all of them takes the walk over the whole store,
+  or a record the wrapper keeps of what each install linked.
+- One cleaning now,
+  by the list of the program.
+  Without one of the changes named here the entries come back:
+  each new worktree path writes its own.
+  After a cleaning about 8,400 entries would remain,
+  which the program would walk in about three minutes at the rate of the measured run.
 
 ## What does not work
 
