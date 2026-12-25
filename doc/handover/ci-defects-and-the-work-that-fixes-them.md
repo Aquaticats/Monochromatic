@@ -149,10 +149,13 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   Saved with the rest,
   the Gradle cache entry is about 1.2 GB,
   against the 650 MB that [the caching decision](../decision/ci-caching.md) allows for one.
-  To measure:
-  what fills it,
-  and what the downloads cost;
-  then the owner decides.
+  [Measured](../audit/gradle-downloads-of-the-android-checks-what-fills-them-2026-12-24.md):
+  what only the checks need is 727 MB,
+  151 MB of it a second Gradle distribution for the Kotlin linter's build.
+  Without that,
+  an entry of its own is 576 MB and fits the rule.
+  To build,
+  after the Kotlin linter's push checks have landed.
   Issue 1024.
 - **The Kotlin linter's tests run before a publish and not on a push.**
   Open.
