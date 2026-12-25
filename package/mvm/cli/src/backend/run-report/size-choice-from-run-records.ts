@@ -128,27 +128,50 @@ export function medianOf(values: readonly number[],): number {
 /**
  Whether a record is a successful measured run that states what it cost.
 
+ The parameter is unknown because a record file can hold any JSON, and a
+ malformed or foreign record must be skipped rather than throw.
+
  @param record - record under test
 
  @returns whether the record contributes to a size choice
  */
-export function isUsableRunRecord(record: RunRecord,): boolean {
-  return (record.status === 0)
-    && (record.cost !== undefined)
-    && isFiniteNumber(record.cost.amount,)
-    && (record.cost.amount >= 0)
-    && ((typeof record.cost.currency) === 'string')
-    && (record.cost.currency !== '')
-    && (record.usage !== undefined)
-    && isFiniteNumber(record.usage.averageProcessors,)
-    && isFiniteNumber(record.usage.highestProcessors,)
-    && isFiniteNumber(record.usage.peakMemoryBytes,)
-    && isFiniteNumber(record.setupSeconds,)
-    && isFiniteNumber(record.commandSeconds,)
-    && (record.size !== undefined)
-    && isFiniteNumber(record.size.vcpus,)
-    && Number.isInteger(record.size.vcpus,)
-    && (record.size.vcpus >= 1);
+export function isUsableRunRecord(record: unknown,): record is RunRecord {
+  if (((typeof record) !== 'object') || (record === null))
+    return false;
+  const candidate = record as {
+    readonly commandSeconds?: unknown;
+    readonly cost?: { readonly amount?: unknown; readonly currency?: unknown; };
+    readonly setupSeconds?: unknown;
+    readonly size?: { readonly memoryGiB?: unknown; readonly vcpus?: unknown; };
+    readonly status?: unknown;
+    readonly usage?: {
+      readonly averageProcessors?: unknown;
+      readonly highestProcessors?: unknown;
+      readonly memoryKills?: unknown;
+      readonly peakMemoryBytes?: unknown;
+    };
+  };
+  return (candidate.status === 0)
+    && (candidate.cost !== undefined)
+    && isFiniteNumber(candidate.cost.amount,)
+    && (candidate.cost.amount >= 0)
+    && ((typeof candidate.cost.currency) === 'string')
+    && (candidate.cost.currency !== '')
+    && (candidate.usage !== undefined)
+    && isFiniteNumber(candidate.usage.averageProcessors,)
+    && isFiniteNumber(candidate.usage.highestProcessors,)
+    && isFiniteNumber(candidate.usage.peakMemoryBytes,)
+    && ((candidate.usage.memoryKills === undefined)
+      || isFiniteNumber(candidate.usage.memoryKills,))
+    && isFiniteNumber(candidate.setupSeconds,)
+    && isFiniteNumber(candidate.commandSeconds,)
+    && (candidate.size !== undefined)
+    && isFiniteNumber(candidate.size.vcpus,)
+    && Number.isInteger(candidate.size.vcpus,)
+    && (candidate.size.vcpus >= 1)
+    && ((candidate.size.memoryGiB === undefined)
+      || (isFiniteNumber(candidate.size.memoryGiB,)
+        && (candidate.size.memoryGiB > 0)));
 }
 
 /**
