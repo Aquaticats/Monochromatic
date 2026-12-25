@@ -56,6 +56,7 @@ import android.net.Uri
 // ```
 import androidx.core.net.toUri
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.util.Log
 import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.TRASH_SAF_AUTHORITY
@@ -200,13 +201,22 @@ internal fun copyFilename(context: Context, track: Track) {
 /**
  * Opens the folder of a picked-folder track in the system file manager.
  *
- * @throws TrackActionException with FILE_MANAGER_NO_FOLDER for media-library tracks, or FILE_MANAGER_FAILED when no
- *     folder can be confirmed or no app opens it
+ * @throws TrackActionException with FILE_MANAGER_NO_FOLDER for media-library tracks, FILE_MANAGER_OTHER_PROVIDER for
+ *     tracks of any other source than the device's storage, or FILE_MANAGER_FAILED when no folder can be confirmed or
+ *     no app opens it
  */
 internal fun showInFileManager(context: Context, track: Track) {
-    if (authorityOf(track.uri) != TRASH_SAF_AUTHORITY) {
-        Log.w(TRACK_ACTION_TAG, "show in file manager has no folder route for this source")
-        trackActionFailure(TrackActionFailure.FILE_MANAGER_NO_FOLDER)
+    /** Provider the track comes from, or null when it is not a content URI. */
+    val authority: String? = authorityOf(track.uri)
+    if (authority != TRASH_SAF_AUTHORITY) {
+        Log.w(TRACK_ACTION_TAG, "show in file manager has no folder for tracks of authority=$authority")
+        trackActionFailure(
+            if (authority == MediaStore.AUTHORITY) {
+                TrackActionFailure.FILE_MANAGER_NO_FOLDER
+            } else {
+                TrackActionFailure.FILE_MANAGER_OTHER_PROVIDER
+            },
+        )
     }
     /** URI of the track document under its granted tree. */
     val documentUri: Uri = track.uri.toUri()

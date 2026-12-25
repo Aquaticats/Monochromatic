@@ -124,14 +124,25 @@ enum class TrackActionFailure {
     FILE_MANAGER_FAILED,
 
     // What:     `FILE_MANAGER_NO_FOLDER` means the folder of a media-library track is not known to the app.
-    // Why:      The app has no documented folder route for the media library, so it says so instead of guessing.
+    // Why:      The media library gives the app no folder it may show; choosing the folder in the app does.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // FILE_MANAGER_NO_FOLDER = "FILE_MANAGER_NO_FOLDER";
     // ```
-    /** The folder of this media-library track has no route the app can open. */
+    /** The track comes from the media library, which gives the app no folder to show. */
     FILE_MANAGER_NO_FOLDER,
+
+    // What:     `FILE_MANAGER_OTHER_PROVIDER` means the chosen folder is not one of the device's storage.
+    // Why:      Only the storage provider's folders can be handed to a file manager, so choosing it again from the same
+    //           place would not help, and the advice of `FILE_MANAGER_NO_FOLDER` would be wrong.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // FILE_MANAGER_OTHER_PROVIDER = "FILE_MANAGER_OTHER_PROVIDER";
+    // ```
+    /** The track comes through another provider than the device's storage, whose folders the app cannot show. */
+    FILE_MANAGER_OTHER_PROVIDER,
 
     // What:     `CLIPBOARD_FAILED` means the file name could not be copied.
     // Why:      A failed clipboard write must not look like a copied name.
@@ -184,7 +195,9 @@ private fun failureText(failure: TrackActionFailure, name: String): String = whe
     TrackActionFailure.MEDIASTORE_TOO_OLD -> "Could not move $name to trash.\nThis Android version cannot do it."
     TrackActionFailure.FILE_MANAGER_FAILED -> "Could not open the folder of $name.\nNo file manager opened it."
     TrackActionFailure.FILE_MANAGER_NO_FOLDER ->
-        "Could not open the folder of $name.\nThe app has no folder route for this library."
+        "Could not open the folder of $name.\nChoose that folder with Open first."
+    TrackActionFailure.FILE_MANAGER_OTHER_PROVIDER ->
+        "Could not open the folder of $name.\nFolders picked from there cannot be shown."
     TrackActionFailure.CLIPBOARD_FAILED -> "Could not copy the file name of $name."
 }
 
