@@ -121,9 +121,9 @@ impl CacheHandle {
         release: std::sync::mpsc::Receiver<()>,
     ) -> CacheHandle {
         // A `Mutex` makes the receiver shareable (`Sync`), which the scripted source's closure needs.
-        let release = std::sync::Mutex::new(release);
+        let shared_release = std::sync::Mutex::new(release);
         let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
-            let Ok(receiver) = release.lock() else {
+            let Ok(receiver) = shared_release.lock() else {
                 return answer;
             };
             let _ = receiver.recv();
