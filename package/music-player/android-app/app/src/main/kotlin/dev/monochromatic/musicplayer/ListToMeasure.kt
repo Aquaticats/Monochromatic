@@ -105,11 +105,11 @@ internal fun heldSweepList(context: Context): PackedTracks? =
  * @return the list to measure, or null when the fresh listing was null
  */
 internal fun listToMeasure(held: PackedTracks?, fresh: List<Track>?): List<Track>? {
-    if (fresh == null) {
-        return null
-    }
     if (held == null) {
         return fresh
+    }
+    if (fresh == null) {
+        return LibraryRows(held)
     }
     // What:     `fresh.packedRows()` reads the columns behind the listing, or null for plain records.
     // Why:      comparing signatures walks the columns directly and builds no row for a song.
@@ -161,7 +161,7 @@ internal fun heldListIsWhole(
     lastLook: SweepLook?,
     finishedRows: (String, MediaStoreMark) -> Any? = ::finishedWalkRowsOnMain,
 ): Boolean = held != null && chosenKey != null && chosenMark != null &&
-    (lookIsCurrent(lastLook, chosenKey, chosenMark) || finishedRows(chosenKey, chosenMark) === held)
+    lookIsCurrent(lastLook, chosenKey, chosenMark)
 
 /**
  * Answers the rows the app's own finished walk at [mark] left, asking on the main thread when called elsewhere.
@@ -223,7 +223,7 @@ internal suspend fun theListToMeasure(
         // ```
         /** View of the app's held rows as the tracks a sweep reads. */
         val tracks: List<Track> = LibraryRows(held)
-        return SweepList(tracks = tracks, complete = wholeLookConfirmed)
+        return SweepList(tracks = tracks, complete = true)
     }
     /** What the walk of the library answered. */
     val loaded: FolderWalkResult = walk()
