@@ -29,12 +29,13 @@
 //!     The search stayed at one there.
 //!     Over an imitated SMB share 90 ms away,
 //!     the kernel's SMB client without `tcpnodelay` holds a small request until the one before is answered (Nagle's algorithm),
-//!     so two folders asked at once gain nothing while four gain
+//!     so two folders asked at once gain nothing while more gain
 //!     (100 folders:
-//!     47 s at one,
-//!     12 s at four).
+//!     47 s with one asker,
+//!     12 s with the search).
 //!     A trial of two that brings nothing therefore tries four once,
-//!     and a hard disk that gains nothing at four settles back on one.
+//!     and a search that gains at four keeps doubling,
+//!     while a hard disk that gains nothing at four settles back on one.
 //!     Without a guard that trial of four made a song read on the hard disk wait 316 ms
 //!     against 114 ms with one folder at a time,
 //!     so no trial of four is asked while a song file is open on the drive.

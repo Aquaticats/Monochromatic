@@ -171,7 +171,7 @@ impl OpenOnTheDrive {
     #[cfg(test)]
     pub(crate) fn new() -> OpenOnTheDrive {
         // What: `lock` waits for sole access; `unwrap_or_else(PoisonError::into_inner)` takes the number also
-        // when another thread panicked while holding it; `*` writes through the guard to the number.
+        // when another thread panicked while holding it.
         let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
         open.open += 1;
         open.files += 1;
