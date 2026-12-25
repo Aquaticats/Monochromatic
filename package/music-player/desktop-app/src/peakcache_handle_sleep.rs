@@ -158,9 +158,8 @@ fn handle_over_a_source(
     let clock: RetryClock = RetryClock::production();
     let (read_tx, write_tx, gains) = service::spawn_with_keystore_source(
         Some(path),
-        false,
         source,
-        true,
+        false,
         clock.clone(),
         events,
         None,
