@@ -311,9 +311,7 @@ fn a_tool_with_no_installed_version_that_would_compile_is_a_failed_install() {
 /// and adds a stand-in `uv tool install` effect that removes whatever tool folder the request names
 /// before the install fails,
 /// as real uv removes the old environment before building a new version.
-fn an_old_uv_tool_that_a_failed_install_would_remove(
-    rig: &Rig,
-) -> (PathBuf, PathBuf) {
+fn an_old_uv_tool_that_a_failed_install_would_remove(rig: &Rig) -> (PathBuf, PathBuf) {
     let real_tools: PathBuf = rig
         .scope
         .home
@@ -422,7 +420,10 @@ fn a_uv_install_that_removes_the_old_environment_and_fails_its_read_back_restore
     let (old_environment, old_program): (PathBuf, PathBuf) =
         an_old_uv_tool_that_a_failed_install_would_remove(&rig);
     let report: SyncReport = sync_tools(&rig.context(), None);
-    assert!(old_environment.is_dir(), "the old uv environment is restored");
+    assert!(
+        old_environment.is_dir(),
+        "the old uv environment is restored"
+    );
     assert!(old_program.is_file(), "the old uv program is restored");
     assert!(
         std::process::Command::new(&old_program)
@@ -474,7 +475,10 @@ fn a_leftover_uv_backup_is_put_back_before_the_next_run_reads_the_tool() {
     let observed: Option<String> = observations
         .first()
         .and_then(|observation| return observation.observed.clone());
-    assert!(real_environment.is_dir(), "the old uv environment is put back");
+    assert!(
+        real_environment.is_dir(),
+        "the old uv environment is put back"
+    );
     assert!(old_program.is_file(), "the old uv program is put back");
     assert!(
         std::process::Command::new(&old_program)

@@ -237,8 +237,12 @@ pub fn sync_tools(
         // try { observed = observeTool(ctx, tool); } catch (error) { report.failed.push([tool.id, error.message]); continue; }
         // ```
         if tool.declaration.route == Route::Uv {
-            if let Err(error) = super::super::install_managers::recover_leftover_uv_backups(ctx, tool) {
-                report.failed.push((tool.declaration.id.clone(), error.text()));
+            if let Err(error) =
+                super::super::install_managers::recover_leftover_uv_backups(ctx, tool)
+            {
+                report
+                    .failed
+                    .push((tool.declaration.id.clone(), error.text()));
                 continue;
             }
         }

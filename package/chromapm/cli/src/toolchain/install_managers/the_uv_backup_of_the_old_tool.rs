@@ -196,11 +196,7 @@ pub(crate) fn recover_leftover_uv_backups(
             }
         }
     }
-    let backups: PathBuf = ctx
-        .scope
-        .state_dir
-        .join("uv-install-backup")
-        .join(&name);
+    let backups: PathBuf = ctx.scope.state_dir.join("uv-install-backup").join(&name);
     match fs::read_dir(&backups) {
         Ok(entries) => {
             for entry in entries.flatten() {
@@ -311,7 +307,10 @@ fn restore_from_manifest(
     manifest: &serde_json::Value,
 ) -> Result<(), ToolchainError> {
     restore_environment_directory(backup_environment, real_environment)?;
-    let entrypoints: &[serde_json::Value] = match manifest.get("entrypoints").and_then(serde_json::Value::as_array) {
+    let entrypoints: &[serde_json::Value] = match manifest
+        .get("entrypoints")
+        .and_then(serde_json::Value::as_array)
+    {
         Some(entries) => entries.as_slice(),
         None => return Ok(()),
     };

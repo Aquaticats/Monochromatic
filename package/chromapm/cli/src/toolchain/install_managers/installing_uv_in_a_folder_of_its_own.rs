@@ -140,8 +140,7 @@ pub(super) fn install_uv_keeping_the_old_tool(
         remove_quietly(&staging_root);
         return Err(the_uv_failure(tool, &staging_outcome, may_compile));
     }
-    let old_entrypoints: Vec<(PathBuf, PathBuf)> =
-        entrypoints_into(&real_bin, &real_environment);
+    let old_entrypoints: Vec<(PathBuf, PathBuf)> = entrypoints_into(&real_bin, &real_environment);
     let backup_root: PathBuf = match make_the_uv_backup(
         ctx,
         &name,
@@ -161,32 +160,23 @@ pub(super) fn install_uv_keeping_the_old_tool(
     real_args.push("--no-build");
     let real_outcome: RunOutcome =
         ctx.run(&RunRequest::new(uv_text, &real_args).with_env(real_env.clone()));
-    let real_outcome: RunOutcome = if !real_outcome.succeeded()
-        && no_build_refused(&real_outcome.stderr)
-    {
-        ctx.run(&RunRequest::new(uv_text, args).with_env(real_env))
-    } else {
-        real_outcome
-    };
+    let real_outcome: RunOutcome =
+        if !real_outcome.succeeded() && no_build_refused(&real_outcome.stderr) {
+            ctx.run(&RunRequest::new(uv_text, args).with_env(real_env))
+        } else {
+            real_outcome
+        };
     if !real_outcome.succeeded() {
         let failure: ToolchainError = the_uv_failure(tool, &real_outcome, may_compile);
-        let restored: Result<(), ToolchainError> = restore_a_uv_backup(
-            &real_environment,
-            &backup_root,
-            true,
-            &old_entrypoints,
-        );
+        let restored: Result<(), ToolchainError> =
+            restore_a_uv_backup(&real_environment, &backup_root, true, &old_entrypoints);
         remove_quietly(&staging_root);
         remove_quietly(&backup_root);
         return Err(join_restore_failure(failure, restored));
     }
     if let Err(read_back_error) = read_back_installed_uv_tool(ctx, tool) {
-        let restored: Result<(), ToolchainError> = restore_a_uv_backup(
-            &real_environment,
-            &backup_root,
-            true,
-            &old_entrypoints,
-        );
+        let restored: Result<(), ToolchainError> =
+            restore_a_uv_backup(&real_environment, &backup_root, true, &old_entrypoints);
         remove_quietly(&staging_root);
         remove_quietly(&backup_root);
         return Err(join_restore_failure(read_back_error, restored));
