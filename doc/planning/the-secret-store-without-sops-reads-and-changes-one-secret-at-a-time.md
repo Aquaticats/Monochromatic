@@ -27,14 +27,65 @@ and the base for everything explored next.
 - A rules file at the user profile location that controls everything,
   for example which app passwords apply to which apps,
   and which app passwords have which privileges.
-- A folder of encrypted app passwords at the user profile location,
-  which the key file decrypts.
+- A folder for app passwords at the user profile location.
+  First drawn as encrypted app passwords that the key file decrypts,
+  then changed:
+  "we only store what's necessary for proving an app password used is in fact an approved and correct app password."
+- "Each app should store its app password yourself",
+  given as an impression;
+  Claude agrees.
+- "What we are never defending against:
+  Programs reading each other's memory or env vars."
+- It has to work on Alpine,
+  Windows and macOS as well.
 - Working without a system keystore is paramount.
 - Working without a person having to act,
   in normal use,
   is paramount too.
 - "Not allowlisted = blocked."
 - "And we support regex matching in a lot of places."
+- App passwords are the top level of the rules file,
+  and each one declares the apps that may use it.
+  Claude had first put apps at the top,
+  against the drawing.
+- "My impression:
+  apps should always be full paths."
+  "Paths can also begin with ~/".
+
+```jsonc
+// ~/.config/secret/rules.jsonc
+{
+  "appPasswords": {
+    "search": {
+      "apps": ["/usr/local/bin/web-search"],
+      "read": ["EXA_API_KEY", "LINKUP_API_KEY"]
+    },
+    "models": {
+      "apps": ["/usr/bin/(pi|claude)"],
+      "read": ["OPENAI_.*"]
+    }
+  }
+}
+```
+
+Every entry is a regular expression that must match the whole text:
+"It's better to make everything regex and no way to opt-out.
+It would reduce potential user errors."
+
+One error that leaves,
+found in a trial:
+a bare dot matches any character,
+so `~/.local/bin/tool` also allowed `~/xlocal/bin/tool`,
+which another program could create.
+So `secret` refuses a dot that is not written `[.]`,
+unless a quantifier follows it,
+as in `OPENAI_.*`.
+This check is Claude's addition.
+The message for a blocked app suggests an entry written as such a pattern,
+with `~/` for the home folder.
+In the trial that line,
+pasted as it was,
+allowed exactly that app.
 
 It has no secrets or rules kept inside a project,
 which replaces the earlier split between a personal store and projects.
@@ -46,7 +97,9 @@ keystore or session bus:
 - An app listed in the rules worked,
   because `secret` started it and gave it its app password,
   so the app stored nothing.
-  This corrects Claude's earlier claim that app passwords protect no better than keeping the secret in the app.
+  That protects no better,
+  as the memory trial shows,
+  and the owner called the new password for each start "security theater".
 - An app that is not listed,
   a missing or made-up app password,
   and an app password used for a secret outside its privileges were refused.
@@ -56,6 +109,159 @@ keystore or session bus:
   only because `secret` checked who wrote the rules.
 - A listed app that sits in a folder the owner's programs can write to was rewritten,
   and the rewritten app got the secret.
+- A program of the same short name placed first on the search path was refused,
+  because the rules are compared with the full path after links are followed.
+- An app listed by two app passwords was given both.
+- A program that started the listed app itself,
+  through `secret run`,
+  read the secret from that app's memory.
+  This computer lets a program read the memory of programs it started
+  (`ptrace_scope` is 1).
+- An app that kept its own app password and started as usual got its secret.
+  A copied app password was refused when an unlisted program used it,
+  because `secret` also checked which program was asking.
+  The first version of that check believed the program's own arguments,
+  and a program that named the listed app there got the secret.
+  Looking at the program file itself stopped it.
+  `secret` has to put its extra group right down for that look,
+  or Linux hides the file from it.
+  For a script it still sees only the interpreter,
+  and has to believe which script is running.
+  Code planted in the listed app through its environment still got the secret.
+- With only a hash of each app password kept,
+  `secret` cannot hand out a stored one,
+  so it made a new random one for each start,
+  kept its hash while the app ran,
+  and removed the hash when the app ended.
+  A leaked app password was refused after that,
+  a hash used as an app password was refused,
+  and another program could not add a hash of its own.
+- A plain fast hash is enough as long as `secret` makes the app passwords itself,
+  long and random.
+  One chosen by a person would need a deliberately slow hash.
+- `~/` worked in a plain path and in a pattern.
+  It has to mean the home folder recorded for the account:
+  a program that changed `HOME` to point at a folder of its own was refused.
+- A Node.js tool has to be listed by its own file:
+  listing `/usr/bin/node` would allow every Node.js program.
+
+### What a review by DeepSeek found
+
+DeepSeek looked for ways to break the layout on 2026-12-24.
+Claude repeated the main ones on the trial program;
+the results are in the evidence folder.
+
+- `secret get ../key` printed the key file when a rule allowed `.*`.
+  Fixed in the trial:
+  a secret's name may hold only letters,
+  digits and underscores.
+- `sudo secret approve` overwrote a system file,
+  because another program had put a link in place of the `protected` folder.
+  The folder sits inside one the owner's programs can write to.
+  Fixed in the trial:
+  the folder is opened once,
+  checked to be the administrator's and not a link,
+  and only used through that opening.
+- A program started with `no_new_privs` cannot use `secret` at all,
+  since Linux then ignores the extra group right.
+  Not fixed:
+  it follows from giving the right to a program instead of to a service.
+- There is no way yet to add,
+  replace or end an app password.
+- A pattern that is meant as a plain path but holds `+` does not match that path.
+  Showing which files each pattern matches when rules are approved would reveal it.
+- Its finding that suggested entries break for brackets did not hold on the trial program.
+  They did break for quotation marks,
+  which is fixed.
+
+### Earlier systems that solve the same parts
+
+Read on 2026-12-24.
+A wider search is running.
+
+- A key that only a helper program can read is an old pattern.
+  [`ssh-keysign`](https://man.openbsd.org/ssh-keysign.8) is set to run as the administrator
+  because the host keys are readable by nobody else,
+  and [`unix_chkpwd`](https://man7.org/linux/man-pages/man8/unix_chkpwd.8.html)
+  is "typically installed setuid root or setgid shadow" to check a password.
+- systemd's [`run0`](https://www.freedesktop.org/software/systemd/man/latest/run0.html) moved away from that pattern.
+  It uses a service instead,
+  in particular for systems "where SetUID/SetGID support is not available",
+  which is what [`no_new_privs`](https://docs.kernel.org/userspace-api/no_new_privs.html) causes.
+- [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_unix.md)
+  identifies a program by its path or by the SHA-256 of its file,
+  as this layout does.
+  It does so from a service,
+  which has to run as the administrator or as the same person to see the program's file.
+- [GitHub's tokens](https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/)
+  carry a prefix and a checksum,
+  so a leaked one can be found by a search.
+  App passwords could do the same.
+- [systemd's credentials](https://systemd.io/CREDENTIALS/) call environment variables "problematic"
+  for secrets,
+  because child programs inherit them.
+
+### One shape for Alpine, macOS and Windows
+
+Written by Claude on 2026-12-25,
+not decided.
+
+A service that holds the key,
+and that apps reach through a local connection,
+exists on every system asked for.
+A program with an extra group right does not:
+Windows has nothing like it.
+
+- **Tried on Linux**,
+  under systemd and on Alpine without it.
+  The listed app got its secret,
+  also when started with `no_new_privs`,
+  and an unlisted program was refused.
+  The version with the group right worked on Alpine too,
+  but not with `no_new_privs`.
+- **Speed**,
+  the middle of 40 requests:
+  0.9 ms on Alpine for the service and 2.3 ms for the group right,
+  4.0 ms for the service under systemd on the same busy computer.
+  Starting the service anew for each request took 36.9 ms.
+- **macOS**:
+  a program without extra rights saw the path of the program that connected to it.
+  [launchd](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)
+  starts such services.
+  An installed service was not tried,
+  since it needs the administrator.
+- **Windows**,
+  from documentation only:
+  a service can ask [which process is at the other end](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeclientprocessid)
+  of a named pipe,
+  and [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_windows.md)
+  identifies Windows programs by path.
+  Chrome keeps its key with a privileged service there.
+- The service has to look at the asking program as that person,
+  or Linux hides the program's file from it.
+- On Alpine every shell script looks like `/bin/busybox`.
+
+`run0` cannot be the base:
+it belongs to systemd,
+which Alpine,
+macOS and Windows do not have,
+and it asks a person to confirm.
+It can be one way to approve rules,
+beside `sudo`,
+`doas` and the Windows administrator prompt.
+`secret approve` only has to check that it runs as the administrator,
+and should name none of them.
+
+Paths in the rules need one spelling for Windows,
+such as `C:/Users/you/tools/x`,
+since a backslash means something else in a pattern.
+
+### What the owner's limit changes
+
+- Putting a real value in an app's environment has no weak spot left that counts.
+- Claude's argument against `secret` starting an app was that the app's memory can be read.
+  That no longer counts.
+  Starting an app through `secret` leaves no app password in a file for others to copy.
 
 ### What the layout leaves open
 
@@ -65,18 +271,19 @@ the trials are in
 [the evidence folder](the-secret-store-without-sops-evidence/README.md).
 None is decided.
 
-- How an app gets its app password:
-  `secret` starts it and hands it over,
-  recognises it,
-  or the app keeps a copy.
+- Whether only a program with an extra right can read the key,
+  as in the trial,
+  or a small service that runs all the time or starts when asked.
+- How app passwords are added,
+  replaced and ended.
+- How `secret` recognises a tool that runs inside an interpreter such as Node.js,
+  whatever way it was started.
+- How an app password works from a container or another computer,
+  where `secret` cannot see which program is asking.
 - How the rules change:
   edited freely and approved with `sudo`,
   edited only with `sudo`,
   or edited freely.
-- How the rules file is arranged:
-  as drawn,
-  by app,
-  or by secret.
 - What a pattern must match:
   the whole name,
   or any part of it.

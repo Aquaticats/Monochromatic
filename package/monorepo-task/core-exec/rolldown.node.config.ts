@@ -57,6 +57,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/testing-music-player-release.ts',
     './src/testing-step-support.ts',
     './src/testing-release-step-programs.ts',
+    './src/package-test-kinds-testing.ts',
   ],
 },);
 

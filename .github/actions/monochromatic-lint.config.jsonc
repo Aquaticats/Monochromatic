@@ -24,14 +24,4 @@
       "shell/no-ampersand": { "severity": "error" },
     },
   },
-  {
-    "name": "shell-ratchet-pants-setup-action-yml",
-    "files": ["pants-setup/action.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 22 },
-      "shell/no-dollar-paren": { "severity": "error", "max": 2 },
-      "shell/no-pipe": { "severity": "error", "max": 2 },
-      "shell/no-semicolon": { "severity": "error", "max": 7 },
-    },
-  },
 ]

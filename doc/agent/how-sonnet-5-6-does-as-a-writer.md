@@ -1749,6 +1749,46 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A plan for media keys on three systems, 2026-12-24
+
+- **Asked:**
+  one page to build from,
+  every library read in its source,
+  with small programs on a private bus.
+- **Time:**
+  about 14 minutes,
+  243 tool calls,
+  a history of 256,000 tokens.
+- **Done:**
+  it found a library nobody here knew,
+  counted how often each wakes a paused player,
+  and saw that a second copy of the player would take the first one off the bus.
+- **Report against diff:**
+  it says what it did not run,
+  and marks each choice as its own.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The track menu of Android keeps its song, 2026-12-24
+
+- **Asked:**
+  the menu acts on the song it was opened on,
+  and a look at every other place that keeps a row number.
+- **Time:**
+  about 19 minutes.
+- **Done:**
+  four tests seen failing with the neighbour played,
+  and a mend of a few lines.
+  Seven other places are judged one by one.
+- **Report against diff:**
+  it names the one lookup that walks the list on the main thread.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The kept list of Android never later than today, 2026-12-24
 
 - **Asked:**
@@ -5319,5 +5359,33 @@ which did the same for the container tests.
 - **What to watch:**
   Its list "found and not done" was worth as much as the change.
   Without a place named for shared code it writes it twice.
+- **Rounds:**
+  None.
+
+### One helper for a test without what it needs, and a skipped test is not a passed one, 2026-12-24
+
+- **Asked:**
+  Move a helper that stood twice into the test harness,
+  and take skipped tests off the `[PASS]` line,
+  after finding out who reads that line.
+- **Time:**
+  24 minutes,
+  301 tool calls.
+- **Done:**
+  Two commits,
+  the red test of the second part shown first,
+  seven guards each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It names the readers of the line in another package,
+  what each will do with the new form,
+  and the one sentence there that is no longer true.
+- **Found by the session:**
+  Nothing to change.
+- **What to watch:**
+  The question who reads a line,
+  asked in the brief,
+  gave the most useful paragraph of the report:
+  the wrapper's gate counts these lines.
 - **Rounds:**
   None.
