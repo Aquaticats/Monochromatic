@@ -106,6 +106,11 @@ even when a smaller number of bytes is given.
 - The piece being read from the drive is allocated on top of the room until it is put away.
 - A smaller room given to `allow` takes effect when the next piece arrives,
   not at once.
+- Which pieces are held is also kept as runs of neighbouring pieces,
+  so the next missing one is found at once however long the file is.
+  A file read front to back is one run.
+  A file of 4 GB has 32,768 pieces,
+  and with every other one held this record is under 1 MiB.
 - The memory is freed when the last `HeldFile` and reader of the file are dropped,
   and the reading thread has ended.
 
