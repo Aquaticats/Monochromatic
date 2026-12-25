@@ -92,6 +92,50 @@ function expressionResultSites({
   readonly resultSitesBySymbolId: ReadonlyMap<number, ReadonlySet<string>>;
   readonly node: Node;
 },): ReadonlySet<string> {
+  return sitesFrom({
+    project,
+    resultSitesBySymbolId,
+    node,
+    known: new Map(),
+  },);
+}
+
+/**
+ Call sites reachable from one expression, answering each root once in one walk.
+
+ The sources of an expression include the sources of each of them, so asking
+ every source for its own walked a chain of aliases again from each link, which
+ doubled the time with every `const next = previous;` added: twenty of them took
+ twenty seconds.
+
+ @param project - TypeScript project resolving the root symbol.
+
+ @param resultSitesBySymbolId - Call sites already known per binding.
+
+ @param node - Expression whose sites are asked for.
+
+ @param known - Answers found earlier in this walk, by root.
+
+ @returns call sites the expression's value can have come from.
+
+ @mutates known - Gains the answer of each root reached.
+
+ @example
+ ```ts
+ sitesFrom({ project, resultSitesBySymbolId, node, known: new Map(), },);
+ ```
+ */
+function sitesFrom({
+  project,
+  resultSitesBySymbolId,
+  node,
+  known,
+}: {
+  readonly project: Project;
+  readonly resultSitesBySymbolId: ReadonlyMap<number, ReadonlySet<string>>;
+  readonly node: Node;
+  readonly known: Map<string, ReadonlySet<string>>;
+},): ReadonlySet<string> {
   /* One loop over both removals rather than one of each in sequence. Doing them once each
    * lost an alias: `const alias = local as Row;` has no access layer to strip, so the root
    * stayed the assertion, `deferrableResultSite` looked inside it and correctly answered
@@ -122,6 +166,69 @@ function expressionResultSites({
    */
   const root = cursor.current;
   /**
+   Identity of the root within this walk.
+   */
+  const key = `${root.getSourceFile()
+    .fileName}:${String(root.pos,)}:${String(root.end,)}:${String(root.kind,)}`;
+  /**
+   Answer found for this root already.
+   */
+  const answered = known.get(key,);
+  if (answered !== undefined)
+    return answered;
+  // A root that leads back to itself adds nothing while it is being answered.
+  known.set(
+    key,
+    NO_RESULT_SITE,
+  );
+  /**
+   Answer of this root, kept for the rest of the walk.
+   */
+  const answer = sitesOfRoot({
+    project,
+    resultSitesBySymbolId,
+    root,
+    known,
+  },);
+  known.set(
+    key,
+    answer,
+  );
+  return answer;
+}
+
+/**
+ Call sites of one root, whose access layers and wrappers are already removed.
+
+ @param project - TypeScript project resolving the root symbol.
+
+ @param resultSitesBySymbolId - Call sites already known per binding.
+
+ @param root - Innermost expression a value comes from.
+
+ @param known - Answers found earlier in this walk, by root.
+
+ @returns call sites the root's value can have come from.
+
+ @mutates known - Gains the answer of each root reached.
+
+ @example
+ ```ts
+ sitesOfRoot({ project, resultSitesBySymbolId, root, known, },);
+ ```
+ */
+function sitesOfRoot({
+  project,
+  resultSitesBySymbolId,
+  root,
+  known,
+}: {
+  readonly project: Project;
+  readonly resultSitesBySymbolId: ReadonlyMap<number, ReadonlySet<string>>;
+  readonly root: Node;
+  readonly known: Map<string, ReadonlySet<string>>;
+},): ReadonlySet<string> {
+  /**
    Call this expression is the result of, when one underlies the root.
    */
   const site = deferrableResultSite({ node: root, },);
@@ -135,35 +242,47 @@ function expressionResultSites({
    * widening can only add call sites, so every shape it reaches is a hole closed. The
    * per-source lookup below is the same identifier hop this function has always done. */
   /**
-   Sites found through anything the value can have come from.
+   Sources the value can have come from that can carry it.
    */
-  const reached = new Set<string>();
-  reachableValueSources({
+  const carrying = reachableValueSources({
     project,
     node: root,
   },)
-    .forEach(function collectSource(source,): void {
+    .filter(function carries(source,): boolean {
       if (source === root)
-        return;
+        return false;
       /* A shorthand property can hold a primitive call result whose callee returned a
        * generic type parameter derived from a caller parameter, as `pickShorthandItem`
        * does. The source itself decides whether the call result can carry caller-owned
        * state; without this gate the shorthand value would record a retention the same
        * primitive passed directly never records. */
-      if (!expressionCanCarryMutableState({
+      return expressionCanCarryMutableState({
         checker: project.checker,
         node: source,
-      },))
-        return;
-      expressionResultSites({
+      },);
+    },);
+  /**
+   Sites of each source, asked from the far end of the sources back, so a chain
+   of aliases is answered from what is already known rather than by going all
+   the way down it from each link, then put in the sources' own order.
+   */
+  const answers = carrying
+    .toReversed()
+    .map(function sitesOfSource(source,): ReadonlySet<string> {
+      return sitesFrom({
         project,
         resultSitesBySymbolId,
         node: source,
-      },)
-        .forEach(function collectSite(found,): void {
-          reached.add(found,);
-        },);
-    },);
+        known,
+      },);
+    },)
+    .toReversed();
+  /**
+   Sites found through anything the value can have come from.
+   */
+  const reached = new Set<string>(answers.flatMap(function sitesAsList(sites,): readonly string[] {
+    return [...sites,];
+  },),);
   if (reached.size > 0)
     return reached;
   /* An alias hop, which is what makes `const alias = local;` carry what `local` carries.
