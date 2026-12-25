@@ -67,8 +67,6 @@ pub(crate) fn build_window(app: &Application) -> (ApplicationWindow, StripContro
         .child(&controller.widget())
         .build();
     crate::dnd::install_drop_target(&window);
-    // Planted delay, to see the first window's speed test fail. The next commit removes it.
-    std::thread::sleep(std::time::Duration::from_millis(300));
     window.present();
     tracing::info!(path = %start.display(), "presented top-level window");
     return (window, controller);
