@@ -27,7 +27,7 @@ import {
   DEFAULT_FLOOR_VCPUS,
   podmanAllocation,
   podmanSizes,
-} from '../../../dist/final/node/index.mjs';
+} from '../../dist/final/node/index.mjs';
 import {
   beamCalls,
   beamEnv,
