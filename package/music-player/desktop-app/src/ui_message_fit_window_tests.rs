@@ -142,10 +142,16 @@ fn draw(
         let card = box_of(&only_element(app, "FeedbackOverlay::card"));
         let dismiss = box_of(&only_element(app, "FeedbackOverlay::dismiss-target"));
         let text = box_of(&only_element(app, "FeedbackOverlay::message-text"));
+        // In a short window the round button stands for the deck (D162), so the message keeps clear of that instead.
         let play = ElementHandle::find_by_accessible_label(app, "Play")
             .next()
+            .or_else(|| {
+                return ElementHandle::find_by_element_type_name(app, "TouchArea").find(|area| {
+                    return area.accessible_label().is_some_and(|label| return label.starts_with("Playback controls."));
+                });
+            })
             .map(|button| return box_of(&button))
-            .expect("the Play button is drawn");
+            .expect("the Play button or the round button is drawn");
         let theme = slint::ComponentHandle::global::<crate::Theme>(app);
         let font_size = theme.get_body_medium();
         let touch_target = theme.get_touch_target();

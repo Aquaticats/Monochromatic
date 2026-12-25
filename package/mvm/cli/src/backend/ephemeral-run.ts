@@ -106,6 +106,7 @@ async function cloneKeepingSourceSize({
 },): Promise<CreatedMachine> {
   await ops.clone({
     destination: name,
+    forOneCommand: true,
     source,
   },);
   return { sizeLine: '', };
@@ -389,6 +390,7 @@ export async function ephemeralRun(
    */
   const created: CreatedMachine = (from === undefined)
     ? await ops.create({
+      forOneCommand: true,
       name,
       ...((image === undefined) ? {} : { image, }),
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),

@@ -19,6 +19,8 @@
 /// ```
 use super::{
     Answer,
+    AppRequest,
+    Hidden,
     Question,
     Variable,
 };
@@ -49,4 +51,23 @@ fn an_unknown_part_is_refused() {
     ] {
         serde_json::from_str::<Question>(text).expect_err("is not known");
     }
+}
+
+/// An app password on its way is hidden from logs,
+/// and comes out as it went in.
+#[test]
+fn an_app_password_is_hidden() {
+    let question = Question::ForAnApp(AppRequest {
+        secret: String::from("A"),
+        app_password: String::from("database"),
+        password: Hidden(String::from("app-123")),
+        program: String::from("/usr/bin/tool"),
+        label: None,
+    });
+    assert!(!format!("{question:?}").contains("app-123"));
+    let line: String = serde_json::to_string(&question).expect("can be written");
+    assert_eq!(
+        serde_json::from_str::<Question>(&line).expect("can be read"),
+        question
+    );
 }

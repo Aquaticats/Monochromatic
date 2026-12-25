@@ -101,15 +101,26 @@ use crate::passing_requests_on::bodies_on_the_way::{
 };
 
 /// What:
+/// A connection that counts as work for as long as it lasts.
+/// Why:
+/// One that is only copied outlives the function that took it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Begun } from './how_busy_it_is.ts';
+/// ```
+use crate::passing_requests_on::how_busy_it_is::Begun;
+
+/// What:
 /// The site that a connection is for.
 /// Why:
 /// It is compared with every request on that connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Site } from './one_request.ts';
+/// import { Site } from './a_site.ts';
 /// ```
-use crate::passing_requests_on::one_request::Site;
+use crate::passing_requests_on::a_site::Site;
 
 /// What:
 /// Talking to a program over a secure connection.
@@ -146,6 +157,7 @@ pub async fn answer_connection(
     held: Arc<Held>,
     connection: TcpStream,
 ) {
+    let _begun = held.work.begin();
     // Without this,
     // Linux waits a moment to collect small pieces.
     if let Err(problem) = connection.set_nodelay(true) {
@@ -201,7 +213,11 @@ async fn answer(
     let to_site = TcpStream::connect((site.name_without_brackets(), site.port)).await;
     return match to_site {
         Ok(connection) => {
-            tokio::spawn(pass_on_closed(connection, hyper::upgrade::on(request)));
+            tokio::spawn(pass_on_closed(
+                held.work.begin(),
+                connection,
+                hyper::upgrade::on(request),
+            ));
             Ok(go_ahead())
         }
         Err(problem) => Ok(in_own_words(
@@ -264,6 +280,7 @@ async fn open(
     site: Site,
     program_side: OnUpgrade,
 ) {
+    let _begun = held.work.begin();
     let name: String = site.name.clone();
     let program = match program_side.await {
         Ok(program) => program,
@@ -288,6 +305,7 @@ async fn open(
 /// async function passOnClosed(toSite: Socket, programSide: Promise<Socket>): Promise<void>
 /// ```
 async fn pass_on_closed(
+    _begun: Begun,
     mut to_site: TcpStream,
     program_side: OnUpgrade,
 ) {

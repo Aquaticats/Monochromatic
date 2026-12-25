@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/named-error-core",
   "description": "Base error class whose name follows the concrete class that constructed it, so a subclass declares no constructor when the message is all it carries.",
   "type": "module",
-  "version": "0.0.15",
+  "version": "0.0.16",
   "private": true,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
