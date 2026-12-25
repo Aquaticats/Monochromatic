@@ -533,9 +533,12 @@ findings render it as `rule=<name>`.
   inside a pattern of several lines,
   write a slash that opens a line as `[/]`.
 - Nor may every one of those lines be plain text,
-  without any of `. [ ] ( ) { } ? | & ~ ^ $ \ * +`:
+  without any of `[ ] ( ) { } ? | & ~ ^ $ \ * +`:
   such a body is words appended under one header,
   which would be joined into one long word that nobody wrote.
+  A `.` counts as plain text here,
+  so domain names,
+  mail addresses and IP addresses appended under a header are refused too.
   The load fails closed naming the second of those lines and the header of the section.
   Give each word its own header.
   To write one long literal over two lines,

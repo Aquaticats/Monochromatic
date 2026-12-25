@@ -437,7 +437,7 @@ fn several_lines_of_plain_text_under_one_heading_fail_closed() {
     );
 }
 
-// One character that means something to the engine makes the body a pattern somebody wrote.
+// One character that means something to the engine, other than `.`, makes the body a pattern somebody wrote.
 #[test]
 fn a_pattern_of_several_lines_with_any_engine_syntax_stays_verbatim() {
     for line in [
@@ -447,7 +447,6 @@ fn a_pattern_of_several_lines_with_any_engine_syntax_stays_verbatim() {
         "0-9]",
         "a{2}",
         "2}",
-        "alpha.",
         "^alpha",
         "alpha$",
         "al\\.pha",
@@ -472,4 +471,55 @@ fn a_long_literal_over_two_lines_with_a_group_loads_and_matches() {
     let set = RegexSet::new(std::slice::from_ref(&rules[0].pattern)).expect("compile long literal");
     assert!(set.is_match(b"x the-first-half of-itand-the-second. y"));
     assert!(!set.is_match(b"x the-first-half of-it y"));
+}
+
+// A `.` stands in every domain name, mail address and IP address,
+// so it does not make a body a pattern:
+// joined under one heading they would match nothing.
+#[test]
+fn addresses_joined_under_one_heading_fail_closed() {
+    let cases = [
+        (
+            "domain names",
+            "first.example.invalid",
+            "second.example.invalid",
+        ),
+        ("mail address", "qqq-secret-word", "someone@example.invalid"),
+        ("IP address", "192.0.2.17", "qqq-secret-word"),
+        // A lone `.` as any byte is refused too; a group around one line says that a pattern is meant
+        ("any byte", "al.ha", "beta"),
+    ];
+    for (kind, first, second) in cases {
+        let text = format!("==> qqq-a <==\n{first}\n{second}\n");
+        let err = parse_sections(&text).expect_err(kind);
+        assert_eq!(
+            err,
+            LoadError::PlainTextLines {
+                header_line: 1,
+                line: 3
+            },
+            "{kind}"
+        );
+    }
+}
+
+// `*` and `+` still mark a body as a pattern, so it is not taken for words.
+// The engine has neither, and refuses the pattern itself naming the bounded repetition to write, which loads.
+#[test]
+fn a_body_with_a_star_or_a_plus_is_left_to_the_engine() {
+    for (line, reason) in [
+        ("alpha.*", "'*' is unsupported"),
+        ("alpha.+", "'+' is unsupported"),
+    ] {
+        let text = format!("==> qqq-a <==\n{line}\nbeta\n");
+        let rules = parse_sections(&text).expect(line);
+        assert_eq!(rules[0].pattern, format!("{line}\nbeta"), "{line}");
+        let refused = RegexSet::new(std::slice::from_ref(&rules[0].pattern))
+            .expect_err("the engine has no unbounded repetition")
+            .to_string();
+        assert!(refused.contains(reason), "{line}: {refused}");
+    }
+    let rules = parse_sections("==> qqq-a <==\nalpha.{0,8}\nbeta\n").expect("bounded repetition");
+    let set = RegexSet::new(std::slice::from_ref(&rules[0].pattern)).expect("compile bounded");
+    assert!(set.is_match(b"alpha-x-beta"));
 }

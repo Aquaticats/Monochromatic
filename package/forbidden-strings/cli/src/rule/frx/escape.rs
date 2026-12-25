@@ -54,7 +54,8 @@ fn needs_escape(ch: char) -> bool {
 }
 
 /// What:
-///     Whether `ch` does something in a pattern instead of matching itself,
+///     Whether `ch` shows that somebody wrote a pattern,
+///     because it does something there instead of matching itself,
 ///     or can only be written escaped.
 ///     `char` is one character;
 ///     `matches!` answers whether it is one of those listed,
@@ -63,33 +64,25 @@ fn needs_escape(ch: char) -> bool {
 ///     it leaves out whitespace,
 ///     `#`,
 ///     `-` and `/`,
-///     which match themselves where a word is written.
+///     which match themselves where a word is written,
+///     and `.`,
+///     which stands in every domain name,
+///     mail address and IP address.
 /// Why:
 ///     A body of several lines without any of these is plain words,
 ///     not a pattern somebody wrote.
+/// Gotcha:
+///     `.` does match any byte in a pattern;
+///     it only says nothing about whether one was meant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isPatternSyntax = (ch: string): boolean => '.[](){}?|&~^$\\*+'.includes(ch);
+/// const showsAWrittenPattern = (ch: string): boolean => '[](){}?|&~^$\\*+'.includes(ch);
 /// ```
-pub(super) fn is_pattern_syntax(ch: char) -> bool {
+pub(super) fn shows_a_written_pattern(ch: char) -> bool {
     return matches!(
         ch,
-        '.' | '['
-            | ']'
-            | '('
-            | ')'
-            | '{'
-            | '}'
-            | '?'
-            | '|'
-            | '&'
-            | '~'
-            | '^'
-            | '$'
-            | '\\'
-            | '*'
-            | '+'
+        '[' | ']' | '(' | ')' | '{' | '}' | '?' | '|' | '&' | '~' | '^' | '$' | '\\' | '*' | '+'
     );
 }
 

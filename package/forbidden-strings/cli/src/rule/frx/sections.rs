@@ -19,7 +19,7 @@
 use super::error::LoadError;
 
 /// What:
-///     `is_pattern_syntax` answers whether one character does something in a pattern.
+///     `shows_a_written_pattern` answers whether one character shows that a pattern was meant.
 ///     It lives with the escaper of literals,
 ///     a sibling file of this module's parent.
 /// Why:
@@ -27,9 +27,9 @@ use super::error::LoadError;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isPatternSyntax } from './escape.ts';
+/// import { showsAWrittenPattern } from './escape.ts';
 /// ```
-use super::escape::is_pattern_syntax;
+use super::escape::shows_a_written_pattern;
 
 /// Imports the shared significance test,
 /// the test for the `/PATTERN/FLAGS` shape and the two-form single-line compiler.
@@ -183,7 +183,7 @@ fn is_slashed_line(line: &&str) -> bool {
 }
 
 /// What:
-///     Whether a line holds no character that does something in a pattern.
+///     Whether a line holds no character that shows a pattern was meant.
 ///     `.chars()` walks its characters and `.any(...)` asks whether one of them passes the test.
 /// Why:
 ///     Lines like this one after another are words,
@@ -191,10 +191,10 @@ fn is_slashed_line(line: &&str) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isPlainTextLine = (line: string): boolean => ![...line].some(isPatternSyntax);
+/// const isPlainTextLine = (line: string): boolean => ![...line].some(showsAWrittenPattern);
 /// ```
 fn is_plain_text_line(line: &str) -> bool {
-    return !line.chars().any(is_pattern_syntax);
+    return !line.chars().any(shows_a_written_pattern);
 }
 
 /// Whether a line,
