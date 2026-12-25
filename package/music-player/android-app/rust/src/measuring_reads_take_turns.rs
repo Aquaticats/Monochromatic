@@ -517,6 +517,7 @@ pub(crate) fn turns_of_this_thread() -> Option<Arc<ReadingTurns>> {
 /// A file whose reads take a turn first and keep it while the reader keeps asking.
 #[path = "measuring_reads_taking_turns.rs"]
 mod taking_turns;
+/// The wrapper of one file's reads in the turns above.
 pub(crate) use taking_turns::TakingTurns;
 
 /// Tests on an imitated slow drive.
