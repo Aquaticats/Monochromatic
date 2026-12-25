@@ -129,6 +129,26 @@ Folder rules hold no exception list.
 [`plan_changes`](src/windows_rules.rs) gives the smallest list of additions and removals against the rules that exist.
 [`reconcile`](src/windows_rules.rs) does both steps and returns the conflicts.
 
+## Speed test
+
+`tests/time_grows_with_rules.rs` times `answers_for_program` over a list of lasting port rules,
+at one size and at four times that size.
+How many stored rules a person has is not the caller's choice,
+so the growth of thread processor time is measured against the helper's bound of eight.
+The active rules with an end are collected once per call;
+a scan of the whole list for every rule grew with its square.
+With that scan planted,
+the same test grew 15.76 times for four times the rules
+and failed its bound of eight (2 vCPUs,
+n2-standard-2,
+Intel Xeon CPU @ 2.80 GHz).
+After the change,
+five runs on 2026-12-25 on a rented Google Cloud machine (4 vCPUs,
+n4-standard-4,
+16 GiB,
+Intel Xeon Platinum 8581C CPU @ 2.10 GHz)
+measured 3.70 to 3.96 times for four times the rules.
+
 ## Stored file
 
 [`read_rules_file`](src/store.rs) and [`write_rules_file`](src/store.rs) use one versioned JSON file.

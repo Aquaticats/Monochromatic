@@ -286,3 +286,9 @@ fn c_text(text: &str) -> CString {
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+/// The speed test of one whole C answer,
+/// compiled only for a test run on Linux.
+#[cfg(all(test, target_os = "linux"))]
+#[path = "speed_tests.rs"]
+mod speed_tests;

@@ -56,6 +56,21 @@ It claims completion only when no step on that line is queued.
 With `--quiet` a failure still prints its reason and command.
 An unsuccessful relink can leave stale or missing links.
 
+## Speed test
+
+`tests/time_grows_with_launcher_records.rs` times `stale_launch_records` over a launcher directory
+holding many records that name another checkout's lock,
+at one size and at four times that size.
+A launcher listing is what the toolchain repair reads,
+and its size is the copy's,
+not the caller's,
+so the growth of thread processor time is measured against the helper's bound of eight.
+Five runs on 2026-12-25 on a rented Google Cloud machine (4 vCPUs,
+c3-standard-4,
+16 GiB,
+Intel Xeon Platinum 8481C CPU @ 2.70 GHz)
+measured 4.00 to 4.05 times for four times the records.
+
 ## Tests
 
 Each sidecar stands beside its subject and is declared by it behind `#[cfg(test)]`,
