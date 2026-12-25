@@ -77,9 +77,6 @@
   "package/browser-selector/shared-by-client-and-server": {
     "test-still-to-be-written": "its cost is the picker's, whose speed test a job can run is still to be written."
   },
-  "package/browserslist/core-rust": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/cachyos-image/core": {
     "nothing-takes-time": "it only names the CachyOS container base image every container uses, so it has no runtime work of its own to time."
   },
@@ -167,9 +164,6 @@
       "reason": "its cost is the caller's: the speed test of package/monorepo-task/core-exec runs through it."
     }
   },
-  "package/cpu-temperature/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/crate-release/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
@@ -210,6 +204,12 @@
     "covered-by": {
       "package": "package/desktop-notification/core",
       "reason": "its cost is the caller's: desktop-notification/core's posting speed test posts through the c-library that calls this crate."
+    }
+  },
+  "package/disk-stored-names/core-rust": {
+    "covered-by": {
+      "package": "package/music-player/desktop-app",
+      "reason": "its cost is the caller's: the desktop music player asks for a named path's stored names once when it opens a named path."
     }
   },
   "package/disposable-test-folders/core-rust": {
@@ -260,9 +260,6 @@
   "package/fix-packages-after-copying-a-folder/core-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/forbidden-strings/core": {
-    "test-still-to-be-written": "a restricted regular-expression engine over large input; its growth test is still to be written."
-  },
   "package/fs-id/c-library": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -286,9 +283,6 @@
   },
   "package/fuzz/coverage-gate": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/fy/cli-rust": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/garage-file-sync/linux-client": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
@@ -350,11 +344,8 @@
   "package/linter/kotlin": {
     "test-still-to-be-written": "a function over large input; its speed test is still to be written."
   },
-  "package/linter/monochromatic-lint": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
-  },
   "package/linter/monochromatic-lint-closure": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
+    "nothing-takes-time": "its cost is the compiler's, not its own: the late lint only inspects the closure expressions rustc hands it, and the package README records a median 2.72 s for cargo check against 3.12 s for cargo dylint over the IDE crate."
   },
   "package/llm/llm-type": {
     "nothing-takes-time": "it holds type declarations only, so nothing in it runs."
@@ -439,9 +430,6 @@
       "package": "package/css/cli",
       "reason": "its cost is the caller's: the speed test of package/css/cli runs through it."
     }
-  },
-  "package/nested-wayland-session/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/nested-wayland-session/starting-a-program-in-a-test-rust": {
     "covered-by": {
@@ -729,9 +717,6 @@
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/wg/cli-quicker": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/wg/cli-quicker-exempt": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/wg/core-allowedips": {

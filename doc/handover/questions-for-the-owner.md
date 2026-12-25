@@ -94,55 +94,6 @@ A is built as the state that changes nothing
 (`FETCH_HOSTS_LEFT_IN_THE_TUNNEL` in that file);
 B is one line moved to the other list.
 
-## Three questions about the music player (written 2026-12-25T11:07:24-05:00)
-
-**Written by Claude**,
-asked in the question tool on 2026-12-25 and not answered:
-nobody was at the computer.
-Nothing waits for the second and third;
-the first holds back that songs open with the player on Windows.
-
-1. **Windows knows nothing of the player:
-   the media panel says "Unknown app",
-   and songs do not offer it under "Open with".
-   Something has to write that into Windows.
-   Who should?**
-   The four ways with what each stores and leaves behind,
-   and the ranking,
-   are in
-   [the plan's draft](../../package/music-player/design/plan-songs-opened-from-a-file-manager.md#who-registers-the-player-on-windows):
-   a setup file beside the plain program (recommended) > a button in the player's Settings > a Windows package > nothing.
-2. **The player runs,
-   and you start it again without a song,
-   for example from the menu.
-   What should happen?**
-   Today a second player opens beside the first.
-   Recommended:
-   every start goes to the running player,
-   and its window comes to the front where the system allows it
-   (a click in the menu of KDE Plasma sent no permission for that in a trial;
-   there a notice asks for your attention instead).
-   Given up:
-   two folders playing side by side.
-   The other way keeps second players and costs large selections on Linux:
-   more than about 14,000 songs opened at once then start nothing.
-3. **Where messages stand in the Android player:
-   is it right as built?**
-   Pictures:
-   [while Android asks about notifications, phone upright](../../package/music-player/design/android-messages/notifications-asked-phone-upright.png),
-   [unfolded](../../package/music-player/design/android-messages/notifications-asked-unfolded.png),
-   [sideways](../../package/music-player/design/android-messages/notifications-asked-phone-sideways.png),
-   and Undo [beside the round button](../../package/music-player/design/android-messages/undo-beside-the-round-button.png)
-   and [beside the open deck](../../package/music-player/design/android-messages/undo-beside-the-open-deck.png).
-   One weak spot:
-   sideways,
-   Android darkens the sentence beside its question,
-   and the letters are then a little pale (contrast 3.66 to 1).
-   Recommended:
-   leave it,
-   because the sentence is seen once;
-   the other way is larger letters there in a taller box.
-
 ## Waiting for the release after alpha.145: may a new worktree be checked against the frozen copy instead of the live checkout (written 2026-12-25T09:51:59-05:00)
 
 What happens today:

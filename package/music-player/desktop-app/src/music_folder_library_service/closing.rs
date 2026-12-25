@@ -40,6 +40,13 @@ impl MusicFolderLibrary {
         }
     }
 
+    /// For a measurement:
+    /// the shared cell that names the request the worker handles now.
+    #[cfg(test)]
+    pub(crate) fn work_slot_in_a_test(&self) -> std::sync::Arc<std::sync::Mutex<&'static str>> {
+        return std::sync::Arc::clone(&self.current_work);
+    }
+
     /// Log that the worker is left running,
     /// and at what.
     fn say_left_running(

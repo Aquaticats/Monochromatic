@@ -11,10 +11,8 @@ import { once, } from 'node:events';
 
 import type { NeededStep, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
-import {
-  endEverythingOf,
-  HELD_OUTPUT_MILLISECONDS,
-} from './end-a-process-and-everything-below-it.ts';
+import { HELD_OUTPUT_MILLISECONDS, } from './end-a-process-and-everything-below-it.ts';
+import { limitOfProgram, } from './limit-of-a-started-program.ts';
 import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
@@ -147,48 +145,10 @@ function toStandardOutput(text: string,): void {
 }
 
 /**
- A timer that is cleared when the scope that holds it ends.
-
- @param milliseconds - when it goes off
-
- @param onEnd - what it does then
-
- @returns the timer, disposable
-
- @example
- ```ts
- using _timer = disposableTimer({ milliseconds: 1000, onEnd: () => {} });
- ```
- */
-function disposableTimer({
-  milliseconds,
-  onEnd,
-}: {
-  readonly milliseconds: number;
-  readonly onEnd: () => void;
-},): Disposable {
-  /**
-   The running timer.
-   */
-  const timer = setTimeout(
-    onEnd,
-    milliseconds,
-  );
-  return {
-    [Symbol.dispose](): void {
-      clearTimeout(timer,);
-    },
-  };
-}
-
-/**
  Runs one program, printing what it prints as it arrives, keeping it for the verdict, and stopping it with everything it
  started when it outlasts its limit. Pants starts each task in a group of its own, so the end of Pants' group alone would
  leave the task running, and holding the output this waits for: a fuzz campaign ran two hours past its limit that way, and
  its job was cancelled (run 51808412880).
-
- Two processes outlive the limit: one whose parent has ended, and a container, which Podman runs outside its own tree.
- They cannot hold the run, since held output is given up on.
 
  @param file - the program
 
@@ -269,47 +229,24 @@ export async function runStreamed({
       );
   }
   /**
-   Whether the limit passed.
+   What ends the program at its limit, cleared when the run is over.
    */
-  const stopped = { atLimit: false, };
-  /**
-   What stops the program when the limit passes, cleared when the run is over.
-   */
-  using _limit = disposableTimer({
-    milliseconds: limitMilliseconds,
-    onEnd: function stopEverything(): void {
-      if ((child.pid === undefined) || (child.exitCode !== null)) return;
-      stopped.atLimit = true;
-      void endEverythingOf(child.pid,);
+  using limit = limitOfProgram({
+    child,
+    limitMilliseconds,
+    heldOutputMilliseconds,
+    onHeldOutput: function sayWhy(): void {
+      /**
+       Why the output ends here.
+       */
+      const why = `${file} has ended, but a process it started still holds its output after ${
+        String(heldOutputMilliseconds / MILLISECONDS_PER_SECOND,)
+      } s; that process is left running\n`;
+      pieces.push(why,);
+      process.stdout
+        .write(why,);
     },
   },);
-  /**
-   What gives up on output that something else holds, started when the program is gone and cleared when the run is over.
-   */
-  using held = new DisposableStack();
-  child.once(
-    'exit',
-    function boundHeldOutput(): void {
-      held.use(disposableTimer({
-        milliseconds: heldOutputMilliseconds,
-        onEnd: function stopReading(): void {
-          /**
-           Why the output ends here.
-           */
-          const why = `${file} has ended, but a process it started still holds its output after ${
-            String(heldOutputMilliseconds / MILLISECONDS_PER_SECOND,)
-          } s; that process is left running\n`;
-          pieces.push(why,);
-          process.stdout
-            .write(why,);
-          child.stdout
-            .destroy();
-          child.stderr
-            .destroy();
-        },
-      },),);
-    },
-  );
   try {
     /**
      How the child ended.
@@ -325,7 +262,7 @@ export async function runStreamed({
     return {
       status: (typeof code) === 'number' ? code : 1,
       output: pieces.join('',),
-      ...(stopped.atLimit ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
+      ...(limit.passed() ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
     };
   }
   catch (error) {

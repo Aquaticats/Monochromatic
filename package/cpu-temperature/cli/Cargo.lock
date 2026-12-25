@@ -166,8 +166,14 @@ name = "monochromatic-cpu-temperature-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "libc",
+ "monochromatic-speed-comparison-in-turns",
  "tempfile",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "once_cell"
