@@ -747,7 +747,8 @@ object NativeBridge {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // declare function nativeEngineLoad(handle: bigint, fd: number, token: bigint, play: boolean, startingGain: number): number;
+    // declare function nativeEngineLoad(
+    //   handle: bigint, fd: number, token: bigint, play: boolean, startingGain: number): number;
     // ```
     /**
      * Defines native engine load behavior for this music-player component; the TypeScript-oriented notes above
@@ -766,7 +767,11 @@ object NativeBridge {
     /** Whether every byte of the playing track is in memory. */
     external fun nativeEnginePlayingIsWhole(handle: Long): Boolean
 
-    /** Lets an unfinished next track go; a whole next track holds no file and stays. Answers whether a whole next remains held. */
+    /**
+     * Lets an unfinished next track go; a whole next track holds no file and stays.
+     *
+     * @return whether a whole next track remains held
+     */
     external fun nativeEngineLetGoOfNextIfUnfinished(handle: Long): Boolean
 
     /** Whether all of the next track held under [token] is in memory. */

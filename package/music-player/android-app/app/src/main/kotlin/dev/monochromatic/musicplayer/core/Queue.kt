@@ -829,6 +829,7 @@ class Queue private constructor(private val rng: Random) {
      * history now (the cursor stays), so the later natural advance steps onto exactly this pick.
      */
     fun peekNextNatural(): Int? {
+        /** Cursor position before the peek, or null when the queue is empty. */
         val position: Int? = pos
         if (position == null) {
             return null
@@ -838,6 +839,7 @@ class Queue private constructor(private val rng: Random) {
         }
         if (mode == PlaybackMode.SHUFFLE_PAGE || mode == PlaybackMode.SHUFFLE_ALL) {
             if (position + 1 >= order.size) {
+                /** Load-order index currently at the end of shuffle history. */
                 val current: Int = order[position]
                 if (peekedShuffle == null) {
                     peekedShuffle = pickNextShuffle(current)

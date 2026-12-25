@@ -100,7 +100,8 @@ interface AudioEngine {
     }
 
     /**
-     * The volume at [folder] is leaving: the engine lets an unfinished next track of it go and opens none there until it is back.
+     * The volume at [folder] is leaving:
+     * the engine lets an unfinished next track of it go and opens none there until it is back.
      *
      * @param folder mount folder of the volume that leaves
      */

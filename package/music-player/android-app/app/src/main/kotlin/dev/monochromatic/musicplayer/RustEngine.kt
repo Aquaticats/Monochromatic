@@ -955,7 +955,9 @@ class RustEngine(context: Context) : AudioEngine {
             return
         }
         /** Whether a whole next track remains held in memory. */
-        val wholeRemains: Boolean = if (handle == 0L) false else NativeBridge.nativeEngineLetGoOfNextIfUnfinished(handle)
+        /** Whether a whole next track remains held in memory. */
+        val wholeRemains: Boolean =
+            if (handle == 0L) false else NativeBridge.nativeEngineLetGoOfNextIfUnfinished(handle)
         nextAhead.afterLetGo(wholeRemains = wholeRemains)
     }
 
@@ -1089,7 +1091,9 @@ class RustEngine(context: Context) : AudioEngine {
         ) {
             /** Token of the whole next track held in memory. */
             val heldToken: Long = nextAhead.token
-            poller.post { finishLoad(generation = generation, uri = uri, start = LoadStart.FromHeld(token = heldToken)) }
+            poller.post {
+                finishLoad(generation = generation, uri = uri, start = LoadStart.FromHeld(token = heldToken))
+            }
             return
         }
         if (!keepsCurrent && uri == engineUri) {
@@ -1097,7 +1101,9 @@ class RustEngine(context: Context) : AudioEngine {
             return
         }
         descriptorOpener.open(uri) { outcome ->
-            poller.post { finishLoad(generation = generation, uri = null, start = LoadStart.FromDescriptor(outcome = outcome)) }
+            poller.post {
+                finishLoad(generation = generation, uri = null, start = LoadStart.FromDescriptor(outcome = outcome))
+            }
         }
     }
 
@@ -1293,7 +1299,12 @@ class RustEngine(context: Context) : AudioEngine {
         }
     }
 
-    /** How a load is started: from a descriptor just opened, from the whole bytes held ahead, or from the playing track's held bytes again. */
+    /**
+     * How a load is started:
+     * from a descriptor just opened,
+     * from the whole bytes held ahead,
+     * or from the playing track's held bytes again.
+     */
     private sealed interface LoadStart {
         /** Starts from the descriptor an open answered with. */
         class FromDescriptor(val outcome: DescriptorOutcome<ParcelFileDescriptor>) : LoadStart
@@ -1338,10 +1349,14 @@ class RustEngine(context: Context) : AudioEngine {
         when (start) {
             is LoadStart.FromDescriptor -> {
                 if (start.outcome !is DescriptorOutcome.Opened) {
-                    Log.w(LOG_TAG, "could not open a descriptor for ${load.uri}: ${start.outcome}")
+                    Log.w(
+                        LOG_TAG,
+                        "could not open a descriptor for ${load.uri}: ${start.outcome}",
+                    )
                     failOpening(
                         load = load,
-                        reason = if (start.outcome == DescriptorOutcome.TimedOut) LoadFailure.TIMED_OUT else LoadFailure.UNREADABLE,
+                        reason =
+                            if (start.outcome == DescriptorOutcome.TimedOut) LoadFailure.TIMED_OUT else LoadFailure.UNREADABLE,
                     )
                     return
                 }
@@ -1358,7 +1373,9 @@ class RustEngine(context: Context) : AudioEngine {
                 mayOpenAgain = true
                 /** Token the held next track is known by. */
                 val heldToken: Long = start.token
-                nativeStart = { startPlaying, gain -> NativeBridge.nativeEngineLoadNext(handle, heldToken, startPlaying, gain) }
+                nativeStart = { startPlaying, gain ->
+                    NativeBridge.nativeEngineLoadNext(handle, heldToken, startPlaying, gain)
+                }
             }
             LoadStart.Again -> {
                 mayOpenAgain = true
@@ -1443,7 +1460,10 @@ class RustEngine(context: Context) : AudioEngine {
         }
     }
 
-    /** Opens the next track's descriptor once the playing file is whole; the native engine reads it at once or refuses it. */
+    /**
+     * Opens the next track's descriptor once the playing file is whole;
+     * the native engine reads it at once or refuses it.
+     */
     private fun tryOpenNext() {
         /** Address of the next track, or null when none waits. */
         val desired: String = nextAhead.desiredUri ?: return

@@ -3642,7 +3642,9 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Tells the engine which track follows the playing one, or that none does. */
     private fun prepareNextAhead() {
+        /** Load-order index of the track a natural end plays next, or null when none follows. */
         val nextIndex: Int? = queue.peekNextNatural()
+        /** Address of that next track, or null when none follows. */
         val nextUri: String? = nextIndex?.let { index -> uris.getOrNull(index) }
         engine.prepareNext(if (loadedUri == null) null else nextUri)
     }
