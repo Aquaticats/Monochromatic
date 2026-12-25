@@ -1922,9 +1922,10 @@ await describe({
             },);
             await waitForAnExecCall({ child: first.child, state, },);
             first.child.kill('SIGKILL',);
-            await first.ended;
-            // The killed caller's stand-in outlives it and would hold on.
+            // The killed caller's stand-in outlives it and holds the caller's output open, so it is let go before the
+            // caller's end is waited for: that end comes only once the output closes.
             await releaseStandIns(state,);
+            await first.ended;
             /**
              Next caller clears the dead owner's lock and runs.
              */
