@@ -26,9 +26,10 @@ import {
 export const BROWSER_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
 
 /**
- The time one shard spends before its first suite: checkout, setup, preparation and the image pull.
+ The time one shard spends before its first suite, its checkout, setup, preparation and image pull: between 96 s and
+ 124 s in the legs of runs 51713914393 and 51718066724.
  */
-export const BROWSER_TESTS_SETUP_MILLISECONDS: number = 180_000;
+export const BROWSER_TESTS_SETUP_MILLISECONDS: number = 110_000;
 
 //endregion The measured shard sizing
 

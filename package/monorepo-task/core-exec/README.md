@@ -2864,6 +2864,25 @@ and stays red until it holds one again or leaves the tree.
 gh workflow run push-checks.yml --ref <branch> --field checks=browser-tests --field packages='package/wc/app package/rss/app'
 ```
 
+#### Shards and time
+
+`ci-push-checks-browser-tests-shards.ts` sizes the shards from each suite's measured time
+(`ci-push-checks-browser-tests-times.data.ts`),
+aiming at 15 minutes a shard,
+and each further shard pulls the image again.
+
+On hosted `ubuntu-latest` runners,
+in runs 51713914393 and 51718066724 of 2026-12-25 UTC:
+
+- pulling the image took 25,
+  29 and 35 s in the three legs;
+- a suite took from 10 to 32 s with its builds;
+- every suite of run 51718066724 passed with no retry,
+  and its slowest case took 7.2 s,
+  against Playwright's bound of 30 s for one case.
+
+One passing run of each suite does not show that none is flaky.
+
 #### What it does not run
 
 `//:test.e2e` is tagged manual and no job runs it.

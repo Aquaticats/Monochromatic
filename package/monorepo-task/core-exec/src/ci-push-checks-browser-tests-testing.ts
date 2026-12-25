@@ -24,6 +24,7 @@ export {
 } from './ci-push-checks-browser-tests-task.ts';
 export { testBrowserSuites, } from './ci-push-checks-browser-tests-run.ts';
 export {
+  BROWSER_TESTS_SHARD_TARGET_MILLISECONDS,
   browserTestsShardCountOf,
   browserTestsShardFoldersOf,
   browserTestsShardMatrixOf,

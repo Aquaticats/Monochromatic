@@ -20,6 +20,7 @@ import {
 import {
   BROWSER_PROJECTS,
   BROWSER_TESTS_CHECK_ID,
+  BROWSER_TESTS_SHARD_TARGET_MILLISECONDS,
   browserRunRedReasonOf,
   browserRunReportOf,
   browserSuiteOf,
@@ -29,6 +30,7 @@ import {
   browserTestsShardMatrixOf,
   browserTestWordsOf,
   decideBrowserTestsCheck,
+  DEFAULT_BROWSER_SUITE_MILLISECONDS,
   harnessRoutesOf,
   pageFoldersOf,
   testBrowserSuites,
@@ -735,6 +737,39 @@ await describe({
           },
         },),
         it({
+          name: 'fails a manual run that names a package with no browser test, by its folder',
+          fn: async () => {
+            let caught: unknown;
+            try {
+              await planOf({
+                kind: 'dispatch',
+                headCommit: HEAD,
+                baseCommit: '',
+                dayStart: '',
+                checks: CHECK_CATALOGUE,
+                graph: GRAPH,
+                cargoFolders: new Set<string>(),
+                recordOf: function absent() {
+                  return { kind: 'absent', } as const;
+                },
+                changedPathsFrom: async function changed(): Promise<ChangedPaths> {
+                  return {
+                    start: BASE,
+                    paths: new Set<string>(),
+                  };
+                },
+                browserSuites: SUITES,
+                namedChecks: [BROWSER_TESTS_CHECK_ID,],
+                namedPackages: ['package/a/library',],
+              },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(String(caught,),).toContain('none of the named checks can check: package/a/library.',);
+          },
+        },),
+        it({
           name: 'looks only at the packages a manual run names, in one shard, and records nothing',
           fn: async () => {
             /**
@@ -1027,7 +1062,7 @@ await describe({
              More unmeasured suites than one shard's time holds.
              */
             const folders = Array.from(
-              { length: 20, },
+              { length: 2 * Math.ceil(BROWSER_TESTS_SHARD_TARGET_MILLISECONDS / DEFAULT_BROWSER_SUITE_MILLISECONDS,), },
               function folderAt(
                 _value: unknown,
                 at: number,
