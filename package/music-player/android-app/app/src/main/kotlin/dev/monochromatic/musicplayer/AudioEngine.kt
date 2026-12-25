@@ -99,6 +99,14 @@ interface AudioEngine {
     fun prepareNext(uri: String?) {
     }
 
+    /**
+     * The volume at [folder] is leaving: the engine lets an unfinished next track of it go and opens none there until it is back.
+     *
+     * @param folder mount folder of the volume that leaves
+     */
+    fun volumeLeaving(folder: String) {
+    }
+
     // What:     `fun knownGain(uri: String): Float? = null` declares a read-only method returning the gain the engine
     //           knows for [uri], or null when it knows none.
     // Why:      The saved session stores the selected track's known gain; an engine that knows none (the default, and

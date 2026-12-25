@@ -74,7 +74,8 @@ use std::os::fd::RawFd;
 
 /// Takes the file of the track that can come next;
 /// a negative descriptor lets any next track go.
-/// Answers 0 for success,
+/// Answers 0 when the next track is held,
+/// 1 when it was refused for want of room or an unfinished playing file,
 /// -1 for a bad descriptor,
 /// -2 when the descriptor could not be duplicated,
 /// -3 for no engine.
@@ -108,22 +109,45 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     } else {
         0
     };
-    engine_ref.hold_next_file(token_number, std::fs::File::from(owned));
-    return 0;
+    if engine_ref.hold_next_file(token_number, std::fs::File::from(owned)) {
+        return 0;
+    }
+    return 1;
 }
 
-/// Starts reading the next track ahead once the playing file is whole.
+/// Whether every byte of the playing track is in memory.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineFetchNext<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEnginePlayingIsWhole<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
-) {
+) -> jboolean {
     if handle == 0 {
-        return;
+        return false;
+    }
+    // Only the playing file's state is read, so a read-only borrow is enough.
+    let engine_ref = unsafe { &*(handle as *const Engine) };
+    return engine_ref.playing_is_whole();
+}
+
+/// Lets the next track go when its bytes are not whole in memory;
+/// a whole next track holds no file and stays.
+/// Answers whether a whole next track remains held.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineLetGoOfNextIfUnfinished<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jboolean {
+    if handle == 0 {
+        return false;
     }
     let engine_ref = unsafe { &mut *(handle as *mut Engine) };
-    engine_ref.fetch_next();
+    return engine_ref.let_go_of_unfinished_next();
 }
 
 /// Whether all of the next track held under `token` is in memory.

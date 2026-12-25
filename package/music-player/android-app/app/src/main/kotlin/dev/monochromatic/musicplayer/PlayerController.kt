@@ -623,6 +623,8 @@ class PlayerController(private val engine: AudioEngine) {
      * ```
      */
     fun volumeLeaving(folder: String) {
+        // The next track's file is let go before any file of the volume is closed.
+        engine.volumeLeaving(folder)
         /** The track the engine holds; `?: return` leaves when there is none. */
         val uri: String = loadedUri ?: return
         // A track on its way from the leaving volume says nothing about the one that plays from elsewhere.

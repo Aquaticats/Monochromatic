@@ -1260,13 +1260,15 @@ impl Engine {
 
     /// Takes the file of the track that can come next,
     /// read ahead once the playing file is whole.
+    /// Answers whether the next track is held;
+    /// a file refused for want of room is let go.
     pub(crate) fn hold_next_file(
         &mut self,
         token: u64,
         file: std::fs::File,
-    ) {
+    ) -> bool {
         let length = file.metadata().ok().map(|found| return found.len());
-        self.read_ahead.hold_next(token, Box::new(file), length);
+        return self.read_ahead.hold_next(token, Box::new(file), length);
     }
 
     /// [`Engine::hold_next_file`] over any drive,
@@ -1277,8 +1279,8 @@ impl Engine {
         token: u64,
         drive: Box<dyn monochromatic_file_read_ahead::Drive>,
         length: Option<u64>,
-    ) {
-        self.read_ahead.hold_next(token, drive, length);
+    ) -> bool {
+        return self.read_ahead.hold_next(token, drive, length);
     }
 
     /// Lets the file of the next track go.
@@ -1286,10 +1288,11 @@ impl Engine {
         self.read_ahead.forget_next();
     }
 
-    /// Starts reading the next track ahead,
-    /// once the playing file is whole.
-    pub(crate) fn fetch_next(&mut self) {
-        self.read_ahead.fetch_next();
+    /// Lets the next track go when its bytes are not whole in memory;
+    /// a whole next track holds no file and stays.
+    /// Answers whether a whole next track remains held.
+    pub(crate) fn let_go_of_unfinished_next(&mut self) -> bool {
+        return self.read_ahead.let_go_of_unfinished_next();
     }
 
     /// Whether all of the next track the caller holds under `token` is in memory.
@@ -1348,9 +1351,7 @@ impl Engine {
         return Some(sent);
     }
 
-    /// Whether every byte of the playing file is in memory,
-    /// for tests.
-    #[cfg(test)]
+    /// Whether every byte of the playing file is in memory.
     pub(crate) fn playing_is_whole(&self) -> bool {
         return self.read_ahead.playing_is_whole();
     }

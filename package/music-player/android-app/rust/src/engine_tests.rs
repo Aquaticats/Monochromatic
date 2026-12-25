@@ -321,15 +321,14 @@ fn the_next_track_asks_the_drive_for_nothing_when_it_begins() {
     let next = wav_track(&vec![SECOND; TRACK_RATE as usize]);
     let next_length = next.metadata().expect("its length").len();
     let reads = Arc::new(AtomicUsize::new(0));
-    engine.hold_next_drive(
+    assert!(engine.hold_next_drive(
         2,
         Box::new(Counting {
             file: next,
             reads: Arc::clone(&reads),
         }),
         Some(next_length),
-    );
-    engine.fetch_next();
+    ));
     wait_for("the next track whole", || return engine.next_is_whole(2).then_some(()));
     let before = reads.load(Ordering::SeqCst);
     assert!(before > 0, "the next track was read from its drive");
@@ -356,15 +355,14 @@ fn a_drive_that_hangs_at_the_next_track_does_not_hold_up_the_playing_one() {
     wait_for("the playing track whole", || return engine.playing_is_whole().then_some(()));
     let entered = Arc::new(AtomicBool::new(false));
     let released: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
-    engine.hold_next_drive(
+    assert!(engine.hold_next_drive(
         2,
         Box::new(Hanging {
             entered: Arc::clone(&entered),
             released: Arc::clone(&released),
         }),
         Some(4 * PIECE_BYTES as u64),
-    );
-    engine.fetch_next();
+    ));
     let start = Instant::now();
     while !entered.load(Ordering::SeqCst) {
         assert!(start.elapsed() < Duration::from_secs(5), "the next track was never read from its drive");

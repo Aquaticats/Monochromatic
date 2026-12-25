@@ -756,14 +756,18 @@ object NativeBridge {
     external fun nativeEngineLoad(handle: Long, fd: Int, token: Long, play: Boolean, startingGain: Float): Int
 
     /**
-     * Takes the file of the next track the engine may read ahead; a negative descriptor lets any next track go.
+     * Takes the file of the next track once the playing file is whole; a negative descriptor lets any next track go.
      *
-     * @return 0 for success, -1 for a bad descriptor, -2 when it could not be duplicated, -3 for no engine
+     * @return 0 when the next track is held, 1 when it was refused for want of room, -1 for a bad descriptor,
+     * -2 when it could not be duplicated, -3 for no engine
      */
     external fun nativeEngineHoldNext(handle: Long, token: Long, fd: Int): Int
 
-    /** Starts reading the next track ahead once the playing file is whole. */
-    external fun nativeEngineFetchNext(handle: Long)
+    /** Whether every byte of the playing track is in memory. */
+    external fun nativeEnginePlayingIsWhole(handle: Long): Boolean
+
+    /** Lets an unfinished next track go; a whole next track holds no file and stays. Answers whether a whole next remains held. */
+    external fun nativeEngineLetGoOfNextIfUnfinished(handle: Long): Boolean
 
     /** Whether all of the next track held under [token] is in memory. */
     external fun nativeEngineNextIsWhole(handle: Long, token: Long): Boolean
