@@ -479,7 +479,9 @@ await describe({
             },);
             expect(secondRecorded.warnings,).toEqual([],);
             expect(secondRecorded.findings,).toEqual([],);
-            await writeFile(markerFile, 'answer\n', 'utf8',);
+            // The command answers again, and takes longer than the hung passes were given, as a healthy command
+            // can on a busy machine.
+            await writeFile(markerFile, `after ${String(TEST_KERNEL_BUFFER_DEADLINE_MS * 2,)}\n`, 'utf8',);
             await writeFile(bufferFile, `${CLOCKSOURCE_TIMEOUT_BUFFER_LINE}\n`, 'utf8',);
             /**
              A third pass once the buffer command answers, which reads the line the journal never held.

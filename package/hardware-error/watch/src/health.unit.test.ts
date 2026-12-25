@@ -976,7 +976,9 @@ await describe({
             expect(recorded.warnings,).toHaveLength(1,);
             expect(recorded.findings,).toHaveLength(1,);
             expect(second.poolHealth?.lastLine,).toBe(HEALTHY_POOL_LINE,);
-            await writeFile(markerFile, 'answer\n', 'utf8',);
+            // The pool answers again, and takes longer than the hung passes were given, as a healthy command can
+            // on a busy machine.
+            await writeFile(markerFile, `after ${String(TEST_POOL_DEADLINE_MS * 2,)}\n`, 'utf8',);
             await writeFile(poolFile, '  pool: zpcachyos\n state: DEGRADED\n', 'utf8',);
             /**
              A third pass once the pool answers, which compares with the last readable line the hangs kept.
