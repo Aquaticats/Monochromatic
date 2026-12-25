@@ -21,7 +21,7 @@ use futures_util::StreamExt;
 /// its match rules and its messages.
 use zbus::{Connection, MatchRule, MessageStream};
 /// A D-Bus value of any type.
-use zbus::zvariant::OwnedValue;
+use zbus::OwnedVariant;
 
 /// The portal's bus name.
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
@@ -35,7 +35,7 @@ const APPEARANCE: &str = "org.freedesktop.appearance";
 const KEY: &str = "reduced-motion";
 
 /// Whether a setting's value asks for reduced motion.
-fn asks_for_less(value: &OwnedValue) -> bool {
+fn asks_for_less(value: &OwnedVariant) -> bool {
     return u32::try_from(value).is_ok_and(|set| return set == 1);
 }
 
@@ -61,12 +61,12 @@ pub(crate) async fn listen(
     let reply = connection
         .call_method(Some(PORTAL), PATH, Some(SETTINGS), "ReadOne", &(APPEARANCE, KEY))
         .await?;
-    let now: OwnedValue = reply.body().deserialize()?;
+    let now: OwnedVariant = reply.body().deserialize()?;
     tell(asks_for_less(&now));
     while let Some(change) = changes.next().await {
         let message = change?;
         let body = message.body();
-        let (namespace, key, value): (String, String, OwnedValue) = body.deserialize()?;
+        let (namespace, key, value): (String, String, OwnedVariant) = body.deserialize()?;
         if namespace == APPEARANCE && key == KEY {
             tell(asks_for_less(&value));
         }

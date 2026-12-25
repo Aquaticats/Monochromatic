@@ -11,7 +11,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 /// A D-Bus value of any type.
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 /// What is under test.
 use super::{APPEARANCE, KEY, PATH, SETTINGS, listen};
@@ -27,9 +27,9 @@ impl Portal {
         &self,
         namespace: &str,
         key: &str,
-    ) -> zbus::fdo::Result<OwnedValue> {
+    ) -> zbus::fdo::Result<OwnedVariant> {
         assert_eq!((namespace, key), (APPEARANCE, KEY));
-        return OwnedValue::try_from(Value::from(self.reduced))
+        return OwnedVariant::try_from(Variant::from(self.reduced))
             .map_err(|error| return zbus::fdo::Error::Failed(error.to_string()));
     }
 }
@@ -68,7 +68,7 @@ fn what_the_portal_says_is_told_at_once_and_at_every_change() {
     let wait = Duration::from_secs(10);
     assert_eq!(heard.recv_timeout(wait), Ok(true), "read at the start");
     for (namespace, value, expected) in [(APPEARANCE, 0_u32, Some(false)), ("org.example", 1, None), (APPEARANCE, 1, Some(true)), (APPEARANCE, 7, Some(false))] {
-        zbus::block_on(serving.emit_signal(None::<&str>, PATH, SETTINGS, "SettingChanged", &(namespace, KEY, Value::from(value))))
+        zbus::block_on(serving.emit_signal(None::<&str>, PATH, SETTINGS, "SettingChanged", &(namespace, KEY, Variant::from(value))))
             .expect("the change is told");
         if let Some(less) = expected {
             assert_eq!(heard.recv_timeout(wait), Ok(less), "{namespace} {value}");
