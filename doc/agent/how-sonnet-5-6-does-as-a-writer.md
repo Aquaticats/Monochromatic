@@ -7285,3 +7285,27 @@ which did the same for the container tests.
   It fixed that too.
 - **Rounds:**
   one.
+
+### Git in a worktree that is still being made is refused, 2026-12-25
+
+- **Asked:**
+  a Git command typed in the folder of a ZFS add still at work,
+  or left half made by a failed one,
+  is refused with one line that says what to do.
+- **Time:**
+  92 minutes,
+  a restart of the harness included;
+  549,347 tokens.
+- **Done:**
+  everything that was asked,
+  each guard shown red once.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  before word of the overload reached it,
+  it had built and tested for over half an hour on this computer,
+  which it listed itself.
+  Nothing ran on a real ZFS add,
+  which it said as well.
+- **Rounds:**
+  one.
