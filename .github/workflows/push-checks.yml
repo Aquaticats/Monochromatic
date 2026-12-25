@@ -1115,7 +1115,7 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools this job runs
-# The cargo suites and the frozen-lockfile check run these.
+# The tools the one heavy Linux job installed, kept so that every check here runs with what it ran with.
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: cargo-shadow nextest monochromatic-lint
@@ -1324,7 +1324,7 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools this job runs
-# The tasks run their tests with these.
+# The tools these tasks ran with when they shared a job with the others.
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: cargo-shadow nextest monochromatic-lint
@@ -1414,7 +1414,8 @@ jobs:
         if: ${{ !cancelled() && needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
         continue-on-error: true
 # The sidecar's own type check runs offline and locked, so every crate both manifests lock must be in the registry
-# cache first, and a stale sidecar lock fails here too.
+# cache first, and a stale sidecar lock fails here too. The job goes on after a failure, which the type check then
+# reports, so that the tests of the wrapper's tools still run.
         run: |
           cargo fetch --locked --manifest-path package/git-policy/cli/Cargo.toml
           cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml
