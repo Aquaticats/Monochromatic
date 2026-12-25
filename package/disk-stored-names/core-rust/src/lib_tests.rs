@@ -10,6 +10,10 @@ use std::path::{
     PathBuf,
 };
 
+/// The lock that runs one counted test at a time,
+/// so the question counter sees only its own test's questions.
+static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// A folder a test may write in and that is removed when the test ends.
 struct Scratch {
     root: PathBuf,
@@ -83,6 +87,7 @@ fn on_every_base(
     tag: &str,
     body: impl Fn(&Path, &str),
 ) {
+    let _one = ONE_AT_A_TIME.lock().expect("the question counter lock");
     for base in bases() {
         body(&base, tag);
     }
@@ -220,6 +225,7 @@ fn linux_answers_a_path_unchanged() {
 #[cfg(any(target_os = "macos", windows))]
 #[test]
 fn a_hundred_songs_of_one_folder_ask_its_parent_once() {
+    let _one = ONE_AT_A_TIME.lock().expect("the question counter lock");
     for base in bases() {
         let scratch: Scratch = Scratch::new(&base, "hundred");
         let folder: PathBuf = scratch.path("one/two/three/four/five/Music");
