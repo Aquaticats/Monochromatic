@@ -6026,3 +6026,33 @@ which did the same for the container tests.
   Its one call of the `advisor` tool reviewed the coordinating session and not its own work.
   It said so,
   and passed on the one point that needed a look.
+
+### The Pi driver tests pass on a GitHub machine, 2026-12-24
+
+- **Asked:**
+  Make the nine test files of the Pi driver that were red on GitHub pass there,
+  without loosening what they show on this computer.
+- **Time:**
+  104 minutes,
+  471 tool calls.
+- **Done:**
+  Seven commits.
+  Tests that read this computer's own checkout,
+  zone and commit service make their own now,
+  or name what they need.
+  It ran them on GitHub and in a container of an older system,
+  and so found a fourth cause behind the first:
+  a test expected this computer's release of systemd by number.
+  Ten guards broken on purpose,
+  each with the case that fails.
+- **Report against diff:**
+  They agree.
+  It lists what it could not see in the container,
+  and one older test that does not show what its name says.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Its one call of the `advisor` tool was shown the coordinating session's conversation,
+  like two other writers' of this evening:
+  a writer gets no second opinion on its own work that way.
