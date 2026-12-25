@@ -215,7 +215,7 @@ fun deckButtonDescription(title: String, status: DeckStatus, mode: String): Stri
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * function deckLetterSizeSp(a: { widthPerSize: number; dpPerSp: (sp: number) => number }): { sp: number; dp: number }
+ * function deckLetterSizeDp(widthPerSize: number, scaledDp: (sp: number) => number): number
  * ```
  *
  * @param widthPerSize width of the character divided by the font size it was measured at.
