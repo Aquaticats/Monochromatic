@@ -8,9 +8,8 @@
 //! the queued opens are handed to that callback in arrival order,
 //! then every later open directly.
 //!
-//! A thread of the crate's own hands each answered open to the delivery state,
-//! so the reply never waits for the program's callback.
-//! The callback runs one call at a time in arrival order,
+//! The callback runs during the call or while the program registers it,
+//! one call at a time,
 //! so it must return without calling `deliver_to` again.
 
 /// Imports the key-value map type of the platform-data argument.
@@ -29,30 +28,13 @@ use std::collections::HashMap;
 ///     `Arc` counts the owners of one value across threads,
 ///     the sibling of the single-thread `Rc`.
 /// Why:
-///     The served object and the holder both point at the same delivery state,
-///     and the delivery thread keeps its own share of it.
+///     The served object and the holder both point at the same delivery state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: every object is shared by reference.
 /// ```
 use std::sync::Arc;
-/// Imports the channel that carries answered opens to the delivery thread.
-/// What:
-///     `mpsc` is the standard library's queue with one receiving end;
-///     `Sender` is the sending end and can be used from one thread while the receiver is on another.
-/// Why:
-///     The `Open` handler returns after putting the open on the channel,
-///     so the reply is sent before the program's callback runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a message queue with a worker thread.
-/// ```
-use std::sync::mpsc::{
-    self,
-    Sender,
-};
 /// Imports the owned variant type of the received platform data.
 /// What:
 ///     `OwnedVariant` is one D-Bus value of any type that owns its data.
@@ -121,91 +103,34 @@ use crate::delivery::DeliveryState;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class ApplicationService { sender: Sender<Opened>; }
+/// class ApplicationService { delivery: DeliveryState; }
 /// ```
 pub(crate) struct ApplicationService {
-    /// The sending end of the channel the delivery thread reads.
-    sender: Sender<Opened>,
+    /// The queue and callback every `Open` goes to.
+    delivery: Arc<DeliveryState>,
 }
 
 /// Methods of `ApplicationService` used by the crate.
 impl ApplicationService {
     /// What:
-    ///     `new` serves `delivery`'s opens on a thread of its own.
+    ///     `new` serves `delivery`'s opens.
     /// Why:
-    ///     The holder builds the object around the state it keeps,
-    ///     and the delivery thread keeps a share of that state to hand opens to the callback.
+    ///     The holder builds the object around the state it also keeps.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// static new(delivery: DeliveryState): ApplicationService { return new ApplicationService(delivery); }
     /// ```
     pub(crate) fn new(delivery: Arc<DeliveryState>) -> ApplicationService {
-        // What:     `mpsc::channel::<Opened>()` builds a queue and returns its two ends:
-        //           `sender` for the `Open` handler and `receiver` for the delivery thread.
-        // Why:      Putting the open on the queue never waits for the callback that takes it off.
+        // What:     The field takes the shared owner of the delivery state.
+        // Why:      Both the holder and the served object reach the same queue.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [sender, receiver] = channel<Opened>();
-        // ```
-        let (sender, receiver) = mpsc::channel::<Opened>();
-        // What:     `Arc::clone(&delivery)` makes one more owner of the same delivery state.
-        // Why:      The delivery thread hands opens to the same callback the holder registers.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const workerDelivery = delivery;
-        // ```
-        let worker_delivery: Arc<DeliveryState> = Arc::clone(&delivery);
-        // What:     `std::thread::spawn(move || ...)` starts a thread of its own and moves the
-        //           values it names into it; dropping the returned handle lets it run on.
-        // Why:      The `Open` handler returns as soon as the open is on the channel,
-        //           so the program's callback runs here and cannot hold the reply up.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // void new Worker(() => { ... });
-        // ```
-        std::thread::spawn(move || {
-            // `for opened in receiver` takes each open off the queue in arrival order and ends
-            // when the served object is gone and its sending end is dropped.
-            for opened in receiver {
-                // What:     `catch_unwind(AssertUnwindSafe(...))` runs the callback and turns a
-                //           panic into an `Err` value instead of ending this delivery thread.
-                // Why:      One panicking callback must not stop every later open from arriving.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // try { workerDelivery.openReceived(opened); } catch (error) { log.error(error); }
-                // ```
-                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    worker_delivery.open_received(opened);
-                }));
-                // What:     `outcome.is_err()` says whether the callback panicked.
-                // Why:      The error is logged, and the loop goes on with the next open.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (failed) log.error('a delivery callback panicked');
-                // ```
-                if outcome.is_err() {
-                    tracing::error!(
-                        "a delivery callback panicked; later opens are still delivered"
-                    );
-                }
-            }
-        });
-        // What:     The returned record holds the sending end of the channel.
-        // Why:      The served object keeps it until its connection is dropped,
-        //           and the delivery thread then ends at the closed queue.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { sender };
+        // return new ApplicationService(delivery);
         // ```
         return ApplicationService {
-            sender,
+            delivery,
         };
     }
 }
@@ -240,7 +165,7 @@ const _: () = {
         /// In TS you'd write (pseudocode):
         /// ```ts
         /// open(uris: string[], platformData: Map<string, OwnedVariant>): void {
-        ///   this.sender.send(openOf(uris, platformData));
+        ///   this.delivery.openReceived(openOf(uris, platformData));
         /// }
         /// ```
         #[zbus(name = "Open")]
@@ -249,26 +174,15 @@ const _: () = {
             uris: Vec<String>,
             platform_data: HashMap<String, OwnedVariant>,
         ) {
-            // What:     `open_of` decodes the addresses and reads the token into one `Opened` value.
-            // Why:      The delivery thread takes that value, not the raw message.
+            // What:     `open_of` decodes the addresses and reads the token;
+            //           the result is handed to the delivery state, which queues it or calls the program.
+            // Why:      Nothing in the method waits on the program or the disk.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const opened = openOf(uris, platform_data);
+            // this.delivery.openReceived(openOf(uris, platform_data));
             // ```
-            let opened: Opened = open_of(uris, &platform_data);
-            // What:     `self.sender.send(opened)` puts the open on the queue for the delivery
-            //           thread and returns at once; on `Err` the thread had ended and the error is logged.
-            // Why:      The reply must not wait for the program's callback.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const sent = sender.send(opened);
-            // if (!sent.ok) log.error(sent.error);
-            // ```
-            if let Err(error) = self.sender.send(opened) {
-                tracing::error!(%error, "an open could not be handed to the delivery thread");
-            }
+            self.delivery.open_received(open_of(uris, &platform_data));
         }
     }
 };

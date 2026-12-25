@@ -373,6 +373,8 @@ impl Holder {
     ///     `deliver` is any callable that takes an `Opened`,
     ///     may be called from any thread,
     ///     and is kept for the holder's life.
+    ///     The callback runs during the call,
+    ///     so it hands the songs on and returns at once.
     /// Why:
     ///     The program wires the holder to its engine once the engine exists;
     ///     an open that came while the window was being built is waiting.

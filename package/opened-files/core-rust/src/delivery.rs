@@ -228,7 +228,9 @@ impl DeliveryState {
     /// Why:
     ///     `deliver` is the program's callback;
     ///     the program calls this once the engine can take the opens;
-    ///     an open that came while the window was being built is not lost.
+    ///     an open that came while the window was being built is not lost;
+    ///     the callback runs during the call,
+    ///     so it hands the songs on and returns at once.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
