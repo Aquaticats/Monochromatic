@@ -46,6 +46,15 @@ fn a_record_reads_back_for_its_own_add_alone() {
     assert_eq!(read_attempt(home.as_path(), "topic", None), Some(written));
     assert_eq!(read_attempt(home.as_path(), "topic", Some("nonce-b")), None);
     assert_eq!(read_attempt(home.as_path(), "other", None), None);
+    // A running try has said nothing yet, and a removal must be able to read that it runs.
+    let running: Attempt = Attempt {
+        state: AttemptState::Running,
+        pid: 7,
+        seen: String::new(),
+        said: String::new(),
+    };
+    write_attempt(home.as_path(), "topic", "nonce-a", &running).expect("the record writes");
+    assert_eq!(read_attempt(home.as_path(), "topic", None), Some(running));
     remove(home.as_path());
 }
 

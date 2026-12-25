@@ -389,7 +389,7 @@ pub(crate) mod unfinished_add_recovery;
 mod unfinished_add_notices;
 
 /// The commit service's one try to settle each unfinished add.
-pub(crate) mod unfinished_add_attempts;
+pub mod unfinished_add_attempts;
 
 /// The end of one add,
 /// after the fill.

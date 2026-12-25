@@ -16,21 +16,98 @@
 //! const settled = whatTheServiceSettled(commonDir);
 //! ```
 
+/// Import one unfinished add and the scan for them.
+/// What:
+///  `Meeting` is one add a command meets,
+///  and `meetings_for` lists them.
+/// Why:
+///  The notice and the try are about one such add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Meeting, meetingsFor } from './unfinished_add_recovery_slots';
 /// ```
 use super::unfinished_add_recovery_slots::{
     Meeting,
 };
+/// Import the question whether a recorded proof got no answer.
+/// What:
+///  `unanswered_proof_shortcut` answers while the root handler has not answered since.
+/// Why:
+///  A try that ended for want of an answer is made again once the handler answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { unansweredProofShortcut } from './add_proof_unanswered';
+/// ```
+use super::add_proof_unanswered::{
+    read_unanswered_proof,
+    receipts_for_this_thread,
+    unanswered_proof_shortcut,
+};
+/// Import the queue's writer.
+/// What:
+///  `enqueue` writes one record the commit service reads.
+/// Why:
+///  A record outlives the command and a service that could not be woken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { enqueue } from './work_item_enqueue';
 /// ```
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
+/// Import the record of the queue and its folder.
+/// What:
+///  `WorkItem` is one record,
+///  and `work_directory` the folder they stand in.
+/// Why:
+///  The try is asked for with a record of the upkeep kind,
+///  which every release of the service knows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type WorkItem, workDirectory } from './work_item_record';
 /// ```
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
     WorkItem,
     work_directory,
 };
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote;
+/// Import the wake of the service.
+/// What:
+///  `wake_the_service` starts the service where none runs and tells it to read its queue.
+/// Why:
+///  Without a wake the record waits for the next commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wakeTheService } from './worktree_remove_hand_over_queue_and_wake';
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service;
+/// Import the names of files of the record folder.
+/// What:
+///  Each is a file name or the end of one.
+/// Why:
+///  Every name of the folder is made in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { attemptName } from './add_capture_store';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+    ATTEMPT_SUFFIX,
+};
+/// Import the record of a try and what goes with it.
+/// What:
+///  The record,
+///  the question whether a process runs,
+///  the word a removal leaves,
+///  and the one text of what the add's records say.
+/// Why:
+///  They are what keeps a second try from being made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAttempt, writeAttempt } from './unfinished_add_attempt_record';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
@@ -40,28 +117,29 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     what_the_records_say,
     write_attempt,
 };
-/// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
-    ATTEMPT_SUFFIX,
-};
-/// ```
-use super::add_proof_unanswered::{
-    read_unanswered_proof,
-    receipts_for_this_thread,
-    unanswered_proof_shortcut,
-};
+/// Import the add's binding record.
+/// What:
+///  `BindingRecord` is what the add wrote down about its clone.
+/// Why:
+///  Its nonce,
+/// slot path and clone name are read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BindingRecord } from './binding_record';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+/// Import the record folder's place.
+/// What:
+///  `home_folder` answers the folder of a repository's records.
+/// Why:
+///  Every record of a try stands there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { homeFolder } from './registration_home';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice;
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// Import where a landing writes its step.
 /// What:
 ///  `CurrentStepRecord::nothing` says this run is no landing.
@@ -73,18 +151,87 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// import { CurrentStepRecord } from './current_step_record';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-/// Import owned text of the operating system and paths.
+/// Import the short checksum.
 /// What:
-///  `OsString` is text as the system holds it,
-///  `Path` a borrowed path and `PathBuf` an owned one.
+///  `sha1` answers 20 bytes that differ when the input does.
 /// Why:
-///  The environment and the paths come in those forms.
+///  A queue record's object field holds 40 digits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// createHash('sha1').update(text).digest();
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+/// Import the hexadecimal text of bytes.
+/// What:
+///  Each byte as two digits.
+/// Why:
+///  The checksum is written into a text field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// bytes.toString('hex');
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+/// Import the time stamp.
+/// What:
+///  The time as text,
+/// never the same twice.
+/// Why:
+///  Two requests must not share an id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Date().toISOString();
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice;
+/// Import what one Git call is made with.
+/// What:
+///  `GitContext` names the Git program and the environment laid over its own.
+/// Why:
+///  The wake finds the service through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitContext = { realGit: string; overlay: [string, string][] };
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+/// Import the two ways a printed command names a path.
+/// What:
+///  `operand_under_a_dot_slash` quotes a path so no program reads it as an option,
+///  and `operand_after_the_end_of_options` puts `--` before it.
+/// Why:
+///  The line prints a command a person pastes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { operandAfterTheEndOfOptions, operandUnderADotSlash } from './quoting';
+/// ```
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::{
+    operand_after_the_end_of_options,
+    operand_under_a_dot_slash,
+};
+/// Import owned text of the operating system.
+/// What:
+///  `OsString` is text as the system holds it.
+/// Why:
+///  The environment and file names come in that form.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: strings.
 /// ```
 use std::ffi::OsString;
+/// Import borrowed and owned paths.
+/// What:
+///  `Path` is a borrowed path and `PathBuf` an owned one.
+/// Why:
+///  Every record and every slot is a path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: paths are strings.
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -125,10 +272,11 @@ pub(super) fn the_line_of_an_add_that_stays(
     // const flat = reason.split(/\s+/).join(' ');
     // ```
     let flat: String = reason.split_whitespace().collect::<Vec<&str>>().join(" ");
+    let from: String = operand_under_a_dot_slash(checkout.as_os_str().as_encoded_bytes());
+    let removed: String =
+        operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
     return format!(
-        "monochromatic-git-policy-cli: the unfinished ZFS add at `{slot}` stays and is not tried again until something about it changes; `git -C {} worktree remove --force -- {}` removes it with whatever was changed in it. Why: {flat}\n",
-        shell_quote(checkout),
-        shell_quote(slot_path)
+        "monochromatic-git-policy-cli: the unfinished ZFS add at `{slot}` stays and is not tried again until something about it changes; `git -C {from} worktree remove --force {removed}` removes it with whatever was changed in it. Why: {flat}\n"
     );
 }
 

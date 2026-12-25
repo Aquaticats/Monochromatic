@@ -18,6 +18,8 @@
 
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     clone_written_name,
+    attempt_name,
+    clean_removes_name,
     kept_path_name,
     left_out_changes_name,
     restore_changes_name,
@@ -110,6 +112,8 @@ fn the_inventories_go_before_the_binding_and_the_plan_after_them() {
         restore_changes_name(SLOT),
         unanswered_proof_name(SLOT),
         clone_written_name(SLOT),
+        clean_removes_name(SLOT),
+        attempt_name(SLOT),
         binding_name(SLOT),
     ];
     assert_eq!(

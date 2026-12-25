@@ -348,7 +348,8 @@ pub(crate) fn read_attempt(
         if key == "seen" {
             attempt.seen = String::from(value);
         }
-        if key == "said" {
+        // A try that has not ended has said nothing, and no bytes spell as no digits.
+        if key == "said" && !value.is_empty() {
             attempt.said =
                 String::from_utf8_lossy(hexadecimal_as_bytes(value)?.as_slice()).into_owned();
         }
