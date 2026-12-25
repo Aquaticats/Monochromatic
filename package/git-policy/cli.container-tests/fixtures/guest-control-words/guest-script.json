@@ -978,14 +978,14 @@
       }
     },
     {
-      "name": "local-beam-gcloud-provider-libvirt",
+      "name": "auto-provider-libvirt",
       "operation": "guest",
       "input": {
         "backend": {
-          "kind": "local-beam-gcloud",
+          "kind": "auto",
           "mvmArgumentWords": [
             "--backend",
-            "local-beam-gcloud"
+            "auto"
           ],
           "rootWords": [
             "sudo",
@@ -1031,7 +1031,7 @@
         "calls": [
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "exec",
             "guest-a",
             "--",
@@ -1047,14 +1047,14 @@
       }
     },
     {
-      "name": "local-beam-gcloud-provider-beam",
+      "name": "auto-provider-beam",
       "operation": "guest",
       "input": {
         "backend": {
-          "kind": "local-beam-gcloud",
+          "kind": "auto",
           "mvmArgumentWords": [
             "--backend",
-            "local-beam-gcloud"
+            "auto"
           ],
           "rootWords": [
             "sudo",
@@ -1100,7 +1100,7 @@
         "calls": [
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "exec",
             "guest-a",
             "--",
@@ -1116,14 +1116,14 @@
       }
     },
     {
-      "name": "local-beam-gcloud-no-record",
+      "name": "auto-no-record",
       "operation": "guest",
       "input": {
         "backend": {
-          "kind": "local-beam-gcloud",
+          "kind": "auto",
           "mvmArgumentWords": [
             "--backend",
-            "local-beam-gcloud"
+            "auto"
           ],
           "rootWords": [
             "sudo",
@@ -1169,7 +1169,7 @@
         "calls": [
           [
             "--backend",
-            "local-beam-gcloud",
+            "auto",
             "exec",
             "guest-a",
             "--",

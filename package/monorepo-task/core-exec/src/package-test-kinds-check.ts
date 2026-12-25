@@ -34,6 +34,12 @@ import {
 } from './package-test-kinds-rust-format.ts';
 import { unlintedOtherSystemsOf, } from './package-test-kinds-rust-other-systems.ts';
 import {
+  SPEED_TEST_ENTRIES,
+  speedTestEntryListOf,
+  type SpeedTestEntry,
+  type SpeedTestEntryList,
+} from './package-test-kinds-speed-entries.ts';
+import {
   suppliedTo,
   type Supplied,
 } from './package-test-kinds-supplied.ts';
@@ -98,6 +104,27 @@ async function excusesOf(tree: CheckoutTree,): Promise<ExcuseList> {
 }
 
 /**
+ Reads the speed-test entries of a tree, empty when the tree holds none.
+
+ @param tree - the checkout
+
+ @returns the list
+
+ @example
+ ```ts
+ await speedEntriesOf(tree);
+ ```
+ */
+async function speedEntriesOf(tree: CheckoutTree,): Promise<SpeedTestEntryList> {
+  if (!tree.paths
+    .includes(SPEED_TEST_ENTRIES,)) return {
+      entries: [],
+      problems: [],
+    };
+  return speedTestEntryListOf({ text: await tree.textOf(SPEED_TEST_ENTRIES,), },);
+}
+
+/**
  Runs the check on a tree.
 
  @param tree - the checkout
@@ -122,6 +149,10 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
    The list of excuses.
    */
   const list = await excusesOf(tree,);
+  /**
+   The list of speed-test entries.
+   */
+  const speedList = await speedEntriesOf(tree,);
   /**
    The packages judged: every one but sidecars and fixtures.
    */
@@ -155,6 +186,33 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
       ];
     },),);
   /**
+   The judged packages that have a speed test.
+   */
+  const hasSpeedTest = new Set<string>(judged
+    .filter(function hasSpeed([folder,]: readonly [
+      string,
+      PackageFolder,
+    ],): boolean {
+      return (supplied.get(folder,) ?? []).some(function isSpeed(one,): boolean {
+        return one.kind === 'speed-test';
+      },);
+    },)
+    .map(function folderOf([folder,]: readonly [
+      string,
+      PackageFolder,
+    ],): string {
+      return folder;
+    },),);
+  /**
+   The folders of the judged packages.
+   */
+  const judgedFolders = new Set<string>(judged.map(function folderOf([folder,]: readonly [
+    string,
+    PackageFolder,
+  ],): string {
+    return folder;
+  },),);
+  /**
    Everything refused, and the excuses that excused something.
    */
   const findings: Finding[] = [
@@ -162,6 +220,10 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
     ...list.problems
       .map(function inList(problem,): string {
         return `${EXCUSE_LIST}: ${problem}`;
+      },),
+    ...speedList.problems
+      .map(function inSpeedList(problem,): string {
+        return `${SPEED_TEST_ENTRIES}: ${problem.detail}`;
       },),
   ].map(function unreadable(detail,): Finding {
     return {
@@ -173,6 +235,33 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
    The excuses that still excuse something.
    */
   const used = new Set<Excuse>();
+  /**
+   The speed-test entries that still excuse something.
+   */
+  const usedSpeed = new Set<SpeedTestEntry>();
+  /**
+   Speed-test entries that name a covering package without a speed test, or a package that is gone.
+   */
+  const badCovering = new Set<SpeedTestEntry>();
+  for (const entry of speedList.entries) {
+    if ((entry.kind !== 'covered-by')
+      || (!judgedFolders.has(entry.folder,))
+      || hasSpeedTest.has(entry.folder,)) continue;
+    /**
+     Whether the covering package is a package of this repository.
+     */
+    const exists = repository.packages
+      .has(entry.by,);
+    if (exists && hasSpeedTest.has(entry.by,)) continue;
+    badCovering.add(entry,);
+    usedSpeed.add(entry,);
+    findings.push({
+      problem: 'covering-without-speed-test',
+      folder: entry.folder,
+      covering: entry.by,
+      gone: !exists,
+    },);
+  }
   /**
    The excuse of one package for one thing.
 
@@ -198,6 +287,17 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
     readonly kind: string;
     readonly covers: (name: string,) => boolean;
   },): boolean {
+    if (kind === 'speed-test') {
+      /**
+       The speed-test entries of this package that hold.
+       */
+      const found = speedList.entries
+        .filter(function isFor(entry,): boolean {
+          return (entry.folder === folder) && (!badCovering.has(entry,));
+        },);
+      for (const entry of found) usedSpeed.add(entry,);
+      if (found.length > 0) return true;
+    }
     /**
      The excuses that cover it.
      */
@@ -231,7 +331,7 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
         folder,
         kind,
         covers: function isCommand(name,): boolean {
-          return name === command;
+          return kind === 'speed-test' ? true : name === command;
         },
       },)) continue;
       findings.push({
@@ -319,6 +419,19 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
             problem: 'stale',
             folder: excuse.folder,
             excuse,
+          };
+        },),
+      ...speedList.entries
+        .filter(function isUnused(entry,): boolean {
+          return !usedSpeed.has(entry,);
+        },)
+        .map(function staleSpeed(entry,): Finding {
+          return {
+            problem: 'speed-test-stale',
+            folder: entry.folder,
+            entryKind: entry.kind,
+            covering: entry.by,
+            why: entry.reason,
           };
         },),
     ],

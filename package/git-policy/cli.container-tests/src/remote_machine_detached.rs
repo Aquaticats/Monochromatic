@@ -80,7 +80,7 @@ fn backend_words_of(
 ) -> GuestScriptBackendWords {
     let hostname_rule: GuestHostnameRule = match backend.kind {
         GuestBackendKind::Libvirt => GuestHostnameRule::TheNameItself,
-        GuestBackendKind::LocalBeamGcloud => {
+        GuestBackendKind::AsksEachPlaceInTurn => {
             let home: PathBuf = match std::env::var_os("HOME") {
                 Some(value) => PathBuf::from(value),
                 None => PathBuf::from("/"),

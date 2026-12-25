@@ -294,7 +294,7 @@ pub fn target_of(
     guest_name: &str,
     records_directory: &Path,
 ) -> AdoptionGuestTarget {
-    let provider: String = if backend.kind == GuestBackendKind::LocalBeamGcloud {
+    let provider: String = if backend.kind == GuestBackendKind::AsksEachPlaceInTurn {
         recorded_provider_of(guest_name, records_directory)
     } else {
         String::new()
