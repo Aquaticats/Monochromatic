@@ -49,6 +49,7 @@ export const WINDOWS_FIREWALL_JOB_INPUT_PATTERNS: readonly string[] = [
   'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support-windows-program.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support-windows-quoting.ts',
+  'package/monorepo-task/core-exec/src/pants-program-on-search-path.ts',
   'package/monorepo-task/core-exec/src/pants-setup.ts',
   'package/monorepo-task/core-exec/src/pants-setup-download.ts',
   'package/monorepo-task/core-exec/src/pants-setup-node.ts',

@@ -33,7 +33,6 @@ use crate::run::{
     run,
     run_with_cache,
 };
-use crate::watch_cache::WatchCache;
 use crate::test_support::{
     count_code,
     read_text,
@@ -42,6 +41,7 @@ use crate::test_support::{
     write_files,
 };
 use crate::view::View;
+use crate::watch_cache::WatchCache;
 use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{
@@ -263,7 +263,8 @@ fn publish_keeps_hidden_files_that_only_resemble_a_staging_file() {
             (".out.txt.fe-staging-999998", "abandoned"),
         ],
     );
-    let config = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": ["x"]}]}"#;
+    let config =
+        r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": ["x"]}]}"#;
     let (code, events) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code, 0, "{events:?}");
     assert_eq!(read_text(dir.path(), "out.txt"), "x");

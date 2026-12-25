@@ -76,18 +76,9 @@ With a writer:
   ([what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
   section "What a release entry for this Flatpak needs").
 
-Finished once,
-now being brought up to `main`:
-
-- `feat/config-pnpr-a-package-is-tested-before-it-is-published`.
-  It is to use the table of what a package's tests need of the runner:
-  without it eleven packages would be held back.
-  Before it lands,
-  the tests move to a job without the publishing token,
-  for the reason the owner gave when the website's jobs were split:
-  no credential beside code that does not need it.
-  Written by Claude;
-  the owner has not been asked about this one.
+- `feat/config-pnpr-a-package-is-tested-before-it-is-published`:
+  a package goes to the private registry once the push checks passed its tests
+  ([the owner's decision](../decision/a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md)).
 
 - `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
   a crate release takes the tested commit and not whatever `main` holds,

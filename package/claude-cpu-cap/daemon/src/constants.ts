@@ -269,6 +269,20 @@ export const NOTIFICATION_COMMAND = 'notify-send';
 export const NOTIFICATION_APP_NAME = 'Claude Code watch';
 
 /**
+ Channel of the notification about a session over its limits: the name of the `.notifyrc` file in `notification-channel/`,
+ for which Plasma keeps switches of its own.
+
+ The owner wants these in the notification history and not on the screen, so `ShowPopups` is off for this name in
+ `plasmanotifyrc`. A notification about the host's memory names no channel and pops up.
+ */
+export const SESSION_LIMITS_CHANNEL = 'monochromatic-claude-code-over-limits';
+
+/**
+ Hint a notification carries its channel in, which Plasma reads as the name of a `.notifyrc` file.
+ */
+export const CHANNEL_HINT = 'x-kde-appname';
+
+/**
  Milliseconds after which one notification attempt is killed.
 
  The driver's bound for one `notify-send` (`NAMED_CALL_NOTIFICATION_ATTEMPT_MILLISECONDS` in

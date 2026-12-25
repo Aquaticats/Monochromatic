@@ -184,7 +184,7 @@ export function keptRedPackagesOf({
   graph,
 }: {
   readonly redPackages: readonly string[];
-  readonly testable: TestablePackages;
+  readonly testable: Pick<TestablePackages, 'present' | 'leftOut'>;
   readonly graph: DependencyGraph;
 },): readonly string[] {
   /**
@@ -305,6 +305,7 @@ export async function selectTestedPackages({
     ...sharedInputPatterns,
     ...testable.sharedInputs
       .filter(isNotReadByContent,),
+    ...testable.jobFiles,
   ];
   if ((changed.start === WHOLE_TREE_START)
     || paths.some(function isShared(path: string,): boolean {

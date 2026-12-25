@@ -106,6 +106,7 @@ export function nothingTestable(): TestablePackages {
     leftOut: new Set(),
     present: new Set(),
     sharedInputs: [],
+    jobFiles: [],
   };
 }
 
@@ -171,6 +172,7 @@ export type PackagePlanner = {
  @param testable - what the package tests check can test
 
  @param browserSuites - the packages that hold browser tests
+ @param lintedFolders - the folders whose `BUILD` file declares an Oxlint task, or nothing when they were not read
 
  @param crates - what the Rust tests check can test
 
@@ -195,6 +197,7 @@ export function packagePlannerOf({
   cargoFolders,
   testable,
   browserSuites,
+  lintedFolders,
   crates,
   headCommit,
   textAt,
@@ -208,6 +211,7 @@ export function packagePlannerOf({
   readonly cargoFolders: ReadonlySet<string>;
   readonly testable: TestablePackages;
   readonly browserSuites: TestablePackages;
+  readonly lintedFolders?: ReadonlySet<string>;
   readonly crates: TestableCrates;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
@@ -225,7 +229,21 @@ export function packagePlannerOf({
   if (id === OXLINT_PACKAGES_CHECK_ID) {
     return present({
       decision: async function decideLint(): Promise<PackageDecision> {
-        return await decideOxlintCheck(run,);
+        return await decideOxlintCheck({
+          ...run,
+          ...(lintedFolders === undefined
+            ? {}
+            : {
+              lintable: {
+                linted: lintedFolders,
+                present: new Set([
+                  ...testable.present,
+                  ...graph.folderOfName
+                    .values(),
+                ],),
+              },
+            }),
+        },);
       },
       matrixOf: oxlintShardMatrixOf,
     },);

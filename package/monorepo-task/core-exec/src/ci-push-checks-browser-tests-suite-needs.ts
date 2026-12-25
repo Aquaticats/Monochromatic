@@ -480,6 +480,8 @@ export function browserSuitesOf({
     leftOut: new Set<string>(),
     present: new Set(buildFiles.keys(),),
     sharedInputs: declared.rootInputs,
+    // A change to the programs this job runs selects no suite: they choose, build and report, and their own tests judge them.
+    jobFiles: [],
   };
 }
 

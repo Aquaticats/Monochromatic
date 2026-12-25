@@ -10,10 +10,10 @@
 //! function readBytesBody(view, rel, maxBytes): Uint8Array | undefined; function observeForDrift(view, rel): Observed
 //! ```
 
-/// Imports `Diagnostic` from `crate::diagnostic`.
-use crate::diagnostic::Diagnostic;
 /// Imports `has_conflict_markers` from `crate::conflict_markers`.
 use crate::conflict_markers::has_conflict_markers;
+/// Imports `Diagnostic` from `crate::diagnostic`.
+use crate::diagnostic::Diagnostic;
 /// Imports `RealState` from `crate::real_fs`.
 use crate::real_fs::{
     RealState,
@@ -24,18 +24,18 @@ use crate::real_fs::{
 use crate::real_fs_stamp::read_real_at_most_stamped;
 /// Imports `View` from `crate::view`.
 use crate::view::View;
+/// Imports cache records and helpers.
+use crate::view_cache::{
+    entry_complete,
+    stamp_dependency,
+    state_from_cached,
+};
 /// Imports `Observed`,
 /// `Planned`,
 /// `observed_of` from `crate::view_types`.
 use crate::view_types::{
     Planned,
     observed_of,
-};
-/// Imports cache records and helpers.
-use crate::view_cache::{
-    entry_complete,
-    stamp_dependency,
-    state_from_cached,
 };
 /// Imports `CachedFile`,
 /// `DependencyStamp`,
@@ -133,9 +133,11 @@ impl View {
         max_bytes: u64,
     ) -> Result<Option<Vec<u8>>, Diagnostic> {
         match self.overlay.get(rel) {
-            Some(planned @ Planned::File {
-                ..
-            }) => {
+            Some(
+                planned @ Planned::File {
+                    ..
+                },
+            ) => {
                 if let Some(record) = &mut self.rule_record {
                     record
                         .overlay_reads
@@ -275,7 +277,8 @@ impl View {
             }
             // What: Keep the first real state this run saw for the path.
             // Why: Later reads of the same path in this run reuse the snapshot instead of touching the disk again.
-            self.observed_real_files.insert(rel.to_string(), state.clone());
+            self.observed_real_files
+                .insert(rel.to_string(), state.clone());
             return Ok(state);
         }
         let probe = self.probe_cached(rel);
@@ -359,5 +362,4 @@ impl View {
             record.unsettled.insert(rel.to_string());
         }
     }
-
 }

@@ -34,6 +34,7 @@ import {
   type ShardTools,
 } from './ci-push-checks-package-tests-one-package.ts';
 import {
+  environmentNeededBy,
   stepsNeededBy,
   type NeededStep,
   type PackageRunnerNeed,
@@ -166,7 +167,22 @@ export async function testPackages({
   const tools: ShardTools = {
     cwd,
     needsOf,
-    runTest,
+    runTest: async function testing({
+      folder,
+      cwd: root,
+    }: {
+      readonly folder: string;
+      readonly cwd: string;
+    },): Promise<PackageTestRun> {
+      return await runTest({
+        folder,
+        cwd: root,
+        environment: environmentNeededBy({
+          folder,
+          needs,
+        },),
+      },);
+    },
     print,
     checksOf: async function checking(folder: string,): Promise<PackageTasks> {
       return packageTasksOf({
