@@ -25,12 +25,10 @@ use crate::linux::freedesktop::{
     KUISERVER,
     has_owner,
 };
-/// Imports the poster that says why a job failed,
-/// and the action a click on a notification is called.
-use crate::linux::poster::{
-    ACTION_OF_THE_BODY,
-    Poster,
-};
+/// Imports the poster that says why a job failed.
+use crate::linux::poster::Poster;
+/// Imports the action a click on a notification is called.
+use crate::linux::presses_on_a_notification::ACTION_OF_THE_BODY;
 /// Imports the two bus objects and the keys of the Pause button.
 use crate::linux::progress_messages::{
     ACTION_PAUSE,

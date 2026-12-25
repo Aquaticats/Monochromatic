@@ -10,6 +10,7 @@
 //! `dbus_step_bound`,
 //! `freedesktop`,
 //! `signal_listener`,
+//! `presses_on_a_notification`,
 //! `poster`,
 //! `progress_messages`,
 //! `progress_calls`,
@@ -29,6 +30,8 @@ pub mod freedesktop;
 /// Post,
 /// replace and withdraw.
 mod poster;
+/// What is heard of a press on a shown notification.
+mod presses_on_a_notification;
 /// A `dbus-daemon` of its own on a private socket,
 /// for tests.
 #[cfg(any(test, feature = "recording-server"))]

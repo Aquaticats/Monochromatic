@@ -40,7 +40,7 @@ use crate::linux::freedesktop::{
 };
 /// Imports the action a click on a notification is called,
 /// and its words.
-use crate::linux::poster::{
+use crate::linux::presses_on_a_notification::{
     ACTION_OF_THE_BODY,
     WORDS_FOR_THE_BODY,
 };

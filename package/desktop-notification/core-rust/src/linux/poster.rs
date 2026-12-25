@@ -34,11 +34,17 @@ use crate::linux::dbus_step_bound::step;
 /// its signals and the lookup of who owns it.
 use crate::linux::freedesktop::{
     Backend,
-    BusSignal,
     NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_NAME,
     NOTIFICATIONS_PATH,
     owner_of,
+};
+/// Imports the action of a click on a notification itself,
+/// and what a signal means for the app.
+use crate::linux::presses_on_a_notification::{
+    ACTION_OF_THE_BODY,
+    WORDS_FOR_THE_BODY,
+    heard,
 };
 /// Imports the thread that reads the signals of a subscription.
 use crate::linux::signal_listener::{
@@ -63,14 +69,6 @@ use crate::what_every_system_shares::notification_error::NotificationError;
 use crate::what_every_system_shares::one_warning::OneWarning;
 /// Imports what a press calls.
 use crate::what_every_system_shares::press::OnPress;
-
-/// The action the specification calls when a notification itself is clicked;
-/// no server draws a button for it.
-pub(crate) const ACTION_OF_THE_BODY: &str = "default";
-
-/// Its words,
-/// for a server that lists it in a menu all the same.
-pub(crate) const WORDS_FOR_THE_BODY: &str = "Open";
 
 /// The expiry that means "never" in the specification;
 /// `i32` is the signed type the call takes.
@@ -481,53 +479,6 @@ fn expiry(lifetime: Lifetime) -> i32 {
     return match lifetime {
         Lifetime::UntilWithdrawn => EXPIRY_NEVER,
         Lifetime::GoesByItself => EXPIRY_SERVER_DEFAULT,
-    };
-}
-
-/// Look at one signal and return whether to keep listening.
-/// Only a button of this notification,
-/// from the service itself,
-/// calls the app.
-/// `&[String]` is a borrowed list.
-fn heard(
-    signal: BusSignal,
-    owner: &str,
-    notification_id: u32,
-    keys: &[String],
-    on_press: Option<&OnPress>,
-    stays: bool,
-) -> bool {
-    return match signal {
-        // `{ sender, id, key }` takes the named fields out of the signal.
-        BusSignal::ActionInvoked {
-            sender,
-            id,
-            key,
-        } => {
-            if sender != owner || id != notification_id {
-                tracing::debug!(id, "action ignored: not our notification");
-                return true;
-            }
-            if key == ACTION_OF_THE_BODY {
-                body_clicks::clicked();
-                return stays;
-            }
-            let Some(call) = on_press.filter(|_| return keys.contains(&key)) else {
-                tracing::debug!(id, "action ignored: not a button of our notification");
-                return true;
-            };
-            tracing::info!(id, "a notification's button was pressed");
-            call(&key);
-            stays
-        }
-        BusSignal::NotificationClosed {
-            sender,
-            id,
-            ..
-        // `..` ignores the other fields.
-        } => !(sender == owner && id == notification_id),
-        // `_` is every other signal.
-        _ => true,
     };
 }
 
