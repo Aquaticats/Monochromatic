@@ -393,6 +393,11 @@ const MANUAL_PASSED: readonly string[] = [
 ];
 
 /**
+ What a workflow's line starts with that limits a job's or a step's time.
+ */
+const TIME_LIMIT_KEY = 'timeout-minutes: ';
+
+/**
  The step the push checks' Android job runs when its check ran and did not pass.
  */
 const ANDROID_FAILED: string = `failed music-player-android-app ${
@@ -1765,9 +1770,16 @@ await describe({
             /**
              The time limits it names: its own, then the check's.
              */
-            const limits = [...job.matchAll(/timeout-minutes: (\d+)/gu,),].map(function minutesOf([, minutes,],): number {
-              return Number(minutes,);
-            },);
+            const limits = job.split('\n',)
+              .map(function trimmed(line: string,): string {
+                return line.trim();
+              },)
+              .filter(function isLimit(line: string,): boolean {
+                return line.startsWith(TIME_LIMIT_KEY,);
+              },)
+              .map(function minutesOf(line: string,): number {
+                return Number(line.slice(TIME_LIMIT_KEY.length,),);
+              },);
             expect(limits,).toHaveLength(2,);
             // A check that hangs has to end before its job does, or nothing states that it failed.
             expect(limits[1],).toBeLessThan(limits[0] ?? 0,);
