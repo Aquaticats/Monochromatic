@@ -280,22 +280,22 @@ fn git_is_wrapper(git: &std::path::Path) -> bool {
 /// ```
 pub fn run(arguments: &[String]) -> i32 {
     // What: The log file this service was started to write, when the wrapper passed one.
-    // Why:  the service's standard error is that file, and every write to it must go through the capped log's rotation
-    //       so the file never outgrows the bound every other log of the wrapper keeps.
+    // Why:  the service's standard output and standard error are that file, opened for appending, and every round moves it
+    //       aside when it reaches the bound every other log of the wrapper keeps.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const log = option(arguments, '--log'); if (log) sendStandardStreamsThroughCappedLog(log);
+    // const log = option(arguments, '--log'); if (log) keepStandardStreamsInTheCappedLog(log);
     // ```
     let started_with_a_log: Option<PathBuf> = option(arguments, "--log").map(PathBuf::from);
     if let Some(target) = started_with_a_log.as_deref()
-        && let Err(error) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::send_standard_streams_through_a_capped_log(
+        && let Err(error) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_log_file_of_an_instance::keep_standard_streams_in_the_capped_log(
             target,
         )
     {
         service_error_line(
             format!(
-                "the service's log {} could not be capped, so its lines go to the file without a rotation: {error}",
+                "the service's log {} could not be opened for appending: {error}",
                 target.display()
             )
             .as_str(),

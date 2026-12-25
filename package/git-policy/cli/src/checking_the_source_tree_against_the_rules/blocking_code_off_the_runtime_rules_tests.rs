@@ -258,16 +258,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the writer of the notice stream, which a reader must never hold",
     },
     Allowed {
-        file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_log_file_of_an_instance.rs",
-        rule: "thread-start",
-        why: "the one thread drains the commit service's standard error pipe into its capped log, and it exists because every write of the service, including a Git step's waiting notice, must not wait for the log's disk; it runs until the pipe closes at the end of the service, which a job of the blocking pool cannot be, and the process waits for it once and bounded",
-    },
-    Allowed {
-        file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_log_file_of_an_instance.rs",
-        rule: "blocking-sleep",
-        why: "the bounded wait at the end of the service for that thread to append its last lines; it runs once at exit, after the service's work is over, and holds no task that would end its wait",
-    },
-    Allowed {
         file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs",
         rule: "thread-start",
         why: "the writer of the diagnostic lines, which a reader must never hold: the wait belongs to a thread because the \
