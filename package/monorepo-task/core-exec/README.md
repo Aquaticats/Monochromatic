@@ -2479,6 +2479,10 @@ the same five crates took 23,
 310 and 242 s without.
 
 A leg spends about 163 s before its first crate.
+The first run over every crate,
+run 51699312042 of 2026-12-24,
+took 98 runner-minutes in eight legs,
+20 of them for `package/ide/app` alone.
 
 #### What it lints
 
