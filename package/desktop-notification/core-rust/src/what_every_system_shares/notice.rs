@@ -98,6 +98,53 @@ pub struct Button {
     pub label: String,
 }
 
+/// What:
+///     `Channel` is one kind of a program's notifications,
+///     as the person meets it.
+///     A `struct` is a record type,
+///     TypeScript's object type.
+///     Its texts are owned `String`s (their sibling `&str` only borrows one),
+///     so a channel travels to a notifier's thread with its notice.
+/// Why:
+///     The desktop keeps switches for each kind:
+///     whether it pops up and whether it stays in the history.
+///     The program that posts says these five things and the crate creates the channel,
+///     as an Android app creates its own.
+///
+/// Linux only,
+/// and only Plasma has anything to create.
+/// Windows and macOS leave all of it unused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Channel = { name: string; title: string; description: string; icon: string; startsWithoutPopUp: boolean };
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Channel {
+    /// Which kind it is,
+    /// never shown:
+    /// the name of its `<name>.notifyrc` file and of the person's switches.
+    /// ASCII letters,
+    /// digits,
+    /// `.`,
+    /// `-` and `_`,
+    /// beginning with a letter or a digit;
+    /// any other name is refused,
+    /// and the notification is posted without a channel.
+    pub name: String,
+    /// The words System Settings lists the channel by.
+    pub title: String,
+    /// The sentence that says what the channel is for.
+    pub description: String,
+    /// The icon name System Settings shows beside the title,
+    /// empty for none.
+    pub icon: String,
+    /// `bool` is TypeScript's `boolean`.
+    /// Whether its notifications go to the history without a pop-up,
+    /// until the person switches the pop-up on.
+    pub starts_without_pop_up: bool,
+}
+
 /// One notification.
 /// `Vec<Button>` is a growable list (its sibling `&[Button]` only borrows one).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -110,11 +157,10 @@ pub struct Notice {
     /// How much it asks for attention.
     pub urgency: Urgency,
     /// What:
-    ///     `channel` is the name of the kind of notification this is,
+    ///     `channel` is the kind of notification this is,
     ///     or nothing.
-    ///     `Option<String>` is "an owned text or nothing",
-    ///     `Some(…)` or `None`
-    ///     (the sibling `&str` only borrows a text and could not travel to a notifier's thread).
+    ///     `Option<Channel>` is "a channel or nothing",
+    ///     `Some(…)` or `None`.
     /// Why:
     ///     The person can then switch this kind on and off apart from the app's other kinds.
     ///     It is said here and not in `AppIdentity`,
@@ -122,16 +168,17 @@ pub struct Notice {
     ///     which keeps the one identity it was built with.
     ///
     /// Linux only:
-    /// sent as the hint `x-kde-appname`,
-    /// which Plasma reads as the name of a `<name>.notifyrc` file.
+    /// its name is sent as the hint `x-kde-appname`,
+    /// which Plasma reads as the name of a `<name>.notifyrc` file,
+    /// and the crate creates that file where it is missing.
     /// Without a channel the hint is left out.
     /// Windows and macOS send nothing of it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// channel?: string;
+    /// channel?: Channel;
     /// ```
-    pub channel: Option<String>,
+    pub channel: Option<Channel>,
     /// Whether it may make a sound.
     pub sound: Sound,
     /// How long it stays.

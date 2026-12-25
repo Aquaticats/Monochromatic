@@ -67,6 +67,8 @@ One release holds one file per platform and a checksum file:
 - `music-player-<version>-linux-x64.tar.gz` and `music-player-<version>-linux-arm64.tar.gz` (glibc)
 - `music-player-<version>-linux-musl-x64.tar.gz` and `music-player-<version>-linux-musl-arm64.tar.gz` (Alpine,
   musl)
+- `dev.monochromatic.musicplayer.flatpak` (x86_64 only;
+  the one release file without the version in its name)
 - `music-player-<version>-android-arm64-v8a.apk` and `music-player-<version>-android-x86_64.apk`
   (one APK per ABI,
   no universal APK;
@@ -199,6 +201,10 @@ and fails loudly on:
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.
     Each Linux runner builds glibc and Alpine.
+    The Flatpak has a job of its own on `ubuntu-24.04`,
+    which builds the file,
+    runs the desktop tests on the Flatpak runtime,
+    starts the built file and only then uploads it.
     Windows x64 builds MSVC before GNU.
     Android signs both APKs on its own runner.
     Its recovery job normally skips.
@@ -301,6 +307,7 @@ The platform names are `android`,
 `linux-arm64`,
 `linux-musl-x64`,
 `linux-musl-arm64`,
+`linux-flatpak-x64`,
 `macos-arm64`,
 `windows-x64`,
 `windows-x64-gnu` and `windows-arm64`.
@@ -360,6 +367,42 @@ and must import none of `libgcc_s*`,
 The same step prints the `subsystem` value of each file and fails unless it is 2 (Windows GUI),
 because a console-subsystem file (3) opens a console window on a double-click;
 `objdump -p` prints the same field as `Subsystem`.
+
+Check the Flatpak of a dry run in two places,
+the log of the job `build-flatpak`
+and its artifact `music-player-flatpak-start`:
+
+- The step "Run the package's tests inside the Flatpak runtime" prints `/.flatpak-info` of the sandbox the tests run
+  in (its `runtime=` line names `org.freedesktop.Platform`),
+  then nextest's summary line with the number of tests run.
+  The tests are compiled in the SDK from the sources the Flatpak was built from,
+  crates vendored and `zbus` patched as the manifest says,
+  and run on the runtime.
+- The step "Start the built bundle in a throwaway installation" installs the single file as a person would,
+  with the runtime from Flathub,
+  and checks `--version`,
+  `--licenses` against the notices file,
+  and that the window on a headless `weston` lists the tracks of the Music folder without a panic.
+  The artifact holds the player's log,
+  the compositor's log,
+  what `--licenses` printed and a picture of the screen.
+- The tests that do not run there:
+  those the package marks `#[ignore]`,
+  and the unmounted drive test,
+  which returns early because the sandbox refuses `unshare`.
+  The notification tests talk to the runner's `dbus-daemon`,
+  because neither the SDK nor the runtime has one.
+- This shows nothing about sound,
+  a graphics card,
+  the desktop's portals,
+  notifications,
+  the keyring or a real desktop,
+  and nothing about other distributions than the runner's.
+
+To try the file of a dry run on a machine with Flatpak:
+`flatpak install --user <download dir>/asset-linux-flatpak-x64/dev.monochromatic.musicplayer.flatpak`,
+then `flatpak run dev.monochromatic.musicplayer`.
+`flatpak uninstall --user dev.monochromatic.musicplayer` removes it.
 
 Check the license notices of a dry run:
 
@@ -645,6 +688,11 @@ every run builds them from a clean registry and target directory
 which makes them the longest jobs of a release run;
 the Windows GNU time is in `doc/decision/music-player-releases.md`),
 and the repository's cap is not spent on them.
+The Flatpak job caches nothing either.
+Every run installs the freedesktop SDK,
+runtime and two SDK extensions from Flathub
+(5.6 GB once installed,
+more than one cache entry may hold) and fetches the crates of `Cargo.lock` (132 MB).
 The Windows GNU checks and packaging share MSYS2 downloads (about 70 MB,
 key `msys2-pkg-v1-...`).
 The notice step in `detect` caches only Cargo registry downloads (key `music-player-notices-v1-...`),
@@ -1137,6 +1185,13 @@ headless window and sound check in Alpine containers on both architectures,
 on debug builds and not on the released files,
 and the release waits on it.
 No real Alpine machine has run them.
+The Flatpak's job runs the desktop tests on the Flatpak runtime and opens the installed file's window on a compositor
+without a screen,
+on a GitHub runner:
+no real desktop,
+sound or graphics card.
+It was used once by hand in GNOME and Plasma sessions on Fedora 43 guests
+([record](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md)).
 On the owner's Pixel 6,
 0.1.13 was installed during the targetSdk 37 check on 2026-12-02.
 A debug build at targetSdk 37 was installed alongside it on 2026-12-03.

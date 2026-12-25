@@ -9,6 +9,17 @@
 //! ```
 
 /// What:
+/// A value that several owners share.
+/// Why:
+/// The count is shared with every open connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object can be shared.
+/// ```
+use std::sync::Arc;
+
+/// What:
 /// Making certificates for sites.
 /// Why:
 /// Every connection to a site in the rules needs one.
@@ -51,6 +62,17 @@ use crate::keeping_secrets_in_files::the_key::TheKey;
 /// import type { StandIns } from '../making_stand_ins/stand_ins.ts';
 /// ```
 use crate::making_stand_ins::stand_ins::StandIns;
+
+/// What:
+/// Counting what the service is doing.
+/// Why:
+/// It must not stop while a connection is open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Work } from './how_busy_it_is.ts';
+/// ```
+use crate::passing_requests_on::how_busy_it_is::Work;
 
 /// What:
 /// The way to the real sites.
@@ -97,4 +119,6 @@ pub struct Held {
     pub certificates: SiteCertificates,
     /// The way to the real sites.
     pub outside: Outside,
+    /// What the service is doing at the moment.
+    pub work: Arc<Work>,
 }

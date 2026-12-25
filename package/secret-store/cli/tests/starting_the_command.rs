@@ -23,16 +23,60 @@ use std::process::{
     Output,
 };
 
-/// There is no command yet.
-/// The program says so where errors belong,
-/// and its exit code is no success.
-#[test]
-fn without_a_command_it_fails_and_says_so() {
-    let output: Output = Command::new(env!("CARGO_BIN_EXE_secret"))
+/// What:
+/// Starts the program and waits for its end.
+/// Why:
+/// Every test does that first.
+fn secret(arguments: &[&str]) -> Output {
+    return Command::new(env!("CARGO_BIN_EXE_secret"))
+        .args(arguments)
         .output()
         .expect("the program starts");
-    assert_eq!(output.status.code(), Some(1));
-    assert!(output.stdout.is_empty());
+}
+
+/// Without a command it shows what there is,
+/// and its exit code is no success.
+#[test]
+fn without_a_command_it_shows_the_help() {
+    let output: Output = secret(&[]);
+    assert_eq!(output.status.code(), Some(2));
     let words: String = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert!(words.starts_with("secret: no command"), "{words}");
+    for command in ["shell", "run", "set", "rules", "install"] {
+        assert!(words.contains(command), "{words}");
+    }
+}
+
+/// The version is shown where output belongs.
+#[test]
+fn the_version_is_shown() {
+    let output: Output = secret(&["--version"]);
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        format!("secret {}", env!("CARGO_PKG_VERSION"))
+    );
+}
+
+/// A command that cannot work here says why on one line.
+/// The service is only ever started by systemd.
+#[test]
+fn a_failure_is_told_in_words() {
+    let output: Output = secret(&[
+        "service",
+        "--files",
+        "/",
+        "--home",
+        "/",
+        "--person",
+        "1",
+        "--group-of-the-command",
+        "1",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    let words: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(
+        words.starts_with("secret: ") && words.contains("systemd"),
+        "{words}"
+    );
+    assert_eq!(words.lines().count(), 1);
 }

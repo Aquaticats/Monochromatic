@@ -7,7 +7,8 @@ use super::*;
 /// as the TypeScript package writes one.
 // `r#".."#` is a text in which quotes need no escaping.
 const EVERY_FIELD: &str = r#"{"appName":"App","appIcon":"dialog-information","title":"T","body":"B",
-    "urgency":"critical","channel":"org.example.kind","stays":true,"sound":"silent"}"#;
+    "urgency":"critical","channel":{"name":"org.example.kind","title":"Kind","description":"What it is",
+    "icon":"dialog-warning","startsWithoutPopUp":true},"stays":true,"sound":"silent"}"#;
 
 /// Reads a request that has to be readable.
 fn read(text: &str) -> Request {
@@ -26,8 +27,16 @@ fn every_field_arrives() {
     assert_eq!(notice.title, "T");
     assert_eq!(notice.body, "B");
     assert_eq!(notice.urgency, Urgency::Critical);
-    // `.as_deref()` looks at the text inside the `Option<String>` without taking it.
-    assert_eq!(notice.channel.as_deref(), Some("org.example.kind"));
+    assert_eq!(
+        notice.channel,
+        Some(Channel {
+            name: "org.example.kind".to_string(),
+            title: "Kind".to_string(),
+            description: "What it is".to_string(),
+            icon: "dialog-warning".to_string(),
+            starts_without_pop_up: true,
+        }),
+    );
     assert_eq!(notice.lifetime, Lifetime::UntilWithdrawn);
     assert_eq!(notice.sound, Sound::Silent);
     // `.is_empty()` is true for a list without entries.
@@ -61,6 +70,11 @@ fn a_field_or_word_nobody_knows_is_refused() {
     // `.replace` makes a changed copy of the request.
     let misspelled: String = EVERY_FIELD.replace("\"stays\"", "\"stay\"");
     let unknown_word: String = EVERY_FIELD.replace("critical", "urgent");
+    let misspelled_in_the_channel: String = EVERY_FIELD.replace("startsWithoutPopUp", "startsWithoutPopup");
+    let bare_name: String = EVERY_FIELD.replace(
+        "\"channel\":{",
+        "\"channel\":\"org.example.kind\",\"was\":{",
+    );
     // What:     `.expect_err(..)` takes the error of a `Result` and fails the test when there is none.
     //           `::<Request>` names the type to read.
     // Why:      The words say which name is wrong.
@@ -77,6 +91,14 @@ fn a_field_or_word_nobody_knows_is_refused() {
         .to_string();
     assert!(first.contains("stay"), "{first}");
     assert!(second.contains("urgent"), "{second}");
+    let third: String = serde_json::from_str::<Request>(&misspelled_in_the_channel)
+        .expect_err("an unknown field of the channel")
+        .to_string();
+    let fourth: String = serde_json::from_str::<Request>(&bare_name)
+        .expect_err("a channel that is a name alone")
+        .to_string();
+    assert!(third.contains("startsWithoutPopup"), "{third}");
+    assert!(fourth.contains("string"), "{fourth}");
 }
 
 /// A zero character in any text becomes a mark.
@@ -88,11 +110,19 @@ fn zero_characters_become_marks() {
         .replace("dialog-information", "I\\u0000")
         .replace("\"T\"", "\"T\\u0000\"")
         .replace("\"B\"", "\"B\\u0000\"")
-        .replace("org.example.kind", "C\\u0000");
+        .replace("org.example.kind", "C\\u0000")
+        .replace("\"Kind\"", "\"K\\u0000\"")
+        .replace("What it is", "W\\u0000")
+        .replace("dialog-warning", "D\\u0000");
     let (identity, notice) = read(&text).into_identity_and_notice();
     assert_eq!(identity.app_name, "A\u{fffd}");
     assert_eq!(identity.app_icon, "I\u{fffd}");
     assert_eq!(notice.title, "T\u{fffd}");
     assert_eq!(notice.body, "B\u{fffd}");
-    assert_eq!(notice.channel.as_deref(), Some("C\u{fffd}"));
+    // `.expect(..)` takes the channel and fails the test when there is none.
+    let channel: Channel = notice.channel.expect("the channel");
+    assert_eq!(channel.name, "C\u{fffd}");
+    assert_eq!(channel.title, "K\u{fffd}");
+    assert_eq!(channel.description, "W\u{fffd}");
+    assert_eq!(channel.icon, "D\u{fffd}");
 }

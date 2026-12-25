@@ -9,6 +9,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const request = JSON.stringify({ appName, appIcon, title, body, urgency, channel, stays, sound });
+//! // where `channel` is left out or is { name, title, description, icon, startsWithoutPopUp }
 //! ```
 
 /// What:
@@ -25,6 +26,7 @@
 use monochromatic_desktop_notification::notice::{
     AfterPress,
     AppIdentity,
+    Channel,
     Lifetime,
     Notice,
     Sound,
@@ -80,6 +82,34 @@ enum AskedSound {
 }
 
 /// What:
+///     The channel a request names,
+///     as the caller's JSON holds it.
+///     `bool` is TypeScript's `boolean`.
+/// Why:
+///     The crate's own `Channel` cannot be read from text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AskedChannel = { name: string; title: string; description: string; icon: string; startsWithoutPopUp: boolean };
+/// ```
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AskedChannel {
+    /// Which kind it is,
+    /// never shown.
+    name: String,
+    /// The words System Settings lists it by.
+    title: String,
+    /// The sentence that says what it is for.
+    description: String,
+    /// The icon name beside the title,
+    /// empty for none.
+    icon: String,
+    /// Whether its notifications start without a pop-up.
+    starts_without_pop_up: bool,
+}
+
+/// What:
 ///     One request,
 ///     as the caller's JSON holds it.
 ///     `rename_all = "camelCase"` reads `app_name` from `"appName"`,
@@ -90,7 +120,7 @@ enum AskedSound {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Request = { appName: string; appIcon: string; title: string; body: string;
-///   urgency: AskedUrgency; channel?: string; stays: boolean; sound: AskedSound };
+///   urgency: AskedUrgency; channel?: AskedChannel; stays: boolean; sound: AskedSound };
 /// ```
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -110,11 +140,11 @@ pub(crate) struct Request {
     /// How much it asks for attention.
     urgency: AskedUrgency,
     /// What:
-    ///     `Option<String>` is "a text or nothing";
+    ///     `Option<AskedChannel>` is "a channel or nothing";
     ///     a request without the field gives nothing.
     /// Why:
     ///     A notification without a channel is allowed.
-    channel: Option<String>,
+    channel: Option<AskedChannel>,
     /// Whether it stays until the person dismisses it.
     stays: bool,
     /// Whether it may make a sound.
@@ -135,6 +165,27 @@ pub(crate) struct Request {
 fn without_zero_characters(text: String) -> String {
     // `.replace` makes a new text; `'\0'` is the one zero character and `"\u{fffd}"` the replacement mark.
     return text.replace('\0', "\u{fffd}");
+}
+
+/// What:
+///     The crate's channel of the one a request names,
+///     its texts without zero characters.
+///     Taking `AskedChannel` and not `&AskedChannel` means the caller hands it over.
+/// Why:
+///     The texts move into the result instead of being copied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function channelOf(asked: AskedChannel): Channel
+/// ```
+fn channel_of(asked: AskedChannel) -> Channel {
+    return Channel {
+        name: without_zero_characters(asked.name),
+        title: without_zero_characters(asked.title),
+        description: without_zero_characters(asked.description),
+        icon: without_zero_characters(asked.icon),
+        starts_without_pop_up: asked.starts_without_pop_up,
+    };
 }
 
 /// What:
@@ -184,8 +235,8 @@ impl Request {
                 AskedUrgency::Normal => Urgency::Normal,
                 AskedUrgency::Critical => Urgency::Critical,
             },
-            // `.map` changes the text inside an `Option` and leaves `None` alone.
-            channel: self.channel.map(without_zero_characters),
+            // `.map` changes what is inside an `Option` and leaves `None` alone.
+            channel: self.channel.map(channel_of),
             sound: match self.sound {
                 AskedSound::Allowed => Sound::Allowed,
                 AskedSound::Silent => Sound::Silent,

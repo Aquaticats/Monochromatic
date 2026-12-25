@@ -29,6 +29,9 @@ Give the answer back to `desktop_notification_free_text` when you have read it.
 
 Every text is UTF-8 and ends with a zero byte.
 
+A notification with a channel is posted by a process that reads `HOME` and the XDG variables,
+because the crate creates the channel's file in the person's folders.
+
 The notification goes to the session bus the process has
 (`DBUS_SESSION_BUS_ADDRESS`,
 or the socket in `XDG_RUNTIME_DIR`).
@@ -47,7 +50,13 @@ One JSON object:
   "title": "The disk reports errors",
   "body": "Back it up now.",
   "urgency": "critical",
-  "channel": "org.example.disk-errors",
+  "channel": {
+    "name": "org.example.disk-errors",
+    "title": "Disk errors",
+    "description": "A disk could not be read or written",
+    "icon": "drive-harddisk",
+    "startsWithoutPopUp": false
+  },
   "stays": true,
   "sound": "allowed"
 }
@@ -56,7 +65,12 @@ One JSON object:
 - `urgency` is `low`,
   `normal` or `critical`,
   and `sound` is `allowed` or `silent`.
-- `channel` may be left out.
+- `channel` may be left out;
+  when it is there,
+  each of its fields is needed.
+  What they say,
+  and what the crate creates of them,
+  is in [the crate's page](../core-rust/README.md#channel-linux-only).
   Every other field is needed,
   and an empty `appIcon` or `body` is none.
 - A field with another name is refused.
@@ -94,7 +108,8 @@ so it does not end the program that loaded the library.
 ## Programs for tests
 
 - `examples/recording_notification_service.rs`:
-  a private bus with a notification service that records each call.
+  a private bus with a notification service that records each call,
+  and with `--plasma` says it is Plasma.
 - `examples/post_one_notification_and_exit.rs`:
   posts one notification and ends,
   for a test that compares that with the loaded library.
