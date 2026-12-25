@@ -26,6 +26,7 @@ mod paths_of_a_replayed_build;
 /// ```ts
 /// import { Readable, Writable } from 'node:stream';
 /// ```
+use std::fs;
 use std::io::{
     Read,
     Write,
@@ -272,10 +273,9 @@ fn answer(
         .and_then(|()| return stream.write_all(&bytes));
 }
 
-/// A catalog repository whose manifest asks for the dependency while its lockfile does not hold it,
-/// an empty Cargo home that replaces crates.io with the loopback registry,
-/// and the given release history.
-fn make_world(history: Option<&str>) -> World {
+/// The empty catalog repository,
+/// registry and Cargo home shared by the worlds below.
+fn make_world_shell(history: Option<&str>) -> World {
     let guard: tempfile::TempDir =
         tempfile::tempdir_in(scratch_root()).expect("make a scratch directory");
     let root: PathBuf = guard.path().to_path_buf();
@@ -317,15 +317,6 @@ fn make_world(history: Option<&str>) -> World {
         "trustPolicy = \"no-downgrade\"\nminimumReleaseAge = 0\n\n[catalog]\n",
     )
     .expect("catalog");
-    std::fs::write(
-        crate_root.join("Cargo.toml"),
-        format!(
-            "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n{DEPENDENCY} = \"1\"\n\n[workspace]\n"
-        ),
-    )
-    .expect("manifest");
-    std::fs::write(crate_root.join("src/lib.rs"), "").expect("source");
-    std::fs::write(crate_root.join("Cargo.lock"), STALE_LOCK).expect("lockfile");
     let world: World = World {
         _guard: guard,
         root,
@@ -335,6 +326,53 @@ fn make_world(history: Option<&str>) -> World {
     if let Some(text) = history {
         write_history(&world, text);
     }
+    return world;
+}
+
+/// A catalog repository whose manifest asks for the dependency while its lockfile does not hold it,
+/// an empty Cargo home that replaces crates.io with the loopback registry,
+/// and the given release history.
+fn make_world(history: Option<&str>) -> World {
+    let world: World = make_world_shell(history);
+    return fill_single_crate(world);
+}
+
+fn fill_single_crate(world: World) -> World {
+    std::fs::write(
+        world.crate_root.join("Cargo.toml"),
+        format!(
+            "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n{DEPENDENCY} = \"1\"\n\n[workspace]\n"
+        ),
+    )
+    .expect("manifest");
+    std::fs::write(world.crate_root.join("src/lib.rs"), "").expect("source");
+    std::fs::write(world.crate_root.join("Cargo.lock"), STALE_LOCK).expect("lockfile");
+    return world;
+}
+
+/// A virtual workspace of two members `a` and `b` under the catalog repository.
+const ROLL_LOCK: &str = "version = 4\n";
+
+fn make_workspace_world(history: Option<&str>) -> World {
+    let world: World = make_world_shell(history);
+    std::fs::write(
+        world.crate_root.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"a\", \"b\"]\nresolver = \"2\"\n",
+    )
+    .expect("workspace manifest");
+    for member in ["a", "b"] {
+        let folder: PathBuf = world.crate_root.join(member);
+        std::fs::create_dir_all(folder.join("src")).expect("member folder");
+        std::fs::write(
+            folder.join("Cargo.toml"),
+            format!(
+                "[package]\nname = \"{member}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n"
+            ),
+        )
+        .expect("member manifest");
+        std::fs::write(folder.join("src/lib.rs"), "").expect("member source");
+    }
+    std::fs::write(world.crate_root.join("Cargo.lock"), ROLL_LOCK).expect("workspace lock");
     return world;
 }
 
@@ -701,6 +739,126 @@ fn cargo_add_whose_check_cannot_be_made_keeps_manifest_and_restores_lock() {
     let built_text: String = said(&built);
     assert!(built.status.success(), "{built_text}");
     assert!(lock(&world).contains(DEPENDENCY), "{built_text}");
+}
+
+/// `cargo add --package <member>` from a workspace root judges the member manifest cargo wrote:
+/// when the check cannot be made the member keeps the dependency and the other member is not named,
+/// and when the policy refuses it the member manifest and the lockfile are restored.
+#[test]
+fn cargo_add_package_in_a_workspace_names_and_restores_the_member_cargo_wrote() {
+    let failed: World = make_workspace_world(Some(REFUSING_HISTORY));
+    std::fs::write(
+        failed.crate_root.join("a/Cargo.toml"),
+        "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    .expect("a manifest");
+    let added: Output = run(&failed, &["add", "--package", "a", DEPENDENCY]);
+    let text: String = said(&added);
+    assert!(added.status.success(), "{text}");
+    assert!(text.contains("could not be made"), "{text}");
+    assert!(
+        std::fs::read_to_string(failed.crate_root.join("a/Cargo.toml"))
+            .expect("a manifest")
+            .contains(DEPENDENCY),
+        "the member cargo added to lost the dependency: {text}"
+    );
+    assert!(
+        !std::fs::read_to_string(failed.crate_root.join("b/Cargo.toml"))
+            .expect("b manifest")
+            .contains(DEPENDENCY),
+        "the other member changed: {text}"
+    );
+    assert_eq!(
+        fs::read_to_string(failed.crate_root.join("Cargo.lock")).expect("lock"),
+        ROLL_LOCK,
+        "{text}"
+    );
+    assert!(
+        text.contains("a/Cargo.toml") && !text.contains("b/Cargo.toml"),
+        "the message does not name only the member cargo wrote: {text}"
+    );
+
+    let refused: World = make_workspace_world(Some(REFUSING_HISTORY));
+    std::fs::write(
+        refused.crate_root.join("a/Cargo.toml"),
+        format!(
+            "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n{DEPENDENCY} = \"1\"\n"
+        ),
+    )
+    .expect("a manifest with the dependency");
+    let fetched: Output = Command::new(env!("CARGO"))
+        .args(["fetch"])
+        .current_dir(&refused.crate_root)
+        .env("CARGO_HOME", refused.root.join("cargo-home"))
+        .output()
+        .expect("start cargo");
+    assert!(fetched.status.success(), "{}", said(&fetched));
+    std::fs::write(
+        refused.crate_root.join("a/Cargo.toml"),
+        "[package]\nname = \"a\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    .expect("a manifest without the dependency");
+    std::fs::write(refused.crate_root.join("Cargo.lock"), ROLL_LOCK).expect("reset lock");
+    let before_a: String =
+        std::fs::read_to_string(refused.crate_root.join("a/Cargo.toml")).expect("a manifest");
+    let before_b: String =
+        std::fs::read_to_string(refused.crate_root.join("b/Cargo.toml")).expect("b manifest");
+    let added: Output = run(
+        &refused,
+        &["add", "--package", "a", DEPENDENCY, "--offline"],
+    );
+    let text: String = said(&added);
+    assert!(!added.status.success(), "{text}");
+    assert_eq!(
+        std::fs::read_to_string(refused.crate_root.join("a/Cargo.toml")).expect("a manifest"),
+        before_a,
+        "the refused add left the member manifest changed: {text}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(refused.crate_root.join("b/Cargo.toml")).expect("b manifest"),
+        before_b,
+        "the refused add changed the other member: {text}"
+    );
+    assert_eq!(
+        fs::read_to_string(refused.crate_root.join("Cargo.lock")).expect("lock"),
+        ROLL_LOCK,
+        "{text}"
+    );
+}
+
+/// `cargo add --manifest-path <member>/Cargo.toml` from elsewhere names that member's manifest.
+#[test]
+fn cargo_add_manifest_path_in_a_workspace_judges_that_member() {
+    let world: World = make_workspace_world(Some(REFUSING_HISTORY));
+    let manifest: String = world
+        .crate_root
+        .join("b/Cargo.toml")
+        .to_string_lossy()
+        .to_string();
+    std::fs::write(
+        world.crate_root.join("b/Cargo.toml"),
+        "[package]\nname = \"b\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    .expect("b manifest");
+    let added: Output = run(&world, &["add", "--manifest-path", &manifest, DEPENDENCY]);
+    let text: String = said(&added);
+    assert!(added.status.success(), "{text}");
+    assert!(text.contains("could not be made"), "{text}");
+    assert!(
+        std::fs::read_to_string(world.crate_root.join("b/Cargo.toml"))
+            .expect("b manifest")
+            .contains(DEPENDENCY),
+        "the member the manifest-path named lost the dependency: {text}"
+    );
+    assert!(
+        text.contains("b/Cargo.toml") && !text.contains("a/Cargo.toml"),
+        "the message does not name only the manifest-path member: {text}"
+    );
+    assert_eq!(
+        fs::read_to_string(world.crate_root.join("Cargo.lock")).expect("lock"),
+        ROLL_LOCK,
+        "{text}"
+    );
 }
 
 /// A typed `--locked`,

@@ -1077,18 +1077,80 @@ fn restore_snapshot(
     };
 }
 
-/// Snapshots the lockfile and the manifests before a command that edits the manifest and resolves.
+/// The manifests of every package cargo metadata names in one workspace.
+fn workspace_package_manifests(
+    runner: &dyn crate::cargo_run::CargoRunner,
+    candidate: &Path,
+) -> Vec<PathBuf> {
+    let Some(directory) = candidate.parent() else {
+        return Vec::new();
+    };
+    let manifest_text: String = candidate.to_string_lossy().to_string();
+    let arguments: [String; 6] = [
+        "metadata".to_string(),
+        "--no-deps".to_string(),
+        "--offline".to_string(),
+        "--format-version".to_string(),
+        "1".to_string(),
+        "--manifest-path".to_string(),
+    ];
+    let mut full: Vec<String> = arguments.to_vec();
+    full.push(manifest_text);
+    let outcome: crate::cargo_run::CargoOutcome = match runner.run(directory, &full) {
+        Ok(found) => found,
+        Err(_) => return Vec::new(),
+    };
+    if !outcome.ok {
+        return Vec::new();
+    }
+    let parsed: serde_json::Value = match serde_json::from_str(&outcome.stdout) {
+        Ok(found) => found,
+        Err(_) => return Vec::new(),
+    };
+    let mut found: Vec<PathBuf> = Vec::new();
+    if let Some(packages) = parsed.get("packages").and_then(serde_json::Value::as_array) {
+        for package in packages {
+            if let Some(path) = package
+                .get("manifest_path")
+                .and_then(serde_json::Value::as_str)
+            {
+                let manifest: PathBuf = PathBuf::from(path);
+                if !found.contains(&manifest) {
+                    found.push(manifest);
+                }
+            }
+        }
+    }
+    return found;
+}
+
+/// Snapshots the lockfile and the manifests cargo may write before a command that edits a manifest and resolves.
 pub fn snapshot_manifest_change_lock(arguments: &[OsString]) -> Option<ManifestChangeLock> {
     let prepared: Prepared = prepare(arguments).ok().flatten()?;
     let crate_dir: &String = prepared.crate_dir.as_ref()?;
     let lock: PathBuf = prepared.catalog_root.join(crate_dir).join(LOCKFILE_NAME);
     let before: Snapshot = read_snapshot(&lock);
     let cargo_root: PathBuf = find_cargo_root(&prepared.start)?;
-    let mut manifest_paths: Vec<PathBuf> = vec![cargo_root.join(MANIFEST_NAME)];
+    let candidate: PathBuf = prepared
+        .start
+        .ancestors()
+        .map(|directory| return directory.join(MANIFEST_NAME))
+        .find(|path| return path.is_file())
+        .unwrap_or_else(|| return prepared.start.join(MANIFEST_NAME));
+    let mut manifest_paths: Vec<PathBuf> =
+        workspace_package_manifests(&prepared.runner, &candidate);
+    if !manifest_paths.contains(&candidate) {
+        manifest_paths.push(candidate);
+    }
+    let root_manifest: PathBuf = cargo_root.join(MANIFEST_NAME);
+    if !manifest_paths.contains(&root_manifest) {
+        manifest_paths.push(root_manifest);
+    }
     let start_manifest: PathBuf = prepared.start.join(MANIFEST_NAME);
     if !manifest_paths.contains(&start_manifest) {
         manifest_paths.push(start_manifest);
     }
+    manifest_paths.sort();
     let manifests: Vec<(PathBuf, Snapshot)> = manifest_paths
         .into_iter()
         .map(|path| {
@@ -1146,8 +1208,15 @@ pub fn restore_and_recheck_manifest_change(
             let names: Vec<String> = snapshot
                 .manifests
                 .iter()
-                .map(|(path, _)| return path.display().to_string())
+                .zip(post_manifests.iter())
+                .filter(|((_, before), after)| return *before != **after)
+                .map(|((path, _), _)| return path.display().to_string())
                 .collect();
+            if names.is_empty() {
+                return Ok(Some(format!(
+                    "{message}\ncargo-shadow: the policy check could not be made and the lockfile was put back; run the same cargo command again, or a cargo command that can make the check, so the lockfile is written under the policy"
+                )));
+            }
             return Ok(Some(format!(
                 "{message}\ncargo-shadow: the policy check could not be made, so {} was kept with the dependency cargo added and the lockfile was put back; run the same cargo command again, or a cargo command that can make the check, so the lockfile is written under the policy",
                 names.join(" and ")
@@ -1178,8 +1247,14 @@ pub fn restore_and_recheck_manifest_change(
                     Ok(true) => {}
                     Ok(false) => {
                         if read_snapshot(path) != *before {
+                            let why: &str = match before {
+                                Snapshot::Unreadable => {
+                                    "could not be read before the command, so it was left as it is"
+                                }
+                                _ => "changed while the dependency was being checked, so it was left as it is",
+                            };
                             left_alone.push(format!(
-                                "cargo-shadow: {} changed while the dependency was being checked, so it was left as it is and still holds the dependency cargo added; edit it to the form you want and run a cargo command that resolves dependencies so the lockfile is checked under the policy",
+                                "cargo-shadow: {} {why} and still holds the dependency cargo added; edit it to the form you want and run a cargo command that resolves dependencies so the lockfile is checked under the policy",
                                 path.display()
                             ));
                         }
