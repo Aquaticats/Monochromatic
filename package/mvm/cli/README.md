@@ -3294,6 +3294,11 @@ A failed range or join removes the temporary range files.
 A pull reads gzip-compressed base64 chunks of at most ten mebibytes of guest file each,
 which keeps the worst-case JSON answer below the CLI's sixteen-mebibyte message limit,
 and decompresses them on the host in file order.
+Every chunk must have the length the file's size gives it:
+one that comes back short is read once more,
+and a second short one ends the pull with both lengths and what the machine said,
+without writing a file on the host.
+A file that grows while it is pulled arrives as long as it was at the start.
 The measurements,
 the decomposition of the old push's time,
 and the host and guest tools are in
