@@ -186,7 +186,7 @@ await describe({
             // larger round does not scan the forever-kept round before it.
             parent.last = undefined;
           },
-          size: 200_000,
+          size: 1_000_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
