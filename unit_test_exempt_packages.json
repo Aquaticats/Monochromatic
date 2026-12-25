@@ -54,11 +54,6 @@
       }
     }
   },
-  "package/vm-builder/cli": {
-    "starts-the-command": {
-      "build-and-import": "open gap found on 2026-12-24, no branch closes it: no test starts it"
-    }
-  },
   "package/windows-firewall/command-app": {
     "starts-the-command": {
       "wfwc": "open gap found on 2026-12-24, no branch closes it: no test starts the built program"
