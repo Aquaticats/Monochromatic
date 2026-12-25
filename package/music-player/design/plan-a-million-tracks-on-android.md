@@ -1438,3 +1438,95 @@ but the wait on the collector is what a person feels.
   thread waiting for the collector near the heap limit.
   No job yet;
   not mended in this round.
+
+## What holds now after a restart from the kept list
+
+**Written by Claude**,
+unapproved,
+non-final;
+no owner acceptance is cited beyond the brief.
+Source:
+this worktree's
+change on branch `fix/music-player-android-app-a-million-songs-are-read-back-once-after-a-restart`,
+read from source and
+measured on a rented Beam machine (8 vCPUs,
+24 GiB) running Gradle's Robolectric unit tests with the existing 3 GiB
+test heap and serial collector.
+
+- `MusicFolderHeldListFiles.read(folder)` is one shared read per folder for the start:
+  the first asker reads the file
+  piece by piece and a second asker waits on the same read;
+  both get the same `HeldList`;
+  a list already in memory
+  answers without opening the kept file.
+  `write`,
+  `deleteClear` and `keepOnly` drop the remembered read.
+- `MusicFolderHeldListFiles.stamp(folder)` reads the same pieces and returns the file's digest and sealing without
+  building a `PackedTracks`;
+  `MusicFolderOwner.hold` compares a new walk with that stamp when memory has none,
+  so a
+  walk compared with the old list reads the file piece by piece and holds no second list.
+- `MusicFolderKnownLevels.listHeld()` returns the adopted list at once (`adopted`),
+  before its address index is built.
+  `MusicFolderOwner.use` uses a list already in memory for the folder instead of the kept file.
+- For a provider whose ids are no paths,
+  `readAnswers` waits for that one kept-list read before taking the opening's
+  runs;
+  `OpeningRead` fills the file's facts into the installed rows and,
+  on a differing song,
+  continues from the
+  installed rows with `PackedTracksBuilder.continueFrom` and `mergedOrder` instead of copying every matched row.
+  `MusicFolderKnownLevels.takeColumns` makes the installed rows the columns for those levels.
+- `FactsInRows` answers `isEmpty` and `get` from the rows without building the map,
+  and `fillInto` writes the file's
+  facts into a kept list's rows in place;
+  `rowsOfFileList` and `rowsOfFileListWithMissing` use it and build no
+  second list or facts map.
+- `PreparedSweep.prepareSweep` waits for `MusicFolderProcessOwner.heldRowsOf` (the same kept-list read) when
+  `heldSweepList` has none yet,
+  so the measuring service starting after or during the start uses the same rows and
+  walks no folder.
+
+Measured by `RestartFromKeptListHeapTest` at 1,000,000 invented opaque-provider songs,
+in bytes a song over the test's
+empty heap (the test's ceilings are `FolderStartHeapTest`'s provider ceilings,
+165 resting and 170 peak):
+
+- Start from the kept list,
+  with the folder's opening runs arriving after the list is shown:
+  peak **125** bytes a song
+  (125 MB),
+  resting **117** MB,
+  first list **125** MB.
+  256 MB - 125 MB = **136 MB left** for pages and pictures and the
+  rest of the app (the plan's Android dumps held Compose 3.3 to 7.8 MB at 5,000 to 20,000 songs,
+  the open folder pane
+  1.4 to 1.7 MB at 8,400 folders,
+  the media session and framework 1.1 to 1.5 MB).
+  The opening took 1,954 runs of 512
+  rows;
+  every sampled stretch (200,
+  700,
+  1,200,
+  1,700 and all runs) stayed at 125 bytes a song and the settled state
+  was 117.
+- A rescan that finds one new song at a million:
+  first list 117,
+  the walk held 132,
+  the new list built beside the old
+  132,
+  rescanned resting **140** peak **140** MB,
+  **122 MB left**.
+  The walk kept only its new row,
+  the written kept
+  list is compared with the in-memory digest (no stamp call),
+  and the installed list shares the row blocks.
+- An unchanged walk after a new start whose list was already in memory:
+  `MusicFolderHeldListFiles.stamp` called once,
+  file opened once,
+  no kept list written,
+  **0 bytes a song added** during the comparison.
+
+Not yet measured after this change:
+the running app or a phone;
+the trial script is readied in `keep/` and not run.
