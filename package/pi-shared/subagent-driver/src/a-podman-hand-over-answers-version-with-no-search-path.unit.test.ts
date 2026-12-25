@@ -38,6 +38,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -49,8 +51,7 @@ import {
 import {
   PODMAN_ABSENT_VARIABLE,
   USER_MANAGER_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 /**
@@ -336,7 +337,7 @@ await describe({
         it({
           name: 'answers --version through the account podman that the launcher recorded beside the link',
           timeout: 120_000,
-          ...testWithItsNeeds({ ...WHAT_THE_HAND_OVER_NEEDS, fn: async () => {
+          ...testWithItsNeeds({ ...WHAT_THE_HAND_OVER_NEEDS, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              The run folder whose `bin/` the launcher makes.
