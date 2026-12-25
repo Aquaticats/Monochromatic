@@ -3,6 +3,7 @@
 # It writes every call to $STAND_IN_STATE/calls and answers from files the test puts in that folder:
 #   held-timer, held-service  one line each, as `systemctl --user list-units` prints a unit the manager holds
 #   lets-go                   after a stop the timer's line, after a reset-failed the service's, is no longer listed
+#   keeps-service             the service's line stays listed all the same
 #   no-answer                 list-units fails the way a manager that cannot be reached does
 state="$STAND_IN_STATE"
 printf '%s %s\n' "${0##*/}" "$*" >> "$state/calls"
@@ -22,7 +23,7 @@ case " $* " in
     listed service
     ;;
   *" reset-failed "*)
-    if [ -e "$state/lets-go" ]; then : > "$state/let-go-of-service"; fi
+    if [ -e "$state/lets-go" ] && ! [ -e "$state/keeps-service" ]; then : > "$state/let-go-of-service"; fi
     ;;
   *" stop "*)
     if [ -e "$state/lets-go" ]; then : > "$state/let-go-of-timer"; fi

@@ -131,7 +131,7 @@ which is every login or boot after an install,
 never lets go of it,
 and so does one whose pass is running.
 The install then starts the timer again when it was running,
-says that the older words run until the manager next reads its unit files,
+says which of the two the manager holds as an older copy,
 and exits 1.
 The files are written all the same.
 What a manager does with a unit it holds is measured in

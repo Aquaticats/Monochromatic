@@ -333,6 +333,11 @@ fn older_copy(
     ran_before: bool,
 ) -> Result<String, String> {
     let lingering = the_lingering_answer_of(run);
+    // What: `.iter().any(..)` asks whether one held line passes the test; `starts_with` compares a line's beginning.
+    // Why: the manager can let go of the timer and keep only the service, and the sentence has to say which it is.
+    let timer_held: bool = still_held
+        .iter()
+        .any(|line| return line.starts_with(TIMER_NAME));
     let runs: WhatRuns<'_> = if ran_before {
         if let Err(reason) = systemctl(run, &["start", TIMER_NAME]) {
             // What: `Err(..)` is the failure side of `Result`.
@@ -341,10 +346,18 @@ fn older_copy(
                 "could not start {TIMER_NAME} again with the words the manager holds, so no pass runs by timer until you start it; both files are written: {reason}"
             ));
         }
-        WhatRuns {
-            now: "the timer runs again, with the OLDER words the manager holds as it read them",
-            consequence: "a pass still runs each hour under those words",
-            written: "the files this install wrote are read",
+        if timer_held {
+            WhatRuns {
+                now: "the timer runs again, with the OLDER words the manager holds as it read them",
+                consequence: "a pass still runs each hour under those words",
+                written: "the files this install wrote are read",
+            }
+        } else {
+            WhatRuns {
+                now: "the timer runs again from the file just written, and the pass it starts is the OLDER service the manager holds as it read it",
+                consequence: "a pass still runs each hour under those words",
+                written: "the service file this install wrote is read",
+            }
         }
     } else {
         WhatRuns {
@@ -354,7 +367,7 @@ fn older_copy(
         }
     };
     return Ok(format!(
-        "{} A pass that is running keeps its unit held: run this command again after it has ended.",
+        "{} A pass that is running keeps its unit held, so this command can succeed when run again after the pass has ended; a manager that started with the timer enabled never lets go of it.",
         the_older_words_sentence(&runs, still_held, lingering)
     ));
 }

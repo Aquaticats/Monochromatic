@@ -22,6 +22,8 @@ const RUNNING_TIMER: &str =
 /// The same for a timer the manager holds and does not run.
 const DEAD_TIMER: &str =
     "podman-lean.timer loaded inactive dead Start a podman-lean pass each hour\n";
+/// The same for a service whose pass is running.
+const RUNNING_SERVICE: &str = "podman-lean.service loaded activating start Remove what Podman leaves behind, one pass (podman-lean)\n";
 /// The same for a service whose last pass failed.
 const FAILED_SERVICE: &str = "podman-lean.service loaded failed failed Remove what Podman leaves behind, one pass (podman-lean)\n";
 
@@ -288,6 +290,27 @@ fn a_running_timer_the_manager_will_not_let_go_of_is_started_again_on_the_older_
         said.contains("doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md"),
         "{said}"
     );
+}
+
+#[test]
+fn a_running_pass_whose_service_alone_stays_held_is_told_as_the_older_service() {
+    let world: World = World::new();
+    world.put("held-timer", RUNNING_TIMER);
+    world.put("held-service", RUNNING_SERVICE);
+    world.put("lets-go", "");
+    world.put("keeps-service", "");
+    let output: Output = world.install(&[]);
+    let said: String = printed(&output);
+    assert_eq!(output.status.code(), Some(1), "{said}");
+    assert!(
+        said.contains("the timer runs again from the file just written"),
+        "{said}"
+    );
+    assert!(said.contains(RUNNING_SERVICE.trim()), "{said}");
+    assert!(!said.contains(RUNNING_TIMER.trim()), "{said}");
+    let calls: Vec<String> = world.calls();
+    assert_no_reload_and_no_service_start(&calls);
+    place_of(&calls, " start podman-lean.timer");
 }
 
 #[test]
