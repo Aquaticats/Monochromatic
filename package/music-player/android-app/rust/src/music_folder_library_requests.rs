@@ -103,7 +103,6 @@ pub(crate) struct Place {
     pub(crate) written_at_nanos: i128,
 }
 
-
 /// One request to the owner's thread.
 pub(crate) enum Request {
     /// Apply one walk.
@@ -129,7 +128,6 @@ pub(crate) enum Request {
     /// Write whatever waits and end.
     Close,
 }
-
 
 /// The open library and what the thread keeps beside it.
 pub(crate) struct Session {
