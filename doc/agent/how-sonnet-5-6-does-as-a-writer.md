@@ -5924,3 +5924,33 @@ which did the same for the container tests.
   The session followed each borrow of the shared list through the nested reads and found none held across a second look.
 - **Rounds:**
   None.
+
+### A restarted worktree add asks the pool what was written, 2026-12-24
+
+- **Asked:**
+  Make the reading of change times quick when a worktree add starts again,
+  which took 45 to 48 seconds in the two real cases.
+- **Time:**
+  260 minutes,
+  616 tool calls:
+  more than four times the hour.
+- **Done:**
+  Ten commits.
+  It found that the walk already ran on eight threads,
+  left it alone,
+  and has the pool name the objects written since the snapshot:
+  165 to 379 ms against 880 ms for the walk of 100,000 files in a quiet guest.
+  The walk stays as the way back when the pool refuses.
+  Its six guards each have the tests that fail without them.
+- **Report against diff:**
+  They agree.
+  The report begins with what the change does not do:
+  without a ZFS permission that only the owner can give,
+  nothing gets faster here.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Its one call of the `advisor` tool reviewed the coordinating session and not its own work.
+  It said so,
+  and passed on the one point that needed a look.
