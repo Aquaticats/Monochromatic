@@ -1116,6 +1116,10 @@ mod service_replay;
 #[path = "binary_service_finished_record_retention_tests.rs"]
 mod service_finished_record_retention;
 
+/// A serving service sweeps the folder of lock-holder records of its repository.
+#[path = "binary_service_sweeps_lock_holder_records_tests.rs"]
+mod service_sweeps_lock_holder_records;
+
 /// A commit whose branch write meets a reference lock:
 /// the wait for a live holder,
 /// and the lock that nothing proves gone,

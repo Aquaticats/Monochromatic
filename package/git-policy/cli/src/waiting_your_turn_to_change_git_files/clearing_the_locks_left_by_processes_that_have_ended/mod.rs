@@ -10,6 +10,9 @@
 //!   waiting for a foreign index.lock under the classification rules and Git's backoff schedule.
 //! - `next_holder_records_for_cleanup.rs`:
 //!   continuing a bounded listing when the pass has no lock to judge.
+//! - `boots_a_person_says_are_over.rs`:
+//!   the boots a person has said are over,
+//!   and the judgement of a record's holder with that word added.
 //! - `lock_holder_record_reads.rs`:
 //!   what the wrapper's records of the processes it started say about a lock's holder.
 //! - `abandoned_lock_proving.rs`:
@@ -21,6 +24,9 @@
 //!   and what stands.
 //! - `abandoned_locks.rs`:
 //!   the pass a command makes over its repository's lock files.
+//! - `sweeping_every_holder_record_a_slice_at_a_time.rs`:
+//!   the sweep of the whole record folder,
+//!   which the commit service runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,6 +43,10 @@ pub(crate) mod lock_metadata_arm;
 
 /// Bounded names on one open directory and a saved position only for cleanup.
 mod next_holder_records_for_cleanup;
+
+/// The boots a person has said are over,
+/// and what a record's holder is with that word added.
+pub(crate) mod boots_a_person_says_are_over;
 
 /// What the wrapper's records of the processes it started say about a lock's holder.
 pub mod lock_holder_record_reads;
@@ -57,3 +67,7 @@ mod abandoned_lock_proving_tests;
 
 /// The pass a command makes over its repository's lock files.
 pub mod abandoned_locks;
+
+/// The sweep of the whole record folder,
+/// a slice at a time.
+pub(crate) mod sweeping_every_holder_record_a_slice_at_a_time;

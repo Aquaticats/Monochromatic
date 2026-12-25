@@ -196,26 +196,37 @@ and both matter to whoever waits for it:
   its `publish` job dispatches the second workflow and does no publishing itself.
 - `.github/workflows/cargo-publish.yml`,
   the run the `publish` job dispatches.
-  It publishes the crate to crates.io
-  and its per-crate jobs build the tarballs and create the GitHub release,
+  It publishes the crate to crates.io,
+  builds the archives and creates the GitHub release,
   so the archives a released version ships come from this run,
   never from the release run.
-  It also runs a `detect` job for every crate of the repository,
-  so most of its jobs of another crate are `skipped`:
+  Its one `detect` job decides every crate of the registry and lists the jobs of the run,
+  which the other jobs read as their matrices:
+  `publish-crate` (with `publish-crate-stage-2` and `-stage-3` for a crate that builds on another the same run uploads),
+  `build-binary` and `create-release`.
+  A job of another crate is not listed,
+  a kind of job with nothing to do is `skipped`,
   a skipped job is no failure,
   and a run is a pass only when the run itself concluded with success.
+
+Every archive is compiled with the nightly toolchain `chromapm.lock.json` names,
+on the runner its registry entry names.
+A crate's publish job runs the steps of `.github/actions/cargo-publish-crate`.
+A release job waits for that job only where the entry's `githubRelease.waitsForPublish` is true,
+which is every crate but `forbidden-strings` and `monochromatic-lint`.
 
 For the Git wrapper and the Cargo,
 chromapm,
 pnpm and search shadows,
-a version that stays off crates.io needs only a notice in its registry job.
-It skips the checkout,
-Rust installation and any package cache work in that job.
-The job itself must succeed because the archive jobs depend on it.
+a version that stays off crates.io needs only a notice in its publish job.
+It skips the Rust installation and any package cache work in that job.
+The job itself must succeed because the release job requires it.
 The binary builds still check out the source and install Rust.
 Their checksums and attestations follow the same rules for every label.
 
-The [Git alpha.101 run](https://github.com/Aquaticats/Monochromatic/actions/runs/49195699900) took five seconds in `gpc-publish-crate` and skipped twelve steps.
+Before the jobs were shared on 2026-12-24,
+the [Git alpha.101 run](https://github.com/Aquaticats/Monochromatic/actions/runs/49195699900) took five seconds in the Git wrapper's publish job
+and skipped twelve steps.
 The [alpha.100 run](https://github.com/Aquaticats/Monochromatic/actions/runs/49186014279) spent 48 seconds in that job.
 The times give context for two separate jobs.
 The workflow still builds and verifies both Git archives.
@@ -306,15 +317,14 @@ What a version that does not go to crates.io skips:
   the provenance attestation of the `.crate`,
   the Trusted Publishing login,
   both `cargo publish` steps,
-  the wait for a `forbidden-strings` version in the index (`gpc-publish-crate`),
+  the wait for a `forbidden-strings` version in the index (the publish job of `monochromatic-git-policy-cli`),
   and the index check of a push of `forbidden-strings`,
   which the detect program makes for that crate alone:
   every other crate still builds and releases a version the index already lists,
   because that is how a first version is finished.
-  Each reads `needs.detect.outputs.<crate>_goes_to_crates_io` of its own crate.
-  The `publish-crate` job itself still runs,
-  because each `create-release` job needs it,
-  and a skipped job would skip the GitHub release that an alpha exists for.
+  Each step reads `toCratesIo` of the crate's own matrix entry.
+  The publish job itself still runs,
+  because the release job requires its record of having passed.
   The build of the binaries and the GitHub release (with the assets) run as before,
   and its notes say the version is not on crates.io.
 - In the release command,
@@ -470,7 +480,9 @@ Each entry holds
   each moved with the crate and committed with the `Cargo.lock` beside it;
 - `checkBins`,
   the binaries the check builds,
-  empty to check the whole crate;
+  empty to check the whole crate.
+  A release builds and packs exactly these,
+  so for a crate with a `githubRelease` they are every binary its `Cargo.toml` declares;
 - `lockDirs`,
   the directories whose lockfile records the changed version of a workspace member,
   each refreshed with `cargo update --workspace` and committed with its `Cargo.lock`
@@ -487,6 +499,29 @@ Each entry holds
   An alpha release does not run it
   ("What an alpha release leaves out"),
   and every other release does.
+
+The publish workflow reads these fields,
+all optional:
+
+- `githubRelease`:
+  the GitHub release with binary archives.
+  A library has none.
+- `systemPackages`:
+  the Debian packages that compiling the crate needs on a Linux runner.
+- `publishCache`:
+  the name in the publish job's Cargo cache key,
+  empty for no cache.
+- `lockedPublish`:
+  whether `cargo package` and `cargo publish` run with `--locked`.
+- `publishWaitsFor`:
+  crates whose required version the publish job waits to see in the crates.io index.
+- `heldWhenADependencyStateFails`:
+  whether the crate is neither published nor released in a run that could not compute the state of a crate it builds on.
+
+`githubRelease.builds` is required inside `githubRelease` and maps each Rust target to the runner that builds it,
+in the order the matrix lists them.
+The other fields of `githubRelease` default to what a new tool wants;
+`src/crate-publish-settings.ts` documents each.
 
 Only `crateDir` and `scope` are required.
 Unknown fields are refused.
@@ -511,8 +546,8 @@ and the tools `forbidden-strings`,
 `monochromatic-git-policy-cli` and `monochromatic-chromapm`.
 A library has no GitHub release,
 so the waits check no release assets for a library:
-`checkBins` is empty for it and non-empty for every crate whose publish workflow creates a release,
-which a unit test in `release-workflow.unit.test.ts` holds against the workflow.
+`checkBins` is empty for it and non-empty for every crate whose entry has a `githubRelease`,
+which a unit test in `release-workflow.unit.test.ts` holds.
 The report says `release <tag>: none, a library crate has no GitHub release`,
 and the result rests on the publish run and the crates.io line;
 an alpha library release passes when its publish run succeeded.
@@ -524,11 +559,28 @@ a `[dependencies.<crate>]` table,
 a lockfile package without a `source`);
 the unit test `release-workflow.unit.test.ts` checks both lists against that scan,
 so an entry that misses a pin file or a lock directory fails there.
-To make another crate releasable,
-add its entry,
-add its name to the `crate` choices of `crate-release.yml`
-(a unit test fails until both match),
-and give its package `release` and `release:wait` tasks like those of `package/forbidden-strings/cli`.
+
+### Adding a crate
+
+Add one entry to `releasable-crates.json`.
+For a tool that ships binaries,
+copy the `monochromatic-cargo-shadow` entry and change `crateDir`,
+`scope`,
+`checkBins` (every binary its `Cargo.toml` declares) and `githubRelease.platforms` (a sentence of the release notes).
+For a library,
+copy the `monochromatic-xml-edit` entry.
+
+Then run `node package/crate-release/cli/bin/write-workflow-crate-lists.ts`.
+It writes the crate into the choices and push paths of `cargo-publish.yml` and the choices of `crate-release.yml`,
+which GitHub reads before any job runs;
+a unit test fails while they differ.
+No job is added.
+
+A copied entry expects the binary to print `<binary> <version>` for `--version`,
+and the crate folder to hold `README.md` and `LICENSES/`.
+Give the package `release` and `release:wait` tasks like those of `package/forbidden-strings/cli`.
+The crate's first publish is by hand
+([runbook](../../../doc/runbook/publish-crate-first-time.md)).
 
 ## Release command
 
@@ -823,7 +875,7 @@ The await command names each such job,
 starts the failed part of the run again with `gh run rerun <run> --failed` and goes on waiting:
 
 ```text
-cargo-publish.yml run 51442259610: GitHub had no machine for job chromapm-build-binary (aarch64-apple-darwin, macos-latest); starting the failed jobs again: gh run rerun 51442259610 --failed
+cargo-publish.yml run <run>: GitHub had no machine for job build-binary (monochromatic-chromapm, aarch64-apple-darwin); starting the failed jobs again: gh run rerun <run> --failed
 ```
 
 It does so for the release run and for the publish run,
@@ -992,11 +1044,13 @@ on the run and crates.io alone.
 A run that has not ended is reported as such and looked at again:
 
 ```text
-cargo-publish.yml run 40991272842 is still going: gpc-build-binary (in_progress); waiting up to 40 minutes
+cargo-publish.yml run <run> is still going: build-binary (monochromatic-git-policy-cli, x86_64-unknown-linux-musl) (in_progress); waiting up to 40 minutes
 ```
 
 A run that failed names the job and the step that did not pass,
-for example `job gpc-publish-crate concluded failure at step "Publish the crate to crates.io"`.
+for example `job publish-crate (monochromatic-git-policy-cli) concluded failure at step "Publish the crate"`.
+The steps of the publish action are one step of its job to GitHub,
+so the run's log says which of them failed.
 Otherwise the report ends with `PUBLISH CHECK FAILED: ...` naming each reason,
 and exits 1.
 A failed or unfinished run does not skip the checks,
@@ -1055,7 +1109,8 @@ the hash is never placed in a `gh --jq` program.
   `dispatch-release.ts`,
   `push-release.ts`,
   `await-release.ts`,
-  `wait-publish.ts` and `detect-publish-state.ts`.
+  `wait-publish.ts`,
+  `detect-publish-state.ts` and `write-workflow-crate-lists.ts`.
   They only read the process state and spawn;
   they hold no logic.
 - `src/` holds the pure builders and parsers,
@@ -1066,7 +1121,14 @@ the hash is never placed in a `gh --jq` program.
   tested against the answers of real runs recorded under `src/fixture/`),
   version and name validation (`version.ts`,
   `validate.ts`),
-  the registry (`crate-registry.ts`),
+  the registry (`crate-registry.ts`,
+  `crate-publish-settings.ts`,
+  `registry-field-readers.ts`),
+  the jobs of a publish run
+  (`publish-plan.ts`,
+  `publish-legs.ts`,
+  `publish-order.ts`,
+  `workflow-crate-lists.ts`),
   the manifest edits (`manifest-edit.ts`,
   `dependency-pin-sites.ts`,
   `toml-line.ts`),
@@ -1092,7 +1154,7 @@ the hash is never placed in a `gh --jq` program.
   `publish-commit-guard-step.ts` reads the workflow environment for that check and supplies the program runner and
   file writer,
   and `crates-io-label-gate-workflow.unit.test.ts` checks that one job,
-  that every crate of the registry gates its crates.io steps on its own decision,
+  that every crates.io step of the publish action is gated on the crate's own decision,
   and the names it declares against the names the workflow reads
   (`workflow-text.ts` holds the readers of workflow files that the workflow tests share);
   `detect-publish-state.unit.test.ts` runs the program the job runs for alpha,
