@@ -91,6 +91,23 @@ async function importCheckedPdfWriter(url: string,): Promise<JsPdfModule> {
 }
 
 /**
+ Imports the PDF writer package directly for Node callers and unit tests, which have no browser page script element.
+
+ @returns the PDF writer module
+
+ @throws Error when the package does not export `jsPDF`
+ */
+async function importPdfWriterForNode(): Promise<JsPdfModule> {
+  /**
+   Value the package import resolved to.
+   */
+  const loaded: unknown = await import('jspdf',);
+  if (!isJsPdfModule(loaded,))
+    throw new Error('the imported PDF writer package does not export jsPDF',);
+  return loaded;
+}
+
+/**
  Returns the PDF writer module, importing the embedded source on first use and sharing that one promise with later
  callers.
 
@@ -105,6 +122,8 @@ async function loadPdfWriter(): Promise<JsPdfModule> {
   const [existing,] = pdfWriterReadies;
   if (existing !== undefined)
     return existing;
+  if ((typeof HTMLScriptElement) === 'undefined')
+    return importPdfWriterForNode();
   /**
    Blob holding the bundled PDF writer source.
    */

@@ -73,10 +73,13 @@ const TEST_TIMEOUT_MS = 300_000;
 /**
  Most the page's processor time may be of an empty page's, as a multiple.
 
- Placeholder until measured on a rented Google Cloud machine with five runs of the test; replaced by one and a half
- times the highest ratio then.
+ One and a half times the highest measured ratio, rounded up to a half: 1.5 times 5.91 is 8.865, rounded up to 9.
+ Measured 2026-12-25 on Google Cloud c3-standard-4 (4 vCPUs, 16 GiB): five runs of five turns each in Chromium only,
+ ratios 5.91, 5.74, 5.73, 5.71 and 5.68; rounds from 5.20 to 6.22; fastest turns 85.7 to 87.3 ms against 14.8 to
+ 15.2 ms. Before the PDF writer loaded on first export, ratios were 7.06, 7.03, 7.09, 7.11 and 6.95, fastest turns
+ 104.2 to 106.1 ms against 14.7 to 15.2 ms, on the same machine type and zone.
  */
-const MOST_TIMES = 100;
+const MOST_TIMES = 9;
 
 /**
  What the canvas must show for the stroke gesture.
