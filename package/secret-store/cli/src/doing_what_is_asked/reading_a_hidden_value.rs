@@ -53,6 +53,17 @@ use rustix::termios::{
 use zeroize::Zeroizing;
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// The key that ends the value.
 /// Why:
 /// A terminal sends one of these for Enter.
@@ -159,7 +170,7 @@ impl Drop for Hidden {
     /// Sets everything as it was.
     fn drop(&mut self) {
         if let Err(problem) = tcsetattr(io::stdin(), OptionalActions::Flush, &self.before) {
-            eprintln!("secret: the terminal still hides what you type; type: reset ({problem})");
+            remark(&format!("secret: the terminal still hides what you type; type: reset ({problem})"));
         }
     }
 }
@@ -175,18 +186,16 @@ impl Drop for Hidden {
 /// async function readAHiddenValue(question: string): Promise<string>
 /// ```
 pub fn read_a_hidden_value(question: &str) -> io::Result<Zeroizing<Vec<u8>>> {
-    eprint!("{question}");
+    io::stderr().write_all(question.as_bytes())?;
     io::stderr().flush()?;
     let hidden: Hidden = Hidden::begin()?;
     let value: io::Result<Zeroizing<Vec<u8>>> = collect(io::stdin().lock());
     drop(hidden);
     if let Ok(typed) = &value {
-        eprintln!(
-            "({} characters)",
-            String::from_utf8_lossy(typed).chars().count()
-        );
+        remark(&format!("({} characters)",
+            String::from_utf8_lossy(typed).chars().count()));
     } else {
-        eprintln!();
+        remark("");
     }
     return value;
 }
