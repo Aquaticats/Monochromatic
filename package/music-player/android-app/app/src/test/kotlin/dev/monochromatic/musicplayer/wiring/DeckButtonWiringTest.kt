@@ -210,7 +210,7 @@ class DeckButtonWiringTest {
         show()
         assertTrue(buttonIsPlaced())
         assertTrue(!deckIsPlaced())
-        assertTrue(bounds(DECK_BUTTON_TAG).left > bounds(TRACK_LIST_TAG).center.x)
+        assertTrue("in the left pane", bounds(DECK_BUTTON_TAG).right < bounds(TRACK_LIST_TAG).left)
     }
 
     @Test

@@ -78,7 +78,6 @@ import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.reportsDeckHeader
 import dev.monochromatic.musicplayer.searchPage
 import dev.monochromatic.musicplayer.core.trashUndoMessage
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -267,6 +266,21 @@ class DeckButtonPlaceWiringTest {
         return IntArray(pixels.width * pixels.height) { at -> pixels[at % pixels.width, at / pixels.width].toArgb() }
     }
 
+    /** Fails with the box around the pixels of two pictures of the deck that differ, if any do. */
+    private fun assertSamePicture(expected: IntArray, actual: IntArray) {
+        assertEquals("the same number of pixels", expected.size, actual.size)
+        val width: Int = bounds(TRANSPORT_DECK_TAG).width.toInt()
+        val differ: List<Int> = expected.indices.filter { at -> expected[at] != actual[at] }
+        if (differ.isEmpty()) return
+        val xs: List<Int> = differ.map { at -> at % width }
+        val ys: List<Int> = differ.map { at -> at / width }
+        val first: Int = differ.first()
+        throw AssertionError(
+            "${differ.size} pixels differ in x ${xs.min()}..${xs.max()}, y ${ys.min()}..${ys.max()}; " +
+                "first ${Integer.toHexString(expected[first])} became ${Integer.toHexString(actual[first])}",
+        )
+    }
+
     /** The deck's left edge, width, height and distance from the window's bottom. */
     private fun deckPlace(): List<Float> {
         val deck: Rect = bounds(TRANSPORT_DECK_TAG)
@@ -280,7 +294,7 @@ class DeckButtonPlaceWiringTest {
         resize(shortDp)
         openDeck()
         assertEquals(tall, deckPlace())
-        assertArrayEquals("the same picture", tallPixels, deckPixels())
+        assertSamePicture(tallPixels, deckPixels())
     }
 
     @Test
@@ -315,7 +329,7 @@ class DeckButtonPlaceWiringTest {
         search = true
         rule.waitForIdle()
         assertEquals(place, deckPlace())
-        assertArrayEquals("the same picture", pixels, deckPixels())
+        assertSamePicture(pixels, deckPixels())
         resize(SIDEWAYS_DP)
         openDeck()
         assertEquals(place, deckPlace())
@@ -436,7 +450,7 @@ class DeckButtonPlaceWiringTest {
         assertTrue("the list made room", bounds(TRACK_LIST_TAG).bottom == bounds(SCREEN_TAG).bottom)
         assertTrue(
             "the folder list made room",
-            rule.onNodeWithText(folderName(0)).fetchSemanticsNode().boundsInRoot.bottom <=
+            rule.onNodeWithText(folderName(1)).fetchSemanticsNode().boundsInRoot.bottom <=
                 bounds(TRANSPORT_DECK_TAG).top,
         )
     }
