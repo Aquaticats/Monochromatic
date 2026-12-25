@@ -268,12 +268,21 @@ pub(crate) fn line_column(
 ) -> usize {
     let (start, _): (usize, usize) = context.offsets(paragraph);
     let source: &str = context.source.as_str();
-    let mut line_start: usize = start;
-    if at > start
-        && let Some(ending) = source[start..at].rfind(['\n', '\r'])
-    {
-        line_start = start + ending + 1;
-    }
+    // What: The physical line holding `at` begins at the last indexed line start at or before it.
+    // Why: Reading the paragraph from its start again for every line made a many-line paragraph cost its square,
+    //  and the position index already answers a line start by binary search.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const physical = context.lineStart(at);
+    // const lineStart = at > start && physical > start ? physical : start;
+    // ```
+    let physical: usize = context.line_start(at);
+    let line_start: usize = if at > start && physical > start {
+        physical
+    } else {
+        start
+    };
     if line_start == start {
         // The paragraph's own line carries the marker the host writes before it,
         //  which `continuation_prefix` spells as the column that marker reaches.
