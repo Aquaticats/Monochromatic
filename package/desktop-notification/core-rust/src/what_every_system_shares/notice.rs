@@ -44,6 +44,21 @@ pub enum Urgency {
     Low,
     /// Shown as notifications usually are.
     Normal,
+    /// Something the person has to know about now.
+    ///
+    /// Linux:
+    /// sent as the urgency byte 2.
+    /// The specification says such a notification should not expire by itself,
+    /// and Plasma pops it up in do not disturb too,
+    /// unless the person switched that off.
+    ///
+    /// Windows and macOS:
+    /// posted exactly as `Normal` is.
+    /// Their louder ways each need something more:
+    /// Windows' `urgent` scenario breaks through only as the person's settings for the app allow,
+    /// macOS' time sensitive level is a capability the app's signing has to carry,
+    /// and its critical level an entitlement Apple approves.
+    Critical,
 }
 
 /// Whether the desktop may play a sound for a notification.
@@ -94,6 +109,29 @@ pub struct Notice {
     pub body: String,
     /// How much it asks for attention.
     pub urgency: Urgency,
+    /// What:
+    ///     `channel` is the name of the kind of notification this is,
+    ///     or nothing.
+    ///     `Option<String>` is "an owned text or nothing",
+    ///     `Some(…)` or `None`
+    ///     (the sibling `&str` only borrows a text and could not travel to a notifier's thread).
+    /// Why:
+    ///     The person can then switch this kind on and off apart from the app's other kinds.
+    ///     It is said here and not in `AppIdentity`,
+    ///     because one program may send several kinds through one `Poster`,
+    ///     which keeps the one identity it was built with.
+    ///
+    /// Linux only:
+    /// sent as the hint `x-kde-appname`,
+    /// which Plasma reads as the name of a `<name>.notifyrc` file.
+    /// Without a channel the hint is left out.
+    /// Windows and macOS send nothing of it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// channel?: string;
+    /// ```
+    pub channel: Option<String>,
     /// Whether it may make a sound.
     pub sound: Sound,
     /// How long it stays.
