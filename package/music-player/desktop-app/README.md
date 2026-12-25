@@ -2544,6 +2544,7 @@ the line under the track title ends with a struck-out loudspeaker and "No sound 
 and the Previous,
 Play and Next buttons carry the same words as their description.
 Nothing moves.
+
 ### A pulled-out output
 
 When the output that was playing is pulled out,

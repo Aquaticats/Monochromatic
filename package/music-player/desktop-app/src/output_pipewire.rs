@@ -658,7 +658,7 @@ impl Output {
 
         thread_loop.start();
 
-        // What:     `let playing` = Arc::new(AtomicBool::new(false));`. Build the shared
+        // What:     `let playing = Arc::new(AtomicBool::new(false));`. Build the shared
         //           play/pause flag, initially `false` (paused). `Arc::new` heap-allocates
         //           the cell and starts its reference count at 1; `AtomicBool::new(false)`
         //           is the initial value.
