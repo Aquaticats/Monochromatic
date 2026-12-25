@@ -497,21 +497,6 @@ use music_player::command::{
 };
 
 /// What:
-///      `use music_player::cli::Cli;`.
-///  The clap-derived argument-parser struct from our library crate (its fields are `start_playing` and `paths`).
-/// Why:
-///       `main` calls `Cli::parse()` to turn the command line into that struct.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Cli } from "music-player/cli";
-/// ```
-/// The Windows build parses through `cli::parse_with_color` instead,
-/// so it names neither `Cli` nor the trait.
-#[cfg(not(windows))]
-use music_player::cli::Cli;
-
-/// What:
 ///      `use music_player::engine::Engine;`.
 ///  The controller handle.
 /// Why:
@@ -573,28 +558,6 @@ use music_player::launcher::{
 /// Why:
 /// the indicator's Pause and Resume buttons stop and restart the sweep workers through it (D107).
 use music_player::sweep_gate::SweepGate;
-
-/// What:
-///      `use clap::Parser;`.
-///  The `Parser` TRAIT whose `parse()` method reads the process arguments into a `Cli`.
-///  The matching `#[derive(Parser)]` MACRO lives beside the struct in `cli.rs`;
-///  here we import only the trait so we can CALL `Cli::parse()` (a trait method needs its trait in scope).
-/// Why:
-///       Without the trait in scope,
-///  `Cli::parse()` would not resolve.
-/// Gotcha:
-///    in Rust a method can come from a TRAIT,
-///  and the trait must be imported to call it,
-///  even though `Cli` is already in scope.
-///  There is no TS analogue:
-///  TS methods always live on the value itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { parseArgs } from "some-cli-parser";
-/// ```
-#[cfg(not(windows))]
-use clap::Parser;
 
 /// What:
 /// the startup steps that end the program when they fail,
@@ -770,11 +733,10 @@ fn main() -> Result<()> {
     // const cli = parseArgs(process.argv); // prints help / exits on bad args
     // ```
     #[cfg(not(windows))]
-    let cli = Cli::parse();
-    // Windows: the same parse, with clap's colors off when a console refused VT processing.
+    let parsed = songs_from_a_later_start::parse_without_console_colors();
+    // Windows: the same parse, or an -Embedding COM start, with clap's colors off when a console refused VT processing.
     #[cfg(windows)]
-    let cli =
-        music_player::cli::parse_with_color(music_player::console_color::cli_color(console_colors));
+    let parsed = songs_from_a_later_start::parse_with_console_colors(console_colors);
     // A debug-build test hook: `MUSIC_PLAYER_FORCE_STARTUP_FAILURE=panic` panics here, on the main thread.
     if let Err(error) = forced_failure(StartupStep::Panic) {
         panic!("{error}");
@@ -790,7 +752,7 @@ fn main() -> Result<()> {
     // ```ts
     // if (cli.licenses) { writeNotices(process.stdout); return; }
     // ```
-    if cli.licenses {
+    if parsed.cli.licenses {
         tracing::debug!("printing the license notices for --licenses");
         music_player::licenses::write_notices(&mut std::io::stdout().lock())?;
         return Ok(());
@@ -811,12 +773,11 @@ fn main() -> Result<()> {
     //   case 'alone': holder = null; break;
     // }
     // ```
-    let holder: Option<Arc<monochromatic_opened_files::Holder>> =
-        match songs_from_a_later_start::hand_over_at_start(&cli.paths, cli.start_playing) {
-            songs_from_a_later_start::AtStart::HandedOver => return Ok(()),
-            songs_from_a_later_start::AtStart::Holding(holder) => Some(holder),
-            songs_from_a_later_start::AtStart::Alone => None,
-        };
+    let songs_from_a_later_start::Start::Player { cli, holder, own_paths_are_gathered } =
+        songs_from_a_later_start::finish_start(parsed)
+    else {
+        return Ok(());
+    };
     // What:     On Windows the owner queued this start's own paths in its pipe gather,
     //           so the first delivered batch already combines them with later starts.
     // Why:      Twenty Explorer starts must become one opened list, not one visit plus nineteen.
@@ -826,7 +787,6 @@ fn main() -> Result<()> {
     // ```ts
     // const ownPathsAreGathered = holder !== null && cli.paths.length > 0; // Windows only
     // ```
-    let own_paths_are_gathered = cfg!(windows) && holder.is_some() && !cli.paths.is_empty();
 
     // What:     Install Slint's winit backend explicitly, with a window-attributes
     //           hook that stamps the Wayland app id. This `{ ... }` is a BARE BLOCK
