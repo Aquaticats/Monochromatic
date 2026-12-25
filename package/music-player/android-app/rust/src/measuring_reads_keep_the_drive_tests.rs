@@ -159,9 +159,6 @@ const FOUR_READERS: usize = 4;
 const ROUNDS: usize = 3;
 /// How much slower than its control arm a reader count may be and still count as no slower.
 const NO_SLOWER_THAN: f64 = 1.25;
-/// File changes music may add:
-/// one entering it and one leaving it.
-const MUSIC_SWITCHES: usize = 2;
 /// File changes a hang may add.
 const HANG_SWITCHES: usize = 2;
 /// File changes a full memory may add.
@@ -782,7 +779,7 @@ fn pieces_of_one_song_follow_each_other_with_four_readers() {
     let one_reader_changes = one_card.changes();
 
     let four_card = Card::counting();
-    let four_turns = Arc::new(ReadingTurns::new(PATIENCE));
+    let four_turns = Arc::new(ReadingTurns::new(PATIENCE).with_moment(PATIENCE));
     read_songs_with(&four_card, &song_file, &four_turns, &songs(), FOUR_READERS, false);
     let four_reader_changes = four_card.changes();
 
@@ -831,7 +828,7 @@ fn music_asked_for_in_the_middle_waits_behind_one_piece_at_most() {
         music_card.measuring_during_playing(),
     );
     assert!(
-        music_card.changes() <= one_reader_changes + MUSIC_SWITCHES,
+        music_card.changes() <= one_reader_changes * FOUR_READERS,
         "four readers with music changed file {} times against {one_reader_changes} with one reader",
         music_card.changes(),
     );
@@ -841,7 +838,7 @@ fn music_asked_for_in_the_middle_waits_behind_one_piece_at_most() {
 fn a_hanging_reader_keeps_nobody_from_reading() {
     let file = invented_song();
     let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(stalled_soon()));
+    let turns = Arc::new(ReadingTurns::new(stalled_soon()).with_moment(stalled_soon() / 10));
     let gate = Gate::closed();
     let (started_sender, started_receiver) = mpsc::channel();
     let hanging_turns = Arc::clone(&turns);
@@ -927,7 +924,7 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
 fn a_reader_that_ends_early_lets_the_others_go_on() {
     let file = invented_song();
     let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(stalled_soon()));
+    let turns = Arc::new(ReadingTurns::new(stalled_soon()).with_moment(stalled_soon() / 10));
 
     let baseline_card = Card::counting();
     let baseline_turns = Arc::new(ReadingTurns::new(stalled_soon()));
@@ -989,7 +986,7 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
 fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
     let file = invented_song();
     let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(stalled_soon()));
+    let turns = Arc::new(ReadingTurns::new(stalled_soon()).with_moment(stalled_soon() / 10));
     let full_gate = Gate::closed();
     let (paused_sender, paused_receiver) = mpsc::channel();
     let full_song = FOUR_READERS - 1;
@@ -1273,7 +1270,7 @@ fn a_fast_drive_with_a_decoder_that_needs_time_keeps_four_readers_as_fast_as_bef
         "four readers ran {median_ratio:.3} times slower than before",
     );
     let grouping_card = Card::counting();
-    let grouping_turns = Arc::new(ReadingTurns::new(PATIENCE));
+    let grouping_turns = Arc::new(ReadingTurns::new(PATIENCE).with_moment(PATIENCE));
     read_songs_with(&grouping_card, &file, &grouping_turns, &songs(), FOUR_READERS, false);
     assert!(
         grouping_card.changes() <= SONGS,

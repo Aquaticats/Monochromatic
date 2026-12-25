@@ -199,6 +199,9 @@ pub(crate) struct ReadingTurns {
     changed: Condvar,
     /// After how long a measuring read is no longer waited for.
     stalled_after: Duration,
+    /// How long a reader keeps the drive between two reads,
+    /// [`MOMENT_WITHOUT_ASKING`] everywhere but in tests that count changes of file.
+    moment: Duration,
 }
 
 /// Keeps the sign "what is heard is being read" up until it is thrown away.
@@ -234,6 +237,21 @@ impl ReadingTurns {
             asking: Mutex::new(Asking::default()),
             changed: Condvar::new(),
             stalled_after,
+            moment: MOMENT_WITHOUT_ASKING,
+        };
+    }
+
+    /// The same turns with another `moment` between two reads.
+    /// A test that counts changes of file takes a long one,
+    /// so a thread the computer leaves waiting for a millisecond does not lose its turn and change the count.
+    #[cfg(test)]
+    pub(crate) fn with_moment(
+        self,
+        moment: Duration,
+    ) -> Self {
+        return Self {
+            moment,
+            ..self
         };
     }
 
@@ -270,7 +288,7 @@ impl ReadingTurns {
             // ```ts
             // if (asking.heard === 0 && asking.mayTake(now, stalledAfter, moment)) break;
             // ```
-            if asking.heard == 0 && asking.may_take(now, self.stalled_after, MOMENT_WITHOUT_ASKING) {
+            if asking.heard == 0 && asking.may_take(now, self.stalled_after, self.moment) {
                 break;
             }
             asking = self.wait_for_change(asking, now);
@@ -305,7 +323,7 @@ impl ReadingTurns {
         let wait_for = if asking.heard > 0 {
             None
         } else {
-            asking.time_left(now, self.stalled_after, MOMENT_WITHOUT_ASKING)
+            asking.time_left(now, self.stalled_after, self.moment)
         };
         // What:     `match` sleeps on the condition variable either with a timeout or until woken.
         // Why:      a waiter costs no processor time while it sleeps.
@@ -387,7 +405,7 @@ impl ReadingTurns {
                 asking = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
                 continue;
             }
-            let free = asking.may_take(now, self.stalled_after, MOMENT_WITHOUT_ASKING);
+            let free = asking.may_take(now, self.stalled_after, self.moment);
             if asking.heard == 0 && free {
                 asking.last_number += 1;
                 let number = asking.last_number;
