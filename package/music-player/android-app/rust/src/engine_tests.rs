@@ -4,12 +4,30 @@
 //! It shows that each call reaches the worker and that what is heard follows.
 
 use std::os::fd::AsRawFd;
+use std::sync::{
+    Arc,
+    Condvar,
+    Mutex,
+    atomic::{
+        AtomicBool,
+        AtomicUsize,
+        Ordering,
+    },
+};
 use std::time::{
     Duration,
     Instant,
 };
 
-use super::Engine;
+use super::{
+    Engine,
+    NextLoad,
+};
+use monochromatic_file_read_ahead::{
+    Drive,
+    PIECE_BYTES,
+    Stamp,
+};
 use crate::engine_worker::test_output::{
     FakeSpeaker,
     TRACK_RATE,
@@ -222,4 +240,144 @@ fn a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_appli
     wait_for("the load taken", || return (engine.handled_load() == 1).then_some(()));
     engine.play();
     next_sound(&speaker, |sample| return sample < 0.0);
+}
+
+/// A drive over a real file that counts the reads asked of it.
+struct Counting {
+    /// The file the bytes come from.
+    file: std::fs::File,
+    /// How many reads were asked for.
+    reads: Arc<AtomicUsize>,
+}
+
+/// Reading the real file and counting.
+impl Drive for Counting {
+    /// Its size and time.
+    fn stamp(&mut self) -> std::io::Result<Stamp> {
+        return self.file.stamp();
+    }
+
+    /// Some bytes and one more read counted.
+    fn read_at(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        return self.file.read_at(offset, into);
+    }
+}
+
+/// A drive that never answers a read until the test lets it go.
+struct Hanging {
+    /// Whether a read is waiting now.
+    entered: Arc<AtomicBool>,
+    /// Set when a read may come back.
+    released: Arc<(Mutex<bool>, Condvar)>,
+}
+
+/// Waiting until the test lets it answer.
+impl Drive for Hanging {
+    /// A size far larger than any test track.
+    fn stamp(&mut self) -> std::io::Result<Stamp> {
+        return Ok(Stamp {
+            size: u64::from(u32::MAX),
+            modified_nanos: 0,
+        });
+    }
+
+    /// Waits for the test's word,
+    /// then gives silence.
+    fn read_at(
+        &mut self,
+        _offset: u64,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
+        self.entered.store(true, Ordering::SeqCst);
+        let (lock, signalled) = &*self.released;
+        let mut open = lock.lock().expect("gate");
+        let end = Instant::now() + Duration::from_secs(20);
+        while !*open && Instant::now() < end {
+            let wait = Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
+            open = signalled.wait_timeout(open, wait).expect("gate").0;
+        }
+        if !*open {
+            return Err(std::io::Error::other("the hanging drive was never let go"));
+        }
+        into.fill(0);
+        return Ok(into.len());
+    }
+}
+
+// The next track, read ahead while the playing one is whole, begins with no read of its drive.
+#[test]
+fn the_next_track_asks_the_drive_for_nothing_when_it_begins() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    engine.set_room_for_tests(64 * PIECE_BYTES);
+    let first = wav_track(&[FIRST; TRACK_RATE as usize]);
+    engine.load_with_token(1, first.as_raw_fd(), true, 1.0).expect("the load is queued");
+    wait_for("the playing track whole", || return engine.playing_is_whole().then_some(()));
+    let next = wav_track(&vec![SECOND; TRACK_RATE as usize]);
+    let next_length = next.metadata().expect("its length").len();
+    let reads = Arc::new(AtomicUsize::new(0));
+    engine.hold_next_drive(
+        2,
+        Box::new(Counting {
+            file: next,
+            reads: Arc::clone(&reads),
+        }),
+        Some(next_length),
+    );
+    engine.fetch_next();
+    wait_for("the next track whole", || return engine.next_is_whole(2).then_some(()));
+    let before = reads.load(Ordering::SeqCst);
+    assert!(before > 0, "the next track was read from its drive");
+    assert_eq!(engine.load_next(2, true, 1.0), NextLoad::Loaded);
+    next_sound(&speaker, |sample| return sample < 0.0);
+    assert_eq!(
+        reads.load(Ordering::SeqCst),
+        before,
+        "the next track asked its drive for nothing when it began",
+    );
+    let [playing, next_held] = engine.held();
+    assert_eq!(playing.expect("the next track holds the playing place").0, 2);
+    assert!(next_held.is_none(), "no next track remains held");
+}
+
+// A drive that hangs at the next track does not hold up the playing one.
+#[test]
+fn a_drive_that_hangs_at_the_next_track_does_not_hold_up_the_playing_one() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    engine.set_room_for_tests(64 * PIECE_BYTES);
+    let playing = wav_track(&vec![FIRST; TRACK_RATE as usize]);
+    engine.load_with_token(1, playing.as_raw_fd(), true, 0.5).expect("the load is queued");
+    wait_for("the playing track whole", || return engine.playing_is_whole().then_some(()));
+    let entered = Arc::new(AtomicBool::new(false));
+    let released: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
+    engine.hold_next_drive(
+        2,
+        Box::new(Hanging {
+            entered: Arc::clone(&entered),
+            released: Arc::clone(&released),
+        }),
+        Some(4 * PIECE_BYTES as u64),
+    );
+    engine.fetch_next();
+    let start = Instant::now();
+    while !entered.load(Ordering::SeqCst) {
+        assert!(start.elapsed() < Duration::from_secs(5), "the next track was never read from its drive");
+        std::thread::sleep(LOOK);
+    }
+    assert_eq!(next_sound(&speaker, |_| return true), 0.25);
+    assert!(engine.is_playing());
+    wait_for("the playing position to move", || {
+        let _ = speaker.pull(1024);
+        return (engine.position_sec() > 0.0).then_some(());
+    });
+    assert!(!engine.next_is_whole(2), "the hanging next track is not whole");
+    let (lock, signalled) = &*released;
+    *lock.lock().expect("gate") = true;
+    signalled.notify_all();
 }

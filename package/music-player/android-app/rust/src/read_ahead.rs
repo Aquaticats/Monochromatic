@@ -9,8 +9,8 @@
 //! what the memory limit for track levels leaves for passing use
 //! ([`cache_budget::transient_for_cap`]).
 //! The playing track has the whole of it;
-//! the tracks being measured share
-//! as much between them,
+//! the track that follows takes what is left once the playing one is whole;
+//! the tracks being measured share what remains after both,
 //! and one that does not fit is read from its file as before.
 
 /// The package that reads a file ahead on a thread of its own.
@@ -80,23 +80,63 @@ pub(crate) struct HeldSource {
     reserved: usize,
 }
 
-/// Starts reading `file` into at most `room` bytes and returns at once:
-/// the held file,
-/// to ask whether it is whole,
-/// and what the decoder reads.
-pub(crate) fn hold(
-    file: std::fs::File,
-    room: usize,
-) -> (HeldFile, HeldSource) {
-    let length = file.metadata().ok().map(|found| return found.len());
-    return hold_drive(Box::new(file), length, room);
+/// What the decoder reads of `held`,
+/// leading the reading from the file's first byte.
+fn source_of(
+    held: HeldFile,
+    length: Option<u64>,
+) -> HeldSource {
+    return HeldSource {
+        reader: held.leading_reader(),
+        length,
+        reserved: 0,
+    };
 }
 
-/// [`hold`] for anything that is read like a drive,
-/// with the length the decoder is told,
-/// so that a test can give one that fails.
-/// It holds what is heard,
-/// so the charging job's measuring reads wait while it is being read.
+/// What a reader that is not the leading one reads of `held`,
+/// from the file's first byte,
+/// leaving the leading place as it was.
+pub(crate) fn reader_source(
+    held: &HeldFile,
+    length: Option<u64>,
+) -> HeldSource {
+    return HeldSource {
+        reader: held.reader(),
+        length,
+        reserved: 0,
+    };
+}
+
+/// Starts reading `drive` ahead,
+/// raising [`ReadingTurns`] while it reads,
+/// keeping at most `room` bytes.
+fn start_held(
+    drive: Box<dyn Drive>,
+    room: usize,
+) -> HeldFile {
+    let turns = ReadingTurns::shared();
+    // The reading thread holds what `raise` gives for as long as it reads.
+    let raise_sign: RaiseSign = Box::new(move || return Box::new(turns.raise()));
+    return held_from(drive, room, raise_sign);
+}
+
+/// Reads `drive` ahead,
+/// raising `raise_sign` while it reads.
+fn held_from(
+    drive: Box<dyn Drive>,
+    room: usize,
+    raise_sign: RaiseSign,
+) -> HeldFile {
+    // `move` hands `drive` to the reading thread, which "opens" it by taking it.
+    return HeldFile::start(
+        Box::new(move || return Ok(drive)),
+        room,
+        raise_sign,
+    );
+}
+
+/// [`held_from`] for a test that gives a length the decoder is told.
+#[cfg(test)]
 pub(crate) fn hold_drive(
     drive: Box<dyn Drive>,
     length: Option<u64>,
@@ -105,29 +145,171 @@ pub(crate) fn hold_drive(
     let turns = ReadingTurns::shared();
     // The reading thread holds what `raise` gives for as long as it reads.
     let raise_sign: RaiseSign = Box::new(move || return Box::new(turns.raise()));
-    return held_from(drive, length, room, raise_sign);
+    let held = held_from(drive, room, raise_sign);
+    let source = source_of(held.clone(), length);
+    return (held, source);
 }
 
-/// Reads `drive` ahead,
-/// raising `raise_sign` while it reads.
-fn held_from(
-    drive: Box<dyn Drive>,
+/// One held file and the track it belongs to.
+struct Kept {
+    /// The token the caller knows the track by.
+    token: u64,
+    /// The bytes,
+    /// or what it holds of them while it is still being read.
+    file: HeldFile,
+    /// The file's length as the decoder is told.
     length: Option<u64>,
-    room: usize,
-    raise_sign: RaiseSign,
-) -> (HeldFile, HeldSource) {
-    let held = HeldFile::start(
-        // `move` hands `drive` to the reading thread, which "opens" it by taking it.
-        Box::new(move || return Ok(drive)),
-        room,
-        raise_sign,
-    );
-    let source = HeldSource {
-        reader: held.leading_reader(),
-        length,
-        reserved: 0,
-    };
-    return (held, source);
+}
+
+/// The file of the track that follows,
+/// waiting until the playing file is whole.
+struct Wanted {
+    /// The token the caller knows the track by.
+    token: u64,
+    /// The file it is read from.
+    drive: Box<dyn Drive>,
+    /// The file's length as the decoder is told.
+    length: Option<u64>,
+}
+
+/// The files the player holds:
+/// the one that plays and the one that can come next.
+#[derive(Default)]
+pub(crate) struct ReadAhead {
+    /// The one that is heard.
+    playing: Option<Kept>,
+    /// The one that can come next,
+    /// once the playing one is whole.
+    next: Option<Kept>,
+    /// The file that can come next,
+    /// waiting until the playing one is whole.
+    wanted: Option<Wanted>,
+    /// A room a test fixes instead of the device's memory.
+    #[cfg(test)]
+    room: Option<usize>,
+}
+
+/// Choosing what is held as the player moves on.
+impl ReadAhead {
+    /// The bytes a held file may take now.
+    fn room(&self) -> usize {
+        #[cfg(test)]
+        if let Some(room) = self.room {
+            return room;
+        }
+        return room_bytes();
+    }
+
+    /// Fixes the room for a test,
+    /// so that what fits and what does not is the same on every machine.
+    #[cfg(test)]
+    pub(crate) fn set_room(
+        &mut self,
+        room: usize,
+    ) {
+        self.room = Some(room);
+    }
+
+    /// The held file of the track that is about to be heard.
+    /// It gets the whole room,
+    /// and what is no longer heard stops reading ahead.
+    pub(crate) fn play(
+        &mut self,
+        token: u64,
+        drive: Box<dyn Drive>,
+        length: Option<u64>,
+    ) -> HeldSource {
+        let room = self.room();
+        // Without the next track's read ahead this only holds the playing file.
+        self.next = None;
+        self.wanted = None;
+        if let Some(old) = self.playing.take() {
+            old.file.allow(room, false);
+        }
+        let held = start_held(drive, room);
+        let source = source_of(held.clone(), length);
+        self.playing = Some(Kept {
+            token,
+            file: held,
+            length,
+        });
+        return source;
+    }
+
+    /// Reads the track that plays again from its first byte,
+    /// from the bytes already held for it,
+    /// holding no second copy and letting a wrong next go.
+    pub(crate) fn play_again(&mut self) -> Option<HeldSource> {
+        return None;
+    }
+
+    /// Plays the next track from the whole bytes held for its token,
+    /// letting the track that played before go,
+    /// or answers nothing when no whole held track waits for that token.
+    pub(crate) fn play_held_next(
+        &mut self,
+        token: u64,
+    ) -> Option<HeldSource> {
+        let _ignored = token;
+        return None;
+    }
+
+    /// The held file of the next track when all of it is in memory,
+    /// to ask whether it can start before the playing track gives way to it.
+    pub(crate) fn whole_next_file(
+        &self,
+        token: u64,
+    ) -> Option<HeldFile> {
+        let _ignored = token;
+        return None;
+    }
+
+    /// Takes the file of the track that can come next.
+    /// A track that is the playing one is held once;
+    /// a new next lets the earlier one go.
+    pub(crate) fn hold_next(
+        &mut self,
+        token: u64,
+        drive: Box<dyn Drive>,
+        length: Option<u64>,
+    ) {
+        let _ignored = (token, length);
+        drop(drive);
+    }
+
+    /// Lets the file of the next track go,
+    /// and the one that waited to be read ahead.
+    pub(crate) fn forget_next(&mut self) {
+        self.next = None;
+        self.wanted = None;
+    }
+
+    /// Starts reading the next track ahead,
+    /// once the playing file is whole,
+    /// in the room the playing one leaves.
+    /// Cheap to call on every turn of the player.
+    pub(crate) fn fetch_next(&mut self) {}
+
+    /// Whether every byte of the playing file is in memory.
+    pub(crate) fn playing_is_whole(&self) -> bool {
+        return self.playing.as_ref().is_some_and(|kept| return kept.file.is_whole());
+    }
+
+    /// The playing and the next held file,
+    /// each with its token,
+    /// for tests.
+    #[cfg(test)]
+    pub(crate) fn held(&self) -> [Option<(u64, HeldFile)>; 2] {
+        return [self.playing.as_ref(), self.next.as_ref()]
+            .map(|slot| return slot.map(|kept| return (kept.token, kept.file.clone())));
+    }
+
+    /// The token of the file that waits until the playing one is whole,
+    /// for tests.
+    #[cfg(test)]
+    pub(crate) fn wanted_token(&self) -> Option<u64> {
+        return self.wanted.as_ref().map(|wanted| return wanted.token);
+    }
 }
 
 /// What a track being measured is read from:
@@ -169,7 +351,8 @@ fn measuring_from<F: Drive + MediaSource + 'static>(
     }
     // A measured file is not heard, so reading it raises no sign.
     let quiet: RaiseSign = Box::new(|| return Box::new(()));
-    let (_held, mut source) = held_from(Box::new(file), u64::try_from(length).ok(), room, quiet);
+    let held = held_from(Box::new(file), room, quiet);
+    let mut source = source_of(held, u64::try_from(length).ok());
     source.reserved = length;
     return Box::new(source);
 }
