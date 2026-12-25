@@ -14,10 +14,16 @@ which holds facts and levels
   (the way the plan called G).
   One file per device stays,
   with no second place for levels.
+- A write is also due when more than 32,768 levels wait since the last successful write,
+  unless that write was refused.
+  That bounds the levels held in memory on a fast measuring run,
+  and what a crash or a kill loses there.
 - A player that is killed,
   or a computer that loses its power,
   loses what was measured since the last write:
-  the wait is the whole bound.
+  at most that waiting limit on fast measuring,
+  and the time rule's window on a slow drive,
+  whichever is smaller.
   So does a quit on a drive that does not answer.
 - With `rclone mount` nothing is sent in parts:
   every upload is the whole facts file.
@@ -44,9 +50,36 @@ because the wait starts when a write ends.
   2 s at 1,000 songs,
   22 s at 10,000,
   under 4 minutes at 100,000 and 36 minutes at a million.
+- A write is also due when more than 32,768 levels wait,
+  unless the last write was refused;
+  then the 5-minute wait below holds it.
+  32,768 is a choice from measurements:
+  a waiting level holds 378 bytes in Android's Java heap
+  (`WaitingLevelsHeapTest`,
+  2026-12-25 on a rented machine,
+  JVM histogram),
+  so the bound is about 12.4 MB on a phone;
+  at 12,000 to 16,000 songs a minute that is one write every 2 to 3 minutes on fast storage.
+  One write at a million songs appends only the waiting records:
+  at 271 bytes a record,
+  32,768 levels add about 8.9 MB,
+  and `writing.rs` reads the last frame and length,
+  not the whole 271 MB file.
+  A cloud drive at 2 songs a second reaches the time rule first:
+  32,768 levels would take 4.5 hours there,
+  while the time wait is shorter.
 - A level measured when nothing was written since the folder was opened,
   or longer ago than the wait,
   is written at once.
+- On Android,
+  a write's answer releases the written levels from
+  `MusicFolderKnownLevels.local` and `MusicFolderMeasuring.unwritten` at once;
+  the trial at a million songs lost seven of eight measured levels because its one
+  pending write of some 285,000 levels did not finish before the app ran out of its
+  256 MB heap at 285,561 of 900,000 songs.
+  With the count bound,
+  a crash or a kill loses at most 32,768 levels on fast measuring,
+  about 12.4 MB on a phone and one append's worth of file bytes.
 - After a write the folder refused,
   the next one by this rule waits at least 5 minutes.
 - The end of a measuring run,
