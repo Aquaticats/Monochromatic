@@ -28,6 +28,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
+  CLI_PATH,
   createSandbox,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
@@ -201,15 +202,7 @@ async function startRunCommit(
   const child = startProcess(
     process.execPath,
     [
-      join(
-        import.meta.dirname,
-        '..',
-        '..',
-        'dist',
-        'final',
-        'node',
-        'cli.mjs',
-      ),
+      CLI_PATH,
       '--backend',
       'aws',
       ...args,
