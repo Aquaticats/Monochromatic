@@ -1051,7 +1051,7 @@ fn restore_snapshot(
                     return Ok(false);
                 }
                 return std::fs::remove_file(path)
-                    .map(|()| true)
+                    .map(|()| return true)
                     .map_err(|error| return error.to_string());
             }
             Ok(false)
