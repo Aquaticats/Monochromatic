@@ -73,8 +73,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/browser-selector/desktop-app',
-    needs: [...WINDOW_TEST_NEEDS,],
-    reason: WINDOW_TEST_REASON,
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:at-spi2-core',
+    ],
+    reason: 'its window tests start the built program in the nested compositor and read the text of its window through the accessibility registry',
   },
   {
     folder: 'package/desktop-notification/core-rust',
