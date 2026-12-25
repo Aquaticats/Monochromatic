@@ -25,21 +25,6 @@ export const RUN_COMMIT_TOOLCHAIN_ROOT = '/root/.mvm/toolchain';
  */
 export const RUN_COMMIT_MARKER_DIRECTORY = '/root/.mvm';
 
-/**
- Marker recording which Android SDK and JDK pins the template was prepared for.
- */
-const ANDROID_MARKER = `${RUN_COMMIT_MARKER_DIRECTORY}/prepared-android-sdk`;
-
-/**
- Archive path for the JDK download.
- */
-const JAVA_ARCHIVE = '/root/mvm-java.tar.gz';
-
-/**
- Archive path for the Android command-line tools download.
- */
-const ANDROID_ARCHIVE = '/root/mvm-android-commandlinetools.zip';
-
 //endregion Constants
 
 //region Helpers
@@ -103,9 +88,11 @@ function buildToolsVersionOf(pins: ToolchainPins,): string {
  */
 function toolchainFolderOf({
   relative,
+  root,
   what,
 }: {
   readonly relative: string;
+  readonly root: string;
   readonly what: string;
 },): string {
   for (const segment of relative.split('/',)) {
@@ -113,7 +100,7 @@ function toolchainFolderOf({
       || (segment === '..'))
       throw new Error(`${what} is not a relative folder inside the toolchain root: ${relative}`,);
   }
-  return `${RUN_COMMIT_TOOLCHAIN_ROOT}/${relative}`;
+  return `${root}/${relative}`;
 }
 
 /**
@@ -134,17 +121,36 @@ function toolchainFolderOf({
  */
 export async function androidSdkInstallLinesOf({
   androidDigest,
+  home = '/root',
   pins,
 }: {
   readonly androidDigest: string;
+  readonly home?: string;
   readonly pins: ToolchainPins;
 },): Promise<readonly string[]> {
+  /**
+   Absolute root of this home's toolchain downloads.
+   */
+  const toolchainRoot = `${home}/.mvm/toolchain`;
+  /**
+   Marker recording which Android SDK and JDK pins the template was prepared for.
+   */
+  const androidMarker = `${home}/.mvm/prepared-android-sdk`;
+  /**
+   Archive path for the JDK download.
+   */
+  const javaArchive = `${home}/mvm-java.tar.gz`;
+  /**
+   Archive path for the Android command-line tools download.
+   */
+  const androidArchive = `${home}/mvm-android-commandlinetools.zip`;
   /**
    Absolute folder the lock names for the JDK.
    */
   const javaPrefix = toolchainFolderOf({
     relative: pins.java
       .home,
+    root: toolchainRoot,
     what: 'JAVA_HOME',
   },);
   /**
@@ -153,6 +159,7 @@ export async function androidSdkInstallLinesOf({
   const androidHome = toolchainFolderOf({
     relative: pins.androidSdk
       .home,
+    root: toolchainRoot,
     what: 'ANDROID_HOME',
   },);
   /**
@@ -161,6 +168,7 @@ export async function androidSdkInstallLinesOf({
   const androidSdkRoot = toolchainFolderOf({
     relative: pins.androidSdk
       .sdkRoot,
+    root: toolchainRoot,
     what: 'ANDROID_SDK_ROOT',
   },);
   /**
@@ -185,17 +193,17 @@ export async function androidSdkInstallLinesOf({
   const buildTools = `${androidHome}/build-tools/${buildToolsVersionOf(pins,)}`;
   return [
     `android_sdk_digest=${quotedWord(androidDigest,)}`,
-    `if test "$(cat ${ANDROID_MARKER} 2>/dev/null || true)" != "$android_sdk_digest"; then`,
+    `if test "$(cat ${androidMarker} 2>/dev/null || true)" != "$android_sdk_digest"; then`,
     `  echo "mvm run-commit: installing Java ${pins.java
       .release}"`,
     `  rm --recursive --force ${quotedWord(javaPrefix,)}`,
     `  mkdir --parents ${quotedWord(javaPrefix,)}`,
-    `  curl --fail --location --retry 2 --max-time 600 --output ${JAVA_ARCHIVE} ${pins.java
+    `  curl --fail --location --retry 2 --max-time 600 --output ${javaArchive} ${pins.java
       .url}`,
     `  printf '%s  %s\\n' ${pins.java
-      .sha256} ${JAVA_ARCHIVE} | sha256sum --check --strict -`,
-    `  tar --extract --gzip --file ${JAVA_ARCHIVE} --directory ${quotedWord(javaPrefix,)}`,
-    `  rm --force ${JAVA_ARCHIVE}`,
+      .sha256} ${javaArchive} | sha256sum --check --strict -`,
+    `  tar --extract --gzip --file ${javaArchive} --directory ${quotedWord(javaPrefix,)}`,
+    `  rm --force ${javaArchive}`,
     'fi',
     `java_home=${quotedWord(javaPrefix,)}`,
     `for candidate in ${quotedWord(javaPrefix,)}/*; do`,
@@ -203,26 +211,26 @@ export async function androidSdkInstallLinesOf({
     'done',
     'export JAVA_HOME="$java_home"',
     'export PATH="$java_home/bin:$PATH"',
-    `if test "$(cat ${ANDROID_MARKER} 2>/dev/null || true)" != "$android_sdk_digest"; then`,
+    `if test "$(cat ${androidMarker} 2>/dev/null || true)" != "$android_sdk_digest"; then`,
     `  echo "mvm run-commit: installing the Android SDK ${pins.androidSdk
       .release}"`,
     `  rm --recursive --force ${quotedWord(androidHome,)}`,
     `  mkdir --parents ${quotedWord(androidHome,)}`,
     `  rm --recursive --force ${quotedWord(staging,)}`,
     `  mkdir --parents ${quotedWord(staging,)}`,
-    `  curl --fail --location --retry 2 --max-time 600 --output ${ANDROID_ARCHIVE} ${pins.androidSdk
+    `  curl --fail --location --retry 2 --max-time 600 --output ${androidArchive} ${pins.androidSdk
       .url}`,
     `  printf '%s  %s\\n' ${pins.androidSdk
-      .sha256} ${ANDROID_ARCHIVE} | sha256sum --check --strict -`,
-    `  ( cd ${quotedWord(staging,)} && jar --extract --file ${ANDROID_ARCHIVE} )`,
-    `  rm --force ${ANDROID_ARCHIVE}`,
+      .sha256} ${androidArchive} | sha256sum --check --strict -`,
+    `  ( cd ${quotedWord(staging,)} && jar --extract --file ${androidArchive} )`,
+    `  rm --force ${androidArchive}`,
     `  rm --recursive --force ${quotedWord(destination,)}`,
     `  mkdir --parents ${quotedWord(`${androidHome}/cmdline-tools`,)}`,
     `  mv ${quotedWord(`${staging}/cmdline-tools`,)} ${quotedWord(destination,)}`,
     `  chmod 0755 ${quotedWord(`${destination}/bin`,)}/*`,
     `  rm --recursive --force ${quotedWord(staging,)}`,
     `  yes | ANDROID_HOME=${quotedWord(androidHome,)} ANDROID_SDK_ROOT=${quotedWord(androidSdkRoot,)} ${quotedWord(`${destination}/bin/android`,)} sdk install${(packages === '') ? '' : ` ${packages}`}`,
-    `  printf '%s\\n' "$android_sdk_digest" > ${ANDROID_MARKER}`,
+    `  printf '%s\\n' "$android_sdk_digest" > ${androidMarker}`,
     'fi',
     `export ANDROID_HOME=${quotedWord(androidHome,)}`,
     `export ANDROID_SDK_ROOT=${quotedWord(androidSdkRoot,)}`,
