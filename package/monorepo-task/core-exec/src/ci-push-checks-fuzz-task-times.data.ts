@@ -20,6 +20,7 @@ export const FUZZ_TASK_MILLISECONDS: Readonly<Record<string, number>> = {
   '//package/forbidden-strings/cli.fuzz:smoke': 555_043,
   '//package/forbidden-strings/core.fuzz:smoke': 252_396,
   '//package/git-policy/cli.fuzz:test.planted': 3_121_183,
+  '//package/jsonc-edit/core-rust.fuzz:smoke': 154_902,
   '//package/jsonc-edit/core-ts.fuzz:fuzz': 5_063,
   '//package/jsonc-edit/core-ts.fuzz:fuzz.coverage': 3_025,
   '//package/linter/monochromatic-lint.fuzz:smoke': 1_623_198,

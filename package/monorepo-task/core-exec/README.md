@@ -3655,6 +3655,9 @@ which nobody had seen because no job ran them:
 the scanner's smoke run deleted files of its corpus that Pants lists,
 the Git wrapper's instrumented build was ended for memory,
 and a planted control of the repository's linter looked for a line that had moved.
+A fourth had no end:
+the campaign over `deepmerge-ts` runs until someone stops it,
+so the night leaves it out until it has a task that ends.
 
 ### The closure rule check
 
