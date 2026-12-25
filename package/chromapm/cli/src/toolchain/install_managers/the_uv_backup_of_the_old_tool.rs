@@ -175,7 +175,7 @@ pub(super) fn make_the_uv_backup(
 /// ```ts
 /// export function recoverLeftoverUvBackups(ctx, tool): void
 /// ```
-pub(super) fn recover_leftover_uv_backups(
+pub(crate) fn recover_leftover_uv_backups(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
