@@ -65,17 +65,26 @@ for every desktop system alike.
   (**Written by Claude**).
 - On the list of opened songs,
   a rescan and a change told by the drive ask each remembered song once whether it is there,
-  on asking threads that let a silent drive hold up no other,
-  drop a gone song,
-  keep one without an answer,
-  and let the playing song go on;
+  on one asking thread for each drive,
+  grouped by the shared drive rule of `named_paths.rs`,
+  which lets a silent drive hold up no other;
+  a drive still answering one asking is not asked again until its thread ends;
+  a gone song leaves the list,
+  one without an answer stays,
+  and the playing song goes on;
   a song that comes back returns at its place in the list
   (**Written by Claude**).
-- Trash with Undo is offered for a song of the list only where its folder may be written,
-  and a move or its Undo asks the list to refresh
+- Trash with Undo is offered for a song of the list only where its folder may be written;
+  the drive's own thread asks each folder once when the list arrives and at each refresh,
+  the menu reads that answer without touching the disk,
+  offers the entry until an answer says no,
+  and a move that fails still says why;
+  in an ordinary folder nothing changes;
+  a move or its Undo asks the list to refresh
   (**Written by Claude**).
 - Two songs shown under one name are told apart by their folder in the supporting line,
   only for those names,
+  counted once when the list arrives rather than when the screen is drawn,
   and none is invented where the folder has no name
   (**Written by Claude**).
 - The header,
@@ -1278,14 +1287,18 @@ Each is one run.
    levels in the private cache and found again under another list;
    the next ordinary start shows the chosen folder and place;
    `AnotherFolderOpened` sent from a folder to a list and back;
-   a rescan and a drive-reported change ask each remembered song once on another thread,
+   a rescan and a drive-reported change ask each remembered song once on one thread for each drive,
+   grouped by the same drive rule as named paths,
+   with a drive still answering not asked again,
    drop a gone song,
    keep a song without an answer,
    and let the playing song go on;
    a song that comes back returns at its place;
    trash with Undo for a song of the list,
-   the entry not offered where the song's folder may not be written;
+   the entry not offered where the drive's own thread answered that the song's folder may not be written,
+   the menu reading that stored answer;
    the folder in the supporting line for two songs of one name,
+   counted once when the list arrives,
    only for those names,
    with none invented where the folder has no name;
    "Opened songs" in the header,

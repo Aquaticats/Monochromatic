@@ -435,14 +435,22 @@ and `music-player` takes any number of songs and folders there.
 - The header,
   the deck's folder line and the system media controls name the list "Opened songs".
 - A rescan and a change told by the drive ask each remembered song once whether it is there,
-  off the window's thread and on threads that let a silent drive hold up no other.
+  off the window's thread and on one thread for each drive,
+  grouped like the named paths so a silent drive holds up no other.
+  A drive still answering is not asked again until its thread ends.
   A gone song leaves the list,
   one without an answer stays,
   and the playing song goes on.
   A song put back comes back at its place in the list.
-- "Move to trash" with Undo is offered for a song of the list only where its folder may be written,
-  and a move or its Undo asks the list to refresh.
+- "Move to trash" with Undo is offered for a song of the list only where its folder may be written:
+  the drive's own thread asks each folder when the list arrives and at each refresh,
+  and the menu reads that answer without touching the disk,
+  offering the entry until an answer says no.
+  A move that fails still says why,
+  and in an ordinary folder nothing changes.
+  A move or its Undo asks the list to refresh.
 - Two songs shown under one name are told apart by their folder in the supporting line,
+  counted once when the list arrives,
   only for those names,
   and no folder is invented where the path has none.
 - A path that is not there and a file that is no song are passed over when something else opens.
