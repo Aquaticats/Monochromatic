@@ -168,6 +168,18 @@ export type GcloudWorld = {
   readonly configGetProjectAwaits?: string;
   readonly machineTypesAwaits?: string;
   readonly listFails?: string;
+  /**
+   How many of the next `compute instances list` calls hang until their deadline ends them, then answers.
+   */
+  readonly instanceListHangsTimes?: number;
+  /**
+   Whether every `compute instances list` call hangs until its deadline ends it.
+   */
+  readonly instanceListNeverAnswers?: boolean;
+  /**
+   Whether answering a readiness probe removes the machine from the world, as a machine reclaimed right after it booted.
+   */
+  readonly machineVanishesAfterReadinessProbe?: boolean;
   readonly disksFails?: string;
   readonly machineTypesFails?: string;
   /**

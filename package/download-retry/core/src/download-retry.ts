@@ -1,5 +1,5 @@
 /**
- The retry policy every CI download of this package uses when a connection fails.
+ The retry policy every CI download and existence request of this repository uses when a connection fails.
 
  One place states how often and how long a retry waits. `curl` downloads of files whose bytes are checked afterwards
  get `--retry-all-errors`, so a failed connection, a timeout or a broken transfer is tried again. A `curl` request

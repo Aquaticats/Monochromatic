@@ -5,6 +5,7 @@
  @module
  */
 
+import { askGcloudUntilItAnswers, } from './a-gcloud-call-that-got-no-answer.ts';
 import { findGcloudMachine, } from './find-machine.ts';
 import {
   gcloudNetworkRoute,
@@ -72,25 +73,30 @@ export async function resolveGcloudTarget({
 }: {
   readonly name: string;
 },): Promise<GcloudTarget> {
-  validateGcloudName(name,);
-  /**
-   Project the commands run in.
-   */
-  const project = await resolveGcloudProject();
-  /**
-   Ordered zones searched for the machine.
-   */
-  const zones = await resolveGcloudZones({ project, },);
-  return {
-    machine: await findGcloudMachine({
-      name,
-      project,
-      zones,
-    },),
-    project,
-    route: gcloudNetworkRoute(),
-    zones,
-  };
+  return await askGcloudUntilItAnswers({
+    ask: async function resolveOnce(): Promise<GcloudTarget> {
+      validateGcloudName(name,);
+      /**
+       Project the commands run in.
+       */
+      const project = await resolveGcloudProject();
+      /**
+       Ordered zones searched for the machine.
+       */
+      const zones = await resolveGcloudZones({ project, },);
+      return {
+        machine: await findGcloudMachine({
+          name,
+          project,
+          zones,
+        },),
+        project,
+        route: gcloudNetworkRoute(),
+        zones,
+      };
+    },
+    what: `the listing for Google Cloud machine ${name}`,
+  },);
 }
 
 /**

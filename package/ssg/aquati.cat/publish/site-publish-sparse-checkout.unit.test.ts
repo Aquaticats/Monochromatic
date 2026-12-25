@@ -70,7 +70,9 @@ const SETUP_FOLDERS = [
   // .pnpmfile.mjs links js-yaml and sax to a stub here; without it ERR_PNPM_LOCAL_SUBDEP_NOT_ALLOWED (run 47647684844).
   'package/pnpm-override',
   // repo-tools-setup runs package/monorepo-task/core-exec/src/repo-tools-setup.ts, and pants-setup runs
-  // package/monorepo-task/core-exec/src/pants-setup.ts.
+  // package/monorepo-task/core-exec/src/pants-setup.ts; both run before an install and load the shared download
+  // retry policy from its package source.
+  'package/download-retry/core',
   'package/monorepo-task/core-exec',
 ] as const;
 
@@ -90,6 +92,7 @@ const NARROW_CHECKOUT_JOB = 'release';
  */
 const NARROW_CHECKOUT_FOLDERS = [
   '.github/actions/pants-setup',
+  'package/download-retry/core',
   'package/monorepo-task/core-exec/src',
 ] as const;
 

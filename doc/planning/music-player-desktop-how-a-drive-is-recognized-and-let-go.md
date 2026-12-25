@@ -1220,9 +1220,47 @@ The owner has said nothing about it.
 Still left for a person:
 Windows 11,
 a real USB stick through Explorer's and the taskbar's Eject,
-a release-toolchain build,
-the another-letter return above,
+the another-letter return and the runner cases below,
 and sound through a real output device rather than VB-CABLE.
+
+## Drive letters on a Windows runner, 2026-12-25
+
+Written by Claude.
+Unapproved and non-final.
+The owner has said nothing about it.
+
+- Release build:
+on a `windows-2025` GitHub runner the pinned toolchain of the release workflow built
+the MSVC release binary for `x86_64-pc-windows-msvc`,
+and the release workflow's linker check passed with `link.exe`.
+The first run failed its smoke step because `VERSION` was not set;
+that step was removed,
+  and the trial binary was not run with `--version` afterward.
+- Fault found in the code:
+Windows announces a drive letter change only as a `DBT_DEVTYP_VOLUME` broadcast (kind 2).
+`package/drive-unmount-notice/core-rust/src/windows.rs` ignored that kind,
+so no `Removed` or `Mounted` notice came,
+and a paused player never looked at the folder again
+(`controller_folder_gone.rs` polls only while playing,
+  once a minute).
+`windows_change::change_of_message` now treats a volume broadcast as `Change::Look`;
+the state then tells `Removed` for the old mount point and `Mounted` for the new one.
+- Tests and checks on a rented Linux machine:
+`monochromatic-drive-unmount-notice` 18 passed,
+including `a_volume_broadcast_is_heard_as_a_look` and
+`a_mount_point_that_moves_tells_removed_then_mounted`;
+`music-player` 41 passed,
+including `a_drive_under_another_path_while_the_old_one_is_gone_is_found_there`;
+Clippy passed for both packages;
+the new drive-unmount-notice guard was shown failing when its volume branch was removed,
+then passed once restored.
+- The runner trial of the four cases (back under another letter while running and closed,
+letter changed while running,
+  and another disk with the same folder names at the old letter)
+was started on commits `4999c331d0a` and `aacd6a64c60`,
+but its trial step had not finished when this run's wall clock ended.
+No result of those cases was read.
+  They remain to be shown.
 
 ## Sources and references
 
