@@ -261,7 +261,11 @@ fn the_choice_is_the_one_that_looking_at_every_piece_makes() {
     }
     // The courses reached what they are for.
     assert!(reached.from_the_start > 1000, "{}", reached.from_the_start);
-    assert!(reached.without_fitting > 1000, "{}", reached.without_fitting);
+    assert!(
+        reached.without_fitting > 1000,
+        "{}",
+        reached.without_fitting
+    );
     assert!(reached.dropped > 1000, "{}", reached.dropped);
     assert!(reached.nothing > 1000, "{}", reached.nothing);
 }

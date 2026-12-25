@@ -52,4 +52,5 @@ impl State {
                 self.runs.remove(index);
             }
         }
-    }}
+    }
+}
