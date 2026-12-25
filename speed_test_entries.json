@@ -80,9 +80,6 @@
   "package/browser-selector/shared-by-client-and-server": {
     "test-still-to-be-written": "its cost is the picker's, whose speed test a job can run is still to be written."
   },
-  "package/browserslist/core-rust": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/cachyos-image/core": {
     "nothing-takes-time": "it only names the CachyOS container base image every container uses, so it has no runtime work of its own to time."
   },

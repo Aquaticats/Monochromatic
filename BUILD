@@ -594,6 +594,7 @@ files(
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
+        "package/speed-comparison-in-turns/core-rust/**",
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
