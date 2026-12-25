@@ -150,6 +150,8 @@ fn write_finished(
         git_dir: repository.join(".git"),
         cleanup: None,
         staging_index: None,
+        merge_landing: false,
+        corrections: Vec::new(),
     };
     // A record of this boot a moment old, or one of an earlier boot that far back, which are the two ways time passes.
     let written: ClaimTime = match older.is_zero() {

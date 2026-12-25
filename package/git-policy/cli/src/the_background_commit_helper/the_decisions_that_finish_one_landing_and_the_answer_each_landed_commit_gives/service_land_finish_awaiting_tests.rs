@@ -60,6 +60,8 @@ fn an_intent(
         git_dir: common,
         transports: Vec::new(),
         staging_index: None,
+        merge_landing: false,
+        corrections: Vec::new(),
     };
 }
 

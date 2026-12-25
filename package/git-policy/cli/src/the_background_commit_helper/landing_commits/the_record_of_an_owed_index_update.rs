@@ -63,6 +63,14 @@ pub struct Owed {
     pub paths: Vec<Vec<u8>>,
     /// Whether the paths are every path that differs between `old` and `new`.
     pub derived: bool,
+    /// Whether this landing is a merge or pull,
+    /// which owes the checkout every path it brought in.
+    pub merge_landing: bool,
+    /// Worktree correction debts:
+    /// path,
+    /// bytes before,
+    /// bytes after.
+    pub corrections: Vec<crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt>,
 }
 
 /// What:
@@ -87,6 +95,8 @@ pub fn of_intent(intent: &Intent) -> Owed {
         new: intent.new.clone(),
         paths: intent.paths.clone(),
         derived: intent.derived,
+        merge_landing: intent.merge_landing,
+        corrections: intent.corrections.clone(),
     };
 }
 
@@ -146,6 +156,10 @@ pub(crate) fn encode(owed: &Owed) -> String {
     }
     fields.insert(String::from("pathsHex"), Value::from(paths_as_bytes));
     fields.insert(String::from("derived"), Value::from(owed.derived));
+    if owed.merge_landing {
+        fields.insert(String::from("merge"), Value::from(true));
+    }
+    fields.insert(String::from("corrections"), Value::from(crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_json(owed.corrections.as_slice())));
     return format!("{}\n", Value::Object(fields));
 }
 
@@ -199,6 +213,16 @@ fn decode(text: &str) -> Result<Owed, String> {
             .get("derived")
             .and_then(Value::as_bool)
             .unwrap_or(false),
+        merge_landing: value
+            .get("merge")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        corrections: crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_of_json(
+            value
+                .get("corrections")
+                .and_then(Value::as_str)
+                .unwrap_or("[]"),
+        ),
     });
 }
 

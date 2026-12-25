@@ -1465,6 +1465,8 @@ fn keep_one_record(world: &World) {
             new: commit,
             paths: vec![b"one.txt".to_vec()],
             derived: false,
+        merge_landing: true,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("an unrelated record");
@@ -1609,6 +1611,8 @@ fn a_separate_git_directory_is_repaired_in_the_worktree() {
             new: landed,
             paths: vec![b"f".to_vec()],
             derived: false,
+        merge_landing: true,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("the record");
@@ -2129,6 +2133,8 @@ fn a_record_keeps_the_bytes_of_every_path_of_a_non_utf8_worktree() {
             new: String::from("b".repeat(40)),
             paths: vec![b"caf\xe9.txt".to_vec()],
             derived: false,
+        merge_landing: true,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("the record");
@@ -2183,6 +2189,8 @@ fn an_unrelated_record_never_changes_what_all_selected() {
             new: commit,
             paths: vec![b"h".to_vec()],
             derived: false,
+        merge_landing: true,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("an unrelated record");
@@ -2247,6 +2255,8 @@ fn an_unborn_branch_with_an_orphaned_record_still_commits() {
             new: "0".repeat(40),
             paths: vec![b"first.txt".to_vec()],
             derived: false,
+        merge_landing: true,
+        corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
         .expect("the record a kill left");

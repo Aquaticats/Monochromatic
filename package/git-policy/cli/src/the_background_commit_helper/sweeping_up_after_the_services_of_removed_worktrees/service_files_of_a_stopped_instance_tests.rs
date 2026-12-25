@@ -393,6 +393,8 @@ fn a_landed_batch(
         git_dir: PathBuf::from("/nowhere/repository/.git"),
         transports: Vec::new(),
         staging_index: None,
+        merge_landing: false,
+        corrections: Vec::new(),
     };
 }
 

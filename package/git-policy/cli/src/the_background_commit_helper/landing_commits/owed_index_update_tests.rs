@@ -106,6 +106,8 @@ fn record_of(
         new: String::from(landed),
         paths: vec![THE_LANDED_FILE.as_bytes().to_vec()],
         derived: false,
+        merge_landing: true,
+        corrections: Vec::new(),
     };
 }
 

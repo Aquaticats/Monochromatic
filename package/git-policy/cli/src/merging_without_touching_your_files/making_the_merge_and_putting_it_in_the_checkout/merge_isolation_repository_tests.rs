@@ -2585,6 +2585,8 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
         new: main,
         paths: vec![b"a.txt".to_vec()],
         derived: false,
+        merge_landing: true,
+        corrections: Vec::new(),
     };
     assert!(
         crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)
