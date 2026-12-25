@@ -47,7 +47,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitRequest,
 };
 /// The identity a replacement checks before it writes.
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::file_identity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion_file_inspection::identity_of;
 /// The safe replacement of one worktree file.
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::replace_worktree_file;
 /// Exact path bytes as an operating-system path.
@@ -177,9 +177,11 @@ fn update_one_path(
         }
         return Ok(true);
     }
-    let Some(identity) = file_identity(location.as_path()) else {
+    let Ok(metadata) = std::fs::symlink_metadata(location.as_path()) else {
         return Ok(false);
     };
+    let identity =
+        identity_of(&metadata);
     let replaced: bool = replace_worktree_file(location.as_path(), bytes.as_slice(), &identity)
         .map_err(|error| format!("{} cannot be written: {}", location.display(), error.0))?;
     if !replaced {

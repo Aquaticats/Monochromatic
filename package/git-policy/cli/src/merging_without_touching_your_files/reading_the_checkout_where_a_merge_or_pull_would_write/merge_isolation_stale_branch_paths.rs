@@ -72,7 +72,7 @@ fn run_arguments(
     session: &Session,
     arguments: Vec<OsString>,
 ) -> Result<GitOutput, String> {
-    let mut request: GitRequest = GitRequest::new(Path::new("."), &[]).own_pathspecs();
+    let mut request: GitRequest = GitRequest::new::<&str>(Path::new("."), &[]).own_pathspecs();
     request.arguments = arguments;
     return match run_git(&session.context, &request) {
         Ok(output) => Ok(output),
