@@ -1783,7 +1783,40 @@
       "env": {},
       "options": {},
       "artifacts": {}
+    },
+    "session-manager-plugin": {
+      "request": "session-manager-plugin@latest",
+      "version": "1.2.936.0",
+      "route": "deb",
+      "bins": [
+        "session-manager-plugin"
+      ],
+      "os": [
+        "linux"
+      ],
+      "env": {},
+      "options": {
+        "debProgram": "usr/local/sessionmanagerplugin/bin/session-manager-plugin"
+      },
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb",
+          "sha256": "487b4480f4f15855f2fe92c83688e727adabd8eba13b89b7e919318cb3c6ca35"
+        },
+        "linux-arm64-musl": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb",
+          "sha256": "487b4480f4f15855f2fe92c83688e727adabd8eba13b89b7e919318cb3c6ca35"
+        },
+        "linux-x64": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb",
+          "sha256": "f042771a760edf8397c05bcd163179b60016ef2c374cab8df3d9da91e5da6200"
+        },
+        "linux-x64-musl": {
+          "url": "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb",
+          "sha256": "f042771a760edf8397c05bcd163179b60016ef2c374cab8df3d9da91e5da6200"
+        }
+      }
     }
   },
-  "digest": "sha256:514b8da69126a496d41bd24574f131e94e4bc4aee311e62e910b124a524c5763"
+  "digest": "sha256:09ff5f4488fa4467f04b89118acff62b40fd261e724b71cc6010653c492bffd9"
 }
