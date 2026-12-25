@@ -600,3 +600,34 @@ fn a_whole_next_stays_when_its_volume_leaves() {
     assert_eq!(bytes.len() as u64, next_length);
     assert_eq!(next_reads.load(Ordering::SeqCst), reads_before, "the drive is not read again");
 }
+
+/// Repeat one:
+/// the track that a press on Next reaches stays in memory from round to round.
+#[test]
+fn the_track_held_next_stays_while_the_playing_one_repeats() {
+    let mut player = ReadAhead::default();
+    player.set_room(64 * PIECE_BYTES);
+    let playing_file = wav_holding(2 * PIECE_BYTES);
+    let playing_length = playing_file.metadata().expect("its length").len();
+    let _first_round = player.play(1, Box::new(playing_file), Some(playing_length));
+    until("the playing track whole", || return player.playing_is_whole());
+    let next_reads = Arc::new(AtomicUsize::new(0));
+    let next_file = wav_holding(2 * PIECE_BYTES);
+    let next_length = next_file.metadata().expect("its length").len();
+    assert!(player.hold_next(
+        2,
+        Box::new(Counting {
+            file: next_file,
+            reads: Arc::clone(&next_reads),
+        }),
+        Some(next_length),
+    ));
+    until("the next track whole", || return player.whole_next_file(2).is_some());
+    let reads_before = next_reads.load(Ordering::SeqCst);
+    for _round in 0..2 {
+        assert!(player.play_again().is_some(), "the held bytes play again");
+        assert!(player.whole_next_file(2).is_some(), "a repeat leaves the next track held");
+    }
+    assert!(player.play_held_next(2).is_some(), "Next plays it from memory");
+    assert_eq!(next_reads.load(Ordering::SeqCst), reads_before, "its drive is not read again");
+}

@@ -937,14 +937,7 @@ class RustEngine(context: Context) : AudioEngine {
 
     /** Tells the engine which track follows the playing one; its file opens once the playing one is whole. */
     override fun prepareNext(uri: String?) {
-        if (handle == 0L || unloaded) {
-            return
-        }
-        /** Address that follows the playing one, or null when none does. */
-        val wanted: String? = if (uri == null || uri == engineUri || pendingLoad?.uri == uri) null else uri
-        if (nextAhead.want(wanted)) {
-            NativeBridge.nativeEngineHoldNext(handle, 0L, -1)
-        }
+        nextAhead.follow(uri)
     }
 
     /** Lets an unfinished next track of a leaving volume go and cancels an open on it. */
@@ -1265,8 +1258,6 @@ class RustEngine(context: Context) : AudioEngine {
         engineUri = load.uri
         transport.openingTookOver()
         loadedGeneration = generation
-        // The track ahead that was held either became this load or was let go by it.
-        nextAhead.reset()
         load.seekSec?.let { seconds -> NativeBridge.nativeEngineSeek(handle, seconds) }
         resolved.lateGain?.let { lateGain ->
             knownGainValue = lateGain
@@ -1419,6 +1410,10 @@ class RustEngine(context: Context) : AudioEngine {
             return
         }
         Log.i(LOG_TAG, "track start from=${start.from}")
+        if (start != LoadStart.Again) {
+            // The track ahead that was held either became this load or was let go by it; a repeat leaves it held.
+            nextAhead.reset()
+        }
         loadStarted(
             generation = generation,
             load = load,
@@ -1474,15 +1469,18 @@ class RustEngine(context: Context) : AudioEngine {
      * the native engine reads it at once or refuses it.
      */
     private fun tryOpenNext() {
-        /** Address of the next track, or null when none waits. */
-        val desired: String = nextAhead.desiredUri ?: return
         if (handle == 0L || unloaded) {
             return
         }
+        /** Whether a load opens now; the track that follows is taken up once it has taken over. */
+        val loading: Boolean = pendingLoad != null
+        if (nextAhead.takeUp(loading = loading, playingUri = engineUri)) {
+            NativeBridge.nativeEngineHoldNext(handle, 0L, -1)
+        }
+        /** Address of the next track, or null when none waits. */
+        val desired: String = nextAhead.desiredUri ?: return
         /** Whether the playing file is whole in memory. */
         val playingWhole: Boolean = NativeBridge.nativeEnginePlayingIsWhole(handle)
-        /** Whether a load opens now; the next track is chosen again once it has taken over. */
-        val loading: Boolean = pendingLoad != null
         /** Whether the next track's volume is leaving or gone. */
         val away: Boolean = LeavingVolumes.isAway(desired)
         if (!nextAhead.shouldOpen(playingWhole = playingWhole, loading = loading, away = away)) {

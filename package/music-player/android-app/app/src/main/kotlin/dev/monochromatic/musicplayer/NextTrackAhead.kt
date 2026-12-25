@@ -41,6 +41,23 @@ internal class NextTrackAhead {
     /** Whether the last attempt failed or was refused, so the same address is not tried again. */
     private var refused: Boolean = false
 
+    /** Address the controller last said follows; the engine takes it up once no track is being loaded. */
+    private var following: String? = null
+
+    /** Keeps [uri] as the track that follows, or that none does; what is held stays until [takeUp]. */
+    fun follow(uri: String?) {
+        following = uri
+    }
+
+    /**
+     * Takes up the last [follow] once no load is under way. The queue moves before its new track is loaded, so until
+     * then the track held ahead is the very one that is about to start. [playingUri] is never read ahead a second time.
+     *
+     * @return whether a next track was held and must be let go in the engine
+     */
+    fun takeUp(loading: Boolean, playingUri: String?): Boolean =
+        !loading && want(following.takeUnless { uri -> uri == playingUri })
+
     /**
      * Remembers [uri] as the next track.
      *

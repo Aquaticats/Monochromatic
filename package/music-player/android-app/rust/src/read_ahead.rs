@@ -347,18 +347,18 @@ impl ReadAhead {
 
     /// Reads the track that plays again from its first byte,
     /// from the bytes already held for it,
-    /// holding no second copy and letting a wrong next go.
+    /// holding no second copy.
+    /// The track held next stays:
+    /// it is the one that a press on Next reaches while this one repeats.
     pub(crate) fn play_again(&mut self) -> Option<HeldSource> {
         let room = self.room();
         let playing = self.playing.as_ref()?;
         if playing.file.is_spent() {
             return None;
         }
-        self.forget_next();
-        let kept = self.playing.as_ref()?;
-        kept.file.allow(room, true);
-        list_heard(&kept.file);
-        return Some(source_of(kept.file.clone(), kept.length));
+        playing.file.allow(room, true);
+        list_heard(&playing.file);
+        return Some(source_of(playing.file.clone(), playing.length));
     }
 
     /// Plays the next track from the whole bytes held for its token,
