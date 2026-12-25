@@ -287,12 +287,16 @@ export async function runConnected({
   },);
   return await runToExit({
     args: [
+      '-e',
+      SUPERVISOR_SCRIPT,
+      executable,
+      String(deadlineMs,),
       ...leading,
       ...connectionOptions(region,),
       ...args,
     ],
-    command: executable,
-    deadlineMs,
+    command: process.execPath,
+    deadlineMs: deadlineMs + SUPERVISOR_GRACE_MS,
     env: { SHELL: '/bin/sh', },
     forwardStdin,
     notFoundRemedy: 'The aws backend needs an OpenSSH client (`ssh` and `scp`) on PATH.',

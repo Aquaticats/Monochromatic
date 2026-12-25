@@ -147,6 +147,7 @@ export async function createLaunchTemplate({
               VolumeType: 'gp3',
             },
           },],
+          ...((nestedVirtualization) ? { CpuOptions: { NestedVirtualization: 'enabled', }, } : {}),
           IamInstanceProfile: { Name: AWS_MACHINE_ROLE, },
           ImageId: imageId,
           InstanceInitiatedShutdownBehavior: 'terminate',
