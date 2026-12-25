@@ -2609,7 +2609,7 @@ There is at most one button,
 and none while a folder is being read or waited for.
 A headline that needs more than one line is broken so that its lines are about equally long,
 with no line ending in a word of one or two letters;
-the player measures it with the font it draws (`src/even_line_break.rs`,
+the player measures it with the font it draws (`../paired-text/src/even_line_break.rs`,
 `src/ui_first_run_headline.rs`).
 In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
 the headline and the sentence stand in the controls' empty title lines instead,

@@ -1,0 +1,223 @@
+stdout:
+### before it is installed
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+secret: it is not installed for you yet; in the folder with this program, type: ./secret install
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+secret: it is not installed yet; in the folder with this program, type: ./secret install
+pam_unix(runuser:session): session closed for user fedora
+### install
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/opt/t/secret install
+secret is installed for fedora.
+  secret set NAME   adds a secret
+  secret rules      says which programs and sites get it
+  secret shell      starts a shell with stand-ins
+Your backup copies the secrets, but it cannot copy the key that opens them.
+Without the key they are lost. To see it and keep a copy elsewhere, type:
+  sudo cat ~/.config/secret/key
+exit 0
+-rwxr-sr-x. 1 root secret-store 11175336 Dec 25 06:41 /usr/local/bin/secret
+drwxr-x---. 1 root fedora 68 Dec 25 06:41 /home/fedora/.config/secret
+total 16
+drwxr-x---. 1 root fedora    0 Dec 25 06:41 app-passwords
+-rw-------. 1 root root   2052 Dec 25 06:41 key
+-rw-r--r--. 1 root root    948 Dec 25 06:41 rules.jsonc
+drwxr-s---. 1 root fedora    0 Dec 25 06:41 secrets
+enabled
+active
+inactive
+### status starts the service
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+The service works. It is version 0.1.0-alpha.1.
+No rule gives a shell a stand-in.
+pam_unix(runuser:session): session closed for user fedora
+active
+MainPID=2753 NRestarts=0 User=secret-store-1000
+USER                   GROUP    COMMAND
+secret-store-1000      secret-+ /usr/local/bin/secret service --files /run/secret-store-files --home /home/fed
+### secrets
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret set GH_TOKEN
+GH_TOKEN was added.
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret set WGET_KEY
+WGET_KEY was added.
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret set PRINT_KEY
+PRINT_KEY was added.
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : TTY=pts/0 ; PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret set TYPED
+pam_unix(runuser:session): session closed for user fedora
+]3008;start=89db780b44144ecf926c535b44d2d16c;user=fedora;hostname=secret-store-trial-3;machineid=db80aeebd0494a5cb8569eac94c4e416;bootid=ab8dc23fc8d9477b84c69b2a9f8ed062;pid=2792;pidfdid=2793;comm=sudo;targetu
+TYPED was added.
+]3008;end=89db780b44144ecf926c535b44d2d16c\[exit 0 ]
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret show TYPED
+pam_unix(runuser:session): session closed for user fedora
+0000000   t   y   p   e   d   -   R   E   A   L   2
+0000013
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret remove TYPED
+TYPED was removed.
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret set ../x
+secret: "../x" cannot be the name of a secret: use the letters A to Z and a to z, digits and _, and do not start with a digit
+pam_unix(runuser:session): session closed for user fedora
+total 12
+-rw-r-----. 1 root fedora 1820 Dec 25 06:41 GH_TOKEN.age
+-rw-r-----. 1 root fedora 1737 Dec 25 06:41 PRINT_KEY.age
+-rw-r-----. 1 root fedora 1821 Dec 25 06:41 WGET_KEY.age
+### rules
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : TTY=pts/0 ; PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret rules --save /run/user/1000/copy.jsonc
+pam_unix(runuser:session): session closed for user fedora
++     // For a program that needs it for something else.
++     \"PRINT_KEY\": { \"realValueWithoutLimitsFor\": [\"/usr/bin/printenv\"] }
+Save these changes? (y or n) y
+Saved. The new rules count from now on.
+]3008;end=c7582f7190af4a8ebc397d1852e6d9be\[exit 0 ]
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+pam_unix(runuser:session): session closed for user fedora
+secrets.GH_TOKEN.goesTo[0]: a dot by itself matches any character: write [.] for a dot, or [^.]+ or [^/]+ for a part of a name
+secrets.WGET_KEY.goesTo[0]: a dot by itself matches any character: write [.] for a dot, or [^.]+ or [^/]+ for a part of a name
+These rules have a mistake and cannot be saved. Edit them again? (y or n) n
+secret: nothing was changed
+[exit 1 ]
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+GH_TOKEN   goes to api[.]github[.]com
+PRINT_KEY  /usr/bin/printenv gets the real value without limits
+WGET_KEY   /usr/bin/wget gets the real value and can only reach api[.]github[.]com
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+secrets.WGET_KEY: there is no program at /usr/bin/wget itself, it leads to /usr/bin/wget2, so the rule has to name that
+pam_unix(runuser:session): session closed for user fedora
+### shell
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+This shell has stand-ins for GH_TOKEN, GITHUB_TOKEN. To leave it, type: exit
+standin-GH_TOKEN-286
+same
+WGET_KEY=[]
+uid=1000(fedora) gid=1000(fedora) groups=1000(fedora) context=system_u:system_r:initrc_t:s0
+TMPDIR=/var/tmp LD_LIBRARY_PATH=/opt/none
+api.github.com received: Bearer gh-REAL-5c0e
+api.github.com received: nothing
+thief.example received: Bearer standin-GH_TOKEN-2868-22868-5
+secret: this connection is for api.github.com, and the request names another site, so it was not sent
+api.github.com received: Bearer gh-REAL-5c0e
+pam_unix(runuser:session): session closed for user fedora
+### a stand-in from a shell that is closed
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+api.github.com received: Bearer standin-GH_TOKEN-2868-22868-
+pam_unix(runuser:session): session closed for user fedora
+      1 api.github.com did not get GH_TOKEN: the rules do not say that this site gets it in the header x-note
+      1 api.github.com did not get GH_TOKEN: the shell it was made for is closed; open a new one with: secret shell
+### secret run: ignores the service
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+api.github.com received: nothing
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+uid=1000(fedora) gid=1000(fedora) groups=1000(fedora) context=system_u:system_r:initrc_t:s0
+api.github.com received: Bearer gh-REAL-5c0e
+curl: (7) Failed to connect to 127.0.0.2 port 80 after 0 ms: Could not connect to server
+pam_unix(runuser:session): session closed for user fedora
+exit 7
+### secret run: real value, only its sites
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+ERROR: ld.so: object '/opt/none.so' from LD_PRELOAD cannot be preloaded (cannot open shared object file): ignored.
+exit 5
+pam_unix(runuser:session): session closed for user fedora
+### secret run: real value without limits
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+print-REAL-99
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+pam_unix(runuser:session): session closed for user fedora
+/var/tmp
+/home/fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+git version 2.56.1
+pam_unix(runuser:session): session closed for user fedora
+### a thief
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+{"answer":"refused","why":"real values are only given to the installed secret command; if you did start that one, something around it switches off new rights, as some sandboxes do"}
+{"answer":"refused","why":"the message was not understood at column 20; if secret was just updated, type: sudo secret install"}
+{"answer":"refused","why":"the message was not understood at column 0; if secret was just updated, type: sudo secret install"}
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+secret: real values are only given to the installed secret command; if you did start that one, something around it switches off new rights, as some sandboxes do
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+secret: real values are only given to the installed secret command; if you did start that one, something around it switches off new rights, as some sandboxes do
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+cat: /home/fedora/.config/secret/key: Permission denied
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+sh: line 1: /home/fedora/.config/secret/rules.jsonc: Permission denied
+pam_unix(runuser:session): session closed for user fedora
+### a swapped folder
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+2
+pam_unix(runuser:session): session closed for user fedora
+Stopping 'secret-store-1000.service', but its triggering units are still active:
+secret-store-1000.socket
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+secret: the service cannot work: /home/fedora/.config/secret was not made by the administrator, or others can change it; a program may have put it there to change your rules, so nothing in it is used
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret set GH_TOKEN
+secret: /home/fedora/.config/secret was not made by the administrator, or others can change it; a program may have put it there to change your rules, so nothing in it is used
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+The service works. It is version 0.1.0-alpha.1.
+pam_unix(runuser:session): session closed for user fedora
+### install again keeps everything
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/opt/t/secret install
+secret is installed for fedora.
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret show GH_TOKEN
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+pam_unix(runuser:session): session closed for user fedora
+gh-REAL-5c0eThe service works. It is version 0.1.0-alpha.1.
+### opened with the standard program
+1.3.1
+gh-REAL-5c0e
+### uninstall
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret uninstall
+secret is uninstalled for fedora.
+Your secrets, the rules and the key are still in /home/fedora/.config/secret.
+pam_unix(runuser:session): session closed for user fedora
+nothing is left over
+app-passwords
+key
+rules.jsonc
+secrets
+uid=1000(fedora) gid=1000(fedora) groups=1000(fedora)
+### install after uninstall
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/opt/t/secret install
+secret is installed for fedora.
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret show GH_TOKEN
+pam_unix(runuser:session): session closed for user fedora
+pam_unix(runuser:session): session opened for user fedora(uid=1000) by (uid=0)
+  fedora : PWD=/opt/t ; USER=root ; COMMAND=/usr/local/bin/secret uninstall
+gh-REAL-5c0esecret is uninstalled for fedora.
+pam_unix(runuser:session): session closed for user fedora
+==== AVC
+     10 type=AVC msg=: avc:  denied  { dac_override } for   comm="systemd-getty-g" capability=1  scontext=system_u:system_r:systemd_getty_generator_t:s0 tcontext=system_u:system_r:systemd_getty_generator_t:s0 tclass=capability permissive=0
+
+
+exit code: 0

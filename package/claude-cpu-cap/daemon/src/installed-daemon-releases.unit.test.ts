@@ -21,6 +21,7 @@ import {
   currentReleaseLinkOf,
   currentLinkTargetFor,
   NO_CURRENT_TARGET,
+  NOTIFICATION_LIBRARY_FILE_NAME,
   placeRelease,
   pointCurrentAt,
   removeOtherReleases,
@@ -59,11 +60,16 @@ async function disposableFolder() {
  */
 const BUNDLE_TEXT = 'export const value = 1;\n';
 
+/**
+ A stand-in for the notification library's bytes: nothing here opens it.
+ */
+const LIBRARY_TEXT = 'a stand-in for the library file\n';
+
 await describe({
   name: 'installed-daemon-releases',
   children: [
     it({
-      name: 'refuses a release path that is a regular file, a folder without the bundle, and a folder holding other bytes',
+      name: 'refuses a release path that is a regular file, a folder without the bundle, one holding other bytes and one holding another library',
       fn: async function conflictingReleases() {
         await using folder = await disposableFolder();
         /**
@@ -92,7 +98,8 @@ await describe({
         const fileAtRelease = await rejectionOf(placeRelease({
           releasesDirectory,
           releaseName: name,
-          bytes: Buffer.from(BUNDLE_TEXT,),
+          bundle: Buffer.from(BUNDLE_TEXT,),
+          library: Buffer.from(LIBRARY_TEXT,),
         },),);
         expect(fileAtRelease,).toBeInstanceOf(Error,);
         await rm(releasePath,);
@@ -103,7 +110,8 @@ await describe({
         const missingBundle = await rejectionOf(placeRelease({
           releasesDirectory,
           releaseName: name,
-          bytes: Buffer.from(BUNDLE_TEXT,),
+          bundle: Buffer.from(BUNDLE_TEXT,),
+          library: Buffer.from(LIBRARY_TEXT,),
         },),);
         expect(missingBundle,).toBeInstanceOf(Error,);
         await writeFile(join(releasePath, DAEMON_BUNDLE_FILE_NAME,), 'other bytes',);
@@ -113,9 +121,39 @@ await describe({
         const otherBytes = await rejectionOf(placeRelease({
           releasesDirectory,
           releaseName: name,
-          bytes: Buffer.from(BUNDLE_TEXT,),
+          bundle: Buffer.from(BUNDLE_TEXT,),
+          library: Buffer.from(LIBRARY_TEXT,),
         },),);
         expect(otherBytes,).toBeInstanceOf(Error,);
+        await writeFile(join(releasePath, DAEMON_BUNDLE_FILE_NAME,), BUNDLE_TEXT,);
+        /**
+         Rejection from a release folder that holds the bundle without its library.
+         */
+        const missingLibrary = await rejectionOf(placeRelease({
+          releasesDirectory,
+          releaseName: name,
+          bundle: Buffer.from(BUNDLE_TEXT,),
+          library: Buffer.from(LIBRARY_TEXT,),
+        },),);
+        expect(missingLibrary,).toBeInstanceOf(Error,);
+        await writeFile(join(releasePath, NOTIFICATION_LIBRARY_FILE_NAME,), 'another library',);
+        /**
+         Rejection from a release folder holding another library.
+         */
+        const otherLibrary = await rejectionOf(placeRelease({
+          releasesDirectory,
+          releaseName: name,
+          bundle: Buffer.from(BUNDLE_TEXT,),
+          library: Buffer.from(LIBRARY_TEXT,),
+        },),);
+        expect(otherLibrary,).toBeInstanceOf(Error,);
+        await writeFile(join(releasePath, NOTIFICATION_LIBRARY_FILE_NAME,), LIBRARY_TEXT,);
+        expect(await placeRelease({
+          releasesDirectory,
+          releaseName: name,
+          bundle: Buffer.from(BUNDLE_TEXT,),
+          library: Buffer.from(LIBRARY_TEXT,),
+        },),).toBe(false,);
       },
     },),
     it({

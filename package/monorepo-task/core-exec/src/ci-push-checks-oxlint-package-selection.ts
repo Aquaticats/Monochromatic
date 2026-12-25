@@ -7,16 +7,22 @@
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
-  isOxlintSharedReadPath,
   OXLINT_ALL_PACKAGES,
   OXLINT_PACKAGES_CHECK_ID,
+  OXLINT_SHARED_READ_PATTERNS,
 } from './ci-push-checks-oxlint-record-state.ts';
+import {
+  jobFilesOfRange,
+  sharedPatternsWithJobFiles,
+  type JobFilesReader,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
 } from './ci-push-checks-per-package-decision.ts';
 import {
   changedFoldersOf,
+  isAmongSharedPaths,
   orderedFoldersOf,
   withDependentsOf,
   type PackageSelection,
@@ -99,6 +105,9 @@ function keptRedPackagesOf({
  @param rootBuild - what the range's change of the root `BUILD` reaches, or nothing when it was not read by content, which
    leaves that file a shared input
 
+ @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
+   a shared input
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -112,24 +121,36 @@ export function selectOxlintPackages({
   redPackages,
   lintable,
   rootBuild,
+  jobFiles,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
   readonly redPackages: readonly string[];
   readonly lintable?: LintableFolders;
   readonly rootBuild?: RootBuildImpact;
+  readonly jobFiles?: readonly string[];
 },): OxlintSelection {
   /**
    The changed paths, in the order the range listed them.
    */
   const paths = [...changed.paths,];
+  /**
+   The inputs that select every package.
+   */
+  const shared = sharedPatternsWithJobFiles({
+    patterns: OXLINT_SHARED_READ_PATTERNS,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+  },);
   if ((changed.start === WHOLE_TREE_START)
     || pathsForSharedInputsOf({
       paths,
       rootBuildWasRead: rootBuild !== undefined,
     },)
       .some(function isShared(path: string,): boolean {
-        return isOxlintSharedReadPath(path,);
+        return isAmongSharedPaths({
+          path,
+          patterns: shared,
+        },);
       },)) {
     return {
       all: true,
@@ -238,6 +259,8 @@ function everyLintedPackage({
  @param rootImpactFrom - reads what the root `BUILD`'s change reaches from one commit, or nothing to keep that file a
    shared input
 
+ @param jobFilesFrom - reads the files the job runs, or nothing to keep all of the task folder a shared input
+
  @returns the check's decision, with its package list when it runs
 
  @example
@@ -253,6 +276,7 @@ export async function decideOxlintCheck({
   graph,
   lintable,
   rootImpactFrom,
+  jobFilesFrom,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -261,6 +285,7 @@ export async function decideOxlintCheck({
   readonly graph: DependencyGraph;
   readonly lintable?: LintableFolders;
   readonly rootImpactFrom?: RootBuildImpactReader;
+  readonly jobFilesFrom?: JobFilesReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -291,6 +316,10 @@ export async function decideOxlintCheck({
           ...(await rootBuildOfRange({
             changed,
             ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),
+          },)),
+          ...(await jobFilesOfRange({
+            changed,
+            ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
           },)),
         },);
       },
