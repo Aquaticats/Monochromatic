@@ -11,15 +11,16 @@
  */
 
 import {
-  chmod,
   mkdtemp,
-  readFile,
   rm,
-  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  DesktopNotificationError,
+  type DesktopNotification,
+} from '@monochromatic-dev/desktop-notification-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
@@ -38,7 +39,6 @@ import {
   NO_PROVIDER_RECORD,
   notifyOwnerAllFull,
   isSharedSizeRefusal,
-  ownerNotificationArguments,
   OWNER_NOTIFICATION_TITLE,
   printListing,
   type Backend,
@@ -47,6 +47,7 @@ import {
   type LocalResourceProbe,
   type LocalToolchainCheck,
   type OwnerNotice,
+  type OwnerNotificationOutcome,
   type CloudRunPricedOffer,
   type CloudRunPriceListRead,
   type GcloudPricedOffer,
@@ -58,6 +59,7 @@ import {
   sayGcloudZoneFailure,
   UnreadPlacesListingError,
 } from '../../../dist/final/node/index.mjs';
+import { UNREACHABLE_BUS_ADDRESS, } from '../../fixture.cli-harness.ts';
 import {
   fixtureBeamPriceListRead,
   fixtureCloudRunPriceListRead,
@@ -438,6 +440,10 @@ async function buildWorld({
   gcloudOffers,
   gcloudPrices,
   isLocalCustomTemplate,
+  ownerOutcome = {
+    failure: '',
+    sent: true,
+  },
   probe = admittedProbe(),
   toolchain = usableToolchain(),
 }: {
@@ -454,6 +460,7 @@ async function buildWorld({
   },) => Promise<readonly GcloudPricedOffer[]>;
   readonly gcloudPrices?: () => Promise<GcloudPriceListRead>;
   readonly isLocalCustomTemplate?: (image?: string,) => Promise<boolean>;
+  readonly ownerOutcome?: OwnerNotificationOutcome;
   readonly probe?: LocalResourceProbe;
   readonly toolchain?: LocalToolchainCheck;
 } = {},): Promise<World> {
@@ -557,10 +564,7 @@ async function buildWorld({
     },
     notifyOwner: async function notify(notice: OwnerNotice,) {
       notifications.push(notice,);
-      return {
-        failure: '',
-        sent: true,
-      };
+      return ownerOutcome;
     },
     now: function fixedNow(): Date {
       return new Date('2026-12-19T18:00:00Z',);
@@ -1301,110 +1305,135 @@ await describe({
       },
     },),
     it({
-      name: 'names the machine, the three providers and the AWS lineup in the desktop payload',
+      name: 'writes in the record that the owner was told',
       fn: async () => {
-        /**
-         Body of the all-full notification.
-         */
-        const body = allProvidersFullBody({
-          name: 'dev-01',
-          refusals: ['local: cpu 61%', 'Beam: no capacity', 'Google Cloud: no zone capacity',],
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({
+          kind: 'capacity',
+          message: 'Beam had no capacity',
         },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({
+          kind: 'capacity',
+          message: 'Google Cloud had no zone capacity',
+        },);
+        await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         /**
-         Arguments handed to notify-send.
+         Record left with the refusal line.
          */
-        const args = ownerNotificationArguments({ body, },);
-        expect(args[0],).toBe('--app-name=mvm',);
-        expect(args[1],).toBe(OWNER_NOTIFICATION_TITLE,);
-        expect(args.join(' '),).toContain('dev-01',);
-        expect(args.join(' '),).toContain('AWS joins the lineup',);
+        const record = recordOf(await world.records.read('dev-01',));
+        expect(record.note,).toContain('The owner was told by a desktop notification.',);
+        expect(record.note,).not.toContain('not told',);
       },
     },),
     it({
-      name: 'sends the all-full notification through notify-send and reports a missing notifier',
+      name: 'writes in the record that the owner was not told, and why',
       fn: async () => {
-        /**
-         Disposable folder holding the stand-in notifier.
-         */
-        const bin = await mkdtemp(join(
-          scratchRoot(),
-          'mvm-notify-send-',
-        ),);
-        await using _removeBin = {
-          async [Symbol.asyncDispose](): Promise<void> {
-            await rm(
-              bin,
-              { force: true, recursive: true, },
-            );
+        await using world = await buildWorld({
+          ownerOutcome: {
+            failure: 'the stand-in could not show it',
+            sent: false,
           },
-        };
+          probe: thresholdProbe(),
+        },);
+        world.beam.scenario.createError = new BeamCreateFailureError({
+          kind: 'capacity',
+          message: 'Beam had no capacity',
+        },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({
+          kind: 'capacity',
+          message: 'Google Cloud had no zone capacity',
+        },);
         /**
-         File the stand-in notifier records its arguments in.
+         What the create refused with.
          */
-        const logPath = join(bin, 'calls.jsonl',);
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
         /**
-         Path of the stand-in notify-send executable.
+         Record left with the refusal line.
          */
-        const notifierPath = join(bin, 'notify-send',);
-        await writeFile(
-          notifierPath,
-          `#!${process.execPath}\nconst { appendFileSync } = require('node:fs');\nappendFileSync(${JSON.stringify(logPath,)}, JSON.stringify(process.argv.slice(2)) + '\\n');\n`,
-        );
-        await chmod(
-          notifierPath,
-          0o755,
-        );
-        using _path = withEnv({
-          name: 'PATH',
-          value: bin,
+        const record = recordOf(await world.records.read('dev-01',));
+        expect(record.note,).toContain('AWS joins the lineup',);
+        expect(record.note,).toContain('The owner was not told: the stand-in could not show it',);
+        // The refusal is the create's own, whatever became of the notification.
+        expect(said,).toContain('every machine offer refused',);
+      },
+    },),
+    it({
+      name: 'posts the all-full notification on its own channel, with the words it always had',
+      fn: async () => {
+        using _bus = withEnv({
+          name: 'DBUS_SESSION_BUS_ADDRESS',
+          value: UNREACHABLE_BUS_ADDRESS,
+        },);
+        /**
+         Notifications handed to the stand-in.
+         */
+        const posted: DesktopNotification[] = [];
+        /**
+         One sentence per refusal, as the chain hands them over.
+         */
+        const refusals = ['local: cpu 61%', 'Beam: no capacity', 'Google Cloud: no zone capacity',];
+        /**
+         What the delivery answered.
+         */
+        const outcome = await notifyOwnerAllFull({
+          name: 'dev-01',
+          post: async function record(notification,): Promise<void> {
+            posted.push(notification,);
+          },
+          refusals,
+        },);
+        expect(outcome,).toEqual({
+          failure: '',
+          sent: true,
+        },);
+        /**
+         Body the owner reads.
+         */
+        const body = allProvidersFullBody({
+          name: 'dev-01',
+          refusals,
+        },);
+        expect(body,).toContain('dev-01',);
+        expect(body,).toContain('AWS joins the lineup',);
+        // No urgency, expiry, sound or icon of its own: it pops up as it did.
+        expect(posted,).toEqual([{
+          appName: 'mvm',
+          body,
+          channel: {
+            description: 'Local, Beam and Google Cloud all refused a machine',
+            icon: '',
+            name: 'monochromatic-mvm-no-room-left',
+            startsWithoutPopUp: false,
+            title: 'No room for a machine',
+          },
+          title: OWNER_NOTIFICATION_TITLE,
+        },],);
+      },
+    },),
+    it({
+      name: 'answers why a notification could not be shown, without failing',
+      fn: async () => {
+        using _bus = withEnv({
+          name: 'DBUS_SESSION_BUS_ADDRESS',
+          value: UNREACHABLE_BUS_ADDRESS,
         },);
         /**
          What the delivery answered.
          */
-        const sentOutcome = await notifyOwnerAllFull({
+        const outcome = await notifyOwnerAllFull({
           name: 'dev-01',
-          refusals: ['local: cpu 61%',],
-        },);
-        expect(sentOutcome.sent,).toBe(true,);
-        /**
-         Arguments the stand-in notifier recorded.
-         */
-        const calls = (await readFile(
-          logPath,
-          'utf8',
-        )).trim()
-          .split('\n',);
-        expect(calls.length,).toBe(1,);
-        expect(calls[0],).toContain('--app-name=mvm',);
-        expect(calls[0],).toContain('AWS joins the lineup',);
-        /**
-         Empty folder with no notifier, showing the failure report.
-         */
-        const emptyBin = await mkdtemp(join(
-          scratchRoot(),
-          'mvm-no-notify-send-',
-        ),);
-        await using _removeEmpty = {
-          async [Symbol.asyncDispose](): Promise<void> {
-            await rm(
-              emptyBin,
-              { force: true, recursive: true, },
-            );
+          post: async function refuse(): Promise<void> {
+            throw new DesktopNotificationError({
+              reason: 'no-service',
+              words: 'the stand-in has no notification service',
+            },);
           },
-        };
-        using _emptyPath = withEnv({
-          name: 'PATH',
-          value: emptyBin,
-        },);
-        /**
-         What the missing-notifier delivery answered.
-         */
-        const missingOutcome = await notifyOwnerAllFull({
-          name: 'dev-01',
           refusals: ['local: cpu 61%',],
         },);
-        expect(missingOutcome.sent,).toBe(false,);
-        expect(missingOutcome.failure,).not.toBe('',);
+        expect(outcome,).toEqual({
+          failure: 'the desktop notification was not shown: the stand-in has no notification service',
+          sent: false,
+        },);
       },
     },),
   ],

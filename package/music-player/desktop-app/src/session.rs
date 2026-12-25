@@ -238,6 +238,7 @@ impl Session {
                 source_root: stored.source_root,
                 selected: stored.selected,
                 selected_sealed: stored.selected_sealed,
+                visited_since_the_place: stored.visited_since_the_place,
                 position_secs: stored.position_secs,
                 position_written_at_nanos: stored.position_written_at_nanos,
                 volume: stored.volume,

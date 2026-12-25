@@ -19,6 +19,7 @@ import {
   REFUSED_DOWNLOAD_RECORD,
   refusedDownloadsOf,
   switchedOffLineOf,
+  unverifiedLineOf,
 } from './ci-push-checks-android-app-refusal.ts';
 import {
   ANDROID_APP_TASKS,
@@ -292,6 +293,10 @@ export async function checkTask({
    The downloads a repository did not serve, which only a task that did not pass is judged by.
    */
   const refused = passed ? [] : refusedDownloadsOf(lines,);
+  /**
+   What to do about a library that does not match the build's checksum file, or nothing.
+   */
+  const unverified = passed ? '' : unverifiedLineOf(lines,);
   return {
     task,
     verdict: passed
@@ -307,6 +312,7 @@ export async function checkTask({
       ? []
       : [
         ...(switchedOff === '' ? [] : [switchedOff,]),
+        ...(unverified === '' ? [] : [unverified,]),
         ...failingLinesOf(lines,),
       ],
     refused,

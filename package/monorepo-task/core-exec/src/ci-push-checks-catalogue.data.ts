@@ -698,6 +698,17 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       'package/search-shadow/cli/src/shadow_identity.rs',
       'package/search-shadow/cli/src/shadow_identity_tests.rs',
       'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+      // The counter the suite's disk work test runs from its source. Its log lines come from logger-core, which is not
+      // listed: a change there must not start this suite.
+      'package/test-harness/core-expect/src/disk-work.ts',
+      'package/test-harness/core/src/allowances-beside-the-once-rule.ts',
+      'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
+      'package/test-harness/core/src/count-disk-work-in-a-trace.ts',
+      'package/test-harness/core/src/count-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/disk-work-of-system-calls.data.ts',
+      'package/test-harness/core/src/expect-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/read-one-line-of-strace.ts',
+      'package/test-harness/core/src/scratch-root.ts',
       'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
       'package/git-policy/cli.container-tests/src/bin/build_test_image.rs',
       'package/git-policy/cli.mutation/src/bin/run_git_container_campaign.rs',
