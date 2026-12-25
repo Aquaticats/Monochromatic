@@ -571,8 +571,9 @@ use `mvm --backend beam exec` for a command.
    or `MVM_GCLOUD_DATA_DIR` naming a folder `ssh-keygen` may write to
 - An existing `gcloud` login and configured project,
    or `MVM_GCLOUD_PROJECT` naming the project id;
-   mvm runs the command and
-   never reads `gcloud`'s configuration file or handles its credential
+   mvm reads the project from `gcloud`'s active configuration and its
+   access token from `gcloud`'s own token database,
+   as the section below says
 - Cross-platform:
    no local hypervisor required
 
@@ -1558,18 +1559,34 @@ kept open for a short while,
 so only the first of a row of calls asks Google Cloud where the machine stands
 ([what a call to a Google Cloud machine travels](doc/what-a-call-to-a-google-cloud-machine-travels.md)).
 
-`mvm --backend gcloud` drives the `gcloud` command,
-never a Compute Engine client library:
-the command owns the account credential in `gcloud`'s own configuration,
-which mvm never reads,
-and every diagnostic masks the project id to its first two letters and an ellipsis,
-as `bl...`.
-The command is chosen with `MVM_GCLOUD_COMMAND` in the same JSON-array form as
-`MVM_BEAM_COMMAND`,
-and defaults to `gcloud`.
-
+`mvm --backend gcloud` asks Compute Engine over HTTPS (`compute.googleapis.com`)
+for everything it only reads (instances,
+disks,
+zones,
+machine types,
+images and
+one machine,
+disk or region by name),
+and drives the `gcloud` command for
+writes,
+SSH,
+file transfer and tunnels;
+anything a read cannot answer this way falls back to `gcloud` with one line
+saying why,
+and `MVM_GCLOUD_COMMAND` names a stand-in command that every read goes through
+as before.
 The project is `MVM_GCLOUD_PROJECT` when set,
-otherwise the configured `gcloud` project read with `gcloud config get-value project`.
+otherwise the `core/project` of `gcloud`'s active configuration file,
+never starting `gcloud` for it;
+the access token is the active account's token in `gcloud`'s own
+`access_tokens.db` when it is valid for a few minutes more,
+otherwise mvm starts `gcloud auth print-access-token` once,
+which renews that database,
+and mvm stores no token of its own.
+Every diagnostic masks the project id to its first two letters and an ellipsis,
+as `bl...`,
+and no token,
+account or project id stands in a log line or error.
 There is no default region:
 every zone `gcloud compute zones list` answers is searched in its own order,
 and `--location` or `MVM_GCLOUD_ZONES` replaces that list with comma-separated or

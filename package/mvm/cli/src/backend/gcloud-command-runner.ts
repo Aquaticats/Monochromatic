@@ -12,18 +12,25 @@
 
 import { AsyncLocalStorage, } from 'node:async_hooks';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import {
   runProviderCommand,
   type ProviderCommandAnswer,
 } from './run-provider-command.ts';
 import {
+  GCLOUD_COMMAND_ENV,
   GCLOUD_PROJECT_ENV,
   GCLOUD_REMEDY,
   gcloudCommand,
   gcloudProjectOverride,
   LIST_TIMEOUT_MS,
 } from './gcloud-command-config.ts';
-import { shortProjectForm, } from './gcloud-command-masking.ts';
+import {
+  maskGcloudText,
+  shortProjectForm,
+} from './gcloud-command-masking.ts';
 
 //region Constants
 
@@ -45,6 +52,94 @@ const PROJECT_ID_MAX_LENGTH = 30;
  Set for the work whose `gcloud` commands stand in a process group of their own.
  */
 const signalReach = new AsyncLocalStorage<boolean>();
+
+/**
+ Leading gcloud words named in a fallback line.
+ */
+const FALLBACK_WORDS = 3;
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ Resource verbs the HTTPS read path in the backend folder answers.
+ */
+const HTTPS_READ_VERBS: ReadonlyMap<string, readonly string[]> = new Map([
+  [
+    'disks',
+    [
+      'describe',
+      'get',
+      'list',
+    ]
+  ],
+  [
+    'images',
+    [
+      'describe-from-family',
+      'list',
+    ]
+  ],
+  [
+    'instances',
+    [
+      'describe',
+      'get',
+      'list',
+    ]
+  ],
+  [
+    'machine-types',
+    [
+      'list',
+    ]
+  ],
+  [
+    'regions',
+    ['describe',]
+  ],
+  [
+    'zones',
+    [
+      'list',
+    ]
+  ],
+],);
+
+/**
+ Whether a stand-in command was named through {@link GCLOUD_COMMAND_ENV}, in
+ which case every read goes through it as before.
+
+ @returns whether MVM_GCLOUD_COMMAND names a command
+ */
+function gcloudCommandIsStandIn(): boolean {
+  return ((process.env[GCLOUD_COMMAND_ENV] ?? '') !== '');
+}
+
+/**
+ Whether an argument list asks a read whose HTTPS modules may be loaded now,
+ without loading the backend folder for any other command.
+
+ @param args - gcloud words after the executable
+
+ @returns whether the read is one the HTTPS path handles
+
+ @example
+ ```ts
+ asksGcloudHttpsRead(['compute', 'zones', 'list']); // true
+ ```
+ */
+function asksGcloudHttpsRead(args: readonly string[],): boolean {
+  if (args[0] !== 'compute')
+    return false;
+  /**
+   Verbs allowed for this resource.
+   */
+  const verbs = HTTPS_READ_VERBS.get(args[1] ?? '',);
+  return (verbs !== undefined) && verbs.includes(args[2] ?? '',);
+}
 
 /**
  Runs work whose `gcloud` commands a signal sent to this process's group does
@@ -103,6 +198,33 @@ export type GcloudAnswer = ProviderCommandAnswer;
  ```
  */
 export async function runGcloud(run: GcloudRun,): Promise<GcloudAnswer> {
+  if ((!gcloudCommandIsStandIn()) && asksGcloudHttpsRead(run.args,)) {
+    /**
+     HTTPS read module, loaded only when a Google read really asks.
+     */
+    const { readGcloudOverHttps, } = await import('./gcloud/gcloud-https-reads.ts',);
+    /**
+     Answer of the HTTPS read, when this command is one.
+     */
+    const outcome = await readGcloudOverHttps({
+      args: run.args,
+      ...((run.deadlineMs === undefined) ? {} : { deadlineMs: run.deadlineMs, }),
+      projectIdOf: async function configuredProject() {
+        return (await resolveGcloudProject()).id;
+      },
+      ...((run.signal === undefined) ? {} : { signal: run.signal, }),
+    },);
+    if (outcome.kind === 'answer')
+      return outcome.answer;
+    if (outcome.kind === 'fallback') {
+      l.warn(`the Google Cloud read ${run.args
+        .slice(
+        0,
+        FALLBACK_WORDS,
+      )
+        .join(' ',)} cannot go over HTTPS (${outcome.reason}), so gcloud runs it`,);
+    }
+  }
   /**
    What the command answered last.
    */
@@ -331,6 +453,38 @@ export async function resolveGcloudProject(): Promise<GcloudProject> {
       id: override,
       namedByCaller: true,
     },);
+  }
+  if (!gcloudCommandIsStandIn()) {
+    try {
+      /**
+       Configuration files' view of the project and account, loaded only when
+       the configured project is asked for.
+       */
+      const { readGcloudCoreConfiguration, } = await import('./gcloud/gcloud-configuration.ts',);
+      /**
+       Configuration files' view of the project and account.
+       */
+      const configured = await readGcloudCoreConfiguration();
+      if ((configured.project !== '') && looksLikeGcloudProjectId(configured.project,)) {
+        return projectRecord({
+          id: configured.project,
+          namedByCaller: false,
+        },);
+      }
+      throw new Error(
+        `no Google Cloud project is configured: set ${GCLOUD_PROJECT_ENV} to a project id, or run \`gcloud config set project <PROJECT_ID>\`, and try again`,
+      );
+    }
+    catch (error: unknown) {
+      if (Error.isError(error,)
+        && error.message
+          .startsWith('no Google Cloud project is configured',)) {
+        throw error;
+      }
+      // Unreadable configuration files leave the project to gcloud, with one
+      // line saying why.
+      l.warn(`the Google Cloud project cannot be read from gcloud's configuration files, so gcloud config get-value project runs: ${maskGcloudText({ text: caughtValueText(error,), },)}`,);
+    }
   }
   /**
    What `gcloud config get-value project` answered.
