@@ -112,7 +112,7 @@ async function makeStandIns(): Promise<AsyncDisposable & {
     'const argv = process.argv.slice(2);',
     "const socketPath = argv[argv.indexOf('--socket') + 1];",
     "const hosted = argv.slice(argv.indexOf('--') + 1);",
-    `function appRuns() { try { process.kill(Number(readFileSync(${JSON.stringify(pidPath,)}, 'utf8')), 0); return true; } catch { return false; } }`,
+    `function appRuns() { try { const pid = Number(readFileSync(${JSON.stringify(pidPath,)}, 'utf8')); if (!(pid > 0)) return false; process.kill(pid, 0); return true; } catch { return false; } }`,
     'const server = createServer((connection) => {',
     "  connection.setEncoding('utf8');",
     "  connection.on('error', () => {});",
@@ -133,9 +133,11 @@ async function makeStandIns(): Promise<AsyncDisposable & {
    */
   const app = join(directory.path, 'electron',);
   await writeStandIn(app, [
-    "const { writeFileSync } = require('node:fs');",
+    "const { renameSync, writeFileSync } = require('node:fs');",
     "if (process.env.STAND_IN_ENDS === '1') process.exit(0);",
-    `setTimeout(() => writeFileSync(${JSON.stringify(pidPath,)}, String(process.pid)), Number(process.env.STAND_IN_EXTRA_MS ?? 0) + ${String(STAND_IN_DELAY_MS,)});`,
+    // The file appears whole, so that no look finds it half written after its writer was ended.
+    `function show() { writeFileSync(${JSON.stringify(`${pidPath}.new`,)}, String(process.pid)); renameSync(${JSON.stringify(`${pidPath}.new`,)}, ${JSON.stringify(pidPath,)}); }`,
+    `setTimeout(show, Number(process.env.STAND_IN_EXTRA_MS ?? 0) + ${String(STAND_IN_DELAY_MS,)});`,
     'setInterval(() => {}, 1000);',
   ],);
   /**
@@ -294,13 +296,17 @@ await describe({
           standIns,
           appEnvironment: {},
         },),).not.toBe('',);
-        expect(await endsSoon(Number(await readFile(
+        /**
+         The process id the stand-in compositor wrote for the hosted command.
+         */
+        const hosted = await readFile(
           join(
             standIns.root,
             'hosted.pid',
           ),
           'utf8',
-        ),),),).toBe(true,);
+        );
+        expect(await endsSoon(Number(hosted,),),).toBe(true,);
       },
     },),
   ],
