@@ -87,6 +87,29 @@ Without it the API answers `403`
 No `workflows` permission is involved,
 which a job's token cannot have.
 
+## When GitHub refuses the branch
+
+GitHub has refused a job's token new refs at some commits,
+with `403 Resource not accessible by integration`,
+and `gh release create` at the same commits
+(measured with tags on 2026-10-26,
+cause not found:
+`doc/handover/slint-ide-0x.md`,
+"THE 403").
+The `proof` job then fails when it tries to make its branch,
+says so,
+and nothing is released.
+A commit whose suites already passed needs no branch,
+so there the refusal shows at publishing,
+as it did before this job existed.
+The way out in both cases is a newer commit of `main`.
+
+A runner that dies takes the cleanup step with it,
+and the branch stays.
+It hurts no later release,
+whose branch has another run and attempt in its name,
+and `git push origin --delete <branch>` removes it.
+
 ## How much later a release comes
 
 A release whose suites already passed waits about a minute,
@@ -161,8 +184,7 @@ In the fourteen hours to 2026-12-25T02:28-05:00,
 479 of the 500 newest push runs of `main` were replaced before they started.
 For 120 of the replaced commits,
 a quarter of them,
-the next run that did start read the release's suites the same for 95 (IDE)
-and for 13 (music player).
+the next run that did start read the release's suites the same for 95 (IDE) and for 13 (music player).
 So it would have refused most releases of the player for no fault of theirs.
 
 - **A.**

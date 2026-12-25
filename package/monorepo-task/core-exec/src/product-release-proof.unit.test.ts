@@ -411,6 +411,10 @@ type Look = {
   readonly push?: readonly StandInRun[];
   readonly manual?: readonly StandInRun[];
   readonly started?: StandInRun;
+  /**
+   Whether the API refuses to create a branch, as it has at some commits.
+   */
+  readonly refusesBranch?: boolean;
 };
 
 /**
@@ -432,7 +436,10 @@ const answered = (value) => process.stdout.write(JSON.stringify(value));
 const run = (entry, extra) => ({ id: entry.id, head_sha: entry.head ?? extra.head, head_branch: extra.branch, event: extra.event, path: '.github/workflows/push-checks.yml', status: entry.status ?? 'completed', conclusion: entry.conclusion ?? 'success', html_url: 'https://example.invalid/runs/' + entry.id, created_at: entry.created ?? new Date().toISOString() });
 const refs = read('refs.json', {});
 if (method !== 'GET') appendFileSync(folder + '/changes', JSON.stringify({ method, path, fields }) + '\\n');
-if (method === 'POST' && path === 'repos/made-up/repository/git/refs') {
+if (method === 'POST' && path === 'repos/made-up/repository/git/refs' && looks[0].refusesBranch === true) {
+  process.stderr.write('gh: Resource not accessible by integration (HTTP 403)');
+  process.exit(1);
+} else if (method === 'POST' && path === 'repos/made-up/repository/git/refs') {
   refs[fields.ref.slice('refs/heads/'.length)] = fields.sha;
   keep('refs.json', refs);
 } else if (method === 'POST' && path.endsWith('/push-checks.yml/dispatches')) {
@@ -992,6 +999,21 @@ await describe({
           },
         },),
         it({
+          name: 'unless GitHub refuses the branch, which refuses the release before any run is started',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{ refusesBranch: true, },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('Resource not accessible by integration',);
+            expect(proof.said,).toContain(`So the branch release-proof/music-player/9-1 at ${scene.origin.released}`,);
+            expect(proof.changes,).not
+              .toContain('dispatches',);
+          },
+        },),
+        it({
           name: 'for the suites no run passed, and no others',
           fn: async () => {
             await using scene = await sceneOf();
@@ -1131,6 +1153,22 @@ await describe({
             },);
             expect(proof.status,).toBe(1,);
             expect(proof.said,).toContain(`https://example.invalid/runs/7, which this release started at ${scene.origin.released}, ended without a pass of music-player-android-app`,);
+          },
+        },),
+        it({
+          name: 'nothing for an older failure that a newer run of the commit passed over',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{
+                push: [{ id: 1, head: scene.origin.released, created: '2001-01-01T00:00:00Z', steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust', },),], },],
+                manual: [{ id: 7, head: scene.origin.released, steps: MANUAL_PASSED, },],
+              },],
+            },);
+            expect(proof.status,).toBe(0,);
+            expect(proof.summary,).toContain('runs/7',);
+            expect(proof.changes,).toBe('',);
           },
         },),
         it({

@@ -153,11 +153,16 @@ async function requireApiChange({
   method,
   path,
   fields,
+  refusedMeans = '',
 }: {
   readonly runner: ProgramRunner;
   readonly method: string;
   readonly path: string;
   readonly fields: readonly string[];
+  /**
+   What a refusal means for the release, told after the API's answer.
+   */
+  readonly refusedMeans?: string;
 },): Promise<void> {
   /**
    What the API answered.
@@ -169,7 +174,7 @@ async function requireApiChange({
     fields,
   },);
   if (answer.code !== 0)
-    throw new SelectionError(`${method} ${path} was refused: ${answer.stderr} ${answer.stdout}`,);
+    throw new SelectionError(`${method} ${path} was refused: ${answer.stderr} ${answer.stdout}${refusedMeans}`,);
 }
 
 /**
@@ -234,6 +239,10 @@ export async function startProofRun({
       `ref=refs/heads/${ref}`,
       `sha=${commit}`,
     ],
+    refusedMeans: ` So the branch ${ref} at ${commit}, on which the missing tests would run, was not made, and nothing `
+      + 'is released. GitHub has refused a job\'s token new refs at some commits, tags too, and publishing such a '
+      + 'commit would be refused as well: release a newer commit of main '
+      + '(doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).',
   },);
   /**
    The start of the run.
