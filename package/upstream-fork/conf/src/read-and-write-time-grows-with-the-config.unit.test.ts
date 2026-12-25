@@ -242,7 +242,7 @@ await describe({
             store,
             values,
           },) => store.set({ values, },),
-          size: 500,
+          size: 4_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
