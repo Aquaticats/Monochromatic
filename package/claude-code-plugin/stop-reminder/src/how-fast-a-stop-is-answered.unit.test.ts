@@ -54,7 +54,8 @@ const TURNS = 9;
 
  One and a half times the highest measured ratio, rounded up to a half.
  Measured 2026-12-24 (Linux workstation, Node 26.15.1, load average 55 to 90 on 30 threads): 1.62 to 2.17
- over fifteen runs of nine turns each, twelve of this file alone and three through this package's test task.
+ over fifteen runs of nine turns each, twelve of this file alone and three through this package's test task,
+ and 2.21 once on a GitHub `ubuntu-latest` runner in the package tests check.
  */
 const MOST_TIMES_DOING_NOTHING = 3.5;
 

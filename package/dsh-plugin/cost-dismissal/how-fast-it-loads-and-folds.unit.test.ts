@@ -64,10 +64,11 @@ const MESSAGES = 4;
  the two taking turns.
 
  One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-24 (Linux workstation, Node 26.15.1, load average 55 to 90 on 30 threads): 4.33 to 4.89
- over fifteen runs of five turns each, twelve of this file alone and three through this package's test task.
+ Measured 2026-12-24: 4.33 to 4.89 over fifteen runs of five turns each on a Linux workstation
+ (Node 26.15.1, load average 55 to 90 on 30 threads), twelve of this file alone and three through this package's
+ test task, and 5.65 once on a GitHub `ubuntu-latest` runner in the package tests check.
  */
-const MOST_TIMES_A_MODULE_THAT_DOES_NOTHING = 7.5;
+const MOST_TIMES_A_MODULE_THAT_DOES_NOTHING = 8.5;
 
 await describe({
   name: 'how fast the cost-dismissal dsh plugin loads and folds',

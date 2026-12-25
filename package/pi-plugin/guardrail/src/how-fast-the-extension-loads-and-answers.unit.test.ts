@@ -33,11 +33,11 @@ const CALLS_PER_RUN = 100;
  the two taking turns.
 
  One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-24 (Linux workstation, Node 26.15.1, load average 60 to 95 on 30 threads): 4.71 to 5.94
- over fifteen runs of five turns each:
- ten of this file alone and five through the three Pi plugins' test tasks at once.
+ Measured 2026-12-24: 4.71 to 5.94 over fifteen runs of five turns each on a Linux workstation
+ (Node 26.15.1, load average 60 to 95 on 30 threads), ten of this file alone and five through the three Pi plugins'
+ test tasks at once, and 6.57 once on a GitHub `ubuntu-latest` runner in the package tests check.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 9;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 10;
 
 await describe({
   name: 'how fast the guardrail extension loads and answers',
