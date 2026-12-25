@@ -225,13 +225,13 @@ impl BrowserList {
         //   if (changeMatters(change)) changeSender.postMessage(undefined);
         // });
         // ```
-        let watcher: Option<FolderWatcher> =
+        let folder_watcher: Option<FolderWatcher> =
             FolderWatcher::new(IgnoredFolders::NONE, move |change: Change| {
                 if change_matters(&change) {
                     let _sent = change_sender.send(());
                 }
             });
-        let Some(mut watcher) = watcher else {
+        let Some(mut watcher) = folder_watcher else {
             let _ = followable.swap(false, Ordering::AcqRel);
             log_cannot_follow(&logged_fallback, "the system gave no watcher");
             return Self {

@@ -106,6 +106,16 @@ fn wait_for_a_reading(
     return server.server_log();
 }
 
+/// Makes `change` and waits until the server has read the list again.
+fn after_a_change(
+    server: &mut RunningServer,
+    change: impl FnOnce(),
+) {
+    let before = reads_again(server);
+    change();
+    wait_for_a_reading(server, before);
+}
+
 /// Shows one link and checks the window shows `expected`,
 /// then closes the window.
 fn show_and_close(
@@ -119,8 +129,7 @@ fn show_and_close(
     server.wait_for_text(expected);
     let shown = server.texts();
     for text in absent {
-        assert!(!shown.contains(text), "the window still shows {text:?}:
-{shown}");
+        assert!(!shown.contains(text), "the window still shows {text:?}:\n{shown}");
     }
     server.key("esc");
     assert_eq!(answer(&mut connection), Some(Answer::Done));
@@ -157,8 +166,7 @@ fn write_a_profile(
 
 /// What:
 ///     A home with Firefox in `~/.mozilla/firefox`,
-///     one profile in `profiles.ini` and one in a group database,
-///     and a second Firefox channel in another folder.
+///     one profile in `profiles.ini` and one in a group database.
 /// Why:
 ///     The tests change each Firefox source while the server waits.
 fn make_firefox(home: &Path) {
@@ -233,50 +241,55 @@ fn a_browser_install_change_removal_and_mimeapps_change_reach_the_next_window() 
     let mut server = running_server::start("browser-list-browsers", 300);
     show_and_close(&mut server, "https://example.test/start", "Alpha Browser", &[]);
     let home = server.folder.home();
+    let applications = home.join(".local/share/applications");
+    let associations = home.join(".config/mimeapps.list");
+    let system_data = server.folder.path.join("no-system-data/applications");
 
-    let before = reads_again(&server);
-    fixtures::register(&home, "beta-browser.desktop", "Beta Browser", "/usr/bin/true %U");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        fixtures::register(&home, "beta-browser.desktop", "Beta Browser", "/usr/bin/true %U");
+    });
     show_and_close(&mut server, "https://example.test/installed", "Beta Browser", &[]);
 
-    let before = reads_again(&server);
-    let applications = home.join(".local/share/applications");
-    fixtures::register(&home, "beta-browser.desktop", "Beta Renamed", "/usr/bin/true %U");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        fixtures::register(&home, "beta-browser.desktop", "Beta Renamed", "/usr/bin/true %U");
+    });
     show_and_close(&mut server, "https://example.test/changed", "Beta Renamed", &["Beta Browser"]);
 
-    let before = reads_again(&server);
-    std::fs::remove_file(applications.join("beta-browser.desktop")).expect("remove the desktop entry");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        std::fs::remove_file(applications.join("beta-browser.desktop")).expect("remove the desktop entry");
+    });
     show_and_close(&mut server, "https://example.test/removed", "Alpha Browser", &["Beta Renamed"]);
 
-    let before = reads_again(&server);
-    let system_data = server.folder.path.join("no-system-data/applications");
-    std::fs::create_dir_all(&system_data).expect("make the system applications folder");
-    fixtures::write_program(&home.join("gamma-browser"), "#!/bin/sh\nexit 0\n");
-    std::fs::write(
-        system_data.join("gamma-browser.desktop"),
-        format!(
-            "[Desktop Entry]\nType=Application\nName=Gamma Browser\nExec={} %u\n\
-             MimeType=x-scheme-handler/http;x-scheme-handler/https;\n",
-            home.join("gamma-browser").display()
-        ),
-    )
-    .expect("write a system desktop entry");
-    let associations = home.join(".config/mimeapps.list");
-    let mut text = std::fs::read_to_string(&associations).expect("read associations");
-    text.push_str("x-scheme-handler/http=gamma-browser.desktop;\nx-scheme-handler/https=gamma-browser.desktop;\n");
-    std::fs::write(&associations, text).expect("add the system browser to the associations");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        std::fs::create_dir_all(&system_data).expect("make the system applications folder");
+        fixtures::write_program(&home.join("gamma-browser"), "#!/bin/sh\nexit 0\n");
+        std::fs::write(
+            system_data.join("gamma-browser.desktop"),
+            format!(
+                "[Desktop Entry]\nType=Application\nName=Gamma Browser\nExec={} %u\n\
+                 MimeType=x-scheme-handler/http;x-scheme-handler/https;\n",
+                home.join("gamma-browser").display()
+            ),
+        )
+        .expect("write a system desktop entry");
+        let mut text = std::fs::read_to_string(&associations).expect("read associations");
+        text.push_str("x-scheme-handler/http=gamma-browser.desktop;\nx-scheme-handler/https=gamma-browser.desktop;\n");
+        std::fs::write(&associations, text).expect("add the system browser to the associations");
+    });
     show_and_close(&mut server, "https://example.test/system", "Gamma Browser", &[]);
 
-    let before = reads_again(&server);
-    let mut text = std::fs::read_to_string(&associations).expect("read associations");
-    text = text.replace("x-scheme-handler/http=gamma-browser.desktop;\n", "");
-    text = text.replace("x-scheme-handler/https=gamma-browser.desktop;\n", "");
-    std::fs::write(&associations, text).expect("remove the system browser from the associations");
-    wait_for_a_reading(&mut server, before);
-    show_and_close(&mut server, "https://example.test/without-association", "Alpha Browser", &["Gamma Browser"]);
+    after_a_change(&mut server, || {
+        let mut text = std::fs::read_to_string(&associations).expect("read associations");
+        text = text.replace("x-scheme-handler/http=gamma-browser.desktop;\n", "");
+        text = text.replace("x-scheme-handler/https=gamma-browser.desktop;\n", "");
+        std::fs::write(&associations, text).expect("remove the system browser from the associations");
+    });
+    show_and_close(
+        &mut server,
+        "https://example.test/without-association",
+        "Alpha Browser",
+        &["Gamma Browser"],
+    );
 }
 
 /// What:
@@ -301,42 +314,51 @@ fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
         .parent()
         .expect("a program stands in a folder")
         .to_owned();
+    let config_root = home.join(".config/mozilla/firefox");
+    let root = home.join(".mozilla/firefox");
+    let profiles_ini = root.join("profiles.ini");
+    let database_path = root.join("Profile Groups/fixture.sqlite");
     show_and_close(&mut server, "https://example.test/firefox-start", "Firefox · Personal", &[]);
 
-    let before = reads_again(&server);
-    let config_root = home.join(".config/mozilla/firefox");
-    write_a_profile(&config_root, "config-profile", "Config Profile", &installation, "Profile0", "");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        write_a_profile(&config_root, "config-profile", "Config Profile", &installation, "Profile0", "");
+    });
     show_and_close(&mut server, "https://example.test/firefox-config-added", "Firefox · Config Profile", &[]);
 
-    let before = reads_again(&server);
-    std::fs::write(
-        config_root.join("profiles.ini"),
-        format!(
-            "[Profile0]\nName=Config Renamed\nIsRelative=1\nPath=config-profile\n"
-        ),
-    )
-    .expect("rename the config profile");
-    wait_for_a_reading(&mut server, before);
-    show_and_close(&mut server, "https://example.test/firefox-config-renamed", "Firefox · Config Renamed", &["Firefox · Config Profile"]);
+    after_a_change(&mut server, || {
+        std::fs::write(
+            config_root.join("profiles.ini"),
+            "[Profile0]\nName=Config Renamed\nIsRelative=1\nPath=config-profile\n",
+        )
+        .expect("rename the config profile");
+    });
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-config-renamed",
+        "Firefox · Config Renamed",
+        &["Firefox · Config Profile"],
+    );
 
-    let before = reads_again(&server);
-    std::fs::write(config_root.join("profiles.ini"), "").expect("remove the config profile");
-    wait_for_a_reading(&mut server, before);
-    show_and_close(&mut server, "https://example.test/firefox-config-removed", "Firefox · Personal", &["Firefox · Config Renamed"]);
+    after_a_change(&mut server, || {
+        std::fs::write(config_root.join("profiles.ini"), "").expect("remove the config profile");
+    });
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-config-removed",
+        "Firefox · Personal",
+        &["Firefox · Config Renamed"],
+    );
 
-    let root = home.join(".mozilla/firefox");
-    let before = reads_again(&server);
-    write_a_profile(&root, "extra", "Extra", &installation, "Profile2", "");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        write_a_profile(&root, "extra", "Extra", &installation, "Profile2", "");
+    });
     show_and_close(&mut server, "https://example.test/firefox-added", "Firefox · Extra", &[]);
 
-    let before = reads_again(&server);
-    let profiles_ini = root.join("profiles.ini");
-    let text = std::fs::read_to_string(&profiles_ini).expect("read profiles.ini");
-    std::fs::write(&profiles_ini, text.replace("Name=Extra", "Name=Extra Renamed"))
-        .expect("rename the folder profile");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        let text = std::fs::read_to_string(&profiles_ini).expect("read profiles.ini");
+        std::fs::write(&profiles_ini, text.replace("Name=Extra", "Name=Extra Renamed"))
+            .expect("rename the folder profile");
+    });
     show_and_close(
         &mut server,
         "https://example.test/firefox-renamed",
@@ -344,40 +366,44 @@ fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
         &["Firefox · Extra"],
     );
 
-    let before = reads_again(&server);
-    std::fs::write(
-        &profiles_ini,
-        "[Profile0]\nName=Personal\nIsRelative=1\nPath=personal\n\
-         [Profile1]\nName=Anchor\nIsRelative=1\nPath=anchor\nStoreID=fixture\n",
-    )
-    .expect("remove the folder profile");
-    wait_for_a_reading(&mut server, before);
-    show_and_close(&mut server, "https://example.test/firefox-removed", "Firefox · Personal", &["Firefox · Extra Renamed"]);
+    after_a_change(&mut server, || {
+        std::fs::write(
+            &profiles_ini,
+            "[Profile0]\nName=Personal\nIsRelative=1\nPath=personal\n\
+             [Profile1]\nName=Anchor\nIsRelative=1\nPath=anchor\nStoreID=fixture\n",
+        )
+        .expect("remove the folder profile");
+    });
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-removed",
+        "Firefox · Personal",
+        &["Firefox · Extra Renamed"],
+    );
 
-    let database_path = root.join("Profile Groups/fixture.sqlite");
     let group_member = root.join("group-new");
-    let before = reads_again(&server);
-    std::fs::create_dir_all(&group_member).expect("make the group member's folder");
-    std::fs::write(
-        group_member.join("compatibility.ini"),
-        format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
-    )
-    .expect("write the group member's compatibility record");
-    let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
-    database
-        .execute("INSERT INTO Profiles VALUES ('Group New', 'group-new')", [])
-        .expect("add a group member");
-    drop(database);
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        std::fs::create_dir_all(&group_member).expect("make the group member's folder");
+        std::fs::write(
+            group_member.join("compatibility.ini"),
+            format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
+        )
+        .expect("write the group member's compatibility record");
+        let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
+        database
+            .execute("INSERT INTO Profiles VALUES ('Group New', 'group-new')", [])
+            .expect("add a group member");
+        drop(database);
+    });
     show_and_close(&mut server, "https://example.test/firefox-group-added", "Firefox · Group New", &[]);
 
-    let before = reads_again(&server);
-    let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
-    database
-        .execute("UPDATE Profiles SET name = 'Group Renamed' WHERE name = 'Group New'", [])
-        .expect("rename the group member");
-    drop(database);
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
+        database
+            .execute("UPDATE Profiles SET name = 'Group Renamed' WHERE name = 'Group New'", [])
+            .expect("rename the group member");
+        drop(database);
+    });
     show_and_close(
         &mut server,
         "https://example.test/firefox-group-renamed",
@@ -385,27 +411,37 @@ fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
         &["Firefox · Group New"],
     );
 
-    let before = reads_again(&server);
-    let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
-    database
-        .execute("DELETE FROM Profiles WHERE name = 'Group Renamed'", [])
-        .expect("remove the group member");
-    drop(database);
-    wait_for_a_reading(&mut server, before);
-    show_and_close(&mut server, "https://example.test/firefox-group-removed", "Firefox · Personal", &["Firefox · Group Renamed"]);
+    after_a_change(&mut server, || {
+        let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
+        database
+            .execute("DELETE FROM Profiles WHERE name = 'Group Renamed'", [])
+            .expect("remove the group member");
+        drop(database);
+    });
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-group-removed",
+        "Firefox · Personal",
+        &["Firefox · Group Renamed"],
+    );
 
     let second_installation = add_a_second_firefox(&home);
-    let before = reads_again(&server);
-    std::fs::write(
-        root.join("personal/compatibility.ini"),
-        format!(
-            "[Compatibility]\nLastPlatformDir={}\n",
-            second_installation.display()
-        ),
-    )
-    .expect("change the profile's last Firefox");
-    wait_for_a_reading(&mut server, before);
-    show_and_close(&mut server, "https://example.test/firefox-last-used", "Firefox ESR · Personal", &["Firefox · Personal"]);
+    after_a_change(&mut server, || {
+        std::fs::write(
+            root.join("personal/compatibility.ini"),
+            format!(
+                "[Compatibility]\nLastPlatformDir={}\n",
+                second_installation.display()
+            ),
+        )
+        .expect("change the profile's last Firefox");
+    });
+    show_and_close(
+        &mut server,
+        "https://example.test/firefox-last-used",
+        "Firefox ESR · Personal",
+        &["Firefox · Personal"],
+    );
 }
 
 /// What:
@@ -427,32 +463,32 @@ fn helium_profile_changes_reach_the_next_window() {
     let helium = home.join(".config/net.imput.helium");
     show_and_close(&mut server, "https://example.test/helium-start", "Helium · Work", &[]);
 
-    let before = reads_again(&server);
-    std::fs::create_dir_all(helium.join("Profile 8")).expect("make the new profile folder");
-    std::fs::write(
-        helium.join("Local State"),
-        r#"{"profile":{"info_cache":{"Profile 7":{"name":"Work"},"Profile 8":{"name":"Play"}}}}"#,
-    )
-    .expect("write the profile list with a new profile");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        std::fs::create_dir_all(helium.join("Profile 8")).expect("make the new profile folder");
+        std::fs::write(
+            helium.join("Local State"),
+            r#"{"profile":{"info_cache":{"Profile 7":{"name":"Work"},"Profile 8":{"name":"Play"}}}}"#,
+        )
+        .expect("write the profile list with a new profile");
+    });
     show_and_close(&mut server, "https://example.test/helium-added", "Helium · Play", &[]);
 
-    let before = reads_again(&server);
-    std::fs::write(
-        helium.join("Local State"),
-        r#"{"profile":{"info_cache":{"Profile 7":{"name":"Work"},"Profile 8":{"name":"Fun"}}}}"#,
-    )
-    .expect("rename the profile in the list");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        std::fs::write(
+            helium.join("Local State"),
+            r#"{"profile":{"info_cache":{"Profile 7":{"name":"Work"},"Profile 8":{"name":"Fun"}}}}"#,
+        )
+        .expect("rename the profile in the list");
+    });
     show_and_close(&mut server, "https://example.test/helium-renamed", "Helium · Fun", &["Helium · Play"]);
 
-    let before = reads_again(&server);
-    std::fs::write(
-        helium.join("Local State"),
-        r#"{"profile":{"info_cache":{"Profile 7":{"name":"Work"}}}}"#,
-    )
-    .expect("remove the profile from the list");
-    wait_for_a_reading(&mut server, before);
+    after_a_change(&mut server, || {
+        std::fs::write(
+            helium.join("Local State"),
+            r#"{"profile":{"info_cache":{"Profile 7":{"name":"Work"}}}}"#,
+        )
+        .expect("remove the profile from the list");
+    });
     show_and_close(&mut server, "https://example.test/helium-removed", "Helium · Work", &["Helium · Fun"]);
 }
 
