@@ -73,7 +73,7 @@ const BEAM_DEFAULT_HOUR_USD = '0.0360';
  */
 function valueAfter(args: readonly string[], flag: string,): string {
   const at = args.indexOf(flag,);
-  if (at === -1)
+  if (at === (-1))
     return '';
   return args[at + 1] ?? '';
 }
