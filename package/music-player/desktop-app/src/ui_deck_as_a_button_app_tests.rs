@@ -369,6 +369,41 @@ fn a_card_taller_than_the_window_brings_every_control_into_view() {
 }
 
 #[test]
+fn the_open_deck_leaves_the_top_row_uncovered_where_it_would_fill_the_window() {
+    // The smallest window, where the whole deck is taller than what the top row leaves, and a low wide one.
+    for window in [(360.0, 360.0), (900.0, 300.0)] {
+        let (app, _host) = app_at(window);
+        open(&app);
+        let (_, top, _, _) = decks(&app)[0];
+        assert!(top >= TOP_ROW - 0.5, "{window:?}: the card begins under the top row {top}");
+    }
+    let (app, _host) = app_at((360.0, 360.0));
+    open(&app);
+    // The keyboard goes round the five stops, and each control scrolls into the card.
+    for (stop, control) in [
+        ("next", "Next"),
+        ("mode-group", "Repeat track"),
+        ("mode-group", "Shuffle all folders"),
+        ("seek", "Track position"),
+        ("previous", "Previous"),
+        ("play", "Play"),
+    ] {
+        while focus_label(&app) != stop {
+            tap(&app, "Tab");
+        }
+        advance(SETTLED_MS);
+        let (_, top, _, tall) = box_of(&named(&app, control).into_iter().next().unwrap_or_else(|| panic!("{control} is drawn")));
+        assert!(top >= TOP_ROW - 0.5 && top + tall <= 360.5, "{control}: {top} {tall}");
+    }
+    let (x, y, width, height) = box_of(&named(&app, "Settings").into_iter().next().expect("the header's button"));
+    assert!(y + height <= TOP_ROW + 0.5, "it stands in the top row {y} {height}");
+    press(&app, x + width / 2.0, y + height / 2.0);
+    advance(SETTLED_MS);
+    assert!(!app.get_deck_open(), "a press on the top row closes the deck");
+    assert_eq!(app.get_route(), 2, "and opens Settings, as it always does");
+}
+
+#[test]
 fn a_press_where_the_button_will_stand_while_the_deck_still_travels_back_is_the_lists() {
     let (app, _host) = app_at(SHORT);
     let (x, y, width, height) = box_of(&button(&app).expect("the button"));

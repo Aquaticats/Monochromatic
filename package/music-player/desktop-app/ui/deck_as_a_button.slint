@@ -45,6 +45,9 @@ export component DeckAsAButton inherits Rectangle {
     // form. The button stands in that place's lower right corner and the deck opens into it, as wide and as high as the
     // deck of a tall window there (D162, the owner: the FAB and the deck "should always be at their usual positions").
     in property <length> deck-width: root.width;
+    // What stays uncovered at the window's top, as above the deck of a tall window: the top row or the headers. A deck
+    // taller than the rest scrolls inside the card, and a press up there is beside it.
+    in property <length> kept-above;
 
     // The album and the track as the deck names them.
     in property <string> album;
@@ -76,7 +79,8 @@ export component DeckAsAButton inherits Rectangle {
     }
 
     private property <length> card-w: max(0px, root.deck-width);
-    private property <length> card-h: max(0px, min(holder.preferred-height, root.height));
+    private property <length> card-room: max(0px, root.height - root.kept-above);
+    private property <length> card-h: min(holder.preferred-height, root.card-room);
     private property <length> from-x: root.deck-width - root.edge - root.button-size / 2;
     private property <length> from-y: root.height - root.edge - root.button-size / 2;
     private property <length> to-x: root.card-w / 2;
@@ -112,8 +116,8 @@ export component DeckAsAButton inherits Rectangle {
     out property <length> card-y: max(0px, min(root.height - root.card-h, root.circle-y - root.card-h / 2));
     out property <length> card-width: root.card-w;
     out property <length> card-height: root.card-h;
-    // False when the window is too low for the whole deck, which then scrolls inside the card.
-    out property <bool> card-fits: holder.preferred-height <= root.height;
+    // False when the window has too little room for the whole deck, which then scrolls inside the card.
+    out property <bool> card-fits: holder.preferred-height <= root.card-room;
     out property <float> face-opacity: 1 - root.uncovered;
 
     // The part of the circle's box that lies on the card, which the shadow follows.

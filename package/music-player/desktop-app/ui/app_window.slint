@@ -149,8 +149,9 @@ export component AppWindow inherits Window {
     // How much more room than that a short window has to gain before the deck comes back, so a window resized to and
     // fro at the limit does not change form each time.
     property <length> short-slack: 8px;
-    // The top row and the headers are 56 px high.
-    property <length> room-above-deck: root.height - 56px - (root.unfolded ? side-deck.full-height : deck.full-height);
+    // The top row and the headers are this high; neither the deck nor the card the button opens covers them.
+    property <length> top-row-height: 56px;
+    property <length> room-above-deck: root.height - root.top-row-height - (root.unfolded ? side-deck.full-height : deck.full-height);
     property <bool> was-short;
     out property <bool> deck-short: root.height > 0px
         && root.room-above-deck < root.two-track-rows + (root.was-short ? root.short-slack : 0px);
@@ -699,9 +700,9 @@ export component AppWindow inherits Window {
         }
         FolderPickerPane {
             x: 0px;
-            y: 56px;
+            y: root.top-row-height;
             width: root.width / 2;
-            height: max(0px, root.height - 56px - (root.deck-short ? 0px : side-deck.full-height));
+            height: max(0px, root.height - root.top-row-height - (root.deck-short ? 0px : side-deck.full-height));
             bottom-inset: root.under-button;
             cells: root.rail-cells;
             current-folder: root.current-folder;
@@ -725,9 +726,9 @@ export component AppWindow inherits Window {
         }
         if root.first-run-state != 0 : FirstRunPane {
             x: root.width / 2;
-            y: 56px;
+            y: root.top-row-height;
             width: root.width / 2;
-            height: max(0px, root.height - 56px);
+            height: max(0px, root.height - root.top-row-height);
             state: root.first-run-state;
             title: root.first-run-title;
             body: root.first-run-body;
@@ -736,9 +737,9 @@ export component AppWindow inherits Window {
         }
         if root.first-run-state == 0 : TrackListPane {
             x: root.width / 2;
-            y: 56px;
+            y: root.top-row-height;
             width: root.width / 2;
-            height: max(0px, root.height - 56px);
+            height: max(0px, root.height - root.top-row-height);
             rows: root.track-rows;
             scroll-offset: root.scroll-offset;
             scroll-tick: root.scroll-tick;
@@ -824,8 +825,8 @@ export component AppWindow inherits Window {
     }
 
     // The button in place of the deck, and the deck it opens into in the deck's own place (D162): across the window,
-    // or under the folders in the wide form, and is hidden where Search covers that place. The deck in its card is a third one: it is
-    // only there to be seen while the window is short or the card still travels.
+    // or under the folders in the wide form. It is not shown in the narrow form's Search, which covers that place. The
+    // deck in its card is a third one: it is only there to be seen while the window is short or the card still travels.
     deck-button := DeckAsAButton {
         x: 0px;
         y: 0px;
@@ -835,6 +836,7 @@ export component AppWindow inherits Window {
         open: root.deck-short ? root.deck-open : true;
         reduced-motion: root.reduced-motion;
         deck-width: root.unfolded ? root.width / 2 : root.width;
+        kept-above: root.top-row-height;
         album: root.deck-folder;
         track: root.deck-title;
         mode: root.playback-mode;

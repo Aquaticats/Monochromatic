@@ -2525,7 +2525,10 @@ and that it opens the controls.
 
 The list under the button gets scroll room so its last row comes clear of it,
 and messages stand above the button.
-A deck taller than the window scrolls.
+The open deck is at most as high as the window less the 56 px of the top row or header,
+which stay in view,
+so a press there closes it too;
+a deck taller than that scrolls inside.
 With reduced motion the deck appears and goes at once:
 Windows drops animations in Slint itself,
 on Linux the player reads and follows the settings portal (`src/system_motion.rs`),
