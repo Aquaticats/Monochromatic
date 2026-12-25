@@ -77,9 +77,9 @@ impl Rig {
     }
 
     fn name(&mut self, paths: &[&str], start_playing: bool, auto_play: bool) {
-        let paths: Vec<PathBuf> = paths.iter().map(|path| return self.tree.path(path)).collect();
+        let whole: Vec<PathBuf> = paths.iter().map(|path| return self.tree.path(path)).collect();
         self.controller.handle_command(Command::OpenNamed {
-            paths,
+            paths: whole,
             start_playing,
             auto_play,
             volume: LEVEL,
@@ -267,7 +267,7 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
     quit(rig.controller);
     let stored = Session::load();
     std::thread::sleep(Duration::from_millis(5));
-    let (mut visitor, _updates) = controller_of(&rig.tree);
+    let (mut visitor, _visitor_updates) = controller_of(&rig.tree);
     visitor.handle_command(Command::OpenNamed {
         paths: vec![rig.tree.path("music/sub/s.flac")],
         start_playing: false,
