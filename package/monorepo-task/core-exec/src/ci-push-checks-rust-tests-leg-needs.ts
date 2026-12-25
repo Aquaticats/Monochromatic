@@ -132,17 +132,12 @@ export function crateLegNeedsOf({
   // The job's steps meet a user manager, repository tools, Ubuntu packages and the steps before a crate's tests. A need
   // of another kind would be passed over, so it is refused.
   /**
-   The tools of the lock and the Rust components the needs name, none of which the job's steps install.
-   */
-  const unmetNames = [
-    ...testNeeds.lockedTools,
-    ...testNeeds.rustComponents,
-  ];
-  /**
-   Whether any need of the leg is one the job does not meet.
+   Whether any need of the leg is one the job does not meet: the job installs the same Rust components in every leg.
    */
   const unmet = testNeeds.userNamespaces || testNeeds.history
-    || (unmetNames.length > 0);
+    || (testNeeds.rustComponents
+      .length
+      > 0);
   if (unmet) {
     throw new Error(`the Rust tests check meets no such runner need yet: ${JSON.stringify(testNeeds,)}`,);
   }
