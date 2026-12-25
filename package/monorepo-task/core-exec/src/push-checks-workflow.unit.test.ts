@@ -76,6 +76,10 @@ const STEP_FIELD_LEAD = '        ';
 /**
  The job that holds the one checkout and the plan.
  */
+const PLAN_JOB = 'plan';
+/**
+ The job that holds the quick checks.
+ */
 const QUICK_JOB = 'quick';
 /**
  The job that turns every result into the commit's status.
@@ -430,6 +434,53 @@ function jobHeaderOf({ job, }: { readonly job: WorkflowJob; },): readonly string
 }
 
 /**
+ The job ids one job waits for, as its `needs` key spells them, empty for a job that waits for none.
+
+ @param job - the job to read
+
+ @returns each needed job's id
+
+ @example
+ ```ts
+ needsOf({ job: jobOf({ id: 'quick' }) }); // ['plan']
+ ```
+ */
+function needsOf({ job, }: { readonly job: WorkflowJob; },): readonly string[] {
+  /**
+   The job's header, where the key stands.
+   */
+  const header = jobHeaderOf({ job, },);
+  /**
+   Where the `needs:` key stands.
+   */
+  const at = header.findIndex(function isKey(line: string,): boolean {
+    return line.trim() === 'needs:';
+  },);
+  if (at === (-1)) return [];
+  /**
+   The value written on the key's own line, as a single job id names it.
+   */
+  const inline = (header[at] ?? '').trim()
+    .slice('needs:'.length,)
+    .trim();
+  if (inline !== '') return [inline,];
+  return children({
+    lines: header,
+    keyAt: at,
+  },)
+    .filter(function isItem(line: string,): boolean {
+      return (!line.trim()
+        .startsWith('#',)) && line.trim()
+          .startsWith('-',);
+    },)
+    .map(function id(line: string,): string {
+      return line.trim()
+        .slice(1,)
+        .trim();
+    },);
+}
+
+/**
  Whether a block of lines declares a key, at any depth.
 
  @param lines - the block to read
@@ -640,10 +691,15 @@ await describe({
             expect(JOBS.length,).toBeGreaterThan(2,);
             expect(JOBS.map(function idOf(job: WorkflowJob,): string {
               return job.id;
+            },),).toContain(PLAN_JOB,);
+            expect(JOBS.map(function idOf(job: WorkflowJob,): string {
+              return job.id;
             },),).toContain(QUICK_JOB,);
             expect(JOBS.map(function idOf(job: WorkflowJob,): string {
               return job.id;
             },),).toContain(STATUS_JOB,);
+            expect(stepsOf({ job: jobOf({ id: PLAN_JOB, },), },).length,).toBeGreaterThan(1,);
+            expect(recordStepsOf({ job: jobOf({ id: PLAN_JOB, },), },).length,).toBeGreaterThan(1,);
             expect(stepsOf({ job: jobOf({ id: QUICK_JOB, },), },).length,).toBeGreaterThan(1,);
             expect(recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },).length,).toBeGreaterThan(1,);
           },
@@ -921,10 +977,7 @@ await describe({
              */
             const job = jobOf({ id: 'oxlint-packages', },);
             expect(job.id,).not.toBe(QUICK_JOB,);
-            expect(valueOfKey({
-              lines: jobHeaderOf({ job, },),
-              key: 'needs',
-            },),).toContain('quick',);
+            expect(needsOf({ job, },),).toStrictEqual(['plan',],);
             /**
              The Oxlint job's steps, in the order the runner runs them.
              */
@@ -948,8 +1001,8 @@ await describe({
              The lint step's whole text, which holds its environment block.
              */
             const lintText = (steps[oxlintAt]?.lines ?? []).join('\n',);
-            expect(lintText,).toContain(`SINCE: \${{ needs.quick.outputs.check-oxlint-packages-since }}`,);
-            expect(lintText,).toContain(`PACKAGES: \${{ needs.quick.outputs.check-oxlint-packages-packages }}`,);
+            expect(lintText,).toContain(`SINCE: \${{ needs.plan.outputs.check-oxlint-packages-since }}`,);
+            expect(lintText,).toContain(`PACKAGES: \${{ needs.plan.outputs.check-oxlint-packages-packages }}`,);
             expect(lintText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
             /**
              The job's matrix, which expands the shards the plan computed and lets every leg finish when one is red.
@@ -957,7 +1010,7 @@ await describe({
             const theJobText = job.lines.join('\n',);
             expect(theJobText,).toContain('strategy:');
             expect(theJobText,).toContain('fail-fast: false');
-            expect(theJobText,).toContain(`include: \${{ fromJSON(needs.quick.outputs.check-oxlint-packages-matrix) }}`,);
+            expect(theJobText,).toContain(`include: \${{ fromJSON(needs.plan.outputs.check-oxlint-packages-matrix) }}`,);
             // A shard whose step failed ends red through the job's last step, which every job with a check carries.
             expect(steps.at(-1,)?.fields.get('run',),).toBe(GATE_RUN,);
             // The quick job's checks and the heavy Linux job do not carry the linter and do not need its job.
@@ -1020,10 +1073,7 @@ await describe({
              */
             const job = jobOf({ id: 'closure-rust', },);
             expect(job.id,).not.toBe(QUICK_JOB,);
-            expect(valueOfKey({
-              lines: jobHeaderOf({ job, },),
-              key: 'needs',
-            },),).toContain('quick',);
+            expect(needsOf({ job, },),).toStrictEqual(['plan',],);
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'runs-on',
@@ -1031,7 +1081,7 @@ await describe({
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'if',
-            },),).toContain(`needs.quick.outputs.check-closure-rust-runs == 'true'`,);
+            },),).toContain(`needs.plan.outputs.check-closure-rust-runs == 'true'`,);
             /**
              The closure rule job's steps, in the order the runner runs them.
              */
@@ -1042,7 +1092,7 @@ await describe({
             const jobText = job.lines.join('\n',);
             expect(jobText,).toContain('strategy:');
             expect(jobText,).toContain('fail-fast: false');
-            expect(jobText,).toContain(`include: \${{ fromJSON(needs.quick.outputs.check-closure-rust-matrix) }}`,);
+            expect(jobText,).toContain(`include: \${{ fromJSON(needs.plan.outputs.check-closure-rust-matrix) }}`,);
             expect(steps.at(-1,)?.fields.get('run',),).toBe(GATE_RUN,);
             /**
              The step that installs the Rust toolchain and the component the closure rule reads.
@@ -1100,13 +1150,13 @@ await describe({
             expect(prepareAt,).toBeGreaterThan(librariesAt,);
             expect(lintAt,).toBeGreaterThan(prepareAt,);
             const prepareText = (steps[prepareAt]?.lines ?? []).join('\n',);
-            expect(prepareText,).toContain(`PACKAGES: \${{ needs.quick.outputs.check-closure-rust-packages }}`,);
+            expect(prepareText,).toContain(`PACKAGES: \${{ needs.plan.outputs.check-closure-rust-packages }}`,);
             expect(prepareText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
             const lintStep = steps[lintAt];
             expect(lintStep?.fields.get('continue-on-error',),).toBe('true',);
             expect(lintStep?.fields.get('run',),).toContain('ci-push-checks-closure-changed.ts',);
             const lintText = (lintStep?.lines ?? []).join('\n',);
-            expect(lintText,).toContain(`PACKAGES: \${{ needs.quick.outputs.check-closure-rust-packages }}`,);
+            expect(lintText,).toContain(`PACKAGES: \${{ needs.plan.outputs.check-closure-rust-packages }}`,);
             expect(lintText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
             expect(lintStep?.fields.get('run',) ?? '',).not.toContain('${{');
           },
@@ -1197,33 +1247,29 @@ await describe({
           },
         },),
         it({
-          name: 'carries every check with a known pass forward in the quick job before any other quick work runs, so a failed or cut-off job cannot lose it or invent one',
+          name: 'carries every check with a known pass forward in the plan job right after the plan step, so a failed or cut-off job cannot lose it or invent one',
           fn: async () => {
             /**
-             The quick job's steps, in the order the runner runs them.
+             The plan job's steps, in the order the runner runs them.
              */
-            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            const steps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
             /**
-             Where the carry steps must stand: after the plan and before the scanner install.
+             Where the carry steps must stand.
              */
             const planAt = steps.findIndex(function isPlan(step: WorkflowStep,): boolean {
               return (step.fields.get('id',) ?? '') === 'plan';
             },);
-            const scannerAt = steps.findIndex(function isScanner(step: WorkflowStep,): boolean {
-              return (step.fields.get('id',) ?? '') === 'scanner-install';
-            },);
             expect(planAt,).toBeGreaterThanOrEqual(0,);
-            expect(scannerAt,).toBeGreaterThan(planAt,);
             for (const check of CHECK_CATALOGUE) {
               /**
-               Every record step of this check in the quick job.
+               Every record step of this check in the plan job.
                */
-              const records = recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
+              const records = recordStepsOf({ job: jobOf({ id: PLAN_JOB, },), },)
                 .filter(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
                   return candidate.check.id === check.id;
                 },);
               /**
-               The quick job's carry record step for this check.
+               The plan job's carry record step for this check.
                */
               const carry = records.find(function isCarry(candidate) {
                 return candidate.name.includes(`check-${check.id}-carry`,);
@@ -1239,8 +1285,14 @@ await describe({
                 return candidate.lines.join('\n',) === carry.step.lines.join('\n',);
               },);
               expect(carryAt,).toBeGreaterThan(planAt,);
-              expect(carryAt,).toBeLessThan(scannerAt,);
             }
+            // The carry steps stand immediately after the plan step and nothing else of the job follows them.
+            expect(recordStepsOf({ job: jobOf({ id: PLAN_JOB, },), },)
+              .every(function isCarry(record) {
+                return record.name.includes('-carry',);
+              },),).toBe(true,);
+            expect(steps.at(planAt + 1,)?.fields.get('name',),).toContain('record ');
+            expect(steps.at(-1,)?.fields.get('name',),).toContain('record ');
           },
         },),
         it({
@@ -1341,7 +1393,7 @@ await describe({
             /**
              Every value that names a runner value without being an expression, which the runner would hand over as that
              literal text: run 47671949236 of the workflow handed the heavy Linux loop the twelve characters
-             `needs.quick` and the words after them, and the loop selected no task at all.
+             `needs.plan` and the words after them, and the loop selected no task at all.
              */
             const bare: string[] = [];
             for (const line of LINES) {
@@ -1402,7 +1454,7 @@ await describe({
               for (const check of HEAVY_CHECKS.filter(function isInJob(candidate: PushCheck,): boolean {
                 return candidate.job === id;
               },)) {
-                rest = rest.replaceAll(`needs.quick.outputs.check-${check.id}-runs == 'true'`, '',);
+                rest = rest.replaceAll(`needs.plan.outputs.check-${check.id}-runs == 'true'`, '',);
               }
               expect(rest.trim(),).toBe('',);
             }
@@ -1490,7 +1542,7 @@ await describe({
                 return candidate.id === id;
               },);
               expect(check?.job,).toBe('host-evidence-linux',);
-              expect(guard,).toContain(`needs.quick.outputs.check-${id}-runs == 'true'`,);
+              expect(guard,).toContain(`needs.plan.outputs.check-${id}-runs == 'true'`,);
               /**
                Every record step of this check in the shared job.
                */
@@ -1562,7 +1614,7 @@ await describe({
                 return (candidate.fields.get('id',) ?? '') === id;
               },);
               expect(step,).toBeDefined();
-              expect(step?.fields.get('if',) ?? '',).toContain(`needs.quick.outputs.check-${id}-runs == 'true'`,);
+              expect(step?.fields.get('if',) ?? '',).toContain(`needs.plan.outputs.check-${id}-runs == 'true'`,);
               expect(step?.fields.get('continue-on-error',),).toBe('true',);
               expect(step?.fields.get('run',),).toBe(`pants --no-pantsd export-codegen ${task}`,);
             }
@@ -1584,7 +1636,7 @@ await describe({
              The tmux install step's own lines.
              */
             const tmux = steps[tmuxAt];
-            expect(tmux?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-bash-poke-tui-runs == \'true\'',);
+            expect(tmux?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-bash-poke-tui-runs == \'true\'',);
             expect((tmux?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends tmux',);
           },
         },),
@@ -1596,7 +1648,7 @@ await describe({
               return (candidate.fields.get('id',) ?? '') === 'cargo-shadow-suite';
             },);
             expect(step,).toBeDefined();
-            expect(step?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-cargo-shadow-suite-runs == \'true\'',);
+            expect(step?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-cargo-shadow-suite-runs == \'true\'',);
             expect(step?.fields.get('continue-on-error',),).toBe('true',);
             expect(step?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts',);
             const toolsAt = steps.findIndex(function isTools(candidate: WorkflowStep,): boolean {
@@ -1651,7 +1703,7 @@ await describe({
             },);
             expect(fetchAt,).toBeGreaterThanOrEqual(0,);
             expect(suiteAt,).toBeGreaterThan(fetchAt,);
-            expect(steps[fetchAt]?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-rust-cli-fy-runs == \'true\'',);
+            expect(steps[fetchAt]?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-rust-cli-fy-runs == \'true\'',);
             expect(steps[fetchAt]?.fields.get('continue-on-error',),).toBe('true',);
             /**
              The fetch step's own lines.
@@ -1752,7 +1804,7 @@ await describe({
             expect(restoreLines,)
               .toContain(`cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-`,);
             expect(restore?.fields.get('if',) ?? '',)
-              .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
+              .toContain('needs.plan.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
             // The save step reads the hit from this id, so the restore step's own entry must carry it.
             expect(restore?.fields.get('id',),).toBe('fuzz-cache',);
           },
@@ -1826,7 +1878,7 @@ await describe({
                The step's whole text, which holds its environment block.
                */
               const text = (last?.lines ?? []).join('\n',);
-              expect(text,).toContain(`CHECKS_RUN: \${{ ${id === QUICK_JOB ? 'steps.plan' : 'needs.quick'}.outputs.checks-run }}`,);
+              expect(text,).toContain(`CHECKS_RUN: \${{ needs.plan.outputs.checks-run }}`,);
               expect(text,).toContain(`STEPS: \${{ toJSON(steps) }}`,);
             }
           },
@@ -1895,6 +1947,51 @@ await describe({
       ],
     },),
     //endregion The step that turns a job red
+    //region Which job each job waits for
+    describe({
+      name: 'which job each job waits for',
+      children: [
+        it({
+          name: 'waits for the plan job alone, except the quick job, the two publish starts and the status job, which also wait for the quick job',
+          fn: async () => {
+            /**
+             What each job's `needs` must name.
+             */
+            const expected = new Map<string, readonly string[]>([
+              [PLAN_JOB, [],],
+              [QUICK_JOB, ['plan',],],
+              ...HEAVY_JOB_IDS.map(function planOnly(id: string,): readonly [string, readonly string[]] {
+                return [id, ['plan',],];
+              },),
+              ['start-publish-after-package-tests', ['plan', 'quick', 'package-tests', 'browser-tests',],],
+              ['start-publish-after-the-other-package-checks', [
+                'plan', 'quick', 'package-tests', 'browser-tests', 'heavy-linux', 'host-evidence-linux',
+              ],],
+              [STATUS_JOB, JOBS.filter(function isNotStatus(job: WorkflowJob,): boolean {
+                return job.id !== STATUS_JOB;
+              },)
+                .map(function idOf(job: WorkflowJob,): string {
+                  return job.id;
+                },),],
+            ],);
+            expect([...expected.keys(),].toSorted(),).toStrictEqual(JOBS.map(function idOf(job: WorkflowJob,): string {
+              return job.id;
+            },)
+              .toSorted(),);
+            for (const job of JOBS) {
+              expect({
+                job: job.id,
+                needs: needsOf({ job, },).toSorted(),
+              },).toStrictEqual({
+                job: job.id,
+                needs: (expected.get(job.id,) ?? []).toSorted(),
+              },);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion Which job each job waits for
     //region The one status
     describe({
       name: 'the last job',
@@ -1949,13 +2046,14 @@ await describe({
              The step's whole text, which holds the environment block.
              */
             const text = (step?.lines ?? []).join('\n',);
-            expect(text,).toContain(`PLAN: \${{ toJSON(needs.quick.outputs) }}`,);
+            expect(text,).toContain(`PLAN: \${{ toJSON(needs.plan.outputs) }}`,);
             // The status reads only the plan and each job's outputs and results; a job no longer waits in a group of
             // its own, so it reads no annotation and needs no token.
             expect(text,).not.toContain('GH_TOKEN');
-            // The quick job's checks report through its outputs, so its own conclusion is the only line that says a
-            // step of that job failed.
+            // The plan and quick jobs each report through their own result and outputs.
+            expect(text,).toContain(`PLAN_RESULT: \${{ needs.plan.result }}`,);
             expect(text,).toContain(`QUICK_RESULT: \${{ needs.quick.result }}`,);
+            expect(text,).toContain(`QUICK_OUTPUTS: \${{ toJSON(needs.quick.outputs) }}`,);
             for (const id of HEAVY_JOB_IDS) {
               expect(text,).toContain(`${jobVariableOf({
                 job: id,
@@ -1998,7 +2096,7 @@ await describe({
              The scan step's own environment.
              */
             const scan = (steps[scanAt]?.lines ?? []).join('\n',);
-            expect(scan,).toContain(`FORBIDDEN_STRINGS_BASELINE: \${{ steps.plan.outputs.check-forbidden-strings-since }}`,);
+            expect(scan,).toContain(`FORBIDDEN_STRINGS_BASELINE: \${{ needs.plan.outputs.check-forbidden-strings-since }}`,);
             expect(scan,).toContain(`FORBIDDEN_STRINGS_LIST: \${{ secrets.FORBIDDEN_STRINGS_LIST }}`,);
           },
         },),
@@ -2013,9 +2111,9 @@ await describe({
           name: 'checks out this commit one commit deep and blobless, fetches main, and runs the plan after that fetch',
           fn: async () => {
             /**
-             The quick job's steps, in the order the file declares them.
+             The plan job's steps, in the order the file declares them.
              */
-            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            const steps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
             /**
              Where each of the three steps this region is about stands, so their order is part of the case.
              */
@@ -2064,11 +2162,12 @@ await describe({
           name: 'publishes every answer the record steps and the heavy jobs read, so a job can never read a name the plan does not write',
           fn: async () => {
             /**
-             The quick job's outputs, which publish the plan's answers by name.
+             The plan job's outputs, which publish the plan's answers by name.
              */
+            const planHeader = jobHeaderOf({ job: jobOf({ id: PLAN_JOB, },), },);
             const outputs = children({
-              lines: jobHeaderOf({ job: jobOf({ id: QUICK_JOB, },), },),
-              keyAt: jobHeaderOf({ job: jobOf({ id: QUICK_JOB, },), },).findIndex(function isKey(line: string,): boolean {
+              lines: planHeader,
+              keyAt: planHeader.findIndex(function isKey(line: string,): boolean {
                 return line.trim() === 'outputs:';
               },),
             },);
@@ -2083,6 +2182,19 @@ await describe({
             expect(outputs,).toContain(`      check-oxlint-packages-matrix: \${{ steps.plan.outputs.check-oxlint-packages-matrix }}`,);
             expect(outputs,).toContain(`      check-closure-rust-packages: \${{ steps.plan.outputs.check-closure-rust-packages }}`,);
             expect(outputs,).toContain(`      check-closure-rust-matrix: \${{ steps.plan.outputs.check-closure-rust-matrix }}`,);
+            /**
+             The quick job's outputs, which publish its checks' own outcomes by name.
+             */
+            const quickHeader = jobHeaderOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            const quickOutputs = children({
+              lines: quickHeader,
+              keyAt: quickHeader.findIndex(function isKey(line: string,): boolean {
+                return line.trim() === 'outputs:';
+              },),
+            },);
+            for (const check of QUICK_CHECKS) {
+              expect(quickOutputs,).toContain(`      ${check.id}-outcome: \${{ steps.${check.id}.outcome }}`,);
+            }
           },
         },),
       ],

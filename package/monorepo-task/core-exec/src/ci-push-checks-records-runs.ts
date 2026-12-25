@@ -20,7 +20,7 @@ export const RUN_LIST_PAGE_SIZE: number = 100;
 /**
  How many jobs of one run are read in one request.
 
- A push run holds one quick job and a handful of heavy ones, so a single page holds every job whose step writes a record.
+ A push run holds the plan job, the quick job and a handful of heavy ones, so a single page holds every job whose step writes a record.
  */
 export const JOBS_PAGE_SIZE: number = 100;
 

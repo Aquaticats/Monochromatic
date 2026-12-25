@@ -221,6 +221,7 @@ export {
   type DriftCommand,
 } from './ci-push-checks-drift-check-logic.ts';
 export {
+  PLAN_JOB,
   QUICK_JOB,
   reportOf,
   verdictOf,

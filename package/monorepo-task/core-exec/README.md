@@ -1758,7 +1758,7 @@ written by the round that wired it,
 amended by the round of 2026-12-18 for workflow-level concurrency and the toml-edit fuzz step bound,
 no reviewer from another vendor has read it.
 
-- `quick`:
+- `plan`:
   one checkout of `main`'s history alone,
   a partial clone filtered to `blob:none` and one commit deep,
   then one `git fetch` of `main`,
@@ -1766,9 +1766,32 @@ no reviewer from another vendor has read it.
   which deepens that one-commit history as far as the oldest run it may read,
   and prints one `check <id>: starts|does not start|fails without starting: <reason>` line per check in the run log
   (see "The history the plan deepens"),
-  then the scan,
-  then the lint of the changed static files,
-  then the four drift checks,
+  then one carry step per check,
+  `record <id> <marker> ${{ steps.plan.outputs.check-<id>-carry }}`,
+  writes what the plan knows on into this run:
+  an unchanged check carries `passed=<head>`,
+  a check that runs or is deferred carries `passed=<last pass> passedAt=<run epoch>`,
+  and a check with no known pass carries nothing.
+  A check that passes at its own head writes its own record step in its check's job;
+  an actual pass at the head beats any carried pass in the same run.
+  A failed,
+  cancelled or cut-off check writes no pass at its head and only the carry of its older pass remains,
+  so it starts again until it passes.
+  A check the push did not need is carried here as a pass at this head,
+  so its last pass advances without running it,
+  and a check that runs keeps its older pass carried even if the run is cut off before its jobs finish.
+  It publishes every output the quick job used to publish from the plan:
+  the event,
+  head,
+  records,
+  check lists and every check's answers.
+- `quick`:
+  needs `plan` and runs the quick checks as they are.
+  It checks out its own clone,
+  fetches `main` and the commit each quick check starts at when its range is a commit,
+  then runs the scan,
+  the lint of the changed static files,
+  the four drift checks,
   `catalog-specifiers` when the plan selects it,
   and the container-limit ledger test,
   which reads every tracked file.
@@ -1777,34 +1800,26 @@ no reviewer from another vendor has read it.
   so a failed one leaves the checks and record steps behind it running,
   and the job's last step turns the job red (see "What a red check shows").
   Each starts on the plan's own answer alone
-  (`!cancelled() && check-<id>-runs == 'true'`),
+  (`!cancelled() && needs.plan.outputs.check-<id>-runs == 'true'`),
   never on an earlier setup step's success,
   so a setup step that fails fails only the checks that need it instead of skipping every check behind it.
   Each check is followed by its own `record <id> <marker>` step,
-  guarded by `steps.<id>.outcome == 'success'`.
-  Right after the plan,
-  before the scanner install and every other quick step,
-  one carry step per check,
-  `record <id> <marker> ${{ steps.plan.outputs.check-<id>-carry }}`,
-  writes what the plan knows on into this run:
-  an unchanged check carries `passed=<head>`,
-  a check that runs or is deferred carries `passed=<last pass> passedAt=<run epoch>`,
-  and a check with no known pass carries nothing.
-  A check that passes at its own head writes its own record step there;
-  an actual pass at the head beats any carried pass in the same run.
-  A failed,
-  cancelled or cut-off check writes no pass at its head and only the carry of its older pass remains,
-  so it starts again until it passes.
+  guarded by `steps.<id>.outcome == 'success'`,
+  and its outcome is published in the quick job's own `outputs`.
   The scanner install is one check's own prerequisite:
   it carries the token `gh attestation verify` reads
   and `continue-on-error`,
   so its failure reaches the scan and the last job names that one check red.
-  A check the push did not need is carried here as a pass at this head,
-  so its last pass advances without running it,
-  and a check that runs keeps its older pass carried even if the run is cut off before its jobs finish.
-- every heavy job starts under an `if` that reads only `needs.quick.outputs.check-<id>-runs`
+- every job that runs a heavy check needs `plan`
+  and starts under an `if` that reads only `needs.plan.outputs.check-<id>-runs`
   and `!cancelled()`,
   so a red quick check never skips one.
+  When a quick check is red,
+  the other jobs still run on:
+  one push then names everything red,
+  and the last job reports them together.
+  The registry publish still waits for the plan,
+  the quick job and the other jobs it needs.
   The heavy Linux checks run in jobs of their own by what they compile:
   `heavy-linux-scanner-and-linter` (the forbidden-strings scanner and the repository linter),
   `heavy-linux-git-wrapper` (the Git wrapper's tools and the type check of its fuzz sidecar)
@@ -2005,7 +2020,7 @@ A job whose result the workflow did not hand over is never read as a pass.
 Status:
 unapproved and non-final.
 
-The quick job's checkout is a partial clone filtered to `blob:none` and one commit deep,
+The plan job's checkout is a partial clone filtered to `blob:none` and one commit deep,
 and the `git fetch` after it refreshes `origin/main` without deepening anything:
 measured on 2026-12-06,
 the clone stayed one commit deep after it.
@@ -2207,18 +2222,21 @@ and takes an actual pass at a run's head over any carried pass.
 After the run window it falls back to the carried passes,
 deepens the checkout to the oldest carried `passedAt` it needs,
 and accepts a carried commit only when it is an ancestor of this head.
+The reader reads the steps of every job of a run and never selects a job by name,
+so a record written by an older run whose steps stand in the old `quick` job still counts
+alongside one whose carry and record steps stand in the `plan` and `quick` jobs.
 
 What a broken run does to the chain:
 
 - A failed check writes no record at its head;
-  its carry from the quick job keeps the older pass,
+  its carry from the plan job keeps the older pass,
   so the range still holds the change that failed and the check starts again.
 - A cancelled job writes no pass;
-  its run's quick carry keeps the older pass.
+  its run's plan carry keeps the older pass.
   A waiting run a newer push replaced never starts,
   so it writes neither a plan nor a carry,
   and no list the store asks for holds it.
-  If a quick job is cut off before writing carries,
+  If the plan job is cut off before writing carries,
   the next plan finds the carries of an older run,
   and a token that cannot be read or names a non-ancestor commit is ignored,
   so the check reads its whole tree instead.
@@ -3627,7 +3645,7 @@ every package whose check reads a changed package or shared input,
 and the packages that were red at the last run that looked at them and still hold a crate;
 a leg whose list names no package fails and records nothing;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
-and the plan writes the package list and shard matrix into the quick job's outputs.
+and the plan writes the package list and shard matrix into the plan job's outputs.
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
 which `src/ci-push-checks-closure-package-times.ts` holds with where it comes from.
 The packages of one folder below `package/`,
@@ -4152,7 +4170,8 @@ so the newest state still gets a whole result and a green status only from the r
 
 A run that starts finishes every job it selected,
 because `cancel-in-progress` is false.
-The last job compares the plan with each job's own `outputs` and with the quick job's own conclusion.
+The last job compares the plan with each job's own `outputs` and with the plan job's and the quick job's own conclusions.
+It is red when either the plan job or the quick job did not end green.
 A job that concluded anything other than `success` or `skipped`,
 and a planned check whose step did not succeed,
 keep the run red.
@@ -4217,7 +4236,7 @@ and none is meant to be set by a workflow.
 
 One line per answer,
 in `name=value` form,
-so a workflow reads them with `steps.plan.outputs.<name>`:
+so the plan job reads them with `steps.plan.outputs.<name>` and every other job reads them with `needs.plan.outputs.<name>`:
 
 - `event`,
   `head`,
@@ -4450,7 +4469,7 @@ and the wiring round must keep all six:
    The daily run reads no record for it:
    it compares with the daily run before it
    (see "The daily run's comparison").
-1. Every check with a known pass also writes a carry step in the quick job before any other quick work,
+1. Every check with a known pass also writes a carry step in the plan job right after the plan,
    named `record <id> <marker> passed=<commit> [passedAt=<epoch>]`,
    carrying a pass at this head when the check was not needed and its older pass otherwise.
    The reader prefers an actual pass at a run's head over a carried one,
