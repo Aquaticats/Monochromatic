@@ -1,0 +1,24 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/gradle-write-library-checksums",
+  "description": "Writes the file of library checksums each Gradle build of this repository verifies its downloads against.",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/gradle-switch-library-sites": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "files": [
+    "src",
+    "LICENSES"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/gradle/write-library-checksums"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/gradle/write-library-checksums"
+}
