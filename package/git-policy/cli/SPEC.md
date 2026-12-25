@@ -982,6 +982,16 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   only when the repository lists `worktree-place` and does not set it to `off`.
   Nothing is moved and no registration is changed,
   and the section leaves the exit status unchanged.
+- Each unfinished ZFS add whose try by the commit service ended `state=stays` for its binding's nonce is named on
+  standard error,
+  one line each,
+  after the origin cleanup lines:
+  `zfs: unfinished add:`,
+  the whole reason,
+  and the `git worktree remove --force` command that removes it.
+  Only the record folder is read,
+  so the line is printed also where no pool can be read,
+  and the section leaves the exit status unchanged.
 - It says on stderr whether Git's own fsmonitor is off (see "Git's own fsmonitor" in `README.md`).
   It reads one listing,
   `git config --list --show-origin --show-scope -z`,
@@ -6734,8 +6744,47 @@ the slot and whatever Git registered,
 and the record's phase names the last step that wrote.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned` and `mounted` before any Git query starts:
-an add at that slot and a removal of it go to their own routes;
-the command takes the slot's claim and re-reads the binding under it,
+an add at that slot and a removal of it go to their own routes.
+A command that neither stands in the slot nor names it (by `-C`,
+`--git-dir` or `--work-tree`) takes no claim and opens no folder below the slot.
+It reads `<slot>.attempt`,
+and where no try stands it writes `state=asked` there,
+queues one upkeep record of reference `refs/worktree/cli-git-service/unfinished-add` in the common Git directory
+and wakes the commit service.
+Of the commands elsewhere,
+only one whose subcommand is `worktree` prints anything about an add:
+that the service was asked,
+once,
+the line of an add that stays,
+and once the line a finished try left.
+Every other command elsewhere asks the service in the same way and prints nothing;
+a command that stands in the slot or names it prints the finished try's line too.
+The service,
+after its upkeep,
+makes one try for each unfinished add on a thread of its own:
+`state=running` with its process number,
+then `state=done` with the line a command that hears of it prints once,
+or `state=stays` with the reason and a digest of the release,
+the binding,
+the sizes and times of `<slot>.fill-tree`,
+`.left-out-changes`,
+`.restore-changes` and `.kept-tree`,
+and whether the mount table holds the clone at the slot.
+While the digest holds (and no unanswered proof was answered since),
+no try is made,
+and a `git worktree` command elsewhere prints one line naming the slot,
+its `git worktree remove --force` command and `git monochromatic-git-policy-cli doctor`,
+never the reason.
+`doctor` prints the reason of every add whose try ended `state=stays` for the binding's own nonce,
+from the record folder alone,
+and the command that removes it.
+The service also tries again when the path `<slot>.kept-tree` names no longer differs.
+A removal that meets the claim of a running try writes `<slot>.give-way`;
+the try asks for that word between two folders of a walk,
+before it unmounts and before it destroys,
+lets go,
+and the removal takes the claim.
+A try or a command inside the slot takes the slot's claim and re-reads the binding under it,
 so a completed add or a removed record between scan and claim is left alone;
 when the record is `mounted` and either the trash's manifest records the copied administration and its pointer entry,
 or the slot's `.git` already is the saved pointer,
@@ -6757,6 +6806,9 @@ snapshot and records.
 A normal add records no digest of the tree.
 At mount it writes the origin snapshot proof at `<slot>.fill-tree` and walks no entry of the clone.
 After the leave-outs it writes `<slot>.left-out-changes` with the trash name and the manifest's SHA-256.
+Before the restore's `git clean --force -d` it writes `<slot>.clean-removes` with every untracked path the clone holds,
+empty folders included;
+a resumed fill adds to the list.
 After the restore it writes `<slot>.restore-changes` with the paths the restore removed and the paths it wrote,
 each with the stat data the private index recorded for it.
 An unmounted clone is mounted at its slot first,
@@ -6863,6 +6915,9 @@ Only differences the add's records explain are accepted:
 a directory moved into the manifest's trash at the path its identity matches,
 a path listed as removed by the restore record,
 or a written path whose stat data equals the restore record.
+A path of `<slot>.clean-removes` that the clone no longer holds is left out of the fresh copy with everything below it,
+because the add removed it itself;
+a path of that list that stands in the clone is compared like every other.
 A record that is missing,
 unreadable,
 damaged,

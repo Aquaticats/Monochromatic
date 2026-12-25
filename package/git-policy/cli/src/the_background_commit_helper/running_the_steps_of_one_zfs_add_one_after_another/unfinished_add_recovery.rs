@@ -26,6 +26,32 @@
 use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_route_claim::take_the_claim;
+/// Import what a command elsewhere does and what the service settled.
+/// What:
+///  `what_a_command_elsewhere_says` reads records and asks the service,
+///  and `what_the_service_settled` answers the lines of the adds it settled.
+/// Why:
+///  A command that is not about an unfinished worktree does not settle it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { whatACommandElsewhereSays, whatTheServiceSettled } from './unfinished_add_notices';
+/// ```
+use super::unfinished_add_notices::{
+    what_a_command_elsewhere_says,
+    what_the_service_settled,
+};
+/// Import the question whether a removal asked this try to let go.
+/// What:
+///  `give_way_if_asked` answers a refusal when it did.
+/// Why:
+///  A try that took the claim after a removal asked gives it back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { giveWayIfAsked } from './unfinished_add_attempt_record';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
 use super::unfinished_add_finish::{
     fill_is_ready_to_exchange,
     finish_the_unfinished_add,
@@ -33,11 +59,13 @@ use super::unfinished_add_finish::{
 use super::unfinished_add_recovery_slots::{
     Meeting,
     canonical_or_itself,
+    a_route_of_its_own_settles,
     meetings_for,
     names_the_same_slot,
     selected_registration,
     slot_inside,
     the_slot_path,
+    the_slot_stood_in,
 };
 use super::unfinished_add_rollback::roll_back_the_unfinished_add;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
@@ -99,7 +127,7 @@ impl RecoveryEnd {
 }
 
 /// Settle one meeting under its slot's claim.
-fn settle_one(
+pub(super) fn settle_one(
     meeting: &Meeting<'_>,
     inside_slot: Option<&Path>,
     add_destination: Option<&Path>,
@@ -115,16 +143,9 @@ fn settle_one(
             ));
         }
     };
-    if let Some(destination) = add_destination
-        && names_the_same_slot(destination, slot_path.as_path())
-    {
-        // The add itself continues its recorded request through the route's own resume.
-        return Ok(None);
-    }
-    if let Some(destination) = removal_destination
-        && names_the_same_slot(destination, slot_path.as_path())
-    {
-        // The removal route clears this slot and prints what it removed.
+    // The add continues its recorded request through the route's own resume, and the removal route clears the slot
+    //  and prints what it removed.
+    if a_route_of_its_own_settles(meeting.record, add_destination, removal_destination) {
         return Ok(None);
     }
     let inside_this_slot: bool = match inside_slot {
@@ -168,6 +189,11 @@ fn settle_one(
     ) {
         let _released: Result<(), _> = claim.release();
         return Ok(None);
+    }
+    // A removal that asked while this try took the claim gets it at once.
+    if let Err(word) = give_way_if_asked() {
+        let _released: Result<(), _> = claim.release();
+        return Err(word);
     }
     let settled: Result<RecoveryEnd, String> = if fill_is_ready_to_exchange(&record) {
         match finish_the_unfinished_add(
@@ -215,16 +241,22 @@ fn settle_one(
 }
 
 /// What:
-///  Settle every unfinished ZFS add a wrapper command meets,
-///  and answer the one line each ending prints.
+///  Meet every unfinished ZFS add of the repository before a wrapper command's own Git,
+///  and answer the lines the command prints:
+///  a command inside the worktree settles its add,
+///  a command elsewhere asks the commit service,
+///  and only a `git worktree` command elsewhere prints anything about it
+///  (`a_worktree_command`).
 /// Why:
 ///  The command path calls this before its own Git starts,
 ///  and a command started inside a slot that holds a copied administration
 ///  is moved to that slot's real repository before the scan.
+///  Scripts make many calls,
+///  so a command that is not about worktrees says nothing about another worktree's add.
 ///
 /// # Errors
 /// The command itself needs a worktree whose state cannot be proved safe.
-/// Recovery failures in a different worktree are notices and do not end the scan.
+/// An add of a different worktree is not tried here and ends no command.
 pub(crate) fn recover_unfinished_adds_before_a_command(
     real_git: &Path,
     overlay: &[(OsString, OsString)],
@@ -232,6 +264,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     explicit_targets: &[PathBuf],
     direct_add_destination: Option<&Path>,
     direct_removal_destination: Option<&Path>,
+    a_worktree_command: bool,
 ) -> Result<Vec<String>, String> {
     let Some(start) = command_start else {
         return Ok(Vec::new());
@@ -264,6 +297,11 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
         }
     }
     for directory in &common_dirs {
+        lines.extend(what_the_service_settled(
+            directory.as_path(),
+            a_worktree_command,
+            targeted.as_slice(),
+        ));
         let meetings = match meetings_for(std::slice::from_ref(directory)) {
             Ok(records) => records,
             Err(reason) => {
@@ -288,29 +326,30 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 slot: slot.as_str(),
                 record,
             };
-            let mut inside_slot = None;
-            for (checkout, selected) in &targeted {
-                if selected.file_name() == Some(std::ffi::OsStr::new(slot))
-                    && Some(checkout.as_path()) == common.parent()
-                {
-                    inside_slot = Some(selected.as_path());
-                    break;
-                }
-            }
-            match settle_one(
-                &meeting,
-                inside_slot,
+            let inside_slot: Option<&Path> =
+                the_slot_stood_in(targeted.as_slice(), common.as_path(), slot);
+            if a_route_of_its_own_settles(
+                record,
                 direct_add_destination,
                 direct_removal_destination,
-                real_git,
-                overlay,
             ) {
+                continue;
+            }
+            // Only a command inside the worktree settles it itself. For every other command the add costs a record
+            //  read: the commit service makes the try.
+            if inside_slot.is_none() {
+                // Every command asks the service; only a `git worktree` command is told of the add.
+                let said: Option<String> =
+                    what_a_command_elsewhere_says(&meeting, real_git, overlay);
+                if a_worktree_command {
+                    lines.extend(said);
+                }
+                continue;
+            }
+            match settle_one(&meeting, inside_slot, None, None, real_git, overlay) {
                 Ok(Some(line)) => lines.push(line),
                 Ok(None) => {}
-                Err(reason) if inside_slot.is_some() => return Err(reason),
-                Err(reason) => lines.push(format!(
-                    "monochromatic-git-policy-cli: recovery of worktree `{slot}` remains incomplete ({reason}). Commands outside that worktree can continue.\n"
-                )),
+                Err(reason) => return Err(reason),
             }
         }
     }
