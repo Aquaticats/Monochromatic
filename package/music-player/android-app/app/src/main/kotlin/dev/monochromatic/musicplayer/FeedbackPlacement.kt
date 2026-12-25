@@ -72,6 +72,10 @@ import androidx.compose.ui.Alignment
 // ```
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 
@@ -123,13 +127,14 @@ import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.PaneClearance
 
 // What:     `import dev.monochromatic.musicplayer.core.leftPaneClearance` is the rule that answers that distance.
-// Why:      The overlay reads the same rule the left pane's rows and deck read, so the three cannot disagree.
+// Why:      The overlay reads the same rules the panes' rows and the deck read, so they cannot disagree.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { leftPaneClearance } from "dev.monochromatic.musicplayer/core/PaneClearance";
 // ```
 import dev.monochromatic.musicplayer.core.leftPaneClearance
+import dev.monochromatic.musicplayer.core.rightPaneClearance
 
 // What:     `internal val FEEDBACK_DECK_GAP: Dp = 16.dp` is the distance between the overlay's bottom edge and the top
 //           edge of the deck that owns the page's bottom edge.
@@ -152,19 +157,18 @@ internal val FEEDBACK_DECK_GAP: Dp = 16.dp
 // ```ts
 // const FEEDBACK_EDGE_INSET = 16; // dp
 // ```
-/** Distance between the overlay and the start and end edges, and the bottom edge where no deck owns it. */
+/** Distance between the overlay and the start and end edges, and the bottom edge with two panes. */
 internal val FEEDBACK_EDGE_INSET: Dp = 16.dp
 
-// What:     `private const val LEFT_PANE_SHARE: Float = 0.5f` is the share of the window the left pane takes.
-// Why:      D110 splits a creased window into exact halves, so the overlay's container takes half the width before
-//           its clearance is taken out.
+// What:     `private const val PANE_SHARE: Float = 0.5f` is the share of the window one of two panes takes.
+// Why:      The unfolded screen splits into exact halves (D110), and the overlay's container takes one of them.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const LEFT_PANE_SHARE = 0.5;
+// const PANE_SHARE = 0.5;
 // ```
-/** Share of the window width that the left pane takes on a creased unfolded screen. */
-private const val LEFT_PANE_SHARE: Float = 0.5f
+/** Share of the window width that one of the two panes takes. */
+private const val PANE_SHARE: Float = 0.5f
 
 // What:     `internal const val FEEDBACK_OVERLAY_TAG: String = "feedback-overlay"` names the overlay's container.
 // Why:      The wiring tests measure that container to pin its width against the crease band (E2, D110), and the
@@ -201,29 +205,33 @@ private fun Modifier.liftedAsFarAsTheMessagesFit(lift: Dp, statusBar: WindowInse
     }
 }
 
-// What:     `@Composable internal fun BoxScope.feedbackOverlayPlacement(...)` draws the overlay over the page's list,
-//           lifted clear of the deck that owns the page's bottom edge.
-// Why:      The messages must never cover the mode control (D29, D83), and they must keep the crease and the edges
-//           they already keep, so one call places them for every layout the player draws.
+// What:     `@Composable internal fun BoxScope.feedbackOverlayPlacement(...)` draws the overlay over the page's list:
+//           with two panes at the bottom of the right one, and in one column lifted clear of the deck.
+// Why:      The messages must never cover the mode control (D29, D83). With two panes the deck, or the round button,
+//           stands in the left pane, so a message in the right one has nothing to keep clear of (D162).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const FeedbackOverlayPlacement = ({ deckHeight, unfolded, crease, children }) => (
-//   <div style={{ position: "absolute", left: 0, bottom: deckHeight + 16, padding: "0 16px",
-//     width: creased ? "50%" : "100%" }}>{children}</div>
-// );
+// const FeedbackOverlayPlacement = ({ deckHeight, unfolded, crease, children }) => unfolded
+//   ? <div style={{ position: "absolute", right: 0, bottom: 16, width: "50%" }}>{children}</div>
+//   : <div style={{ position: "absolute", left: 0, bottom: deckHeight + 16 }}>{children}</div>;
 // ```
 /**
- * Draws [content] over the list, its bottom edge [FEEDBACK_DECK_GAP] above the transport deck's top edge, and
- * [FEEDBACK_EDGE_INSET] from the start and end edges.
+ * Draws [content] over the page, [FEEDBACK_EDGE_INSET] from the start and end edges of its area.
+ *
+ * With two panes the area is the right one, the track list's (the left one in a right-to-left layout): the messages
+ * stand at its bottom, above the system's gesture bar, and nothing lifts them. Their start keeps that pane's own
+ * clearance of the crease. In one column the area is the window, and their bottom edge stands [FEEDBACK_DECK_GAP]
+ * above the transport deck's top edge.
  *
  * The container floats over the page and reserves nothing in it, so the list, the deck and the folder browser keep
- * their size when a message appears, expires or is dismissed (D83). On the unfolded screen with a crease the container
- * takes the left pane's share and ends before the crease band, so no message crosses the fold (E2, D110).
+ * their size when a message appears, expires or is dismissed (D83).
  *
- * @param deckHeightDp height of the transport deck the page draws at its bottom edge, or zero when it draws none
- * @param unfolded whether the window draws the two-pane layout, whose left pane ends at the crease
+ * @param deckHeightDp height of what stands at the bottom of one column, the deck or the round button, or zero
+ * @param unfolded whether the window draws the two-pane layout
  * @param creaseWidthPx width of the window's vertical crease in physical pixels, or null when it has none (D110)
+ * @param inFoldersPane whether two panes put the messages in the other one, the left, for a sentence that has to
+ *     keep clear of something in the middle of the window
  * @param content draws the messages the queue holds
  */
 @Composable
@@ -231,53 +239,49 @@ internal fun BoxScope.feedbackOverlayPlacement(
     deckHeightDp: Dp,
     unfolded: Boolean,
     creaseWidthPx: Float?,
+    inFoldersPane: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    // What:     `val width` is the container's width rule: the left pane before the crease, or the whole window.
-    // Why:      A creased unfolded screen splits into two panes, and a message that crossed the band would be split by
-    //           the fold, so the container takes half the window and keeps the left pane's clearance at its end.
+    // What:     `if (..) a else b` yields one of two modifier chains.
+    // Why:      A pane keeps the crease clearance on the side that faces the fold, and the larger of it and the
+    //           ordinary inset wins, as for every text of the pane (E2, D110).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const width = unfolded && crease ? halfWindowMinus(clearance.end) : fullWindow;
+    // const style = unfolded ? paneStyle(inFoldersPane) : columnStyle(deckHeight);
     // ```
-    /** Width rule of the overlay's container for this window. */
-    val width: Modifier = if (unfolded && creaseWidthPx != null) {
-        // What:     `val clearance` is the distance the left pane keeps from the crease at its end edge.
-        // Why:      The overlay ends before the band by the same distance every other text in the left pane keeps.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const clearance = leftPaneClearance(crease, density);
-        // ```
-        /** Clearance of the left pane at its end edge. */
-        val clearance: PaneClearance = leftPaneClearance(
-            creaseWidthPx = creaseWidthPx,
-            density = LocalDensity.current.density,
-        )
-        Modifier.fillMaxWidth(LEFT_PANE_SHARE).padding(end = clearance.endDp.dp)
+    /** Where the container stands and what it keeps free around the messages. */
+    val place: Modifier = if (unfolded) {
+        /** Physical pixels per dp. */
+        val density: Float = LocalDensity.current.density
+        /** Clearance of the chosen pane on the side of the crease. */
+        val clearance: PaneClearance = if (inFoldersPane) {
+            leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density)
+        } else {
+            rightPaneClearance(creaseWidthPx = creaseWidthPx, density = density)
+        }
+        Modifier
+            .fillMaxWidth(PANE_SHARE)
+            .testTag(FEEDBACK_OVERLAY_TAG)
+            .align(if (inFoldersPane) Alignment.BottomStart else Alignment.BottomEnd)
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+            .padding(
+                start = maxOf(FEEDBACK_EDGE_INSET, clearance.startDp.dp),
+                end = maxOf(FEEDBACK_EDGE_INSET, clearance.endDp.dp),
+                bottom = FEEDBACK_EDGE_INSET,
+            )
     } else {
-        Modifier.fillMaxWidth()
-    }
-    // What:     `Box(...)` places the messages at the bottom start edge of the page, above the deck and inside the
-    //           edge insets.
-    // Why:      The box's padding is the whole placement: the messages keep their content width and left alignment,
-    //           and the page beneath is untouched, because a box's child never changes its siblings' size (D83).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // <Box style={{ position: "absolute", left: 0, bottom: deckHeight + 16, padding: "0 16px" }}>{content()}</Box>
-    // ```
-    Box(
-        modifier = width
+        Modifier
+            .fillMaxWidth()
             .testTag(FEEDBACK_OVERLAY_TAG)
             .align(Alignment.BottomStart)
             .padding(start = FEEDBACK_EDGE_INSET, end = FEEDBACK_EDGE_INSET)
             .liftedAsFarAsTheMessagesFit(
                 lift = deckHeightDp + FEEDBACK_DECK_GAP,
                 statusBar = WindowInsets.statusBars,
-            ),
-    ) {
+            )
+    }
+    Box(modifier = place) {
         content()
     }
 }

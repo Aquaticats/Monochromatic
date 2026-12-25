@@ -2221,7 +2221,7 @@ fun playerHost(
                                 onDismiss = { menuTarget = null },
                             )
                         }
-                        // What:     The feedback overlay floats over the list, 16dp above the deck's top edge (D29).
+                        // What:     The feedback overlay floats over the list: in one column 16dp above the deck's top edge (D29).
                         // Why:      Drawn at the bottom edge of the page, it covered the deck's mode control on the
                         //           folded cover; floated over the list, it never changes the layout beneath it (D83).
                         //
@@ -2231,8 +2231,8 @@ fun playerHost(
                         // ```
                         // True-peak analysis shows no in-app indicator (D107): its progress is a system notification,
                         // so nothing here reserves space for it.
-                        // On the unfolded screen with a crease the overlay spans the left pane only, ending before the
-                        // crease band, so its text never crosses the fold (E2, D110).
+                        // With two panes the overlay stands at the bottom of the right one, clear of the crease, whether
+                        // the deck or the round button stands in the left one (D162).
                         feedbackOverlayPlacement(
                             deckHeightDp = deckHeightDp,
                             unfolded = keyLayout == HostKeyLayout.UNFOLDED,
@@ -2446,3 +2446,4 @@ fun playerHost(
         }
     }
 }
+bash-output-filter: output passed the filter's 120000-byte bound, forwarding 8544 bytes after it unfiltered

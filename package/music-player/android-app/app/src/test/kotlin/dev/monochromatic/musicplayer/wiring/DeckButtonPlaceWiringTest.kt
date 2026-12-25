@@ -51,6 +51,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.monochromatic.musicplayer.DECK_BUTTON_TAG
 import dev.monochromatic.musicplayer.DeckButtonState
+import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LocalDeckButton
@@ -625,6 +626,26 @@ class DeckButtonPlaceWiringTest {
         openDeck()
         val message: Rect = bounds(FEEDBACK_MESSAGE_TAG)
         assertTrue("the message starts at ${message.top}", message.top >= BAR_PX)
+    }
+
+    @Test
+    fun withTwoPanesTheMessageStandsInTheRightHalfWhetherTheDeckIsOpenOrNot() {
+        showHostWithAMessage()
+        val tall: Rect = bounds(FEEDBACK_MESSAGE_TAG)
+        assertTrue("in the right half: $tall", tall.left >= rule.onRoot().fetchSemanticsNode().size.width / 2f)
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-mdpi")
+    fun openingTheDeckLeavesTheMessageWhereItStandsAndDoesNotCoverIt() {
+        showHostWithAMessage()
+        val closed: Rect = bounds(FEEDBACK_MESSAGE_TAG)
+        openDeck()
+        val open: Rect = bounds(FEEDBACK_MESSAGE_TAG)
+        assertEquals("the same place", closed, open)
+        assertTrue("beside the deck, not over it", open.left >= bounds(TRANSPORT_DECK_TAG).right)
+        val window: Rect = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertEquals("at the bottom", window.bottom - FEEDBACK_EDGE_INSET.value, open.bottom, 1f)
     }
 
     @Test
