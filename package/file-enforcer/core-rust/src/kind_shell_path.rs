@@ -55,6 +55,24 @@ const NODE_MODULES_BIN: &str = "node_modules/.bin";
 const NODE_MODULES_BIN_SUFFIX: &str = "/node_modules/.bin";
 
 /// What:
+///  Environment variables that mark a shell as an agent's shell.
+/// Why:
+///  The same words chromapm's agent check and the agent hosts use let the
+///  generated lines put the shadows first for agents only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AGENT_MARKERS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING', 'PI_CODING_AGENT', 'CODEX_THREAD_ID'];
+/// ```
+const AGENT_MARKERS: &[&str] = &[
+    "CLAUDECODE",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING",
+    "PI_CODING_AGENT",
+    "CODEX_THREAD_ID",
+];
+
+/// What:
 ///  A planned `shell-path` rule.
 /// Why:
 ///  Holds the launcher declaration path,
@@ -398,18 +416,21 @@ fn render_bash(
     // ```ts
     // for (const path of [...prepended].reverse()) { ... }
     // ```
+    let marker_checks: Vec<String> = AGENT_MARKERS
+        .iter()
+        .map(|name| format!("[ -n \"${{{name}+x}}\" ]"))
+        .collect();
+    text.push_str(&format!("if {}; then\n", marker_checks.join(" || ")));
     for path in prepended.iter().rev() {
         let quoted = quote_bash(&format!("/{path}"));
         text.push_str(&format!(
-            "_file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
+            "  _file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
         ));
-        text.push_str("if [ -d \"$_file_enforcer_path\" ]; then\n");
-        text.push_str("  case \":$PATH:\" in\n");
-        text.push_str("    *\":$_file_enforcer_path:\"*) ;;\n");
-        text.push_str("    *) PATH=\"$_file_enforcer_path:$PATH\" ;;\n");
-        text.push_str("  esac\n");
-        text.push_str("fi\n");
+        text.push_str("  if [ -d \"$_file_enforcer_path\" ]; then\n");
+        text.push_str("    PATH=\"$_file_enforcer_path:$PATH\"\n");
+        text.push_str("  fi\n");
     }
+    text.push_str("fi\n");
     for path in appended {
         let quoted = quote_bash(&format!("/{path}"));
         text.push_str(&format!(
@@ -452,13 +473,19 @@ fn render_fish(
     text.push_str(&format!(
         "set -l _file_enforcer_root (path resolve \"$_file_enforcer_dir{ascend}\")\n"
     ));
+    let fish_checks: Vec<String> = AGENT_MARKERS
+        .iter()
+        .map(|name| format!("set -q {name}"))
+        .collect();
+    text.push_str(&format!("if {};\n", fish_checks.join("; or ")));
     for path in prepended.iter().rev() {
         let quoted = quote_fish(&format!("/{path}"));
         text.push_str(&format!(
-            "set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
+            "    set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
         ));
-        text.push_str("fish_add_path --path --prepend \"$_file_enforcer_path\"\n");
+        text.push_str("    fish_add_path --path --move --prepend \"$_file_enforcer_path\"\n");
     }
+    text.push_str("end\n");
     for path in appended {
         let quoted = quote_fish(&format!("/{path}"));
         text.push_str(&format!(
