@@ -186,6 +186,7 @@ internal fun answerOf(event: MusicFolderEventResult, first: Boolean = true): Mus
         kept = event.keptPaths.toList(),
         seconds = secondsByPath(event.paths, event.durations, rows),
         paths = event.paths.toList(),
+        last = !event.moreFollows,
     )
 }
 
