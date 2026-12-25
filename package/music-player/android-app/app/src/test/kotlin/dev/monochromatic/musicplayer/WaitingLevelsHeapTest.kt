@@ -59,6 +59,9 @@ private const val MILLION_SONG_FILE_BYTES: Long = 271_000_000L
 /** Bytes one measured record of the file takes, as the cloud-drive plan measured it. */
 private const val BYTES_OF_A_LEVEL: Long = 271L
 
+/** Milliseconds the stand-in file takes to answer the first run of a write, so its answer comes late. */
+private const val ANSWER_LATE_MS: Long = 20L
+
 /** Gains and lengths the invented measuring hands out. */
 private const val MEASURED_GAIN: Float = 0.5f
 private const val MEASURED_PEAK: Float = 0.9f
@@ -92,13 +95,17 @@ private fun sizeOf(song: Int): Long = 1_000L + song
 /** Time the walk gives song [song], in milliseconds. */
 private fun modifiedOf(song: Int): Long = 1_700_000_000_000L + song
 
+/** One answer and how long the stand-in file takes before handing it over. */
+private class LateAnswer(val answer: MusicFolderAnswer?, val delayMs: Long)
+
 /**
  * A folder's file that keeps counters only, never the levels themselves, and asks the shared core when a write is
- * due. It hands the answer back in runs of [ANSWER_ROWS] rows like the native side does.
+ * due. It hands the answer back in runs of [ANSWER_ROWS] rows like the native side does, late by
+ * [ANSWER_LATE_MS] on a write.
  */
 private class FilingFolder(private val folder: String) : MusicFolderFacade {
-    /** Answers waiting for the owner's answer thread; null ends it. */
-    private val answers: LinkedBlockingQueue<MusicFolderAnswer?> = LinkedBlockingQueue()
+    /** Answers waiting for the owner's answer thread; a null answer ends it. */
+    private val answers: LinkedBlockingQueue<LateAnswer> = LinkedBlockingQueue()
 
     /** Levels waiting for the next write. */
     private var waitingLevels: Int = 0
@@ -116,10 +123,17 @@ private class FilingFolder(private val folder: String) : MusicFolderFacade {
     private var fileBytes: Long = MILLION_SONG_FILE_BYTES
 
     override fun start() {
-        answers.put(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList()))
+        answers.put(LateAnswer(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList()), 0L))
     }
 
-    override fun nextEvent(): MusicFolderAnswer? = answers.take()
+    override fun nextEvent(): MusicFolderAnswer? {
+        /** The answer the file hands over now, after its delay. */
+        val next: LateAnswer = answers.take()
+        if (next.delayMs > 0L) {
+            Thread.sleep(next.delayMs)
+        }
+        return next.answer
+    }
 
     override fun look(walk: FolderWalkResult) = Unit
 
@@ -159,17 +173,22 @@ private class FilingFolder(private val folder: String) : MusicFolderFacade {
             val levels: List<MusicFolderLevel> = List(rows) { at ->
                 MusicFolderLevel(path = paths[at], gain = MEASURED_GAIN, kind = MEASURED_KIND, peak = MEASURED_PEAK)
             }
+            /** How long this run waits before the answer arrives; a write's first run is late. */
+            val delayMs: Long = if (offset == 0) ANSWER_LATE_MS else 0L
             answers.put(
-                MusicFolderAnswer.Written(
-                    levels = levels,
-                    noLongerCounting = emptyList(),
-                    recordsWritten = total,
-                    failure = null,
-                    looked = false,
-                    kept = emptyList(),
-                    seconds = emptyMap(),
-                    paths = paths,
-                    last = offset + rows >= total,
+                LateAnswer(
+                    MusicFolderAnswer.Written(
+                        levels = levels,
+                        noLongerCounting = emptyList(),
+                        recordsWritten = total,
+                        failure = null,
+                        looked = false,
+                        kept = emptyList(),
+                        seconds = emptyMap(),
+                        paths = paths,
+                        last = offset + rows >= total,
+                    ),
+                    delayMs,
                 ),
             )
             offset += rows
@@ -178,7 +197,7 @@ private class FilingFolder(private val folder: String) : MusicFolderFacade {
     }
 
     override fun close() {
-        answers.put(null)
+        answers.put(LateAnswer(null, 0L))
     }
 }
 
@@ -328,9 +347,9 @@ class WaitingLevelsHeapTest {
         }
         /** Heap once every waiting level was written and its answer applied. */
         val after: Long = liveHeapBytes()
-        // Three times one sample allows the limit plus a chunk and the maps' spare tables; without the count mend
-        // every one of the [SONGS] levels would wait, over eight times the sample.
-        assertTrue("${SONGS} songs waited $peak bytes beside the $waiting sample", peak <= 3L * (waiting - empty))
+        // Four times one sample allows the limit plus a chunk, the late answer and the maps' spare tables; without
+        // the count mend every one of the [SONGS] levels would wait, over eight times the sample.
+        assertTrue("${SONGS} songs waited $peak bytes beside the $waiting sample", peak <= 4L * (waiting - empty))
         assertTrue(
             "the written levels stayed in memory: peak $peak bytes, after $after, empty $empty",
             after - empty < peak / 2L,
