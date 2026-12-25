@@ -227,7 +227,9 @@ fn with_install_identity<T>(
     first()?;
     // Retain the ability to restore the original group even when the group change fails.
     // From the first successful change, every return path goes through the guard.
-    let _guard = RestoreTheSudoCaller { restore };
+    let _guard = RestoreTheSudoCaller {
+        restore,
+    };
     second()?;
     return Ok(work());
 }
@@ -452,7 +454,9 @@ pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
                 Uid::from_raw(saved_uid),
             )
             .map_err(|error| {
-                return format!("cannot set the root user for the distribution package install: {error}");
+                return format!(
+                    "cannot set the root user for the distribution package install: {error}"
+                );
             });
         },
         || {
@@ -462,7 +466,9 @@ pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
                 Gid::from_raw(saved_gid),
             )
             .map_err(|error| {
-                return format!("cannot set the root group for the distribution package install: {error}");
+                return format!(
+                    "cannot set the root group for the distribution package install: {error}"
+                );
             });
         },
         || return restore_caller(caller),

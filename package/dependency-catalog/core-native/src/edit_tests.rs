@@ -420,7 +420,8 @@ fn refuses_an_inline_workspace_that_needs_generated_entries() {
 /// An inline `workspace` table with no inherited dependency stays untouched and clean.
 #[test]
 fn leaves_an_inline_workspace_without_inherited_sites_alone() {
-    let inline: String = "workspace = {}\n[package]\nname = \"a\"\nversion = \"0.1.0\"\n".to_string();
+    let inline: String =
+        "workspace = {}\n[package]\nname = \"a\"\nversion = \"0.1.0\"\n".to_string();
     let untouched: SyncOutput = run_ok(&["[catalog]"], &[raw("package/cli/a", &inline)]);
     assert_eq!(manifest_text(&untouched, "package/cli/a"), inline);
 }

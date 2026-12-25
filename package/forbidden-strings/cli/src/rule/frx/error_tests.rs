@@ -72,10 +72,7 @@ fn pre_header_content_renders_line_number() {
         line: 2,
     }
     .to_string();
-    assert_eq!(
-        rendered,
-        "line 2: content before the first section header",
-    );
+    assert_eq!(rendered, "line 2: content before the first section header",);
 }
 
 #[test]
@@ -84,10 +81,7 @@ fn empty_section_renders_line_number() {
         line: 4,
     }
     .to_string();
-    assert_eq!(
-        rendered,
-        "line 4: section header has no rule body",
-    );
+    assert_eq!(rendered, "line 4: section header has no rule body",);
 }
 
 #[test]

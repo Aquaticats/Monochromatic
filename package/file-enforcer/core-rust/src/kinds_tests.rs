@@ -163,11 +163,26 @@ fn package_licenses_matches_whole_spdx_ids_not_substrings() {
             ("LICENSES/GPL-2.0-or-later.txt", "gpl-2.0"),
             ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
             ("LICENSES/CC-BY-SA-4.0.txt", "cc"),
-            ("package/agpl/copyleft/package.json", r#"{"license": "AGPL-3.0-or-later"}"#),
-            ("package/agpl/copyleft/LICENSES/GPL-3.0-or-later.txt", "stale"),
-            ("package/both/copyleft/package.json", r#"{"license": "LGPL-3.0-or-later AND CC-BY-SA-4.0"}"#),
-            ("package/prefix/copyleft/package.json", r#"{"license": "GPL-3.0-or-later"}"#),
-            ("package/grouped/copyleft/package.json", r#"{"license": "(GPL-3.0-or-later OR MIT)"}"#),
+            (
+                "package/agpl/copyleft/package.json",
+                r#"{"license": "AGPL-3.0-or-later"}"#,
+            ),
+            (
+                "package/agpl/copyleft/LICENSES/GPL-3.0-or-later.txt",
+                "stale",
+            ),
+            (
+                "package/both/copyleft/package.json",
+                r#"{"license": "LGPL-3.0-or-later AND CC-BY-SA-4.0"}"#,
+            ),
+            (
+                "package/prefix/copyleft/package.json",
+                r#"{"license": "GPL-3.0-or-later"}"#,
+            ),
+            (
+                "package/grouped/copyleft/package.json",
+                r#"{"license": "(GPL-3.0-or-later OR MIT)"}"#,
+            ),
             (
                 "package/exception/copyleft/package.json",
                 r#"{"license": "GPL-2.0-or-later WITH Classpath-exception-2.0"}"#,
@@ -188,29 +203,75 @@ fn package_licenses_matches_whole_spdx_ids_not_substrings() {
     let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code1, 0, "{events1:?}");
     assert!(
-        !dir.path().join("package/agpl/copyleft/LICENSES/GPL-3.0-or-later.txt").exists(),
+        !dir.path()
+            .join("package/agpl/copyleft/LICENSES/GPL-3.0-or-later.txt")
+            .exists(),
         "AGPL-3.0-or-later is a different operand from GPL-3.0-or-later, so its stale owned text is pruned"
     );
     assert!(
-        !dir.path().join("package/agpl/copyleft/LICENSES/GPL-3.0.txt").exists(),
+        !dir.path()
+            .join("package/agpl/copyleft/LICENSES/GPL-3.0.txt")
+            .exists(),
         "AGPL-3.0-or-later is a different operand from GPL-3.0"
     );
-    assert_eq!(read_text(dir.path(), "package/both/copyleft/LICENSES/GPL-3.0-or-later.txt"), "gpl");
-    assert_eq!(read_text(dir.path(), "package/both/copyleft/LICENSES/LGPL-3.0-or-later.txt"), "lgpl");
-    assert_eq!(read_text(dir.path(), "package/both/copyleft/LICENSES/CC-BY-SA-4.0.txt"), "cc");
+    assert_eq!(
+        read_text(
+            dir.path(),
+            "package/both/copyleft/LICENSES/GPL-3.0-or-later.txt"
+        ),
+        "gpl"
+    );
+    assert_eq!(
+        read_text(
+            dir.path(),
+            "package/both/copyleft/LICENSES/LGPL-3.0-or-later.txt"
+        ),
+        "lgpl"
+    );
+    assert_eq!(
+        read_text(
+            dir.path(),
+            "package/both/copyleft/LICENSES/CC-BY-SA-4.0.txt"
+        ),
+        "cc"
+    );
     assert!(
-        !dir.path().join("package/prefix/copyleft/LICENSES/GPL-3.0.txt").exists(),
+        !dir.path()
+            .join("package/prefix/copyleft/LICENSES/GPL-3.0.txt")
+            .exists(),
         "an operand never matches as the prefix of a longer id"
     );
-    assert_eq!(read_text(dir.path(), "package/prefix/copyleft/LICENSES/GPL-3.0-or-later.txt"), "gpl");
-    assert_eq!(read_text(dir.path(), "package/grouped/copyleft/LICENSES/GPL-3.0-or-later.txt"), "gpl");
+    assert_eq!(
+        read_text(
+            dir.path(),
+            "package/prefix/copyleft/LICENSES/GPL-3.0-or-later.txt"
+        ),
+        "gpl"
+    );
+    assert_eq!(
+        read_text(
+            dir.path(),
+            "package/grouped/copyleft/LICENSES/GPL-3.0-or-later.txt"
+        ),
+        "gpl"
+    );
     assert!(
-        !dir.path().join("package/grouped/copyleft/LICENSES/GPL-3.0.txt").exists(),
+        !dir.path()
+            .join("package/grouped/copyleft/LICENSES/GPL-3.0.txt")
+            .exists(),
         "parentheses separate operands and are not part of one"
     );
-    assert_eq!(read_text(dir.path(), "package/exception/copyleft/LICENSES/GPL-2.0-or-later.txt"), "gpl-2.0");
+    assert_eq!(
+        read_text(
+            dir.path(),
+            "package/exception/copyleft/LICENSES/GPL-2.0-or-later.txt"
+        ),
+        "gpl-2.0"
+    );
     assert!(
-        !dir.path().join("package/exception/copyleft/LICENSES/Classpath-exception-2.0.txt").exists(),
+        !dir.path()
+            .join("package/exception/copyleft/LICENSES/Classpath-exception-2.0.txt")
+            .exists(),
         "WITH joins an id and an exception, and no requirement names the exception"
     );
     let (code2, events2) = run_config(dir.path(), config, check());
@@ -254,8 +315,14 @@ fn package_licenses_renders_each_packages_own_copyright_line() {
         &[
             ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
             ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
-            ("package/sindre/conf/package.json", r#"{"license": "LGPL-3.0-or-later AND MIT"}"#),
-            ("package/other/matcher/package.json", r#"{"license": "LGPL-3.0-or-later AND MIT"}"#),
+            (
+                "package/sindre/conf/package.json",
+                r#"{"license": "LGPL-3.0-or-later AND MIT"}"#,
+            ),
+            (
+                "package/other/matcher/package.json",
+                r#"{"license": "LGPL-3.0-or-later AND MIT"}"#,
+            ),
         ],
     );
     let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
@@ -270,7 +337,13 @@ fn package_licenses_renders_each_packages_own_copyright_line() {
         "MIT License\n\nCopyright (c) Another Author\n",
         "another package's text never replaces this author's"
     );
-    assert_eq!(read_text(dir.path(), "package/other/matcher/LICENSES/LGPL-3.0-or-later.txt"), "lgpl");
+    assert_eq!(
+        read_text(
+            dir.path(),
+            "package/other/matcher/LICENSES/LGPL-3.0-or-later.txt"
+        ),
+        "lgpl"
+    );
     let (code2, events2) = run_config(dir.path(), package_texts_config(), check());
     assert_eq!(code2, 0, "{events2:?}");
 }
@@ -283,11 +356,17 @@ fn package_licenses_reports_a_package_text_that_differs_from_the_rendered_one() 
         &[
             ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
             ("package/sindre/conf/package.json", r#"{"license": "MIT"}"#),
-            ("package/sindre/conf/LICENSES/MIT.txt", "MIT License\n\nCopyright (c) Nobody\n"),
+            (
+                "package/sindre/conf/LICENSES/MIT.txt",
+                "MIT License\n\nCopyright (c) Nobody\n",
+            ),
         ],
     );
     let (code1, events1) = run_config(dir.path(), package_texts_config(), check());
-    assert_eq!(code1, 1, "a wrong text is drift that check reports: {events1:?}");
+    assert_eq!(
+        code1, 1,
+        "a wrong text is drift that check reports: {events1:?}"
+    );
     assert_eq!(count_code(&events1, "drift-content"), 1, "{events1:?}");
     let (code2, events2) = run_config(dir.path(), package_texts_config(), RunMode::Write);
     assert_eq!(code2, 0, "{events2:?}");
@@ -307,17 +386,31 @@ fn package_licenses_removes_a_packages_own_text_when_the_expression_drops_the_id
         &[
             ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
             ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
-            ("package/sindre/conf/package.json", r#"{"license": "LGPL-3.0-or-later"}"#),
-            ("package/sindre/conf/LICENSES/MIT.txt", "the expression no longer names MIT"),
+            (
+                "package/sindre/conf/package.json",
+                r#"{"license": "LGPL-3.0-or-later"}"#,
+            ),
+            (
+                "package/sindre/conf/LICENSES/MIT.txt",
+                "the expression no longer names MIT",
+            ),
         ],
     );
     let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
     assert_eq!(code1, 0, "{events1:?}");
     assert!(
-        !dir.path().join("package/sindre/conf/LICENSES/MIT.txt").exists(),
+        !dir.path()
+            .join("package/sindre/conf/LICENSES/MIT.txt")
+            .exists(),
         "the text is owned, so dropping the id removes it"
     );
-    assert_eq!(read_text(dir.path(), "package/sindre/conf/LICENSES/LGPL-3.0-or-later.txt"), "lgpl");
+    assert_eq!(
+        read_text(
+            dir.path(),
+            "package/sindre/conf/LICENSES/LGPL-3.0-or-later.txt"
+        ),
+        "lgpl"
+    );
 }
 
 #[test]
@@ -340,11 +433,15 @@ fn package_licenses_never_treats_mit_zero_as_mit() {
         "MIT License\n\nCopyright (c) Sindre Sorhus\n"
     );
     assert!(
-        !dir.path().join("package/zero/pkg/LICENSES/MIT.txt").exists(),
+        !dir.path()
+            .join("package/zero/pkg/LICENSES/MIT.txt")
+            .exists(),
         "MIT-0 is not MIT, so the owned MIT text is pruned"
     );
     assert!(
-        !dir.path().join("package/zero/fresh/LICENSES/MIT.txt").exists(),
+        !dir.path()
+            .join("package/zero/fresh/LICENSES/MIT.txt")
+            .exists(),
         "MIT-0 never pulls the MIT text"
     );
 }
@@ -365,7 +462,10 @@ fn package_licenses_leaves_another_authors_mit_text_byte_for_byte() {
                 "package/zfs/request-to-openzfs-kernel-device/LICENSES/MIT.txt",
                 "MIT License\n\nCopyright (c) 2026 Mikko Tanner\n",
             ),
-            ("package/linter/monochromatic-lint/package.json", r#"{"license": "LGPL-3.0-or-later"}"#),
+            (
+                "package/linter/monochromatic-lint/package.json",
+                r#"{"license": "LGPL-3.0-or-later"}"#,
+            ),
             (
                 "package/linter/monochromatic-lint/LICENSES/markdownlint-MIT.txt",
                 "The MIT License (MIT)\n\nCopyright (c) David Anson\n",
@@ -380,12 +480,18 @@ fn package_licenses_leaves_another_authors_mit_text_byte_for_byte() {
     let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
     assert_eq!(code1, 0, "{events1:?}");
     assert_eq!(
-        read_text(dir.path(), "package/zfs/request-to-openzfs-kernel-device/LICENSES/MIT.txt"),
+        read_text(
+            dir.path(),
+            "package/zfs/request-to-openzfs-kernel-device/LICENSES/MIT.txt"
+        ),
         "MIT License\n\nCopyright (c) 2026 Mikko Tanner\n",
         "another author's MIT text stays byte for byte"
     );
     assert_eq!(
-        read_text(dir.path(), "package/linter/monochromatic-lint/LICENSES/markdownlint-MIT.txt"),
+        read_text(
+            dir.path(),
+            "package/linter/monochromatic-lint/LICENSES/markdownlint-MIT.txt"
+        ),
         "The MIT License (MIT)\n\nCopyright (c) David Anson\n",
         "a differently named MIT text stays byte for byte"
     );
@@ -406,7 +512,10 @@ fn package_licenses_fails_when_a_package_needs_a_text_with_no_copyright_line() {
         &[
             ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
             ("templates/MIT.txt", "MIT License\n\n{{copyright}}\n"),
-            ("package/a/b/package.json", r#"{"license": "LGPL-3.0-or-later AND MIT"}"#),
+            (
+                "package/a/b/package.json",
+                r#"{"license": "LGPL-3.0-or-later AND MIT"}"#,
+            ),
         ],
     );
     let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
@@ -415,10 +524,20 @@ fn package_licenses_fails_when_a_package_needs_a_text_with_no_copyright_line() {
         .iter()
         .find(|event| return event.code == "license-text-missing")
         .expect("a package whose author is unknown is reported");
-    assert!(failure.message.contains("package/a/b/LICENSES/MIT.txt"), "{}", failure.message);
-    assert!(failure.message.contains("upstream"), "the message says where a text comes from: {}", failure.message);
     assert!(
-        !dir.path().join("package/a/b/LICENSES/LGPL-3.0-or-later.txt").exists(),
+        failure.message.contains("package/a/b/LICENSES/MIT.txt"),
+        "{}",
+        failure.message
+    );
+    assert!(
+        failure.message.contains("upstream"),
+        "the message says where a text comes from: {}",
+        failure.message
+    );
+    assert!(
+        !dir.path()
+            .join("package/a/b/LICENSES/LGPL-3.0-or-later.txt")
+            .exists(),
         "a failing run writes nothing"
     );
 }
@@ -439,9 +558,15 @@ fn package_licenses_fails_when_the_template_cannot_carry_a_copyright_line() {
         .iter()
         .find(|event| return event.code == "license-template-placeholder")
         .expect("a template without the placeholder is reported");
-    assert!(failure.message.contains("templates/MIT.txt"), "{}", failure.message);
     assert!(
-        !dir.path().join("package/sindre/conf/LICENSES/MIT.txt").exists(),
+        failure.message.contains("templates/MIT.txt"),
+        "{}",
+        failure.message
+    );
+    assert!(
+        !dir.path()
+            .join("package/sindre/conf/LICENSES/MIT.txt")
+            .exists(),
         "a failing run writes nothing"
     );
 }
@@ -449,14 +574,21 @@ fn package_licenses_fails_when_the_template_cannot_carry_a_copyright_line() {
 #[test]
 fn package_licenses_fails_when_the_template_is_missing() {
     let dir = scratch_dir();
-    write_files(dir.path(), &[("package/sindre/conf/package.json", r#"{"license": "MIT"}"#)]);
+    write_files(
+        dir.path(),
+        &[("package/sindre/conf/package.json", r#"{"license": "MIT"}"#)],
+    );
     let (code1, events1) = run_config(dir.path(), package_texts_config(), RunMode::Write);
     assert_eq!(code1, 1, "{events1:?}");
     let failure = events1
         .iter()
         .find(|event| return event.code == "input-missing")
         .expect("a missing template is reported");
-    assert!(failure.message.contains("templates/MIT.txt"), "{}", failure.message);
+    assert!(
+        failure.message.contains("templates/MIT.txt"),
+        "{}",
+        failure.message
+    );
 }
 
 #[test]
@@ -681,19 +813,35 @@ fn toml_keys_reports_a_table_valued_key_as_a_finding_and_writes_nothing() {
         for mode in [check(), RunMode::Write] {
             let (code, events) = run_config(dir.path(), &config, mode);
             assert_eq!(code, 1, "{key}: {events:?}");
-            assert_eq!(count_code(&events, "toml-key-shape"), 1, "{key}: {events:?}");
+            assert_eq!(
+                count_code(&events, "toml-key-shape"),
+                1,
+                "{key}: {events:?}"
+            );
             let finding = events
                 .iter()
                 .find(|event| return event.code == "toml-key-shape")
                 .expect("the finding");
             assert_eq!(finding.fields["path"], manifest, "{key}: {events:?}");
             assert_eq!(finding.fields["rule"], "cargo", "{key}: {events:?}");
-            assert!(finding.message.contains(manifest), "{key}: {}", finding.message);
-            assert!(finding.message.contains(key), "{key}: {}", finding.message);
-            assert!(finding.message.contains(shape), "{key}: {}", finding.message);
             assert!(
-                finding.hint.as_deref().is_some_and(|hint| return hint
-                    .contains("name the keys inside the table in the configuration, or take the key out")),
+                finding.message.contains(manifest),
+                "{key}: {}",
+                finding.message
+            );
+            assert!(finding.message.contains(key), "{key}: {}", finding.message);
+            assert!(
+                finding.message.contains(shape),
+                "{key}: {}",
+                finding.message
+            );
+            assert!(
+                finding
+                    .hint
+                    .as_deref()
+                    .is_some_and(|hint| return hint.contains(
+                        "name the keys inside the table in the configuration, or take the key out"
+                    )),
                 "{key}: {:?}",
                 finding.hint
             );
@@ -1019,7 +1167,10 @@ fn publish_exports_mirrors_exports_without_ts_into_publish_config_and_converges(
     let config = r#"{"rules": [{"kind": "publish-exports", "id": "publish",
         "manifests": ["package/*/*/package.json"]}]}"#;
     let (code1, events1) = run_config(dir.path(), config, check());
-    assert_eq!(code1, 1, "a manifest worth the override is drift: {events1:?}");
+    assert_eq!(
+        code1, 1,
+        "a manifest worth the override is drift: {events1:?}"
+    );
     let (code2, events2) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code2, 0, "{events2:?}");
     let written = read_text(dir.path(), "package/x/a/package.json");
@@ -1086,7 +1237,10 @@ fn publish_exports_adds_publish_config_when_the_manifest_has_none() {
         "  }\n",
         "}\n",
     );
-    assert_eq!(written, expected, "publishConfig is created with the stripped exports");
+    assert_eq!(
+        written, expected,
+        "publishConfig is created with the stripped exports"
+    );
     let (code2, events2) = run_config(dir.path(), config, check());
     assert_eq!(code2, 0, "{events2:?}");
 }
@@ -1129,9 +1283,18 @@ fn publish_exports_skips_private_packages_and_maps_without_omitted_subpaths() {
     assert_eq!(code1, 0, "nothing to change: {events1:?}");
     let (code2, events2) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code2, 0, "{events2:?}");
-    assert_eq!(read_text(dir.path(), "package/x/private/package.json"), private);
-    assert_eq!(read_text(dir.path(), "package/x/built/package.json"), built_only);
-    assert_eq!(read_text(dir.path(), "package/x/string/package.json"), string_exports);
+    assert_eq!(
+        read_text(dir.path(), "package/x/private/package.json"),
+        private
+    );
+    assert_eq!(
+        read_text(dir.path(), "package/x/built/package.json"),
+        built_only
+    );
+    assert_eq!(
+        read_text(dir.path(), "package/x/string/package.json"),
+        string_exports
+    );
 }
 
 #[test]
@@ -1208,11 +1371,13 @@ fn publish_exports_finds_a_publish_config_that_is_not_an_object_and_writes_nothi
         .map(|event| return event.message.as_str())
         .collect();
     assert!(
-        findings[0].contains("package/x/bad/package.json")
-            && findings[0].contains("\"nonsense\""),
+        findings[0].contains("package/x/bad/package.json") && findings[0].contains("\"nonsense\""),
         "{findings:?}"
     );
-    assert_eq!(read_text(dir.path(), "package/x/bad/package.json"), bad_shape);
+    assert_eq!(
+        read_text(dir.path(), "package/x/bad/package.json"),
+        bad_shape
+    );
     assert_eq!(
         read_text(dir.path(), "package/x/good/package.json"),
         good,
@@ -1369,8 +1534,16 @@ fn split_lines_splits_overflow_on_paragraph_boundaries_and_prunes_stale_chunks()
     write_files(dir.path(), &[("AGENTS.md", "short\n")]);
     let (code4, events4) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code4, 0, "{events4:?}");
-    assert!(!dir.path().join(".agents/rules/agents-overflow-01.md").exists());
-    assert!(!dir.path().join(".agents/rules/agents-overflow-02.md").exists());
+    assert!(
+        !dir.path()
+            .join(".agents/rules/agents-overflow-01.md")
+            .exists()
+    );
+    assert!(
+        !dir.path()
+            .join(".agents/rules/agents-overflow-02.md")
+            .exists()
+    );
     assert_eq!(
         read_text(dir.path(), ".agents/rules/custom-handwritten.md"),
         "keep me\n"
@@ -1380,11 +1553,7 @@ fn split_lines_splits_overflow_on_paragraph_boundaries_and_prunes_stale_chunks()
 #[test]
 fn split_lines_preserves_fenced_code_blocks_and_handles_no_blank_lines() {
     let dir = scratch_dir();
-    let fenced = concat!(
-        "intro\n\n",
-        "```txt\nline1\n\nline2\n```\n\n",
-        "after\n",
-    );
+    let fenced = concat!("intro\n\n", "```txt\nline1\n\nline2\n```\n\n", "after\n",);
     write_files(dir.path(), &[("DOC.md", fenced)]);
     let config = r#"{"rules": [{"kind": "split-lines", "id": "doc", "source": "DOC.md",
         "directory": "out", "prefix": "p-", "suffix": ".md", "maxBytes": 25}]}"#;
@@ -1404,7 +1573,10 @@ fn split_lines_preserves_fenced_code_blocks_and_handles_no_blank_lines() {
         "directory": "dense-out", "prefix": "d-", "suffix": ".md", "skipBytes": 14, "maxBytes": 50}]}"#;
     let (code2, events2) = run_config(dir.path(), dense_config, RunMode::Write);
     assert_eq!(code2, 0, "{events2:?}");
-    assert_eq!(read_text(dir.path(), "dense-out/d-01.md"), "line-c\nline-d\n");
+    assert_eq!(
+        read_text(dir.path(), "dense-out/d-01.md"),
+        "line-c\nline-d\n"
+    );
 }
 
 #[test]
