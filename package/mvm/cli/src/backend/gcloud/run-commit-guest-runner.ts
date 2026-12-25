@@ -50,6 +50,12 @@ export const DETACHED_CHUNK_BYTES = 262_144;
  */
 export const DETACHED_COMMAND_KILLED_EXIT_STATUS = 137;
 
+/**
+ Returned by {@link detachedRecordOfLine} for a line that carries no framed
+ record.
+ */
+export const NOT_A_DETACHED_RECORD: unique symbol = Symbol('the line carries no detached stream record',);
+
 //endregion Constants
 
 //region Script
@@ -186,7 +192,7 @@ export type DetachedRecord =
 
  @param line - one line of the reader's standard output, without its newline
 
- @returns the record, or `undefined`
+ @returns the record, or {@link NOT_A_DETACHED_RECORD}
 
  @throws Error when a status record carries no integer
 
@@ -195,13 +201,13 @@ export type DetachedRecord =
  detachedRecordOfLine('MVM1 END 0'); // { kind: 'end', status: 0 }
  ```
  */
-export function detachedRecordOfLine(line: string,): DetachedRecord | undefined {
+export function detachedRecordOfLine(line: string,): DetachedRecord | typeof NOT_A_DETACHED_RECORD {
   /**
    Prefix with its trailing space.
    */
   const prefix = `${DETACHED_RECORD_PREFIX} `;
   if (!line.startsWith(prefix,))
-    return undefined;
+    return NOT_A_DETACHED_RECORD;
   /**
    Record words after the prefix.
    */
@@ -227,7 +233,7 @@ export function detachedRecordOfLine(line: string,): DetachedRecord | undefined 
     /**
      Status the command ended with.
      */
-    const status = Number.parseInt(payload,);
+    const status = Number.parseInt(payload, 10,);
     if (!Number.isInteger(status,))
       throw new Error(`the detached runner sent an END record that holds no status: ${line}`,);
     return {
@@ -244,7 +250,7 @@ export function detachedRecordOfLine(line: string,): DetachedRecord | undefined 
       kind: (word === 'OUT') ? 'output' : 'error',
     };
   }
-  return undefined;
+  return NOT_A_DETACHED_RECORD;
 }
 
 //endregion Records

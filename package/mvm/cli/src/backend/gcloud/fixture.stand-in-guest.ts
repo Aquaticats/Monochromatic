@@ -119,6 +119,9 @@ async function ranCommand({
     guestTmp,
     { recursive: true, },
   );
+  /**
+   Child running the command line.
+   */
   const child = spawn(
     '/bin/sh',
     [

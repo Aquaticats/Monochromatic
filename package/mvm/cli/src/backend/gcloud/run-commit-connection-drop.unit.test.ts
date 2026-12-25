@@ -122,7 +122,7 @@ async function streamCase({
   /**
    Environment of the child.
    */
-  const env = {
+  const env: Record<string, string> = {
     ...gcloudEnv({ state, }),
     MVM_GCLOUD_SCP_COMMAND: JSON.stringify([
       process.execPath,
@@ -156,7 +156,8 @@ async function streamCase({
         },)
         .map(Number,);
     }
-    catch {
+    catch (error: unknown) {
+      process.stderr.write(`no tunnels file yet: ${String(error,)}\n`,);
       return [];
     }
   }
@@ -188,7 +189,7 @@ async function streamCase({
    *
    * @returns the collected output and exit status
    */
-  async function run(words: readonly string[], options: { readonly onStdout?: (text: string,) => void; } = {},) {
+  async function run(words: readonly string[], options: { readonly deadlineMs?: number; readonly onStdout?: (text: string,) => void; } = {},) {
     /**
      Child process of the streamer.
      */
@@ -236,12 +237,27 @@ async function streamCase({
       },
     );
     /**
+     Deadline that kills a child the bounded stream should have ended.
+     */
+    const deadline = (options.deadlineMs === undefined)
+      ? undefined
+      : setTimeout(
+        function stopLateChild() {
+          child.kill(
+            'SIGKILL',
+          );
+        },
+        options.deadlineMs,
+      );
+    /**
      Exit status the child ended with.
      */
     const exitCode = await new Promise<number>(function ended(resolve,) {
       child.once(
         'close',
         function closed(code,) {
+          if (deadline !== undefined)
+            clearTimeout(deadline,);
           resolve(((typeof code) === 'number') ? code : -1,);
         },
       );
@@ -291,7 +307,7 @@ async function streamCase({
     state,
     tunnels,
     until,
-    async writeWorld(change: Partial<GcloudWorld>,) {
+    async writeWorld(change: GcloudWorld,) {
       await writeFile(
         join(
           state,
@@ -466,7 +482,7 @@ await describe({
           },
         },);
         const started = Date.now();
-        const result = await box.run(['true',],);
+        const result = await box.run(['true',], { deadlineMs: 8_000, },);
         expect(result.exitCode,).toBe(RUN_COMMIT_NO_RECORD_EXIT_STATUS,);
         expect(result.stderr,).toContain('Permission denied (publickey).',);
         expect(result.stderr,).toContain('no connection to mvm-dev',);
@@ -502,13 +518,21 @@ await describe({
           wrapper,
         ],);
         box.env.MVM_GCLOUD_STREAM_GIVE_UP_MS = '900';
+        const started = Promise.withResolvers<void>();
         const running = box.run([
           'sh',
           '-c',
-          'sleep 20',
-        ],);
-        expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
-        await delay(300,);
+          'printf \"started\\n\"; sleep 20',
+        ], {
+          onStdout(text,) {
+            if (text.includes('started',))
+              started.resolve();
+          },
+        },);
+        expect(await box.until(async function startedPrinted(): Promise<boolean> {
+          await started.promise;
+          return true;
+        },),).toBe(true,);
         await box.breakNewestTunnel();
         const result = await running;
         expect(result.exitCode,).toBe(RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,);
@@ -526,7 +550,7 @@ await describe({
           'sh',
           '-c',
           'p=$$; kill -9 "$(ps -o ppid= -p $p)"',
-        ],);
+        ], { deadlineMs: 8_000, },);
         expect(result.exitCode,).toBe(DETACHED_COMMAND_KILLED_EXIT_STATUS,);
       },
     }),

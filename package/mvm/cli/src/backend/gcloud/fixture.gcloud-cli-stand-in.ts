@@ -2609,6 +2609,9 @@ async function computeSsh({
       },);
       return;
     }
+    /**
+     Base64 of the configured standard output.
+     */
     const out = Buffer.from(world.sshStdout ?? '', 'utf8',).toString('base64',);
     if (out !== '')
       process.stdout.write(`MVM1 OUT ${out}\n`,);
