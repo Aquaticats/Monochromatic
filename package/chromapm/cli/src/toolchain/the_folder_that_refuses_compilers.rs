@@ -34,6 +34,14 @@ use std::path::{
 
 /// Imports the failure type this module answers with.
 use super::error::ToolchainError;
+/// Imports the environment a program this tool starts is given,
+/// and the builder of its `PATH` when one directory stands first.
+use super::runner::toolchain_path_env_leading;
+/// Imports the environment map and the scope its program runs in.
+use super::scope::{
+    EnvMap,
+    Scope,
+};
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
@@ -341,48 +349,31 @@ pub fn the_folder_that_refuses_compilers(state_dir: &Path) -> Result<PathBuf, To
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function theEnvironmentThatRefusesCompilers(env, folder): Record<string, string> {
-///   const next = { ...env };
+/// export function theEnvironmentThatRefusesCompilers(scope, env, folder): Record<string, string> {
+///   const next = toolchainPathEnvLeading(scope, env, [folder]);
 ///   for (const [variable, program] of THE_VARIABLES) next[variable] = join(folder, program);
-///   const directories = [folder, ...splitPaths(env.PATH ?? '')];
-///   next.PATH = joinPaths(directories);
 ///   return next;
 /// }
 /// ```
 pub fn the_environment_that_refuses_compilers(
-    mut env: BTreeMap<String, String>,
+    scope: &Scope,
+    env: &EnvMap,
     folder: &Path,
 ) -> BTreeMap<String, String> {
+    // What: the environment every program gets, with the refusal folder first on `PATH`.
+    // Why: the builder reads the inherited `PATH` as operating-system text and keeps the folder before the scope's
+    //  own directories and every system compiler.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const next = toolchainPathEnvLeading(scope, env, [folder]);
+    // ```
+    let mut next: BTreeMap<String, String> =
+        toolchain_path_env_leading(scope, env, &[folder.to_path_buf()]);
     for (variable, program) in THE_VARIABLES {
-        env.insert((*variable).to_string(), env_text(&folder.join(program)));
+        next.insert((*variable).to_string(), env_text(&folder.join(program)));
     }
-    // What: the inherited PATH as a list of directories, with the refusal folder first.
-    // Why: `uv` rebuilds the build environment's PATH from this list, so a folder written into the text by hand
-    //  could keep an empty entry or the wrong separator on another platform.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const inherited = env.PATH ?? '';
-    // const directories = [folder, ...splitPaths(inherited)];
-    // ```
-    let mut directories: Vec<PathBuf> = vec![folder.to_path_buf()];
-    if let Some(inherited) = env.get("PATH") {
-        directories.extend(std::env::split_paths(inherited));
-    }
-    // What: the joined path list, or the refusal folder alone when a directory name cannot be joined.
-    // Why: a program given no PATH at all would find no Python or shell either, and the refusal folder is the one
-    //  entry this function must add.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const path = joinPaths(directories) ?? folder;
-    // ```
-    let path: String = match std::env::join_paths(&directories) {
-        Ok(joined) => env_text(Path::new(&joined)),
-        Err(_) => env_text(folder),
-    };
-    env.insert("PATH".to_string(), path);
-    return env;
+    return next;
 }
 
 /// What:

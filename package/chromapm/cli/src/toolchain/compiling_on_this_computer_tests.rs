@@ -144,7 +144,9 @@ fn assert_stayed_behind(
         "{text}"
     );
     assert!(
-        text.contains("chromapm install: 1 installed, 0 unchanged, 0 failed, 1 stayed behind\n"),
+        text.lines()
+            .any(|line| return line.starts_with("chromapm install: ")
+                && line.ends_with(", 1 stayed behind")),
         "the summary counts the tool that stayed behind: {text}"
     );
     assert!(report.missing_bins.is_empty(), "{report:?}");

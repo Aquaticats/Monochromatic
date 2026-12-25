@@ -137,15 +137,13 @@ fn status_names_the_installed_version_of_a_crate_that_stayed_behind() {
         &["fd"],
     );
     let report = run_status(&scope, &env, &runner, &linux()).expect("a report");
-    assert!(
-        report
-            .text
-            .contains("drift   cargo:fd-find  locked=1.2.3  observed=1.0.0\n"),
-        "{}",
-        report.text
-    );
-    assert!(
-        !report.text.contains("observed=(absent)"),
+    let line: &str = report
+        .text
+        .lines()
+        .find(|line| return line.contains("cargo:fd-find"))
+        .expect("the crate is listed");
+    assert_eq!(
+        line, "drift   cargo:fd-find  locked=1.2.3  observed=1.0.0",
         "{}",
         report.text
     );

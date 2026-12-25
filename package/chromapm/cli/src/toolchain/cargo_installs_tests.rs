@@ -153,7 +153,7 @@ fn two_trees_with_different_third_party_locks_keep_separate_versions_and_link_th
         !before[0].in_sync,
         "1.3.0 does not satisfy a lock pinning 1.2.3"
     );
-    assert_eq!(before[0].observed, None);
+    assert_eq!(before[0].observed.as_deref(), Some("1.3.0"));
 
     // Allowed fixture: each tree installs its own and both stay.
     let report_a = sync_tools(&context_of(&rig, &rig.scope, &lock_a), None);
@@ -338,7 +338,7 @@ fn status_counts_a_newer_repository_tool_as_satisfied_but_not_a_newer_third_part
         "{text}"
     );
     assert!(
-        text.contains("drift   cargo:fd-find  locked=1.2.3  observed=(absent)\n"),
+        text.contains("drift   cargo:fd-find  locked=1.2.3  observed=1.3.0\n"),
         "{text}"
     );
 }
