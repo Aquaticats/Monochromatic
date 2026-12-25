@@ -447,7 +447,8 @@ fn a_saved_merge_whose_target_was_taken_back_is_not_made_again() {
         repo.as_path(),
         &["reset", "--quiet", "--hard", "HEAD^"],
     );
-    let back: String = answer(&fixture, repo.as_path(), &["rev-parse", "main"]);
+    let back: String =
+        commit_of_another_session(&fixture, repo.as_path(), "instead.txt", "instead\n");
     let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(
         answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
@@ -498,12 +499,14 @@ fn a_saved_merge_whose_target_moved_waits_while_the_lock_is_held() {
         repo.as_path(),
         &["update-ref", "HEAD", between.as_str()],
     );
+    let saved: String = kept_refs(&fixture, repo.as_path());
     let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(
         records_of(repo.as_path()).len(),
         1,
         "the merge waits: {waiting}"
     );
+    assert_eq!(kept_refs(&fixture, repo.as_path()), saved, "nothing is made yet: {waiting}");
     release_held_lock(repo.as_path());
     let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_landed_on(&fixture, repo.as_path(), between.as_str(), text.as_str());
@@ -652,8 +655,10 @@ fn a_saved_merge_whose_target_moved_waits_while_another_merge_is_open() {
     release_held_lock(repo.as_path());
     commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
     git(&fixture, repo.as_path(), &["merge", "--quiet", "--no-ff", "--no-commit", "third"]);
+    let saved: String = kept_refs(&fixture, repo.as_path());
     let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(records_of(repo.as_path()).len(), 1, "the merge waits: {waiting}");
+    assert_eq!(kept_refs(&fixture, repo.as_path()), saved, "nothing is made yet: {waiting}");
     assert!(repo.join(".git/MERGE_HEAD").exists(), "{waiting}");
     git(&fixture, repo.as_path(), &["commit", "--quiet", "--no-edit"]);
     let concluded: String = answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
