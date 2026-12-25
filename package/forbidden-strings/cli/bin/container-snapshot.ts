@@ -19,7 +19,6 @@ import {
 import { run } from './scanner-run.ts';
 import { inventory } from './source-inventory.ts';
 import {
-  baseImage,
   limits,
   repository,
   scanner,
@@ -31,6 +30,7 @@ import {
 } from './snapshot-host-tools.ts';
 import {
   buildImage,
+  resolveBaseImage,
   writeContainerfile,
 } from './snapshot-image.ts';
 import { copySources } from './snapshot-sources.ts';
@@ -147,6 +147,10 @@ export async function snapshot({
     `${name}-`,
   ));
   try {
+    /**
+     The base image and build arguments every build of this snapshot reads.
+     */
+    const base = await resolveBaseImage();
     await copySources({
       context,
       fuzzing,
@@ -207,6 +211,7 @@ export async function snapshot({
       context,
       name,
       sourceSha256,
+      base,
     });
     /**
      The commit of the repository the sources came from.
@@ -229,7 +234,8 @@ export async function snapshot({
       ),
       `${JSON.stringify(
         {
-          base: baseImage,
+          base: base.image,
+          baseImageId: base.id,
           image: built.image,
           head,
           sourceSha256,

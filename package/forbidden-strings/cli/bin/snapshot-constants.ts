@@ -3,12 +3,7 @@
  */
 import { resolve } from 'node:path';
 
-import { diskWeightArguments } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
-
-/**
- Content-addressed ID of the base image every snapshot builds on.
- */
-export const baseImage = '6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a';
+import { containerLimitArguments } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
 /**
  Repository-relative directory of the scanner inside the image.
@@ -16,19 +11,23 @@ export const baseImage = '6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8ed
 export const scanner = 'package/forbidden-strings/cli';
 
 /**
- Container bounds every verification run uses: memory, CPUs, processes, descriptors and, from `diskWeightArguments`, the
- lowest disk weight (repository rule HXR in `AGENTS.md`: a rootless container sits outside the launcher's unit and ignores
- the launcher's `IOWeight`).
+ Container bounds every verification run uses: memory, CPUs, processes, descriptors and the lowest disk weight (repository
+ rule HXR in `AGENTS.md`: a rootless container sits outside the launcher's unit and ignores the launcher's `IOWeight`).
+ The bounds and weight come from `containerLimitArguments` in `@monochromatic-dev/mutation-test-cli-cargo-mutants`, whose
+ weight is the one `@monochromatic-dev/container-limit-core` owns.
  */
+export const containerBounds = {
+  memory: '2g',
+  cpus: 2,
+  pidsLimit: 128,
+} as const;
+
 export const limits: readonly string[] = [
   '--init',
   '--network=none',
-  '--memory=2g',
-  '--cpus=2',
-  '--pids-limit=128',
+  ...containerLimitArguments(containerBounds),
   '--ulimit',
   'nofile=4096:4096',
-  ...diskWeightArguments(),
 ];
 
 /**

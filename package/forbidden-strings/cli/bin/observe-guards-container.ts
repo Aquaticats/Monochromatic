@@ -17,6 +17,7 @@ import {
 } from 'node:path';
 
 import {
+  buildLimitArguments,
   diskWeightArguments,
   mapInSequence,
 } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
@@ -25,6 +26,7 @@ import {
   run,
   ScannerVerificationError,
 } from './container-snapshot.ts';
+import { containerBounds } from './snapshot-constants.ts';
 import {
   type Control,
   selectControl,
@@ -179,9 +181,7 @@ async function buildObserverImage({
       '--network=none',
       '--http-proxy=false',
       '--pull=never',
-      '--memory=2g',
-      '--cpu-period=100000',
-      '--cpu-quota=200000',
+      ...buildLimitArguments(containerBounds),
       '--iidfile',
       imageFile,
       context,
