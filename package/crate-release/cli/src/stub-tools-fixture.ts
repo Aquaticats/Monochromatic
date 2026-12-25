@@ -51,6 +51,8 @@ const key = name === 'gh' ? name + '.' + args[0] + '-' + String(args[1]).replace
 fs.appendFileSync(path.join(fixtureRoot, 'calls.jsonl'), JSON.stringify({ program: name, args, cwd: process.cwd() }) + '\\n');
 const out = path.join(home, key + '.out');
 if (fs.existsSync(out)) process.stdout.write(fs.readFileSync(out, 'utf8'));
+// Without a scripted answer, a commit of the fixture holds what the fixture's files hold.
+else if (name === 'git' && args[0] === 'show' && String(args[1]).includes(':')) process.stdout.write(fs.readFileSync(path.join(fixtureRoot, String(args[1]).slice(String(args[1]).indexOf(':') + 1)), 'utf8'));
 const err = path.join(home, key + '.err');
 if (fs.existsSync(err)) process.stderr.write(fs.readFileSync(err, 'utf8'));
 const status = path.join(home, key + '.status');

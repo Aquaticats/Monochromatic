@@ -23,6 +23,7 @@ import {
   loadCrateRegistry,
   registryCrateNames,
 } from './crate-registry.ts';
+import ghAnswers from './fixture/gh-answers-about-release-branches.json' with { type: 'json' };
 import {
   recordedCargoPublishRunPassed,
   recordedReleaseRunFailed,
@@ -141,10 +142,14 @@ async function writeRegistryRepository(fixture: StubFixture): Promise<void> {
 }
 
 /**
- The commit the push fixture started from, the release commit on top of it, and a head the branch moved to.
+ The commit the push fixture checked out, which its release branch points to.
  */
 const pushBase = 'a'.repeat(40);
-const pushMoved = 'c'.repeat(40);
+
+/**
+ The release branch of the push fixture.
+ */
+const pushBranch = 'release/forbidden-strings-0.4.10';
 
 /**
  The subject of the push fixture's release commit.
@@ -160,13 +165,18 @@ const pushPaths: readonly string[] = [
 ];
 
 /**
- The answer of the commit mutation when the branch is no longer where the commit expected it.
+ The answer of the commit mutation when the commit was created.
+ */
+const pushCreatedAnswer = '{"data":{"createCommitOnBranch":{"commit":{"oid":"cccc","url":"https://github.com/o/r/commit/cccc"}}}}';
+
+/**
+ The answer of the commit mutation when the branch is no longer where the commit expected it, in the words of
+ `fixture/gh-answers-about-release-branches.json`'s `staleHead`.
  */
 const pushStaleAnswer = JSON.stringify({ errors: [{ message: `${staleHeadMessage} "${pushBase}" but it did not.` }] });
 
 /**
- Fill the fixture of a push: the files of the release commit, what git says about it, and the answer of cargo metadata
- for the crate and its lock directory.
+ Fill the fixture of a push: the files of the release commit and what git says about it.
 
  @param fixture - fixture to fill
  */
@@ -177,17 +187,6 @@ async function writePushFixture(fixture: StubFixture): Promise<void> {
   await fixture.script({ key: 'git.rev-list', stdout: `${'b'.repeat(40)} ${pushBase}\n` });
   await fixture.script({ key: 'git.log', stdout: `${pushHeadline}\n` });
   await fixture.script({ key: 'git.diff-tree', stdout: `${pushPaths.join('\0')}\0` });
-  await fixture.script({
-    key: 'cargo',
-    stdout: JSON.stringify({
-      packages: [
-        { name: 'forbidden-strings', source: null, manifest_path: `${fixture.directory}/package/forbidden-strings/cli/Cargo.toml` },
-        { name: 'dep', source: null, manifest_path: `${fixture.directory}/package/dep/Cargo.toml` },
-        { name: 'serde', source: 'registry+https://github.com/rust-lang/crates.io-index', manifest_path: '/cargo/serde/Cargo.toml' },
-      ],
-      workspace_root: `${fixture.directory}/package/forbidden-strings/cli`,
-    }),
-  });
 }
 
 /**
@@ -195,25 +194,26 @@ async function writePushFixture(fixture: StubFixture): Promise<void> {
 
  @param fixture - fixture to run in
  @param extra - arguments after the fixed options
+ @param branch - branch pushed to
  @returns the finished child
  */
 function runPush({
   fixture,
   extra,
+  branch = pushBranch,
 }: {
   readonly fixture: StubFixture;
   readonly extra: readonly string[];
+  readonly branch?: string;
 }) {
   return spawnSync('node', [
     pushBin,
     '--root',
     fixture.directory,
-    '--crate',
-    'forbidden-strings',
     '--repo',
     'o/r',
     '--branch',
-    'main',
+    branch,
     '--scratch-dir',
     `${fixture.directory}/scratch`,
     ...extra,
@@ -330,6 +330,59 @@ async function scriptOriginHoldsDefaultBranch(fixture: StubFixture): Promise<voi
     key: 'git.ls-remote',
     stdout: `ref: refs/heads/${stubbedDefaultBranch}\tHEAD\n0123456789abcdef0123456789abcdef01234567\tHEAD\n`,
   });
+}
+
+/**
+ A made-up commit the stub git answers for every revision, which is then both the head of the branch and the commit
+ released.
+ */
+const releasedCommit = 'd'.repeat(40);
+
+/**
+ Script what GitHub and crates.io answer about a release that can go ahead: the commit is the head of the branch and
+ carries the release steps, the version is nowhere yet, and no branch of the crate exists.
+
+ @param fixture - fixture to script
+
+ @param version - version being released
+ */
+async function scriptReleasable({
+  fixture,
+  version,
+}: {
+  readonly fixture: StubFixture;
+  readonly version: string;
+}): Promise<void> {
+  await scriptOriginHoldsDefaultBranch(fixture);
+  await fixture.script({ key: 'git.rev-parse', stdout: `${releasedCommit}\n` });
+  await fixture.script({ key: 'gh.repo-view', stdout: 'o/r\n' });
+  await fixture.script({
+    key: `gh.api-repos_o_r_compare_${releasedCommit}...${releasedCommit}`,
+    stdout: JSON.stringify({ status: 'identical' }),
+  });
+  await fixture.script({
+    key: `gh.api-repos_o_r_contents_package_crate-release_cli_release-machinery-generation.json?ref=${releasedCommit}`,
+    stdout: await readFile(resolve(import.meta.dirname, '..', 'release-machinery-generation.json'), 'utf8'),
+  });
+  await fixture.script({
+    key: 'curl',
+    stdout: JSON.stringify({ errors: [{ detail: 'no such version' }] }),
+  });
+  await fixture.script({
+    key: 'gh.api-repos_o_r_git_matching-refs_heads_release_forbidden-strings-',
+    stdout: '[]',
+  });
+  await Promise.all([
+    `gh.api-repos_o_r_git_ref_tags_forbidden-strings-v${version}`,
+    `gh.api-repos_o_r_git_ref_heads_release_forbidden-strings-${version}`,
+  ].map(async function scriptAbsent(key) {
+    await fixture.script({
+      key,
+      stdout: JSON.stringify(ghAnswers.refNotFound),
+      stderr: ghAnswers.refNotFoundErrorText,
+      status: 1,
+    });
+  }));
 }
 
 /**
@@ -604,7 +657,7 @@ await describe({
       name: 'dispatch executable',
       children: [
         it({
-          name: 'refuses a plain-number release whose dependency is at alpha before it asks origin or starts gh',
+          name: 'refuses a plain-number release whose dependency is at alpha in the released commit, before a branch is made or a run started',
           fn: async () => {
             await using fixture = await createStubFixture();
             await writeRegistryRepository(fixture);
@@ -617,6 +670,7 @@ await describe({
               path: `${dependencyDirectory}/Cargo.toml`,
               text: '[package]\nname = "forbidden-regex"\nversion = "0.1.0-alpha.1"\n',
             });
+            await scriptReleasable({ fixture, version: '0.7.0' });
             const child = spawnSync('node', [
               dispatchBin,
               '--root',
@@ -630,7 +684,11 @@ await describe({
             expect(child.status).toBe(usageExitCode);
             expect(child.stderr).toContain('forbidden-regex');
             expect(child.stderr).toContain('0.1.0-alpha.1');
-            expect(await fixture.calls()).toEqual([]);
+            expect((await fixture.calls()).filter(function writesOrStarts(call) {
+              return (call.args[0] === 'workflow') || call.args.some(function writes(argument) {
+                return argument.startsWith('--method=');
+              });
+            })).toEqual([]);
           },
         }),
         it({
@@ -647,7 +705,7 @@ await describe({
               path: `${dependencyDirectory}/Cargo.toml`,
               text: '[package]\nname = "forbidden-regex"\nversion = "0.1.0-alpha.1"\n',
             });
-            await scriptOriginHoldsDefaultBranch(fixture);
+            await scriptReleasable({ fixture, version: '0.7.0-alpha.1' });
             await fixture.script({
               key: 'gh.workflow-run',
               stdout: 'https://github.com/o/r/actions/runs/43\n',
@@ -667,11 +725,11 @@ await describe({
           },
         }),
         it({
-          name: 'starts the release workflow for a registry crate with gh only and prints the run address',
+          name: 'makes the release branch and starts the workflow for the released commit with gh and git alone, and prints the run address',
           fn: async () => {
             await using fixture = await createStubFixture();
             await writeRegistryRepository(fixture);
-            await scriptOriginHoldsDefaultBranch(fixture);
+            await scriptReleasable({ fixture, version: '0.6.1' });
             await fixture.script({
               key: 'gh.workflow-run',
               stdout: '✓ Created workflow_dispatch event for crate-release.yml at main\nhttps://github.com/o/r/actions/runs/42\n',
@@ -690,14 +748,19 @@ await describe({
             expect(child.status).toBe(0);
             expect(child.stdout).toContain('RELEASE STARTED https://github.com/o/r/actions/runs/42');
             const calls = await fixture.calls();
-            expect(calls.map(function programAndSubcommand(call) {
-              return `${call.program} ${call.args[0]}`;
-            })).toEqual([
-              'git ls-remote',
-              'git fetch',
-              'git merge-base',
-              'gh workflow',
-            ]);
+            expect([...new Set(calls.map(function programOf(call) {
+              return call.program;
+            }))].toSorted()).toEqual(['curl', 'gh', 'git']);
+            expect(calls.filter(function writes(call) {
+              return call.args.includes('--method=POST');
+            }).map(function refOf(call) {
+              return call.args.filter(function isField(argument) {
+                return argument.startsWith('--raw-field=');
+              });
+            })).toEqual([[
+              '--raw-field=ref=refs/heads/release/forbidden-strings-0.6.1',
+              `--raw-field=sha=${releasedCommit}`,
+            ]]);
             expect(calls.at(-1)).toEqual({
               program: 'gh',
               args: [
@@ -707,6 +770,7 @@ await describe({
                 '--raw-field=crate=forbidden-strings',
                 '--raw-field=from=0.6.0',
                 '--raw-field=to=0.6.1',
+                `--raw-field=commit=${releasedCommit}`,
                 `--raw-field=note=${hostileNote}`,
               ],
               cwd: fixture.directory,
@@ -737,7 +801,7 @@ await describe({
           fn: async () => {
             await using fixture = await createStubFixture();
             await writeRegistryRepository(fixture);
-            await scriptOriginHoldsDefaultBranch(fixture);
+            await scriptReleasable({ fixture, version: '0.6.1' });
             await fixture.script({ key: 'gh.workflow-run', status: 1 });
             const child = spawnSync('node', [
               dispatchBin,
@@ -928,29 +992,29 @@ await describe({
       name: 'push executable',
       children: [
         it({
-          name: 'sends the head commit as one signed-by-GitHub commit on its parent, with the whole contents of its files',
+          name: 'sends the head commit to the release branch as one signed-by-GitHub commit on its parent, with the whole contents of its files',
           fn: async () => {
             await using fixture = await createStubFixture();
             await writePushFixture(fixture);
-            await fixture.script({
-              key: 'gh.api-graphql',
-              stdout: '{"data":{"createCommitOnBranch":{"commit":{"oid":"cccc","url":"https://github.com/o/r/commit/cccc"}}}}',
-            });
+            await fixture.script({ key: 'gh.api-graphql', stdout: pushCreatedAnswer });
             const child = runPush({ fixture, extra: [] });
             expect(child.stderr).toBe('');
             expect(child.stdout).toContain('PUSHED cccc https://github.com/o/r/commit/cccc');
             expect(child.status).toBe(0);
             const request = JSON.parse(await fixture.read(`scratch/${requestFileName}`)) as {
-              variables: { input: { expectedHeadOid: string; message: { headline: string }; fileChanges: { additions: { path: string; contents: string }[] } } };
+              variables: { input: { branch: { branchName: string }; expectedHeadOid: string; message: { headline: string }; fileChanges: { additions: { path: string; contents: string }[] } } };
             };
+            expect(request.variables.input.branch.branchName).toBe(pushBranch);
             expect(request.variables.input.expectedHeadOid).toBe(pushBase);
             expect(request.variables.input.message.headline).toBe(pushHeadline);
             expect(request.variables.input.fileChanges.additions).toEqual(pushPaths.map(function additionOf(path) {
               return { path, contents: Buffer.from(`contents of ${path}\n`).toString('base64') };
             }));
             const calls = await fixture.calls();
-            expect(calls.at(-1)?.program).toBe('gh');
             expect(calls.at(-1)?.args).toEqual(['api', 'graphql', `--input=${fixture.directory}/scratch/${requestFileName}`]);
+            expect(calls.filter(function isNeither(call) {
+              return (call.program !== 'git') && (call.program !== 'gh');
+            })).toEqual([]);
           },
         }),
         it({
@@ -959,10 +1023,7 @@ await describe({
             await using fixture = await createStubFixture();
             await writePushFixture(fixture);
             await fixture.write({ path: 'github-output', text: '' });
-            await fixture.script({
-              key: 'gh.api-graphql',
-              stdout: '{"data":{"createCommitOnBranch":{"commit":{"oid":"cccc","url":"https://github.com/o/r/commit/cccc"}}}}',
-            });
+            await fixture.script({ key: 'gh.api-graphql', stdout: pushCreatedAnswer });
             const outputPath = `${fixture.directory}/github-output`;
             const child = runPush({ fixture, extra: ['--commit-output', outputPath] });
             expect(child.status).toBe(0);
@@ -970,85 +1031,17 @@ await describe({
           },
         }),
         it({
-          name: 'records the closure of the crate and of its lock directory with cargo metadata before it sends',
-          fn: async () => {
-            await using fixture = await createStubFixture();
-            await writePushFixture(fixture);
-            await fixture.script({
-              key: 'gh.api-graphql',
-              stdout: '{"data":{"createCommitOnBranch":{"commit":{"oid":"cccc","url":"https://github.com/o/r/commit/cccc"}}}}',
-            });
-            runPush({ fixture, extra: [] });
-            const calls = await fixture.calls();
-            const cargo = calls.filter(function isCargo(call) {
-              return call.program === 'cargo';
-            });
-            expect(cargo.map(function manifestOf(call) {
-              return call.args.find(function isManifest(argument) {
-                return argument.startsWith('--manifest-path=');
-              }) ?? '';
-            }).toSorted()).toEqual([
-              'package/forbidden-strings/cli/Cargo.toml',
-              ...scannerLockDirectories.map(function manifestOf(directory) {
-                return `${directory}/Cargo.toml`;
-              }),
-            ].toSorted().map(function optionOf(manifest) {
-              return `--manifest-path=${manifest}`;
-            }));
-            expect(cargo.every(function inRoot(call) {
-              return call.cwd === fixture.directory;
-            })).toBe(true);
-          },
-        }),
-        it({
-          name: 'pushes nothing and names the path when the branch moved and a path of the crate changed',
+          name: 'exits 1 and sends nothing again when something else wrote to the release branch',
           fn: async () => {
             await using fixture = await createStubFixture();
             await writePushFixture(fixture);
             await fixture.script({ key: 'gh.api-graphql', stdout: pushStaleAnswer, status: 1 });
-            await fixture.script({
-              key: 'gh.api-repos_o_r_git_ref_heads_main',
-              stdout: JSON.stringify({ object: { type: 'commit', sha: pushMoved } }),
-            });
-            const changed = 'package/forbidden-strings/cli/src/lib.rs';
-            await fixture.script({
-              key: `gh.api-repos_o_r_compare_${pushBase}...${pushMoved}`,
-              stdout: JSON.stringify({ status: 'ahead', files: [{ filename: 'doc/a.md' }, { filename: changed }] }),
-            });
             const child = runPush({ fixture, extra: [] });
             expect(child.status).toBe(failureExitCode);
-            expect(child.stdout).toContain(`PUSH REFUSED: Paths the release depends on changed on main since ${pushBase}: ${changed}`);
-            expect(child.stdout).toContain('dispatch the release again');
-            expect(child.stdout).toContain(`main now points to ${pushMoved}`);
-            const graphql = (await fixture.calls()).filter(function isGraphql(call) {
-              return (call.program === 'gh') && (call.args[1] === 'graphql');
-            });
-            expect(graphql).toHaveLength(1);
-          },
-        }),
-        it({
-          name: 'sends again on the new head while nothing the release depends on changes, and gives up at the limit',
-          fn: async () => {
-            await using fixture = await createStubFixture();
-            await writePushFixture(fixture);
-            await fixture.script({ key: 'gh.api-graphql', stdout: pushStaleAnswer, status: 1 });
-            await fixture.script({
-              key: 'gh.api-repos_o_r_git_ref_heads_main',
-              stdout: JSON.stringify({ object: { type: 'commit', sha: pushMoved } }),
-            });
-            await fixture.script({
-              key: `gh.api-repos_o_r_compare_${pushBase}...${pushMoved}`,
-              stdout: JSON.stringify({ status: 'ahead', files: [{ filename: 'doc/a.md' }] }),
-            });
-            const attempts = 2;
-            const child = runPush({ fixture, extra: ['--max-attempts', String(attempts)] });
-            expect(child.status).toBe(failureExitCode);
-            expect(child.stdout).toContain(`decision: none of the watched paths changed; send the commit again on ${pushMoved}`);
-            expect(child.stdout).toContain(`moved before each of the ${String(attempts)} allowed sends`);
-            const graphql = (await fixture.calls()).filter(function isGraphql(call) {
-              return (call.program === 'gh') && (call.args[1] === 'graphql');
-            });
-            expect(graphql).toHaveLength(attempts);
+            expect(child.stdout).toContain(`${pushBranch} is no longer at ${pushBase}`);
+            expect((await fixture.calls()).filter(function isGraphql(call) {
+              return call.args[1] === 'graphql';
+            })).toHaveLength(1);
           },
         }),
         it({
@@ -1068,24 +1061,12 @@ await describe({
           },
         }),
         it({
-          name: 'refuses a crate the registry does not list before starting any program',
+          name: 'refuses to push to the default branch before starting any program',
           fn: async () => {
             await using fixture = await createStubFixture();
-            const child = spawnSync('node', [
-              pushBin,
-              '--root',
-              fixture.directory,
-              '--crate',
-              'nope',
-              '--repo',
-              'o/r',
-              '--branch',
-              'main',
-              '--scratch-dir',
-              `${fixture.directory}/scratch`,
-            ], { env: fixture.environment(), encoding: 'utf8' });
+            const child = runPush({ fixture, extra: [], branch: 'main' });
             expect(child.status).toBe(usageExitCode);
-            expect(child.stderr).toContain(listedCrateNames);
+            expect(child.stderr).toContain('release/');
             expect(await fixture.calls()).toEqual([]);
           },
         }),
@@ -1097,12 +1078,10 @@ await describe({
               pushBin,
               '--root',
               fixture.directory,
-              '--crate',
-              'forbidden-strings',
               '--repo',
               'o/r',
               '--branch',
-              'main',
+              pushBranch,
               '--scratch-dir',
               'scratch',
             ], { env: fixture.environment(), encoding: 'utf8' });
