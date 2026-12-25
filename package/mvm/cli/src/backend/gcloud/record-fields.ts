@@ -6,7 +6,9 @@
  @module
  */
 
-import { isRecord, } from '../plain-record.ts';
+import { isRecord as isPlainRecord, } from '../plain-record.ts';
+
+export { isRecord, } from '../plain-record.ts';
 
 //region Sentinel
 
@@ -18,8 +20,6 @@ export const NO_NUMBER: unique symbol = Symbol('returned for a record field whos
 //endregion Sentinel
 
 //region Field readers
-
-export { isRecord, };
 
 /**
  Reads the basename of a Compute Engine resource reference: the text after the
@@ -126,7 +126,7 @@ export function numberOf(value: unknown,): number | typeof NO_NUMBER {
  ```
  */
 export function labelsOf(raw: unknown,): Readonly<Record<string, string>> {
-  if (!isRecord(raw,))
+  if (!isPlainRecord(raw,))
     return {};
   /**
    Labels collected so far.
@@ -160,7 +160,7 @@ export function attachedDiskNamesOf(raw: unknown,): readonly string[] {
    */
   const names: string[] = [];
   for (const entry of raw) {
-    if (!isRecord(entry,))
+    if (!isPlainRecord(entry,))
       continue;
     /**
      Reference or device name the entry carries, empty when neither is text.

@@ -7,4 +7,7 @@
 
 import { register, } from 'node:module';
 
-register('./fixture.record-loaded-module-path.ts', import.meta.url,);
+register(
+  './fixture.record-loaded-module-path.ts',
+  import.meta.url,
+);

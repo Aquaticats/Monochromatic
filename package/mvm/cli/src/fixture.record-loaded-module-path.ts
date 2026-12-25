@@ -5,7 +5,8 @@
  @module
  */
 
-import { appendFileSync, } from 'node:fs';
+import { appendFile, } from 'node:fs/promises';
+import type { ReadonlyDeep, } from 'type-fest';
 
 /**
  Records a module URL when the test named a log file and loads the module.
@@ -17,20 +18,32 @@ import { appendFileSync, } from 'node:fs';
  @param nextLoad - next hook that reads the module
 
  @returns what the next hook answered
+
+ @example
+ ```ts
+ export const load = async function load(url, context, nextLoad) { return await nextLoad(url, context); };
+ ```
  */
-export async function load(
+export const load = async function load(
   url: string,
-  context: Record<string, unknown>,
+  context: ReadonlyDeep<Record<string, unknown>>,
   nextLoad: (
     url: string,
-    context?: Record<string, unknown>,
+    context?: ReadonlyDeep<Record<string, unknown>>,
   ) => Promise<unknown>,
 ): Promise<unknown> {
   /**
-   Path of the log file the test named, or empty text when it named none.
+   Path of the log file the test named, when it named one.
    */
-  const logPath = process.env.MVM_LOADED_MODULE_LOG ?? '';
-  if ((logPath !== '') && url.startsWith('file:',))
-    appendFileSync(logPath, `${url}\n`,);
-  return await nextLoad(url, context,);
-}
+  const { MVM_LOADED_MODULE_LOG: logPath, } = process.env;
+  if ((logPath !== undefined) && (logPath !== '') && url.startsWith('file:',)) {
+    await appendFile(
+      logPath,
+      `${url}\n`,
+    );
+  }
+  return await nextLoad(
+    url,
+    context,
+  );
+};

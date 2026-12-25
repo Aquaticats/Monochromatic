@@ -95,16 +95,17 @@ const MODULE_RECORDER = join(
 /**
  Prefix every loaded source file under the backend folder starts with.
  */
-const BACKEND_SOURCE_URL_PREFIX = pathToFileURL(join(
-  import.meta.dirname,
-  'backend',
-) + '/',)
-  .href;
+const BACKEND_SOURCE_URL_PREFIX = pathToFileURL(`${join(import.meta.dirname, 'backend',)}/`,).href;
 
 /**
  Name of the world file the gcloud stand-in reads, as its fixture writes it.
  */
 const WORLD_FILE = 'world.json';
+
+/**
+ Status of a child that ended without an exit status.
+ */
+const NO_EXIT_STATUS: unique symbol = Symbol('the child ended without an exit status');
 
 //endregion Paths and names
 
@@ -140,7 +141,7 @@ async function providerFoldersInLog(logPath: string,): Promise<readonly string[]
     if (PROVIDER_BACKEND_FOLDERS.has(folder,))
       folders.add(folder,);
   }
-  return [...folders,].sort();
+  return [...folders,].toSorted();
 }
 
 /**
@@ -167,7 +168,7 @@ function runRecorded({
   readonly env: Readonly<NodeJS.ProcessEnv>;
   readonly cwd: string;
 }): {
-  readonly status: number | null;
+  readonly status: number | typeof NO_EXIT_STATUS;
   readonly stderr: string;
   readonly stdout: string;
 } {
@@ -191,7 +192,7 @@ function runRecorded({
     },
   );
   return {
-    status: result.status,
+    status: result.status ?? NO_EXIT_STATUS,
     stderr: result.stderr,
     stdout: result.stdout,
   };
