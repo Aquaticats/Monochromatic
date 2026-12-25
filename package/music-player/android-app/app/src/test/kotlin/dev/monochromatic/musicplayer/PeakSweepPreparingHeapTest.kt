@@ -62,8 +62,9 @@ import org.robolectric.RobolectricTestRunner
 // Songs of the listed library; the number the player promises.
 private const val SONGS: Int = 1_000_000
 
-// Bytes a song the service's preparing may add beside the held list: filled in from the measured run.
-private const val PREPARING_ADDED_CEILING: Long = 32L
+// Bytes a song the service's preparing may add beside the held list; measured 4 bytes a song at a million held rows
+// (a walk's list held beside the held rows measured 87 bytes a song), so 16 leaves room for another runtime.
+private const val PREPARING_ADDED_CEILING: Long = 16L
 
 // Longest one case may take in milliseconds.
 private const val CASE_LIMIT_MS: Long = 900_000L
