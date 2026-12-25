@@ -1,6 +1,6 @@
 /**
- The archive steps of the build job of `.github/workflows/cargo-publish.yml`: package the binaries the entry names with
- the files their release must hold, then extract them as a consumer would and check what came out.
+ The packaging step of the build job of `.github/workflows/cargo-publish.yml`: the binaries the entry names go into one
+ archive with the files their release must hold. `crate-release-verify.ts` then extracts it and checks what came out.
 
  The layout is `<crate>-<version>-<target>/<binary>`, the `bin-dir` of `[package.metadata.binstall]`, and the archive name
  is its `pkg-url` file name. The licenses sit beside the binary where the entry says so, because the crate is
@@ -14,7 +14,6 @@
 import {
   copyFile,
   mkdir,
-  mkdtemp,
   readdir,
   stat,
 } from 'node:fs/promises';
@@ -22,10 +21,7 @@ import { join, } from 'node:path';
 
 import {
   appendToRunnerFile,
-  failWith,
-  isExecutable,
   pathFacts,
-  requiredEnvironment,
   runProgram,
   runProgramOrEnd,
   say,
@@ -42,40 +38,11 @@ import {
   isWindowsLeg,
   programName,
 } from './crate-release-paths.ts';
-import { gitPolicySmokeArguments, } from './crate-release-smoke.ts';
-import {
-  checkVersionLine,
-  smokeKindOf,
-} from './crate-release-smoke-run.ts';
 
 /**
  Folder the archives are made in, below the repository root.
  */
 const DIST = 'dist';
-
-/**
- License texts an archive of a licensed entry must hold, the two files of the LGPL-3.0-or-later grant.
- */
-const REQUIRED_LICENSES = [
-  'LICENSES/LGPL-3.0-or-later.txt',
-  'LICENSES/GPL-3.0-or-later.txt',
-] as const;
-
-/**
- The line the log shows for the program extracted from an archive.
-
- @param got - What the program printed
-
- @returns The line
-
- @example
- ```ts
- printedForExtracted({ got: 'a 1.0.0', },);
- ```
- */
-function printedForExtracted({ got, }: { readonly got: string; },): readonly string[] {
-  return [`extracted binary: ${got}`,];
-}
 
 /**
  Copies the files one archive holds into its folder.
@@ -266,188 +233,4 @@ export async function packageArchive(leg: Leg,): Promise<void> {
       DIST,
       name,
     ),)).size,)}\t${DIST}/${name}`,);
-}
-
-/**
- Extracts the archive as a consumer would, proves it holds every file of the release, and checks the extracted program,
- so a wrong layout or a program damaged by packaging fails here and not at install time.
-
- @param leg - The matrix entry
-
- @param archivePath - Path of the archive
-
- @throws {@link StepExitError} With the status of the extraction or of the program, and 1 for a missing file
-
- @example
- ```ts
- await verifyArchive({ leg, archivePath: 'dist/a-1.0.0-x86_64-unknown-linux-gnu.tar.gz', },);
- ```
- */
-export async function verifyArchive(
-  {
-    leg,
-    archivePath,
-  }: {
-    readonly leg: Leg;
-    readonly archivePath: string;
-  },
-): Promise<void> {
-  /**
-   Whether the archive is a `.zip`.
-   */
-  const windows = isWindowsLeg(leg,);
-  // A relative folder on Windows, because 7z is a Windows program and does not read Git Bash's /tmp paths.
-  /**
-   Where the archive is extracted.
-   */
-  const checkFolder = windows
-    ? `check-${legText({
-      leg,
-      key: 'target',
-    },)}`
-    : await mkdtemp(join(
-      requiredEnvironment('RUNNER_TEMP',),
-      'crate-archive-',
-    ),);
-  if (windows) {
-    await mkdir(checkFolder,);
-    /**
-     The `7z` run, whose progress text is not wanted.
-     */
-    const extracted = await runProgram({
-      file: '7z',
-      args: [
-        'x',
-        archivePath,
-        `-o${checkFolder}`,
-      ],
-      cwd: process.cwd(),
-      captureStdout: true,
-    },);
-    if (extracted.status !== 0) {
-      say(extracted.stdout,);
-      throw new StepExitError(extracted.status,);
-    }
-  }
-  else
-    await runProgramOrEnd({
-      file: 'tar',
-      args: [
-        '--extract',
-        '--gzip',
-        '--file',
-        archivePath,
-        '--directory',
-        checkFolder,
-      ],
-      cwd: process.cwd(),
-    },);
-  /**
-   The archive's own folder inside the extraction.
-   */
-  const folder = join(
-    checkFolder,
-    legText({
-      leg,
-      key: 'stage',
-    },),
-  );
-  /**
-   The README, which an optional one is only when the crate has it.
-   */
-  const readme = (!legFlag({
-    leg,
-    key: 'readmeOptional',
-  },)) || (await pathFacts(join(
-    legText({
-      leg,
-      key: 'directory',
-    },),
-    'README.md',
-  ),)).isFile;
-  /**
-   Every binary of the release.
-   */
-  const bins = binsOf(leg,);
-  /**
-   Every file the release archive must hold.
-   */
-  const members = [
-    ...bins.map(function programOf(bin,) {
-      return programName({
-        leg,
-        bin,
-      },);
-    },),
-    ...(readme ? ['README.md',] : []),
-    ...(legFlag({
-      leg,
-      key: 'licenses',
-    },) ? REQUIRED_LICENSES : []),
-  ];
-  for (const member of members) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the first missing file in the list is the one reported.
-    if (!(await pathFacts(join(
-      folder,
-      member,
-    ),)).isFile)
-      failWith({
-        message: `::error::${archivePath} holds no ${member} in its folder ${folder}, which the release of this crate must hold.`,
-        status: 1,
-      },);
-  }
-  /**
-   Every binary as extracted, below the working directory or absolute, with its name.
-   */
-  const extracted = bins.map(function extractedProgram(bin,) {
-    return {
-      bin,
-      program: join(
-        folder,
-        programName({
-          leg,
-          bin,
-        },),
-      ),
-    };
-  },);
-  for (const { program, } of extracted) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the first one that cannot run is the one reported.
-    if (!(await isExecutable(program,)))
-      failWith({
-        message: `::error::${program}, extracted from ${archivePath}, is not executable.`,
-        status: 1,
-      },);
-  }
-  if (smokeKindOf(leg,) === 'git-policy-release-smoke') {
-    // The wrapper's own checks take one program, which is the first the entry names.
-    for (const { program, } of extracted.slice(
-      0,
-      1,
-    ))
-      // oxlint-disable-next-line eslint/no-await-in-loop -- one program, listed above.
-      await runProgramOrEnd({
-        file: 'cargo',
-        args: gitPolicySmokeArguments({
-          binary: program,
-          version: legText({
-            leg,
-            key: 'version',
-          },),
-        },),
-        cwd: process.cwd(),
-      },);
-    return;
-  }
-  for (const {
-    bin,
-    program,
-  } of extracted)
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each binary's lines print together, in the entry's order.
-    await checkVersionLine({
-      leg,
-      bin,
-      program,
-      printed: printedForExtracted,
-    },);
 }

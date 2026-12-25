@@ -26,10 +26,7 @@ import {
   StepExitError,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
-import {
-  packageArchive,
-  verifyArchive,
-} from './crate-release-archive.ts';
+import { packageArchive, } from './crate-release-archive.ts';
 import {
   buildBinaries,
   checkNoVisualCppRuntime,
@@ -42,6 +39,7 @@ import {
 } from './crate-release-leg.ts';
 import { smokeRunBuilt, } from './crate-release-smoke-run.ts';
 import { installSystemPackages, } from './crate-release-system-packages.ts';
+import { verifyArchive, } from './crate-release-verify.ts';
 
 /**
  The subcommands of this program.
