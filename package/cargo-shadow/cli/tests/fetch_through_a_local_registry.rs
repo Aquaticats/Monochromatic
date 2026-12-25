@@ -678,33 +678,33 @@ fn cargo_add_and_remove_are_judged_and_leave_their_files_as_before_on_refusal() 
 
     let old_enough: World = make_world(Some(PASSING_HISTORY));
     fill_the_cache(&old_enough);
-    let manifest: PathBuf = old_enough.crate_root.join("Cargo.toml");
+    let old_enough_manifest: PathBuf = old_enough.crate_root.join("Cargo.toml");
     std::fs::write(
-        &manifest,
+        &old_enough_manifest,
         "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n",
     )
     .expect("manifest without the dependency");
-    let added: Output = run(&old_enough, &["add", DEPENDENCY, "--offline"]);
-    let text: String = said(&added);
-    assert!(added.status.success(), "{text}");
+    let accepted: Output = run(&old_enough, &["add", DEPENDENCY, "--offline"]);
+    let accepted_text: String = said(&accepted);
+    assert!(accepted.status.success(), "{accepted_text}");
     assert!(
-        std::fs::read_to_string(&manifest)
+        std::fs::read_to_string(&old_enough_manifest)
             .expect("read manifest")
             .contains(DEPENDENCY),
-        "{text}"
+        "{accepted_text}"
     );
-    assert!(lock(&old_enough).contains(DEPENDENCY), "{text}");
+    assert!(lock(&old_enough).contains(DEPENDENCY), "{accepted_text}");
 
     let removed: Output = run(&old_enough, &["remove", DEPENDENCY]);
-    let text: String = said(&removed);
-    assert!(removed.status.success(), "{text}");
+    let removed_text: String = said(&removed);
+    assert!(removed.status.success(), "{removed_text}");
     assert!(
-        !std::fs::read_to_string(&manifest)
+        !std::fs::read_to_string(&old_enough_manifest)
             .expect("read manifest")
             .contains(DEPENDENCY),
-        "{text}"
+        "{removed_text}"
     );
-    assert!(!lock(&old_enough).contains(DEPENDENCY), "{text}");
+    assert!(!lock(&old_enough).contains(DEPENDENCY), "{removed_text}");
 }
 
 /// A `cargo add` whose policy check could not be made keeps the manifest cargo wrote,
@@ -803,26 +803,26 @@ fn cargo_add_package_in_a_workspace_names_and_restores_the_member_cargo_wrote() 
         std::fs::read_to_string(refused.crate_root.join("a/Cargo.toml")).expect("a manifest");
     let before_b: String =
         std::fs::read_to_string(refused.crate_root.join("b/Cargo.toml")).expect("b manifest");
-    let added: Output = run(
+    let refused_add: Output = run(
         &refused,
         &["add", "--package", "a", DEPENDENCY, "--offline"],
     );
-    let text: String = said(&added);
-    assert!(!added.status.success(), "{text}");
+    let refused_text: String = said(&refused_add);
+    assert!(!refused_add.status.success(), "{refused_text}");
     assert_eq!(
         std::fs::read_to_string(refused.crate_root.join("a/Cargo.toml")).expect("a manifest"),
         before_a,
-        "the refused add left the member manifest changed: {text}"
+        "the refused add left the member manifest changed: {refused_text}"
     );
     assert_eq!(
         std::fs::read_to_string(refused.crate_root.join("b/Cargo.toml")).expect("b manifest"),
         before_b,
-        "the refused add changed the other member: {text}"
+        "the refused add changed the other member: {refused_text}"
     );
     assert_eq!(
         fs::read_to_string(refused.crate_root.join("Cargo.lock")).expect("lock"),
         ROLL_LOCK,
-        "{text}"
+        "{refused_text}"
     );
 }
 
