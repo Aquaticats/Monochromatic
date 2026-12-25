@@ -3070,6 +3070,10 @@ A command reads only a few of them.
 The commit service sweeps the whole folder once a day,
 while no person waits,
 and removes each record whose processes have ended.
+One service sweeps at a time,
+however many worktrees have one,
+and its log says when the sweep began,
+and how many records it read when it ended.
 It keeps a record whose process number stands beside a lock in any worktree.
 If it cannot look into every one of those Git directories,
 because one cannot be read or holds more than 262,144 entries,

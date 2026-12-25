@@ -18969,6 +18969,7 @@ and each worktree clone copies what has not gone.
 The commit service has time no person waits for,
 and sweeps the folder whole
 (`sweeping_every_holder_record_a_slice_at_a_time.rs`,
+`the_note_that_lets_one_sweep_run_at_a_time.rs`,
 `service_sweeping_lock_holder_records_beside_it.rs`,
 issue 7276).
 It removes what a command's pass would remove,
@@ -19007,11 +19008,33 @@ rests five seconds and goes on to the end of the folder,
 at idle disk priority.
 The note `<common-git-dir>/cli-git-lock-holders-sweep` says whether one runs or when one ended,
 so one sweep a day serves all services of a repository,
-a note of a running sweep older than ten minutes is taken as a service that ended,
 and a newly written statement of an ended boot makes a sweep due at once.
 The note decides only when a sweep starts,
 never what goes.
 The times are an agent's choice and the owner may veto them.
+
+One sweep of a repository's records runs at a time (issue 7307).
+A sweep holds the note exclusively (`flock`) from its beginning to its end,
+and a service asks whether a sweep is due only while it holds the note,
+so services that look at the same moment make one sweep between them,
+however long it takes.
+The system lets the hold go when its process ends.
+Sweeps side by side would each read the folder,
+and each would skip what another removed,
+so they would close up and then read the same records.
+A service of a release without the hold goes by the note's words alone,
+so a running sweep still writes that it runs,
+and a note of a running sweep that is older than ten minutes and that nobody holds
+is taken as a service that ended.
+A note that cannot be held,
+because its name holds something else than a plain file
+or the file system cannot lock it,
+starts no sweep,
+and the service's log says so once.
+A note that can be held and cannot be written,
+as on a full disk,
+leaves a sweep due at every look,
+one at a time.
 
 One sweep lists the folder once,
 and for each record makes one open,
@@ -19019,7 +19042,13 @@ one reading of it,
 and,
 where it goes,
 one stat and one unlink;
-each slice also walks the Git directories for locks once.
+it asks the process table about each holder once,
+and each slice also walks the Git directories for locks once.
+A slice of 4096 records of ended processes of the running boot made 20,484 read calls
+(measured on 2026-12-25 on a rented machine),
+so a sweep of such records averages at most about 4,100 read calls a second over a slice and its rest.
+The log says when a sweep begins,
+and how many records it read and removed when it ends.
 In a repository with a hundred linked worktrees that each hold only `refs`,
 and whose common directory holds only `refs/heads`,
 one walk lists 204 folders
