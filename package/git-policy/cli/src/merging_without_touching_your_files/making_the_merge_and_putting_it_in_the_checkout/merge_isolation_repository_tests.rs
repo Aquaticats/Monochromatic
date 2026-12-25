@@ -568,7 +568,7 @@ fn only_a_builtin_merge_is_completed() {
         attempted(
             repo.as_path(),
             Route::Unresolved,
-            &["merge", "--no-edit", "--no-ff", "feature"],
+            &["merge", "--no-edit", "feature"],
             &[]
         ),
         forwarded
@@ -577,7 +577,7 @@ fn only_a_builtin_merge_is_completed() {
         attempted(
             repo.as_path(),
             Route::ShellAlias,
-            &["merge", "--no-edit", "--no-ff", "feature"],
+            &["merge", "--no-edit", "feature"],
             &[]
         ),
         forwarded
@@ -596,7 +596,7 @@ fn only_a_builtin_merge_is_completed() {
     let direct: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "feature"],
+        &["merge", "--no-edit", "feature"],
         &[],
     );
     assert!(
@@ -682,7 +682,7 @@ fn a_staged_rename_is_no_conflict_whatever_its_source_is_called() {
         let outcome: IsolatedMerge = attempted(
             repo.as_path(),
             Route::Direct,
-            &["merge", "--no-edit", "--no-ff", "feature"],
+            &["merge", "--no-edit", "feature"],
             &[],
         );
         assert!(is_completed(&outcome), "{source}: {outcome:?}");
@@ -840,7 +840,7 @@ fn an_attempt_recovers_a_dead_merge_before_it_checks_the_staged_work() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "feature"],
+        &["merge", "--no-edit", "feature"],
         &[],
     );
     assert_eq!(
@@ -962,7 +962,7 @@ fn a_ref_update_that_loses_the_race_inside_gits_fast_forward_is_made_again_on_th
         shim.as_path(),
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "feature"],
+        &["merge", "--no-edit", "feature"],
         &[],
     );
     assert!(marker.exists(), "the race was played");
@@ -2112,7 +2112,7 @@ fn an_isolated_merge_in_a_repository_the_command_line_names_is_completed() {
     let outcome: IsolatedMerge = attempted_behind(
         options.clone(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "topic"],
+        &["merge", "--no-edit", "topic"],
         &[],
     );
     the_isolated_merge_was_completed(&outcome, work_tree.as_path(), options.as_slice());
@@ -2156,7 +2156,7 @@ fn an_isolated_merge_in_a_linked_worktree_is_completed() {
     let outcome: IsolatedMerge = attempted(
         linked.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "topic"],
+        &["merge", "--no-edit", "topic"],
         &[],
     );
     the_isolated_merge_was_completed(&outcome, linked.as_path(), &[]);
@@ -2229,7 +2229,7 @@ fn a_merge_on_main_raises_a_changed_package_and_its_dependent() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "topic"],
+        &["merge", "--no-edit", "topic"],
         &[],
     );
     assert!(
@@ -2295,7 +2295,7 @@ fn a_package_changed_on_main_does_not_rise_again_in_a_merge() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "topic"],
+        &["merge", "--no-edit", "topic"],
         &[],
     );
     assert!(
@@ -2344,7 +2344,7 @@ fn a_merge_off_main_leaves_versions_unchanged() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "topic"],
+        &["merge", "--no-edit", "topic"],
         &[],
     );
     assert!(
@@ -2608,7 +2608,7 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "topic"],
+        &["merge", "--no-edit", "topic"],
         &[],
     );
     assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
@@ -2635,69 +2635,80 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
 }
 
 /// What:
-///  A file set back to an earlier commit's bytes keeps the person's bytes whole,
-///  is named on standard error,
-///  and the merge lands with exit status 0.
+///  A file set back to an earlier commit's bytes keeps them whole,
+///  staged or not,
+///  is named with that commit and both ways on,
+///  and the merge lands with exit status 0:
+///  when the branches went apart,
+///  when Git could fast-forward,
+///  and when a fast-forward is refused by `--no-ff`.
+/// Why:
+///  Conflict markers in a file nobody edited in this merge look like somebody's work.
 #[test]
-fn a_file_set_back_on_purpose_is_kept_whole() {
-    for staged in [true, false] {
-        let parent: PathBuf = fixture(format!("merge-set-back-{staged}").as_str());
-        let repo: PathBuf = repository(parent.as_path(), "repo");
-        std::fs::write(repo.join("a.txt"), b"one\nD\nthree\n").expect("earlier");
-        git(repo.as_path(), &["add", "--", "a.txt"]);
-        git(repo.as_path(), &["commit", "--quiet", "--message=earlier"]);
-        let earlier: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-        std::fs::write(repo.join("a.txt"), b"one\nB\nthree\n").expect("head");
-        git(
-            repo.as_path(),
-            &["commit", "--quiet", "--all", "--message=head"],
-        );
-        git(repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
-        std::fs::write(repo.join("a.txt"), b"one\nT\nthree\n").expect("topic");
-        git(
-            repo.as_path(),
-            &["commit", "--quiet", "--all", "--message=topic"],
-        );
-        git(repo.as_path(), &["switch", "--quiet", "main"]);
-        std::fs::write(repo.join("a.txt"), b"one\nD\nthree\n").expect("set back");
-        if staged {
+fn a_file_set_back_on_purpose_is_kept_whole_and_named() {
+    let apart: (&str, bool, &[&str]) = ("apart", true, &["merge", "--no-edit", "topic"]);
+    let ahead: (&str, bool, &[&str]) = ("ahead", false, &["merge", "--no-edit", "topic"]);
+    let no_ff: (&str, bool, &[&str]) =
+        ("no-ff", false, &["merge", "--no-edit", "--no-ff", "topic"]);
+    for (name, main_moves, words) in [apart, ahead, no_ff] {
+        for staged in [true, false] {
+            let parent: PathBuf = fixture(format!("merge-set-back-{name}-{staged}").as_str());
+            let repo: PathBuf = repository(parent.as_path(), "repo");
+            std::fs::write(repo.join("a.txt"), b"one\nD\nthree\n").expect("earlier");
             git(repo.as_path(), &["add", "--", "a.txt"]);
+            git(repo.as_path(), &["commit", "--quiet", "--message=earlier"]);
+            let earlier: String = git_text(repo.as_path(), &["rev-parse", "--short", "HEAD"]);
+            std::fs::write(repo.join("a.txt"), b"one\nB\nthree\n").expect("head");
+            git(
+                repo.as_path(),
+                &["commit", "--quiet", "--all", "--message=head"],
+            );
+            git(repo.as_path(), &["switch", "--quiet", "--create", "topic"]);
+            std::fs::write(repo.join("a.txt"), b"one\nT\nthree\n").expect("topic");
+            git(
+                repo.as_path(),
+                &["commit", "--quiet", "--all", "--message=topic"],
+            );
+            git(repo.as_path(), &["switch", "--quiet", "main"]);
+            if main_moves {
+                std::fs::write(repo.join("b.txt"), b"beside\n").expect("beside");
+                git(repo.as_path(), &["add", "--", "b.txt"]);
+                git(repo.as_path(), &["commit", "--quiet", "--message=beside"]);
+            }
+            std::fs::write(repo.join("a.txt"), b"one\nD\nthree\n").expect("set back");
+            if staged {
+                git(repo.as_path(), &["add", "--", "a.txt"]);
+            }
+            let outcome: IsolatedMerge = attempted(repo.as_path(), Route::Direct, words, &[]);
+            let IsolatedMerge::Finished {
+                code,
+                stderr,
+                ..
+            } = &outcome
+            else {
+                panic!("{name}, staged {staged}: the merge was not completed: {outcome:?}");
+            };
+            assert_eq!(*code, 0, "{name}, staged {staged}: {stderr}");
+            assert!(
+                stderr.contains("a.txt") && stderr.contains(earlier.as_str()),
+                "{name}, staged {staged}: names the file and the commit: {stderr}"
+            );
+            assert!(
+                stderr.contains("takes the merged content") && stderr.contains("keeps this one"),
+                "{name}, staged {staged}: names both ways: {stderr}"
+            );
+            assert_eq!(
+                std::fs::read(repo.join("a.txt")).expect("the file"),
+                b"one\nD\nthree\n",
+                "{name}, staged {staged}: every byte is kept"
+            );
+            assert_eq!(
+                git_text(repo.as_path(), &["show", "HEAD:a.txt"]),
+                "one\nT\nthree",
+                "{name}, staged {staged}: the merge's version is in the branch"
+            );
+            remove(parent.as_path());
         }
-        let short_earlier: String =
-            git_text(repo.as_path(), &["rev-parse", "--short", earlier.as_str()]);
-        let outcome: IsolatedMerge = attempted(
-            repo.as_path(),
-            Route::Direct,
-            &["merge", "--no-edit", "--no-ff", "topic"],
-            &[],
-        );
-        let IsolatedMerge::Finished {
-            code,
-            stderr,
-            ..
-        } = &outcome
-        else {
-            panic!("the merge was completed: {outcome:?}");
-        };
-        assert_eq!(*code, 0, "{stderr}");
-        assert!(
-            stderr.contains("a.txt") && stderr.contains(short_earlier.as_str()),
-            "names the file and commit: {stderr}"
-        );
-        assert!(
-            stderr.contains("takes the merged content") && stderr.contains("keeps this one"),
-            "names both ways: {stderr}"
-        );
-        assert_eq!(
-            std::fs::read(repo.join("a.txt")).expect("file"),
-            b"one\nD\nthree\n",
-            "every byte is kept"
-        );
-        assert_eq!(
-            git_text(repo.as_path(), &["show", "HEAD:a.txt"]),
-            "one\nT\nthree"
-        );
-        remove(parent.as_path());
     }
 }
 
@@ -2713,7 +2724,7 @@ fn a_real_person_edit_still_gets_its_conflict_markers() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "topic"],
+        &["merge", "--no-edit", "topic"],
         &[],
     );
     assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
@@ -2748,7 +2759,7 @@ fn a_merge_without_a_stale_path_starts_merge_tree_once() {
         shim.as_path(),
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "--no-ff", "feature"],
+        &["merge", "--no-edit", "feature"],
         &[],
     );
     assert!(is_completed(&outcome), "the merge completed: {outcome:?}");

@@ -80,8 +80,8 @@ fn a_record_that_cannot_be_settled_keeps_only_its_own_debt() {
     );
     let reason: String = answer.expect_err("the first record cannot be settled");
     assert!(
-        reason.contains("batch 1") || reason.contains("the blob"),
-        "names the first record: {reason}"
+        reason.contains("batch 1") && !reason.contains("batch 2"),
+        "names the first record alone: {reason}"
     );
     assert!(crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(git_dir.as_path(), 1).exists(), "the first record stays");
     assert!(!crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(git_dir.as_path(), 2).exists(), "the second record is settled");

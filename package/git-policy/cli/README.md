@@ -7127,8 +7127,10 @@ Now the merge runs and the person's work is carried across it:
   a mode the pass cannot take,
   a file the merge deletes and a file the person deleted each keep the person's own side whole and are named;
   the merge's version is in the merge commit.
-  A file whose bytes are an earlier commit's content of that path on the branch and which the merge touches so that carrying it would write conflict markers is kept the same way:
-  both its staged and its unsaved layer stay whole,
+  A file whose bytes are what an earlier commit of the branch held at that path,
+  and into which the merge would write conflict markers,
+  is kept too:
+  its staged and its unsaved layer both stay whole,
   no markers are written,
   the line names the path and the earlier commit's short name,
   says the merge's version is in the merge commit and was not written into the file,

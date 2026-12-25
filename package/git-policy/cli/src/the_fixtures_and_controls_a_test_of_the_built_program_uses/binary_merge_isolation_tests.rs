@@ -633,11 +633,7 @@ fn other_sessions_work_is_byte_identical_afterwards() {
     std::fs::write(repo.join("w.txt"), b"w.txt edited and not staged\n").expect("unstaged edit");
     std::fs::write(repo.join("untracked.txt"), b"untracked\n").expect("untracked file");
     let before: Snapshot = snapshot(&fixture, repo.as_path());
-    let observed: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_eq!(observed.code, Some(0), "{}", text(&observed.stderr));
     let after: Snapshot = snapshot(&fixture, repo.as_path());
     assert_ne!(after.head, before.head, "the branch moved");
@@ -729,11 +725,7 @@ fn a_merge_over_a_staged_path_carries_it_and_lands() {
     .expect("file");
     git(&fixture, repo.as_path(), &["add", "--", "g.txt"]);
     stage_unrelated_work(&fixture, repo.as_path());
-    let observed: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_eq!(observed.code, Some(0), "{}", text(&observed.stderr));
     assert_eq!(
         git_text(
@@ -831,11 +823,7 @@ fn other_kinds_of_overlap_are_carried_the_same_way() {
                 git(&fixture, repo.as_path(), &["mv", "g.txt", "g-renamed.txt"]);
             }
         }
-        let observed: Observed = run(
-            &fixture,
-            repo.as_path(),
-            &["merge", "--no-edit", "--no-ff", "feature"],
-        );
+        let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
         assert_eq!(observed.code, Some(0), "{kind}: {}", text(&observed.stderr));
         assert_eq!(
             git_text(
@@ -918,11 +906,7 @@ fn a_conflicting_merge_is_parked_and_changes_nothing() {
     );
     stage_unrelated_work(&fixture, repo.as_path());
     let before: Snapshot = snapshot(&fixture, repo.as_path());
-    let observed: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     let said: String = text(&observed.stderr);
     assert_eq!(observed.code, Some(1), "{said}");
     assert!(
@@ -1001,11 +985,7 @@ fn an_untracked_file_where_the_merge_adds_one_keeps_both_sides() {
     stage_unrelated_work(&fixture, repo.as_path());
     std::fs::create_dir(repo.join("dir")).expect("directory");
     std::fs::write(repo.join("dir/new.txt"), b"the person's untracked file\n").expect("file");
-    let observed: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_eq!(observed.code, Some(0), "{}", text(&observed.stderr));
     assert_eq!(
         git_text(
@@ -1068,12 +1048,12 @@ fn a_clean_index_merge_is_completed_and_equals_what_native_git_writes() {
     let ours: Observed = run(
         &fixture,
         wrapped_repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
+        &["merge", "--no-edit", "feature"],
     );
     let theirs: Observed = native(
         &fixture,
         clean.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
+        &["merge", "--no-edit", "feature"],
     );
     assert_eq!(
         (ours.code, text(&ours.stdout), text(&ours.stderr)),
@@ -1119,11 +1099,7 @@ fn a_clean_index_conflict_is_parked_and_lands_on_the_next_command() {
     let main_before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
-    let ours: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let ours: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_eq!(ours.code, Some(1), "{}", text(&ours.stderr));
     assert!(!repo.join(".git/MERGE_HEAD").exists());
     assert_eq!(
@@ -1221,11 +1197,7 @@ fn a_parked_merge_names_an_existing_worktree_and_lands_after_its_resolution() {
     let main_before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
-    let parked: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let parked: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     let said: String = text(&parked.stderr);
     assert_eq!(parked.code, Some(1), "{said}");
     assert!(
@@ -1350,11 +1322,7 @@ fn a_repo_with_a_parked_conflict(
         repo.as_path(),
         &["commit", "--quiet", "--all", "--message=main edits f"],
     );
-    let observed: Observed = run(
-        fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let observed: Observed = run(fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     let said: String = text(&observed.stderr);
     assert_eq!(observed.code, Some(1), "{said}");
     return (repo, said);
@@ -1403,11 +1371,7 @@ fn a_second_merge_of_a_parked_branch_replaces_the_first() {
         ],
     );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
-    let second: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let second: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     let said: String = text(&second.stderr);
     assert_eq!(second.code, Some(1), "{said}");
     let second_side: String = {
@@ -1808,11 +1772,7 @@ fn an_up_to_date_merge_is_native_gits() {
         &["merge", "--quiet", "--no-edit", "feature"],
     );
     stage_unrelated_work(&fixture, repo.as_path());
-    let observed: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_eq!(
         (observed.code, text(&observed.stdout)),
         (Some(0), String::from("Already up to date.\n"))
@@ -1866,11 +1826,7 @@ fn no_configured_hook_runs_on_the_isolated_merge() {
     let pre_merge_commit: PathBuf = marker_hook(&fixture, repo.as_path(), "pre-merge-commit");
     let commit_msg: PathBuf = marker_hook(&fixture, repo.as_path(), "commit-msg");
     stage_unrelated_work(&fixture, repo.as_path());
-    let observed: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_eq!(observed.code, Some(0), "{}", text(&observed.stderr));
     assert!(
         !post_merge.exists() && !pre_merge_commit.exists() && !commit_msg.exists(),
@@ -1901,11 +1857,7 @@ fn a_signing_repository_gets_a_signed_merge() {
         &["config", "commit.gpgsign", "true"],
     );
     stage_unrelated_work(&fixture, repo.as_path());
-    let observed: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_eq!(observed.code, Some(0), "{}", text(&observed.stderr));
     assert!(
         git_text(&fixture, repo.as_path(), &["cat-file", "commit", "HEAD"]).contains("\ngpgsig "),
@@ -2039,12 +1991,8 @@ fn a_slow_commit_tree_prints_a_wait_notice_that_the_comparison_leaves_out() {
     );
     stage_unrelated_work(&fixture, repo.as_path());
     let raw: Observed = observe_releasing_on_notice(
-        wrapped_in(
-            &fixture,
-            repo.as_path(),
-            &["merge", "--no-edit", "--no-ff", "feature"],
-        )
-        .env("CLI_GIT_WAIT_NOTICE_SECONDS", NOTICE_SECONDS.to_string()),
+        wrapped_in(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"])
+            .env("CLI_GIT_WAIT_NOTICE_SECONDS", NOTICE_SECONDS.to_string()),
         release.as_path(),
     );
     assert_eq!(raw.code, Some(0), "{}", text(&raw.stderr));
@@ -2152,7 +2100,7 @@ fn a_linked_worktree_with_staged_work_merges_too() {
     let observed: Observed = run(
         &fixture,
         linked.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
+        &["merge", "--no-edit", "feature"],
     );
     assert_eq!(observed.code, Some(0), "{}", text(&observed.stderr));
     assert_eq!(
@@ -2192,8 +2140,7 @@ fn killed_merge_at(
     // ```ts
     // const command = wrappedCommit(['merge', '--no-edit', 'feature']).env(PHASE_SIGNAL_VARIABLE, signal);
     // ```
-    let mut command: Command =
-        wrapped_commit(fixture, repo, &["merge", "--no-edit", "--no-ff", "feature"]);
+    let mut command: Command = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
     command.env(PHASE_SIGNAL_VARIABLE, signal);
     // What: the bound the merge's own line states, read from that line.
     // Why:  a wait that ended at another figure would report a bound the line never made.
@@ -2301,11 +2248,7 @@ fn a_kill_before_the_checkout_changes_is_discarded() {
         repo.as_path(),
         &["fsck", "--strict", "--no-dangling"],
     );
-    let again: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let again: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_eq!(
         again.code,
         Some(0),
@@ -2670,11 +2613,7 @@ fn a_merge_recovers_a_dead_merge_before_it_checks_the_staged_work() {
         repo.as_path(),
         &["read-tree", "-m", "-u", old_oid.as_str(), new_oid.as_str()],
     );
-    let again: Observed = run(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let again: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_eq!(
         (again.code, text(&again.stdout)),
         (Some(0), String::from("Already up to date.\n")),
@@ -3176,11 +3115,7 @@ fn a_file_set_back_on_purpose_is_kept_whole_by_the_built_program() {
         )
         .trim()
         .to_owned();
-        let observed: Observed = run(
-            &fixture,
-            repo.as_path(),
-            &["merge", "--no-edit", "--no-ff", "feature"],
-        );
+        let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
         let said: String = text(&observed.stderr);
         assert_eq!(observed.code, Some(0), "{said}");
         assert!(said.contains("a.txt"), "names the file: {said}");
@@ -3310,7 +3245,7 @@ fn an_ordinary_commit_touches_no_file_on_disk() {
         let out: Observed = run_commit(
             &fixture,
             repo.as_path(),
-            &["commit", "--no-only", "--quiet", "--message=patch"],
+            &["commit", "--quiet", "--message=patch", "--", "a.txt"],
         );
         assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
         assert_eq!(std::fs::read(repo.join("a.txt")).expect("file"), b"old\n");
@@ -3430,11 +3365,8 @@ fn conflicted_merge_with_victim(name: &str) -> (Fixture, PathBuf) {
 #[test]
 fn a_conflicted_merge_commit_after_rm_cached_keeps_the_file() {
     let (fixture, repo) = conflicted_merge_with_victim("merge-commit-rm-cached");
-    let merged: Observed = native_git_observed(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "feature"],
-    );
+    let merged: Observed =
+        native_git_observed(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
     assert_ne!(merged.code, Some(0), "the merge conflicted");
     git(
         &fixture,
