@@ -327,6 +327,21 @@ function thresholdProbe(): LocalResourceProbe {
 }
 
 /**
+ Leaves this workstation without room for the last try it gets after every other
+ place, the way libvirt says it.
+
+ @param world - the case's stand-ins
+
+ @example
+ ```ts
+ noRoomHere(world,);
+ ```
+ */
+function noRoomHere(world: World,): void {
+  world.local.scenario.createError = new Error('failed to start the session daemon: /dev/kvm unusable',);
+}
+
+/**
  The toolchain answer of a usable Linux local backend.
 
  @returns usable check
@@ -1195,6 +1210,8 @@ await describe({
          */
         const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
         expect(made.provider,).toBe('libvirt',);
+        expect((made.notes ?? []).join(' ',),).toContain('not room',);
+        expect((made.notes ?? []).join(' ',),).toContain('no token',);
       },
     },),
     it({
@@ -1212,6 +1229,29 @@ await describe({
         expect(said,).toContain('then this workstation',);
         expect(said,).toContain('already exists',);
       },
+    },),
+  ],
+},);
+
+await describe({
+  name: 'sizes under the LXO line for what a job asks',
+  concurrency: 1,
+  children: [
+    ...([
+      { share: LXO_JOB_THRESHOLD_PERCENT, stays: true, },
+      { share: LXO_JOB_THRESHOLD_PERCENT + 1, stays: false, },
+    ]).map(function sizesCase({ share, stays, },): ReturnType<typeof it> {
+      return it({
+        name: `lists ${stays ? 'this workstation' : 'the cloud offers'} for ${String(share,)}% of its processors`,
+        fn: async () => {
+          await using world = await buildWorld({ probe: idleProbe(), },);
+          /**
+           What the listing answered.
+           */
+          const answer = await world.backend.sizes({ needs: ['own-kernel'], vcpus: share, },);
+          expect(answer.lines.includes('libvirt sizes',),).toBe(stays,);
+        },
+      },);
     },),
   ],
 },);
@@ -1378,6 +1418,7 @@ await describe({
       name: 'tells the owner and writes the refusal line in the provider record when all three are full',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
+        noRoomHere(world,);
         world.beam.scenario.createError = new BeamCreateFailureError({
           kind: 'capacity',
           message: 'Beam had no capacity',
@@ -1409,6 +1450,7 @@ await describe({
       name: 'treats a full Google Cloud quota with local and Beam full as all three full',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
+        noRoomHere(world,);
         world.beam.scenario.createError = new BeamCreateFailureError({
           kind: 'account-quota',
           message: 'Beam account quota full',
@@ -1426,6 +1468,7 @@ await describe({
       name: 'does not tell the owner when Beam failed from an outage rather than being full',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
+        noRoomHere(world,);
         world.beam.scenario.createError = new BeamCreateFailureError({
           kind: 'outage',
           message: 'Beam API timed out',
@@ -2147,6 +2190,7 @@ await describe({
       name: 'fires the all-full notification only after every cloud offer refused for capacity',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
+        noRoomHere(world,);
         world.beam.scenario.createError = new BeamCreateFailureError({
           kind: 'capacity',
           message: 'Beam had no capacity',

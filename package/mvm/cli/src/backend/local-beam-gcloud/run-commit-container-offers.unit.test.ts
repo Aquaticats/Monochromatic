@@ -39,9 +39,11 @@ import {
 
 import {
   ContainerRouteFailureError,
+  LXO_JOB_THRESHOLD_PERCENT,
   LXO_THRESHOLD_PERCENT,
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
+  DEFAULT_FLOOR_MEMORY_GIB,
   defaultRunCommitPorts,
   type Backend,
   type BeamPriceListRead,
@@ -250,6 +252,50 @@ const OVER_THRESHOLD: LocalResourceProbe = {
     used: OVER_PERCENT,
   },
 };
+
+/**
+ Whole, the base of a percentage.
+ */
+const PERCENT = 100;
+
+/**
+ Share of the memory of {@link memoryProbe} that a container whose create wrote
+ no number takes, in percent: its gibibytes of a hundred.
+ */
+const ONE_JOB_PERCENT = DEFAULT_FLOOR_MEMORY_GIB;
+
+/**
+ Kibibytes per gibibyte, the unit `/proc/meminfo` counts in.
+ */
+const KIBIBYTES_PER_GIBIBYTE = 1_048_576;
+
+/**
+ A machine of a hundred gibibytes with a share of them in use, below the line
+ for what is in use as far as the probe's own verdict goes, so that only the
+ line for what a job asks can pass it over.
+
+ @param inUse - share in use, in percent
+
+ @returns the probe
+
+ @example
+ ```ts
+ const probe = memoryProbe(10,);
+ ```
+ */
+function memoryProbe(inUse: number,): LocalResourceProbe {
+  return {
+    atOrAboveThreshold: false,
+    readings: [{
+      atOrAboveThreshold: false,
+      resource: 'memory',
+      source: '/fixture/meminfo',
+      status: 'measured',
+      total: PERCENT * KIBIBYTES_PER_GIBIBYTE,
+      used: inUse * KIBIBYTES_PER_GIBIBYTE,
+    },],
+  };
+}
 
 /**
  A machine with room under the `LXO` threshold.
@@ -819,6 +865,95 @@ await describe({
           expect(world.providers[kind].creates,).toHaveLength(0,);
         }
         expect(world.providers['beam-container'].machines.size,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'asks this workstation last when its load passed it over and no other place has room',
+      fn: async (ctx,) => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, },);
+        await using world = await buildWorld({ probe: OVER_THRESHOLD, },);
+        world.providers['beam-container'].createError = new ContainerRouteFailureError({
+          kind: 'capacity',
+          message: 'no spare capacity',
+        },);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        process.chdir(fixture.work,);
+        const outcome = await world.backend.runCommit?.({ prefix: 'rq', words: ['true',], },);
+        expect(outcome?.exitCode,).toBe(0,);
+        expect(world.providers['beam-container'].creates,).toHaveLength(1,);
+        expect(world.providers.podman.creates,).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'runs here and says so when a cloud refuses for a reason that is not room',
+      fn: async (ctx,) => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, },);
+        await using world = await buildWorld({ probe: OVER_THRESHOLD, },);
+        world.providers['beam-container'].createError = new ContainerRouteFailureError({
+          kind: 'request',
+          message: 'the token was not accepted',
+        },);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        const said = ctx.sinon.spy(console, 'info',);
+        process.chdir(fixture.work,);
+        const outcome = await world.backend.runCommit?.({ prefix: 'rq', words: ['true',], },);
+        expect(outcome?.exitCode,).toBe(0,);
+        expect(world.providers['beam-container'].creates,).toHaveLength(1,);
+        expect(world.providers.podman.creates,).toHaveLength(1,);
+        expect(said.getCalls().some(function tellsIt(call,) {
+          const line = call.args.join(' ',);
+          return line.includes('not room',) && line.includes('the token was not accepted',);
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'takes a job on the job line here without asking another place',
+      fn: async (ctx,) => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, },);
+        await using world = await buildWorld({ probe: memoryProbe(LXO_JOB_THRESHOLD_PERCENT - ONE_JOB_PERCENT,), },);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        process.chdir(fixture.work,);
+        const outcome = await world.backend.runCommit?.({ prefix: 'rq', words: ['true',], },);
+        expect(outcome?.exitCode,).toBe(0,);
+        expect(world.providers['beam-container'].creates,).toHaveLength(0,);
+        expect(world.providers.podman.creates,).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'sends a job past the job line to another place first',
+      fn: async (ctx,) => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, },);
+        await using world = await buildWorld({ probe: memoryProbe((LXO_JOB_THRESHOLD_PERCENT - ONE_JOB_PERCENT) + 1,), },);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        process.chdir(fixture.work,);
+        const outcome = await world.backend.runCommit?.({ prefix: 'rq', words: ['true',], },);
+        expect(outcome?.exitCode,).toBe(0,);
+        expect(world.providers['beam-container'].creates,).toHaveLength(1,);
+        expect(world.providers.podman.creates,).toHaveLength(0,);
       },
     },),
     it({
