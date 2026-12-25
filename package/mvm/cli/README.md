@@ -875,8 +875,10 @@ when the command ended without an interruption or a lost connection.
 A setup phase that fails,
 or a run whose connection is lost,
 saves no template.
-Google Cloud snapshots the disk at each save point and recreates the template
-disk from the last snapshot only at a run's normal end.
+Google Cloud keeps the machine's own boot disk as the template after a clean
+end,
+labelled in place;
+a run without a clean end deletes it with the machine.
 The local libvirt port still saves its template after the command.
 What a run changes outside the checkout is still kept in the template that is
 saved after the command;

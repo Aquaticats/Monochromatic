@@ -59,12 +59,11 @@ the run boots the kept disk itself,
 because copying it (snapshot plus new disk) measured over ten seconds
 and a publish of the snapshot alone took 61 s on 2026-12-25.
 The next run makes a new template when one was thrown away.
-Google Cloud snapshots the boot disk at each save point
-(`gcloud compute snapshots create`),
-and at a normal end deletes the old disk and creates the template disk from the
-last snapshot
-(`gcloud compute disks create --source-snapshot=`),
-then deletes the snapshot.
+Google Cloud keeps the machine's own boot disk as the template after a clean
+end and labels it in place;
+no snapshot is made,
+and a run without a clean end
+deletes the disk with its machine.
 What a run changes outside the checkout is still kept in the template saved
 after the command;
 keeping those changes out is a separate task that stays open.
