@@ -10,7 +10,10 @@ so this compares two input sizes within one run and checks their ratio.
 ## How a test uses it
 
 ```rust
+//! Counting lines is timed at two sizes of text.
 // tests/time_grows_linearly.rs
+
+/// The measurement that fails the test.
 use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
 
 assert_time_grows_linearly(
@@ -68,9 +71,11 @@ Its test reads the one source file instead,
 and lists `rustix` with the `time` feature among its development dependencies:
 
 ```rust
+//! The measurement read in as a module, in place of a dependency.
 // tests/time_grows_linearly.rs
 #![cfg(unix)]
 
+/// The one source file of the measuring package.
 #[path = "../../../time-growth-with-input-size/core-rust/src/lib.rs"]
 mod time_growth;
 ```
@@ -83,29 +88,38 @@ and holds no item that `assert_time_grows_linearly` does not reach.
 
 ## Measured
 
-Runs on 2026-12-24 on a computer of 30 threads at a load average between 60 and 90.
+Ten runs of each package's tests on unchanged code on 2026-12-24,
+on a computer of 30 threads at a load average of about 72.
 How many times as long the larger input took,
-for four times the input:
+for four times the input,
+lowest and highest:
 
-- this package's tests,
-  ten runs,
+- this package,
   without optimisations:
   - one pass,
     each value put into a set:
-    4.16 to 4.55
+    4.23 to 4.46
   - sorting:
-    4.39 to 5.12
+    4.30 to 5.23
   - each value searched for in a list of all seen before:
-    15.31 to 18.70
-- XML parsing and editing tests of `package/xml-edit/core-rust`,
-  twelve runs,
+    15.60 to 16.00
+- `package/file-enforcer/core-rust`,
+  without optimisations:
+  3.49 to 4.83
+- `package/xml-edit/core-rust`,
   optimised:
-  3.50 to 6.46
-- the same XML tests with 1 millisecond in place of 250 microseconds,
-  twelve runs:
-  3.84 to 7.94
+  3.96 to 6.26
+- `package/dependent-version-bump-check/core-rust`,
+  optimised:
+  3.31 to 4.59
+- `package/jsonc-edit/core-rust`,
+  optimised:
+  4.17 to 6.24
 
-The limit of eight stands above the highest one-pass figure and below the lowest pairwise one.
+The limit of eight stands above every one-pass figure and below the lowest pairwise one.
+Optimised parsers sit highest,
+because their data outgrows the processor's nearer memory.
+With 1 millisecond in place of 250 microseconds the XML tests reached 7.94.
 
 ## Test
 
