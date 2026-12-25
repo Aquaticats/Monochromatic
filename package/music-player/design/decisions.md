@@ -5912,25 +5912,8 @@ How that is read (**Written by Claude**):
   the deck scrolls inside.
   So a click or a finger always finds a place beside it.
 
-The owner on less motion (2026-12-25T01:22:52-05:00):
-
-"Mac's reduce motion is different than everyone else's.
-Even with reduce motion,
-Mac only eliminates some animations."
-
-Apple says the same:
-[avoid large animations](https://developer.apple.com/documentation/appkit/nsworkspace/accessibilitydisplayshouldreducemotion),
-and [replace movement across the screen with fades](https://developer.apple.com/design/human-interface-guidelines/accessibility).
-
-How that is read (**Written by Claude**):
-
-- On the Mac with less motion the deck fades in at its place while the button fades out,
-  and back the same way;
-  nothing travels and nothing grows.
-- The player's other animations are short fades,
-  changes of color and movements of a few pixels,
-  and they stay on the Mac.
-- On the other systems the deck appears and goes at once.
+What it does when the system asks for less motion is decided in D172:
+it appears and goes at once.
 
 Turned down with the floating card:
 a smallest window height,
@@ -6149,3 +6132,50 @@ How the rest is read (**Written by Claude**):
 - The documents used "virtual folder" for the pages named by a letter;
   those get another word,
   so the term means one thing.
+
+### D172. Less motion takes away the big movement and leaves the small animations (2026-12-25T01:24:13-05:00)
+
+The owner,
+first about the Mac (2026-12-25T01:22:52-05:00):
+"Mac's reduce motion is different than everyone else's.
+Even with reduce motion,
+Mac only eliminates some animations."
+Then for every system:
+"And what we really should do for reduce motion on every platform:
+as in Android dev settings terminology,
+animator animations are not eliminated,
+unless Android dev settings explicitly turns that one off too."
+
+Asked what the round button of D162 does then,
+which travels and grows into the full controls,
+the owner chose "At once" over a fade and over keeping the movement.
+
+So,
+on every system that asks for less motion:
+
+- The round button and its deck change places at once,
+  with nothing in between.
+- The small animations stay:
+  changes of color,
+  check marks,
+  short fades,
+  a switch that slides over.
+
+How each system says it (**Written by Claude** from the sources linked):
+
+- Android has three scales:
+  for windows,
+  for transitions and for animators.
+  With the scale for windows or for transitions at zero the big movement goes.
+  With the scale for animators at zero everything goes.
+  The accessibility setting `Remove animations`
+  [sets all three to zero](https://android.googlesource.com/platform/packages/apps/Settings/+/refs/heads/main/src/com/android/settings/accessibility/DisableAnimationsPreferenceController.java),
+  so an app cannot tell it from the developer settings,
+  and everything goes there too.
+- macOS asks an app to
+  [avoid large animations](https://developer.apple.com/documentation/appkit/nsworkspace/accessibilitydisplayshouldreducemotion),
+  which is this rule.
+- Linux says it through the
+  [settings portal](https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/main/data/org.freedesktop.portal.Settings.xml).
+- On Windows Slint 1.19 drops every animation by itself when the system's animations are off.
+  The player has to keep the small ones there.
