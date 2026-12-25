@@ -6744,3 +6744,48 @@ which did the same for the container tests.
 - **Rounds:**
   It added three options Git hides from its help,
   because an unknown one before `--depth` would have hidden that too.
+
+### One library call that starts a server and waits until it answers, 2026-12-25
+
+- **Asked:**
+  move the order of the Git wrapper's two starts into `starting-and-watching-programs`,
+  so that the browser picker's client needs one call.
+- **Time:**
+  41 minutes,
+  ended by itself.
+- **Done:**
+  the call,
+  the wrapper on it,
+  and a source rule that finds such a call on the wrapper's runtime.
+- **Report against diff:**
+  the call bore it out,
+  and the wrapper's checks passed on a rented machine at the first try,
+  though the writer could not compile it.
+- **What to watch:**
+  it read 709,000 tokens.
+  An earlier start of the same agent met a half-made worktree,
+  because its brief named the wrong sign of a finished one.
+- **Rounds:**
+  one.
+
+### A picker server that opens a window for each request, 2026-12-25
+
+- **Asked:**
+  a server program for the browser picker,
+  with tests in the nested session.
+- **Time:**
+  159 minutes,
+  ended after the session closed its scope.
+- **Done:**
+  all of it,
+  a record of a GLib fault it met,
+  and a mend of an older test that read the owner's browser profiles.
+- **Report against diff:**
+  the parts the session read bore it out;
+  the review of the whole is still to come.
+- **What to watch:**
+  it ran far past an hour and read 785,000 tokens.
+  Program,
+  tests and record could have been three tasks.
+- **Rounds:**
+  one.
