@@ -1185,6 +1185,59 @@ Its successor got the hooks of three shells and their tests as one task and was 
 A shorter task commits sooner,
 reports sooner and can be looked at before the next one builds on it.
 
+#### Before briefing an agent: why a task is tested by halving it, and one run goes first (A1T, FBR)
+
+On 2026-12-24 a session cut 3055 clusters of a duplicate-code report into lists of up to 50,
+gave each list to one agent,
+and called a filled list one result.
+The skill was loaded,
+the brief had one result and one check,
+and every run stayed under an hour,
+so `A1T` as it stood was met word for word.
+One agent judged 50 clusters of 43 kinds in 36 turns,
+and the defect it found first had a wrong explanation and a remedy that would not have worked.
+The owner:
+"Didn't you break the rule of one subagent one thing?",
+and later:
+"And the existing one agent many things work has to be discarded."
+
+Naming the kinds of work that slip into one brief had not held before,
+and this was another kind.
+So `A1T` now asks a question that fits any work:
+what is lost when half of it goes to another agent.
+Nothing is lost between two unrelated clusters.
+Something is lost in a long review,
+which judges changes that interlock,
+so that stays one task.
+
+`FBR` is about the second mistake.
+The session counted rows,
+checked a few claims it had picked,
+said the trial had passed and started 62 more runs,
+while the run on the most common kind of code was still going.
+
+#### Every reply: why a made-up word is explained (VHI)
+
+In the same work the session wrote of "batches" and a "review queue",
+and the owner answered:
+"Batches?
+Review queue?
+Sorry,
+I don't follow."
+`VHI` had asked for plain words in handoffs only.
+
+#### After a failure: why an edit has to fit the step that went wrong (GAP)
+
+The session first proposed a rule about asking before spending money.
+The owner answered:
+"No,
+what?
+That's not the issue here.
+Money well spent is money well spent."
+Its other edit named copied code as one more kind of task.
+Neither would have stopped the next failure of the same sort.
+`GAP` now asks whether the edit would have.
+
 #### Before briefing an agent: why code, vetting and records are separate tasks (A1T, 1FA)
 
 The owner,

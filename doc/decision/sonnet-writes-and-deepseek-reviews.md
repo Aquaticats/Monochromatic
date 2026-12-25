@@ -63,12 +63,20 @@ The owner stopped it:
 > And "long reviews" have a specific meaning -
 > to judge a chunk of changes that interlock together by a lot of writers altogether.
 
-- The rule for one agent and one task was written for the candidates of a vet,
-  and now names every item that is judged on its own.
+- The rule for one agent and one task now asks what is lost when half of the work goes to another agent
+  (`A1T` in the skill;
+  [why](../philosophy/agents.md)).
 - A long review has the owner's meaning,
   so an audit of code that already stands is not one.
 - The work was thrown away.
   It had cost 22.61 USD at the prices Pi records.
+- Claude proposed a rule to ask the owner before starting paid agents.
+  The owner answered:
+  "No,
+  what?
+  That's not the issue here.
+  Money well spent is money well spent."
+  There is no such rule.
 
 ## How the session read the rest
 

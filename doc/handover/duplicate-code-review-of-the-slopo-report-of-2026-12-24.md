@@ -35,10 +35,15 @@ and [its ledger](../artifact/slopo-cluster-review-ledger.md).
   "And the existing one agent many things work has to be discarded."
   The agents were stopped and their verdicts deleted.
   It cost 22.61 USD at the prices Pi records,
-  and Claude named a price only after starting it.
+  spent on work that could not be used.
 - The owner said on 2026-12-24 that Sonnet writes and DeepSeek reviews,
   and "Use your own Claude Code native sonnet subagents as writers."
-- No agent starts for this work before the owner has agreed to its number and its cost.
+- Asked what happens next,
+  the owner chose "All open issues" on 2026-12-24:
+  one native Sonnet subagent for each of the 33 issues of the October review that are still open
+  brings that issue up to date.
+  Claude advised against reviewing the 3055 clusters,
+  because one agent for each pattern would be 2196 agents.
 - Joined by overlapping lines and equal sets of files,
   the 3055 clusters make 2196 patterns,
   1878 of them of a single cluster.
