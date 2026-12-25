@@ -129,9 +129,18 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   and the tests or the lint of `mvm/cli`,
   `core-exec` and `music-player/design`,
   each with a mend on `main` or on a branch.
-- **A lock file written on a rented machine is asked neither for the age nor for the publisher of a crate**,
-  because `mvm run-commit` starts the plain `cargo`.
-  With the session of the Git wrapper.
+- **A lock file can be written without anyone asking for the age or the publisher of a crate**,
+  in two places.
+  On a rented machine `mvm run-commit` starts the plain `cargo`.
+  On this computer an agent's shell finds `/usr/bin/cargo` before our shadow of it,
+  and `cargo metadata --offline` writes a missing or stale lock file
+  with the newest version the local index holds:
+  so three lock files took crates that were hours old on 2026-12-25.
+  The lock check on GitHub finds them,
+  but only after the push.
+  With the session of the Git wrapper:
+  the shadow comes first,
+  and judges every command that changes a lock file.
 - **The account's hourly limit of GitHub calls was used up from about 04:40 to 04:49** on 2026-12-25,
   mostly by one script that read 3,300 logs.
   One program asks for all sessions since.

@@ -38,7 +38,10 @@ import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from '../../pacman-hooks-in-a-co
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import { PODMAN_BASE_IMAGE, } from './config.ts';
 import { LOWEST_CPU_SHARES, } from '../../priority-of-an-image-bake.ts';
-import { podmanOutputExcerpt, runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 
