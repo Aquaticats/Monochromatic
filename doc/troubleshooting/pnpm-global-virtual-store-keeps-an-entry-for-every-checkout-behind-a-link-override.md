@@ -167,6 +167,13 @@ and of every project its `node_modules/.pnpm-workspace-state-v1.json` lists are 
 A dead entry's hash holds the path of a checkout that is gone,
 so only an install at exactly that path would ask for it again,
 and an install writes an entry it does not find.
+An install that is running belongs to a checkout that is there,
+so none of its entries is dead.
+
+A second program,
+written apart from this one,
+walked from the main checkout's install and reached 801 entries,
+none of them on the list of 2026-12-25.
 
 To remove dead entries:
 
