@@ -1,0 +1,103 @@
+// What the round button shows while the deck is closed (D162): the first character of the album and of the track above,
+// whether it plays and the mode below. The whole disc is one target, so nothing here takes input.
+import { Theme } from "theme.slint";
+import { DeckLabels } from "deck_labels.slint";
+import { QuarterMark } from "quarter_marks.slint";
+
+// What the lower left quarter reports. It is a status, never what a press would do.
+export enum DeckStatus {
+    playing,
+    paused,
+    nothing-chosen,
+    no-tracks,
+    no-sound-output,
+    cannot-play,
+}
+
+// One letter in its quarter: 16 px (D162, the owner: "assume 16px font size"), in a box a little wider than the 16 px
+// square a quarter holds, so a wide letter is whole; what is wider still is cut at the box.
+component QuarterLetter inherits Rectangle {
+    in property <string> letter;
+    in property <color> ink;
+    clip: true;
+    Text {
+        // An empty quarter shows a dash, so it reads as "none" and not as a gap.
+        text: root.letter == "" ? "–" : root.letter;
+        font-family: "Inter Variable";
+        font-size: Theme.title-medium;
+        font-weight: 600;
+        color: root.ink;
+        opacity: root.letter == "" ? 0.6 : 1;
+        width: 100%;
+        height: 100%;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        // The button says what it shows in its own words.
+        accessible-role: none;
+    }
+}
+
+export component RoundButtonFace inherits Rectangle {
+    // The album and the track as the deck names them; the quarters show the first character of each.
+    in property <string> album;
+    in property <string> track;
+    in property <DeckStatus> status;
+    // 0 repeat this track, 1 in order, 2 shuffle this folder, 3 shuffle all, as the deck numbers them.
+    in property <int> mode;
+
+    // A quarter's content sits this far from the centre in both directions: 16 px of content, 2 px from the middle.
+    private property <length> reach: 10px;
+    private property <length> box: 20px;
+    private property <length> mark-size: 16px;
+    private property <color> ink: Theme.on-secondary-container;
+    private property <string> status-mark: root.status == DeckStatus.playing ? "graphic_eq"
+        : root.status == DeckStatus.paused ? "pause"
+        : root.status == DeckStatus.nothing-chosen ? "music_note"
+        : root.status == DeckStatus.no-tracks ? "music_off"
+        : root.status == DeckStatus.no-sound-output ? "volume_off"
+        : "error";
+    private property <string> mode-mark: root.mode == 0 ? "repeat_one"
+        : root.mode == 1 ? "format_list_numbered"
+        : root.mode == 2 ? "folder_shuffle"
+        : "shuffle";
+
+    border-radius: self.width / 2;
+    clip: true;
+    background: Theme.secondary-container;
+    // A thin edge, so the button stands out from the list without darkening it.
+    border-width: 1px;
+    border-color: Theme.outline;
+
+    QuarterLetter {
+        x: root.width / 2 - root.reach - self.width / 2;
+        y: root.height / 2 - root.reach - self.height / 2;
+        width: root.box;
+        height: root.box;
+        letter: DeckLabels.first-character(root.album);
+        ink: root.ink;
+    }
+    QuarterLetter {
+        x: root.width / 2 + root.reach - self.width / 2;
+        y: root.height / 2 - root.reach - self.height / 2;
+        width: root.box;
+        height: root.box;
+        letter: DeckLabels.first-character(root.track);
+        ink: root.ink;
+    }
+    QuarterMark {
+        x: root.width / 2 - root.reach - self.width / 2;
+        y: root.height / 2 + root.reach - self.height / 2;
+        width: root.mark-size;
+        height: root.mark-size;
+        name: root.status-mark;
+        ink: root.status == DeckStatus.cannot-play ? Theme.error : root.ink;
+    }
+    QuarterMark {
+        x: root.width / 2 + root.reach - self.width / 2;
+        y: root.height / 2 + root.reach - self.height / 2;
+        width: root.mark-size;
+        height: root.mark-size;
+        name: root.mode-mark;
+        ink: root.ink;
+    }
+}

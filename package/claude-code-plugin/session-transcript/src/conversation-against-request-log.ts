@@ -24,6 +24,7 @@ import {
   conversationEndRecordBefore,
   latestCompactionBoundaryBefore,
   readLineRecords,
+  messagesOfRequest,
   replayApiRequests,
   selectComparableRequest,
   type RequestSelector,
@@ -192,9 +193,16 @@ async function compareSessionTranscriptAgainstRequestLog({
       skipped: [] as readonly ConversationSkip[],
     };
   /**
+   Messages of the one request compared.
+   */
+  const requestMessages = messagesOfRequest({
+    records,
+    line: chosen.line,
+  },);
+  /**
    Flattened content blocks of the replayed request.
    */
-  const blocks = flattenRequestBlocks({ messages: chosen.messages, },);
+  const blocks = flattenRequestBlocks({ messages: requestMessages, },);
   /**
    Tool call comparison.
    */
@@ -263,8 +271,7 @@ async function compareSessionTranscriptAgainstRequestLog({
     status: disagreementKinds.length === 0 ? 'agreement' : 'disagreement',
     selector,
     requestLine: chosen.line,
-    requestMessageCount: chosen.messages
-      .length,
+    requestMessageCount: requestMessages.length,
     parserMessageCount: layer.messages
       .length,
     ...(contextBoundary === NO_COMPACTION_BOUNDARY ? {} : { compactionBoundaryLine: contextBoundary.line, }),

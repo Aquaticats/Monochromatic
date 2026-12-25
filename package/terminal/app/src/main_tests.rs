@@ -111,7 +111,10 @@ impl Platform for SoftwarePlatform {
 ///      builds the window and sizes it to the requested logical pixels.
 /// Why:
 ///      Each test thread installs its own platform and starts with a fresh window.
-fn window_with_app(width: f32, height: f32) -> (AppWindow, Rc<MinimalSoftwareWindow>) {
+fn window_with_app(
+    width: f32,
+    height: f32,
+) -> (AppWindow, Rc<MinimalSoftwareWindow>) {
     // What:     `let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);`
     //           allocates the in-memory window.
     // Why:      A fresh buffer per frame avoids leftover pixels.
@@ -147,7 +150,11 @@ fn window_with_app(width: f32, height: f32) -> (AppWindow, Rc<MinimalSoftwareWin
 ///      `fn settle_layout(...)` draws the window twice so pending layout and property callbacks have run.
 /// Why:
 ///      Slint computes layout during a render pass.
-fn settle_layout(window: &MinimalSoftwareWindow, width: usize, height: usize) {
+fn settle_layout(
+    window: &MinimalSoftwareWindow,
+    width: usize,
+    height: usize,
+) {
     // What:     `let mut pixels = vec![...; width * height];` allocates a scratch
     //           pixel buffer for the renderer.
     // Why:      The software renderer writes into this buffer.

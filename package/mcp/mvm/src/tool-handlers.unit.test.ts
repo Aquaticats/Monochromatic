@@ -1069,7 +1069,7 @@ await describe({
         it({
           name: 'pushes the named host file to the named guest path',
           fn: async ctx => {
-            const pushFile = ctx.sinon.spy(fakeBackend, 'pushFile',);
+            const pushFile = ctx.sinon.stub(fakeBackend, 'pushFile',).resolves('/root/artifact.txt',);
 
             const response = await pushTool.handler({
               name: 'dev-01',
@@ -1090,7 +1090,7 @@ await describe({
           },
         },),
         it({
-          name: 'keeps the requested guest path in its reply when the backend reports another path',
+          name: 'adds where the guest finds the file when the backend reports another path',
           fn: async ctx => {
             /**
              Guest path the stand-in backend reports for a shared-mount push.
@@ -1106,7 +1106,7 @@ await describe({
             },);
 
             expect(firstText(response,),).toBe(
-              'Pushed artifact.txt -> /root/artifact.txt in VM dev-01',
+              'Pushed artifact.txt -> /root/artifact.txt in VM dev-01. The guest finds it at /mnt/shared/artifact.txt',
             );
           },
         },),

@@ -314,9 +314,15 @@ impl<'a> Reader<'a> {
                 if let Some(value) = number.as_u64() {
                     return Some(value);
                 }
-                self.error(&format!("{pointer}/{key}"), "must be a non-negative integer");
+                self.error(
+                    &format!("{pointer}/{key}"),
+                    "must be a non-negative integer",
+                );
             }
-            Some(_) => self.error(&format!("{pointer}/{key}"), "must be a non-negative integer"),
+            Some(_) => self.error(
+                &format!("{pointer}/{key}"),
+                "must be a non-negative integer",
+            ),
         }
         return None;
     }
@@ -400,7 +406,12 @@ impl<'a> Reader<'a> {
     /// ```ts
     /// textMap(object, key, pointer): Record<string, string>
     /// ```
-    pub fn text_map(&mut self, object: &Map<String, Value>, key: &str, pointer: &str) -> BTreeMap<String, String> {
+    pub fn text_map(
+        &mut self,
+        object: &Map<String, Value>,
+        key: &str,
+        pointer: &str,
+    ) -> BTreeMap<String, String> {
         match object.get(key) {
             Some(Value::Object(map)) => {
                 let map_pointer = format!("{pointer}/{key}");
@@ -444,13 +455,20 @@ impl<'a> Reader<'a> {
     /// ```ts
     /// textMapOf(map: Record<string, unknown>, pointer: string): Record<string, string>
     /// ```
-    fn text_map_of(&mut self, map: &Map<String, Value>, pointer: &str) -> BTreeMap<String, String> {
+    fn text_map_of(
+        &mut self,
+        map: &Map<String, Value>,
+        pointer: &str,
+    ) -> BTreeMap<String, String> {
         let mut texts: BTreeMap<String, String> = BTreeMap::new();
         for (name, value) in map {
             if let Some(text) = value.as_str() {
                 texts.insert(name.clone(), text.to_string());
             } else {
-                self.error(&format!("{pointer}/{}", pointer_segment(name)), "must be a string");
+                self.error(
+                    &format!("{pointer}/{}", pointer_segment(name)),
+                    "must be a string",
+                );
             }
         }
         return texts;

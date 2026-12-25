@@ -651,3 +651,25 @@ What the figures do not say:
 how Neuralwatt would do with Synthetic's share on top of its own,
 and whether the two run the same checkpoint,
 since Neuralwatt names none.
+
+## Openference's free model is the first member (owner, 2026-12-25)
+
+The owner wrote:
+"make openference-free the first pool in the pi writer/reviewer pools."
+`openference-free` is a virtual provider of `package/pi-plugin/openference`.
+The owner set its schedule the same day:
+the paid `deepseek-v4.1-flash-1214` until 2026-12-26 00:00 UTC,
+the free one until January 31,
+and errors after that.
+
+It is first in the configured list only.
+A member whose allowance is lost on a known schedule is still asked before it,
+as "Spend what expires first" decided on 2026-12-19.
+Told that,
+the owner answered:
+"that is kinda fine-ish."
+
+The subagent driver counts no pool for it,
+as it counts none for Synthetic,
+because nobody has set how many runs it may take.
+So a run that names no model still goes to the first counted pool.

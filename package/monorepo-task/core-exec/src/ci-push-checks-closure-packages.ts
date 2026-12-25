@@ -397,10 +397,11 @@ export async function closureChangedPackages({
     packages,
     shard,
   },);
+  // The plan starts this job only for packages to check and never more legs than packages, so an empty leg means the list
+  // was lost on the way. Passing it would record that nothing is red.
   if (folders.length === 0) {
-    print('No Rust package selected for the closure rule check',);
-    if (onRecord !== undefined) await onRecord({ redPackages: [], },);
-    return 0;
+    printError('::error::PACKAGES names no Rust package for this shard, so nothing would be checked; the plan step writes the list',);
+    return 1;
   }
   print(`Checking ${String(folders.length,)} Rust package(s) with the closure rule: ${folders.join(' ',)}`,);
   /**

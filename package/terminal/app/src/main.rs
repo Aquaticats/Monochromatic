@@ -341,12 +341,8 @@ fn main() -> Result<()> {
     let scroll_clock = Rc::clone(&refresh_clock);
     app.on_scroll_changed(move |pixel_scroll| {
         if let Some(window) = weak_for_scroll.upgrade()
-            && let Err(error) = refresh_from_scroll(
-                &window,
-                &scroll_engine,
-                pixel_scroll,
-                &scroll_clock,
-            )
+            && let Err(error) =
+                refresh_from_scroll(&window, &scroll_engine, pixel_scroll, &scroll_clock)
         {
             log_callback_error("scroll refresh failed", error);
         }
@@ -389,12 +385,8 @@ fn main() -> Result<()> {
         Duration::from_millis(OUTPUT_POLL_INTERVAL_MS),
         move || {
             if let Some(window) = weak_for_output.upgrade()
-                && let Err(error) = refresh_from_pty_events(
-                    &window,
-                    &output_engine,
-                    &pty_receiver,
-                    &output_clock,
-                )
+                && let Err(error) =
+                    refresh_from_pty_events(&window, &output_engine, &pty_receiver, &output_clock)
             {
                 log_callback_error("PTY output refresh failed", error);
             }

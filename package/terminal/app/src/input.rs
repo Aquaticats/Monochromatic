@@ -547,7 +547,11 @@ fn encode_control_key(key_text: &str) -> Option<Vec<u8>> {
 ///       xterm's modified key sequences number Shift as 1,
 ///      Alt as 2 and Ctrl as 4,
 ///  then add one for the parameter.
-fn modifier_parameter(control: bool, alt: bool, shift: bool) -> usize {
+fn modifier_parameter(
+    control: bool,
+    alt: bool,
+    shift: bool,
+) -> usize {
     // What:     `let mut parameter = 1usize` starts at the xterm base value.
     // Why:      An unmodified parameter would be 1; each held modifier adds its bit.
     let mut parameter = 1usize;

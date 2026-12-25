@@ -20,6 +20,7 @@ import {
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import {
   noTestableCrates,
   type TestableCrates,
@@ -147,6 +148,10 @@ export type PlanInput = {
    */
   readonly testablePackages?: TestablePackages;
   /**
+   The packages that hold browser tests, with what each loads; nothing when left out.
+   */
+  readonly browserSuites?: TestablePackages;
+  /**
    What the Rust tests check can test, nothing when left out.
    */
   readonly testableCrates?: TestableCrates;
@@ -166,6 +171,11 @@ export type PlanInput = {
    The folders whose `BUILD` file declares an Oxlint task, which a manual run may name for the Oxlint check.
    */
   readonly lintedFolders?: ReadonlySet<string>;
+  /**
+   For each check that reads the root `BUILD` by its content, by its id, a reader of what a change of that file reaches;
+   a check without one keeps the file as a shared input.
+   */
+  readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
 };
 
 /**
@@ -235,6 +245,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ?.tested
       .keys()
       ?? [],
+    browserFolders: input.browserSuites
+      ?.tested
+      .keys()
+      ?? [],
     cargoFolders: input.cargoFolders,
     lintedFolders: input.lintedFolders ?? new Set<string>(),
     testedCrateFolders: input.testableCrates
@@ -279,9 +293,12 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       graph: input.graph,
       cargoFolders: input.cargoFolders,
       testable: input.testablePackages ?? nothingTestable(),
+      browserSuites: input.browserSuites ?? nothingTestable(),
+      ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
       crates: input.testableCrates ?? noTestableCrates(),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
+      ...(input.rootImpactReaders === undefined ? {} : { rootImpactReaders: input.rootImpactReaders, }),
     },);
     if (planner.present) {
       /**

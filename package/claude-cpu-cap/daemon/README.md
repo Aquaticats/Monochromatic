@@ -316,6 +316,7 @@ carries every line that newly alerted in that pass as its body,
 and is not sent again while the alert stands.
 A clear followed by a new alert is a new episode and sends one more.
 The notification is one `notify-send --app-name=Claude Code watch <title> <body>`,
+with the hint `x-kde-appname=monochromatic-claude-code-over-limits` when it is about sessions alone,
 one attempt,
 killed with `SIGKILL` at 6 seconds,
 started and never awaited,
@@ -323,6 +324,17 @@ exactly as `package/pi-shared/subagent-driver` tells the desktop about a tool ca
 Its title is `Claude Code session over its limits`,
 `Host memory running short`,
 or the two joined when both newly alerted in the same pass.
+
+A notification about sessions alone belongs to the channel `Claude Code over limits`
+(`notification-channel/monochromatic-claude-code-over-limits.notifyrc`).
+Plasma keeps switches for it,
+and the owner has its pop-up switched off:
+it goes to the notification history and not on the screen.
+One that says the host's memory is short names no channel and pops up,
+also when a session is over its limits in the same pass.
+`doc/runbook/claude-cpu-cap.md`,
+"Telling the owner on the desktop",
+says how the channel is set up on a machine.
 
 With no desktop session the executable exits nonzero or is killed at its bound:
 the alert lines are already in the journal,

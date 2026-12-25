@@ -76,7 +76,7 @@ pub(super) fn with_manager<T>(
 ///  and the start the wrapper asks for runs `words` in front of the service.
 /// Why:
 ///  The wrapper asks a manager only where the runtime directory and the bus address name one session
-///  (`service_server_start_through_the_manager.rs`,
+///  (`server_start_through_the_service_manager.rs` of the program library,
 ///  `manager_of_this_session`),
 ///  and this program is what it finds first on the fixture's `PATH`.
 ///  `words` is the tracer and its own words,

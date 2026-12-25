@@ -25,7 +25,10 @@
 
 /// Imports `LicenseRequirement`,
 /// `PackageText` from `crate::config_parts`.
-use crate::config_parts::{LicenseRequirement, PackageText};
+use crate::config_parts::{
+    LicenseRequirement,
+    PackageText,
+};
 /// Imports `Diagnostic` from `crate::diagnostic`.
 use crate::diagnostic::Diagnostic;
 /// Imports `parent_directory` from `crate::path_text`.
@@ -164,7 +167,10 @@ fn is_spdx_operand(token: &&str) -> bool {
 /// function spdxOperands(expression: string): Set<string>
 /// ```
 fn spdx_operands(expression: &str) -> BTreeSet<&str> {
-    return expression.split(is_spdx_separator).filter(is_spdx_operand).collect();
+    return expression
+        .split(is_spdx_separator)
+        .filter(is_spdx_operand)
+        .collect();
 }
 
 /// What:
@@ -212,13 +218,18 @@ const COPYRIGHT_PLACEHOLDER: &str = "{{copyright}}";
 /// ```ts
 /// function readTemplate(view: View, path: string): string
 /// ```
-fn read_template(view: &mut View, path: &str) -> Result<String, Diagnostic> {
+fn read_template(
+    view: &mut View,
+    path: &str,
+) -> Result<String, Diagnostic> {
     let Some(template) = view.read_text(path)? else {
         let message = format!("the license template {path} does not exist");
         return Err(Diagnostic::new("input-missing", &message).with_path(path));
     };
     if !template.contains(COPYRIGHT_PLACEHOLDER) {
-        let message = format!("the license template {path} has no {COPYRIGHT_PLACEHOLDER} placeholder for a package's copyright line");
+        let message = format!(
+            "the license template {path} has no {COPYRIGHT_PLACEHOLDER} placeholder for a package's copyright line"
+        );
         return Err(Diagnostic::new("license-template-placeholder", &message).with_path(path));
     }
     return Ok(template);
@@ -318,7 +329,9 @@ impl Rule for PackageLicensesRule {
                         let message = format!(
                             "{target} is required by the license expression of {package_dir}, and packageTexts.{license}.copyrights names no copyright line for {package_dir}: add the upstream author's copyright line there."
                         );
-                        return Err(Diagnostic::new("license-text-missing", &message).with_path(&target));
+                        return Err(
+                            Diagnostic::new("license-text-missing", &message).with_path(&target)
+                        );
                     };
                     let template = match templates.get(license) {
                         Some(template) => template.clone(),
@@ -329,9 +342,15 @@ impl Rule for PackageLicensesRule {
                         }
                     };
                     let content = template.replace(COPYRIGHT_PLACEHOLDER, copyright);
-                    plan.changes.push(Change::Write { path: target, content: content.into_bytes(), mode: None });
+                    plan.changes.push(Change::Write {
+                        path: target,
+                        content: content.into_bytes(),
+                        mode: None,
+                    });
                 } else if owns_text && view.mode_of(&target)?.is_some() {
-                    plan.changes.push(Change::Remove { path: target });
+                    plan.changes.push(Change::Remove {
+                        path: target,
+                    });
                 }
             }
         }

@@ -493,7 +493,12 @@ fn take_turns(
     }
     for arm in &running {
         report(shell, arm.label, "until the prompt", &arm.until_prompt);
-        report(shell, arm.label, "until the late parts", &arm.until_late_parts);
+        report(
+            shell,
+            arm.label,
+            "until the late parts",
+            &arm.until_late_parts,
+        );
     }
     return running;
 }
@@ -622,7 +627,9 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
         let last_spans: Vec<Duration> = [spans_of(last), spans_of(last_again)].concat();
         let build_spans: Vec<Duration> = [spans_of(build), spans_of(build_again)].concat();
         assert!(
-            build_spans.iter().all(|span| return *span < LATE_PARTS_LIMIT),
+            build_spans
+                .iter()
+                .all(|span| return *span < LATE_PARTS_LIMIT),
             "{} {what}: a late part of this build never showed",
             shell.name()
         );

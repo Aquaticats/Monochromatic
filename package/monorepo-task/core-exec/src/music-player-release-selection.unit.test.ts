@@ -257,7 +257,15 @@ await describe({
                 'windows-arm64',
                 'linux-musl-x64',
                 'linux-musl-arm64',
+                'linux-flatpak-x64',
               ],);
+          },
+        },),
+        it({
+          name: 'reaches the Flatpak alone for what only its tests inside the runtime read',
+          fn: async function flatpakTestsOnly() {
+            expect(platformsTouchedBy(['package/starting-and-watching-programs/core-rust/src/lib.rs',],),)
+              .toEqual(['linux-flatpak-x64',],);
           },
         },),
         it({
@@ -335,7 +343,7 @@ await describe({
           fn: async function nestedCargoSettings() {
             const nested = 'package/music-player/desktop-app/.cargo/config.toml';
             expect(sharedInputsTouchedBy([nested,],),).toEqual([],);
-            expect(platformsTouchedBy([nested,],),).toHaveLength(8,);
+            expect(platformsTouchedBy([nested,],),).toHaveLength(9,);
             expect(platformsTouchedBy([nested,],),).not.toContain('android',);
           },
         },),
@@ -455,8 +463,22 @@ await describe({
             const plan = planOf({ request: ['windows-arm64', 'linux-musl-x64',], changedPaths: [], },);
             expect(plan.jobs,).toEqual({
               'build-desktop': true,
+              'build-flatpak': false,
               'build-android': false,
             },);
+          },
+        },),
+        it({
+          name: 'switches on the Flatpak job and the desktop notices, and no desktop job, for the Flatpak alone',
+          fn: async function flatpakAlone() {
+            const plan = planOf({ request: ['linux-flatpak-x64',], changedPaths: [], },);
+            expect(plan.jobs,).toEqual({
+              'build-desktop': false,
+              'build-flatpak': true,
+              'build-android': false,
+            },);
+            expect(plan.desktopNotices,).toBe(true,);
+            expect(planOf({ request: ['android',], changedPaths: [], },).desktopNotices,).toBe(false,);
           },
         },),
         it({

@@ -318,9 +318,9 @@ function compareExtraTexts({
   readonly messages: readonly ConversationMessage[];
 }): ComparedExtraTexts {
   /**
-   Request texts and their stripped forms joined for substring lookup.
+   Request texts and their stripped forms.
    */
-  const requestCorpus = requestTextCorpus
+  const requestTexts = requestTextCorpus
     .flatMap(function textsOf(text,) {
       /**
        Request text without one outer system-reminder wrapper.
@@ -330,8 +330,17 @@ function compareExtraTexts({
         text,
         stripped,
       ];
-    },)
-    .join('\0',);
+    },);
+  /**
+   The same texts to look a whole text up in. Most returned texts stand in the
+   request exactly, and searching the joined text for each of those would take
+   the square of the session.
+   */
+  const wholeRequestTexts = new Set(requestTexts,);
+  /**
+   The texts joined, for a returned text that is only part of one.
+   */
+  const requestCorpus = requestTexts.join('\0',);
   /**
    Extra texts counted by message kind.
    */
@@ -351,7 +360,14 @@ function compareExtraTexts({
      Returned text without one outer system-reminder wrapper.
      */
     const stripped = stripSystemReminderWrapper({ text, },);
-    if (requestCorpus.includes(text,) || ((stripped.length > 0) && requestCorpus.includes(stripped,))) {
+    /**
+     Whether the text, or its stripped form, is one of the request's texts.
+     */
+    const whole = wholeRequestTexts.has(text,)
+      || ((stripped.length > 0) && wholeRequestTexts.has(stripped,));
+    if (whole
+      || requestCorpus.includes(text,)
+      || ((stripped.length > 0) && requestCorpus.includes(stripped,))) {
       continue;
     }
     state.total += 1;
