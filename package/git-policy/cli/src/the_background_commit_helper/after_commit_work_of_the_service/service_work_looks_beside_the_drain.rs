@@ -131,7 +131,9 @@ enum LookKind {
 }
 
 impl LookKind {
-    /// The name this look's right to run is kept under.
+    /// The name this look's right to run is kept under,
+    /// and its hold point names.
+    #[cfg(test)]
     fn name(self) -> &'static str {
         return match self {
             LookKind::GivenUpClones => "given-up-clones",

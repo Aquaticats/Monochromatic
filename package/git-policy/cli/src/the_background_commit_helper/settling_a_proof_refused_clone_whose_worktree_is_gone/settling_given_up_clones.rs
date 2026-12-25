@@ -343,7 +343,7 @@ fn look_through_one(
         return None;
     }
     let line: String = prove_and_end(common_dir, clone, pool);
-    if is_stopping() {
+    if line.is_empty() {
         return None;
     }
     return Some(line);

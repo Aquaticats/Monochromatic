@@ -91,6 +91,8 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
+    GAVE_WAY,
+    SERVICE_STOPPED,
     a_process_runs,
     a_removal_asks,
     give_way_if_asked,
@@ -336,12 +338,13 @@ fn try_one(
             return;
         }
         Err(reason) => {
-            if stopped {
+            let cut_off_for_the_stop: bool = stopped && reason == SERVICE_STOPPED;
+            if cut_off_for_the_stop {
                 forget(home.as_path(), slot, lines);
                 return;
             }
             lines.push(format!("`{slot}`: {reason}"));
-            if let_go {
+            if let_go && (reason == GAVE_WAY || reason == SERVICE_STOPPED) {
                 forget(home.as_path(), slot, lines);
                 return;
             }

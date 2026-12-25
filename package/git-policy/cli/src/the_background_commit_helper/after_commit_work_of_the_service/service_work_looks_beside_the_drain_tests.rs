@@ -44,7 +44,6 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     prepare_to_notice,
     record_from_a_signal_handler,
 };
-use std::ffi::OsStr;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{
@@ -64,6 +63,8 @@ struct HeldLook {
     reached: std::sync::mpsc::Sender<()>,
     /// The end the control sends on to let the thread go.
     let_go: std::sync::mpsc::Receiver<()>,
+    /// Set once the look thread has left the hold.
+    left: Arc<AtomicBool>,
 }
 
 /// The holds of this process,
@@ -74,9 +75,16 @@ static HELD_LOOKS: Mutex<Vec<HeldLook>> = Mutex::new(Vec::new());
 static LOOKS_REACHED: Mutex<Vec<(LookKind, PathBuf)>> = Mutex::new(Vec::new());
 
 /// Arm a hold on the look at `point` and answer the two ends a control waits on and releases with.
-fn hold_the_look(point: &str) -> (std::sync::mpsc::Receiver<()>, std::sync::mpsc::Sender<()>) {
+fn hold_the_look(
+    point: &str
+) -> (
+    std::sync::mpsc::Receiver<()>,
+    std::sync::mpsc::Sender<()>,
+    Arc<AtomicBool>,
+) {
     let (reached, reached_wait) = std::sync::mpsc::channel::<()>();
     let (let_go, held) = std::sync::mpsc::channel::<()>();
+    let left: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     HELD_LOOKS
         .lock()
         .expect("the hold registry")
@@ -84,8 +92,9 @@ fn hold_the_look(point: &str) -> (std::sync::mpsc::Receiver<()>, std::sync::mpsc
             point: String::from(point),
             reached,
             let_go: held,
+            left: Arc::clone(&left),
         });
-    return (reached_wait, let_go);
+    return (reached_wait, let_go, left);
 }
 
 /// Note that a look thread of `kind` for `repository` started.
@@ -126,14 +135,15 @@ pub(super) fn wait_while_a_control_holds(point: &str) {
     let _said = held.reached.send(());
     loop {
         match held.let_go.recv_timeout(Duration::from_millis(10)) {
-            Ok(()) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+            Ok(()) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 if is_stopping() {
-                    return;
+                    break;
                 }
             }
         }
     }
+    held.left.store(true, Ordering::SeqCst);
 }
 
 /// Release a hold when the control ends,
@@ -313,7 +323,7 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
         enqueue(work.as_path(), &item).expect("the record is queued");
     }
     let point: String = LookKind::GivenUpClones.hold_point(common.as_path());
-    let (arrived, let_go) = hold_the_look(point.as_str());
+    let (arrived, let_go, left_the_hold) = hold_the_look(point.as_str());
     let (release, released): (ReleaseTheHold, Arc<AtomicBool>) = ReleaseTheHold::keeping(let_go);
     let relinked: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let prewarmed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
@@ -347,7 +357,8 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
         std::thread::sleep(Duration::from_millis(10));
     }
     let finished_while_held: bool = all_finished();
-    let held_still: bool = !released.load(Ordering::SeqCst);
+    let held_still: bool =
+        !left_the_hold.load(Ordering::SeqCst) && !released.load(Ordering::SeqCst);
     drop(release);
     let _drained_within: Result<(), std::sync::mpsc::RecvTimeoutError> =
         drained.recv_timeout(Duration::from_secs(30));
@@ -416,7 +427,7 @@ fn a_stop_of_the_service_ends_a_look_and_the_next_takes_it_up() {
         let common: PathBuf = PathBuf::from(path);
         prepare_to_notice().expect("the stop can be noticed");
         let point: String = LookKind::UnfinishedAdds.hold_point(common.as_path());
-        let (arrived, let_go) = hold_the_look(point.as_str());
+        let (arrived, let_go, _left) = hold_the_look(point.as_str());
         let (_release, _released): (ReleaseTheHold, Arc<AtomicBool>) =
             ReleaseTheHold::keeping(let_go);
         let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
@@ -429,9 +440,15 @@ fn a_stop_of_the_service_ends_a_look_and_the_next_takes_it_up() {
             arrived.recv_timeout(Duration::from_secs(30)).is_ok(),
             "the held look reached its start"
         );
-        assert!(
-            busy.load(Ordering::SeqCst) > 0,
-            "the held look keeps the service alive"
+        wait_until_within(
+            Duration::from_secs(30),
+            "the other look to finish while the held look keeps the service alive",
+            &|| return busy.load(Ordering::SeqCst) == 1,
+        );
+        assert_eq!(
+            busy.load(Ordering::SeqCst),
+            1,
+            "the held look keeps the service alive after the other look ended"
         );
         assert!(
             record_from_a_signal_handler(libc::SIGTERM),
@@ -494,8 +511,10 @@ fn two_looks_at_once_do_not_happen() {
     let common: PathBuf = common_directory_in(root.as_path());
     let given_up_point: String = LookKind::GivenUpClones.hold_point(common.as_path());
     let unfinished_point: String = LookKind::UnfinishedAdds.hold_point(common.as_path());
-    let (given_up_arrived, given_up_let_go) = hold_the_look(given_up_point.as_str());
-    let (unfinished_arrived, unfinished_let_go) = hold_the_look(unfinished_point.as_str());
+    let (given_up_arrived, given_up_let_go, _given_up_left) =
+        hold_the_look(given_up_point.as_str());
+    let (unfinished_arrived, unfinished_let_go, _unfinished_left) =
+        hold_the_look(unfinished_point.as_str());
     let (given_up_release, _given_up_released): (ReleaseTheHold, Arc<AtomicBool>) =
         ReleaseTheHold::keeping(given_up_let_go);
     let (unfinished_release, _unfinished_released): (ReleaseTheHold, Arc<AtomicBool>) =
