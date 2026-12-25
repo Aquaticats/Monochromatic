@@ -66,6 +66,17 @@ const CPU_DESCRIPTION_MARKER = ' Instance Core running in ';
  */
 const RAM_DESCRIPTION_MARKER = ' Instance Ram running in ';
 
+/**
+ Words a family text may end with that are no part of the family's name: the processor's maker or kind, and
+ `Predefined`, which only the rows of N1 carry (`N1 Predefined Instance Core running in Americas`, read from
+ the catalog on 2026-12-25).
+ */
+const FAMILY_SUFFIXES = [
+  ' Arm',
+  ' AMD',
+  ' Predefined',
+] as const;
+
 //endregion Constants
 
 //region Parsing one SKU
@@ -356,27 +367,21 @@ function familyAndResourceOfDescription({
       return NO_PRICE_RATE;
   }
   /**
-   Family text without its Arm suffix, when it carries one.
+   Lower-case family token, without the words that only describe it.
    */
-  const withoutArm = familyText.endsWith(' Arm',)
-    ? familyText.slice(
-      0,
-      -(' Arm'.length),
-    )
-    : familyText;
-  /**
-   Family text without its AMD suffix, when it carries one.
-   */
-  const withoutAmd = withoutArm.endsWith(' AMD',)
-    ? withoutArm.slice(
-      0,
-      -(' AMD'.length),
-    )
-    : withoutArm;
-  /**
-   Lower-case family token.
-   */
-  const family = withoutAmd.trim()
+  const family = FAMILY_SUFFIXES.reduce<string>(
+    function withoutSuffix(
+      name,
+      suffix,
+    ) {
+      return name.endsWith(suffix,) ? name.slice(
+        0,
+        -suffix.length,
+      ) : name;
+    },
+    familyText,
+  )
+    .trim()
     .toLowerCase();
   if (family === '')
     return NO_PRICE_RATE;
