@@ -204,7 +204,7 @@ impl UnplayableNotifier {
         update: &crate::command::Update,
     ) {
         match update {
-            crate::command::Update::Unplayable(paths) => self.report_shared(std::sync::Arc::clone(paths)),
+            crate::command::Update::Unplayable(paths) => self.report(paths.as_slice()),
             crate::command::Update::Measures(measures) => self.measured(measures),
             // `_` is every other kind, which says nothing about a file that cannot be played.
             _ => {}

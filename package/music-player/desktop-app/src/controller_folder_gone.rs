@@ -335,7 +335,7 @@ impl Controller {
         let chosen: bool = waiting.chosen.is_some() || waiting.walked.is_some();
         let moved_from: Option<usize> = waiting.moved_from;
         let moved_by_person: bool = waiting.moved_by_person;
-        crate::prepared_track_list::free_elsewhere(waiting);
+        drop(waiting);
         if !chosen {
             return;
         }
