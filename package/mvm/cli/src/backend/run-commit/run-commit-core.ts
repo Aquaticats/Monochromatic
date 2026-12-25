@@ -194,18 +194,14 @@ export async function runCommitWithPorts({
     rl,
     templateName: plan.templateName,
   },);
-  /**
-   Folder of the worktree the run started in, kept for the answer's records.
-   */
-  const fullName = chosen.attempt
-    .port
-    .fullNameOf(plan.machineName,);
   if (chosen.attempt
     .answerLine
     !== undefined)
     rl.info(chosen.attempt
       .answerLine,);
-  rl.info(`mvm: ran ${fullName} on the ${chosen.attempt
+  rl.info(`mvm: ran ${chosen.attempt
+    .port
+    .fullNameOf(plan.machineName,)} on the ${chosen.attempt
     .provider} provider`,);
   /**
    Milliseconds the host spent making the machine.
