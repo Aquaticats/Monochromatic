@@ -403,7 +403,7 @@ jobs:
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
-      - name: record package-tests ci-push-checks-package-tests-v1 ${{ steps.plan.outputs.check-package-tests-carry }}
+      - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.plan.outputs.check-package-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-package-tests-carry != '' }}
         run: echo package-tests carried forward its last pass at this commit
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
@@ -645,15 +645,15 @@ jobs:
         if: ${{ !cancelled() && steps.oxlint-packages.outcome == 'failure' }}
         run: exit 1
   package-tests:
-    name: TypeScript package tests (${{ matrix.shard }}/${{ matrix.shards }})
+    name: TypeScript package type checks and tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick
-# Every package's build and unit tests, one package after another, so no other check waits behind them.
+# Every package's build, type check and unit tests, one package after another, so no other check waits behind them.
     if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-runs == 'true' }}
     runs-on: ubuntu-latest
 # The plan sizes the shards from each package's measured time (ci-push-checks-tested-package-times.data.ts). A leg stops
 # starting packages after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs well
-# inside this limit even when the last package hangs to its task's own timeout.
-    timeout-minutes: 60
+# inside this limit even when the last package's build, type check and tests each hang to their task's own timeout.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -685,7 +685,7 @@ jobs:
           components: ${{ steps.needs.outputs.rust }}
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
-      - name: Build and test the packages this push selected
+      - name: Build, type check and test the packages this push selected
         id: package-tests
         if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-runs == 'true' }}
         continue-on-error: true
@@ -696,7 +696,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-changed.ts
 # As with the Oxlint check, the record step runs whenever the test step wrote its state, red packages included, and the
 # plan reads the record only when every shard's part is present.
-      - name: record package-tests ci-push-checks-package-tests-v1 ${{ steps.package-tests.outputs.record-state }}
+      - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.package-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-record != 'never' && needs.quick.outputs.check-package-tests-runs == 'true' && steps.package-tests.outputs.record-state != '' }}
         run: echo The package tests check recorded its state at this commit
       - name: End this shard red when a package is red

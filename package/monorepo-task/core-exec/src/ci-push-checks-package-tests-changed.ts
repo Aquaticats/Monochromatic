@@ -2,7 +2,7 @@
 
 /**
  The step of the package tests check of `.github/workflows/push-checks.yml`: the packages the plan selected, this matrix
- leg's part of them built and tested.
+ leg's part of them built, type checked and tested.
 
  The work is `ci-push-checks-package-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
  `SHARD` and the time the leg may keep starting packages, `START_LIMIT_MINUTES`, which the workflow gives the step as
@@ -104,11 +104,11 @@ async function runPackageTestsStep(): Promise<void> {
   // was lost on the way. Passing it would record that nothing is red.
   if (folders.length === 0) {
     failWith({
-      message: '::error::PACKAGES names no package for this shard, so nothing would be tested; the plan step writes the list',
+      message: '::error::PACKAGES names no package for this shard, so nothing would be checked; the plan step writes the list',
       status: 1,
     },);
   }
-  say(`Testing ${String(folders.length,)} package(s): ${folders.join(' ',)}`,);
+  say(`Type checking and testing ${String(folders.length,)} package(s): ${folders.join(' ',)}`,);
   /**
    What became of each.
    */

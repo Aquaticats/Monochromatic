@@ -1,7 +1,7 @@
 /**
  The package tests check of `.github/workflows/push-checks.yml`: for each package of a shard, the tasks its needs name
  are run, the workspace packages whose built output it imports are built, the package is built as its `buildAndTest`
- target would, and its `test.unit` target is run once.
+ target would, its TypeScript type check is run once and its `test.unit` target is run once.
 
  A package that is red at the end of a run is named in the run's last lines and carried in the state token the record step
  takes, so the next push looks at it again even when it changed nothing. A package the run had no time left to start is
@@ -38,6 +38,11 @@ import {
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import {
+  leftOutAddressesOf,
+  packageTasksOf,
+  type PackageTasks,
+} from './ci-push-checks-package-tests-targets.ts';
+import {
   runNeededStep,
   runPackageTest,
   type PackageTestRun,
@@ -47,6 +52,8 @@ import {
   PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
+import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
+import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import {
   say,
   sayOnStandardError,
@@ -66,7 +73,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
 //region Testing the packages of one shard
 
 /**
- Builds and tests each package of one shard, one after another.
+ Builds, type checks and tests each package of one shard, one after another.
 
  @param folders - the shard's package folders, in the order they run
 
@@ -87,6 +94,10 @@ const MILLISECONDS_PER_SECOND = 1_000;
  @param ownBuilds - the packages not built by their own `build` target
 
  @param runNeeded - runs one task, or pulls one image, a package needs
+
+ @param leftOutAddresses - the Pants addresses of the tasks this check leaves alone
+
+ @param runTypeCheck - runs one package's type check task
 
  @param runTest - runs one package's unit test task
 
@@ -112,6 +123,11 @@ export async function testPackages({
   needs = PACKAGE_TEST_RUNNER_NEEDS,
   ownBuilds = PACKAGE_TEST_OWN_BUILDS,
   runNeeded = runNeededStep,
+  leftOutAddresses = leftOutAddressesOf({
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: PACKAGE_TEST_EXEMPTIONS,
+  },),
+  runTypeCheck = runNeededStep,
   runTest = runPackageTest,
   print = say,
   printError = sayOnStandardError,
@@ -126,6 +142,8 @@ export async function testPackages({
   readonly needs?: readonly PackageRunnerNeed[];
   readonly ownBuilds?: readonly PackageOwnBuild[];
   readonly runNeeded?: NeededStepRunner;
+  readonly leftOutAddresses?: ReadonlySet<string>;
+  readonly runTypeCheck?: NeededStepRunner;
   readonly runTest?: PackageTestRunner;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
@@ -190,6 +208,25 @@ export async function testPackages({
     needsOf,
     runTest,
     print,
+    checksOf: async function checking(folder: string,): Promise<PackageTasks> {
+      return packageTasksOf({
+        folder,
+        targets: await targetsOf({
+          folder,
+          cwd,
+        },),
+        leftOutAddresses,
+      },);
+    },
+    runTypeCheck: async function typeChecking(task: string,): Promise<PackageTestRun> {
+      return await runTypeCheck({
+        step: {
+          kind: 'task',
+          target: task,
+        },
+        cwd,
+      },);
+    },
     build: async function buildImported(folder: string,): Promise<OxlintProgramAnswer> {
       return await buildOnce({ folder, },);
     },
@@ -266,7 +303,7 @@ export async function testPackages({
      When this package started.
      */
     const startedAt = now();
-    print(`::group::${folder}: test.unit (${String(at + 1,)} of ${String(folders.length,)})`,);
+    print(`::group::${folder} (${String(at + 1,)} of ${String(folders.length,)})`,);
     /**
      What became of the package.
      */

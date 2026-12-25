@@ -28,6 +28,14 @@ export type BuildTarget = {
    What runs the target, or an empty string.
    */
   readonly runnable: string;
+  /**
+   Whether the target runs the TypeScript compiler, which every type check does through the `tsrs-filter` wrapper.
+   */
+  readonly compilesTypeScript: boolean;
+  /**
+   The targets the target starts through a Pants goal of its own.
+   */
+  readonly invokes: readonly string[];
 };
 
 /**
@@ -126,6 +134,47 @@ function wordOfArgument({
 }
 
 /**
+ The word a target's script names the TypeScript compiler's wrapper by.
+ */
+const COMPILER_WRAPPER_WORD = "'tsrs-filter'";
+
+/**
+ The runnable of a target that runs Pants.
+ */
+const PANTS_RUNNABLE = '//:pants';
+
+/**
+ The targets one target starts through Pants, read from the addresses among its arguments.
+
+ @param block - the target's own text
+
+ @param runnable - what runs the target
+
+ @returns each address, none for a target that runs something else
+
+ @example
+ ```ts
+ invokedBy({ block: 'args=["export-codegen", "//package/a/b:lint"]', runnable: '//:pants' }); // ['//package/a/b:lint']
+ ```
+ */
+function invokedBy({
+  block,
+  runnable,
+}: {
+  readonly block: string;
+  readonly runnable: string;
+},): readonly string[] {
+  if (runnable !== PANTS_RUNNABLE) return [];
+  return listOf({
+    block,
+    argument: 'args',
+  },)
+    .filter(function isAddress(word: string,): boolean {
+      return word.startsWith('//',) && word.includes(':',);
+    },);
+}
+
+/**
  Every target one `BUILD` file declares, by name.
 
  @param text - the file's text
@@ -164,6 +213,13 @@ export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
       argument: 'name',
     },);
     if (name === '') continue;
+    /**
+     What runs the target.
+     */
+    const runnable = wordOfArgument({
+      block,
+      argument: 'runnable',
+    },);
     targets.set(
       name,
       {
@@ -183,9 +239,11 @@ export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
         ].filter(function isIncluded(glob: string,): boolean {
           return !glob.startsWith('!',);
         },),
-        runnable: wordOfArgument({
+        runnable,
+        compilesTypeScript: block.includes(COMPILER_WRAPPER_WORD,),
+        invokes: invokedBy({
           block,
-          argument: 'runnable',
+          runnable,
         },),
       },
     );

@@ -977,8 +977,8 @@ await describe({
              */
             const startLimit = Number(limitLine.slice(limitLine.indexOf("'",) + 1, limitLine.lastIndexOf("'",),),);
             expect(startLimit,).toBeGreaterThan(0,);
-            // A package's build and its tests are two Pants processes with a time limit of fifteen minutes each.
-            expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(2 * 15,);
+            // A package's build, type check and tests are three Pants processes with a time limit of fifteen minutes each.
+            expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(3 * 15,);
           },
         },),
         it({
