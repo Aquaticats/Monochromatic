@@ -383,16 +383,20 @@ fn chosen_from(
         });
     }
     let shared_by_all: Option<PathBuf> = monochromatic_common_folder::common_folder(&counted, mount_points);
-    let named_a_folder: bool = named.iter().any(|entry| return entry.is_folder);
+    let mut named_a_folder: bool = false;
+    for entry in &named {
+        named_a_folder = named_a_folder || entry.is_folder;
+    }
     if shared_by_all.is_none() && !only_other_file && !named_a_folder && !songs.is_empty() {
         // Songs on different drives share no folder, so the list itself is the source.
         // The first song that answered is selected; a silent drive's song keeps its named place.
-        let select: PathBuf = songs
-            .first()
-            .map(|entry| return entry.1.clone())
-            .unwrap_or_else(|| return first.path.to_path_buf());
+        let select: PathBuf = match songs.first() {
+            Some((_place, path)) => path.clone(),
+            None => first.path.to_path_buf(),
+        };
         songs.extend(late_songs);
-        songs.sort_by_key(|entry| return entry.0);
+        // Each song's place comes first in its pair and stands once, so this is the order they were named in.
+        songs.sort();
         let mut all: Vec<PathBuf> = Vec::with_capacity(songs.len());
         for (_place, path) in songs {
             all.push(path);
