@@ -24,21 +24,17 @@
 /// import { LiveObjects } from './add_proof_asking_the_pool_which_objects_changed';
 /// ```
 use super::add_proof_asking_the_pool_which_objects_changed::LiveObjects;
-/// Import the two questions and one answer.
+/// Import the two questions.
 /// What:
-///  `ObjectsOfTheClone` is the pair of questions the judgement asks,
-///  and `ObjectFacts` is one answer.
+///  `ObjectsOfTheClone` is the pair of questions the judgement asks.
 /// Why:
 ///  A control answers them without a pool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ObjectFacts, ObjectsOfTheClone } from './add_proof_questions_about_a_clones_objects';
+/// import type { ObjectsOfTheClone } from './add_proof_questions_about_a_clones_objects';
 /// ```
-use super::add_proof_questions_about_a_clones_objects::{
-    ObjectFacts,
-    ObjectsOfTheClone,
-};
+use super::add_proof_questions_about_a_clones_objects::ObjectsOfTheClone;
 /// Import the type of a change time.
 /// What:
 ///  `ChangeTime` is seconds and nanoseconds since 1970.
