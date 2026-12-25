@@ -151,7 +151,14 @@ export function candidateOf({
    unpriced.
    */
   const machineUnpriced = (machineSpot === NO_PRICE_RATE);
+  /**
+   Whether a needed card has no spot rate in the price list.
+   */
   const cardUnpriced = (cardType !== '') && (cardSpot === NO_PRICE_RATE);
+  /**
+   Spot rate of the machine and needed card together, or absent when either is
+   unpriced.
+   */
   const totalSpot = (machineUnpriced || cardUnpriced)
     ? undefined
     : machineSpot + ((cardSpot === NO_PRICE_RATE) ? 0 : cardSpot * GRAPHICS_CARDS_PER_MACHINE);
