@@ -1986,3 +1986,24 @@ taken with the owner's veto open:
 
 How it is built:
 [the package tests check](../../package/monorepo-task/core-exec/README.md#the-package-tests-check).
+
+## Amended on 2026-12-24: every changed TypeScript package's type check
+
+Status:
+unapproved and non-final;
+**Written by Claude**.
+The owner accepted none of the choices under this heading.
+
+- A push type checks every TypeScript package it can have changed,
+  the packages that read it through others included,
+  and a type error turns the run red and names the package.
+- The type check runs in the package tests job,
+  before the package's tests,
+  so what both need built is built once.
+- The Oxlint package check already reports compiler errors for the files it lints (`typeCheck: true`),
+  so a changed package is now checked by the compiler twice.
+  Whether one of the two stops doing it is open.
+
+How it is built,
+and the measurements:
+[the package tests check](../../package/monorepo-task/core-exec/README.md#the-package-tests-check).

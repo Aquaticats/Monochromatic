@@ -2294,7 +2294,19 @@ in its own job,
 which needs only `quick`.
 Each matrix leg is one shard;
 `ci-push-checks-package-tests-shards.ts` sizes the shards from each package's measured time
-(`ci-push-checks-tested-package-times.data.ts`) and gives each shard its packages longest first.
+(`ci-push-checks-tested-package-times.data.ts`),
+with what its type check adds,
+and gives each shard its packages longest first.
+
+The type check runs in this job and not in one of its own,
+because it reads the builds the tests are built from.
+In run 51696884631,
+which left the unit tests out,
+212 type check runs across the seven legs took 450 s of Pants time,
+a median of 2.2 s each,
+of which the compiler took a median of 0.4 s,
+and the builds those legs made took 623 s,
+which a job of its own would have spent again.
 
 #### What it can test
 
@@ -2403,7 +2415,8 @@ an unused parameter,
 a changed signature in an imported package,
 a file left out of `include`,
 and an unknown `types` entry).
-Only the type check reported an error in a file under a folder Oxlint ignores (`src/logs/`).
+Only the type check reported an error in a file under a folder Oxlint ignores (`src/logs/`),
+and no tracked source file lay in such a folder that day.
 What the type check adds is therefore:
 packages with a `lint.types` target and no `lint.oxlint` one,
 files Oxlint ignores,

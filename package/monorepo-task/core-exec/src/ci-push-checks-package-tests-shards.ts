@@ -32,12 +32,19 @@ export const PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
  */
 export const PACKAGE_TESTS_SETUP_MILLISECONDS: number = 100_000;
 
+/**
+ What one package's type check adds to its leg: the median Pants run of a type check target in the legs of run
+ 51696884631, about a fifth of it the compiler and the rest Pants. The measured package times hold none of it.
+ */
+export const TYPE_CHECK_MILLISECONDS: number = 2_200;
+
 //endregion The measured shard sizing
 
 //region Sizing and filling the shards
 
 /**
- The measured time of one package's build and tests, or the default for a package no run has measured.
+ The measured time of one package's build and tests, or the default for a package no run has measured, with its type
+ check.
 
  @param folder - the package folder
 
@@ -49,7 +56,7 @@ export const PACKAGE_TESTS_SETUP_MILLISECONDS: number = 100_000;
  ```
  */
 export function testedPackageMillisecondsOf({ folder, }: { readonly folder: string; },): number {
-  return TESTED_PACKAGE_MILLISECONDS.get(folder,) ?? DEFAULT_TESTED_PACKAGE_MILLISECONDS;
+  return (TESTED_PACKAGE_MILLISECONDS.get(folder,) ?? DEFAULT_TESTED_PACKAGE_MILLISECONDS) + TYPE_CHECK_MILLISECONDS;
 }
 
 /**

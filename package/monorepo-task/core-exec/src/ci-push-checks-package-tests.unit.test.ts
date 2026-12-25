@@ -38,6 +38,7 @@ import {
   typeCheckTargetOf,
   leftOutAddressesOf,
   packageTasksOf,
+  targetsIn,
   type CommitTextReader,
   type PackageSelection,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
@@ -47,7 +48,6 @@ import {
   manifestGraphOf,
   pathMatches,
   planOf,
-  targetsIn,
   type ChangedPaths,
   type CheckDecision,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
