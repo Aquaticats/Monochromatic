@@ -225,3 +225,24 @@ fn a_session_manager_stopped_with_its_sinks_is_no_pull_out() {
         assert!(!output.take_pulled_out());
     });
 }
+
+#[test]
+#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+fn the_only_sink_taken_away_is_a_pull_out_and_never_reads_as_nowhere_to_play() {
+    in_a_private_server(module_path!(), "the_only_sink_taken_away_is_a_pull_out_and_never_reads_as_nowhere_to_play", || {
+        let (mut producer, consumer) = HeapRb::<f32>::new(RATE as usize * 2 * 60).split();
+        while producer.try_push(LEVEL).is_ok() {}
+        let ring: RingHome = Arc::new(Mutex::new(Some(consumer)));
+        let output = open_output(&ring);
+        output.set_playing(true);
+        wait_until("samples are taken", || return output.flow() == Flow::Flowing);
+        output_of("pw-cli", &["destroy", SINK]);
+        // The controller tells a person about a stream that waits, so it must not read so before the verdict.
+        wait_until("the verdict", || {
+            let flow = output.flow();
+            let pulled = output.take_pulled_out();
+            assert!(pulled || flow != Flow::Waiting, "a waiting stream before the verdict");
+            return pulled;
+        });
+    });
+}
