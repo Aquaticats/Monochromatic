@@ -48,6 +48,12 @@ import dev.monochromatic.musicplayer.core.FolderPlace
 private const val OPENED_EVENT_KIND: Int = 1
 
 /**
+ * Rows of an opening handed to the owner in one answer: what is made for each row of it is let go before the next
+ * run's. As many as a walk sends to Rust at once.
+ */
+internal const val OPENED_ROWS_AT_ONCE: Int = 512
+
+/**
  * What:
  * `class` implementing the interface over [MusicFolderCache], whose answers it turns into the owner's.
  * Why:
@@ -67,6 +73,10 @@ internal class MusicFolderCacheFacade(
     /** Facade over the native owner; making it asks no provider. */
     private val cache = MusicFolderCache(context = context, openedTreeUri = folder, native = native)
 
+    /** The opening whose rows are being handed out run by run, and the next row; touched only by [nextEvent]. */
+    private var opening: MusicFolderEventResult? = null
+    private var openingFrom: Int = 0
+
     /** Hands the held addresses to the native owner's path translation. */
     override fun remember(tracks: List<Pair<String, String>>) {
         cache.remember(tracks)
@@ -78,7 +88,20 @@ internal class MusicFolderCacheFacade(
     }
 
     /** Waits for the next answer; null once closed or ended. */
-    override fun nextEvent(): MusicFolderAnswer? = cache.nextEvent()?.let(::answerOf)
+    override fun nextEvent(): MusicFolderAnswer? {
+        /** An opening whose rows are still being handed out, or the next event Rust has. */
+        val event: MusicFolderEventResult = opening ?: cache.nextEvent() ?: return null
+        if (event.kind != OPENED_EVENT_KIND) {
+            return answerOf(event)
+        }
+        /** Where this run of an opening's rows ends. */
+        val until: Int = minOf(openingFrom + OPENED_ROWS_AT_ONCE, event.paths.size)
+        /** The run as an answer of its own. */
+        val answer: MusicFolderAnswer = answerOf(event, openingFrom, until)
+        opening = if (until < event.paths.size) event else null
+        openingFrom = if (until < event.paths.size) until else 0
+        return answer
+    }
 
     /** Hands one walk on. */
     override fun look(walk: FolderWalkResult) {
@@ -110,9 +133,15 @@ internal class MusicFolderCacheFacade(
 }
 
 /** Turns a native answer into the owner's. */
-internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
+internal fun answerOf(
+    event: MusicFolderEventResult,
+    from: Int = 0,
+    until: Int = event.paths.size,
+): MusicFolderAnswer {
+    /** The rows this answer is made of: all of them, but for one run of an opening. */
+    val rows: IntRange = from until until
     /** Levels of the paths that carry one. */
-    val levels: List<MusicFolderLevel> = event.paths.indices.mapNotNull { index ->
+    val levels: List<MusicFolderLevel> = rows.mapNotNull { index ->
         event.gains.getOrNull(index)?.takeUnless { gain -> gain.isNaN() }?.let { gain ->
             MusicFolderLevel(
                 path = event.paths[index],
@@ -136,10 +165,12 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
             FolderPlace(null, path, event.lastPositionSeconds, event.lastWrittenAtNanos)
         }
         return MusicFolderAnswer.Opened(
-            paths = event.paths.toList(),
+            paths = event.paths.copyOfRange(from, until).asList(),
             levels = levels,
-            facts = factsByPath(event.paths, event.sizes, event.timesNanos),
-            seconds = secondsByPath(event.paths, event.durations),
+            facts = factsByPath(event.paths, event.sizes, event.timesNanos, rows),
+            seconds = secondsByPath(event.paths, event.durations, rows),
+            first = from == 0,
+            last = until == event.paths.size,
             failed = event.errorCode != MUSIC_FOLDER_ERROR_NONE,
             lastPlace = lastPlace,
         )
@@ -162,14 +193,19 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
         failure = failure,
         looked = event.looked,
         kept = event.keptPaths.toList(),
-        seconds = secondsByPath(event.paths, event.durations),
+        seconds = secondsByPath(event.paths, event.durations, rows),
         paths = event.paths.toList(),
     )
 }
 
 /** Size and time of each path; the native answer gives nanoseconds, a walk gives milliseconds. */
-private fun factsByPath(paths: Array<String>, sizes: LongArray, timesNanos: LongArray): Map<String, FileFacts> =
-    paths.indices
+private fun factsByPath(
+    paths: Array<String>,
+    sizes: LongArray,
+    timesNanos: LongArray,
+    rows: IntRange,
+): Map<String, FileFacts> =
+    rows
         // `mapNotNull` drops the rows the arrays are too short for; `to` makes a key and value pair.
         .mapNotNull { index ->
             /** Size of this path, when the answer carries one. */
@@ -184,8 +220,8 @@ private fun factsByPath(paths: Array<String>, sizes: LongArray, timesNanos: Long
 private const val NANOS_PER_MILLISECOND: Long = 1_000_000L
 
 /** Pairs each path with its length, leaving out the "not a number" of a track without one. */
-private fun secondsByPath(paths: Array<String>, seconds: DoubleArray): Map<String, Double> =
-    paths.indices
+private fun secondsByPath(paths: Array<String>, seconds: DoubleArray, rows: IntRange): Map<String, Double> =
+    rows
         .mapNotNull { index ->
             seconds.getOrNull(index)?.takeUnless { length -> length.isNaN() }?.let { length -> paths[index] to length }
         }

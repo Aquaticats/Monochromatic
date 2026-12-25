@@ -35,8 +35,8 @@ private const val LISTED_CEILING: Long = 140L
 /** Bytes a song more that knowing every level may hold; an entry kept for each song is over two hundred. */
 private const val LEVELS_CEILING: Long = 60L
 
-/** Bytes a song more that a begun measuring may hold: its own listing of the folder and its plan. */
-private const val MEASURING_CEILING: Long = 140L
+/** Bytes a song more that a begun measuring may hold: its plan; a second listing of the folder is over 90 on top. */
+private const val MEASURING_CEILING: Long = 40L
 
 /** No state of the app's way holds an object for every song. */
 @RunWith(RobolectricTestRunner::class)
@@ -66,7 +66,7 @@ class LibraryAsTheAppHoldsItHeapTest {
     }
 
     /** Live bytes a measuring holds at its first song, over what was held before it. */
-    private fun heldByABegunMeasuring(): Long {
+    private fun heldByABegunMeasuring(known: MusicFolderKnownLevels): Long {
         val before: Long = liveHeapBytes()
         var atFirst = 0L
         var stop = false
@@ -74,6 +74,7 @@ class LibraryAsTheAppHoldsItHeapTest {
             context = application,
             stopped = { stop },
             markOf = { _, _ -> MediaStoreMark(version = "v", generation = 1L) },
+            heldList = { _ -> known.listHeld() },
             readLedger = { SweepLedgerRead.Loaded(ledger = SweepLedger.EMPTY) },
             writeLedger = { _, _ -> },
             placeOfFolder = { _, _ -> MusicFolderPlace.PRIVATE },
@@ -117,7 +118,7 @@ class LibraryAsTheAppHoldsItHeapTest {
         answerLevels(known, list)
         val levelled: Long = liveHeapBytes()
 
-        val measuring: Long = heldByABegunMeasuring() / SONGS
+        val measuring: Long = heldByABegunMeasuring(known) / SONGS
 
         val listedPerSong: Long = (listed - empty) / SONGS
         val levelsPerSong: Long = (levelled - listed) / SONGS

@@ -94,6 +94,10 @@ internal sealed interface MusicFolderAnswer {
         val failed: Boolean = false,
         /** Last track and position this device wrote there, its track named by path only. */
         val lastPlace: FolderPlace? = null,
+        /** Whether this is the first run of the file's rows; a long list comes in several answers, in its order. */
+        val first: Boolean = true,
+        /** Whether no run of rows follows. */
+        val last: Boolean = true,
     ) : MusicFolderAnswer
 
     /** A look or a write was answered. It carries what changed since the answer before and takes nothing else away. */

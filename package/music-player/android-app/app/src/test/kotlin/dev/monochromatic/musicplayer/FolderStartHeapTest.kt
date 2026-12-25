@@ -32,6 +32,15 @@ import org.robolectric.Shadows.shadowOf
 /** Songs of the library. */
 private const val SONGS: Int = 100_000
 
+/** Bytes a song the app may rest in with a listed folder; a second list is about 110 on top, a map of facts more. */
+private const val INDEX_RESTING_CEILING: Long = 135L
+
+/** The same for a provider whose addresses no path gives: a pair or a map entry of strings is over 100 on top. */
+private const val PROVIDER_RESTING_CEILING: Long = 165L
+
+/** Bytes a song while the kept list is read: the answer's arrays from Rust, and objects for one run of rows. */
+private const val INDEX_PEAK_CEILING: Long = 300L
+
 /** Classes printed for each state. */
 private const val CLASSES_PRINTED: Int = 8
 
