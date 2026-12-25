@@ -135,8 +135,7 @@ pub(crate) fn wire(
     let stored = Session::load();
     let (track_rows, playing) = (stored.track_rows_template, stored.playing_template);
     let auto_play_on_select = stored.auto_play_on_select;
-    app.global::<crate::Theme>()
-        .set_invert_theme(stored.invert_theme);
+    app.global::<crate::Theme>().set_invert_theme(stored.invert_theme);
     app.on_settings_invert_changed(on_settings_invert_changed);
     tracing::info!(
         auto_play_on_select,
@@ -166,10 +165,7 @@ pub(crate) fn wire(
 /// ```ts
 /// function setInvertTheme(session: Session, invertTheme: boolean): void
 /// ```
-fn set_invert_theme(
-    session: &mut Session,
-    invert_theme: bool,
-) {
+fn set_invert_theme(session: &mut Session, invert_theme: bool) {
     // `&mut Session` is a borrowed record that can be changed.
     session.invert_theme = invert_theme;
 }

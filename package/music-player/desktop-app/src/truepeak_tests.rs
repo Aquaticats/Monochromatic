@@ -75,10 +75,7 @@ fn a_long_sequential_source_is_measured_in_one_pass_without_seeking() {
             return self.0.next_chunk();
         }
 
-        fn seek(
-            &mut self,
-            _secs: f64,
-        ) -> Result<(), crate::error::PlayerError> {
+        fn seek(&mut self, _secs: f64) -> Result<(), crate::error::PlayerError> {
             panic!("measuring this source must not start another decoder");
         }
     }

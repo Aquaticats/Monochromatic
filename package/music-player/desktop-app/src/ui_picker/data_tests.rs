@@ -24,10 +24,7 @@ impl Measure for ByLength {
 /// The data of a list with one track in each of these folders,
 /// each name as wide as its length.
 fn data(folders: &[&str]) -> PickerData {
-    let names: Vec<String> = folders
-        .iter()
-        .map(|folder| return format!("{folder}/track.flac"))
-        .collect();
+    let names: Vec<String> = folders.iter().map(|folder| return format!("{folder}/track.flac")).collect();
     return PickerData::build(&PageIndex::build(&names), &mut ByLength);
 }
 
@@ -48,11 +45,7 @@ fn a_name_is_found_by_its_ordinal_its_row_and_its_cell() {
 #[test]
 fn a_letter_finds_the_first_name_in_rail_order_that_starts_with_it_ignoring_case() {
     let data = data(&["Cher", "Abba", "beck", "Bowie", "10cc"]);
-    let found = |letter: char| {
-        return data
-            .first_starting_with(letter)
-            .and_then(|at| return data.name_at(at));
-    };
+    let found = |letter: char| return data.first_starting_with(letter).and_then(|at| return data.name_at(at));
     assert_eq!(found('b'), Some("beck"));
     assert_eq!(found('B'), Some("beck"));
     assert_eq!(found('c'), Some("Cher"));

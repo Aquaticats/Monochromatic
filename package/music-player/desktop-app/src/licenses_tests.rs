@@ -254,9 +254,10 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         "#!/usr/bin/env node\nconst args = process.argv.slice(2);\nif (args[0] === '--print' && args[1] === 'sysroot') { console.log(process.env.FAKE_SYSROOT); } else { console.log('rustc 1.90.0 (fixture)'); }\n",
         true,
     );
-    let path = std::env::join_paths(std::iter::once(bin.clone()).chain(std::env::split_paths(
-        &std::env::var_os("PATH").unwrap_or_default(),
-    )))
+    let path = std::env::join_paths(
+        std::iter::once(bin.clone())
+            .chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())),
+    )
     .expect("the fixture PATH joins");
     let output = root.join("out/THIRD-PARTY-LICENSES.txt");
     let status = Command::new("node")

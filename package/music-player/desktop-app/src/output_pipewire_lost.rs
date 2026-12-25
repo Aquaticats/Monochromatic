@@ -2,14 +2,14 @@
 //! the connection reports an error when the server goes,
 //! a stream changes its state when the server ends it.
 
-/// The flag is shared with the callbacks.
-use std::sync::Arc;
 /// The flag the engine thread reads.
 use std::sync::atomic::{
     AtomicBool,
     AtomicU8,
     Ordering,
 };
+/// The flag is shared with the callbacks.
+use std::sync::Arc;
 /// The handle that wakes the engine's thread.
 use std::thread::Thread;
 

@@ -1,20 +1,6 @@
 //! What one folder holds,
 //! as the restore walk keeps it.
 
-/// Import what one reading of a folder says.
-/// What:
-///     `FolderRead` is this project's type from `folder_listing.rs`:
-///     the folder's content,
-/// if it could be opened,
-///     and the paths that gave no answer or refused.
-/// Why:
-///     The walk turns a reading into its own `FolderListing`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FolderRead } from './folder_listing';
-/// ```
-use crate::folder_listing::FolderRead;
 /// Import the source of the walk's listings,
 /// from this crate's `folders_read_ahead.rs`.
 use crate::folders_read_ahead::FoldersReadAhead;
@@ -32,13 +18,27 @@ use crate::folders_read_ahead::FoldersReadAhead;
 /// import { Waited } from './folders_read_ahead';
 /// ```
 use crate::folders_read_ahead::Waited;
-/// Imports the folder entry type shared with the live scan.
-use crate::scan_stream::FolderEntry;
+/// Import what one reading of a folder says.
+/// What:
+///     `FolderRead` is this project's type from `folder_listing.rs`:
+///     the folder's content,
+/// if it could be opened,
+///     and the paths that gave no answer or refused.
+/// Why:
+///     The walk turns a reading into its own `FolderListing`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderRead } from './folder_listing';
+/// ```
+use crate::folder_listing::FolderRead;
 /// Imports the borrowed and owned path types.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Imports the folder entry type shared with the live scan.
+use crate::scan_stream::FolderEntry;
 
 /// Entries of one folder sorted into walk order.
 pub(super) struct FolderListing {

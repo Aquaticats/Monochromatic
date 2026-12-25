@@ -27,8 +27,8 @@ use std::path::PathBuf;
 /// ```
 fn package_file(name: &str) -> String {
     let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(name);
-    let text: String =
-        std::fs::read_to_string(&path).expect("a package configuration file should be readable");
+    let text: String = std::fs::read_to_string(&path)
+        .expect("a package configuration file should be readable");
     return text;
 }
 
@@ -114,10 +114,7 @@ fn decoded_command_payloads(block: &str) -> String {
 /// ```ts
 /// function targetBlock(source: string, name: string): string { /* slice the named target block */ }
 /// ```
-fn target_block(
-    source: &str,
-    name: &str,
-) -> String {
+fn target_block(source: &str, name: &str) -> String {
     let marker: String = format!("    name=\"{name}\",\n");
     let name_at: usize = source
         .find(&marker)
@@ -194,8 +191,7 @@ fn the_screenshot_target_sizes_the_viewer_without_rewriting_markup() {
         "BUILD screenshot target should render ui/app.slint"
     );
     assert!(
-        !screenshot_block.contains("preferred-width")
-            && !screenshot_block.contains("preferred-height"),
+        !screenshot_block.contains("preferred-width") && !screenshot_block.contains("preferred-height"),
         "BUILD screenshot target should not depend on markup anchor lines"
     );
     assert!(

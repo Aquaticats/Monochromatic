@@ -360,9 +360,7 @@ fn a_short_restored_position_while_paused_is_an_immediate_seek() {
     }
     assert_eq!(
         machine.input_for(&Update::Position(restored)),
-        Some(TaskbarInput::Seek {
-            secs: restored
-        }),
+        Some(TaskbarInput::Seek { secs: restored }),
     );
     machine.apply_update(&Update::Position(restored), at(0));
     assert!(matches!(

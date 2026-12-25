@@ -44,16 +44,28 @@ use super::FolderWriteFailureFacts;
 use super::WriteFailureErrorKind;
 
 /// What:
-/// the part of a volume that differs by system.
+/// `use std::path::Path;` imports a borrowed read-only path.
 /// Why:
-/// super options and device numbers are Linux details.
+/// gathering reads the folder path without owning it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SystemDetails } from 'mounted-volumes';
+/// // paths are strings in TypeScript
+/// ```
+use std::path::Path;
+/// What:
+/// `OsString` is an owned text as the system writes it,
+/// which need not be UTF-8;
+/// its sibling `String` must be.
+/// Why:
+/// mount options are handed over in this form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OsString = string;
 /// ```
 #[cfg(any(target_os = "linux", test))]
-use monochromatic_mounted_volumes::a_mounted_volume::SystemDetails;
+use std::ffi::OsString;
 /// What:
 /// the reading of a Linux mount table into volumes,
 /// from the package `mounted-volumes`.
@@ -80,28 +92,16 @@ use monochromatic_mounted_volumes::linux_mount_table::volumes_in_the_mount_table
 #[cfg(any(target_os = "linux", test))]
 use monochromatic_mounted_volumes::volume_holding;
 /// What:
-/// `OsString` is an owned text as the system writes it,
-/// which need not be UTF-8;
-/// its sibling `String` must be.
+/// the part of a volume that differs by system.
 /// Why:
-/// mount options are handed over in this form.
+/// super options and device numbers are Linux details.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OsString = string;
+/// import { SystemDetails } from 'mounted-volumes';
 /// ```
 #[cfg(any(target_os = "linux", test))]
-use std::ffi::OsString;
-/// What:
-/// `use std::path::Path;` imports a borrowed read-only path.
-/// Why:
-/// gathering reads the folder path without owning it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // paths are strings in TypeScript
-/// ```
-use std::path::Path;
+use monochromatic_mounted_volumes::a_mounted_volume::SystemDetails;
 
 /// What:
 /// `use std::os::unix::fs::MetadataExt;` adds the Unix owner id method to `Metadata` on Linux.
@@ -179,10 +179,7 @@ fn read_only_from_options(options: &[OsString]) -> Option<bool> {
 /// function mountOf(table: Buffer, folder: string): MountEntry | undefined
 /// ```
 #[cfg(any(target_os = "linux", test))]
-pub(crate) fn mount_of(
-    table: &[u8],
-    folder: &Path,
-) -> Option<MountEntry> {
+pub(crate) fn mount_of(table: &[u8], folder: &Path) -> Option<MountEntry> {
     // What: `.ok()?` leaves with "nothing" when the table cannot be understood.
     let volumes = volumes_in_the_mount_table(table).ok()?;
     let volume = volume_holding(&volumes, folder)?;

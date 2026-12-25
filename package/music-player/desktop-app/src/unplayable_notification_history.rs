@@ -10,10 +10,7 @@ use std::collections::BTreeMap;
 /// Standard I/O error type used by the record reader and writer.
 use std::io;
 /// Borrowed and owned path types for the history file.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::{Path, PathBuf};
 
 /// Atomic file replacement used to publish the history snapshot.
 use crate::session::replace_file;
@@ -56,12 +53,8 @@ pub(super) fn entry_key() -> Option<[u8; 32]> {
 fn remove_legacy_if_present(path: &Path) {
     if path.exists() {
         match std::fs::remove_file(path) {
-            Ok(()) => {
-                tracing::info!(path = %path.display(), "deleted unkeyed unplayable-notices.json")
-            }
-            Err(error) => {
-                tracing::warn!(path = %path.display(), %error, "could not delete unkeyed unplayable-notices.json")
-            }
+            Ok(()) => tracing::info!(path = %path.display(), "deleted unkeyed unplayable-notices.json"),
+            Err(error) => tracing::warn!(path = %path.display(), %error, "could not delete unkeyed unplayable-notices.json"),
         }
     }
 }
@@ -69,9 +62,7 @@ fn remove_legacy_if_present(path: &Path) {
 /// The last successfully announced version of each file.
 /// A corrupt record must not hide a failure.
 pub(super) fn load(key: Option<[u8; 32]>) -> BTreeMap<u64, u64> {
-    let Some(path) = file() else {
-        return BTreeMap::new();
-    };
+    let Some(path) = file() else { return BTreeMap::new() };
     if key.is_none() {
         remove_legacy_if_present(&path);
         return BTreeMap::new();
@@ -105,10 +96,7 @@ pub(super) fn save(
 
 /// Create the parent on a fresh install,
 /// even when no session or peak cache has been written yet.
-fn write_versions(
-    path: &Path,
-    versions: &BTreeMap<u64, u64>,
-) -> io::Result<()> {
+fn write_versions(path: &Path, versions: &BTreeMap<u64, u64>) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }

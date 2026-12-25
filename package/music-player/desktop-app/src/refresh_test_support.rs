@@ -24,8 +24,8 @@ use std::path::{
 use crate::disk_view::{
     Disk,
     Entries,
-    EntryKind,
     Walked,
+    EntryKind,
 };
 
 /// What:
@@ -223,10 +223,7 @@ pub(crate) struct MemoryDisk {
 /// The pretend drive's failures.
 impl MemoryDisk {
     /// Count one question.
-    fn count(
-        &self,
-        question: &'static str,
-    ) {
+    fn count(&self, question: &'static str) {
         *self.asked.borrow_mut().entry(question).or_insert(0) += 1;
     }
 
@@ -237,15 +234,8 @@ impl MemoryDisk {
     }
 
     /// Whether the drive gives no answer about this path.
-    fn no_answer(
-        &self,
-        path: &Path,
-    ) -> bool {
-        return self.gone()
-            || self
-                .silent
-                .iter()
-                .any(|folder| return path.starts_with(folder));
+    fn no_answer(&self, path: &Path) -> bool {
+        return self.gone() || self.silent.iter().any(|folder| return path.starts_with(folder));
     }
 }
 
@@ -292,11 +282,7 @@ impl Disk for MemoryDisk {
     ) -> Entries {
         self.count("entries");
         if self.no_answer(folder) {
-            return Entries {
-                found: Vec::new(),
-                unanswered: vec![folder.to_path_buf()],
-                held_something: false,
-            };
+            return Entries { found: Vec::new(), unanswered: vec![folder.to_path_buf()], held_something: false };
         }
         let mut found: BTreeSet<(PathBuf, bool)> = BTreeSet::new();
         for file in self
@@ -331,11 +317,7 @@ impl Disk for MemoryDisk {
             listed.truncate(listed.len() / 2);
             unanswered.push(folder.to_path_buf());
         }
-        return Entries {
-            found: listed,
-            unanswered,
-            held_something,
-        };
+        return Entries { found: listed, unanswered, held_something };
     }
 
     /// What:
@@ -348,10 +330,7 @@ impl Disk for MemoryDisk {
     ) -> Walked {
         self.count("walk");
         if self.no_answer(folder) {
-            return Walked {
-                tracks: Vec::new(),
-                unanswered: vec![folder.to_path_buf()],
-            };
+            return Walked { tracks: Vec::new(), unanswered: vec![folder.to_path_buf()] };
         }
         let mut found: Vec<PathBuf> = self
             .files
@@ -361,31 +340,16 @@ impl Disk for MemoryDisk {
             .collect();
         found.sort_by(|left, right| return crate::walk_order::walk_cmp(&self.root, left, right));
         let mut unanswered: Vec<PathBuf> = Vec::new();
-        for silent in self
-            .silent
-            .iter()
-            .filter(|silent| return silent.starts_with(folder))
-        {
+        for silent in self.silent.iter().filter(|silent| return silent.starts_with(folder)) {
             found.retain(|file| return !file.starts_with(silent));
             unanswered.push(silent.clone());
         }
-        for broken in self
-            .broken
-            .iter()
-            .filter(|broken| return broken.starts_with(folder))
-        {
-            let below: Vec<PathBuf> = found
-                .iter()
-                .filter(|file| return file.starts_with(broken))
-                .cloned()
-                .collect();
+        for broken in self.broken.iter().filter(|broken| return broken.starts_with(folder)) {
+            let below: Vec<PathBuf> = found.iter().filter(|file| return file.starts_with(broken)).cloned().collect();
             found.retain(|file| return !below[below.len() / 2..].contains(file));
             unanswered.push(broken.clone());
         }
-        return Walked {
-            tracks: found,
-            unanswered,
-        };
+        return Walked { tracks: found, unanswered };
     }
 }
 /// How long a test waits for another thread before it calls it hung.

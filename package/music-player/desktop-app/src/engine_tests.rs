@@ -229,11 +229,7 @@ fn a_command_send_to_a_panicked_worker_logs_and_tells_the_window_playback_stoppe
             let _ = updates_tx.send(update);
         },
         CacheHandle::open_degraded(),
-        |_worker| {
-            return Err(crate::error::PlayerError::Audio(
-                "no device in this test".to_string(),
-            ));
-        },
+        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
     );
     engine.send(Command::SetVolume(0.25));
     callback_entered_rx
@@ -255,9 +251,8 @@ fn a_command_send_to_a_panicked_worker_logs_and_tells_the_window_playback_stoppe
         records.contains("engine worker thread is gone"),
         "the dropped command is logged; got {records:?}"
     );
-    let stopped =
-        std::iter::from_fn(|| return updates_rx.recv_timeout(Duration::from_secs(1)).ok())
-            .any(|update| return matches!(update, Update::Playing(false)));
+    let stopped = std::iter::from_fn(|| return updates_rx.recv_timeout(Duration::from_secs(1)).ok())
+        .any(|update| return matches!(update, Update::Playing(false)));
     assert!(stopped, "the window receives Playing(false)");
 }
 
@@ -276,11 +271,7 @@ fn dropping_an_engine_whose_worker_panicked_logs_the_panic() {
             }
         },
         CacheHandle::open_degraded(),
-        |_worker| {
-            return Err(crate::error::PlayerError::Audio(
-                "no device in this test".to_string(),
-            ));
-        },
+        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
     );
     engine.send(Command::SetVolume(0.25));
     callback_entered_rx

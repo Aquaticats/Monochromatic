@@ -274,10 +274,7 @@ fn measure_large_feed() {
             "attempt {attempt}: the feed had already finished ({})",
             answer.known_tracks
         );
-        assert!(
-            !answer.complete,
-            "attempt {attempt}: the feed was already complete"
-        );
+        assert!(!answer.complete, "attempt {attempt}: the feed was already complete");
         println!(
             "during_feed_query query=1char attempt={attempt} ms={:.3} known_tracks={} rows={}",
             millis(elapsed),
@@ -349,12 +346,7 @@ fn measure_large_feed() {
         "the second large feed to reach its middle",
     );
     let change_started: Instant = Instant::now();
-    feed_library(
-        &changing,
-        Arc::new(changed_names),
-        FEED_BATCH,
-        CHANGED_PAUSE,
-    );
+    feed_library(&changing, Arc::new(changed_names), FEED_BATCH, CHANGED_PAUSE);
     // What: Query the old library while the changed library is built on the side.
     // Why: a person keeps seeing the old folder's results during the change.
     thread::sleep(CHANGED_PAUSE);

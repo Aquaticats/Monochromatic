@@ -174,11 +174,7 @@ fn a_search_result_of_an_older_list_reaches_the_song_it_names() {
         state.search_ui.results = vec![found];
     });
     let mut names: Vec<String> = vec!["Abba/00 Intro.mp3".to_owned()];
-    names.extend(
-        crate::ui_test_support::LIBRARY
-            .iter()
-            .map(|name| return (*name).to_owned()),
-    );
+    names.extend(crate::ui_test_support::LIBRARY.iter().map(|name| return (*name).to_owned()));
     let paths: Vec<std::path::PathBuf> = names
         .iter()
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))

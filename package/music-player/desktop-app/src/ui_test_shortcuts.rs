@@ -119,8 +119,7 @@ pub(crate) fn on_each_keyboard(body: impl Fn() + Sync) {
 fn row_of(action: ShortcutAction) -> &'static Binding {
     // What:     `.expect("...")` takes the value out of the `Option` or stops the test with that message.
     // Why:      A test that names an action without a chord on this map is wrong.
-    return binding_for(action, crate::ui_keys::platform())
-        .expect("the action has a chord on this map");
+    return binding_for(action, crate::ui_keys::platform()).expect("the action has a chord on this map");
 }
 
 /// What:
@@ -238,9 +237,5 @@ pub(crate) fn badge_under_primary(action: ShortcutAction) -> String {
     let row = row_of(action);
     // What:     `String::new()` is an empty owned text.
     // Why:      A control whose chord needs other keys draws no badge.
-    return if row.required(platform) == primary {
-        key_label(row.keys[0])
-    } else {
-        String::new()
-    };
+    return if row.required(platform) == primary { key_label(row.keys[0]) } else { String::new() };
 }

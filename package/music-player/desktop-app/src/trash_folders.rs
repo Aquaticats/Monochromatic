@@ -169,11 +169,7 @@ pub(crate) fn lies_in_a_trash_folder(
     // ```ts
     // return liesInAFolderBelow(path, opened, isTrashFolderName);
     // ```
-    return monochromatic_debounced_folder_watch::lies_in_a_folder_below(
-        path,
-        opened,
-        is_trash_folder_name,
-    );
+    return monochromatic_debounced_folder_watch::lies_in_a_folder_below(path, opened, is_trash_folder_name);
 }
 
 /// Tests that nothing in a trash folder is a track,

@@ -1,5 +1,7 @@
 //! Real-folder implementation of the shared app-folder trait.
 
+/// Import the shared notes and writer-number trait.
+use truepeak_core::music_folder_library::AppFolder;
 /// Import the desktop writer-number lock and note path helper.
 use crate::music_folder_cache::{
     HeldWriterNumber,
@@ -13,8 +15,6 @@ use std::io;
 /// What:
 /// imports `std::path::PathBuf` so desktop app folder can reach the shared types and helpers it names.
 use std::path::PathBuf;
-/// Import the shared notes and writer-number trait.
-use truepeak_core::music_folder_library::AppFolder;
 
 /// The app's own config folder and the held writer number.
 /// What:
@@ -97,10 +97,7 @@ impl DesktopAppFolder {
 impl AppFolder for DesktopAppFolder {
     /// Read one note,
     /// answering absent when its file does not exist.
-    fn read_note(
-        &self,
-        key: &str,
-    ) -> io::Result<Option<Vec<u8>>> {
+    fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>> {
         for note in self.note_paths(key) {
             // `match` picks by the outcome: the bytes, "no such file", or a real failure.
             match std::fs::read(&note) {
@@ -113,11 +110,7 @@ impl AppFolder for DesktopAppFolder {
     }
 
     /// Replace one note whole through the atomic writer.
-    fn write_note(
-        &self,
-        key: &str,
-        bytes: &[u8],
-    ) -> io::Result<()> {
+    fn write_note(&self, key: &str, bytes: &[u8]) -> io::Result<()> {
         let path = self.note_path(key);
         std::fs::create_dir_all(&self.app_folder)?;
         return replace_file(&path, bytes);
@@ -125,10 +118,7 @@ impl AppFolder for DesktopAppFolder {
 
     /// Remove one note,
     /// accepting an already absent note.
-    fn delete_note(
-        &self,
-        key: &str,
-    ) -> io::Result<()> {
+    fn delete_note(&self, key: &str) -> io::Result<()> {
         // A note left without a number would be read again once the numbered one is gone.
         for note in self.note_paths(key) {
             match std::fs::remove_file(&note) {

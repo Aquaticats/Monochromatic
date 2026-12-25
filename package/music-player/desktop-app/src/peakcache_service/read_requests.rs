@@ -21,11 +21,11 @@ use truepeak_core::Decision;
 /// Imports the quiet keystore answer type carried by the unlock request.
 use truepeak_core::KeystoreAnswer;
 
+/// Imports the page lookup result type that page requests reply with.
+use super::PageLookup;
 /// Imports the test snapshot type that the stats request replies with.
 #[cfg(test)]
 use super::CacheReadStats;
-/// Imports the page lookup result type that page requests reply with.
-use super::PageLookup;
 
 /// Read requests served strictly ahead of writes.
 pub(crate) enum Read {

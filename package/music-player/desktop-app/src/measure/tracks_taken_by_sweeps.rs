@@ -113,10 +113,7 @@ pub(crate) struct TracksTaken {
 impl TracksTaken {
     /// Records that a sweep of `generation` starts.
     /// An older number never lowers the newest.
-    pub(crate) fn sweep_starts(
-        &self,
-        generation: u64,
-    ) {
+    pub(crate) fn sweep_starts(&self, generation: u64) {
         // What:     `fetch_max` stores the larger of the old and new number in one step.
         // Why:      A refresh sweep that starts late must not take over from a newer load.
         //
@@ -135,20 +132,13 @@ impl TracksTaken {
     }
 
     /// True when a newer sweep took over from the sweep of `generation`.
-    pub(crate) fn taken_over(
-        &self,
-        generation: u64,
-    ) -> bool {
+    pub(crate) fn taken_over(&self, generation: u64) -> bool {
         return self.newest() > generation;
     }
 
     /// Takes a fingerprint for a sweep of `generation`,
     /// or says why it must not be read.
-    pub(crate) fn claim(
-        &self,
-        key: u64,
-        generation: u64,
-    ) -> Claim {
+    pub(crate) fn claim(&self, key: u64, generation: u64) -> Claim {
         // What:     lock the table, recovering it if a thread panicked while holding it.
         //           `&self.files` lends the lock; `mut` lets this function change the table.
         // Why:      Look and take must be one step.
@@ -167,49 +157,27 @@ impl TracksTaken {
                 return Claim::Read;
             }
             Some(Taken::InHand) => return Claim::Leave,
-            Some(Taken::Measured {
-                decision,
-                told,
-            }) => {
+            Some(Taken::Measured { decision, told }) => {
                 if told >= generation {
                     return Claim::Leave;
                 }
-                files.insert(
-                    key,
-                    Taken::Measured {
-                        decision,
-                        told: generation,
-                    },
-                );
+                files.insert(key, Taken::Measured { decision, told: generation });
                 return Claim::Report(decision);
             }
         }
     }
 
     /// Records a finished measurement and returns the generation to report it under.
-    pub(crate) fn measured(
-        &self,
-        key: u64,
-        decision: Decision,
-    ) -> u64 {
+    pub(crate) fn measured(&self, key: u64, decision: Decision) -> u64 {
         let mut files = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.files);
         let told = self.newest();
-        files.insert(
-            key,
-            Taken::Measured {
-                decision,
-                told,
-            },
-        );
+        files.insert(key, Taken::Measured { decision, told });
         return told;
     }
 
     /// Gives a fingerprint back after a failed read,
     /// so a later sweep tries again.
-    pub(crate) fn release(
-        &self,
-        key: u64,
-    ) {
+    pub(crate) fn release(&self, key: u64) {
         let mut files = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.files);
         files.remove(&key);
     }

@@ -61,10 +61,7 @@ pub fn shortened_in_the_middle(
     let head: usize = kept.div_ceil(2);
     let tail: usize = kept - head;
     let head_end: usize = starts[head];
-    let tail_start: usize = starts
-        .get(starts.len() - tail)
-        .copied()
-        .unwrap_or(text.len());
+    let tail_start: usize = starts.get(starts.len() - tail).copied().unwrap_or(text.len());
     return format!("{}\u{2026}{}", &text[..head_end], &text[tail_start..]);
 }
 

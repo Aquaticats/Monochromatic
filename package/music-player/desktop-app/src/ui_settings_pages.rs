@@ -162,12 +162,7 @@ use super::{
 /// a saved template that still applies becomes the editor's draft and applied text;
 /// others fall back to the default.
 pub(crate) fn build_editor(state: &ScreenState) -> TemplateEditorState {
-    let preview = editor_library(
-        &state.names,
-        &state.paths,
-        &state.current_pages(),
-        &state.measures,
-    );
+    let preview = editor_library(&state.names, &state.paths, &state.current_pages(), &state.measures);
     let mut editor = TemplateEditorState::initial(&preview);
     for (kind, saved) in [
         (

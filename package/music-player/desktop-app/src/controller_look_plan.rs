@@ -47,7 +47,8 @@ pub(crate) fn plan_of_a_look(
     let mut run_start: Option<usize> = None;
     for (index, path) in old.iter().enumerate() {
         // A track leaves only when the walk did not find it and could ask about it.
-        let gone: bool = !fresh_set.contains(path) && !silent.cover(path);
+        let gone: bool = !fresh_set.contains(path)
+            && !silent.cover(path);
         match (gone, run_start) {
             (true, None) => run_start = Some(index),
             (false, Some(start)) => {

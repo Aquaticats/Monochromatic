@@ -155,10 +155,7 @@ fn run_restore_walk(
         // A saved path that did not answer gives no track and no whole look.
         let mut denied: Vec<PathBuf> = Vec::new();
         let (tracks, unanswered): (Vec<PathBuf>, Vec<PathBuf>) = match root_kind {
-            Ok(_) => (
-                crate::playback::expand_paths(vec![root.clone()]),
-                Vec::new(),
-            ),
+            Ok(_) => (crate::playback::expand_paths(vec![root.clone()]), Vec::new()),
             Err(error) => {
                 tracing::warn!(root = %root.display(), error = %error, "the saved folder does not answer");
                 // `==` asks whether the failure is the system refusing.
@@ -199,15 +196,10 @@ fn run_restore_walk(
             tracks,
             ..
         }
-        | PagePlan::Letter {
-            tracks,
-        } => {
+        | PagePlan::Letter { tracks } => {
             let event = RestoreEvent::Page {
                 id,
-                list: crate::prepared_track_list::PreparedList::prepare(
-                    tracks.clone(),
-                    Some(&root),
-                ),
+                list: crate::prepared_track_list::PreparedList::prepare(tracks.clone(), Some(&root)),
             };
             if !sink.send(event) {
                 return false;
@@ -235,12 +227,7 @@ fn run_restore_walk(
     // ```
     let mut tracks: Vec<PathBuf> = std::mem::take(&mut sink.out);
     if let Some(saved) = selected.as_ref() {
-        crate::drive_answer::keep_what_gave_no_answer(
-            &root,
-            std::slice::from_ref(saved),
-            &mut tracks,
-            &sink.unanswered,
-        );
+        crate::drive_answer::keep_what_gave_no_answer(&root, std::slice::from_ref(saved), &mut tracks, &sink.unanswered);
     }
     let event = RestoreEvent::WalkDone {
         id,
@@ -346,10 +333,7 @@ pub(crate) fn spawn_keystore_open(
 }
 
 /// Returns the batch names of `paths` for the walk's parent module.
-pub(super) fn names_for(
-    root: &std::path::Path,
-    paths: &[PathBuf],
-) -> Vec<String> {
+pub(super) fn names_for(root: &std::path::Path, paths: &[PathBuf]) -> Vec<String> {
     return batch_names(root, paths);
 }
 

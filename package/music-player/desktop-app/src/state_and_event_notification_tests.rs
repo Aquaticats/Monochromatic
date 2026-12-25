@@ -79,7 +79,9 @@ struct Rig {
 }
 
 impl Rig {
-    fn new(capabilities: &[&str]) -> Rig {
+    fn new(
+        capabilities: &[&str],
+    ) -> Rig {
         let bus = PrivateBus::start();
         let (service, calls, closed) = bus.serve_recording_closes(
             Behavior {
@@ -139,10 +141,7 @@ fn words(
 fn wait_until(holds: impl Fn() -> bool) {
     let started = Instant::now();
     while !holds() {
-        assert!(
-            started.elapsed() < PATIENCE,
-            "the awaited state did not come"
-        );
+        assert!(started.elapsed() < PATIENCE, "the awaited state did not come");
         std::thread::sleep(Duration::from_millis(10));
     }
 }
@@ -150,10 +149,8 @@ fn wait_until(holds: impl Fn() -> bool) {
 #[test]
 fn a_state_is_posted_once_when_it_begins_and_taken_back_when_it_ends() {
     let rig = Rig::new(&["actions", "persistence"]);
-    rig.notifier
-        .began(LastingState::NoSoundOutput, words("No sound output", false));
-    rig.notifier
-        .began(LastingState::NoSoundOutput, words("No sound output", false));
+    rig.notifier.began(LastingState::NoSoundOutput, words("No sound output", false));
+    rig.notifier.began(LastingState::NoSoundOutput, words("No sound output", false));
     rig.notifier.ended(LastingState::NoSoundOutput);
     rig.notifier.ended(LastingState::NoSoundOutput);
     let (calls, closed) = rig.finish();
@@ -162,16 +159,8 @@ fn a_state_is_posted_once_when_it_begins_and_taken_back_when_it_ends() {
     assert_eq!(calls[0].body, "No sound output body");
     assert_eq!(calls[0].expire_timeout, EXPIRY_NEVER);
     assert_eq!(calls[0].urgency, Some(URGENCY_NORMAL));
-    assert!(
-        calls[0]
-            .hint_names
-            .iter()
-            .any(|name| return name == "resident")
-    );
-    assert_eq!(
-        calls[0].desktop_entry.as_deref(),
-        Some("monochromatic.music-player")
-    );
+    assert!(calls[0].hint_names.iter().any(|name| return name == "resident"));
+    assert_eq!(calls[0].desktop_entry.as_deref(), Some("monochromatic.music-player"));
     assert!(calls[0].actions.is_empty());
     assert_eq!(closed, vec![1], "closed once, when the state ended");
 }
@@ -179,39 +168,24 @@ fn a_state_is_posted_once_when_it_begins_and_taken_back_when_it_ends() {
 #[test]
 fn a_server_without_persistence_or_actions_gets_a_normal_one_without_a_button() {
     let rig = Rig::new(&["body"]);
-    rig.notifier
-        .began(LastingState::KeyringWaiting, words("Waiting", true));
+    rig.notifier.began(LastingState::KeyringWaiting, words("Waiting", true));
     let (calls, closed) = rig.finish();
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].urgency, Some(URGENCY_NORMAL));
     assert!(calls[0].actions.is_empty());
-    assert!(
-        !calls[0]
-            .hint_names
-            .iter()
-            .any(|name| return name == "resident")
-    );
+    assert!(!calls[0].hint_names.iter().any(|name| return name == "resident"));
     assert_eq!(closed, vec![1], "quitting takes it back");
 }
 
 #[test]
 fn a_dismissed_state_stays_away_until_it_ended_and_began_anew() {
     let rig = Rig::new(&["actions", "persistence"]);
-    rig.notifier.began(
-        LastingState::MeasuringAgain,
-        words("Measuring again", false),
-    );
+    rig.notifier.began(LastingState::MeasuringAgain, words("Measuring again", false));
     wait_until(|| return rig.calls.lock().expect("not poisoned").len() == 1);
     rig.emit("NotificationClosed", &(1_u32, 2_u32));
-    rig.notifier.began(
-        LastingState::MeasuringAgain,
-        words("Measuring again", false),
-    );
+    rig.notifier.began(LastingState::MeasuringAgain, words("Measuring again", false));
     rig.notifier.ended(LastingState::MeasuringAgain);
-    rig.notifier.began(
-        LastingState::MeasuringAgain,
-        words("Measuring again", false),
-    );
+    rig.notifier.began(LastingState::MeasuringAgain, words("Measuring again", false));
     let (calls, _closed) = rig.finish();
     assert_eq!(calls.len(), 2, "one post per beginning: {calls:?}");
 }
@@ -224,20 +198,14 @@ fn an_event_is_posted_each_time_it_happens_and_never_taken_back() {
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].expire_timeout, EXPIRY_SERVER_DEFAULT);
     assert_eq!(calls[0].urgency, Some(URGENCY_NORMAL));
-    assert!(
-        !calls[0]
-            .hint_names
-            .iter()
-            .any(|name| return name == "resident")
-    );
+    assert!(!calls[0].hint_names.iter().any(|name| return name == "resident"));
     assert!(closed.is_empty(), "the person clears it: {closed:?}");
 }
 
 #[test]
 fn the_unlock_button_unlocks_and_foreign_signals_do_not() {
     let rig = Rig::new(&["actions", "persistence"]);
-    rig.notifier
-        .began(LastingState::KeyringWaiting, words("Waiting", true));
+    rig.notifier.began(LastingState::KeyringWaiting, words("Waiting", true));
     wait_until(|| return rig.calls.lock().expect("not poisoned").len() == 1);
     assert_eq!(
         rig.calls.lock().expect("not poisoned")[0].actions,
@@ -284,8 +252,7 @@ fn a_silent_server_holds_neither_the_caller_nor_the_quit() {
     );
     notifier.shutdown();
     assert!(
-        started.elapsed()
-            < crate::joining_no_longer_than::NOTIFIER_END_WAIT + Duration::from_secs(1),
+        started.elapsed() < crate::joining_no_longer_than::NOTIFIER_END_WAIT + Duration::from_secs(1),
         "the quit ends within its bound"
     );
 }

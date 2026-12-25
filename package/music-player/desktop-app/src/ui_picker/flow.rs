@@ -162,7 +162,7 @@ impl Flow {
         &self,
         row: usize,
     ) -> usize {
-        let wanted: u32 = u32::try_from(row).unwrap_or(u32::MAX);
+                let wanted: u32 = u32::try_from(row).unwrap_or(u32::MAX);
         let after: usize = match self.line_rows.binary_search(&wanted) {
             Ok(line) => line + 1,
             Err(line) => line,
@@ -180,12 +180,12 @@ impl Flow {
     ) -> Range<usize> {
         let lines: usize = self.line_rows.len();
         // The first line that ends below `top`, and the first that starts at or below `bottom`.
-        let from: usize = count_below(&self.line_tops[1..], top, true);
+                let from: usize = count_below(&self.line_tops[1..], top, true);
         let to: usize = count_below(&self.line_tops[..lines], bottom, false);
         if from >= to {
             return 0..0;
         }
-        let end: usize = match self.line_rows.get(to) {
+                let end: usize = match self.line_rows.get(to) {
             Some(row) => *row as usize,
             None => row_count,
         };

@@ -144,7 +144,9 @@ pub fn flatpak_id() -> Option<&'static str> {
     // ```ts
     // return (slot ??= process.env.FLATPAK_ID);
     // ```
-    return FLATPAK_ID.get_or_init(read_flatpak_id).as_deref();
+    return FLATPAK_ID
+        .get_or_init(read_flatpak_id)
+        .as_deref();
 }
 
 /// What:

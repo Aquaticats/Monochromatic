@@ -50,18 +50,6 @@ use crate::controller::Controller;
 /// import { PreparedList } from "./prepared_track_list";
 /// ```
 use crate::prepared_track_list::PreparedList;
-/// Import the atomically counted shared pointer.
-/// What:
-///     `Arc<T>` gives one value several owners on several threads;
-/// `Rc<T>` is for one thread.
-/// Why:
-///     The window gets the list's names and pages without copying them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: two variables holding the same array.
-/// ```
-use std::sync::Arc;
 /// Import the channel between two threads.
 /// What:
 ///     `mpsc` is the standard library's queue with many senders and one receiver;
@@ -74,10 +62,19 @@ use std::sync::Arc;
 /// ```ts
 /// import { MessageChannel } from "node:worker_threads";
 /// ```
-use std::sync::mpsc::{
-    self,
-    Receiver,
-};
+use std::sync::mpsc::{self, Receiver};
+/// Import the atomically counted shared pointer.
+/// What:
+///     `Arc<T>` gives one value several owners on several threads;
+/// `Rc<T>` is for one thread.
+/// Why:
+///     The window gets the list's names and pages without copying them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: two variables holding the same array.
+/// ```
+use std::sync::Arc;
 
 /// What the window's list holds of a walk that is still running.
 ///
@@ -140,10 +137,7 @@ impl Controller {
         // if (this.restoreRun) return !run.early && !run.selectedPlain && (!run.sealed || run.keystoreAnswered);
         // ```
         if let Some(run) = self.restore_run.as_ref() {
-            return !run.cached_start
-                && !run.early
-                && run.selected_plain.is_none()
-                && (!run.sealed || run.keystore_answered);
+            return !run.cached_start && !run.early && run.selected_plain.is_none() && (!run.sealed || run.keystore_answered);
         }
         // Otherwise only an opening's walk: a walk after a change already has its list.
         return self.folder_questions.is_opening();
@@ -245,10 +239,7 @@ impl Controller {
             // `Arc::clone` makes a second owner of the same paths, names and pages: nothing is copied.
             self.emit(Update::WalkedList {
                 paths: Arc::clone(&list.tracks),
-                names: crate::queue_names::QueueNames::prepared(
-                    Arc::clone(&shown.names),
-                    Arc::clone(&shown.pages),
-                ),
+                names: crate::queue_names::QueueNames::prepared(Arc::clone(&shown.names), Arc::clone(&shown.pages)),
                 current,
                 walking: true,
             });

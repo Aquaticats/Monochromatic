@@ -16,13 +16,18 @@ use super::{
 };
 /// Import the command that asks the worker to quit.
 use crate::command::Command;
-/// Import the playback mode.
-use crate::command::PlaybackMode;
+/// Import the shared slot's two wrappers.
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Import the parent module's controller.
 use crate::controller::Controller;
 /// Import the cache handle,
 /// which seals a track's name.
 use crate::peakcache::CacheHandle;
+/// Import the playback mode.
+use crate::command::PlaybackMode;
 /// Import the session record.
 use crate::session::Session;
 /// Import the owned path type.
@@ -32,11 +37,6 @@ use std::sync::mpsc::{
     Receiver,
     RecvTimeoutError,
     Sender,
-};
-/// Import the shared slot's two wrappers.
-use std::sync::{
-    Arc,
-    Mutex,
 };
 /// Import the clock and its length of time.
 use std::time::{
@@ -109,7 +109,7 @@ impl Controller {
             written_at_nanos: self.time_of_the_present_place(),
             volume: self.volume,
             playback_mode: self.queue.playback_mode(),
-        };
+        }
     }
 
     /// The selected track as the session stores it,
@@ -179,11 +179,9 @@ impl Controller {
         self.queue.let_go_of_the_list();
         // The paths of files that would not play are as many as the library in the worst case: freed elsewhere too.
         // `std::mem::take` leaves an empty table behind and hands back the full one.
-        let reported = std::mem::take(
-            &mut *crate::mutex_poison_recovery::lock_recovering_from_poison(
-                &self.reported_unplayable,
-            ),
-        );
+        let reported = std::mem::take(&mut *crate::mutex_poison_recovery::lock_recovering_from_poison(
+            &self.reported_unplayable,
+        ));
         crate::prepared_track_list::free_elsewhere(reported);
         self.replace_known_facts(Default::default());
         // `drop` frees the controller here.
@@ -213,8 +211,7 @@ fn session_with_place(
     // ```
     if let (Some(root), Some(track)) = (place.root.as_ref(), place.track.as_ref())
         && next.source_root.as_ref() == Some(root)
-        && let Some(below) =
-            crate::music_folder_library_service::path_below_root(root, &root.join(track))
+        && let Some(below) = crate::music_folder_library_service::path_below_root(root, &root.join(track))
     {
         next.last_place = Some(crate::session::PlaceByHash {
             track: crate::session::hash_of_a_track(&below),
@@ -224,7 +221,7 @@ fn session_with_place(
     } else if next.source_root != before {
         next.last_place = None;
     }
-    return next;
+    return next
 }
 
 /// Put a known place over a stored session.
@@ -297,7 +294,7 @@ fn session_with_named_place(
             .written_at_nanos
             .max(stored.position_written_at_nanos.unwrap_or(0)),
     );
-    return next;
+    return next
 }
 
 /// Save the session from the place the engine last made known.
@@ -340,10 +337,7 @@ fn save_without_the_engine(
 /// ```ts
 /// function putThePlace(session: Session, [place, sealed]: [PlaceAtQuit, Sealed?]): void
 /// ```
-fn put_the_place(
-    session: &mut Session,
-    (place, sealed): (PlaceAtQuit, Option<Option<String>>),
-) {
+fn put_the_place(session: &mut Session, (place, sealed): (PlaceAtQuit, Option<Option<String>>)) {
     // `*session = ...` writes into the borrowed record; `&place` only lends the place.
     *session = session_with_place(session.clone(), &place, sealed);
 }
@@ -393,6 +387,7 @@ pub fn end_the_process_after(wait: Duration) {
     });
 }
 
+
 /// The quit of the engine as the window sees it.
 impl Engine {
     /// Stop the sound and save the session,
@@ -429,8 +424,7 @@ impl Engine {
         // It gets what the engine thread left of its own two waits, so the quit takes no longer than before.
         // What is not written by then is measured again at a later start.
         // `saturating_sub` stops at nothing instead of going below it.
-        let left: Duration =
-            (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(started.elapsed());
+        let left: Duration = (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(started.elapsed());
         if !self.cache.finish_writes_within(left) {
             tracing::warn!(
                 wait_ms = left.as_millis(),

@@ -63,21 +63,16 @@ fn observed_of(
 }
 
 /// Wait for one worker event.
-fn wait_worker_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
+fn wait_worker_event(
+    library: &MusicFolderLibrary,
+) -> MusicFolderEvent {
     let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         // The answer a folder without a cache sends before it is ready is passed over.
-        if let Some(event) = library
-            .take_events()
-            .into_iter()
-            .find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_)))
-        {
+        if let Some(event) = library.take_events().into_iter().find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_))) {
             return event;
         }
-        assert!(
-            Instant::now() < deadline,
-            "the worker sent no event in time"
-        );
+        assert!(Instant::now() < deadline, "the worker sent no event in time");
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -312,11 +307,7 @@ fn a_start_with_a_device_file_shows_the_list_before_the_look_and_opens_no_music_
         2,
         "the look read the two files' size and time once each"
     );
-    assert_eq!(
-        crate::decode::audio_opens(),
-        0,
-        "the look opens no music file"
-    );
+    assert_eq!(crate::decode::audio_opens(), 0, "the look opens no music file");
 }
 
 #[test]
@@ -401,18 +392,9 @@ fn files_added_changed_and_removed_while_closed_edit_the_list_in_place_and_clear
         MusicFolderEvent::Opened(Ok(answer)) => answer,
         other => panic!("reopen failed: {other:?}"),
     };
-    let paths: Vec<Vec<u8>> = answer
-        .library
-        .list
-        .tracks
+    let paths: Vec<Vec<u8>> = answer.library.list.tracks
         .iter()
-        .map(|path| {
-            return path
-                .file_name()
-                .expect("a track has a name")
-                .as_encoded_bytes()
-                .to_vec();
-        })
+        .map(|path| return path.file_name().expect("a track has a name").as_encoded_bytes().to_vec())
         .collect();
     assert!(paths.contains(&b"a.flac".to_vec()));
     assert!(paths.contains(&b"c.flac".to_vec()));
@@ -460,15 +442,7 @@ fn a_saved_song_of_a_trash_folder_leaves_the_list_at_the_next_look() {
     std::fs::create_dir_all(&home).expect("home");
     put_fixture(&root.join("a.flac"), "tone.flac");
     put_fixture(&root.join(".Trash-1000/files/old.flac"), "tone.flac");
-    seed_cache(
-        &root,
-        &app,
-        &home,
-        &[
-            ("a.flac", Some(0.5)),
-            (".Trash-1000/files/old.flac", Some(0.4)),
-        ],
-    );
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), (".Trash-1000/files/old.flac", Some(0.4))]);
     let (mut controller, _updates) = test_controller(&app, &home);
     open_cached_folder(&mut controller, &root);
     wait_look_done(&mut controller, 0);
@@ -506,11 +480,7 @@ fn another_devices_level_arrives_after_the_look_and_fills_the_gain_table_and_own
     let library = MusicFolderLibrary::open(request, std::thread::current());
     match wait_worker_event(&library) {
         MusicFolderEvent::Opened(Ok(answer)) => {
-            assert_eq!(
-                answer.library.gains.len(),
-                1,
-                "the taken-over level reached the own file"
-            );
+            assert_eq!(answer.library.gains.len(), 1, "the taken-over level reached the own file");
             assert_eq!(answer.library.gains[0].1, 0.42);
         }
         other => panic!("reopen failed: {other:?}"),
@@ -571,9 +541,7 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         play: false,
     });
     assert!(
-        entered_rx
-            .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
-            .is_ok(),
+        entered_rx.recv_timeout(crate::refresh_test_support::HANG_LIMIT).is_ok(),
         "the second worker reached the hanging folder operation"
     );
     let open_elapsed = started.elapsed();
@@ -650,11 +618,7 @@ fn a_folder_that_cannot_be_written_keeps_the_failed_flush_logged_for_the_next_ta
         failure.situation,
         FolderWriteFailureSituation::FolderCouldBeWrittenBefore
     );
-    assert_eq!(
-        cache_snapshot(&cache_folder),
-        before,
-        "the cache file did not change"
-    );
+    assert_eq!(cache_snapshot(&cache_folder), before, "the cache file did not change");
 }
 
 #[test]
@@ -671,7 +635,10 @@ fn a_library_opened_below_one_with_a_cache_uses_the_ancestor_cache_list_and_leve
     let (mut controller, _updates) = test_controller(&app, &home);
     open_cached_folder(&mut controller, &child);
     assert_eq!(controller.queue.tracks(), &[child.join("song.flac")]);
-    assert_eq!(controller.known_gain(&child.join("song.flac")), Some(0.55));
+    assert_eq!(
+        controller.known_gain(&child.join("song.flac")),
+        Some(0.55)
+    );
     wait_look_done(&mut controller, 0);
     assert_eq!(controller.queue.tracks(), &[child.join("song.flac")]);
 }
@@ -696,11 +663,7 @@ fn two_starts_of_an_unchanged_library_write_nothing_and_open_no_music_file() {
         wait_look_done(&mut controller, 0);
         assert_eq!(crate::folder_listing::listed_folders(), 1);
         assert_eq!(crate::decode::audio_opens(), 0);
-        assert_eq!(
-            cache_snapshot(&cache_folder),
-            before,
-            "run {run} wrote the cache folder"
-        );
+        assert_eq!(cache_snapshot(&cache_folder), before, "run {run} wrote the cache folder");
         drop(controller);
     }
 }
@@ -709,8 +672,7 @@ fn two_starts_of_an_unchanged_library_write_nothing_and_open_no_music_file() {
 fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
     let tree = TempTree::new("mf-hidden-watch");
     let patience = std::time::Duration::from_secs(10);
-    let (sender, changes) =
-        std::sync::mpsc::channel::<monochromatic_debounced_folder_watch::Change>();
+    let (sender, changes) = std::sync::mpsc::channel::<monochromatic_debounced_folder_watch::Change>();
     let mut watcher = monochromatic_debounced_folder_watch::FolderWatcher::new(
         crate::folders_the_watcher_ignores::IGNORED_BY_THE_WATCHER,
         move |change| {
@@ -719,20 +681,14 @@ fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
     )
     .expect("the watcher starts");
     watcher.watch(&tree.root);
-    assert!(
-        watcher.wait_until_handled(1, patience),
-        "the watch is registered"
-    );
+    assert!(watcher.wait_until_handled(1, patience), "the watch is registered");
     assert_eq!(
         changes.recv_timeout(patience),
         Ok(monochromatic_debounced_folder_watch::Change::Everything),
         "the catch-up of a new watch"
     );
     let hidden = crate::music_folder_cache::CACHE_FOLDER_NAME;
-    tree.write(
-        &format!("{hidden}/facts-0000000000000001-0000000000000001"),
-        "a name only",
-    );
+    tree.write(&format!("{hidden}/facts-0000000000000001-0000000000000001"), "a name only");
     // A visible file written after the hidden one: changes arrive in order, so anything told of the hidden folder has
     // arrived by the time the song is named.
     let song = tree.write("song.flac", "a name only");
@@ -742,17 +698,10 @@ fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
         let monochromatic_debounced_folder_watch::Change::Paths(dirty) = change else {
             panic!("expected named paths, got everything");
         };
-        named.extend(
-            dirty
-                .sorted()
-                .into_iter()
-                .map(|(path, _structural)| return path),
-        );
+        named.extend(dirty.sorted().into_iter().map(|(path, _structural)| return path));
     }
     assert!(
-        named
-            .iter()
-            .all(|path| return !path.starts_with(tree.root.join(hidden))),
+        named.iter().all(|path| return !path.starts_with(tree.root.join(hidden))),
         "making and writing the hidden folder is no library change: {named:?}"
     );
 }
@@ -765,9 +714,7 @@ fn the_walk_does_not_enter_the_hidden_cache_folder() {
     std::fs::create_dir_all(&hidden).expect("hidden folder");
     put_fixture(&root.join("a.flac"), "tone.flac");
     put_fixture(&hidden.join("inside.flac"), "tone.flac");
-    let listing = crate::folder_listing::read_folder_listing(&root, &root)
-        .folder
-        .expect("listing");
+    let listing = crate::folder_listing::read_folder_listing(&root, &root).folder.expect("listing");
     assert_eq!(listing.paths, vec![root.join("a.flac")]);
     assert!(listing.subdirs.is_empty());
 }
@@ -814,10 +761,7 @@ fn measure_start_with_5000_tracks_with_and_without_the_file() {
             std::thread::yield_now();
         }
         let elapsed = started.elapsed();
-        println!(
-            "with_file run={run} elapsed_ms={:.3}",
-            elapsed.as_secs_f64() * 1000.0
-        );
+        println!("with_file run={run} elapsed_ms={:.3}", elapsed.as_secs_f64() * 1000.0);
         wait_until(
             &mut controller,
             |state| return state.music_folder_start.integrated_looks > 0,
@@ -835,10 +779,7 @@ fn measure_start_with_5000_tracks_with_and_without_the_file() {
         });
         let elapsed = started.elapsed();
         assert_eq!(controller.queue.tracks().len(), MEASURED_TRACKS);
-        println!(
-            "without_file run={run} elapsed_ms={:.3}",
-            elapsed.as_secs_f64() * 1000.0
-        );
+        println!("without_file run={run} elapsed_ms={:.3}", elapsed.as_secs_f64() * 1000.0);
         drop(controller);
         std::thread::sleep(Duration::from_millis(200));
     }
@@ -867,22 +808,13 @@ fn a_library_without_a_device_file_gets_its_cache_from_its_one_plain_walk() {
     );
     wait_look_done(&mut controller, 0);
     let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
-    assert!(
-        cache_folder.is_dir(),
-        "the walk's flush created the hidden folder"
-    );
+    assert!(cache_folder.is_dir(), "the walk's flush created the hidden folder");
     let snapshot = cache_snapshot(&cache_folder);
     assert!(
-        snapshot
-            .iter()
-            .any(|(name, _, _)| return name.starts_with("facts-")),
+        snapshot.iter().any(|(name, _, _)| return name.starts_with("facts-")),
         "the walk's flush created the device facts file"
     );
-    assert_eq!(
-        crate::folder_listing::listed_folders(),
-        1,
-        "no second walk was made"
-    );
+    assert_eq!(crate::folder_listing::listed_folders(), 1, "no second walk was made");
 }
 
 #[test]
@@ -914,10 +846,7 @@ fn a_start_from_the_file_measures_a_new_file_and_not_one_with_a_saved_level() {
         controller.poll_music_folder_events();
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert!(
-        crate::decode::audio_opens() >= 1,
-        "the new file was measured"
-    );
+    assert!(crate::decode::audio_opens() >= 1, "the new file was measured");
     std::thread::sleep(Duration::from_millis(150));
     assert_eq!(
         crate::decode::audio_opens(),
@@ -936,12 +865,7 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
     std::fs::create_dir_all(&home).expect("home");
     put_fixture(&root.join("a.flac"), "tone.flac");
     put_fixture(&root.join("b.flac"), "tone.flac");
-    seed_cache(
-        &root,
-        &app,
-        &home,
-        &[("a.flac", Some(0.5)), ("b.flac", Some(0.4))],
-    );
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), ("b.flac", Some(0.4))]);
     let (mut controller, _updates) = test_controller(&app, &home);
     let gate = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
     let look_gate = Arc::clone(&gate);
@@ -981,11 +905,7 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
         list: crate::prepared_track_list::PreparedList::edited(
             controller.queue.tracks(),
             &root,
-            &super::look::plan_of_a_look(
-                controller.queue.tracks(),
-                &[root.join("a.flac")],
-                &[root.join("b.flac")],
-            ),
+            &super::look::plan_of_a_look(controller.queue.tracks(), &[root.join("a.flac")], &[root.join("b.flac")]),
         ),
         observed: vec![observed_of(&root, "a.flac")],
         unanswered: vec![root.join("b.flac")],
@@ -1008,8 +928,7 @@ fn an_incomplete_look_keeps_unlisted_tracks_and_their_levels() {
 }
 
 #[test]
-fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_save_before_keeps_it()
-{
+fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_save_before_keeps_it() {
     crate::session::disposable_session_path();
     let tree = TempTree::new("mf-sealed-restore");
     let root = tree.path("library");
@@ -1020,12 +939,7 @@ fn a_cached_restore_selects_the_sealed_track_when_the_keystore_answers_and_a_sav
     put_fixture(&root.join("a.flac"), "tone.flac");
     let saved = root.join("Z Album/track.flac");
     put_fixture(&saved, "tone.flac");
-    seed_cache(
-        &root,
-        &app,
-        &home,
-        &[("a.flac", Some(0.5)), ("Z Album/track.flac", Some(0.4))],
-    );
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), ("Z Album/track.flac", Some(0.4))]);
     let cache = CacheHandle::open_at(tree.path("peak-cache"));
     let sealed = cache
         .seal_selected(Path::new("Z Album/track.flac"))
@@ -1109,23 +1023,12 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
         select: None,
         play: false,
     });
-    assert!(
-        started.elapsed() < Duration::from_millis(500),
-        "opening did not wait for the folder"
-    );
-    assert!(
-        entered_rx
-            .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
-            .is_ok(),
-        "the worker reached the folder"
-    );
+    assert!(started.elapsed() < Duration::from_millis(500), "opening did not wait for the folder");
+    assert!(entered_rx.recv_timeout(crate::refresh_test_support::HANG_LIMIT).is_ok(), "the worker reached the folder");
     let commands = Instant::now();
     controller.handle_command(Command::TogglePlay);
     controller.handle_command(Command::Next);
-    assert!(
-        commands.elapsed() < Duration::from_millis(500),
-        "commands did not wait for the folder"
-    );
+    assert!(commands.elapsed() < Duration::from_millis(500), "commands did not wait for the folder");
     let _ = release_tx;
 }
 
@@ -1173,9 +1076,7 @@ fn a_change_during_the_look_restarts_it_and_keeps_the_new_file() {
         "the stale look was started again, so the folder was walked a second time"
     );
     assert!(
-        controller
-            .music_folder_start
-            .last_observed
+        controller.music_folder_start.last_observed
             .iter()
             .any(|file| return file.path == b"new.flac"),
         "the retried look took the file that came while it ran"
@@ -1208,12 +1109,7 @@ fn a_read_only_folder_tells_settings_and_a_write_after_it_is_writable_clears_it(
         .expect("worker")
         .record_measurement(
             observed,
-            Decision {
-                gain: 0.7,
-                kind: DecisionKind::FullScanExact,
-                measured_peak: 0.7,
-                duration_secs: 1.0,
-            },
+            Decision { gain: 0.7, kind: DecisionKind::FullScanExact, measured_peak: 0.7, duration_secs: 1.0 },
             None,
         )
         .expect("record request");
@@ -1233,8 +1129,7 @@ fn a_read_only_folder_tells_settings_and_a_write_after_it_is_writable_clears_it(
     {
         let seen = updates.lock().expect("updates");
         assert!(
-            seen.iter()
-                .any(|update| return matches!(update, Update::FolderWriteNotice(Some(_)))),
+            seen.iter().any(|update| return matches!(update, Update::FolderWriteNotice(Some(_)))),
             "Settings was told about the folder"
         );
     }
@@ -1254,8 +1149,7 @@ fn a_read_only_folder_tells_settings_and_a_write_after_it_is_writable_clears_it(
     {
         let seen = updates.lock().expect("updates");
         assert!(
-            seen.iter()
-                .any(|update| return matches!(update, Update::FolderWriteNotice(None))),
+            seen.iter().any(|update| return matches!(update, Update::FolderWriteNotice(None))),
             "Settings was told the folder can be written again"
         );
     }
@@ -1277,41 +1171,13 @@ fn a_measured_batch_goes_to_the_facts_with_one_write() {
     wait_look_done(&mut controller, 0);
     let before = cache_snapshot(&root.join(".monochromatic-music-player"));
     {
-        let mut measured = controller
-            .music_folder_start
-            .measured
-            .lock()
-            .expect("measured");
-        let decision_a = Decision {
-            gain: 0.5,
-            kind: DecisionKind::FullScanExact,
-            measured_peak: 0.5,
-            duration_secs: 1.0,
-        };
-        let decision_b = Decision {
-            gain: 0.4,
-            kind: DecisionKind::FullScanExact,
-            measured_peak: 0.4,
-            duration_secs: 1.0,
-        };
+        let mut measured = controller.music_folder_start.measured.lock().expect("measured");
+        let decision_a = Decision { gain: 0.5, kind: DecisionKind::FullScanExact, measured_peak: 0.5, duration_secs: 1.0 };
+        let decision_b = Decision { gain: 0.4, kind: DecisionKind::FullScanExact, measured_peak: 0.4, duration_secs: 1.0 };
         let file_a = observed_of(&root, "a.flac");
         let file_b = observed_of(&root, "b.flac");
-        measured.push((
-            root.join("a.flac"),
-            crate::sweep_report::FileStamp {
-                size: file_a.size,
-                time_nanos: file_a.time_nanos,
-            },
-            decision_a,
-        ));
-        measured.push((
-            root.join("b.flac"),
-            crate::sweep_report::FileStamp {
-                size: file_b.size,
-                time_nanos: file_b.time_nanos,
-            },
-            decision_b,
-        ));
+        measured.push((root.join("a.flac"), crate::sweep_report::FileStamp { size: file_a.size, time_nanos: file_a.time_nanos }, decision_a));
+        measured.push((root.join("b.flac"), crate::sweep_report::FileStamp { size: file_b.size, time_nanos: file_b.time_nanos }, decision_b));
     }
     controller.poll_music_folder_events();
     let visited_before = controller.music_folder_start.entries_visited;
@@ -1324,16 +1190,9 @@ fn a_measured_batch_goes_to_the_facts_with_one_write() {
     let after = cache_snapshot(&root.join(".monochromatic-music-player"));
     let changed = after
         .iter()
-        .filter(|(name, bytes, _)| {
-            return !before
-                .iter()
-                .any(|(old, old_bytes, _)| return old == name && old_bytes == bytes);
-        })
+        .filter(|(name, bytes, _)| return !before.iter().any(|(old, old_bytes, _)| return old == name && old_bytes == bytes))
         .count();
-    assert_eq!(
-        changed, 1,
-        "the two measured levels went out in one facts write"
-    );
+    assert_eq!(changed, 1, "the two measured levels went out in one facts write");
 }
 
 #[test]
@@ -1349,8 +1208,7 @@ fn a_restart_reports_known_rows_without_private_cache_or_duration_probes() {
     let (mut controller, _updates) = test_controller(&app, &home);
     let reports = Arc::new(Mutex::new(Vec::new()));
     let report_sink = Arc::clone(&reports);
-    controller.sweep_sink =
-        Arc::new(move |report| report_sink.lock().expect("reports").push(report));
+    controller.sweep_sink = Arc::new(move |report| report_sink.lock().expect("reports").push(report));
     open_cached_folder(&mut controller, &root);
     crate::duration_probe::reset_duration_probes();
     wait_look_done(&mut controller, 0);
@@ -1382,8 +1240,7 @@ fn a_level_without_a_length_is_probed_once_and_stored_in_the_file() {
     let (mut controller, _updates) = test_controller(&app, &home);
     let reports = Arc::new(Mutex::new(Vec::new()));
     let report_sink = Arc::clone(&reports);
-    controller.sweep_sink =
-        Arc::new(move |report| report_sink.lock().expect("reports").push(report));
+    controller.sweep_sink = Arc::new(move |report| report_sink.lock().expect("reports").push(report));
     open_cached_folder(&mut controller, &root);
     crate::duration_probe::reset_duration_probes();
     wait_look_done(&mut controller, 0);
@@ -1395,35 +1252,16 @@ fn a_level_without_a_length_is_probed_once_and_stored_in_the_file() {
         },
         "the probed length",
     );
-    assert_eq!(
-        crate::duration_probe::duration_probes(),
-        1,
-        "the missing length opened the file once"
-    );
+    assert_eq!(crate::duration_probe::duration_probes(), 1, "the missing length opened the file once");
     wait_until(
         &mut controller,
-        |state| {
-            return state
-                .music_folder_start
-                .known_facts
-                .lock()
-                .map(|facts| {
-                    return facts
-                        .get(&root.join("a.flac"))
-                        .and_then(|fact| return fact.duration_secs)
-                        .is_some();
-                })
-                .unwrap_or(false);
-        },
+        |state| return state.music_folder_start.known_facts.lock().map(|facts| return facts.get(&root.join("a.flac")).and_then(|fact| return fact.duration_secs).is_some()).unwrap_or(false),
         "the probed length kept in known facts",
     );
     controller.request_facts_flush();
     wait_until(
         &mut controller,
-        |state| {
-            return state.music_folder_start.last_flush_failure.is_none()
-                && state.music_folder_start.folder_writable == Some(true);
-        },
+        |state| return state.music_folder_start.last_flush_failure.is_none() && state.music_folder_start.folder_writable == Some(true),
         "the flush of the probed length",
     );
     drop(controller);
@@ -1431,8 +1269,7 @@ fn a_level_without_a_length_is_probed_once_and_stored_in_the_file() {
     let (mut again, _updates_again) = test_controller(&app, &home);
     let reports_again = Arc::new(Mutex::new(Vec::new()));
     let report_sink_again = Arc::clone(&reports_again);
-    again.sweep_sink =
-        Arc::new(move |report| report_sink_again.lock().expect("reports").push(report));
+    again.sweep_sink = Arc::new(move |report| report_sink_again.lock().expect("reports").push(report));
     open_cached_folder(&mut again, &root);
     wait_look_done(&mut again, 0);
     wait_until(
@@ -1443,11 +1280,7 @@ fn a_level_without_a_length_is_probed_once_and_stored_in_the_file() {
         },
         "the stored length on the next start",
     );
-    assert_eq!(
-        crate::duration_probe::duration_probes(),
-        0,
-        "the stored length was not probed again"
-    );
+    assert_eq!(crate::duration_probe::duration_probes(), 0, "the stored length was not probed again");
 }
 
 #[test]
@@ -1461,29 +1294,15 @@ fn a_second_device_measures_nothing_before_the_first_write_and_after_takeover() 
     std::fs::create_dir_all(&home).expect("home");
     put_fixture(&root.join("a.flac"), "tone.flac");
     put_fixture(&root.join("b.wav"), "tone.wav");
-    seed_cache(
-        &root,
-        &other_app,
-        &home,
-        &[("a.flac", Some(0.42)), ("b.wav", Some(0.43))],
-    );
+    seed_cache(&root, &other_app, &home, &[("a.flac", Some(0.42)), ("b.wav", Some(0.43))]);
     crate::duration_probe::reset_duration_probes();
     crate::decode::reset_audio_opens();
     let (mut controller, _updates) = test_controller(&app, &home);
     let reports = Arc::new(Mutex::new(Vec::new()));
     let report_sink = Arc::clone(&reports);
-    controller.sweep_sink =
-        Arc::new(move |report| report_sink.lock().expect("reports").push(report));
-    controller.handle_command(Command::OpenRoot {
-        root: root.clone(),
-        select: None,
-        play: false,
-    });
-    wait_until(
-        &mut controller,
-        |state| return state.music_folder_start.folder_writable == Some(true),
-        "the first write to the new device file",
-    );
+    controller.sweep_sink = Arc::new(move |report| report_sink.lock().expect("reports").push(report));
+    controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
+    wait_until(&mut controller, |state| return state.music_folder_start.folder_writable == Some(true), "the first write to the new device file");
     wait_look_done(&mut controller, 0);
     wait_until(
         &mut controller,
@@ -1494,16 +1313,8 @@ fn a_second_device_measures_nothing_before_the_first_write_and_after_takeover() 
         "the taken-over rows",
     );
     std::thread::sleep(Duration::from_millis(300));
-    assert_eq!(
-        crate::duration_probe::duration_probes(),
-        0,
-        "the taken-over levels opened no file"
-    );
-    assert_eq!(
-        crate::decode::audio_opens(),
-        0,
-        "no sweep measured before the first write or after takeover"
-    );
+    assert_eq!(crate::duration_probe::duration_probes(), 0, "the taken-over levels opened no file");
+    assert_eq!(crate::decode::audio_opens(), 0, "no sweep measured before the first write or after takeover");
     assert_eq!(controller.known_gain(&root.join("a.flac")), Some(0.42));
 }
 
@@ -1529,26 +1340,15 @@ fn a_visible_lookup_of_known_rows_reads_the_file_facts_not_the_private_cache() {
         },
         "the visible known row",
     );
-    assert_eq!(
-        crate::duration_probe::duration_probes(),
-        0,
-        "the visible lookup opened no music file"
-    );
-    assert_eq!(
-        controller.peaks.upsert_calls(),
-        0,
-        "the visible lookup wrote nothing to the private cache"
-    );
+    assert_eq!(crate::duration_probe::duration_probes(), 0, "the visible lookup opened no music file");
+    assert_eq!(controller.peaks.upsert_calls(), 0, "the visible lookup wrote nothing to the private cache");
 }
 
 /// The reports of the measuring sweeps go into the returned list.
-fn listen_to_sweeps(
-    controller: &mut Controller
-) -> Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> {
+fn listen_to_sweeps(controller: &mut Controller) -> Arc<Mutex<Vec<crate::sweep_report::SweepReport>>> {
     let reports = Arc::new(Mutex::new(Vec::new()));
     let report_sink = Arc::clone(&reports);
-    controller.sweep_sink =
-        Arc::new(move |report| report_sink.lock().expect("reports").push(report));
+    controller.sweep_sink = Arc::new(move |report| report_sink.lock().expect("reports").push(report));
     return reports;
 }
 
@@ -1576,16 +1376,8 @@ fn a_library_that_cannot_be_opened_is_measured_all_the_same() {
     put_fixture(&root.join("a.flac"), "tone.flac");
     let (mut controller, _updates) = test_controller(&app, &home);
     let reports = listen_to_sweeps(&mut controller);
-    controller.handle_command(Command::OpenRoot {
-        root: root.clone(),
-        select: None,
-        play: false,
-    });
-    wait_until(
-        &mut controller,
-        |_state| return a_track_was_measured(&reports),
-        "a measured track",
-    );
+    controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
+    wait_until(&mut controller, |_state| return a_track_was_measured(&reports), "a measured track");
 }
 
 /// Measuring waits for the first answer about a write.
@@ -1610,16 +1402,8 @@ fn a_hidden_folder_that_cannot_be_listed_at_the_look_stops_no_measuring() {
     controller.music_folder_start.look_gate = Some(Arc::new(move || {
         crate::folder_rights_and_links_for_tests::take_listing_away(&hidden);
     }));
-    controller.handle_command(Command::OpenRoot {
-        root: root.clone(),
-        select: None,
-        play: false,
-    });
-    wait_until(
-        &mut controller,
-        |_state| return a_track_was_measured(&reports),
-        "a measured track",
-    );
+    controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
+    wait_until(&mut controller, |_state| return a_track_was_measured(&reports), "a measured track");
     crate::folder_rights_and_links_for_tests::give_listing_back(&cache_folder);
 }
 
@@ -1638,16 +1422,7 @@ fn a_look_past_a_denied_folder_keeps_its_levels_and_marks_a_deleted_file_gone() 
     for name in ["a.flac", "b.flac", "sub/c.flac"] {
         put_fixture(&root.join(name), "tone.flac");
     }
-    seed_cache(
-        &root,
-        &app,
-        &home,
-        &[
-            ("a.flac", Some(0.5)),
-            ("b.flac", Some(0.4)),
-            ("sub/c.flac", Some(0.3)),
-        ],
-    );
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), ("b.flac", Some(0.4)), ("sub/c.flac", Some(0.3))]);
     std::fs::remove_file(root.join("b.flac")).expect("deleted while closed");
     let locked = crate::drive_answer::tests::Locked::new(&root.join("sub"));
     let (mut controller, _updates) = test_controller(&app, &home);
@@ -1668,12 +1443,7 @@ fn a_look_past_a_denied_folder_keeps_its_levels_and_marks_a_deleted_file_gone() 
     let MusicFolderEvent::Opened(Ok(answer)) = wait_worker_event(&library) else {
         panic!("the folder opens again");
     };
-    let mut names: Vec<PathBuf> = answer
-        .library
-        .gains
-        .iter()
-        .map(|(path, _, _)| return path.clone())
-        .collect();
+    let mut names: Vec<PathBuf> = answer.library.gains.iter().map(|(path, _, _)| return path.clone()).collect();
     names.sort();
     assert_eq!(names, vec![root.join("a.flac"), root.join("sub/c.flac")]);
 }
@@ -1691,16 +1461,7 @@ fn a_look_past_a_refused_folder_drops_what_was_deleted_and_keeps_what_gave_no_an
     for name in ["a.flac", "b.flac", "c.flac"] {
         put_fixture(&root.join(name), "tone.flac");
     }
-    seed_cache(
-        &root,
-        &app,
-        &home,
-        &[
-            ("a.flac", Some(0.5)),
-            ("b.flac", Some(0.4)),
-            ("c.flac", Some(0.3)),
-        ],
-    );
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5)), ("b.flac", Some(0.4)), ("c.flac", Some(0.3))]);
     std::fs::remove_file(root.join("b.flac")).expect("deleted while closed");
     std::fs::remove_file(root.join("c.flac")).expect("replaced");
     crate::folder_rights_and_links_for_tests::link_to(&root.join("c.flac"), &root.join("c.flac"));
@@ -1708,8 +1469,5 @@ fn a_look_past_a_refused_folder_drops_what_was_deleted_and_keeps_what_gave_no_an
     let (mut controller, _updates) = test_controller(&app, &home);
     open_cached_folder(&mut controller, &root);
     wait_look_done(&mut controller, 0);
-    assert_eq!(
-        controller.queue.tracks(),
-        &[root.join("a.flac"), root.join("c.flac")]
-    );
+    assert_eq!(controller.queue.tracks(), &[root.join("a.flac"), root.join("c.flac")]);
 }

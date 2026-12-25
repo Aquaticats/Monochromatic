@@ -26,20 +26,6 @@
 /// ```
 use super::MAIN_WINDOW;
 /// What:
-///      `use music_player::command::Command;`.
-///  The UI-to-engine message enum,
-///  whose `OpenRoot` variant opens the chosen folder.
-/// Why:
-///       The dialog's only success path is one command to the engine.
-///       The enum lives in the library crate,
-///       which is why the path names the crate instead of `crate::`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Command } from "music-player/command";
-/// ```
-use music_player::command::Command;
-/// What:
 ///      `use std::sync::atomic::{AtomicBool, Ordering};`.
 ///  The cross-thread boolean and its memory-order enum that mark a chooser as open.
 /// Why:
@@ -66,6 +52,20 @@ use std::sync::atomic::{
 /// type JoinHandle = Worker; // a spawned worker with join()
 /// ```
 use std::thread::JoinHandle;
+/// What:
+///      `use music_player::command::Command;`.
+///  The UI-to-engine message enum,
+///  whose `OpenRoot` variant opens the chosen folder.
+/// Why:
+///       The dialog's only success path is one command to the engine.
+///       The enum lives in the library crate,
+///       which is why the path names the crate instead of `crate::`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Command } from "music-player/command";
+/// ```
+use music_player::command::Command;
 /// What:
 /// `show_missing_chooser_message` tells the user in the main window that no folder chooser is installed.
 /// Why:
@@ -145,7 +145,9 @@ impl Drop for ChooserGuard {
 /// the portal-based chooser does not block the window,
 /// so without this guard clicking Open twice would open two dialogs,
 /// and whichever closed last would win.
-pub(crate) fn start_folder_chooser(work: impl FnOnce() + Send + 'static) -> Option<JoinHandle<()>> {
+pub(crate) fn start_folder_chooser(
+    work: impl FnOnce() + Send + 'static,
+) -> Option<JoinHandle<()>> {
     if CHOOSER_OPEN
         .compare_exchange(false, true, Ordering::AcqRel, Ordering::Relaxed)
         .is_err()

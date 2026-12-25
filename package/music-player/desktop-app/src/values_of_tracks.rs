@@ -290,9 +290,7 @@ impl<V: KeptInLittle> Default for ValuesOfTracks<V> {
     /// Nothing is known yet,
     /// and nothing is allocated.
     fn default() -> ValuesOfTracks<V> {
-        return ValuesOfTracks {
-            kept: ValuesByPath::default(),
-        };
+        return ValuesOfTracks { kept: ValuesByPath::default() };
     }
 }
 

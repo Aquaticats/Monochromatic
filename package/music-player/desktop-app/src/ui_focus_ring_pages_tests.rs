@@ -35,7 +35,9 @@ use crate::ui_render_support::{
     Rendered,
     box_of,
 };
-use crate::ui_test_support::tap;
+use crate::ui_test_support::{
+    tap,
+};
 // What:     `use` brings the shortcut helpers of the window tests.
 // Why:      The keys pressed come from the binding table of the running map.
 //
@@ -43,7 +45,9 @@ use crate::ui_test_support::tap;
 // ```ts
 // import { press } from "./uiTestShortcuts";
 // ```
-use crate::ui_test_shortcuts::press;
+use crate::ui_test_shortcuts::{
+    press,
+};
 // What:     `use` brings in the action names of the binding table.
 // Why:      The test names what it does, and the table says which keys that is on each system.
 //
@@ -58,11 +62,7 @@ use music_player::keymap::ShortcutAction;
 fn open_search(rendered: &Rendered) {
     press(&rendered.app, ShortcutAction::Search);
     rendered.wait(300);
-    assert_eq!(
-        rendered.app.get_route(),
-        1,
-        "the Search chord opened Search"
-    );
+    assert_eq!(rendered.app.get_route(), 1, "the Search chord opened Search");
 }
 
 /// What:
@@ -70,11 +70,7 @@ fn open_search(rendered: &Rendered) {
 fn open_settings(rendered: &Rendered) {
     press(&rendered.app, ShortcutAction::Settings);
     rendered.wait(300);
-    assert_eq!(
-        rendered.app.get_route(),
-        2,
-        "the Settings chord opened Settings"
-    );
+    assert_eq!(rendered.app.get_route(), 2, "the Settings chord opened Settings");
 }
 
 #[test]
@@ -243,33 +239,19 @@ fn the_text_size_page_number_and_step_button_rings_follow_the_cell_and_the_circl
     tap(&rendered.app, "Up");
     tap(&rendered.app, "Enter");
     rendered.wait(400);
-    assert_eq!(
-        rendered.app.get_route(),
-        5,
-        "Enter opened the Text size page"
-    );
+    assert_eq!(rendered.app.get_route(), 5, "Enter opened the Text size page");
     run_case(
         &rendered,
         &Case {
             nth: Some(0),
-            ..case(
-                "text-size-0-number",
-                "NumberStepper::number-stop",
-                (0.0, 0.0),
-                4.0,
-            )
+            ..case("text-size-0-number", "NumberStepper::number-stop", (0.0, 0.0), 4.0)
         },
     );
     run_case(
         &rendered,
         &Case {
             nth: Some(1),
-            ..case(
-                "text-size-0-plus",
-                "NumberStepButton::stop",
-                (4.0, 4.0),
-                20.0,
-            )
+            ..case("text-size-0-plus", "NumberStepButton::stop", (4.0, 4.0), 20.0)
         },
     );
 }
@@ -322,11 +304,7 @@ fn the_toast_button_rings_are_pills_and_circles_inside_the_card_for_an_error_and
     // and the pill's own fill around it (D8 as amended on 2026-12-04, D117 as amended on 2026-12-04).
     for turn in 0..2 {
         for (label, id, inset) in [
-            (
-                "feedback-action",
-                "FeedbackOverlay::action-target",
-                (0.0, 4.0),
-            ),
+            ("feedback-action", "FeedbackOverlay::action-target", (0.0, 4.0)),
             (
                 "feedback-dismiss",
                 "FeedbackOverlay::dismiss-target",

@@ -12,6 +12,18 @@ use super::reading_turns::{
     ReadingTurns,
     Turn,
 };
+/// Import the trait a byte source of the decoder library implements.
+/// What:
+///     `symphonia` is the pure Rust audio decoding library the player decodes with;
+///     `MediaSource` is its interface for something bytes can be read and sought in.
+/// Why:
+///     The wrapper must be accepted wherever a file is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RandomAccessSource } from './decoder-library';
+/// ```
+use symphonia::core::io::MediaSource;
 /// Import per-thread storage.
 /// What:
 ///     `RefCell` lets a value be changed through a shared handle,
@@ -32,18 +44,6 @@ use std::io::{
 };
 /// Import shared ownership.
 use std::sync::Arc;
-/// Import the trait a byte source of the decoder library implements.
-/// What:
-///     `symphonia` is the pure Rust audio decoding library the player decodes with;
-///     `MediaSource` is its interface for something bytes can be read and sought in.
-/// Why:
-///     The wrapper must be accepted wherever a file is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { RandomAccessSource } from './decoder-library';
-/// ```
-use symphonia::core::io::MediaSource;
 
 /// What a measuring thread waits for.
 #[derive(Clone)]
@@ -100,10 +100,7 @@ pub(crate) fn source<File: MediaSource + 'static>(file: File) -> Box<dyn MediaSo
     let Some(pace) = found else {
         return Box::new(file);
     };
-    return Box::new(PacedFile {
-        file,
-        pace,
-    });
+    return Box::new(PacedFile { file, pace });
 }
 
 /// A file whose reads wait.
@@ -118,10 +115,7 @@ struct PacedFile<File> {
 impl<File: Read> Read for PacedFile<File> {
     /// Waits,
     /// reads one piece and counts it.
-    fn read(
-        &mut self,
-        buffer: &mut [u8],
-    ) -> std::io::Result<usize> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
         match &self.pace {
             Pace::StepAside(turns) => {
                 turns.heard.wait_until_lowered();
@@ -143,10 +137,7 @@ impl<File: Read> Read for PacedFile<File> {
 /// so it passes through.
 impl<File: Seek> Seek for PacedFile<File> {
     /// Passes the seek to the file.
-    fn seek(
-        &mut self,
-        position: SeekFrom,
-    ) -> std::io::Result<u64> {
+    fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
         return self.file.seek(position);
     }
 }

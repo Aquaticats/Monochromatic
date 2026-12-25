@@ -15,6 +15,8 @@ use std::sync::mpsc::SyncSender;
 /// Import thread spawning for the workers that ask and reseal the quiet keystore.
 use std::thread;
 
+/// Import the four-way keystore answer shared with the cache crate.
+use truepeak_core::KeystoreAnswer;
 /// Import the worker answer variant the first quiet ask sends back.
 use super::Read;
 /// Import the actor state these operations extend.
@@ -22,8 +24,6 @@ use super::actor::{
     ActorState,
     PendingInitialAsk,
 };
-/// Import the four-way keystore answer shared with the cache crate.
-use truepeak_core::KeystoreAnswer;
 
 /// First quiet ask and settle-waiter operations over the actor state.
 impl ActorState {
@@ -233,7 +233,8 @@ impl ActorState {
         let opened: bool = self.apply_keystore_answer(answer, None);
         let retry_active: bool = self.keystore_retry.is_some();
         if retry_active {
-            self.pending_unlock_replies.extend(pending.keystore_replies);
+            self.pending_unlock_replies
+                .extend(pending.keystore_replies);
         } else {
             for reply in pending.keystore_replies {
                 let _ = reply.send(opened);

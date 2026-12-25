@@ -10,16 +10,9 @@
 /// The hung folders.
 use std::collections::HashMap;
 /// Folder paths.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::{Path, PathBuf};
 /// A shared count and a bell the waiting threads sleep on.
-use std::sync::{
-    Arc,
-    Condvar,
-    Mutex,
-};
+use std::sync::{Arc, Condvar, Mutex};
 /// The bound that keeps a failing test from hanging for ever.
 use std::time::Duration;
 
@@ -60,12 +53,8 @@ impl HungDrive {
     pub(crate) fn hang(root: &Path) -> HungDrive {
         let state: Arc<State> = Arc::new(State::default());
         let mut hung = crate::mutex_poison_recovery::lock_recovering_from_poison(&HUNG);
-        hung.get_or_insert_with(HashMap::new)
-            .insert(root.to_path_buf(), Arc::clone(&state));
-        return HungDrive {
-            root: root.to_path_buf(),
-            state,
-        };
+        hung.get_or_insert_with(HashMap::new).insert(root.to_path_buf(), Arc::clone(&state));
+        return HungDrive { root: root.to_path_buf(), state };
     }
 
     /// Answer again.
@@ -76,9 +65,7 @@ impl HungDrive {
 
     /// How many sweeps have reached this folder to read listings.
     pub(crate) fn listing_reads(&self) -> usize {
-        return *crate::mutex_poison_recovery::lock_recovering_from_poison(
-            &self.state.listing_reads,
-        );
+        return *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.listing_reads);
     }
 
     /// How many questions have reached this folder,
@@ -151,23 +138,11 @@ pub(crate) struct SlowDrive {
 impl SlowDrive {
     /// Answer every listing of `root` and below after `after`,
     /// and the listing of `held` only when the drive is dropped.
-    pub(crate) fn new(
-        root: &Path,
-        after: Duration,
-        held: &Path,
-    ) -> SlowDrive {
+    pub(crate) fn new(root: &Path, after: Duration, held: &Path) -> SlowDrive {
         let state: Arc<State> = Arc::new(State::default());
         let mut slow = crate::mutex_poison_recovery::lock_recovering_from_poison(&SLOW);
-        slow.push((
-            root.to_path_buf(),
-            after,
-            held.to_path_buf(),
-            Arc::clone(&state),
-        ));
-        return SlowDrive {
-            root: root.to_path_buf(),
-            state,
-        };
+        slow.push((root.to_path_buf(), after, held.to_path_buf(), Arc::clone(&state)));
+        return SlowDrive { root: root.to_path_buf(), state };
     }
 }
 
@@ -202,7 +177,5 @@ pub(crate) fn take_the_time_of_a_listing(folder: &Path) {
 /// Sleep until the test lets the drive answer.
 fn sleep_until_released(state: &State) {
     let released = crate::mutex_poison_recovery::lock_recovering_from_poison(&state.released);
-    let _waited = state
-        .bell
-        .wait_timeout_while(released, LONGEST_HANG, |done| return !*done);
+    let _waited = state.bell.wait_timeout_while(released, LONGEST_HANG, |done| return !*done);
 }

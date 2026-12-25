@@ -23,13 +23,13 @@ use music_player::template_model::{
     TrackFields,
     playing_template_fields,
 };
+/// Imports the title that a track shows.
+use search_core::track_entries::track_title_for;
 /// Imports the track measure and the field filler.
 use music_player::track_measure::{
     TrackMeasure,
     fields_with_measure,
 };
-/// Imports the title that a track shows.
-use search_core::track_entries::track_title_for;
 /// Imports the path type that names a track.
 use std::path::PathBuf;
 

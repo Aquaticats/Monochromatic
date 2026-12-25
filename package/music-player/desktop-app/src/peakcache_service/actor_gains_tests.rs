@@ -162,9 +162,7 @@ fn fixture_with_count(
     )
     .expect("the seeded cache opens");
     let opened = library
-        .unlock(&rows, KeystoreAnswer::Opened(SEED_SECRET), &mut |_| {
-            return None;
-        })
+        .unlock(&rows, KeystoreAnswer::Opened(SEED_SECRET), &mut |_| return None)
         .expect("the seeded cache unlocks");
     assert_eq!(opened.opened, truepeak_core::PrivacyCacheOpened::Keystore);
     // What:     Seed one exact measurement per track under the page's clusters.
@@ -437,15 +435,17 @@ fn preload_runs_after_the_first_screen_and_a_save_not_every_message() {
         !fixture.actor.gain_fill.preload_pending,
         "a later scroll does not schedule another preload"
     );
-    fixture.actor.put_batch(vec![super::queues::Upsert {
-        path: fixture.paths[2].clone(),
-        decision: Decision {
-            gain: 0.33,
-            kind: DecisionKind::FullScanExact,
-            measured_peak: 0.5,
-            duration_secs: 1.0,
-        },
-    }]);
+    fixture
+        .actor
+        .put_batch(vec![super::queues::Upsert {
+            path: fixture.paths[2].clone(),
+            decision: Decision {
+                gain: 0.33,
+                kind: DecisionKind::FullScanExact,
+                measured_peak: 0.5,
+                duration_secs: 1.0,
+            },
+        }]);
     fixture.actor.flush();
     assert!(
         fixture.actor.gain_fill.preload_pending,
@@ -594,10 +594,7 @@ fn a_failed_preload_keeps_held_gains_and_retries_at_the_next_save() {
     while fixture.actor.gain_fill.preload_pending {
         fixture.actor.run_gain_preload();
         guard += 1;
-        assert!(
-            guard < 100,
-            "the retried preload should finish in a few slices"
-        );
+        assert!(guard < 100, "the retried preload should finish in a few slices");
     }
     assert_eq!(fixture.actor.gains.entry_count(), held);
     assert!(fixture.actor.gain_fill.preload_ran);
@@ -639,7 +636,8 @@ fn a_scroll_on_the_open_page_rebuilds_no_startable_keys() {
     );
     let after_second = fixture.actor.read_stats();
     assert_eq!(
-        after_second.startable_keys_built, before_second.startable_keys_built,
+        after_second.startable_keys_built,
+        before_second.startable_keys_built,
         "a scroll over the already open page must not rebuild the startable keys"
     );
     // What:     A message that changes the current track still rebuilds the preference.
@@ -705,15 +703,13 @@ fn add_solo_catalog_track(fixture: &mut Fixture) -> PathBuf {
         );
         library.save().expect("the solo measurement saves");
     }
-    fixture
-        .actor
-        .add_page_listing(vec![crate::peakcache::pages::PageListingChunk {
-            identity: "folder:Solo".to_string(),
-            rows: vec![crate::peakcache::pages::PageListingRow {
-                path: solo.clone(),
-                listed: solo_listed,
-            }],
-        }]);
+    fixture.actor.add_page_listing(vec![crate::peakcache::pages::PageListingChunk {
+        identity: "folder:Solo".to_string(),
+        rows: vec![crate::peakcache::pages::PageListingRow {
+            path: solo.clone(),
+            listed: solo_listed,
+        }],
+    }]);
     return solo;
 }
 
@@ -754,9 +750,7 @@ fn locked_lookup_fills_the_startable_track_first(
     // ```ts
     // fixture.actor.setStartableTracks(solo, null, []);
     // ```
-    fixture
-        .actor
-        .set_startable_tracks(Some(current.clone()), None, Vec::new());
+    fixture.actor.set_startable_tracks(Some(current.clone()), None, Vec::new());
     if seed_entry {
         fixture.actor.record_measured_gain(&current, 0.4);
     }
@@ -772,10 +766,7 @@ fn locked_lookup_fills_the_startable_track_first(
     let lookup = fixture
         .actor
         .lookup_page(std::slice::from_ref(&fixture.paths[0]), false);
-    assert!(
-        !lookup.available,
-        "the lookup answers while the cache is locked"
-    );
+    assert!(!lookup.available, "the lookup answers while the cache is locked");
     fixture.actor.listing_active = false;
     // What:     Unlock through the keystore answer path production uses.
     // Why:      The unlock helper runs the same transition the app does.
@@ -852,36 +843,36 @@ fn the_gain_table_ranks_music_folder_levels_against_private_cache_decisions() {
         measured_peak: 0.5,
         duration_secs: 1.0,
     };
-    fixture
-        .actor
-        .record_music_folder_gain(&path, 0.5, DecisionKind::FullScanExact);
-    fixture
-        .actor
-        .record_lookup_decisions(std::slice::from_ref(&path), &[Some(estimate)], true);
+    fixture.actor.record_music_folder_gain(&path, 0.5, DecisionKind::FullScanExact);
+    fixture.actor.record_lookup_decisions(
+        std::slice::from_ref(&path),
+        &[Some(estimate)],
+        true,
+    );
     assert_eq!(
         fixture.actor.gains.reader().gain(key),
         Some(0.5),
         "a whole measurement from the file went before the private cache's estimate"
     );
     fixture.actor.forget_gain(&path);
-    fixture
-        .actor
-        .record_music_folder_gain(&path, 0.5, DecisionKind::ProbeEstimate);
-    fixture
-        .actor
-        .record_lookup_decisions(std::slice::from_ref(&path), &[Some(whole)], true);
+    fixture.actor.record_music_folder_gain(&path, 0.5, DecisionKind::ProbeEstimate);
+    fixture.actor.record_lookup_decisions(
+        std::slice::from_ref(&path),
+        &[Some(whole)],
+        true,
+    );
     assert_eq!(
         fixture.actor.gains.reader().gain(key),
         Some(0.3),
         "a whole measurement from the private cache went before the file's estimate"
     );
     fixture.actor.forget_gain(&path);
-    fixture
-        .actor
-        .record_music_folder_gain(&path, 0.6, DecisionKind::FullScanExact);
-    fixture
-        .actor
-        .record_lookup_decisions(std::slice::from_ref(&path), &[None], true);
+    fixture.actor.record_music_folder_gain(&path, 0.6, DecisionKind::FullScanExact);
+    fixture.actor.record_lookup_decisions(
+        std::slice::from_ref(&path),
+        &[None],
+        true,
+    );
     assert_eq!(
         fixture.actor.gains.reader().gain(key),
         Some(0.6),

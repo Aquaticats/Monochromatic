@@ -25,18 +25,18 @@ use std::sync::mpsc::{
 /// Imports the instant type that paces the indicator updates.
 use std::time::Instant;
 
-/// Imports the player's words and what the person did with the indicator.
-use monochromatic_desktop_notification::progress_view::{
-    PauseWords,
-    ProgressAction,
-    ProgressLook,
-};
 /// Imports the indicator itself,
 /// what its listeners hear and why a step of it failed.
 use monochromatic_desktop_notification::{
     NotificationError,
     ProgressNotification,
     ProgressSignal,
+};
+/// Imports the player's words and what the person did with the indicator.
+use monochromatic_desktop_notification::progress_view::{
+    PauseWords,
+    ProgressAction,
+    ProgressLook,
 };
 
 /// Imports the configuration that the thread is started from.
@@ -136,10 +136,9 @@ impl Worker {
         // `move |signal|` is a closure that takes the sender along; `: ProgressSignal` names what it is given.
         // Linux hands the connection through, so a test can aim it at a private bus.
         #[cfg(target_os = "linux")]
-        let shown =
-            ProgressNotification::on_bus(look, config.connect, move |signal: ProgressSignal| {
-                return events.send(Input::Signal(signal)).is_ok();
-            });
+        let shown = ProgressNotification::on_bus(look, config.connect, move |signal: ProgressSignal| {
+            return events.send(Input::Signal(signal)).is_ok();
+        });
         #[cfg(not(target_os = "linux"))]
         let shown = ProgressNotification::session(look, move |signal: ProgressSignal| {
             return events.send(Input::Signal(signal)).is_ok();

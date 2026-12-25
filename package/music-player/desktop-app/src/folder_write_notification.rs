@@ -18,17 +18,6 @@
 //! the Settings line is the only sign.
 
 /// What:
-/// `NotifierThread` is the queue and thread that every such notifier shares.
-/// Why:
-/// the app side never waits for bus work,
-/// and the shutdown waits for a stated time at most.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { NotifierThread } from "monochromatic-desktop-notification";
-/// ```
-use monochromatic_desktop_notification::notifier_thread::NotifierThread;
-/// What:
 /// `Path` is the borrowed filesystem path of the folder that cannot be written.
 /// Why:
 /// `notify` takes a folder without taking ownership of its path.
@@ -48,6 +37,17 @@ use std::path::Path;
 /// // TS has no shared ownership type; no import is needed.
 /// ```
 use std::sync::Arc;
+/// What:
+/// `NotifierThread` is the queue and thread that every such notifier shares.
+/// Why:
+/// the app side never waits for bus work,
+/// and the shutdown waits for a stated time at most.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NotifierThread } from "monochromatic-desktop-notification";
+/// ```
+use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 
 /// What:
 /// `Connection` is the D-Bus session connection the notification travels over.
@@ -123,9 +123,7 @@ impl FolderWriteNotificationConfig {
         return FolderWriteNotificationConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(
-                monochromatic_desktop_notification::linux::dbus_step_bound::connect_session,
-            ),
+            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
             open_help: Arc::new(open_help_page),
         };
     }

@@ -10,19 +10,6 @@
 //! so the bus work and the history file live on one dedicated thread.
 
 /// What:
-/// `Path` and `PathBuf` are the borrowed and owned folder path types.
-/// Why:
-/// the report carries an owned folder path to the thread and borrows it while deciding.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// What:
 /// `Arc` shares the help-page opener with the action listener threads.
 /// Why:
 /// an action arrives on a listener thread after the worker posted the notification.
@@ -42,7 +29,31 @@ use std::sync::Arc;
 /// // an async iterator is the closest TS equivalent
 /// ```
 use std::sync::mpsc::Receiver;
+/// What:
+/// `Path` and `PathBuf` are the borrowed and owned folder path types.
+/// Why:
+/// the report carries an owned folder path to the thread and borrows it while deciding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 
+/// What:
+/// `Poster` is one line to the notification server.
+/// Why:
+/// it connects on first use,
+/// forgets a failed connection and warns once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Poster } from "monochromatic-desktop-notification";
+/// ```
+use monochromatic_desktop_notification::Poster;
 /// What:
 /// `NotificationError` says why a notification could not be had.
 /// Why:
@@ -64,16 +75,15 @@ use monochromatic_desktop_notification::NotificationError;
 /// ```
 use monochromatic_desktop_notification::OnPress;
 /// What:
-/// `Poster` is one line to the notification server.
+/// `on_press` makes such a function of a closure.
 /// Why:
-/// it connects on first use,
-/// forgets a failed connection and warns once.
+/// the listener thread keeps it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Poster } from "monochromatic-desktop-notification";
+/// import { onPress } from "monochromatic-desktop-notification";
 /// ```
-use monochromatic_desktop_notification::Poster;
+use monochromatic_desktop_notification::on_press;
 /// What:
 /// The words for how a notification is shown.
 /// Why:
@@ -91,16 +101,6 @@ use monochromatic_desktop_notification::notice::{
     Sound,
     Urgency,
 };
-/// What:
-/// `on_press` makes such a function of a closure.
-/// Why:
-/// the listener thread keeps it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { onPress } from "monochromatic-desktop-notification";
-/// ```
-use monochromatic_desktop_notification::on_press;
 
 /// What:
 /// `FolderWriteFailureNotice` is the decided folder write situation and its words.
@@ -122,10 +122,10 @@ use crate::folder_write_failure::FolderWriteFailureNotice;
 /// import { Batch, Ledger, supports_actions } from "./folder_write_notification_logic";
 /// ```
 use crate::folder_write_notification_logic::{
-    ACTION_LABEL_LEARN_MORE,
-    ACTION_LEARN_MORE,
     Batch,
     Ledger,
+    ACTION_LABEL_LEARN_MORE,
+    ACTION_LEARN_MORE,
     URGENCY_LOW,
 };
 
@@ -177,9 +177,7 @@ impl Worker {
     /// ```ts
     /// const worker = new Worker(config);
     /// ```
-    pub(crate) fn new(
-        config: crate::folder_write_notification::FolderWriteNotificationConfig
-    ) -> Worker {
+    pub(crate) fn new(config: crate::folder_write_notification::FolderWriteNotificationConfig) -> Worker {
         // What:     This struct holds the config's opener and a poster that has not connected.
         // Why:      the connection and history load happen on the worker thread.
         //

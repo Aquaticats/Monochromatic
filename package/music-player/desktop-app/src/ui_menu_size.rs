@@ -104,16 +104,16 @@ use slint::ComponentHandle;
 /// ```
 use slint::Model;
 
-/// Imports the window that shows the menu.
-use crate::AppWindow;
-/// Imports the wording of a size.
-use crate::ui_menu_model::human_size;
 /// Imports the menu actions,
 /// to find the File details row.
 use music_player::track_menu::{
     TrackMenuAction,
     track_menu_actions_for,
 };
+/// Imports the window that shows the menu.
+use crate::AppWindow;
+/// Imports the wording of a size.
+use crate::ui_menu_model::human_size;
 
 /// How long the opening of the menu waits for the size.
 ///

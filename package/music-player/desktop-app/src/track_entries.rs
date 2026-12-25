@@ -8,6 +8,12 @@
 //!  The supporting line comes from a caller-supplied function that stands in for the template engine,
 //!  and this module owns only the trim and empty-to-`None` step that follows it.
 
+/// Folder list types that the track rows are built from.
+use search_core::folder_index::{
+    FolderEntry,
+    FolderListItem,
+    FolderTrackRow,
+};
 /// Template fields that the supporting-line function reads.
 use crate::template_model::TrackFields;
 /// Measures keyed by display name,
@@ -16,12 +22,8 @@ use crate::track_measure::{
     TrackMeasure,
     fields_with_measure,
 };
-/// Folder list types that the track rows are built from.
-use search_core::folder_index::{
-    FolderEntry,
-    FolderListItem,
-    FolderTrackRow,
-};
+/// The map type the measures arrive in.
+use std::collections::HashMap;
 /// What:
 ///      `use search_core::track_entries::{EXTENSION_SEPARATOR, TRACK_PATH_SEPARATOR, file_name_of, track_title_for};`
 ///  brings the shared title and path helpers.
@@ -39,8 +41,6 @@ use search_core::track_entries::{
     file_name_of,
     track_title_for,
 };
-/// The map type the measures arrive in.
-use std::collections::HashMap;
 
 /// What:
 ///      `pub struct TrackRowModel { index_in_library, title, supporting_line, is_current }`.

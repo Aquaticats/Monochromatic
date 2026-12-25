@@ -1,16 +1,16 @@
 //! Restore methods for a list already shown from the music folder's own file.
 
+/// Imports the owned path type used by cached restore selection.
+use std::path::PathBuf;
+/// Imports the engine-to-window message enum these methods emit.
+use crate::command::Update;
+/// Imports the controller state struct these methods extend.
+use crate::controller::Controller;
 /// Imports the restore run and cached keystore opener from the parent restore module.
 use super::{
     RestoreRun,
     spawn_cached_keystore_open,
 };
-/// Imports the engine-to-window message enum these methods emit.
-use crate::command::Update;
-/// Imports the controller state struct these methods extend.
-use crate::controller::Controller;
-/// Imports the owned path type used by cached restore selection.
-use std::path::PathBuf;
 
 /// Cached restore methods added to `Controller`.
 impl Controller {
@@ -133,11 +133,10 @@ impl Controller {
             Some(root) => root.clone(),
             None => PathBuf::new(),
         };
-        let found: Option<usize> =
-            match crate::walk_order::locate(self.queue.tracks(), &root, &path) {
-                Ok(index) => Some(index),
-                Err(_) => self.queue.position_of_path(&path),
-            };
+        let found: Option<usize> = match crate::walk_order::locate(self.queue.tracks(), &root, &path) {
+            Ok(index) => Some(index),
+            Err(_) => self.queue.position_of_path(&path),
+        };
         match found {
             Some(index) => {
                 self.queue.restore_index_preserving_page(index);

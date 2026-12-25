@@ -77,23 +77,21 @@ pub(super) fn attempt_on_a_thread(
     let (answer, answered) = mpsc::channel::<Answer>();
     let opener = Arc::clone(open);
     let to_wake = worker.clone();
-    let spawned = std::thread::Builder::new()
-        .name("open-sound-output".to_string())
-        .spawn(move || {
-            let found = match held {
-                Some(output) => Ok(output),
-                None => opener(to_wake.clone()),
-            };
-            let outcome = match found {
-                Ok(output) => opened_around(output, ring.as_ref()),
-                Err(error) => Err(error.to_string()),
-            };
-            // A dropped receiver means the controller is gone: the output closes here.
-            if answer.send((outcome, ring)).is_err() {
-                tracing::debug!("the player quit while a sound output was opening");
-            }
-            to_wake.unpark();
-        });
+    let spawned = std::thread::Builder::new().name("open-sound-output".to_string()).spawn(move || {
+        let found = match held {
+            Some(output) => Ok(output),
+            None => opener(to_wake.clone()),
+        };
+        let outcome = match found {
+            Ok(output) => opened_around(output, ring.as_ref()),
+            Err(error) => Err(error.to_string()),
+        };
+        // A dropped receiver means the controller is gone: the output closes here.
+        if answer.send((outcome, ring)).is_err() {
+            tracing::debug!("the player quit while a sound output was opening");
+        }
+        to_wake.unpark();
+    });
     if let Err(error) = spawned {
         tracing::warn!(error = %error, "no thread to open the sound output on");
     }

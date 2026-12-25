@@ -11,6 +11,8 @@
 //! this module only maps a press to them and shows the result at once,
 //! so the cache takes the limit immediately and a restart restores it.
 
+/// Imports the session that stores the limit.
+use music_player::session::Session;
 /// Imports the memory-limit rules and wording.
 use music_player::memory_limit::{
     AUTOMATIC,
@@ -27,19 +29,17 @@ use music_player::memory_limit::{
     step_megabytes,
     supporting_line,
 };
-/// Imports the session that stores the limit.
-use music_player::session::Session;
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 
-/// Imports the window.
-use crate::AppWindow;
 /// Imports the projection and the state accessors of the screen.
 use crate::ui_screen::{
     project,
     read_screen,
     write_screen,
 };
+/// Imports the window.
+use crate::AppWindow;
 
 /// What:
 /// `AUTOMATIC` re-export keeps call sites naming the Automatic limit through this module's own wording.
@@ -207,20 +207,12 @@ fn step_memory(
     // if (target === null) return;
     // ```
     let Some(step_target) = target else {
-        tracing::debug!(
-            step,
-            shown,
-            "the memory limit is at its end; nothing changes"
-        );
+        tracing::debug!(step, shown, "the memory limit is at its end; nothing changes");
         return;
     };
     let next: Option<usize> = Some(step_target);
     if next == chosen {
-        tracing::debug!(
-            step,
-            shown,
-            "the stepped memory limit is the one already in force; nothing changes"
-        );
+        tracing::debug!(step, shown, "the stepped memory limit is the one already in force; nothing changes");
         return;
     }
     tracing::info!(from = ?chosen, to = ?next, step, "stepped the memory limit");

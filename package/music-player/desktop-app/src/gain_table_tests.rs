@@ -133,8 +133,7 @@ fn a_replaced_file_misses_the_table() {
     let cache = CacheHandle::open_at(dir.join("peak-cache"));
     cache.upsert_path(&track, decision(0.5));
     assert!(wait_for_gain(&cache, &track, 0.5));
-    std::fs::write(&track, b"a completely different and longer payload")
-        .expect("the replacement is written");
+    std::fs::write(&track, b"a completely different and longer payload").expect("the replacement is written");
     cache.refresh_listings(std::slice::from_ref(&track));
     let _ = cache.read_stats();
     assert_eq!(

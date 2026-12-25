@@ -2,15 +2,6 @@
 //! a responsive engine saves,
 //! and an engine held by a call that never returns loses nothing of the place
 
-/// Import the module under test.
-use super::*;
-/// Import the engine and its messages.
-use crate::command::{
-    Command,
-    Update,
-};
-/// Import the engine.
-use crate::engine::Engine;
 /// Imports the channels that hold a thread and let it go.
 /// What:
 ///     `mpsc` is the standard library's module of channels with many senders and one receiver.
@@ -22,6 +13,15 @@ use crate::engine::Engine;
 /// // Built in: a Promise and its resolve function.
 /// ```
 use std::sync::mpsc;
+/// Import the module under test.
+use super::*;
+/// Import the engine and its messages.
+use crate::command::{
+    Command,
+    Update,
+};
+/// Import the engine.
+use crate::engine::Engine;
 /// Import the clock.
 use std::time::{
     Duration,
@@ -41,11 +41,8 @@ fn saved_library(label: &str) -> PathBuf {
     ));
     std::fs::create_dir_all(&root).expect("the scratch folder is created");
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    std::fs::copy(
-        manifest.join("fixture").join("tone.flac"),
-        root.join("tone.flac"),
-    )
-    .expect("the fixture track is copied");
+    std::fs::copy(manifest.join("fixture").join("tone.flac"), root.join("tone.flac"))
+        .expect("the fixture track is copied");
     Session {
         source_root: Some(PathBuf::from("/the/folder/before")),
         track_rows_template: Some("kept".to_string()),
@@ -53,7 +50,7 @@ fn saved_library(label: &str) -> PathBuf {
     }
     .save()
     .expect("the session before is written");
-    return root;
+    return root
 }
 
 /// The window saves on a thread of its own,
@@ -63,36 +60,24 @@ fn saved_library(label: &str) -> PathBuf {
 #[test]
 fn a_quit_waits_for_the_setting_the_window_saved_last() {
     let path: PathBuf = crate::session::disposable_session_path();
-    std::fs::create_dir_all(path.parent().expect("the profile folder"))
-        .expect("the profile folder is made");
+    std::fs::create_dir_all(path.parent().expect("the profile folder")).expect("the profile folder is made");
     // A named pipe holds the save while it reads, as a slow disk does.
-    let made = std::process::Command::new("mkfifo")
-        .arg(&path)
-        .status()
-        .expect("mkfifo runs");
+    let made = std::process::Command::new("mkfifo").arg(&path).status().expect("mkfifo runs");
     assert!(made.success(), "the named pipe is made");
     // Handed over on a thread of its own, so that a save done on the calling thread fails here instead of hanging.
-    let window = std::thread::spawn(|| {
-        Session::update_later("the volume", (), |session, ()| session.volume = 0.25)
-    });
-    let mut pipe = std::fs::OpenOptions::new()
-        .write(true)
-        .open(&path)
-        .expect("the pipe opens");
+    let window = std::thread::spawn(|| Session::update_later("the volume", (), |session, ()| session.volume = 0.25));
+    let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).expect("the pipe opens");
     let release = std::thread::spawn(move || {
         // The disk answers after the quit has begun.
         std::thread::sleep(Duration::from_millis(100));
-        std::io::Write::write_all(&mut pipe, br#"{"playback_mode":"in_order"}"#)
-            .expect("the reader gets the text");
+        std::io::Write::write_all(&mut pipe, br#"{"playback_mode":"in_order"}"#).expect("the reader gets the text");
     });
     // The end of a quit whose engine thread has already put everything away.
     let (stages, reached) = mpsc::channel();
     stages.send(QuitStage::Finished).expect("the stage is sent");
     wait_for_the_engine(&reached, None, &CacheHandle::open_degraded());
     // Looked at without waiting: what the quit leaves is what a process that ends now leaves.
-    let saved: bool = std::fs::symlink_metadata(&path)
-        .expect("the session is there")
-        .is_file();
+    let saved: bool = std::fs::symlink_metadata(&path).expect("the session is there").is_file();
     release.join().expect("the release ran");
     window.join().expect("the window's part ran");
     assert!(saved, "the save is finished when the quit returns");
@@ -118,32 +103,22 @@ fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
             }
         },
         CacheHandle::open_degraded(),
-        |_worker| {
-            return Err(crate::error::PlayerError::Audio(
-                "no device in this test".to_string(),
-            ));
-        },
+        |_worker| return Err(crate::error::PlayerError::Audio("no device in this test".to_string())),
     );
     engine.send(Command::OpenRoot {
         root: root.clone(),
         select: Some(root.join("tone.flac")),
         play: false,
     });
-    opened
-        .recv_timeout(Duration::from_secs(10))
-        .expect("the folder opens");
+    opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
     engine.send(Command::SetVolume(0.25));
-    held.recv_timeout(Duration::from_secs(10))
-        .expect("the engine thread is held");
+    held.recv_timeout(Duration::from_secs(10)).expect("the engine thread is held");
     let started = Instant::now();
     engine.quit();
     let quit_took = started.elapsed();
     let saved = Session::load();
     let _ = release.send(());
-    assert!(
-        quit_took < Duration::from_secs(5),
-        "the quit took {quit_took:?}"
-    );
+    assert!(quit_took < Duration::from_secs(5), "the quit took {quit_took:?}");
     assert_eq!(saved.source_root, Some(root));
     assert_eq!(saved.track_rows_template, Some("kept".to_string()));
 }
@@ -210,12 +185,13 @@ fn a_process_that_does_not_finish_closing_is_ended() {
     // ```ts
     // const child = spawnSync(process.execPath, [name, '--exact'], { env: { ...process.env, [PROCESS_TO_BE_ENDED]: '1' } });
     // ```
-    let child: std::process::Output =
-        std::process::Command::new(std::env::current_exe().expect("the test program has a path"))
-            .args([name.as_str(), "--exact", "--nocapture"])
-            .env(PROCESS_TO_BE_ENDED, "1")
-            .output()
-            .expect("the test program starts again");
+    let child: std::process::Output = std::process::Command::new(
+        std::env::current_exe().expect("the test program has a path"),
+    )
+    .args([name.as_str(), "--exact", "--nocapture"])
+    .env(PROCESS_TO_BE_ENDED, "1")
+    .output()
+    .expect("the test program starts again");
     // What:     `from_utf8_lossy(&child.stdout)` lends the printed bytes and reads them as text,
     //           replacing bytes that are no text.
     // Why:      What the child printed says whether it ran the test and whether it got to the end.
@@ -225,19 +201,9 @@ fn a_process_that_does_not_finish_closing_is_ended() {
     // const printed = child.stdout.toString('utf8');
     // ```
     let printed = String::from_utf8_lossy(&child.stdout);
-    assert!(
-        child.status.success(),
-        "the child ended with {}: {printed}",
-        child.status
-    );
-    assert!(
-        printed.contains("running 1 test"),
-        "the child ran no test: {printed}"
-    );
-    assert!(
-        !printed.contains("test result"),
-        "the child was not ended: {printed}"
-    );
+    assert!(child.status.success(), "the child ended with {}: {printed}", child.status);
+    assert!(printed.contains("running 1 test"), "the child ran no test: {printed}");
+    assert!(!printed.contains("test result"), "the child was not ended: {printed}");
 }
 
 #[test]

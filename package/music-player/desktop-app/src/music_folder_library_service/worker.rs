@@ -18,61 +18,61 @@ pub(crate) enum Request {
     /// Apply one folder look,
     /// take over changed other files and flush once.
     Look {
-        /// What:
-        /// `look` holds FolderLook for worker.
+/// What:
+/// `look` holds FolderLook for worker.
         look: FolderLook,
-        /// What:
-        /// `unread` holds the paths below the opened folder that the system denied.
+/// What:
+/// `unread` holds the paths below the opened folder that the system denied.
         unread: Vec<Vec<u8>>,
-        /// What:
-        /// `day` holds u32 for worker.
+/// What:
+/// `day` holds u32 for worker.
         day: u32,
     },
     /// Apply one folder look and hold its records for a later flush.
     ApplyLook {
-        /// What:
-        /// `look` holds FolderLook for worker.
+/// What:
+/// `look` holds FolderLook for worker.
         look: FolderLook,
-        /// What:
-        /// `day` holds u32 for worker.
+/// What:
+/// `day` holds u32 for worker.
         day: u32,
     },
     /// Apply watcher-reported files added,
     /// changed and removed,
     /// holding their records for the next write.
     Changes {
-        /// What:
-        /// `changed` holds the added or changed observed files.
+/// What:
+/// `changed` holds the added or changed observed files.
         changed: Vec<ObservedFile>,
-        /// What:
-        /// `removed` holds the paths the watcher reported gone.
+/// What:
+/// `removed` holds the paths the watcher reported gone.
         removed: Vec<Vec<u8>>,
-        /// What:
-        /// `day` holds the whole-day number for the gone marker.
+/// What:
+/// `day` holds the whole-day number for the gone marker.
         day: u32,
     },
     /// Record many measured levels and hold their facts.
     RecordMeasurements {
-        /// What:
-        /// `files` holds each observed file with its measured decision.
+/// What:
+/// `files` holds each observed file with its measured decision.
         files: Vec<(ObservedFile, Decision)>,
     },
     /// Record one measured level and hold its fact.
     RecordMeasurement {
-        /// What:
-        /// `file` holds ObservedFile for worker.
+/// What:
+/// `file` holds ObservedFile for worker.
         file: ObservedFile,
-        /// What:
-        /// `decision` holds Decision for worker.
+/// What:
+/// `decision` holds Decision for worker.
         decision: Decision,
-        /// What:
-        /// `content_id` holds Option<u128> for worker.
+/// What:
+/// `content_id` holds Option<u128> for worker.
         content_id: Option<u128>,
     },
     /// Read other devices' changed facts files.
     TakeOver {
-        /// What:
-        /// `present` holds Vec<ObservedFile> for worker.
+/// What:
+/// `present` holds Vec<ObservedFile> for worker.
         present: Vec<ObservedFile>,
     },
     /// Say that every request sent before this one is done.
@@ -90,8 +90,8 @@ pub(crate) enum Request {
     ),
     /// Write one last track and position.
     WriteListening {
-        /// What:
-        /// `state` holds ListeningState for worker.
+/// What:
+/// `state` holds ListeningState for worker.
         state: ListeningState,
     },
     /// Read the current launch list from memory.

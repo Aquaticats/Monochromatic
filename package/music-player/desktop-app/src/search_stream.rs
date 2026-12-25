@@ -24,8 +24,6 @@
 //! streamWorker.onmessage = ({ firstIndex, names }) => index.append(prepare(names)); // off the walk's thread
 //! ```
 
-/// Imports the shared ownership type that shares the service state with the stream thread.
-use std::sync::Arc;
 /// Imports the atomic ordering that publishes the stream's progress.
 use std::sync::atomic::Ordering;
 /// Imports the channel ends through which the stream thread takes requests and answers flushes.
@@ -33,16 +31,18 @@ use std::sync::mpsc::{
     Receiver,
     Sender,
 };
+/// Imports the shared ownership type that shares the service state with the stream thread.
+use std::sync::Arc;
 /// Imports the duration type that bounds each wait for a flush.
 use std::time::Duration;
 
-/// Imports the shared state and the writer helpers that the stream thread uses.
-use crate::search_worker::Shared;
 /// Imports the prepared batch and the function that prepares it.
 use search_core::search_index_batch::{
     PreparedBatch,
     prepare_batch,
 };
+/// Imports the shared state and the writer helpers that the stream thread uses.
+use crate::search_worker::Shared;
 
 /// What:
 ///      `pub(crate) const FLUSH_PATIENCE: Duration`.
@@ -195,7 +195,8 @@ fn apply_batch(
     };
     loop {
         // Read one snapshot's generation and track count to name what this append expects.
-        let (generation, known): (u64, usize) = shared.index.generation_and_track_count();
+        let (generation, known): (u64, usize) =
+            shared.index.generation_and_track_count();
         if generation != expected_generation {
             tracing::warn!(
                 generation,
@@ -215,10 +216,7 @@ fn apply_batch(
         }
         // Prepare the batch outside the snapshot and publish it at the expected count.
         let prepared: PreparedBatch = prepare_batch(names);
-        if shared
-            .index
-            .append(expected_generation, first_index, prepared)
-        {
+        if shared.index.append(expected_generation, first_index, prepared) {
             shared.signal_grew();
             return;
         }

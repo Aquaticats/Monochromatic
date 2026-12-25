@@ -600,8 +600,7 @@ pub(crate) struct Controller {
     pub(crate) music_folder_test_paths: Option<(PathBuf, PathBuf)>,
     /// Test-only hooks for the cache folder operations.
     #[cfg(test)]
-    pub(crate) music_folder_test_hooks:
-        Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
+    pub(crate) music_folder_test_hooks: Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
 }
 
 /// What:
@@ -1105,6 +1104,7 @@ impl Controller {
         // ```
         self.emit(Update::Position(0.0));
     }
+
 
     /// What:
     ///      `pub(crate) fn after_move(&mut self, moved: Option<usize>)`.

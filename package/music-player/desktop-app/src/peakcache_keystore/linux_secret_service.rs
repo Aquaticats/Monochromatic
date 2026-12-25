@@ -3,28 +3,28 @@
 //! Secrets are read only from unlocked items,
 //! and searches never prompt for unlock.
 
-/// Import the prompt result type the platform adapter answers.
-use super::KeystorePromptResult;
-/// Import the stream extension that reads one signal message at a time.
-use futures_util::StreamExt;
 /// Import the map type for item attributes and returned secrets.
 use std::collections::HashMap;
 /// Import the non-zero queue bound type used when subscribing to the prompt's completion signal.
 use std::num::NonZeroUsize;
+/// Import the stream extension that reads one signal message at a time.
+use futures_util::StreamExt;
 /// Import the normalized keystore answer from `truepeak-core`.
 use truepeak_core::KeystoreAnswer;
-/// Import the D-Bus signal stream that carries the prompt's completion.
-use zbus::MessageStream;
 /// Import the D-Bus match-rule builder and message-kind constant used to follow the prompt signal.
 use zbus::match_rule::MatchRule;
 /// Import the D-Bus message kind constant that selects signals.
 use zbus::message::Type;
+/// Import the D-Bus signal stream that carries the prompt's completion.
+use zbus::MessageStream;
 /// Import the D-Bus object path and variant types from `zbus`.
 use zbus::{
     OwnedObjectPath,
     OwnedVariant,
     Variant,
 };
+/// Import the prompt result type the platform adapter answers.
+use super::KeystorePromptResult;
 
 /// Well-known D-Bus service name of the Secret Service.
 const SERVICE: &str = "org.freedesktop.secrets";
@@ -150,7 +150,9 @@ pub(super) fn load_quiet() -> KeystoreAnswer {
 ///     `Prompt.Prompt` returns before the person answers,
 ///     so the adapter follows the signal to learn whether an unlock happened or the dialog was dismissed.
 ///
-async fn await_prompt_completion(mut stream: MessageStream) -> Option<bool> {
+async fn await_prompt_completion(
+    mut stream: MessageStream,
+) -> Option<bool> {
     while let Some(received) = stream.next().await {
         let message = match received {
             Ok(message) => message,
@@ -159,13 +161,7 @@ async fn await_prompt_completion(mut stream: MessageStream) -> Option<bool> {
                 return None;
             }
         };
-        if message
-            .header()
-            .member()
-            .map(ToString::to_string)
-            .as_deref()
-            != Some("Completed")
-        {
+        if message.header().member().map(ToString::to_string).as_deref() != Some("Completed") {
             continue;
         }
         let (dismissed,) = match message.body().deserialize::<(bool,)>() {
@@ -237,14 +233,15 @@ pub(super) fn prompt_unlock() -> KeystorePromptResult {
         }
     };
     let queue = NonZeroUsize::new(4);
-    let stream =
-        match crate::dbus_step_bound::step(MessageStream::for_match_rule(rule, &conn, queue)) {
-            Ok(stream) => stream,
-            Err(error) => {
-                tracing::debug!(%error, "secret service prompt subscription failed");
-                return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
-            }
-        };
+    let stream = match crate::dbus_step_bound::step(MessageStream::for_match_rule(
+        rule, &conn, queue,
+    )) {
+        Ok(stream) => stream,
+        Err(error) => {
+            tracing::debug!(%error, "secret service prompt subscription failed");
+            return KeystorePromptResult::Answered(KeystoreAnswer::Unreachable);
+        }
+    };
     let prompt_call = crate::dbus_step_bound::step(conn.call_method(
         Some(SERVICE),
         prompt_path.as_str(),
@@ -277,10 +274,7 @@ pub(super) fn seal(secret: [u8; 32]) -> bool {
         return false;
     };
     let mut props: HashMap<&str, Variant<'_>> = HashMap::new();
-    props.insert(
-        PROP_LABEL,
-        Variant::from("Monochromatic Music Player peak cache"),
-    );
+    props.insert(PROP_LABEL, Variant::from("Monochromatic Music Player peak cache"));
     let mut item_attrs: HashMap<&str, &str> = HashMap::new();
     item_attrs.insert(ATTR_APP, ATTR_APP_VAL);
     item_attrs.insert(ATTR_PURPOSE, ATTR_PURPOSE_VAL);

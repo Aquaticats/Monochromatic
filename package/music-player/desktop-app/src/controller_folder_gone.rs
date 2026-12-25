@@ -5,28 +5,6 @@
 //! Nothing is walked and nothing is written to the folder,
 //! until the waiting that a start uses finds it again.
 
-/// Import what the controller tells the window.
-/// What:
-///     `Update` is the message the engine sends to the window.
-/// Why:
-///     The window says that the folder is away and that it is back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Update } from './command';
-/// ```
-use crate::command::Update;
-/// Import the controller.
-/// What:
-///     `Controller` is the player's state on the engine thread.
-/// Why:
-///     These are more of its methods.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Controller } from './controller';
-/// ```
-use crate::controller::Controller;
 /// Import the watch over the open folder.
 /// What:
 ///     `FolderPresence` looks at the folder's entry on a thread of its own.
@@ -38,6 +16,39 @@ use crate::controller::Controller;
 /// import { FolderPresence } from './folder_presence';
 /// ```
 use crate::folder_presence::FolderPresence;
+/// Import the controller.
+/// What:
+///     `Controller` is the player's state on the engine thread.
+/// Why:
+///     These are more of its methods.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Controller } from './controller';
+/// ```
+use crate::controller::Controller;
+/// Import what the controller tells the window.
+/// What:
+///     `Update` is the message the engine sends to the window.
+/// Why:
+///     The window says that the folder is away and that it is back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Update } from './command';
+/// ```
+use crate::command::Update;
+/// Import the length of time.
+/// What:
+///     `Duration` is a length of time.
+/// Why:
+///     The longest rest between two looks while music plays is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const restMs: number = 60_000;
+/// ```
+use std::time::Duration;
 /// Import the path types.
 /// What:
 ///     `Path` is a borrowed file path and `PathBuf` an owned one.
@@ -52,17 +63,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import the length of time.
-/// What:
-///     `Duration` is a length of time.
-/// Why:
-///     The longest rest between two looks while music plays is one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const restMs: number = 60_000;
-/// ```
-use std::time::Duration;
 
 /// The longest a playing player goes without looking at its folder when nothing hints at a loss.
 /// It is needed because no system reports every loss:
@@ -180,7 +180,7 @@ impl Controller {
         };
         presence.look();
         self.waiting_failures.looked_at_nanos = now;
-        return true;
+        return true
     }
 
     /// Look once a minute while music plays,
@@ -191,9 +191,7 @@ impl Controller {
     /// pollFolderPresence(): boolean
     /// ```
     pub(crate) fn poll_folder_presence(&mut self) -> bool {
-        let since: u64 = self
-            .listening_now_nanos()
-            .saturating_sub(self.waiting_failures.looked_at_nanos);
+        let since: u64 = self.listening_now_nanos().saturating_sub(self.waiting_failures.looked_at_nanos);
         // `as_nanos` counts in a wider number than the clock here holds; a minute fits.
         if self.playing && u128::from(since) >= LOOK_WITHOUT_A_HINT_AFTER.as_nanos() {
             self.look_at_the_folder();
@@ -203,7 +201,7 @@ impl Controller {
         if self.music_folder_start.pending_open.is_some() {
             return false;
         }
-        return self.act_on_a_look();
+        return self.act_on_a_look()
     }
 
     /// Act on a look that has answered,
@@ -220,11 +218,7 @@ impl Controller {
         // ```ts
         // const gone = this.folderPresence?.answer(); if (gone === undefined) return false;
         // ```
-        let Some(gone) = self
-            .folder_presence
-            .as_mut()
-            .and_then(FolderPresence::answer)
-        else {
+        let Some(gone) = self.folder_presence.as_mut().and_then(FolderPresence::answer) else {
             return false;
         };
         if gone {
@@ -232,7 +226,7 @@ impl Controller {
         } else {
             self.say_what_failed();
         }
-        return true;
+        return true
     }
 
     /// Load the track a move has come to.
@@ -347,23 +341,13 @@ impl Controller {
     #[cfg(test)]
     pub(crate) fn await_the_look_in_a_test(&mut self) {
         if self.folder_questions.answers_are_polled_in_a_test
-            || self
-                .source_root
-                .as_deref()
-                .is_some_and(crate::folder_question::hung_drive::is_hung)
+            || self.source_root.as_deref().is_some_and(crate::folder_question::hung_drive::is_hung)
         {
             return;
         }
         let deadline = std::time::Instant::now() + Duration::from_secs(120);
-        while self
-            .folder_presence
-            .as_ref()
-            .is_some_and(FolderPresence::is_looking)
-        {
-            assert!(
-                std::time::Instant::now() < deadline,
-                "the look did not answer"
-            );
+        while self.folder_presence.as_ref().is_some_and(FolderPresence::is_looking) {
+            assert!(std::time::Instant::now() < deadline, "the look did not answer");
             if !self.act_on_a_look() {
                 std::thread::park_timeout(Duration::from_micros(200));
             }
@@ -446,7 +430,7 @@ impl Controller {
         if self.is_leaving(path) {
             return self.read_ahead.holds_whole(path);
         }
-        return !self.music_folder_start.folder_gone || self.read_ahead.holds(path);
+        return !self.music_folder_start.folder_gone || self.read_ahead.holds(path)
     }
 
     /// Tell the person that what they asked for is in the folder that is away.
@@ -494,7 +478,7 @@ impl Controller {
         }
         self.select_again(before);
         self.answer_folder_gone();
-        return true;
+        return true
     }
 
     /// Put the selection back where it was.

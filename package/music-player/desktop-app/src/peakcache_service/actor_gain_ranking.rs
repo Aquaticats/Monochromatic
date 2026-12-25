@@ -8,10 +8,6 @@
 //! the table must keep the best level for a track while the music-folder file and
 //! the private cache fill it from two sources.
 
-/// Import the actor state these methods extend.
-use super::actor::ActorState;
-/// Import the table key derivation shared with the gain-table module.
-use super::actor_gains::key_of_path;
 /// Import the borrowed track path key type.
 use std::path::Path;
 /// Import the shared table writer,
@@ -23,6 +19,10 @@ use truepeak_core::{
     TrackGainKey,
     gain_ranking::GainRanking as CoreGainRanking,
 };
+/// Import the table key derivation shared with the gain-table module.
+use super::actor_gains::key_of_path;
+/// Import the actor state these methods extend.
+use super::actor::ActorState;
 
 /// Per-track decision ranks and music-folder levels kept beside the gain table.
 pub(super) struct GainRanking {
@@ -49,8 +49,7 @@ impl GainRanking {
         kind: DecisionKind,
         from_music_folder: bool,
     ) {
-        self.inner
-            .record(gains, key_of_path(path), gain, kind, from_music_folder);
+        self.inner.record(gains, key_of_path(path), gain, kind, from_music_folder);
     }
 
     /// Drop one track's rank and music-folder level and remove its table entry.
@@ -106,7 +105,6 @@ impl ActorState {
         gain: f32,
         kind: DecisionKind,
     ) {
-        self.gain_ranking
-            .record(&mut self.gains, path, gain, kind, true);
+        self.gain_ranking.record(&mut self.gains, path, gain, kind, true);
     }
 }

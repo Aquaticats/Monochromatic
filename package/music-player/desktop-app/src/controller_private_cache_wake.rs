@@ -43,14 +43,8 @@ pub(super) struct PrivateListing {
 impl PrivateListing {
     /// One walk's listing for `cache`,
     /// of the folder `root`.
-    pub(super) fn new(
-        cache: crate::peakcache::CacheHandle,
-        root: PathBuf,
-    ) -> PrivateListing {
-        return PrivateListing {
-            cache,
-            root,
-        };
+    pub(super) fn new(cache: crate::peakcache::CacheHandle, root: PathBuf) -> PrivateListing {
+        return PrivateListing { cache, root };
     }
 
     /// Say that a listing begins.
@@ -61,10 +55,7 @@ impl PrivateListing {
     /// Say that the listing ended,
     /// which waits for the cache's thread,
     /// and have the locks of `tracks` rebuilt.
-    pub(super) fn end(
-        &self,
-        tracks: &[PathBuf],
-    ) {
+    pub(super) fn end(&self, tracks: &[PathBuf]) {
         self.cache.finish_listing();
         self.cache.relock_unit(tracks);
     }
@@ -74,11 +65,7 @@ impl PrivateListing {
 impl crate::scan_stream::BatchListener for PrivateListing {
     /// Batches of paths go nowhere:
     /// the list is already shown.
-    fn on_batch(
-        &mut self,
-        _batch: &[PathBuf],
-    ) {
-    }
+    fn on_batch(&mut self, _batch: &[PathBuf]) {}
 
     /// Send one folder's page rows.
     fn on_folder_complete(
@@ -87,8 +74,7 @@ impl crate::scan_stream::BatchListener for PrivateListing {
         entries: &[crate::scan_stream::FolderEntry],
     ) {
         // `&self.root` lends the path: the callee reads it and keeps nothing.
-        let chunks =
-            crate::peakcache::pages::page_listing_chunks_for_folder(&self.root, folder, entries);
+        let chunks = crate::peakcache::pages::page_listing_chunks_for_folder(&self.root, folder, entries);
         if !chunks.is_empty() {
             self.cache.add_page_listing(chunks);
         }
@@ -117,10 +103,7 @@ impl Controller {
     /// ```ts
     /// wakeOrSleepFor(root: string): void
     /// ```
-    pub(crate) fn wake_or_sleep_for(
-        &mut self,
-        root: &Path,
-    ) {
+    pub(crate) fn wake_or_sleep_for(&mut self, root: &Path) {
         if crate::refusing_folders::refused(root) {
             self.peaks.wake_up();
         } else {
@@ -161,10 +144,7 @@ impl Controller {
     /// ```ts
     /// rememberRefusal(hasRefused: boolean): void
     /// ```
-    pub(crate) fn remember_refusal(
-        &self,
-        has_refused: bool,
-    ) {
+    pub(crate) fn remember_refusal(&self, has_refused: bool) {
         if !has_refused && self.peaks.is_asleep() {
             return;
         }
@@ -213,8 +193,7 @@ impl Controller {
         let _detached = thread::spawn(move || {
             let mut listing = PrivateListing::new(cache, root.clone());
             listing.begin();
-            let tracks: Vec<PathBuf> =
-                crate::scan_stream::scan_streaming(&root, usize::MAX, &mut listing);
+            let tracks: Vec<PathBuf> = crate::scan_stream::scan_streaming(&root, usize::MAX, &mut listing);
             listing.end(&tracks);
             if done_in.send(()).is_ok() {
                 wake.unpark();

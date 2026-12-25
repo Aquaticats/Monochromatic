@@ -52,11 +52,7 @@ fn a_given_up_indicator_is_tried_again_after_the_permission_changed_and_only_the
     }
     let seen = calls.lock().expect("not poisoned").clone();
     notifier.shutdown();
-    assert_eq!(
-        seen.first().map(|call| return call.body.as_str()),
-        Some("3 of 10"),
-        "{seen:?}"
-    );
+    assert_eq!(seen.first().map(|call| return call.body.as_str()), Some("3 of 10"), "{seen:?}");
 }
 
 /// An indicator that cannot be brought up to date is taken away,
@@ -96,9 +92,5 @@ fn an_indicator_whose_update_fails_is_withdrawn() {
     }
     let withdrawn = closed.lock().expect("not poisoned").clone();
     notifier.shutdown();
-    assert_eq!(
-        withdrawn,
-        vec![1],
-        "the one indicator that was up is taken away"
-    );
+    assert_eq!(withdrawn, vec![1], "the one indicator that was up is taken away");
 }

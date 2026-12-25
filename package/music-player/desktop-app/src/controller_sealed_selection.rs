@@ -21,10 +21,7 @@
 /// ```ts
 /// type Path = string;
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::{Path, PathBuf};
 /// Import the receiving end of a one-answer channel.
 /// What:
 ///     `Receiver<T>` gets what another thread sends.
@@ -153,11 +150,7 @@ impl SealedSelection {
     /// ```ts
     /// ask(cache: CacheHandle, path: string): void
     /// ```
-    pub(crate) fn ask(
-        &mut self,
-        cache: &CacheHandle,
-        path: &Path,
-    ) {
+    pub(crate) fn ask(&mut self, cache: &CacheHandle, path: &Path) {
         // The same path with a name or a request on its way needs nothing.
         if self.path == path && (self.sealed.is_some() || self.pending.is_some()) {
             return;
@@ -166,12 +159,7 @@ impl SealedSelection {
     }
 
     /// Send one request and forget the earlier one.
-    fn send(
-        &mut self,
-        cache: &CacheHandle,
-        path: &Path,
-        wanted: bool,
-    ) {
+    fn send(&mut self, cache: &CacheHandle, path: &Path, wanted: bool) {
         // `to_path_buf()` makes an owned copy of the borrowed path.
         self.path = path.to_path_buf();
         // `None` is "no name yet".
@@ -195,12 +183,7 @@ impl SealedSelection {
     /// ```ts
     /// take(cache: CacheHandle, path: string, patience: number): Sealing
     /// ```
-    pub(crate) fn take(
-        &mut self,
-        cache: &CacheHandle,
-        path: &Path,
-        patience: Duration,
-    ) -> Sealing {
+    pub(crate) fn take(&mut self, cache: &CacheHandle, path: &Path, patience: Duration) -> Sealing {
         if self.path != path || (self.sealed.is_none() && self.pending.is_none()) {
             self.send(cache, path, true);
         }
@@ -243,10 +226,7 @@ impl SealedSelection {
     }
 
     /// Whether the slot is about this path.
-    pub(crate) fn is_about(
-        &self,
-        path: &Path,
-    ) -> bool {
+    pub(crate) fn is_about(&self, path: &Path) -> bool {
         return self.path == path;
     }
 }
@@ -308,8 +288,7 @@ impl Controller {
                 // rather than being written again at every look here.
                 if self.music_folder_start.wake_feed.is_some()
                     && !matches!(
-                        self.sealed_selection
-                            .take(&self.peaks, &relative, Duration::ZERO),
+                        self.sealed_selection.take(&self.peaks, &relative, Duration::ZERO),
                         Sealing::Sealed(_)
                     )
                 {

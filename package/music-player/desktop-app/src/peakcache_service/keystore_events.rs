@@ -5,14 +5,14 @@
 //! Why:
 //! both the track-listing unlock and the keystore-only unlock report through the same functions.
 
-/// Import the shared callback the actor uses to report keystore notice events.
-use crate::peakcache_events::KeystoreNoticeSink;
 /// Import the shared notice event and opened-outcome types.
 use truepeak_core::{
     KeystoreAnswer,
     KeystoreNoticeEvent,
     PrivacyCacheOpened as Opened,
 };
+/// Import the shared callback the actor uses to report keystore notice events.
+use crate::peakcache_events::KeystoreNoticeSink;
 
 /// Report one raw keystore answer to the window's notice decision.
 /// What:

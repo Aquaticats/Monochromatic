@@ -40,7 +40,6 @@ fn a_second_click_while_a_chooser_is_open_starts_nothing() {
         .recv_timeout(Duration::from_secs(5))
         .expect("the first chooser finished its work");
     first.join().expect("the first chooser thread ended");
-    let again = start_folder_chooser(finish_immediately)
-        .expect("a new chooser is allowed after the first ended");
+    let again = start_folder_chooser(finish_immediately).expect("a new chooser is allowed after the first ended");
     again.join().expect("the second chooser thread ended");
 }

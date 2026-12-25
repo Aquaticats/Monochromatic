@@ -24,10 +24,10 @@ use std::cell::RefCell;
 /// Imports the shared ownership type that shares the model with the window.
 use std::rc::Rc;
 
-/// Imports the answer type that arrives from the service.
-use music_player::search_service::SearchAnswer;
 /// Imports the result type that rows are built from.
 use search_core::search_results::SearchResult;
+/// Imports the answer type that arrives from the service.
+use music_player::search_service::SearchAnswer;
 /// Imports the model trait and the model types of the window.
 use slint::{
     Model,

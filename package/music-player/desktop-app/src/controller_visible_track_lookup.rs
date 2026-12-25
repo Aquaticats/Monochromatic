@@ -27,10 +27,10 @@ use crate::measure_peek::{
     measure_from_known_fact,
     measures_from_decisions,
 };
-/// Import the cache actor's page lookup answer and its store-availability flag.
-use crate::peakcache::PageLookup;
 /// Import the update's measure shape.
 use crate::track_measure::TrackMeasure;
+/// Import the cache actor's page lookup answer and its store-availability flag.
+use crate::peakcache::PageLookup;
 
 /// What:
 ///     `VisibleTrackLookupRequest` names one visible-row lookup:
@@ -257,10 +257,7 @@ impl Controller {
         // const wake = Worker.current;
         // ```
         let wake = std::thread::current();
-        match self
-            .peaks
-            .request_page_lookup_with_fit(&request.paths, wake)
-        {
+        match self.peaks.request_page_lookup_with_fit(&request.paths, wake) {
             Some(answer) => {
                 // What:     Keep the request and its answer channel until the loop polls the reply.
                 // Why:      Nothing is applied on the calling thread, so a busy actor never blocks it.

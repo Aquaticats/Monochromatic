@@ -45,11 +45,7 @@ pub(crate) fn play_row(
 ) {
     let (current, auto_play_on_select, shown) = {
         let state = read_screen();
-        (
-            state.current_index,
-            state.auto_play_on_select,
-            state.paths.get(index).cloned(),
-        )
+        (state.current_index, state.auto_play_on_select, state.paths.get(index).cloned())
     };
     // The song the row shows, taken now: the row number alone names another one once the engine has a new list.
     let Some(path) = shown else {
@@ -93,12 +89,7 @@ pub(crate) fn play_row_now(
         };
         current == Some(path)
     };
-    send_row_activation(
-        engine,
-        index,
-        path.to_path_buf(),
-        row_activation_for(true, is_current),
-    );
+    send_row_activation(engine, index, path.to_path_buf(), row_activation_for(true, is_current));
 }
 
 /// What:

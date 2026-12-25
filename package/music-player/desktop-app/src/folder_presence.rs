@@ -39,22 +39,6 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
-/// Import the channel that carries the news between threads.
-/// What:
-///     `mpsc` is the standard library's queue with a `Sender` half and a `Receiver` half.
-/// Why:
-///     The looking thread says once that the folder is gone,
-///     and learns through a second queue that nobody waits any more.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MessageChannel } from 'node:worker_threads';
-/// ```
-use std::sync::mpsc::{
-    self,
-    Receiver,
-    Sender,
-};
 /// Import the shared pointer and the write-once cell.
 /// What:
 ///     `Arc` lets several threads own one value,
@@ -70,6 +54,22 @@ use std::sync::mpsc::{
 use std::sync::{
     Arc,
     OnceLock,
+};
+/// Import the channel that carries the news between threads.
+/// What:
+///     `mpsc` is the standard library's queue with a `Sender` half and a `Receiver` half.
+/// Why:
+///     The looking thread says once that the folder is gone,
+///     and learns through a second queue that nobody waits any more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MessageChannel } from 'node:worker_threads';
+/// ```
+use std::sync::mpsc::{
+    self,
+    Receiver,
+    Sender,
 };
 /// Import threads.
 /// What:
@@ -105,7 +105,7 @@ fn device_of(metadata: &std::fs::Metadata) -> Option<u64> {
     // ```
     /// The trait that gives metadata its drive number.
     use std::os::unix::fs::MetadataExt;
-    return Some(metadata.dev());
+    return Some(metadata.dev())
 }
 
 /// Windows gives no such number here:
@@ -117,7 +117,7 @@ fn device_of(metadata: &std::fs::Metadata) -> Option<u64> {
 /// ```
 #[cfg(not(unix))]
 fn device_of(_metadata: &std::fs::Metadata) -> Option<u64> {
-    return None;
+    return None
 }
 
 /// Whether the opened folder `root` is no longer there.
@@ -145,7 +145,7 @@ pub(crate) fn is_gone(
         Ok(metadata) => metadata,
         Err(error) => {
             tracing::debug!(?error, root = %root.display(), "the opened folder does not answer as a folder");
-            return error.kind() != std::io::ErrorKind::PermissionDenied;
+            return error.kind() != std::io::ErrorKind::PermissionDenied
         }
     };
     if !metadata.is_dir() {
@@ -170,7 +170,7 @@ pub(crate) fn is_gone(
         Ok(mut entries) => return entries.next().is_none(),
         Err(error) => {
             tracing::debug!(?error, root = %root.display(), "the opened folder could not be listed");
-            return false;
+            return false
         }
     }
 }
@@ -286,7 +286,7 @@ impl FolderPresence {
             look_once_more: false,
         };
         presence.look();
-        return presence;
+        return presence
     }
 
     /// Ask for a look,
@@ -333,7 +333,7 @@ impl FolderPresence {
                 return None;
             }
         }
-        return Some(gone);
+        return Some(gone)
     }
 
     /// Whether an answer is still to come.
@@ -344,7 +344,7 @@ impl FolderPresence {
     /// ```
     #[cfg(test)]
     pub(crate) fn is_looking(&self) -> bool {
-        return self.looking;
+        return self.looking
     }
 
     /// How many looks the thread has made.
@@ -355,7 +355,7 @@ impl FolderPresence {
     /// ```
     #[cfg(test)]
     pub(crate) fn looks_made(&self) -> usize {
-        return self.looks.load(Ordering::Acquire);
+        return self.looks.load(Ordering::Acquire)
     }
 
     /// The drive the folder was first seen on.
@@ -365,7 +365,7 @@ impl FolderPresence {
     /// device(): number | undefined
     /// ```
     pub(crate) fn device(&self) -> Option<u64> {
-        return self.device.get().copied();
+        return self.device.get().copied()
     }
 }
 

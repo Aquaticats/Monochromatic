@@ -387,13 +387,7 @@ fn transitions_leave_older_queue_unchanged() {
 // so a held message keeps its place however far the clock has moved.
 #[test]
 fn a_held_pill_does_not_expire_past_its_time() {
-    let queue = show_timed(
-        &FeedbackQueue::EMPTY,
-        undo_message("u"),
-        START_MS,
-        ONE_SECOND_MS,
-    )
-    .hold("u");
+    let queue = show_timed(&FeedbackQueue::EMPTY, undo_message("u"), START_MS, ONE_SECOND_MS).hold("u");
     assert_eq!(
         queue.next_expiry_ms(),
         None,
@@ -410,14 +404,9 @@ fn a_held_pill_does_not_expire_past_its_time() {
 // so a user who leaves near the end still has the whole time to read the pill.
 #[test]
 fn a_released_pill_is_visible_for_its_whole_time_again() {
-    let released = show_timed(
-        &FeedbackQueue::EMPTY,
-        undo_message("u"),
-        START_MS,
-        ONE_SECOND_MS,
-    )
-    .hold("u")
-    .release("u", START_MS + THREE_SECONDS_MS);
+    let released = show_timed(&FeedbackQueue::EMPTY, undo_message("u"), START_MS, ONE_SECOND_MS)
+        .hold("u")
+        .release("u", START_MS + THREE_SECONDS_MS);
     assert_eq!(
         released.next_expiry_ms(),
         Some(START_MS + THREE_SECONDS_MS + ONE_SECOND_MS)
@@ -450,9 +439,7 @@ fn holding_the_pill_leaves_an_error_on_its_own_timer() {
         Some(START_MS + FEEDBACK_ERROR_DURATION_MS)
     );
     assert_eq!(
-        queue
-            .expire(START_MS + FEEDBACK_ERROR_DURATION_MS)
-            .visible(),
+        queue.expire(START_MS + FEEDBACK_ERROR_DURATION_MS).visible(),
         [undo_message("u")]
     );
 }

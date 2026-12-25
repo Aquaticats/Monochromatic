@@ -15,26 +15,6 @@ use std::sync::Arc;
 /// Import the four-way quiet keystore answer shared with the cache crate.
 use truepeak_core::KeystoreAnswer;
 
-/// Re-export the shared pure retry schedule from `truepeak-core`.
-/// What:
-///     `KeystoreRetry` tracks the five-second window and marks one attempt in flight.
-/// Why:
-///     the schedule lives in `truepeak-core` and desktop uses it without a copy.
-pub(crate) use truepeak_core::KeystoreRetry;
-/// Re-export the shared retry clock under the desktop module's `RetryClock` name.
-/// What:
-///     `RetryClock` reads either monotone production time or a test cell another thread moves.
-/// Why:
-///     production and retry tests in the desktop actor use the shared clock type.
-pub(crate) use truepeak_core::KeystoreRetryClock as RetryClock;
-/// Re-export the shared retry step result under the desktop module's `RetryStep` name.
-/// What:
-///     `RetryStep` says whether to wait,
-///     make one numbered call,
-///     or finish the window.
-/// Why:
-///     the actor loop matches this value without defining a second step type.
-pub(crate) use truepeak_core::KeystoreRetryStep as RetryStep;
 /// Re-export the shared retry window and spacing constants from `truepeak-core` for tests.
 /// What:
 ///     the two durations name the whole retry sequence and the wait from one call's end to the next.
@@ -45,6 +25,26 @@ pub(crate) use truepeak_core::{
     KEYSTORE_RETRY_SPACING,
     KEYSTORE_RETRY_WINDOW,
 };
+/// Re-export the shared pure retry schedule from `truepeak-core`.
+/// What:
+///     `KeystoreRetry` tracks the five-second window and marks one attempt in flight.
+/// Why:
+///     the schedule lives in `truepeak-core` and desktop uses it without a copy.
+pub(crate) use truepeak_core::KeystoreRetry;
+/// Re-export the shared retry step result under the desktop module's `RetryStep` name.
+/// What:
+///     `RetryStep` says whether to wait,
+///     make one numbered call,
+///     or finish the window.
+/// Why:
+///     the actor loop matches this value without defining a second step type.
+pub(crate) use truepeak_core::KeystoreRetryStep as RetryStep;
+/// Re-export the shared retry clock under the desktop module's `RetryClock` name.
+/// What:
+///     `RetryClock` reads either monotone production time or a test cell another thread moves.
+/// Why:
+///     production and retry tests in the desktop actor use the shared clock type.
+pub(crate) use truepeak_core::KeystoreRetryClock as RetryClock;
 
 /// What:
 ///     `KeystoreSource` produces one quiet keystore answer from any thread:

@@ -7,14 +7,14 @@ use super::{
     AwaitedTrack,
     track_of_the_last_place,
 };
+/// The record a music folder keeps of what was heard last.
+use truepeak_core::appended_records::ListeningState;
 /// Paths,
 /// borrowed and owned.
 use std::path::{
     Path,
     PathBuf,
 };
-/// The record a music folder keeps of what was heard last.
-use truepeak_core::appended_records::ListeningState;
 
 /// A record of the folder that names `below`.
 fn record_of(below: &str) -> ListeningState {
@@ -22,7 +22,7 @@ fn record_of(below: &str) -> ListeningState {
         path: below.as_bytes().to_vec(),
         position_secs: 3.0,
         written_at_nanos: 1,
-    };
+    }
 }
 
 /// The folder's record names the same track:
@@ -32,9 +32,7 @@ fn record_of(below: &str) -> ListeningState {
 fn the_same_track_is_taken_by_its_path() {
     let hash = crate::session::hash_of_a_track(b"A/b.flac");
     let track = track_of_the_last_place(Path::new("/music"), &hash, Some(&record_of("A/b.flac")));
-    assert!(
-        matches!(track, AwaitedTrack::Path(path) if path == PathBuf::from("/music").join("A").join("b.flac"))
-    );
+    assert!(matches!(track, AwaitedTrack::Path(path) if path == PathBuf::from("/music").join("A").join("b.flac")));
 }
 
 /// Another track or no record at all leaves the hash to be searched for.

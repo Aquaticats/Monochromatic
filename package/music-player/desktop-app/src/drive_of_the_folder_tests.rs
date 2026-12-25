@@ -21,13 +21,10 @@ fn scratch(name: &str) -> PathBuf {
     let root = crate::test_scratch::scratch_root().join(format!(
         "drive-record-{name}-{}-{}",
         std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("after the epoch")
-            .as_nanos()
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("after the epoch").as_nanos()
     ));
     std::fs::create_dir_all(&root).expect("the scratch folder");
-    return std::fs::canonicalize(root).expect("the scratch folder resolves");
+    return std::fs::canonicalize(root).expect("the scratch folder resolves")
 }
 
 /// One drive mounted at `point` with one identity.
@@ -37,29 +34,20 @@ struct OneDrive {
 }
 
 impl Drives for OneDrive {
-    fn identity_of(
-        &self,
-        _folder: &Path,
-    ) -> Option<(String, bool)> {
-        return Some(self.identity.clone());
+    fn identity_of(&self, _folder: &Path) -> Option<(String, bool)> {
+        return Some(self.identity.clone())
     }
 
     fn what_is_mounted(&self) -> Vec<u8> {
-        return Vec::new();
+        return Vec::new()
     }
 
     fn mounts(&self) -> Vec<monochromatic_mounted_volumes::a_mounted_volume::MountedVolume> {
-        return vec![
-            super::mounted_at(Path::new("/")),
-            super::mounted_at(&self.point),
-        ];
+        return vec![super::mounted_at(Path::new("/")), super::mounted_at(&self.point)]
     }
 
-    fn mounted_with(
-        &self,
-        _identity: &str,
-    ) -> Vec<PathBuf> {
-        return vec![self.point.clone()];
+    fn mounted_with(&self, _identity: &str) -> Vec<PathBuf> {
+        return vec![self.point.clone()]
     }
 }
 
@@ -68,20 +56,10 @@ fn a_mark_is_written_once_and_read_again() {
     let cache = scratch("mark").join(CACHE_FOLDER_NAME);
     let mark = ensure_mark(&cache).expect("a folder that can be written gets a mark");
     assert_eq!(mark.len(), super::MARK_LENGTH);
-    assert_eq!(
-        ensure_mark(&cache),
-        Some(mark.clone()),
-        "the mark of a library stays"
-    );
+    assert_eq!(ensure_mark(&cache), Some(mark.clone()), "the mark of a library stays");
     assert_eq!(read_mark(&cache), Some(mark.clone()));
     assert!(carries(cache.parent().expect("the music folder"), &mark));
-    assert!(
-        carries(
-            &cache.parent().expect("the music folder").join("album"),
-            &mark
-        ),
-        "a folder below the library"
-    );
+    assert!(carries(&cache.parent().expect("the music folder").join("album"), &mark), "a folder below the library");
 }
 
 #[test]
@@ -99,11 +77,7 @@ fn a_torn_mark_counts_as_none_and_is_replaced() {
     assert_eq!(read_mark(&cache), None);
     let mark = ensure_mark(&cache).expect("a mark");
     let written = std::fs::read_to_string(cache.join(MARK_FILE_NAME)).expect("the replaced mark");
-    assert_eq!(
-        written,
-        format!("{mark}\n"),
-        "a replaced mark is written like a new one"
-    );
+    assert_eq!(written, format!("{mark}\n"), "a replaced mark is written like a new one");
     assert_eq!(read_mark(&cache), Some(mark));
 }
 
@@ -128,15 +102,7 @@ fn the_open_remembers_the_drive_in_the_players_folder_only() {
         point: listed_point,
         identity: ("volume-uuid_1111-aaaa".to_string(), true),
     };
-    remember_beside_the_opening(
-        crate::drive_of_the_folder::number_this_opening(),
-        app.clone(),
-        music.clone(),
-        mark.clone(),
-        drives,
-    )
-    .join()
-    .expect("learnt");
+    remember_beside_the_opening(crate::drive_of_the_folder::number_this_opening(), app.clone(), music.clone(), mark.clone(), drives).join().expect("learnt");
     assert_eq!(
         remembered_for(&app, &music),
         Some(Remembered {
@@ -147,26 +113,12 @@ fn the_open_remembers_the_drive_in_the_players_folder_only() {
             mark,
         })
     );
-    assert_eq!(
-        remembered_for(&app, &root),
-        None,
-        "a record says nothing about another folder"
-    );
+    assert_eq!(remembered_for(&app, &root), None, "a record says nothing about another folder");
     let in_the_hidden_folder: Vec<String> = std::fs::read_dir(music.join(CACHE_FOLDER_NAME))
         .expect("listed")
-        .map(|entry| {
-            return entry
-                .expect("an entry")
-                .file_name()
-                .to_string_lossy()
-                .into_owned();
-        })
+        .map(|entry| return entry.expect("an entry").file_name().to_string_lossy().into_owned())
         .collect();
-    assert_eq!(
-        in_the_hidden_folder,
-        vec![MARK_FILE_NAME.to_string()],
-        "no identity goes into the music folder"
-    );
+    assert_eq!(in_the_hidden_folder, vec![MARK_FILE_NAME.to_string()], "no identity goes into the music folder");
 }
 
 /// The real drives of this computer answer for the scratch folder.
@@ -187,31 +139,21 @@ struct SlowIdentity {
 }
 
 impl Drives for SlowIdentity {
-    fn identity_of(
-        &self,
-        _folder: &Path,
-    ) -> Option<(String, bool)> {
-        self.answer
-            .lock()
-            .expect("not poisoned")
-            .recv()
-            .expect("the test lets it answer");
-        return Some(("volume-uuid_2222-bbbb".to_string(), true));
+    fn identity_of(&self, _folder: &Path) -> Option<(String, bool)> {
+        self.answer.lock().expect("not poisoned").recv().expect("the test lets it answer");
+        return Some(("volume-uuid_2222-bbbb".to_string(), true))
     }
 
     fn what_is_mounted(&self) -> Vec<u8> {
-        return Vec::new();
+        return Vec::new()
     }
 
     fn mounts(&self) -> Vec<monochromatic_mounted_volumes::a_mounted_volume::MountedVolume> {
-        return Vec::new();
+        return Vec::new()
     }
 
-    fn mounted_with(
-        &self,
-        _identity: &str,
-    ) -> Vec<PathBuf> {
-        return Vec::new();
+    fn mounted_with(&self, _identity: &str) -> Vec<PathBuf> {
+        return Vec::new()
     }
 }
 
@@ -229,9 +171,7 @@ fn an_identity_that_comes_after_the_folder_was_followed_leaves_the_new_path() {
         app.clone(),
         before.clone(),
         Some("0123456789abcdef0123456789abcdef".to_string()),
-        SlowIdentity {
-            answer: std::sync::Mutex::new(answer),
-        },
+        SlowIdentity { answer: std::sync::Mutex::new(answer) },
     );
     let mut controller = crate::controller::Controller::new(
         Box::new(|_update| {}),
@@ -239,16 +179,10 @@ fn an_identity_that_comes_after_the_folder_was_followed_leaves_the_new_path() {
         crate::peakcache::CacheHandle::open_degraded(),
     );
     let _track = controller.follow_the_folder(&before, &now, None);
-    assert!(
-        remembered_for(&app, &now).is_some(),
-        "the record moved with the folder"
-    );
+    assert!(remembered_for(&app, &now).is_some(), "the record moved with the folder");
     let_it_answer.send(()).expect("the question is out");
     learning.join().expect("learnt");
-    assert!(
-        remembered_for(&app, &now).is_some(),
-        "the late answer left the record alone"
-    );
+    assert!(remembered_for(&app, &now).is_some(), "the late answer left the record alone");
     assert_eq!(remembered_for(&app, &before), None);
 }
 
@@ -264,12 +198,7 @@ fn a_folder_lies_on_the_drive_mounted_over_its_parent_not_on_the_hidden_one() {
     let table = format!(
         "36 1 8:1 / / rw - ext4 /dev/sda1 rw\n37 36 8:2 / {at}/x/music rw - vfat /dev/sdb1 rw\n38 36 8:3 / {at}/x rw - xfs /dev/sdc1 rw"
     );
-    let mounts = monochromatic_mounted_volumes::linux_mount_table::volumes_in_the_mount_table(
-        table.as_bytes(),
-    )
-    .expect("the table");
-    assert_eq!(
-        super::below_mount(&mounts, &real.join("x/music/album")),
-        Some(PathBuf::from("music/album"))
-    );
+    let mounts = monochromatic_mounted_volumes::linux_mount_table::volumes_in_the_mount_table(table.as_bytes())
+        .expect("the table");
+    assert_eq!(super::below_mount(&mounts, &real.join("x/music/album")), Some(PathBuf::from("music/album")));
 }

@@ -16,6 +16,10 @@ use std::time::{
     Instant,
 };
 
+use monochromatic_debounced_folder_watch::{
+    Change,
+    DirtyPaths,
+};
 use crate::change_plan::{
     Plan,
     apply_plan,
@@ -24,20 +28,16 @@ use crate::command::{
     Command,
     Update,
 };
-use crate::controller::Controller;
 use crate::page_index::PageIndex;
-use crate::peakcache::CacheHandle;
 use crate::prepared_track_list::PreparedList;
+use crate::relpath::display_names_below;
+use crate::controller::Controller;
+use crate::peakcache::CacheHandle;
 use crate::refresh_scale_support::{
     ROOT,
     million_library,
 };
-use crate::relpath::display_names_below;
 use crate::sweep_report::SweepReport;
-use monochromatic_debounced_folder_watch::{
-    Change,
-    DirtyPaths,
-};
 
 /// The runs per measurement:
 /// the host is shared,
@@ -406,10 +406,7 @@ fn one_replaced_file_in_a_million_tracks_costs_milliseconds_not_a_walk() {
 fn one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place() {
     let mut scale = Scale::new("add-delete");
     // The thread that asks the drive is not waited for on the engine's thread.
-    scale
-        .controller
-        .folder_questions
-        .answers_are_polled_in_a_test = true;
+    scale.controller.folder_questions.answers_are_polled_in_a_test = true;
     let mut added: Vec<Duration> = Vec::new();
     let mut deleted: Vec<Duration> = Vec::new();
     // How long until the window is told the list: printed, and no press waits for it.
@@ -501,10 +498,7 @@ fn measure_the_parts_of_a_list_with_one_more_track() {
 fn no_change_in_a_million_tracks_holds_the_engines_thread() {
     let mut scale = Scale::new("turns");
     // The thread that asks the drive is not waited for on the engine's thread.
-    scale
-        .controller
-        .folder_questions
-        .answers_are_polled_in_a_test = true;
+    scale.controller.folder_questions.answers_are_polled_in_a_test = true;
     // `.to_path_buf()` makes an owned copy of the borrowed folder of a track.
     let artist: PathBuf = scale.tracks[scale.tracks.len() / 2]
         .parent()
@@ -516,38 +510,24 @@ fn no_change_in_a_million_tracks_holds_the_engines_thread() {
         .expect("below the root")
         .to_path_buf();
     // `.components().next()` is the first part of the path.
-    let gone_artist: PathBuf = scale
-        .folder
-        .join(below.components().next().expect("a folder"));
+    let gone_artist: PathBuf = scale.folder.join(below.components().next().expect("a folder"));
     let mut listed: usize = scale.controller.queue.len();
     let mut all: Vec<(&str, Taken)> = Vec::new();
 
     let one: PathBuf = artist.join("zz one.wav");
     scale.put(&one, "tone.wav");
-    all.push((
-        "one file added",
-        scale.change("one file added", std::slice::from_ref(&one)),
-    ));
+    all.push(("one file added", scale.change("one file added", std::slice::from_ref(&one))));
     listed += 1;
     assert_eq!(scale.controller.queue.len(), listed);
 
     let renamed: PathBuf = artist.join("zz one renamed.wav");
     std::fs::rename(&one, &renamed).expect("renamed");
-    all.push((
-        "one file renamed",
-        scale.change("one file renamed", &[one.clone(), renamed.clone()]),
-    ));
+    all.push(("one file renamed", scale.change("one file renamed", &[one.clone(), renamed.clone()])));
     assert_eq!(scale.controller.queue.len(), listed);
-    assert!(
-        scale.controller.queue.position_of_path(&renamed).is_some(),
-        "the new name is listed"
-    );
+    assert!(scale.controller.queue.position_of_path(&renamed).is_some(), "the new name is listed");
 
     std::fs::remove_file(&renamed).expect("removed");
-    all.push((
-        "one file deleted",
-        scale.change("one file deleted", std::slice::from_ref(&renamed)),
-    ));
+    all.push(("one file deleted", scale.change("one file deleted", std::slice::from_ref(&renamed))));
     listed -= 1;
     assert_eq!(scale.controller.queue.len(), listed);
 
@@ -558,10 +538,7 @@ fn no_change_in_a_million_tracks_holds_the_engines_thread() {
         std::fs::write(&path, b"").expect("written");
         many.push(path);
     }
-    all.push((
-        "1,000 files added",
-        scale.change("1,000 files added", &many),
-    ));
+    all.push(("1,000 files added", scale.change("1,000 files added", &many)));
     listed += 1_000;
     assert_eq!(scale.controller.queue.len(), listed);
 
@@ -575,30 +552,13 @@ fn no_change_in_a_million_tracks_holds_the_engines_thread() {
     assert_eq!(scale.controller.queue.len(), listed);
     let other: PathBuf = artist.join("zz album renamed");
     std::fs::rename(&album, &other).expect("renamed");
-    all.push((
-        "a folder of 12 renamed",
-        scale.change("a folder of 12 renamed", &[album, other.clone()]),
-    ));
+    all.push(("a folder of 12 renamed", scale.change("a folder of 12 renamed", &[album, other.clone()])));
     assert_eq!(scale.controller.queue.len(), listed);
-    assert!(
-        scale
-            .controller
-            .queue
-            .position_of_path(&other.join("00.wav"))
-            .is_some(),
-        "under the new name"
-    );
+    assert!(scale.controller.queue.position_of_path(&other.join("00.wav")).is_some(), "under the new name");
 
     // The artist's folder was never written to the disk, so naming it says that it is gone.
-    let under: usize = scale
-        .tracks
-        .iter()
-        .filter(|track| return track.starts_with(&gone_artist))
-        .count();
-    all.push((
-        "a folder deleted",
-        scale.change("a folder deleted", std::slice::from_ref(&gone_artist)),
-    ));
+    let under: usize = scale.tracks.iter().filter(|track| return track.starts_with(&gone_artist)).count();
+    all.push(("a folder deleted", scale.change("a folder deleted", std::slice::from_ref(&gone_artist))));
     listed -= under;
     println!("REFRESH the deleted folder held {under} tracks");
     assert_eq!(scale.controller.queue.len(), listed);

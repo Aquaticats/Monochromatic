@@ -80,7 +80,10 @@ pub(crate) fn roles_of(rendered: &Rendered) -> ([u8; 3], [u8; 3]) {
 /// because `primary` reaches only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one.
 pub(crate) fn inverse_roles_of(rendered: &Rendered) -> ([u8; 3], [u8; 3]) {
     let theme = rendered.app.global::<crate::Theme>();
-    let (near, outer) = (theme.get_inverse_primary(), theme.get_inverse_surface());
+    let (near, outer) = (
+        theme.get_inverse_primary(),
+        theme.get_inverse_surface(),
+    );
     return (
         [near.red(), near.green(), near.blue()],
         [outer.red(), outer.green(), outer.blue()],

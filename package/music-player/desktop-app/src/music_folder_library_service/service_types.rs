@@ -1,9 +1,6 @@
 //! Public request,
 //! answer and failure shapes plus test hooks of the desktop worker.
 
-/// What:
-/// imports `crate::folder_write_failure::FolderWriteFailureNotice` so service types can reach the shared types and helpers it names.
-use crate::folder_write_failure::FolderWriteFailureNotice;
 /// Import the fact kept for one track.
 /// What:
 ///     `KnownFact` holds a track's length and level.
@@ -26,16 +23,6 @@ use crate::sweep_report::KnownFact;
 /// import type { KnownFacts } from '../sweep_report';
 /// ```
 use crate::sweep_report::KnownFacts;
-/// What:
-/// imports `std::io` so service types can reach the shared types and helpers it names.
-use std::io;
-/// What:
-/// `#[cfg(test)]` holds state for service types.
-#[cfg(test)]
-use std::path::Path;
-/// What:
-/// imports `std::path::PathBuf` so service types can reach the shared types and helpers it names.
-use std::path::PathBuf;
 /// What:
 /// imports `truepeak_core::CacheIdentity` so service types can reach the shared types and helpers it names.
 use truepeak_core::CacheIdentity;
@@ -64,6 +51,19 @@ use truepeak_core::facts_of_a_library::{
     LookReport,
     TakeOverReport,
 };
+/// What:
+/// imports `crate::folder_write_failure::FolderWriteFailureNotice` so service types can reach the shared types and helpers it names.
+use crate::folder_write_failure::FolderWriteFailureNotice;
+/// What:
+/// imports `std::io` so service types can reach the shared types and helpers it names.
+use std::io;
+/// What:
+/// `#[cfg(test)]` holds state for service types.
+#[cfg(test)]
+use std::path::Path;
+/// What:
+/// imports `std::path::PathBuf` so service types can reach the shared types and helpers it names.
+use std::path::PathBuf;
 
 /// Test-only callbacks the real folder runs on the worker thread.
 #[cfg(test)]

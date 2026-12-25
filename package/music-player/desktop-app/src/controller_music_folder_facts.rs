@@ -27,10 +27,7 @@ use super::*;
 /// ```ts
 /// import type { FactChanges, PreparedLibrary } from './music_folder_library_service';
 /// ```
-use crate::music_folder_library_service::{
-    FactChanges,
-    PreparedLibrary,
-};
+use crate::music_folder_library_service::{FactChanges, PreparedLibrary};
 /// Import the facts of every track.
 /// What:
 ///     `KnownFacts` holds a track's length and level by its path.
@@ -65,10 +62,7 @@ impl Controller {
     /// ```ts
     /// installLibrary(library: PreparedLibrary): PreparedList
     /// ```
-    pub(crate) fn install_library(
-        &mut self,
-        library: PreparedLibrary,
-    ) -> crate::prepared_track_list::PreparedList {
+    pub(crate) fn install_library(&mut self, library: PreparedLibrary) -> crate::prepared_track_list::PreparedList {
         self.replace_known_facts(library.facts);
         // The list moves to the peak cache's thread, which needs no reply to anybody.
         self.peaks.record_gains(library.gains);
@@ -88,10 +82,7 @@ impl Controller {
     /// ```ts
     /// replaceKnownFacts(facts: Map<string, KnownFact>): void
     /// ```
-    pub(crate) fn replace_known_facts(
-        &mut self,
-        facts: KnownFacts,
-    ) {
+    pub(crate) fn replace_known_facts(&mut self, facts: KnownFacts) {
         // What:     `lock()` waits for the map's lock and `unwrap_or_else` takes it even after another thread
         //           failed while holding it.  `*` writes through the lock's guard.
         // Why:      The sweep reads this map from its own thread, in short pieces.
@@ -135,10 +126,7 @@ impl Controller {
     /// ```ts
     /// applyFactChanges(changes: FactChanges): void
     /// ```
-    pub(crate) fn apply_fact_changes(
-        &mut self,
-        changes: FactChanges,
-    ) {
+    pub(crate) fn apply_fact_changes(&mut self, changes: FactChanges) {
         // `as u64` widens the platform's size type to a 64-bit count.
         self.music_folder_start.entries_visited +=
             (changes.facts.len() + changes.ended.len() + changes.gains.len()) as u64;
@@ -178,10 +166,7 @@ impl Controller {
     /// ```ts
     /// knownGain(path: string): number | undefined
     /// ```
-    pub(crate) fn known_gain(
-        &self,
-        path: &Path,
-    ) -> Option<f32> {
+    pub(crate) fn known_gain(&self, path: &Path) -> Option<f32> {
         // What:     `lock_recovering_from_poison` takes the lock; `if let` runs only for a row with a level.
         // Why:      The braces end the lock before the table is asked.
         //
@@ -207,12 +192,7 @@ impl Controller {
     /// Why:
     /// one look serves both the queue edit and the facts,
     /// off the disk.
-    pub(crate) fn submit_plan_facts(
-        &mut self,
-        root: &Path,
-        plan: &crate::change_plan::Plan,
-        observed_metadata: &std::collections::HashMap<PathBuf, (u64, i128)>,
-    ) {
+    pub(crate) fn submit_plan_facts(&mut self, root: &Path, plan: &crate::change_plan::Plan, observed_metadata: &std::collections::HashMap<PathBuf, (u64, i128)>) {
         let mut removed_paths: Vec<PathBuf> = Vec::new();
         {
             let tracks = self.queue.tracks();
@@ -228,4 +208,5 @@ impl Controller {
         }
         self.submit_watcher_changes(root, &changed_paths, &removed_paths, observed_metadata);
     }
+
 }

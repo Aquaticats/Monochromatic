@@ -210,9 +210,9 @@ fn dispatch(
     for path in paths {
         dirty.insert(path.clone(), structural);
     }
-    controller.handle_command(Command::SourceChanged(
-        monochromatic_debounced_folder_watch::Change::Paths(dirty),
-    ));
+    controller.handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(
+        dirty,
+    )));
 }
 
 #[test]

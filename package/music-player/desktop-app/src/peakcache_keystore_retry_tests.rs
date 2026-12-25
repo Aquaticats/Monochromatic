@@ -9,24 +9,24 @@
 //! and these tests prove the retry window,
 //! the lock override and lookups during retries without sleeping.
 
-use super::CacheHandle;
 use super::service::keystore_retry::{
     KEYSTORE_RETRY_SPACING,
     KEYSTORE_RETRY_WINDOW,
     KeystoreSource,
     RetryClock,
 };
+use super::CacheHandle;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::sync::Arc;
-use std::sync::Barrier;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
 use std::sync::mpsc;
+use std::sync::Barrier;
 use std::time::{
     Duration,
     SystemTime,
@@ -143,7 +143,11 @@ fn generation_count(cache_dir: &Path) -> usize {
         return 0;
     };
     for entry in entries.flatten() {
-        if entry.file_name().to_string_lossy().starts_with("gen-") {
+        if entry
+            .file_name()
+            .to_string_lossy()
+            .starts_with("gen-")
+        {
             count += 1;
         }
     }
@@ -155,10 +159,9 @@ fn generation_count(cache_dir: &Path) -> usize {
 /// Why:
 ///     finishing a listing reads its fallback view from the page catalog.
 fn single_page_chunk(
-    rows: Vec<(PathBuf, PrivacyCacheListed)>
+    rows: Vec<(PathBuf, PrivacyCacheListed)>,
 ) -> Vec<crate::peakcache::pages::PageListingChunk> {
-    let mut page_rows: Vec<crate::peakcache::pages::PageListingRow> =
-        Vec::with_capacity(rows.len());
+    let mut page_rows: Vec<crate::peakcache::pages::PageListingRow> = Vec::with_capacity(rows.len());
     for (path, listed) in rows {
         page_rows.push(crate::peakcache::pages::PageListingRow {
             path,
@@ -211,7 +214,12 @@ fn an_unreachable_keystore_that_opens_within_the_window_opens_the_store_without_
     let events = crate::peakcache_events::keystore_notice_sink_from(move |event| {
         let _ = events_tx.send(event);
     });
-    let cache = CacheHandle::open_at_with_keystore_source(cache_dir.clone(), source, clock, events);
+    let cache = CacheHandle::open_at_with_keystore_source(
+        cache_dir.clone(),
+        source,
+        clock,
+        events,
+    );
     cache.begin_listing();
     cache.add_page_listing(single_page_chunk(vec![(track.clone(), listed)]));
     cache.finish_listing();
@@ -242,15 +250,11 @@ fn an_unreachable_keystore_that_opens_within_the_window_opens_the_store_without_
     );
     let reported: Vec<_> = events_rx.try_iter().collect();
     assert!(
-        reported.contains(&truepeak_core::KeystoreNoticeEvent::KeystoreAnswered(
-            KeystoreAnswer::Unreachable
-        )),
+        reported.contains(&truepeak_core::KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Unreachable)),
         "the first unreachable answer reached the notice decision through the shared helper"
     );
     assert!(
-        reported.contains(&truepeak_core::KeystoreNoticeEvent::KeystoreAnswered(
-            KeystoreAnswer::Opened(SEED_SECRET)
-        )),
+        reported.contains(&truepeak_core::KeystoreNoticeEvent::KeystoreAnswered(KeystoreAnswer::Opened(SEED_SECRET))),
         "the retry answer reached the notice decision through the shared helper"
     );
     drop(cache);
@@ -334,8 +338,7 @@ fn a_lock_that_opens_meanwhile_ends_the_retries() {
     let mut page_rows: Vec<(PathBuf, PrivacyCacheListed)> = Vec::with_capacity(LOCK_TRACKS);
     for number in 0..LOCK_TRACKS {
         let track = album.join(format!("track_{number:02}.flac"));
-        std::fs::write(&track, format!("fixture-audio-{number}"))
-            .expect("the lock track is written");
+        std::fs::write(&track, format!("fixture-audio-{number}")).expect("the lock track is written");
         let listed = listed_row("Album", &track);
         rows.push(listed.clone());
         page_rows.push((track, listed));
@@ -360,11 +363,7 @@ fn a_lock_that_opens_meanwhile_ends_the_retries() {
     cache.begin_listing();
     cache.add_page_listing(single_page_chunk(page_rows));
     cache.finish_listing();
-    assert_eq!(
-        generation_count(&cache_dir),
-        1,
-        "no new generation while retrying"
-    );
+    assert_eq!(generation_count(&cache_dir), 1, "no new generation while retrying");
     call_rx
         .recv_timeout(Duration::from_secs(2))
         .expect("the first quiet keystore call ran");
@@ -375,9 +374,7 @@ fn a_lock_that_opens_meanwhile_ends_the_retries() {
     cache.try_folder_locks(vec!["Album".to_string()]);
     cache.advance_keystore_retry_clock(KEYSTORE_RETRY_SPACING + Duration::from_millis(1));
     assert!(
-        cache
-            .seal_selected(Path::new("Album/track_00.flac"))
-            .is_some(),
+        cache.seal_selected(Path::new("Album/track_00.flac")).is_some(),
         "the album time lock opened the store"
     );
     let calls_after_lock = calls.load(Ordering::SeqCst);
@@ -435,11 +432,7 @@ fn a_page_lookup_during_the_retries_answers_without_measures_and_without_waiting
     cache.begin_listing();
     cache.add_page_listing(single_page_chunk(vec![(track.clone(), listed)]));
     cache.finish_listing();
-    assert_eq!(
-        generation_count(&cache_dir),
-        1,
-        "no new generation while retrying"
-    );
+    assert_eq!(generation_count(&cache_dir), 1, "no new generation while retrying");
     cache.advance_keystore_retry_clock(KEYSTORE_RETRY_SPACING);
     started_rx
         .recv_timeout(Duration::from_secs(2))
@@ -455,19 +448,12 @@ fn a_page_lookup_during_the_retries_answers_without_measures_and_without_waiting
     let lookup = lookup_rx
         .recv_timeout(Duration::from_secs(2))
         .expect("a page lookup returns while the retry's keystore call is blocked");
-    assert_eq!(
-        lookup.decisions.len(),
-        1,
-        "the lookup answers one slot per row"
-    );
+    assert_eq!(lookup.decisions.len(), 1, "the lookup answers one slot per row");
     assert!(
         lookup.decisions.iter().all(Option::is_none),
         "the store is not open during retries, so the lookup answers no measure"
     );
-    assert!(
-        !lookup.whole_page,
-        "the locked store claims no whole page fit"
-    );
+    assert!(!lookup.whole_page, "the locked store claims no whole page fit");
     lookup_thread.join().expect("the lookup thread finished");
     barrier.wait();
     cache.advance_keystore_retry_clock(KEYSTORE_RETRY_WINDOW);

@@ -43,18 +43,6 @@ use i_slint_backend_testing::ElementHandle;
 use slint::ComponentHandle;
 
 /// What:
-/// `use crate::Theme;` imports the window's theme global,
-/// which holds the roles and the scheme choice.
-/// Why:
-/// the pill's colours must be the roles the theme reports,
-/// so the test asks the theme rather than carrying hex values of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Theme } from "./theme.slint";
-/// ```
-use crate::Theme;
-/// What:
 /// `use crate::ui_render_support::{...}` imports the software-rendered window,
 /// its pixels and the element box reader.
 /// Why:
@@ -72,6 +60,18 @@ use crate::ui_render_support::{
     box_of,
 };
 /// What:
+/// `use music_player::theme_roles::HOVER_ALPHA;` imports the coverage the hover state layer draws with,
+/// 8 percent.
+/// Why:
+/// the action's layer is measured at that coverage,
+/// and a number typed in the test could drift from what the markup draws.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOVER_ALPHA } from "music-player/theme_roles";
+/// ```
+use music_player::theme_roles::HOVER_ALPHA;
+/// What:
 /// `use music_player::oklch::{Srgb8, composite_over};` imports the colour value the roles are held as,
 /// and the blend a translucent layer performs over an opaque surface.
 /// Why:
@@ -87,17 +87,17 @@ use music_player::oklch::{
     composite_over,
 };
 /// What:
-/// `use music_player::theme_roles::HOVER_ALPHA;` imports the coverage the hover state layer draws with,
-/// 8 percent.
+/// `use crate::Theme;` imports the window's theme global,
+/// which holds the roles and the scheme choice.
 /// Why:
-/// the action's layer is measured at that coverage,
-/// and a number typed in the test could drift from what the markup draws.
+/// the pill's colours must be the roles the theme reports,
+/// so the test asks the theme rather than carrying hex values of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HOVER_ALPHA } from "music-player/theme_roles";
+/// import { Theme } from "./theme.slint";
 /// ```
-use music_player::theme_roles::HOVER_ALPHA;
+use crate::Theme;
 
 /// What:
 /// `SETTLE_MS` is how long a message is given to finish its fade in before its pixels are read,
@@ -374,8 +374,9 @@ fn most_common(pixels: &[[u8; 3]]) -> ([u8; 3], usize) {
         // ```ts
         // const seen = counts.find(([color]) => color === pixel);
         // ```
-        let seen: Option<&mut ([u8; 3], usize)> =
-            counts.iter_mut().find(|entry| return entry.0 == *pixel);
+        let seen: Option<&mut ([u8; 3], usize)> = counts
+            .iter_mut()
+            .find(|entry| return entry.0 == *pixel);
         // What:     `match seen { Some(entry) => ..., None => ... }` takes the optional pair apart:
         //           the colour was already counted, or it is new.
         // Why:      the count of a repeated colour rises and a new colour starts at one.
@@ -466,7 +467,8 @@ fn assert_pill_colours(
     // if (dominant !== fill) throw new Error(`${scheme} pill fill is ${hex(dominant)}, not the inverse surface ${hex(fill)}`);
     // ```
     assert_eq!(
-        dominant, fill,
+        dominant,
+        fill,
         "{scheme_name}: the pill's fill must be the inverse surface"
     );
     // What:     `assert!(...)` checks that the fill covers most of the card.
@@ -625,10 +627,9 @@ fn action_target(app: &crate::AppWindow) -> (f32, f32, f32, f32) {
     // ```ts
     // const target = ElementHandle.findByElementId(app, "FeedbackOverlay::action-target").next();
     // ```
-    let target: ElementHandle =
-        ElementHandle::find_by_element_id(app, "FeedbackOverlay::action-target")
-            .next()
-            .expect("the Undo message should show its action");
+    let target: ElementHandle = ElementHandle::find_by_element_id(app, "FeedbackOverlay::action-target")
+        .next()
+        .expect("the Undo message should show its action");
     // What:     `box_of(&target)` reads that element's window position and size.
     // Why:      the pointer position and the pixel read are both placed inside that box.
     //
@@ -651,10 +652,7 @@ fn action_target(app: &crate::AppWindow) -> (f32, f32, f32, f32) {
 /// const layerUnder = (pixel: Pixel, expected: Pixel): number =>
 ///   Math.max(...pixel.map((channel, index) => Math.abs(channel - expected[index])));
 /// ```
-fn layer_under(
-    pixel: [u8; 3],
-    expected: [u8; 3],
-) -> i32 {
+fn layer_under(pixel: [u8; 3], expected: [u8; 3]) -> i32 {
     // What:     `zip` pairs the pixel's channels with the expected ones, `map` takes each difference and `max`
     //           keeps the largest; `i32::from(*left)` widens a `u8` so the subtraction can go negative.
     // Why:      one number says whether the pixel is the blend at all.
@@ -681,10 +679,7 @@ fn layer_under(
 /// ```ts
 /// const hoveredLayer = (tint: Srgb8, fill: Srgb8): Srgb8 => compositeOver(tint, HOVER_ALPHA, fill);
 /// ```
-fn hovered_layer(
-    tint: [u8; 3],
-    fill: [u8; 3],
-) -> [u8; 3] {
+fn hovered_layer(tint: [u8; 3], fill: [u8; 3]) -> [u8; 3] {
     // What:     `Srgb8 { red, green, blue }` builds an opaque colour from three channel values;
     //           `composite_over(tint_value, HOVER_ALPHA, fill_value)` blends the layer over the fill.
     // Why:      the renderer performs that same blend when it paints a translucent fill.

@@ -436,8 +436,12 @@ impl OpusSource {
             // ```ts
             // const samples = opusAudibleSamples(scratch, frames, channels, preSkip);
             // ```
-            let samples =
-                opus_audible_samples(&self.scratch, frames, self.channels, &mut self.pre_skip);
+            let samples = opus_audible_samples(
+                &self.scratch,
+                frames,
+                self.channels,
+                &mut self.pre_skip,
+            );
 
             // What:     `if samples.is_empty() { continue; }`. If this packet was entirely
             //           pre-skip (or empty), get the next one.
@@ -475,8 +479,12 @@ impl OpusSource {
             // ```
             // Where the kept samples will begin: the place still to be reached, or the packet's first kept frame.
             let asked = self.place.unwrap_or(starts_at);
-            let kept =
-                drop_before_the_place(&mut self.place, starts_at, samples.to_vec(), self.channels);
+            let kept = drop_before_the_place(
+                &mut self.place,
+                starts_at,
+                samples.to_vec(),
+                self.channels,
+            );
             if kept.is_empty() {
                 continue;
             }

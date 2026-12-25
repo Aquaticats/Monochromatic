@@ -124,10 +124,7 @@ pub(crate) fn hash_of_a_track(below: &[u8]) -> String {
     // ```ts
     // return number.toString(16).padStart(16, '0');
     // ```
-    return format!(
-        "{:016x}",
-        u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(below))
-    );
+    return format!("{:016x}", u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(below)))
 }
 
 /// The session's place by hash.
@@ -147,8 +144,7 @@ pub(crate) fn place_by_hash_of(session: &Session) -> Option<PlaceByHash> {
     }
     // `?` leaves with `None` without a name, and for a path that does not lie below the folder.
     let name: &std::path::Path = session.selected.as_deref()?;
-    let below: Vec<u8> =
-        crate::music_folder_library_service::path_below_root(std::path::Path::new(""), name)?;
+    let below: Vec<u8> = crate::music_folder_library_service::path_below_root(std::path::Path::new(""), name)?;
     return Some(PlaceByHash {
         track: hash_of_a_track(&below),
         position_secs: session.position_secs,
@@ -164,11 +160,7 @@ pub(crate) fn place_by_hash_of(session: &Session) -> Option<PlaceByHash> {
 /// ```ts
 /// const keepAsRead = () => {};
 /// ```
-fn keep_as_read(
-    _session: &mut Session,
-    _nothing: (),
-) {
-}
+fn keep_as_read(_session: &mut Session, _nothing: ()) {}
 
 /// Set both template texts in the record.
 ///
@@ -176,10 +168,7 @@ fn keep_as_read(
 /// ```ts
 /// function setTemplates(session: Session, [trackRows, playing]: [string?, string?]): void
 /// ```
-fn set_templates(
-    session: &mut Session,
-    (track_rows, playing): (Option<String>, Option<String>),
-) {
+fn set_templates(session: &mut Session, (track_rows, playing): (Option<String>, Option<String>)) {
     session.track_rows_template = track_rows;
     session.playing_template = playing;
 }
@@ -190,10 +179,7 @@ fn set_templates(
 /// ```ts
 /// function setAutoPlayOnSelect(session: Session, enabled: boolean): void
 /// ```
-fn set_auto_play_on_select(
-    session: &mut Session,
-    enabled: bool,
-) {
+fn set_auto_play_on_select(session: &mut Session, enabled: bool) {
     session.auto_play_on_select = enabled;
 }
 
@@ -203,10 +189,7 @@ fn set_auto_play_on_select(
 /// ```ts
 /// function setTextSizes(session: Session, sizes: TextSizes): void
 /// ```
-fn set_text_sizes(
-    session: &mut Session,
-    sizes: TextSizes,
-) {
+fn set_text_sizes(session: &mut Session, sizes: TextSizes) {
     session.text_sizes = sizes;
 }
 
@@ -216,10 +199,7 @@ fn set_text_sizes(
 /// ```ts
 /// function setMemoryLimit(session: Session, chosen?: number): void
 /// ```
-fn set_memory_limit(
-    session: &mut Session,
-    chosen: Option<usize>,
-) {
+fn set_memory_limit(session: &mut Session, chosen: Option<usize>) {
     session.memory_limit_mb = chosen;
 }
 
@@ -394,8 +374,7 @@ impl Session {
         track_rows: Option<&str>,
         playing: Option<&str>,
     ) -> std::io::Result<()> {
-        let texts: (Option<String>, Option<String>) =
-            (track_rows.map(str::to_string), playing.map(str::to_string));
+        let texts: (Option<String>, Option<String>) = (track_rows.map(str::to_string), playing.map(str::to_string));
         Session::update_later("the template texts", texts, set_templates);
         return Ok(());
     }
@@ -420,11 +399,7 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_auto_play_on_select(enabled: bool) -> std::io::Result<()> {
-        Session::update_later(
-            "the Auto-play on select setting",
-            enabled,
-            set_auto_play_on_select,
-        );
+        Session::update_later("the Auto-play on select setting", enabled, set_auto_play_on_select);
         return Ok(());
     }
 

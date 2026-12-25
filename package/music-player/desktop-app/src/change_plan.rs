@@ -61,6 +61,16 @@ use std::path::{
 };
 
 /// What:
+/// `use monochromatic_debounced_folder_watch::DirtyPaths;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
+/// Why:
+/// the record of the paths the watcher named is the input of the plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DirtyPaths } from "monochromatic-debounced-folder-watch";
+/// ```
+use monochromatic_debounced_folder_watch::DirtyPaths;
+/// What:
 /// `use crate::disk_view::{Disk, EntryKind};` imports the trait (an interface) that answers questions about the disk,
 /// and the enum of what a path can be there.
 /// Why:
@@ -92,16 +102,6 @@ use crate::walk_order::{
     subtree_range,
     walk_cmp,
 };
-/// What:
-/// `use monochromatic_debounced_folder_watch::DirtyPaths;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
-/// Why:
-/// the record of the paths the watcher named is the input of the plan.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DirtyPaths } from "monochromatic-debounced-folder-watch";
-/// ```
-use monochromatic_debounced_folder_watch::DirtyPaths;
 
 /// What:
 /// `pub(crate) struct Plan { removed, added, touched }` is the edits one change set asks of the queue.

@@ -13,9 +13,6 @@ use super::{
 #[test]
 fn coming_to_the_front_and_losing_it_are_told_apart() {
     assert_eq!(front_change(&WindowEvent::Focused(true)), Some(Front::Came));
-    assert_eq!(
-        front_change(&WindowEvent::Focused(false)),
-        Some(Front::Lost)
-    );
+    assert_eq!(front_change(&WindowEvent::Focused(false)), Some(Front::Lost));
     assert_eq!(front_change(&WindowEvent::RedrawRequested), None);
 }

@@ -52,11 +52,7 @@ pub(crate) fn now_ns_u64() -> u64 {
 /// ```
 fn keep_the_place(
     session: &mut crate::session::Session,
-    (root, sealed_name, last_place): (
-        std::path::PathBuf,
-        Option<String>,
-        crate::session::PlaceByHash,
-    ),
+    (root, sealed_name, last_place): (std::path::PathBuf, Option<String>, crate::session::PlaceByHash),
 ) {
     session.source_root = Some(root);
     session.selected = None;
@@ -234,8 +230,7 @@ impl Controller {
         let asked: Sealing = if self.peaks.is_asleep() {
             Sealing::NotYet
         } else {
-            self.sealed_selection
-                .take(&self.peaks, &relative, Duration::ZERO)
+            self.sealed_selection.take(&self.peaks, &relative, Duration::ZERO)
         };
         let sealing: Sealing = match asked {
             Sealing::Refused if waking => Sealing::NotYet,
@@ -276,13 +271,9 @@ impl Controller {
         // ```ts
         // Session.update([root, sealedName, lastPlace], keepThePlace);
         // ```
-        let saved =
-            crate::session::Session::update((root, sealed_name, last_place), keep_the_place);
+        let saved = crate::session::Session::update((root, sealed_name, last_place), keep_the_place);
         if let Err(error) = saved {
-            tracing::warn!(
-                ?error,
-                "could not keep the listening state in the session file"
-            );
+            tracing::warn!(?error, "could not keep the listening state in the session file");
         }
     }
 
@@ -305,10 +296,7 @@ impl Controller {
         if let Some(library) = self.music_folder_start.library.as_ref()
             && let Err(error) = library.write_listening_state(state)
         {
-            tracing::warn!(
-                ?error,
-                "could not write the listening state of the folder that is back"
-            );
+            tracing::warn!(?error, "could not write the listening state of the folder that is back");
         }
     }
 
@@ -381,7 +369,9 @@ impl Controller {
     /// Why:
     /// opening another library writes the old one's place,
     /// and the new one's place comes from its own files.
-    pub(crate) fn reset_listening_for_library(&mut self) {
+    pub(crate) fn reset_listening_for_library(
+        &mut self,
+    ) {
         self.listening_pending = None;
         self.listening_due_nanos = None;
         self.listening_last_sent = None;

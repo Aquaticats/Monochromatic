@@ -16,6 +16,17 @@
 //! the mend is for the song that is heard,
 //! and nothing was measured for the others.
 
+/// Import symphonia's interface for a stream of bytes.
+/// What:
+///     `MediaSource` is what symphonia decodes from.
+/// Why:
+///     This file wraps one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { MediaSource } from "symphonia/io";
+/// ```
+use symphonia::core::io::MediaSource;
 /// Import the standard library's reading and seeking interfaces.
 /// What:
 ///     `Read`,
@@ -52,17 +63,6 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
-/// Import symphonia's interface for a stream of bytes.
-/// What:
-///     `MediaSource` is what symphonia decodes from.
-/// Why:
-///     This file wraps one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { MediaSource } from "symphonia/io";
-/// ```
-use symphonia::core::io::MediaSource;
 
 /// What:
 ///     `struct` is a record;
@@ -139,8 +139,5 @@ pub(crate) fn no_look_at_the_end(media: Box<dyn MediaSource>) -> Box<dyn MediaSo
     // ```ts
     // return new NoLookAtTheEnd(media);
     // ```
-    return Box::new(NoLookAtTheEnd {
-        media,
-        asked: AtomicBool::new(false),
-    });
+    return Box::new(NoLookAtTheEnd { media, asked: AtomicBool::new(false) });
 }

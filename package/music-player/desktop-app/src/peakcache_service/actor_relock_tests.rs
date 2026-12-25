@@ -14,6 +14,7 @@ use truepeak_core::{
     KeystoreAnswer,
 };
 
+use super::RELOCK_SLICE_ROWS;
 use super::super::actor::ActorState;
 use super::super::keystore_retry::{
     RetryClock,
@@ -23,7 +24,6 @@ use super::super::{
     SharedQueues,
     WakeSender,
 };
-use super::RELOCK_SLICE_ROWS;
 
 /// Build an actor with no library and no listing rows,
 /// enough to drive only the relock queueing.
@@ -101,19 +101,10 @@ fn no_renewal_runs_across_a_listing() {
         },
     );
     actor.begin_listing();
-    assert!(
-        actor.refreshed_listings.is_empty(),
-        "the previous listing's rows are forgotten"
-    );
-    assert!(
-        actor.pending_relock.is_none(),
-        "the listing dropped the running job"
-    );
+    assert!(actor.refreshed_listings.is_empty(), "the previous listing's rows are forgotten");
+    assert!(actor.pending_relock.is_none(), "the listing dropped the running job");
     actor.start_relock_unit(paths);
-    assert!(
-        actor.pending_relock.is_none(),
-        "no job starts during a listing"
-    );
+    assert!(actor.pending_relock.is_none(), "no job starts during a listing");
 }
 
 /// Once a listing has its locks,
@@ -153,14 +144,8 @@ fn a_few_changes_in_a_large_listing_start_no_renewal() {
     );
     actor.relock_changed.insert(asked[0].clone());
     actor.start_relock_unit(asked.clone());
-    assert!(
-        actor.pending_relock.is_none(),
-        "one change in thirty-two waits"
-    );
+    assert!(actor.pending_relock.is_none(), "one change in thirty-two waits");
     actor.relock_changed.insert(PathBuf::from("/lib/1.flac"));
     actor.start_relock_unit(asked.clone());
-    assert!(
-        actor.pending_relock.is_some(),
-        "two changes in thirty-two renew"
-    );
+    assert!(actor.pending_relock.is_some(), "two changes in thirty-two renew");
 }

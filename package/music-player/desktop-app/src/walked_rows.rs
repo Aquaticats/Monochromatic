@@ -82,11 +82,7 @@ impl WalkedRows {
 
     /// Take the rows from `first_index` on,
     /// replacing any that lay there or later.
-    pub(crate) fn note(
-        &mut self,
-        first_index: usize,
-        paths: Vec<PathBuf>,
-    ) {
+    pub(crate) fn note(&mut self, first_index: usize, paths: Vec<PathBuf>) {
         // What:     `while let ... && ...` goes on as long as there is a last batch and it starts too late.
         // Why:      A walk that starts over sends the same rows again.
         //
@@ -126,10 +122,7 @@ impl WalkedRows {
     /// The path at a row.
     /// There is a batch for some thousands of rows,
     /// so the search over batches is short.
-    pub(crate) fn get(
-        &self,
-        row: usize,
-    ) -> Option<&PathBuf> {
+    pub(crate) fn get(&self, row: usize) -> Option<&PathBuf> {
         // What:     `&self.batches` lends the list to the loop, `.iter().rev()` walks it from the end.
         // Why:      The first batch met that starts at or before the row is the one that may hold it.
         //

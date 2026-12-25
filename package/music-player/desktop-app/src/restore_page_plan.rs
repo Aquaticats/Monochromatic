@@ -6,6 +6,10 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the question whether two paths show one folder.
+use crate::looking_for_the_saved_drive::is_the_same_folder;
+/// Imports the cache handle whose actor receives finished-folder reports.
+use crate::peakcache::CacheHandle;
 /// Imports the record of one folder's content.
 use super::folder_read::FolderListing;
 /// Imports the folder listing tools.
@@ -15,10 +19,6 @@ use super::folder_walk::{
     report_folder_subtree,
     walk_subtree_batched,
 };
-/// Imports the question whether two paths show one folder.
-use crate::looking_for_the_saved_drive::is_the_same_folder;
-/// Imports the cache handle whose actor receives finished-folder reports.
-use crate::peakcache::CacheHandle;
 
 /// Returns the page letter of a root-level name.
 /// ASCII letters share one upper-case page and all other names share `#`.
@@ -96,9 +96,7 @@ pub(super) fn plan_page(
             tracks.push(path.clone());
         }
     }
-    return PagePlan::Letter {
-        tracks,
-    };
+    return PagePlan::Letter { tracks };
 }
 
 /// Which listed folder is `top`.
@@ -117,10 +115,7 @@ pub(super) fn plan_page(
 /// ```ts
 /// function listedAs(top: string, subdirs: readonly string[]): string | undefined
 /// ```
-fn listed_as<'listing>(
-    top: &Path,
-    subdirs: &'listing [PathBuf],
-) -> Option<&'listing Path> {
+fn listed_as<'listing>(top: &Path, subdirs: &'listing [PathBuf]) -> Option<&'listing Path> {
     for dir in subdirs {
         if dir.as_path() == top {
             return Some(dir);
@@ -151,10 +146,7 @@ pub(super) fn walk_root_batched(
     }
     let mut spliced: bool = false;
     let page_folder: Option<&Path> = match plan {
-        PagePlan::Folder {
-            top,
-            ..
-        } => listed_as(top, &root_listing.subdirs),
+        PagePlan::Folder { top, .. } => listed_as(top, &root_listing.subdirs),
         _ => None,
     };
     for dir in &root_listing.subdirs {

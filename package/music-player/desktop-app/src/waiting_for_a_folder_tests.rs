@@ -15,7 +15,7 @@ fn scratch(label: &str) -> PathBuf {
             .as_nanos()
     ));
     std::fs::create_dir_all(&root).expect("the scratch folder is created");
-    return root;
+    return root
 }
 
 /// Poll until the waiter tells something,
@@ -39,25 +39,17 @@ fn a_folder_that_hangs_is_told_once_and_asked_by_one_look_only() {
         move || {
             let _ = asked.send(());
             let _ = held.recv_timeout(Duration::from_secs(10));
-            return Looked::NothingToOpen;
+            return Looked::NothingToOpen
         },
         Duration::from_millis(10),
         Duration::from_millis(50),
         thread::current(),
     );
-    assert_eq!(
-        waiting.poll(),
-        None,
-        "a look that has just begun is not yet worth telling"
-    );
+    assert_eq!(waiting.poll(), None, "a look that has just begun is not yet worth telling");
     assert_eq!(next(&mut waiting), Heard::NotAnswering);
     thread::sleep(Duration::from_millis(100));
     assert_eq!(waiting.poll(), None, "silence is told once");
-    assert_eq!(
-        asks.try_iter().count(),
-        1,
-        "no second look is made while one is out"
-    );
+    assert_eq!(asks.try_iter().count(), 1, "no second look is made while one is out");
     let _ = release.send(());
     assert_eq!(next(&mut waiting), Heard::Answered(Looked::NothingToOpen));
 }
@@ -74,11 +66,7 @@ fn a_folder_that_is_away_is_told_once_and_found_when_it_comes_back() {
     );
     assert_eq!(next(&mut waiting), Heard::Answered(Looked::Away));
     thread::sleep(Duration::from_millis(60));
-    assert_eq!(
-        waiting.poll(),
-        None,
-        "a folder that stays away is told once"
-    );
+    assert_eq!(waiting.poll(), None, "a folder that stays away is told once");
     std::fs::create_dir_all(&root).expect("the folder returns");
     std::fs::write(root.join("a.flac"), b"x").expect("with its file");
     assert_eq!(
@@ -96,14 +84,13 @@ fn dropping_the_wait_ends_its_looking() {
     let waiting = Waiting::start(
         move || {
             let _ = asked.send(());
-            return Looked::Away;
+            return Looked::Away
         },
         Duration::from_millis(10),
         Duration::from_secs(5),
         thread::current(),
     );
-    asks.recv_timeout(Duration::from_secs(5))
-        .expect("a first look");
+    asks.recv_timeout(Duration::from_secs(5)).expect("a first look");
     drop(waiting);
     let deadline = Instant::now() + Duration::from_secs(5);
     // The closure and its sender go when the thread ends.
@@ -134,11 +121,7 @@ fn a_folder_the_system_denies_is_denied_and_not_away() {
     std::fs::create_dir_all(root.join("inner")).expect("a folder below");
     let _locked = crate::drive_answer::tests::Locked::new(&root);
     assert_eq!(look_at_saved_folder(&root, true), Looked::Denied);
-    assert_eq!(
-        look_at_saved_folder(&root.join("inner"), false),
-        Looked::Denied,
-        "denied from above"
-    );
+    assert_eq!(look_at_saved_folder(&root.join("inner"), false), Looked::Denied, "denied from above");
 }
 
 #[test]

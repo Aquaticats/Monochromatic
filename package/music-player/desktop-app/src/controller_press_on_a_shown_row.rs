@@ -4,10 +4,7 @@
 //! so the press names the song and the row is only where to look first.
 
 /// Imports the paths that name the pressed song.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::{Path, PathBuf};
 
 /// Imports the command a press becomes once it has found its row.
 use crate::command::Command;
@@ -22,15 +19,8 @@ impl Controller {
     /// toggles it,
     /// or selects it and starts it when asked.
     /// A song that the engine no longer holds is answered with nothing.
-    pub(crate) fn press_row(
-        &mut self,
-        row: usize,
-        path: &Path,
-        activation: RowActivation,
-    ) {
-        if activation == RowActivation::TogglePlay
-            && self.queue.current_path().map(PathBuf::as_path) == Some(path)
-        {
+    pub(crate) fn press_row(&mut self, row: usize, path: &Path, activation: RowActivation) {
+        if activation == RowActivation::TogglePlay && self.queue.current_path().map(PathBuf::as_path) == Some(path) {
             self.handle_command(Command::TogglePlay);
             return;
         }
@@ -48,20 +38,15 @@ impl Controller {
     /// The rows of a running walk and an unchanged list answer by the row;
     /// a changed list is asked for the path,
     /// which halves a list in walk order.
-    fn select_shown_song(
-        &mut self,
-        row: usize,
-        path: &Path,
-    ) -> bool {
+    fn select_shown_song(&mut self, row: usize, path: &Path) -> bool {
         if self.folder_questions.rows.get(row).map(PathBuf::as_path) == Some(path) {
             return self.press_walked_row(row);
         }
-        let at: Option<usize> =
-            if self.queue.shared_tracks().get(row).map(PathBuf::as_path) == Some(path) {
-                Some(row)
-            } else {
-                self.queue.position_of_path(path)
-            };
+        let at: Option<usize> = if self.queue.shared_tracks().get(row).map(PathBuf::as_path) == Some(path) {
+            Some(row)
+        } else {
+            self.queue.position_of_path(path)
+        };
         let Some(found) = at else {
             return false;
         };
@@ -70,10 +55,7 @@ impl Controller {
     }
 
     /// Makes row `index` of the engine's list current and loads it paused.
-    pub(crate) fn select_row(
-        &mut self,
-        index: usize,
-    ) {
+    pub(crate) fn select_row(&mut self, index: usize) {
         let before = self.queue.current_index();
         // `Queue::play_index` only moves the cursor and rebuilds the page scope; a number past the list is ignored.
         // As for Next: what plays from memory goes on while the folder is gone.

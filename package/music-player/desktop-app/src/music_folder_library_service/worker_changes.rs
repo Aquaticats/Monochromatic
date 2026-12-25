@@ -47,11 +47,19 @@ use std::path::PathBuf;
 /// ```ts
 /// import type { LaunchEntry, LookReport } from 'truepeak-core';
 /// ```
-use truepeak_core::facts_of_a_library::{
-    LaunchEntry,
-    LookReport,
-};
+use truepeak_core::facts_of_a_library::{LaunchEntry, LookReport};
 
+/// Import what travels to the controller.
+/// What:
+///     `FactChanges` and `PreparedLibrary` are the two shapes of an answer.
+/// Why:
+///     This file makes both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FactChanges, PreparedLibrary } from './service_types';
+/// ```
+use super::service_types::{FactChanges, PreparedLibrary};
 /// Import the path helper.
 /// What:
 ///     `path_from_below_root` joins the bytes of a path below a folder onto that folder.
@@ -63,20 +71,6 @@ use truepeak_core::facts_of_a_library::{
 /// import { pathFromBelowRoot } from './worker_paths';
 /// ```
 use super::path_from_below_root;
-/// Import what travels to the controller.
-/// What:
-///     `FactChanges` and `PreparedLibrary` are the two shapes of an answer.
-/// Why:
-///     This file makes both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FactChanges, PreparedLibrary } from './service_types';
-/// ```
-use super::service_types::{
-    FactChanges,
-    PreparedLibrary,
-};
 /// Import the worker.
 /// What:
 ///     `Worker` owns the library on its own thread.
@@ -132,10 +126,7 @@ impl Worker {
     /// ```ts
     /// noteReport(report: LookReport): void
     /// ```
-    pub(crate) fn note_report(
-        &mut self,
-        report: &LookReport,
-    ) {
+    pub(crate) fn note_report(&mut self, report: &LookReport) {
         // What:     Four lists are walked in turn; `.chain` glues iterators end to end.
         // Why:      A track in any of them may have another row than before.
         //
@@ -198,9 +189,7 @@ impl Worker {
                 Some(entry) => {
                     // `if let Some(level)` runs only for a measured track.
                     if let Some(level) = entry.level {
-                        changes
-                            .gains
-                            .push((absolute.clone(), level.gain, level.kind));
+                        changes.gains.push((absolute.clone(), level.gain, level.kind));
                     }
                     changes.facts.push((
                         absolute,
@@ -236,10 +225,7 @@ impl Worker {
     /// ```ts
     /// prepare(entries: LaunchEntry[]): PreparedLibrary
     /// ```
-    pub(crate) fn prepare(
-        &self,
-        entries: Vec<LaunchEntry>,
-    ) -> PreparedLibrary {
+    pub(crate) fn prepare(&self, entries: Vec<LaunchEntry>) -> PreparedLibrary {
         // `with_capacity` reserves room for every row at once.
         let mut paths: Vec<PathBuf> = Vec::with_capacity(entries.len());
         let mut facts: KnownFacts = KnownFacts::default();
@@ -274,12 +260,7 @@ impl Worker {
         // return { paths, facts, gains };
         // ```
         // The pages are made here, on the worker's thread, so the controller takes the list without a pass over it.
-        let list =
-            crate::prepared_track_list::PreparedList::prepare(paths, Some(&self.opened_folder));
-        return PreparedLibrary {
-            list,
-            facts,
-            gains,
-        };
+        let list = crate::prepared_track_list::PreparedList::prepare(paths, Some(&self.opened_folder));
+        return PreparedLibrary { list, facts, gains };
     }
 }

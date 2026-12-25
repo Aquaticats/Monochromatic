@@ -15,17 +15,6 @@
 //!     the controller then answers "which page is this track on" and "where is this path" without a pass.
 
 /// What:
-///     `BTreeMap` is the standard library's table that keeps its keys sorted;
-///     `HashMap` does not.
-/// Why:
-///     the pages come out in the order the window lists them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No built in sorted map: new Map(entries.sort())
-/// ```
-use std::collections::BTreeMap;
-/// What:
 ///     `HashMap` is the standard library's key-to-value table (`Map` in TypeScript).
 ///     Its sibling `BTreeMap` keeps its keys sorted,
 ///     at a higher cost for each look-up.
@@ -38,6 +27,17 @@ use std::collections::BTreeMap;
 /// // Built in, so there is nothing to import: new Map<string, number>()
 /// ```
 use std::collections::HashMap;
+/// What:
+///     `BTreeMap` is the standard library's table that keeps its keys sorted;
+///     `HashMap` does not.
+/// Why:
+///     the pages come out in the order the window lists them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No built in sorted map: new Map(entries.sort())
+/// ```
+use std::collections::BTreeMap;
 /// What:
 ///     `Range<usize>` is the standard library's "from this number up to but not including that one",
 ///     written `a..b`.
@@ -61,10 +61,7 @@ use std::ops::Range;
 /// ```ts
 /// type Path = string;
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::{Path, PathBuf};
 /// What:
 ///     `Arc<T>` is a shared pointer that counts its owners,
 ///     safe to pass between threads.
@@ -79,13 +76,6 @@ use std::path::{
 /// ```
 use std::sync::Arc;
 
-/// The window's pages of a list's display names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PageIndex } from './page_index';
-/// ```
-use crate::page_index::PageIndex;
 /// What:
 ///     the rule that names the page of one path,
 ///     from this package's path helpers.
@@ -96,12 +86,14 @@ use crate::page_index::PageIndex;
 /// ```ts
 /// import { PageKey, pageKeyOf, displayPrefixLen } from './relpath';
 /// ```
-use crate::relpath::{
-    PageKey,
-    display_names_below,
-    display_prefix_len,
-    page_key_of,
-};
+use crate::relpath::{PageKey, display_names_below, display_prefix_len, page_key_of};
+/// The window's pages of a list's display names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PageIndex } from './page_index';
+/// ```
+use crate::page_index::PageIndex;
 
 /// Free `value` on a thread of its own,
 /// so that the calling thread does not pay for a million frees.
@@ -126,10 +118,7 @@ pub fn free_elsewhere<T: Send + 'static>(value: T) {
 /// `&[..]` borrows the array;
 /// the search halves it,
 /// so it costs a few steps.
-fn runs_starting_by(
-    runs: &[(Range<usize>, usize)],
-    at: usize,
-) -> usize {
+fn runs_starting_by(runs: &[(Range<usize>, usize)], at: usize) -> usize {
     // What: `low` and `high` close in on the first stretch that begins after `at`.
     // Why:  the stretches are sorted by the places before them.
     //
@@ -151,10 +140,7 @@ fn runs_starting_by(
 }
 
 /// How many of `starts` (sorted pairs of a first position and a page) begin at or before `position`.
-fn pairs_starting_by(
-    starts: &[(usize, usize)],
-    position: usize,
-) -> usize {
+fn pairs_starting_by(starts: &[(usize, usize)], position: usize) -> usize {
     // The same halving search, over the first positions.
     let mut low: usize = 0;
     let mut high: usize = starts.len();
@@ -203,19 +189,13 @@ impl Scope {
         // ```ts
         // return { runs: [[{ start: 0, end: len }, 0]], len };
         // ```
-        return Scope {
-            runs: Arc::new(vec![(0..len, 0)]),
-            len,
-        };
+        return Scope { runs: Arc::new(vec![(0..len, 0)]), len };
     }
 
     /// The positions given one by one,
     /// in the order given;
     /// neighbours that follow each other join into one stretch.
-    pub(crate) fn within(
-        positions: impl IntoIterator<Item = usize>,
-        count: usize,
-    ) -> Scope {
+    pub(crate) fn within(positions: impl IntoIterator<Item = usize>, count: usize) -> Scope {
         // What: `impl IntoIterator<Item = usize>` accepts anything a `for` loop can walk that yields numbers.
         // Why:  callers hand over a `Vec` or one position after another without building a second array.
         //
@@ -245,10 +225,7 @@ impl Scope {
 
     /// The position at place `at` of the scope;
     /// `at` must be below `len`.
-    pub(crate) fn at(
-        &self,
-        at: usize,
-    ) -> usize {
+    pub(crate) fn at(&self, at: usize) -> usize {
         // What: `partition_point` is a binary search for the first element for which the test turns false;
         //       `|run| run.1 <= at` is an arrow function, and `.1` is the second part of the pair.
         // Why:  find the stretch that holds place `at`.
@@ -285,10 +262,7 @@ impl Scope {
 
     /// The place of `position` in the scope,
     /// or `None` when the scope does not hold it.
-    pub(crate) fn place_of(
-        &self,
-        position: usize,
-    ) -> Option<usize> {
+    pub(crate) fn place_of(&self, position: usize) -> Option<usize> {
         // What: `self.runs.iter()` walks the stretches by reference. A list in walk order has one stretch for a page.
         // Why:  the number of stretches, not of tracks, is what this costs.
         //
@@ -312,10 +286,7 @@ impl Scope {
     }
 
     /// Whether two scopes hold the same positions in the same order.
-    pub(crate) fn same_as(
-        &self,
-        other: &Scope,
-    ) -> bool {
+    pub(crate) fn same_as(&self, other: &Scope) -> bool {
         // What: `==` on two arrays compares them element by element. Why: equal stretches are equal scopes,
         //       because neighbours are always joined.
         //
@@ -340,10 +311,7 @@ struct Builder {
 /// Filling a builder.
 impl Builder {
     /// Add one position after the ones already there.
-    fn push(
-        &mut self,
-        position: usize,
-    ) {
+    fn push(&mut self, position: usize) {
         // What: `if let Some(x) = ...` runs only when there is a last stretch; `last_mut` lends it for changing.
         // Why:  a position that follows on lengthens it.
         //
@@ -364,10 +332,7 @@ impl Builder {
 
     /// The finished scope.
     fn finish(self) -> Scope {
-        return Scope {
-            runs: Arc::new(self.runs),
-            len: self.len,
-        };
+        return Scope { runs: Arc::new(self.runs), len: self.len };
     }
 }
 
@@ -427,10 +392,7 @@ impl ListIndex {
 
     /// The page that holds the track at `position`;
     /// `None` when the list has no such track.
-    pub(crate) fn page_of(
-        &self,
-        position: usize,
-    ) -> Option<usize> {
+    pub(crate) fn page_of(&self, position: usize) -> Option<usize> {
         // What: `partition_point` finds the first stretch that starts after `position`; `checked_sub(1)?`
         //       steps back one and leaves with `None` when there is nothing before.
         // Why:  the stretch before it is the one that holds the position.
@@ -453,10 +415,7 @@ impl ListIndex {
     }
 
     /// The tracks of page number `page`.
-    pub(crate) fn scope_of(
-        &self,
-        page: usize,
-    ) -> Scope {
+    pub(crate) fn scope_of(&self, page: usize) -> Scope {
         // What: `.get(page)` answers `None` outside the array; `match` takes the two cases apart.
         // Why:  a page that does not exist holds nothing.
         //
@@ -472,10 +431,7 @@ impl ListIndex {
     }
 
     /// The identity of page number `page`.
-    pub(crate) fn identity_of(
-        &self,
-        page: usize,
-    ) -> Option<&str> {
+    pub(crate) fn identity_of(&self, page: usize) -> Option<&str> {
         // `Some(&found.identity)` lends the page's name; nothing is copied.
         return match self.pages.get(page) {
             Some(found) => Some(&found.identity),
@@ -484,10 +440,7 @@ impl ListIndex {
     }
 
     /// The number of the page with this identity.
-    pub(crate) fn page_with_identity(
-        &self,
-        identity: &str,
-    ) -> Option<usize> {
+    pub(crate) fn page_with_identity(&self, identity: &str) -> Option<usize> {
         // `.copied()` turns "a borrowed number or nothing" into "a number or nothing".
         return self.by_identity.get(identity).copied();
     }
@@ -527,11 +480,7 @@ impl PreparedList {
     /// ```ts
     /// static edited(listed: string[], root: string, plan: Plan): PreparedList | null
     /// ```
-    pub(crate) fn edited(
-        listed: &[PathBuf],
-        root: &Path,
-        plan: &crate::change_plan::Plan,
-    ) -> Option<PreparedList> {
+    pub(crate) fn edited(listed: &[PathBuf], root: &Path, plan: &crate::change_plan::Plan) -> Option<PreparedList> {
         if !plan.changes_the_list() {
             // `None` is "nothing".
             return None;
@@ -550,11 +499,7 @@ impl PreparedList {
     /// As `edited`,
     /// for the controller's thread:
     /// the names are left to whoever reads them.
-    pub(crate) fn edited_unnamed(
-        listed: &[PathBuf],
-        root: &Path,
-        plan: &crate::change_plan::Plan,
-    ) -> Option<PreparedList> {
+    pub(crate) fn edited_unnamed(listed: &[PathBuf], root: &Path, plan: &crate::change_plan::Plan) -> Option<PreparedList> {
         if !plan.changes_the_list() {
             return None;
         }
@@ -572,17 +517,11 @@ impl PreparedList {
     /// ```ts
     /// static prepare(tracks: string[], root?: string): PreparedList
     /// ```
-    pub(crate) fn prepare(
-        tracks: Vec<PathBuf>,
-        root: Option<&Path>,
-    ) -> PreparedList {
+    pub(crate) fn prepare(tracks: Vec<PathBuf>, root: Option<&Path>) -> PreparedList {
         let mut list: PreparedList = PreparedList::prepare_unnamed(tracks, root);
         let names: Vec<String> = display_names_below(&list.tracks, list.index.prefix_len);
         let pages: PageIndex = PageIndex::build(&names);
-        list.index.shown = Some(Shown {
-            names: Arc::new(names),
-            pages: Arc::new(pages),
-        });
+        list.index.shown = Some(Shown { names: Arc::new(names), pages: Arc::new(pages) });
         return list;
     }
 
@@ -595,10 +534,7 @@ impl PreparedList {
     /// ```ts
     /// static prepareUnnamed(tracks: string[], root?: string): PreparedList
     /// ```
-    pub(crate) fn prepare_unnamed(
-        tracks: Vec<PathBuf>,
-        root: Option<&Path>,
-    ) -> PreparedList {
+    pub(crate) fn prepare_unnamed(tracks: Vec<PathBuf>, root: Option<&Path>) -> PreparedList {
         // What: `crate::walked::note` adds this pass to the running thread's count.
         // Why:  a test sees on which thread a pass happens.
         //
@@ -672,10 +608,7 @@ impl PreparedList {
                 starts.push((range.start, pages.len()));
             }
             by_identity.insert(identity.clone(), pages.len());
-            pages.push(Page {
-                identity,
-                scope,
-            });
+            pages.push(Page { identity, scope });
         }
         starts.sort_unstable();
         let walk_ordered: bool = match root {
@@ -689,9 +622,7 @@ impl PreparedList {
             Some(folder) => {
                 let mut ordered_so_far: bool = true;
                 for pair in tracks.windows(2) {
-                    if crate::walk_order::walk_cmp(folder, &pair[0], &pair[1])
-                        != std::cmp::Ordering::Less
-                    {
+                    if crate::walk_order::walk_cmp(folder, &pair[0], &pair[1]) != std::cmp::Ordering::Less {
                         ordered_so_far = false;
                         break;
                     }
@@ -710,9 +641,6 @@ impl PreparedList {
             starts,
             shown: None,
         };
-        return PreparedList {
-            tracks: Arc::new(tracks),
-            index,
-        };
+        return PreparedList { tracks: Arc::new(tracks), index };
     }
 }

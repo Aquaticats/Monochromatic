@@ -63,12 +63,8 @@ fn open_track_rows_editor() -> crate::AppWindow {
     load_library(&app);
     crate::ui_settings::open_settings(&app);
     settle();
-    let rows: Vec<ElementHandle> =
-        ElementHandle::find_by_element_id(&app, "SettingsPage::row-touch").collect();
-    assert!(
-        !rows.is_empty(),
-        "the Settings list draws its template rows"
-    );
+    let rows: Vec<ElementHandle> = ElementHandle::find_by_element_id(&app, "SettingsPage::row-touch").collect();
+    assert!(!rows.is_empty(), "the Settings list draws its template rows");
     rows[0].invoke_accessible_default_action();
     settle();
     return app;

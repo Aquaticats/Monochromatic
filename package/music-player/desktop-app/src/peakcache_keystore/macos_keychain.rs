@@ -1,13 +1,13 @@
 //! macOS Keychain adapter using Security.framework FFI.
 
-/// Import the prompt result type the platform adapter answers.
-use super::KeystorePromptResult;
 /// Import the opaque C void pointer for CoreFoundation types.
 use std::ffi::c_void;
 /// Import null pointer construction for CoreFoundation calls.
 use std::ptr;
 /// Import the normalized keystore answer from `truepeak-core`.
 use truepeak_core::KeystoreAnswer;
+/// Import the prompt result type the platform adapter answers.
+use super::KeystorePromptResult;
 
 /// Opaque CoreFoundation object reference.
 type CfTypeRef = *const c_void;
@@ -60,11 +60,7 @@ unsafe extern "C" {
         is_external_representation: u8,
     ) -> CfStringRef;
     /// Create a CoreFoundation data object from bytes.
-    fn CFDataCreate(
-        alloc: CfTypeRef,
-        bytes: *const u8,
-        length: CfIndex,
-    ) -> CfDataRef;
+    fn CFDataCreate(alloc: CfTypeRef, bytes: *const u8, length: CfIndex) -> CfDataRef;
     /// Return the byte pointer of a CoreFoundation data object.
     fn CFDataGetBytePtr(the_data: CfDataRef) -> *const u8;
     /// Return the byte length of a CoreFoundation data object.
@@ -113,20 +109,11 @@ unsafe extern "C" {
     static kSecUseAuthenticationUIFail: CfStringRef;
 
     /// Look up one Keychain item matching a query.
-    fn SecItemCopyMatching(
-        query: CfDictionaryRef,
-        result: *mut CfTypeRef,
-    ) -> OsStatus;
+    fn SecItemCopyMatching(query: CfDictionaryRef, result: *mut CfTypeRef) -> OsStatus;
     /// Add one Keychain item.
-    fn SecItemAdd(
-        attributes: CfDictionaryRef,
-        result: *mut CfTypeRef,
-    ) -> OsStatus;
+    fn SecItemAdd(attributes: CfDictionaryRef, result: *mut CfTypeRef) -> OsStatus;
     /// Update one Keychain item matching a query.
-    fn SecItemUpdate(
-        query: CfDictionaryRef,
-        attributes_to_update: CfDictionaryRef,
-    ) -> OsStatus;
+    fn SecItemUpdate(query: CfDictionaryRef, attributes_to_update: CfDictionaryRef) -> OsStatus;
 }
 
 /// RAII wrapper releasing non-null CoreFoundation objects on drop.
@@ -301,10 +288,7 @@ pub(super) fn seal(secret: [u8; 32]) -> bool {
             (kSecClass, kSecClassGenericPassword),
             (kSecAttrService, service.0),
             (kSecAttrAccount, account.0),
-            (
-                kSecAttrAccessible,
-                kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-            ),
+            (kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly),
             (kSecValueData, data.0),
         ])
     };

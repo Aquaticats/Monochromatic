@@ -173,11 +173,7 @@ fn upsert_persists_across_handles() {
         "upsert did not become readable"
     );
     assert_eq!(cache.get_path(&miss_track), None);
-    assert!(
-        cache
-            .known_paths(&[track.clone(), miss_track.clone()])
-            .contains(&track)
-    );
+    assert!(cache.known_paths(&[track.clone(), miss_track.clone()]).contains(&track));
     cache.flush();
     cache.close();
 

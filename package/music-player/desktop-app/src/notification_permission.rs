@@ -14,15 +14,15 @@
 /// Imports the shared pointer through which every clone of the watch reaches one thread.
 use std::sync::Arc;
 
-/// Imports the crate's way to read and ask.
-use monochromatic_desktop_notification::Poster;
+/// Imports the thread and queue a notifier runs on.
+use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 /// Imports what the system says about the permission and how the app names itself.
 use monochromatic_desktop_notification::notice::{
     AppIdentity,
     Permission,
 };
-/// Imports the thread and queue a notifier runs on.
-use monochromatic_desktop_notification::notifier_thread::NotifierThread;
+/// Imports the crate's way to read and ask.
+use monochromatic_desktop_notification::Poster;
 
 /// What:
 /// `PermissionSystem` is a system whose Permissions page has a notification row;
@@ -82,10 +82,7 @@ pub trait SystemSettings {
 /// Windows has no documented link to one app's page from outside a package.
 pub fn settings_opener(system: PermissionSystem) -> (&'static str, &'static str) {
     return match system {
-        PermissionSystem::MacOs => (
-            "open",
-            "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
-        ),
+        PermissionSystem::MacOs => ("open", "x-apple.systempreferences:com.apple.Notifications-Settings.extension"),
         // `explorer.exe` hands the address to Windows without opening a console window.
         PermissionSystem::Windows => ("explorer.exe", "ms-settings:notifications"),
     };

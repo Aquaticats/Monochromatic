@@ -10,8 +10,6 @@
 
 /// Import the double-ended queue type used for both work queues.
 use std::collections::VecDeque;
-/// Import the owned path type for queued write requests.
-use std::path::PathBuf;
 /// Import the flag that says whether the cache sleeps,
 /// read by every sender without taking the queue lock.
 ///
@@ -23,6 +21,8 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+/// Import the owned path type for queued write requests.
+use std::path::PathBuf;
 /// Import shared ownership,
 /// the queue mutex,
 /// and the wake condition variable.
@@ -237,10 +237,7 @@ impl ReadSender {
     /// ```ts
     /// setAsleep(asleep: boolean): void
     /// ```
-    pub(crate) fn set_asleep(
-        &self,
-        asleep: bool,
-    ) {
+    pub(crate) fn set_asleep(&self, asleep: bool) {
         self.lifetime.shared.asleep.store(asleep, Ordering::Release);
     }
 

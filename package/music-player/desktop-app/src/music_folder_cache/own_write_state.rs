@@ -8,8 +8,6 @@
 //! these records live in the app folder rather than in the library,
 //! so a copy or sync of the library carries no record of this installation's last write.
 
-/// Imports the atomic replacement writer that the session file already uses for small app-folder records.
-use crate::session::replace_file;
 /// Imports the filesystem functions that read a state file and create the app folder.
 use std::fs;
 /// Imports the error type and kind that every fallible operation in this module returns.
@@ -18,6 +16,8 @@ use std::io;
 use std::path::Path;
 /// Imports the owned path type this module returns.
 use std::path::PathBuf;
+/// Imports the atomic replacement writer that the session file already uses for small app-folder records.
+use crate::session::replace_file;
 
 /// What:
 /// `OWN_WRITE_FILE_PREFIX` starts every per-library last-write record name in the app folder.

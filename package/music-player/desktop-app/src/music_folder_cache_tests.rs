@@ -6,12 +6,12 @@
 //! a real library or the session bus.
 
 use super::*;
+use crate::refresh_test_support::TempTree;
 use crate::folder_rights_and_links_for_tests::{
     give_listing_back,
     link_to,
     take_listing_away,
 };
-use crate::refresh_test_support::TempTree;
 use std::path::{
     Path,
     PathBuf,
@@ -55,9 +55,7 @@ fn make_folder(path: &Path) {
 fn resolved(path: &Path) -> PathBuf {
     let above = path.parent().expect("a test path has a folder above it");
     let name = path.file_name().expect("a test path has a name");
-    return std::fs::canonicalize(above)
-        .expect("the folder above resolves")
-        .join(name);
+    return std::fs::canonicalize(above).expect("the folder above resolves").join(name);
 }
 
 /// What:
@@ -102,10 +100,7 @@ fn relative_to_current_dir(target: &Path) -> PathBuf {
 /// Why:
 /// a lock must be tested against a separate process,
 /// whose end releases the lock by itself.
-fn start_writer_child(
-    app_folder: &Path,
-    result_path: &Path,
-) -> Child {
+fn start_writer_child(app_folder: &Path, result_path: &Path) -> Child {
     let executable = std::env::current_exe().expect("the test executable path is known");
     return Command::new(executable)
         .arg("--ignored")
@@ -123,10 +118,7 @@ fn start_writer_child(
 /// `wait_for_child_number` waits with a deadline until the helper process writes the number it holds.
 /// Why:
 /// the parent must know the child holds its lock before asserting the two numbers differ.
-fn wait_for_child_number(
-    result_path: &Path,
-    child: &mut Child,
-) -> u64 {
+fn wait_for_child_number(result_path: &Path, child: &mut Child) -> u64 {
     let deadline = Instant::now() + Duration::from_secs(15);
     loop {
         if let Ok(text) = std::fs::read_to_string(result_path)
@@ -137,10 +129,7 @@ fn wait_for_child_number(
         if let Ok(Some(status)) = child.try_wait() {
             panic!("the helper process ended before reporting its number: {status}");
         }
-        assert!(
-            Instant::now() < deadline,
-            "the helper process did not report its number in time"
-        );
+        assert!(Instant::now() < deadline, "the helper process did not report its number in time");
         std::thread::sleep(Duration::from_millis(10));
     }
 }
@@ -199,10 +188,7 @@ fn a_cache_in_an_ancestor_is_used_and_nothing_is_created_in_the_opened_folder() 
     let cache = make_cache(&library);
     let found = cache_folder_for(&opened, &home).expect("the cache path resolves");
     assert_eq!(found, resolved(&cache));
-    assert!(
-        !opened.join(HIDDEN).exists(),
-        "the opened folder gets no second cache"
-    );
+    assert!(!opened.join(HIDDEN).exists(), "the opened folder gets no second cache");
 }
 
 #[test]
@@ -360,15 +346,15 @@ fn the_search_stops_at_the_edge_of_the_drive() {
     // What:     The test's drive test compares against a folder path, so the device number it receives is unused.
     // Why:      the fixture creates no folders under this path, so no real device number is readable here.
     let unused_device: u64 = 0;
-    let candidates = candidate_folders(&opened, &home, unused_device, |parent, _opened_device| {
-        return parent != boundary.as_path();
-    });
+    let candidates = candidate_folders(
+        &opened,
+        &home,
+        unused_device,
+        |parent, _opened_device| return parent != boundary.as_path(),
+    );
     assert_eq!(
         candidates,
-        vec![
-            opened.parent().expect("opened has a parent").to_path_buf(),
-            opened
-        ]
+        vec![opened.parent().expect("opened has a parent").to_path_buf(), opened]
     );
 }
 
@@ -409,16 +395,10 @@ fn a_recorded_number_whose_lock_file_cannot_be_opened_is_passed_over() {
     make_folder(&app_folder);
     let locked = writer_lock_path(&app_folder, 42);
     std::fs::write(&locked, b"").expect("the lock file is made");
-    let mut permissions = std::fs::metadata(&locked)
-        .expect("the lock file")
-        .permissions();
+    let mut permissions = std::fs::metadata(&locked).expect("the lock file").permissions();
     permissions.set_readonly(true);
     std::fs::set_permissions(&locked, permissions).expect("the lock file is made read-only");
-    if std::fs::OpenOptions::new()
-        .write(true)
-        .open(&locked)
-        .is_ok()
-    {
+    if std::fs::OpenOptions::new().write(true).open(&locked).is_ok() {
         eprintln!("skipped: this account writes into any file, as root does");
         return;
     }
@@ -480,9 +460,7 @@ fn an_occupied_number_is_skipped() {
         .create_new(true)
         .open(&occupied_path)
         .expect("the occupied lock file is made");
-    occupied
-        .try_lock()
-        .expect("the test holds the occupied lock");
+    occupied.try_lock().expect("the test holds the occupied lock");
     let held = hold_writer_number(&app_folder).expect("another number is held");
     assert_ne!(held.number(), 99);
     assert_ne!(held.lock_path(), occupied_path);
@@ -511,15 +489,8 @@ fn a_killed_copy_releases_its_number_for_a_later_start() {
     assert_ne!(second_number, first.number());
     stop_child(&mut child);
     let third = hold_writer_number(&app_folder).expect("a later start holds a number");
-    assert_eq!(
-        third.number(),
-        second_number,
-        "the killed copy's free number is reused"
-    );
-    assert_eq!(
-        third.lock_path(),
-        writer_lock_path(&app_folder, second_number)
-    );
+    assert_eq!(third.number(), second_number, "the killed copy's free number is reused");
+    assert_eq!(third.lock_path(), writer_lock_path(&app_folder, second_number));
 }
 
 #[test]
@@ -608,5 +579,8 @@ fn an_unrecorded_nonempty_file_takes_a_new_number() {
 
 #[test]
 fn a_missing_recorded_position_and_empty_file_stay_mine() {
-    assert_eq!(own_file_verdict(None, 0, b""), OwnFileVerdict::StillMine);
+    assert_eq!(
+        own_file_verdict(None, 0, b""),
+        OwnFileVerdict::StillMine
+    );
 }

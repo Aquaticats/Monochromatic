@@ -4,11 +4,7 @@
 use super::ReaderCount;
 
 /// Runs the search for `windows` windows and returns the readers allowed in each.
-fn search(
-    most: usize,
-    windows: usize,
-    rate: impl Fn(usize) -> f64,
-) -> Vec<usize> {
+fn search(most: usize, windows: usize, rate: impl Fn(usize) -> f64) -> Vec<usize> {
     let mut count = ReaderCount::new(most);
     let mut allowed: Vec<usize> = vec![count.allowed()];
     for _window in 0..windows {
@@ -19,29 +15,16 @@ fn search(
 }
 
 /// Windows of the last hundred in which each number of readers was allowed.
-fn share(
-    allowed: &[usize],
-    readers: usize,
-) -> usize {
-    return allowed
-        .iter()
-        .rev()
-        .take(100)
-        .filter(|now| return **now == readers)
-        .count();
+fn share(allowed: &[usize], readers: usize) -> usize {
+    return allowed.iter().rev().take(100).filter(|now| return **now == readers).count();
 }
 
 #[test]
 fn a_storage_that_loses_with_a_second_reader_keeps_one() {
     // One head: a second reader makes it seek.
-    let allowed = search(28, 300, |readers| {
-        return if readers == 1 { 150.0 } else { 60.0 };
-    });
+    let allowed = search(28, 300, |readers| return if readers == 1 { 150.0 } else { 60.0 });
     assert!(share(&allowed, 1) >= 85, "{allowed:?}");
-    assert!(
-        allowed.iter().all(|readers| return *readers <= 2),
-        "{allowed:?}"
-    );
+    assert!(allowed.iter().all(|readers| return *readers <= 2), "{allowed:?}");
 }
 
 #[test]
@@ -49,10 +32,7 @@ fn a_storage_that_answers_one_request_at_a_time_keeps_one() {
     // As fast with any number: more are not needed.
     let allowed = search(28, 300, |_readers| return 30.0);
     assert!(share(&allowed, 1) >= 85, "{allowed:?}");
-    assert!(
-        allowed.iter().all(|readers| return *readers <= 2),
-        "{allowed:?}"
-    );
+    assert!(allowed.iter().all(|readers| return *readers <= 2), "{allowed:?}");
 }
 
 #[test]

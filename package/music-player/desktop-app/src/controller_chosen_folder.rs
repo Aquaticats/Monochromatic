@@ -52,10 +52,7 @@ use crate::session::Session;
 /// const sessionNamingTheFolder = (stored: Session, root: string): Session | undefined =>
 ///   stored.sourceRoot === root ? undefined : { ...stored, sourceRoot: root, selected: undefined, position: 0 };
 /// ```
-fn session_naming_the_folder(
-    stored: Session,
-    root: &Path,
-) -> Option<Session> {
+fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
     // What:     `as_deref` lends the stored `PathBuf` as `&Path`; `Some(root)` wraps ours to compare like with like.
     // Why:      Nothing has to be written for the folder already named.
     // In TS you'd write (pseudocode):
@@ -90,10 +87,7 @@ fn session_naming_the_folder(
 /// const nameTheFolder = (session: Session, root: string): void =>
 ///   void Object.assign(session, sessionNamingTheFolder(session, root) ?? session);
 /// ```
-fn name_the_folder(
-    session: &mut Session,
-    root: &Path,
-) {
+fn name_the_folder(session: &mut Session, root: &Path) {
     // `if let Some(next)` runs when the folder is new; `*session = next` writes into the borrowed record.
     if let Some(next) = session_naming_the_folder(session.clone(), root) {
         *session = next;
@@ -121,10 +115,7 @@ impl Controller {
     /// ```ts
     /// keepAChosenFolder(root: string): void
     /// ```
-    pub(crate) fn keep_a_chosen_folder(
-        &self,
-        root: &Path,
-    ) {
+    pub(crate) fn keep_a_chosen_folder(&self, root: &Path) {
         // What:     `update` changes the session file with no other writer in between, giving the named
         //           function the record and `root`.
         // Why:      The reading and the writing are one step.
@@ -140,10 +131,7 @@ impl Controller {
         // try { update(); } catch (error) { log.warn(error); }
         // ```
         if let Err(error) = saved {
-            tracing::warn!(
-                ?error,
-                "the chosen folder was not saved; a restart may open the previous one"
-            );
+            tracing::warn!(?error, "the chosen folder was not saved; a restart may open the previous one");
         }
     }
 }

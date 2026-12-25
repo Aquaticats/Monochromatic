@@ -95,17 +95,11 @@ fn a_message_that_holds_the_keyboard_does_not_go_by_itself_even_behind_another_w
     crate::ui_overlays::show_error(&app, "Something failed");
     settle();
     let came_from: String = tab_to(&app, "feedback-dismiss");
-    assert_eq!(
-        crate::ui_overlays::first_message_expires_in_ms(),
-        None,
-        "a held error has no time to run out"
-    );
-    app.window()
-        .dispatch_event(WindowEvent::WindowActiveChanged(false));
+    assert_eq!(crate::ui_overlays::first_message_expires_in_ms(), None, "a held error has no time to run out");
+    app.window().dispatch_event(WindowEvent::WindowActiveChanged(false));
     turns();
     assert_eq!(crate::ui_overlays::first_message_expires_in_ms(), None);
-    app.window()
-        .dispatch_event(WindowEvent::WindowActiveChanged(true));
+    app.window().dispatch_event(WindowEvent::WindowActiveChanged(true));
     turns();
     assert_eq!(focus_label(&app), "feedback-dismiss");
     // Leaving it starts its time again.
@@ -138,19 +132,11 @@ fn a_message_that_goes_above_the_held_one_leaves_the_keyboard_on_its_message() {
 #[test]
 fn a_message_replaced_by_one_without_its_control_hands_the_keyboard_back() {
     let app = window();
-    crate::ui_overlays::show_undo(
-        &app,
-        "Moved to trash",
-        std::path::PathBuf::from("/nonexistent-library/a"),
-    );
+    crate::ui_overlays::show_undo(&app, "Moved to trash", std::path::PathBuf::from("/nonexistent-library/a"));
     settle();
     let came_from: String = tab_to(&app, "feedback-action");
     // A newer Undo keeps the card and its action, and the keyboard with them.
-    crate::ui_overlays::show_undo(
-        &app,
-        "Moved another to trash",
-        std::path::PathBuf::from("/nonexistent-library/b"),
-    );
+    crate::ui_overlays::show_undo(&app, "Moved another to trash", std::path::PathBuf::from("/nonexistent-library/b"));
     turns();
     assert_eq!(focus_label(&app), "feedback-action");
     // Its action destroys the card.

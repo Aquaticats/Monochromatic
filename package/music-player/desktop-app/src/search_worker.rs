@@ -15,8 +15,6 @@
 //! worker.onmessage = (m) => m.kind === "query" ? answer(m) : scheduleRefresh();
 //! ```
 
-/// Imports the shared ownership type that shares the state with the service handle and threads.
-use std::sync::Arc;
 /// Imports the atomic flag,
 /// counter and ordering that signal the worker.
 use std::sync::atomic::{
@@ -30,6 +28,8 @@ use std::sync::mpsc::{
     RecvTimeoutError,
     Sender,
 };
+/// Imports the shared ownership type that shares the state with the service handle and threads.
+use std::sync::Arc;
 /// Imports the duration and instant types that schedule refreshes.
 use std::time::{
     Duration,
@@ -153,11 +153,13 @@ fn answer_for(
     let index: &SearchIndexParts = &shared.index;
     loop {
         // Read one snapshot's library number and track count before the search.
-        let (generation_before, tracks_before): (u64, usize) = index.generation_and_track_count();
+        let (generation_before, tracks_before): (u64, usize) =
+            index.generation_and_track_count();
         // Answer the query from one loaded snapshot.
         let state: SearchState = index.search(query);
         // Read both facts again to tell whether a writer published during the search.
-        let (generation_after, tracks_after): (u64, usize) = index.generation_and_track_count();
+        let (generation_after, tracks_after): (u64, usize) =
+            index.generation_and_track_count();
         if generation_before == generation_after && tracks_before == tracks_after {
             // Return the answer with the track count of the snapshot the rows came from.
             return SearchAnswer {

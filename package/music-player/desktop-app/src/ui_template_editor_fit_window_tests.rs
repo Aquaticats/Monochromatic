@@ -98,10 +98,7 @@ fn slint_files(dir: &Path) -> Vec<std::path::PathBuf> {
         let path = entry.expect("a directory entry reads").path();
         if path.is_dir() {
             files.extend(slint_files(&path));
-        } else if path
-            .extension()
-            .is_some_and(|extension| return extension == "slint")
-        {
+        } else if path.extension().is_some_and(|extension| return extension == "slint") {
             files.push(path);
         }
     }
@@ -318,10 +315,7 @@ fn a_mistake_line_fits_at_both_ends_of_the_text_size_range() {
             let column = box_of(&elements(&app, "TemplateEditor::mistake-column")[0]);
             assert_inside_pane(pane, column, "the mistake column", &context);
             let lines = elements(&app, "TemplateEditor::line-text");
-            assert!(
-                !lines.is_empty(),
-                "the mistake sentence is drawn ({context})"
-            );
+            assert!(!lines.is_empty(), "the mistake sentence is drawn ({context})");
             let mut wraps = false;
             for line in &lines {
                 let bounds = box_of(line);
@@ -355,13 +349,10 @@ fn the_help_line_fits_at_both_ends_of_the_text_size_range() {
             let context = format!("width {width}, sizes {sizes:?}");
             let app = open_editor(width, sizes);
             let pane = editor_pane(&app);
-            app.invoke_editor_focus_changed(true);
+                    app.invoke_editor_focus_changed(true);
             app.invoke_editor_text_edited(HELP_TEMPLATE.into(), HELP_CARET, HELP_CARET);
             advance(64);
-            assert!(
-                app.get_editor_has_help(),
-                "the caret inside tf( shows help ({context})"
-            );
+            assert!(app.get_editor_has_help(), "the caret inside tf( shows help ({context})");
             let help_block = box_of(&elements(&app, "TemplateEditor::help-block")[0]);
             assert_inside_pane(pane, help_block, "the help block", &context);
             let signature = box_of(&elements(&app, "TemplateEditor::help-signature")[0]);
@@ -396,16 +387,8 @@ fn the_field_list_fits_at_both_ends_of_the_text_size_range() {
             let headlines = elements(&app, "TemplateEditor::headline");
             let inserts = elements(&app, "TemplateEditor::insert-text");
             assert!(rows.len() >= 7, "the field rows are drawn ({context})");
-            assert_eq!(
-                rows.len(),
-                headlines.len(),
-                "one headline per row ({context})"
-            );
-            assert_eq!(
-                rows.len(),
-                inserts.len(),
-                "one insert call per row ({context})"
-            );
+            assert_eq!(rows.len(), headlines.len(), "one headline per row ({context})");
+            assert_eq!(rows.len(), inserts.len(), "one insert call per row ({context})");
             for ((row, headline), insert) in rows.iter().zip(&headlines).zip(&inserts) {
                 let row_box = box_of(row);
                 let headline_box = box_of(headline);

@@ -74,9 +74,7 @@ impl HeldDrive {
             }),
             wait,
         );
-        return HeldDrive {
-            gates,
-        };
+        return HeldDrive { gates };
     }
 
     /// Let the read number `at`,
@@ -127,17 +125,11 @@ fn value(app: &AppWindow) -> String {
 /// with the card.
 fn places(app: &AppWindow) -> Vec<(String, f32, f32, f32, f32)> {
     return ElementHandle::find_by_element_type_name(app, "TrackMenu")
-        .chain(ElementHandle::find_by_element_id(
-            app,
-            "TrackMenu::row-touch",
-        ))
+        .chain(ElementHandle::find_by_element_id(app, "TrackMenu::row-touch"))
         .map(|element| {
             let position = element.absolute_position();
             let size = element.size();
-            let id = element
-                .id()
-                .map(|id| return id.to_string())
-                .unwrap_or_default();
+            let id = element.id().map(|id| return id.to_string()).unwrap_or_default();
             return (id, position.x, position.y, size.width, size.height);
         })
         .collect();
@@ -160,10 +152,7 @@ fn the_menu_opens_while_the_drive_does_not_answer_and_the_size_fills_its_place_l
     let drive = HeldDrive::install(Duration::from_millis(1));
     let started = Instant::now();
     open_menu(&app);
-    assert!(
-        started.elapsed() < PATIENCE,
-        "the menu did not wait for the drive"
-    );
+    assert!(started.elapsed() < PATIENCE, "the menu did not wait for the drive");
     assert_eq!(value(&app), "", "no size is known yet");
     let before = places(&app);
     assert_eq!(before.len(), 7, "the card and its six rows: {before:?}");
@@ -197,11 +186,7 @@ fn an_answer_for_a_closed_menu_or_an_earlier_opening_is_dropped() {
     drive.answer(1);
     std::thread::sleep(Duration::from_millis(50));
     deliver(&app);
-    assert_eq!(
-        value(&app),
-        "",
-        "the answer of the opening before is not this row's"
-    );
+    assert_eq!(value(&app), "", "the answer of the opening before is not this row's");
     drive.answer(2);
     assert_eq!(deliver_until_filled(&app), "3.0 KB");
 }

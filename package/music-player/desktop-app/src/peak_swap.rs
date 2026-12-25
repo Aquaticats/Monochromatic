@@ -74,11 +74,6 @@ use crate::peakcache::{
     CacheHandle,
 };
 
-/// Import the callback and stamp that carry a measured level into the library facts.
-use crate::sweep_report::{
-    FileStamp,
-    MeasureNotify,
-};
 /// What:
 ///      `use crate::truepeak::{normalization_gain, resolve_current};`.
 ///  The shared foreground resolver (probe-or-full) and the peak-to-gain conversion used only
@@ -95,6 +90,8 @@ use crate::truepeak::{
     normalization_gain,
     resolve_current,
 };
+/// Imports the cached decision that selects the swap strategy.
+use truepeak_core::Decision;
 /// Import the shared flag that says whether the private cache holds levels for this folder.
 use std::sync::{
     Arc,
@@ -103,8 +100,11 @@ use std::sync::{
         Ordering,
     },
 };
-/// Imports the cached decision that selects the swap strategy.
-use truepeak_core::Decision;
+/// Import the callback and stamp that carry a measured level into the library facts.
+use crate::sweep_report::{
+    FileStamp,
+    MeasureNotify,
+};
 
 // What:     `#[derive(Clone, Debug)]` auto-generates cloning and debug
 //           formatting for `PeakGainResult`. `Clone` duplicates the owned path,
@@ -491,11 +491,7 @@ fn spawn_current_track_measurement(
         // const cached = cache.getPath(path);
         // ```
         let use_private: bool = private_levels.load(Ordering::Acquire);
-        let cached: Option<Decision> = if use_private {
-            cache.get_path(&path)
-        } else {
-            None
-        };
+        let cached: Option<Decision> = if use_private { cache.get_path(&path) } else { None };
         // What:     Use the cached decision when there is one, otherwise measure and store the track.
         // Why:      A decode failure closes the channel, leaving the fallback gain active.
         //
@@ -505,13 +501,7 @@ fn spawn_current_track_measurement(
         // ```
         let resolved_decision: Option<Decision> = match cached {
             Some(decision) => Some(decision),
-            None => measure_and_store_gain(
-                &path,
-                &cache,
-                fingerprint,
-                use_private,
-                on_measured.as_ref(),
-            ),
+            None => measure_and_store_gain(&path, &cache, fingerprint, use_private, on_measured.as_ref()),
         };
         // What:     Send the result when a decision exists.
         // Why:      The engine polls the pending handle for this gain.

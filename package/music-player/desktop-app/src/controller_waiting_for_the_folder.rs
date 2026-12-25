@@ -280,9 +280,7 @@ impl Controller {
                 self.wait_for_a_folder(name, then, move || return search.look());
             }
             // A session without a record opens by its path, and the open writes the record.
-            None => self.wait_for_a_folder(name, then, move || {
-                return look_at_saved_folder(&root, holds_a_place);
-            }),
+            None => self.wait_for_a_folder(name, then, move || return look_at_saved_folder(&root, holds_a_place)),
         }
     }
 
@@ -326,13 +324,7 @@ impl Controller {
         play: bool,
     ) {
         let name: String = crate::controller_measures::display_name_of(&path);
-        self.wait_for_a_folder(
-            name,
-            OnceThere::Open {
-                play,
-            },
-            move || return look_at_named_path(&path),
-        );
+        self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_named_path(&path));
     }
 
     /// Waits for a folder that was opened and turned out to be denied:
@@ -352,13 +344,7 @@ impl Controller {
             // `.clone()` copies the name, which the wait keeps too.
             name: name.clone(),
         });
-        self.wait_for_a_folder(
-            name,
-            OnceThere::Open {
-                play,
-            },
-            move || return look_at_saved_folder(&root, false),
-        );
+        self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_saved_folder(&root, false));
     }
 
     /// Wait for the folder that went away,
@@ -386,7 +372,7 @@ impl Controller {
                 self.wait_for_a_folder(name, OnceThere::Rejoin, move || return search.look());
             }
             None => self.wait_for_a_folder(name, OnceThere::Rejoin, move || {
-                return look_at_saved_folder(&root, holds_a_place);
+                return look_at_saved_folder(&root, holds_a_place)
             }),
         }
     }
@@ -440,9 +426,7 @@ impl Controller {
         let name: String = wait.name.clone();
         // `matches!` asks whether the value fits the pattern.
         // A folder that went away has been told already, and the list stays.
-        if matches!(wait.then, OnceThere::Rejoin)
-            && !matches!(heard, Heard::Answered(Looked::Found { .. }))
-        {
+        if matches!(wait.then, OnceThere::Rejoin) && !matches!(heard, Heard::Answered(Looked::Found { .. })) {
             return true;
         }
         match heard {
@@ -464,10 +448,7 @@ impl Controller {
                 self.folder_wait = None;
                 self.emit_source_root();
             }
-            Heard::Answered(Looked::Found {
-                root,
-                select,
-            }) => {
+            Heard::Answered(Looked::Found { root, select }) => {
                 // `take()` moves the wait out and leaves `None`.
                 let Some(finished) = self.folder_wait.take() else {
                     return false;
@@ -487,9 +468,7 @@ impl Controller {
                         self.start_restore(root, selected, position, self.volume, mode);
                     }
                     OnceThere::Rejoin => self.rejoin_or_follow(root),
-                    OnceThere::Open {
-                        play,
-                    } => {
+                    OnceThere::Open { play } => {
                         if !self.start_open_root_with_cache(&root, select.clone(), play) {
                             self.open_root_plain(root, select, play);
                         }
@@ -497,7 +476,7 @@ impl Controller {
                 }
             }
         }
-        return true;
+        return true
     }
 
     /// Take the saved volume and mode at once,
@@ -546,7 +525,7 @@ impl Controller {
             next.position_secs = stored.position_secs;
             next.position_written_at_nanos = stored.position_written_at_nanos;
         }
-        return next;
+        return next
     }
 }
 

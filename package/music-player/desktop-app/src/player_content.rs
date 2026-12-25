@@ -12,17 +12,6 @@
 /// Playback mode,
 ///  carried through to the deck unchanged.
 use crate::command::PlaybackMode;
-/// One track of the displayed page,
-///  with its queue position.
-use crate::pagination::PageEntry;
-/// Track row types and the helpers that build rows and titles.
-use crate::track_entries::{
-    TrackListEntry,
-    TrackRowModel,
-    track_list_entries,
-};
-/// Imports the per-track measure that the rows show.
-use crate::track_measure::TrackMeasure;
 /// Folder list types and the grouping function that builds one page's folder.
 use search_core::folder_index::{
     FolderEntry,
@@ -30,10 +19,21 @@ use search_core::folder_index::{
     FolderTrackRow,
     folder_index,
 };
+/// One track of the displayed page,
+///  with its queue position.
+use crate::pagination::PageEntry;
 /// One track with its URI and display path.
 use search_core::track::Track;
+/// Track row types and the helpers that build rows and titles.
+use crate::track_entries::{
+    TrackListEntry,
+    TrackRowModel,
+    track_list_entries,
+};
 /// The shared title that a track row shows.
 use search_core::track_entries::track_title_for;
+/// Imports the per-track measure that the rows show.
+use crate::track_measure::TrackMeasure;
 /// Imports the map type that looks measures up by name.
 use std::collections::HashMap;
 

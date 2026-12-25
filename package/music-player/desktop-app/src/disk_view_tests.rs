@@ -25,11 +25,7 @@ fn a_listing_entry_that_cannot_be_read_is_logged_and_skipped() {
         read.found.is_empty(),
         "the failed entry produced no track or folder: {read:?}"
     );
-    assert_eq!(
-        read.unanswered,
-        vec![folder.to_path_buf()],
-        "a listing that broke off is not whole"
-    );
+    assert_eq!(read.unanswered, vec![folder.to_path_buf()], "a listing that broke off is not whole");
     assert!(
         records.contains("cannot read an entry of a changed folder"),
         "the skipped entry is logged; got {records:?}"

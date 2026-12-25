@@ -125,10 +125,7 @@ fn cached_track_decision_returns_measured_gain() {
         duration_secs: 200.0,
     };
     cache.upsert_path(fixture(), seeded);
-    assert!(
-        wait_cached(&cache, fixture()),
-        "seeded decision did not land"
-    );
+    assert!(wait_cached(&cache, fixture()), "seeded decision did not land");
 
     let gain = cache.get_path(fixture()).unwrap().gain;
     assert!(approx_eq(gain, fallback_track_gain() / 2.0));
@@ -176,14 +173,7 @@ fn async_current_track_measurement_populates_cache_and_returns_gain() {
     // What:     `let pending = prepare_track_gain(...)`. Start the measurement worker for
     //           an uncached fixture.
     // Why:      Empty cache should spawn current-track measurement.
-    let pending = prepare_track_gain(
-        fixture(),
-        &cache,
-        generation,
-        thread::current(),
-        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true)),
-        None,
-    );
+    let pending = prepare_track_gain(fixture(), &cache, generation, thread::current(), std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true)), None);
 
     // What:     `let status = wait_until_ready(&pending, Duration::from_secs(5));`. Poll for up to
     //           five seconds for the real fixture decode.
@@ -207,10 +197,7 @@ fn async_current_track_measurement_populates_cache_and_returns_gain() {
     assert!(approx_eq(result.gain, 1.0));
     // What:     `assert!(wait_cached(&cache, fixture()));`. Wait for and check the cache entry.
     // Why:      Current-track measurement must warm the shared cache (write is async).
-    assert!(
-        wait_cached(&cache, fixture()),
-        "worker did not warm the cache"
-    );
+    assert!(wait_cached(&cache, fixture()), "worker did not warm the cache");
 
     // What:     `let _ = std::fs::remove_file(&cache_path);`. Best-effort cleanup.
     // Why:      Leave no temp cache file behind.

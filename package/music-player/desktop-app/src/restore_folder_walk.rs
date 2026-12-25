@@ -291,10 +291,7 @@ impl RestWalk {
     }
 
     /// Sends one event and wakes the controller thread.
-    pub(super) fn send(
-        &self,
-        event: RestoreEvent,
-    ) -> bool {
+    pub(super) fn send(&self, event: RestoreEvent) -> bool {
         let sent: bool = self.events.send(event).is_ok();
         self.wake.unpark();
         return sent;
@@ -311,24 +308,18 @@ impl RestWalk {
         self.unanswered.extend_from_slice(&listing.unanswered);
         self.denied.extend_from_slice(&listing.denied);
         for entry in &listing.entries {
-            if let Some(path) =
-                crate::music_folder_library_service::path_below_root(&self.root, &entry.path)
-            {
-                self.observed
-                    .push(truepeak_core::facts_of_a_library::ObservedFile {
-                        path,
-                        size: entry.size,
-                        time_nanos: entry.mtime_ns,
-                    });
+            if let Some(path) = crate::music_folder_library_service::path_below_root(&self.root, &entry.path) {
+                self.observed.push(truepeak_core::facts_of_a_library::ObservedFile {
+                    path,
+                    size: entry.size,
+                    time_nanos: entry.mtime_ns,
+                });
             }
         }
     }
 
     /// Sends the unreported tracks as one batch and takes the test pause.
-    fn emit_batch(
-        &mut self,
-        walk_waits: bool,
-    ) -> bool {
+    fn emit_batch(&mut self, walk_waits: bool) -> bool {
         let names: Vec<String> = names_for(&self.root, &self.out[self.reported..]);
         let first_index: usize = self.reported;
         // The window lists a batch that doubles its songs, and any sent for waiting.
@@ -365,10 +356,7 @@ impl RestWalk {
     /// ```ts
     /// readFolder(dir: string): FolderListing;
     /// ```
-    pub(super) fn read_folder(
-        &mut self,
-        dir: &Path,
-    ) -> FolderListing {
+    pub(super) fn read_folder(&mut self, dir: &Path) -> FolderListing {
         // What:     `loop { ... }` repeats until a `return`.
         //           `match` picks the branch for the case `get` answered with.
         // Why:      After reporting the walk waits for the same folder again.
@@ -378,13 +366,10 @@ impl RestWalk {
         // for (;;) { const waited = this.folders.get(dir, dueAt()); ... }
         // ```
         loop {
-            let due_at: Option<Instant> =
-                held_songs_due_at(self.started, self.listed_at, self.listed, self.out.len());
+            let due_at: Option<Instant> = held_songs_due_at(self.started, self.listed_at, self.listed, self.out.len());
             match self.folders.get(dir, due_at) {
                 Waited::Answered(read) => return listing_of(read),
-                Waited::Closed => {
-                    return listing_of(crate::folder_listing::read_folder_listing(dir, dir));
-                }
+                Waited::Closed => return listing_of(crate::folder_listing::read_folder_listing(dir, dir)),
                 Waited::SongsDue => {
                     // Nobody taking the rows is found again by the next batch or by the end of the walk,
                     // which stop it; here the walk goes on waiting, with nothing held.
@@ -407,16 +392,11 @@ impl RestWalk {
     /// which is asked once a folder's files are all taken.
     fn doubled(&self) -> bool {
         let waiting: usize = self.out.len() - self.reported;
-        return waiting > 0
-            && waiting >= self.reported
-            && self.started.elapsed() >= FIRST_BATCH_AFTER;
+        return waiting > 0 && waiting >= self.reported && self.started.elapsed() >= FIRST_BATCH_AFTER;
     }
 
     /// Appends one track and reports a batch when due.
-    fn push_path(
-        &mut self,
-        path: &Path,
-    ) -> bool {
+    fn push_path(&mut self, path: &Path) -> bool {
         self.out.push(path.to_path_buf());
         if !self.due() {
             return true;
@@ -425,10 +405,7 @@ impl RestWalk {
     }
 
     /// Appends a folder's files in order and reports batches as they fill.
-    pub(super) fn push_folder(
-        &mut self,
-        files: &[PathBuf],
-    ) -> bool {
+    pub(super) fn push_folder(&mut self, files: &[PathBuf]) -> bool {
         if !self.first_album_listed && !files.is_empty() {
             self.first_album_listed = true;
             if !self.send(RestoreEvent::FirstAlbumListed {

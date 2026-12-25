@@ -35,6 +35,29 @@ use crate::sweep_report::KnownFact;
 /// import type { TrackMeasure } from "./track_measure";
 /// ```
 use crate::track_measure::TrackMeasure;
+/// Import the level of a fact.
+/// What:
+///     `Level` is a gain,
+///     a peak and how they were reached.
+/// Why:
+///     The test fills facts with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Level } from "truepeak-core";
+/// ```
+use truepeak_core::facts_of_a_library::Level;
+/// Import the kind of a level.
+/// What:
+///     `DecisionKind` says whether a level came from the whole track.
+/// Why:
+///     A level needs one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DecisionKind } from "truepeak-core";
+/// ```
+use truepeak_core::DecisionKind;
 /// Import the allocator interface and the system's allocator.
 /// What:
 ///     `GlobalAlloc` is what every request for memory goes through;
@@ -46,11 +69,7 @@ use crate::track_measure::TrackMeasure;
 /// ```ts
 /// // No equivalent: TS cannot intercept allocation.
 /// ```
-use std::alloc::{
-    GlobalAlloc,
-    Layout,
-    System,
-};
+use std::alloc::{GlobalAlloc, Layout, System};
 /// Import the single-thread mutable number.
 /// What:
 ///     `Cell` holds a value that can be replaced through a shared reference.
@@ -70,18 +89,6 @@ use std::cell::Cell;
 /// // Built in: Map.
 /// ```
 use std::collections::HashMap;
-/// Import the owned path.
-/// What:
-///     `PathBuf` owns a path;
-///     `Path` lends one.
-/// Why:
-///     The test makes the paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: string.
-/// ```
-use std::path::PathBuf;
 /// Import the clock.
 /// What:
 ///     `Instant` is a moment;
@@ -94,29 +101,18 @@ use std::path::PathBuf;
 /// // Built in: performance.now().
 /// ```
 use std::time::Instant;
-/// Import the kind of a level.
+/// Import the owned path.
 /// What:
-///     `DecisionKind` says whether a level came from the whole track.
+///     `PathBuf` owns a path;
+///     `Path` lends one.
 /// Why:
-///     A level needs one.
+///     The test makes the paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { DecisionKind } from "truepeak-core";
+/// // Built in: string.
 /// ```
-use truepeak_core::DecisionKind;
-/// Import the level of a fact.
-/// What:
-///     `Level` is a gain,
-///     a peak and how they were reached.
-/// Why:
-///     The test fills facts with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Level } from "truepeak-core";
-/// ```
-use truepeak_core::facts_of_a_library::Level;
+use std::path::PathBuf;
 
 thread_local! {
     // The bytes this thread asked for and has not given back.
@@ -130,8 +126,7 @@ struct CountingAllocator;
 /// Adds to this thread's count;
 /// a thread that is ending has no count left.
 fn count(bytes: i64) {
-    let _ending: Result<(), std::thread::AccessError> =
-        LIVE_BYTES.try_with(|cell| return cell.set(cell.get() + bytes));
+    let _ending: Result<(), std::thread::AccessError> = LIVE_BYTES.try_with(|cell| return cell.set(cell.get() + bytes));
 }
 
 // SAFETY: every call is handed to the system's allocator unchanged, and counting allocates nothing.
@@ -235,27 +230,15 @@ const MOST_BYTES_FOR_A_TRACK: f64 = 90.0;
 
 #[test]
 fn a_track_takes_few_bytes_in_the_facts_and_in_the_measures() {
-    let facts: f64 = bytes_for_each_track(
-        BOUNDED_TRACKS,
-        |map: &mut crate::sweep_report::KnownFacts, path, index| {
-            map.insert(path, fact(index));
-        },
-    );
-    let measures: f64 = bytes_for_each_track(
-        BOUNDED_TRACKS,
-        |map: &mut crate::track_measure::Measures, path, index| {
-            map.insert(path, measure(index));
-        },
-    );
+    let facts: f64 = bytes_for_each_track(BOUNDED_TRACKS, |map: &mut crate::sweep_report::KnownFacts, path, index| {
+        map.insert(path, fact(index));
+    });
+    let measures: f64 = bytes_for_each_track(BOUNDED_TRACKS, |map: &mut crate::track_measure::Measures, path, index| {
+        map.insert(path, measure(index));
+    });
     eprintln!("facts {facts:.1} and measures {measures:.1} bytes a track");
-    assert!(
-        facts <= MOST_BYTES_FOR_A_TRACK,
-        "the facts take {facts:.1} bytes a track, more than {MOST_BYTES_FOR_A_TRACK}"
-    );
-    assert!(
-        measures <= MOST_BYTES_FOR_A_TRACK,
-        "the measures take {measures:.1} bytes a track, more than {MOST_BYTES_FOR_A_TRACK}"
-    );
+    assert!(facts <= MOST_BYTES_FOR_A_TRACK, "the facts take {facts:.1} bytes a track, more than {MOST_BYTES_FOR_A_TRACK}");
+    assert!(measures <= MOST_BYTES_FOR_A_TRACK, "the measures take {measures:.1} bytes a track, more than {MOST_BYTES_FOR_A_TRACK}");
 }
 
 #[test]
@@ -269,21 +252,9 @@ fn what_is_put_in_comes_back_and_is_forgotten_when_removed() {
     assert_eq!(measures.get(&path), Some(measure(3)));
     // Nothing known comes back as nothing known.
     let unknown: PathBuf = track_path(4);
-    facts.insert(
-        &unknown,
-        KnownFact {
-            duration_secs: None,
-            level: None,
-        },
-    );
+    facts.insert(&unknown, KnownFact { duration_secs: None, level: None });
     measures.insert(&unknown, TrackMeasure::default());
-    assert_eq!(
-        facts.get(&unknown),
-        Some(KnownFact {
-            duration_secs: None,
-            level: None
-        })
-    );
+    assert_eq!(facts.get(&unknown), Some(KnownFact { duration_secs: None, level: None }));
     assert_eq!(measures.get(&unknown), Some(TrackMeasure::default()));
     facts.remove(&path);
     assert_eq!(facts.get(&path), None);
@@ -292,22 +263,7 @@ fn what_is_put_in_comes_back_and_is_forgotten_when_removed() {
 
 #[test]
 fn a_path_used_as_it_is_gives_the_bytes_spelling_it_anew_would_give() {
-    for spelled in [
-        "",
-        "/",
-        ".",
-        "./a",
-        "a/.",
-        "a/./b",
-        "a//b",
-        "//a",
-        "a/",
-        "/a/b.flac",
-        "a/b",
-        "../a",
-        "/a/.b/c.",
-        "a\\b",
-    ] {
+    for spelled in ["", "/", ".", "./a", "a/.", "a/./b", "a//b", "//a", "a/", "/a/b.flac", "a/b", "../a", "/a/.b/c.", "a\\b"] {
         let path: &Path = Path::new(spelled);
         assert_eq!(*key_of(path), *spelled_anew(path), "{spelled:?}");
     }
@@ -319,11 +275,7 @@ fn paths_that_are_equal_find_one_value() {
     measures.insert(Path::new("/music/a/b.flac"), measure(1));
     for spelled in ["/music//a/b.flac", "/music/./a/b.flac", "/music/a/b.flac/"] {
         assert_eq!(Path::new(spelled), Path::new("/music/a/b.flac"));
-        assert_eq!(
-            measures.get(Path::new(spelled)),
-            Some(measure(1)),
-            "{spelled}"
-        );
+        assert_eq!(measures.get(Path::new(spelled)), Some(measure(1)), "{spelled}");
     }
     // A path without its root is another path.
     assert_eq!(measures.get(Path::new("music/a/b.flac")), None);
@@ -341,31 +293,19 @@ fn spellings_that_windows_reads_as_one_path_find_one_value() {
         ("C:\\music\\a\\b.flac", "C:/music/a/b.flac"),
         ("\\\\server\\share\\a\\b.flac", "//server/share/a/b.flac"),
         ("\\\\?\\C:\\music\\b.flac", "\\\\?\\c:\\music\\b.flac"),
-        (
-            "\\\\?\\UNC\\server\\share\\b.flac",
-            "\\\\?\\UNC\\server\\share\\.\\b.flac",
-        ),
+        ("\\\\?\\UNC\\server\\share\\b.flac", "\\\\?\\UNC\\server\\share\\.\\b.flac"),
     ];
     for (kept, asked) in pairs {
         let mut measures: crate::track_measure::Measures = Default::default();
         measures.insert(Path::new(kept), measure(1));
         // `PathBuf`, which the map stands in for, says whether the two are one path.
         let one: bool = Path::new(kept) == Path::new(asked);
-        assert_eq!(
-            measures.get(Path::new(asked)).is_some(),
-            one,
-            "{kept:?} and {asked:?}"
-        );
+        assert_eq!(measures.get(Path::new(asked)).is_some(), one, "{kept:?} and {asked:?}");
     }
     // Paths that differ stay apart: another drive, the long-path form, and a path from the drive's current folder.
     let mut measures: crate::track_measure::Measures = Default::default();
     measures.insert(Path::new("C:\\music\\b.flac"), measure(1));
-    for other in [
-        "D:\\music\\b.flac",
-        "\\\\?\\C:\\music\\b.flac",
-        "C:music\\b.flac",
-        "\\music\\b.flac",
-    ] {
+    for other in ["D:\\music\\b.flac", "\\\\?\\C:\\music\\b.flac", "C:music\\b.flac", "\\music\\b.flac"] {
         assert_eq!(measures.get(Path::new(other)), None, "{other:?}");
     }
 }
@@ -373,45 +313,24 @@ fn spellings_that_windows_reads_as_one_path_find_one_value() {
 /// What the measurement needs of a map,
 /// so that both kinds are timed by one piece of code.
 trait TimedMap<V>: Default {
-    fn put(
-        &mut self,
-        path: &std::path::Path,
-        value: V,
-    );
-    fn ask(
-        &self,
-        path: &std::path::Path,
-    ) -> Option<V>;
+    fn put(&mut self, path: &std::path::Path, value: V);
+    fn ask(&self, path: &std::path::Path) -> Option<V>;
 }
 
 impl<V: Copy> TimedMap<V> for HashMap<PathBuf, V> {
-    fn put(
-        &mut self,
-        path: &std::path::Path,
-        value: V,
-    ) {
+    fn put(&mut self, path: &std::path::Path, value: V) {
         self.insert(path.to_path_buf(), value);
     }
-    fn ask(
-        &self,
-        path: &std::path::Path,
-    ) -> Option<V> {
+    fn ask(&self, path: &std::path::Path) -> Option<V> {
         return self.get(path).copied();
     }
 }
 
 impl<V: KeptInLittle> TimedMap<V> for ValuesOfTracks<V> {
-    fn put(
-        &mut self,
-        path: &std::path::Path,
-        value: V,
-    ) {
+    fn put(&mut self, path: &std::path::Path, value: V) {
         self.insert(path, value);
     }
-    fn ask(
-        &self,
-        path: &std::path::Path,
-    ) -> Option<V> {
+    fn ask(&self, path: &std::path::Path) -> Option<V> {
         return self.get(path);
     }
 }

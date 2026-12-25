@@ -16,18 +16,73 @@
 //! wire(app, engine); observeEvent(app, event); refresh(app); tick(app);
 //! ```
 
-/// Imports the window component the notices are projected into.
-use crate::AppWindow;
-/// Imports the pure wrapper,
-/// row classifier and wording helpers of this feature.
-use crate::keystore_notices_model::{
-    AppKeystoreNotices,
-    screen_rows,
-    settings_notice_text as settings_notice_line,
-    unlock_failure_text,
+/// Imports the cell and borrow-cell types the UI thread's notice state lives in.
+/// What:
+///     `Cell` holds a copyable value,
+/// `RefCell` checks borrows at run time.
+/// Why:
+///     the notice state changes only on the event-loop thread,
+///     so no lock is needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Plain module-level let variables; one thread runs them.
+/// ```
+use std::cell::{
+    Cell,
+    RefCell,
 };
-/// Imports the screen state whose rows are classified.
-use crate::ui_screen::read_screen;
+/// Imports the monotonic clock and duration types.
+/// What:
+///     `Instant` is a point on the monotonic clock,
+/// `Duration` a span of time.
+/// Why:
+///     the shared decider takes elapsed durations while the app measures them from launch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number; // performance.now() differences
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
+/// Imports the thread builder for the prompt worker.
+/// What:
+///     `std::thread` starts the one worker that lets the system prompt the person.
+/// Why:
+///     the prompt blocks until the person answers,
+///     which must not block the window thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // start a worker: spawn(() => promptUnlock());
+/// ```
+use std::thread;
+/// Imports the shared keystore notice event type.
+/// What:
+///     `KeystoreNoticeEvent` is `truepeak_core`'s vocabulary for every fact the decider reads.
+/// Why:
+///     updates from the engine,
+/// cache actor and folder walk all carry this one event type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeystoreNoticeEvent } from "truepeak-core";
+/// ```
+use truepeak_core::KeystoreNoticeEvent;
+/// Imports the keystore answer type used to test whether a prompt opened the store.
+/// What:
+///     `KeystoreAnswer` is the four-way answer,
+/// with `Opened` carrying the secret.
+/// Why:
+///     only an opened secret needs the cache actor retried after the prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KeystoreAnswer } from "truepeak-core";
+/// ```
+use truepeak_core::KeystoreAnswer;
 /// Imports the command that asks the engine to retry the cache actor's keystore unlock.
 use music_player::command::Command;
 /// Imports the cloneable command sender of the engine.
@@ -49,73 +104,18 @@ use music_player::peakcache::keystore::{
 };
 /// Imports the component handle that upgrades the weak window.
 use slint::ComponentHandle;
-/// Imports the cell and borrow-cell types the UI thread's notice state lives in.
-/// What:
-///     `Cell` holds a copyable value,
-/// `RefCell` checks borrows at run time.
-/// Why:
-///     the notice state changes only on the event-loop thread,
-///     so no lock is needed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Plain module-level let variables; one thread runs them.
-/// ```
-use std::cell::{
-    Cell,
-    RefCell,
+/// Imports the window component the notices are projected into.
+use crate::AppWindow;
+/// Imports the pure wrapper,
+/// row classifier and wording helpers of this feature.
+use crate::keystore_notices_model::{
+    AppKeystoreNotices,
+    screen_rows,
+    settings_notice_text as settings_notice_line,
+    unlock_failure_text,
 };
-/// Imports the thread builder for the prompt worker.
-/// What:
-///     `std::thread` starts the one worker that lets the system prompt the person.
-/// Why:
-///     the prompt blocks until the person answers,
-///     which must not block the window thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // start a worker: spawn(() => promptUnlock());
-/// ```
-use std::thread;
-/// Imports the monotonic clock and duration types.
-/// What:
-///     `Instant` is a point on the monotonic clock,
-/// `Duration` a span of time.
-/// Why:
-///     the shared decider takes elapsed durations while the app measures them from launch.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Duration = number; // performance.now() differences
-/// ```
-use std::time::{
-    Duration,
-    Instant,
-};
-/// Imports the keystore answer type used to test whether a prompt opened the store.
-/// What:
-///     `KeystoreAnswer` is the four-way answer,
-/// with `Opened` carrying the secret.
-/// Why:
-///     only an opened secret needs the cache actor retried after the prompt.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { KeystoreAnswer } from "truepeak-core";
-/// ```
-use truepeak_core::KeystoreAnswer;
-/// Imports the shared keystore notice event type.
-/// What:
-///     `KeystoreNoticeEvent` is `truepeak_core`'s vocabulary for every fact the decider reads.
-/// Why:
-///     updates from the engine,
-/// cache actor and folder walk all carry this one event type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { KeystoreNoticeEvent } from "truepeak-core";
-/// ```
-use truepeak_core::KeystoreNoticeEvent;
+/// Imports the screen state whose rows are classified.
+use crate::ui_screen::read_screen;
 
 /// What:
 /// `NoticeState` is the UI thread's copy of the shared decider,
@@ -392,11 +392,7 @@ pub(crate) fn prompt_requests() -> u32 {
 fn step(
     at: Duration,
     event: Option<KeystoreNoticeEvent>,
-) -> (
-    truepeak_core::KeystoreNoticeDecision,
-    truepeak_core::KeystoreNoticeDecision,
-    bool,
-) {
+) -> (truepeak_core::KeystoreNoticeDecision, truepeak_core::KeystoreNoticeDecision, bool) {
     let rows: truepeak_core::KeystoreScreenRows = {
         let screen = read_screen();
         let notice = notice_cell().borrow();
@@ -417,9 +413,7 @@ fn step(
     }
     if rows != notice.ui.rows() {
         notice.ui.set_rows(rows);
-        let decision = notice
-            .ui
-            .observe(KeystoreNoticeEvent::RowsChanged(rows), at);
+        let decision = notice.ui.observe(KeystoreNoticeEvent::RowsChanged(rows), at);
         may_ask = may_ask || decision.may_ask_unlock;
     }
     let decision = notice.ui.decide(at);

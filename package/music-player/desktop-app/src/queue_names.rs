@@ -2,6 +2,13 @@
 //! made with the list,
 //! else by whoever reads them first.
 
+/// Import the list the names are made from and the cell that keeps them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a lazily filled field.
+/// ```
+use std::sync::{Arc, OnceLock};
 /// Import the window's pages of a list's names.
 ///
 /// In TS you'd write (pseudocode):
@@ -9,13 +16,6 @@
 /// import { PageIndex } from './page_index';
 /// ```
 use crate::page_index::PageIndex;
-/// Import the trait that lets the names be read as a plain list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a getter.
-/// ```
-use std::ops::Deref;
 /// Import the path types of the tracks.
 ///
 /// In TS you'd write (pseudocode):
@@ -23,16 +23,13 @@ use std::ops::Deref;
 /// import path from 'node:path';
 /// ```
 use std::path::PathBuf;
-/// Import the list the names are made from and the cell that keeps them.
+/// Import the trait that lets the names be read as a plain list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: a lazily filled field.
+/// // Built in: a getter.
 /// ```
-use std::sync::{
-    Arc,
-    OnceLock,
-};
+use std::ops::Deref;
 
 /// What:
 ///     The empty list a cell that could not be filled reads as.
@@ -81,10 +78,7 @@ pub struct QueueNames {
 impl QueueNames {
     /// The names of `tracks` below `root`,
     /// not made yet.
-    pub(crate) fn of(
-        tracks: Arc<Vec<PathBuf>>,
-        root: Option<PathBuf>,
-    ) -> QueueNames {
+    pub(crate) fn of(tracks: Arc<Vec<PathBuf>>, root: Option<PathBuf>) -> QueueNames {
         return QueueNames {
             tracks,
             root,
@@ -101,10 +95,7 @@ impl QueueNames {
     }
 
     /// Names and their pages made with the list.
-    pub(crate) fn prepared(
-        names: Arc<Vec<String>>,
-        pages: Arc<PageIndex>,
-    ) -> QueueNames {
+    pub(crate) fn prepared(names: Arc<Vec<String>>, pages: Arc<PageIndex>) -> QueueNames {
         return QueueNames {
             tracks: Arc::default(),
             root: None,
@@ -181,8 +172,7 @@ impl Deref for QueueNames {
     /// Make the names on the first read.
     fn deref(&self) -> &Vec<String> {
         if self.made.get().is_none() {
-            let names: Vec<String> =
-                crate::relpath::relative_display_paths_in(&self.tracks, self.root.as_deref());
+            let names: Vec<String> = crate::relpath::relative_display_paths_in(&self.tracks, self.root.as_deref());
             // Another reader may have filled the cell meanwhile: its names are these names.
             let _already = self.made.set(Arc::new(names));
         }
@@ -196,10 +186,7 @@ impl Deref for QueueNames {
 /// What a log or a failed test prints.
 impl std::fmt::Debug for QueueNames {
     /// Print the list itself.
-    fn fmt(
-        &self,
-        f: &mut std::fmt::Formatter<'_>,
-    ) -> std::fmt::Result {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         return std::fmt::Debug::fmt(&**self, f);
     }
 }
@@ -207,10 +194,7 @@ impl std::fmt::Debug for QueueNames {
 /// Two holders are equal when they read the same.
 impl PartialEq for QueueNames {
     /// Compare the names.
-    fn eq(
-        &self,
-        other: &QueueNames,
-    ) -> bool {
+    fn eq(&self, other: &QueueNames) -> bool {
         return **self == **other;
     }
 }

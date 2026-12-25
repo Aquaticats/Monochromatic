@@ -17,12 +17,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 /// Imports the map of one value for each track and its helpers.
-use crate::values_of_tracks::{
-    KeptInLittle,
-    ValuesOfTracks,
-    halves_of,
-    number_of,
-};
+use crate::values_of_tracks::{KeptInLittle, ValuesOfTracks, halves_of, number_of};
 /// Imports the cached decision,
 /// the peak kind and the peak conversion that a measure is read from.
 use truepeak_core::{
@@ -176,11 +171,8 @@ impl KeptInLittle for TrackMeasure {
     /// Puts the measure in the smaller form.
     fn packed(self) -> PackedMeasure {
         // One bit for each thing that is so, joined with `|`.
-        let known: u8 = (if self.duration_secs.is_some() {
-            DURATION
-        } else {
-            0
-        }) | (if self.peak_dbtp.is_some() { PEAK } else { 0 })
+        let known: u8 = (if self.duration_secs.is_some() { DURATION } else { 0 })
+            | (if self.peak_dbtp.is_some() { PEAK } else { 0 })
             | (if self.peak_exact { EXACT } else { 0 });
         return PackedMeasure {
             duration_secs: halves_of(self.duration_secs.unwrap_or(0.0)),

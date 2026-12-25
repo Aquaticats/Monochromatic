@@ -91,8 +91,8 @@ use truepeak_core::{
     TruePeakError,
     TruePeakSource,
     default_policy,
-    probe_inputs_from_bytes,
     probe_inputs_from_file,
+    probe_inputs_from_bytes,
     resolve_for_playback,
     resolve_full_scan,
 };

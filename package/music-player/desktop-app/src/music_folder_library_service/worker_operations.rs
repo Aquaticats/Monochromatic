@@ -1,11 +1,5 @@
 //! Worker operations and request handling for the music-folder library service.
 
-/// What:
-/// imports `super::worker::Request` so worker operations can reach the shared types and helpers it names.
-use super::worker::Request;
-/// What:
-/// imports `super::*` so worker operations can reach the shared types and helpers it names.
-use super::*;
 /// Import the set of the files seen for the first time.
 ///
 /// In TS you'd write (pseudocode):
@@ -13,6 +7,12 @@ use super::*;
 /// // Built in: `Set`.
 /// ```
 use std::collections::HashSet;
+/// What:
+/// imports `super::*` so worker operations can reach the shared types and helpers it names.
+use super::*;
+/// What:
+/// imports `super::worker::Request` so worker operations can reach the shared types and helpers it names.
+use super::worker::Request;
 
 /// What:
 /// imports `super::service_types::LookIntegration` so worker operations can reach the shared types and helpers it names.
@@ -25,13 +25,10 @@ use crate::folder_write_failure::{
 };
 /// What:
 /// imports `` so worker operations can reach the shared types and helpers it names.
-use std::path::{
-    Path,
-    PathBuf,
+use truepeak_core::music_folder_library::{
+    self as shared,
+    WriteFailure,
 };
-/// What:
-/// imports `std::sync::mpsc` so worker operations can reach the shared types and helpers it names.
-use std::sync::mpsc;
 /// What:
 /// imports `truepeak_core::appended_records::ListeningState` so worker operations can reach the shared types and helpers it names.
 use truepeak_core::appended_records::ListeningState;
@@ -45,10 +42,13 @@ use truepeak_core::facts_of_a_library::{
 };
 /// What:
 /// imports `` so worker operations can reach the shared types and helpers it names.
-use truepeak_core::music_folder_library::{
-    self as shared,
-    WriteFailure,
+use std::path::{
+    Path,
+    PathBuf,
 };
+/// What:
+/// imports `std::sync::mpsc` so worker operations can reach the shared types and helpers it names.
+use std::sync::mpsc;
 
 /// What the worker state owns besides the shared library.
 /// Why:
@@ -85,7 +85,11 @@ impl Worker {
         } else {
             &self.opened_folder
         };
-        return folder_write_failure_notice(folder, &failure.error, failure.earlier_write_worked);
+        return folder_write_failure_notice(
+            folder,
+            &failure.error,
+            failure.earlier_write_worked,
+        );
     }
 
     /// Convert an optional shared write failure into its desktop notice.
@@ -159,18 +163,13 @@ impl Worker {
                 unread_in_cache.push(self.to_cache_path(path.clone()));
             }
         }
-        let report: LookReport =
-            self.library
-                .apply_look_leaving(&cache_look, &unread_in_cache, day);
+        let report: LookReport = self.library.apply_look_leaving(&cache_look, &unread_in_cache, day);
         self.note_report(&report);
         // A file seen for the first time has nothing the controller could hold yet,
         // so it is not sent back one by one: a first look would otherwise hand over every track.
         let new_files: HashSet<&Vec<u8>> = report.new_files.iter().collect();
         for record in &report.records_to_add {
-            if record.gain.is_none()
-                && record.duration_secs.is_none()
-                && new_files.contains(&record.path)
-            {
+            if record.gain.is_none() && record.duration_secs.is_none() && new_files.contains(&record.path) {
                 self.touched.remove(&record.path);
             }
         }
@@ -187,20 +186,14 @@ impl Worker {
             // catch (error) { log.warn("...", error); takeover = emptyReport(); }
             // ```
             Err(error) => {
-                tracing::warn!(
-                    ?error,
-                    "the hidden folder could not be listed for other devices' facts; this device's own are written all the same"
-                );
+                tracing::warn!(?error, "the hidden folder could not be listed for other devices' facts; this device's own are written all the same");
                 TakeOverReport::default()
             }
         };
         self.note_takeover(&takeover);
         let shared_flush: shared::FlushResult = self.library.flush_facts();
         let flush: FlushResult = self.facts_result(shared_flush);
-        let took_over: Option<TakeOverReport> = if takeover.records_to_add.is_empty()
-            && flush.written.is_empty()
-            && flush.failure.is_none()
-        {
+        let took_over: Option<TakeOverReport> = if takeover.records_to_add.is_empty() && flush.written.is_empty() && flush.failure.is_none() {
             None
         } else {
             Some(self.opened_takeover(takeover))
@@ -214,10 +207,7 @@ impl Worker {
     }
 
     /// Remember which tracks a takeover changed.
-    fn note_takeover(
-        &mut self,
-        report: &TakeOverReport,
-    ) {
+    fn note_takeover(&mut self, report: &TakeOverReport) {
         for record in &report.records_to_add {
             self.touched.insert(record.path.clone());
         }
@@ -243,9 +233,10 @@ impl Worker {
             } => {
                 let report = self.apply_look_only(look, day);
                 let changes = self.drain_changes();
-                let _ = self
-                    .events
-                    .send(MusicFolderEvent::LookApplied(Ok(report), changes));
+                let _ = self.events.send(MusicFolderEvent::LookApplied(
+                    Ok(report),
+                    changes,
+                ));
             }
             Request::Changes {
                 changed,
@@ -261,9 +252,7 @@ impl Worker {
                 content_id,
             } => {
                 let observed = self.observe_for_cache(&file);
-                let record = self
-                    .library
-                    .record_measurement(&observed, decision, content_id);
+                let record = self.library.record_measurement(&observed, decision, content_id);
                 self.touched.insert(observed.path);
                 let _ = self.events.send(MusicFolderEvent::Measured(Ok(record)));
             }
@@ -331,19 +320,14 @@ impl Worker {
                 ));
             }
             Request::Levels => {
-                let _ = self
-                    .events
-                    .send(MusicFolderEvent::Levels(self.current_levels()));
+                let _ = self.events.send(MusicFolderEvent::Levels(self.current_levels()));
             }
             Request::LastListening => {
-                let state =
-                    self.opened_listening_state(self.library.last_listening_state().cloned());
+                let state = self.opened_listening_state(self.library.last_listening_state().cloned());
                 let _ = self.events.send(MusicFolderEvent::LastListening(state));
             }
             Request::WriterNumber => {
-                let _ = self
-                    .events
-                    .send(MusicFolderEvent::WriterNumber(self.library.writer_number()));
+                let _ = self.events.send(MusicFolderEvent::WriterNumber(self.library.writer_number()));
             }
         }
     }

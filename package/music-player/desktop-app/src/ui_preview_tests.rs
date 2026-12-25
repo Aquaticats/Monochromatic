@@ -30,7 +30,8 @@ fn preview_files() -> Vec<PathBuf> {
     let directory: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("ui")
         .join("preview");
-    let entries = std::fs::read_dir(&directory).expect("the preview folder should be readable");
+    let entries = std::fs::read_dir(&directory)
+        .expect("the preview folder should be readable");
     let mut files: Vec<PathBuf> = Vec::new();
     for entry in entries {
         let path: PathBuf = entry
@@ -60,8 +61,8 @@ fn every_preview_row_fills_every_declared_field() {
     let mut search_rows: usize = 0;
     let mut incomplete: Vec<String> = Vec::new();
     for path in &files {
-        let source: String =
-            std::fs::read_to_string(path).expect("a preview markup file should be readable");
+        let source: String = std::fs::read_to_string(path)
+            .expect("a preview markup file should be readable");
         for (index, line) in source.lines().enumerate() {
             let trimmed: &str = line.trim();
             if !trimmed.starts_with('{') {

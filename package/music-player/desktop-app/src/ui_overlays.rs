@@ -32,8 +32,6 @@ use music_player::feedback::{
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 
-/// Imports the window the overlay is drawn in.
-use crate::AppWindow;
 /// Imports the file error type.
 use crate::ui_files::FileActionError;
 /// Imports the pure models of the overlays.
@@ -48,7 +46,11 @@ use crate::ui_overlays_rows::{
     publish_feedback_rows,
 };
 /// Imports the model builder and the state reader of the screen.
-use crate::ui_screen::read_state;
+use crate::ui_screen::{
+    read_state,
+};
+/// Imports the window the overlay is drawn in.
+use crate::AppWindow;
 
 /// What:
 /// `OverlayState` is the feedback queue,

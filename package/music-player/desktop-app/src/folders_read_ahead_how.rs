@@ -1,30 +1,6 @@
 //! Who a walk asks for its folders,
 //! and how
 
-/// Import what the asking threads share,
-/// from `folders_read_ahead.rs`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Shared } from './folders_read_ahead.ts';
-/// ```
-use super::Shared;
-/// Import the answers a walk can get,
-/// from `folders_read_ahead.rs`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Waited } from './folders_read_ahead.ts';
-/// ```
-use super::Waited;
-/// Import the count of what is open on the drive,
-/// from this crate's `files_on_the_drive.rs`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { OpenOnTheDrive } from './files_on_the_drive.ts';
-/// ```
-use crate::files_on_the_drive::OpenOnTheDrive;
 /// Import the answer of one folder.
 /// What:
 ///     it is part of this crate or the standard library.
@@ -36,6 +12,30 @@ use crate::files_on_the_drive::OpenOnTheDrive;
 /// import type { FolderRead } from './folder_listing';
 /// ```
 use crate::folder_listing::FolderRead;
+/// Import the count of what is open on the drive,
+/// from this crate's `files_on_the_drive.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenOnTheDrive } from './files_on_the_drive.ts';
+/// ```
+use crate::files_on_the_drive::OpenOnTheDrive;
+/// Import the answers a walk can get,
+/// from `folders_read_ahead.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Waited } from './folders_read_ahead.ts';
+/// ```
+use super::Waited;
+/// Import what the asking threads share,
+/// from `folders_read_ahead.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shared } from './folders_read_ahead.ts';
+/// ```
+use super::Shared;
 /// Import the sign that what is heard goes first.
 /// What:
 ///     it is part of this crate or the standard library.
@@ -123,11 +123,7 @@ const LOOK_WHETHER_HELD: Duration = Duration::from_millis(20);
 pub(crate) trait AsksFolders: Send + Sync + 'static {
     /// What `folder` holds;
     /// `opened` is the folder the person opened.
-    fn ask(
-        &self,
-        folder: &Path,
-        opened: &Path,
-    ) -> FolderRead;
+    fn ask(&self, folder: &Path, opened: &Path) -> FolderRead;
 }
 
 /// The real drive:
@@ -140,17 +136,9 @@ pub(crate) struct TheDrive {
 /// The real drive answers with `read_folder_listing`.
 impl AsksFolders for TheDrive {
     /// List the folder.
-    fn ask(
-        &self,
-        folder: &Path,
-        opened: &Path,
-    ) -> FolderRead {
+    fn ask(&self, folder: &Path, opened: &Path) -> FolderRead {
         // `.as_ref()` lends what the `Option` holds.
-        return crate::folder_listing::read_folder_listing_telling(
-            folder,
-            opened,
-            self.known.as_ref(),
-        );
+        return crate::folder_listing::read_folder_listing_telling(folder, opened, self.known.as_ref());
     }
 }
 
@@ -175,9 +163,7 @@ impl Default for HowFoldersAreAsked {
     fn default() -> HowFoldersAreAsked {
         // `Arc::new` moves a value behind a shared pointer; `AtomicBool::new(false)` is a flag not set.
         return HowFoldersAreAsked {
-            drive: Arc::new(TheDrive {
-                known: None,
-            }),
+            drive: Arc::new(TheDrive { known: None }),
             abandoned: Arc::new(AtomicBool::new(false)),
             heard: HeardFirst::shared(),
             silent_after: crate::measure::STALLED_AFTER,
@@ -192,9 +178,7 @@ impl HowFoldersAreAsked {
     pub(crate) fn telling(known: Option<KnownFolders>) -> HowFoldersAreAsked {
         // `..Default::default()` fills the other fields as `default` does.
         return HowFoldersAreAsked {
-            drive: Arc::new(TheDrive {
-                known,
-            }),
+            drive: Arc::new(TheDrive { known }),
             ..Default::default()
         };
     }

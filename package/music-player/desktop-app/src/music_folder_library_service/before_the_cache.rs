@@ -1,27 +1,4 @@
 //! What the opening of a library asks and answers before the cache is looked through
-/// Imports the test callbacks.
-/// What:
-///     `DesktopTestHooks` is the record of callbacks a test hands the worker.
-/// Why:
-///     The question call runs one of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { DesktopTestHooks } from "./service_types";
-/// ```
-#[cfg(test)]
-use super::DesktopTestHooks;
-/// Imports the answer type the early message carries.
-/// What:
-///     `super::OpenAnswer` is what an opening tells the controller.
-/// Why:
-///     A folder without a cache gets one with nothing in it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { OpenAnswer } from "../music_folder_library_service";
-/// ```
-use super::OpenAnswer;
 /// Imports the request whose saved and opened folders are compared.
 /// What:
 ///     `super::OpenRequest` is the type from the file that declares this one.
@@ -33,6 +10,17 @@ use super::OpenAnswer;
 /// import type { OpenRequest } from "../music_folder_library_service";
 /// ```
 use super::OpenRequest;
+/// Imports the answer type the early message carries.
+/// What:
+///     `super::OpenAnswer` is what an opening tells the controller.
+/// Why:
+///     A folder without a cache gets one with nothing in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { OpenAnswer } from "../music_folder_library_service";
+/// ```
+use super::OpenAnswer;
 /// Imports the empty prepared library.
 /// What:
 ///     `PreparedLibrary` holds the list,
@@ -45,6 +33,18 @@ use super::OpenRequest;
 /// import type { PreparedLibrary } from "./service_types";
 /// ```
 use super::PreparedLibrary;
+/// Imports the test callbacks.
+/// What:
+///     `DesktopTestHooks` is the record of callbacks a test hands the worker.
+/// Why:
+///     The question call runs one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DesktopTestHooks } from "./service_types";
+/// ```
+#[cfg(test)]
+use super::DesktopTestHooks;
 /// Imports the path conversion the controller uses too.
 /// What:
 ///     `super::path_below_root` gives a path's bytes below a root.
@@ -104,10 +104,7 @@ use std::sync::Arc;
 ///     && (saved === request.openedFolder || saved === openedCanonical || tryRealpath(saved) === openedCanonical);
 /// }
 /// ```
-pub(super) fn saved_folder_is(
-    request: &OpenRequest,
-    opened_canonical: &Path,
-) -> bool {
+pub(super) fn saved_folder_is(request: &OpenRequest, opened_canonical: &Path) -> bool {
     // What:     `match` on the optional saved folder; `matches!` is true when the value fits the pattern,
     //           here a successful resolve whose path equals the opened one.
     // Why:      A saved folder that does not resolve is another folder.
@@ -140,11 +137,7 @@ pub(super) fn saved_folder_is(
 /// ```ts
 /// const answerWithoutACache = (savedFolderIsOpened, cacheFolder, writerNumber): OpenAnswer => ({ ...empty });
 /// ```
-pub(super) fn answer_without_a_cache(
-    saved_folder_is_opened: bool,
-    cache_folder: PathBuf,
-    writer_number: u64,
-) -> OpenAnswer {
+pub(super) fn answer_without_a_cache(saved_folder_is_opened: bool, cache_folder: PathBuf, writer_number: u64) -> OpenAnswer {
     // `PreparedLibrary::default()` is the empty library and `None` no listening state.
     return OpenAnswer {
         saved_folder_is_opened,
@@ -192,10 +185,7 @@ fn holds_an_entry(folder: &std::path::Path) -> bool {
 /// const questionOfTheDrive = (hooks: Hooks | undefined, question: string) => hooks?.onCacheOperation?.(question);
 /// ```
 #[cfg(test)]
-pub(super) fn question_of_the_drive(
-    hooks: &Option<Arc<DesktopTestHooks>>,
-    question: &str,
-) {
+pub(super) fn question_of_the_drive(hooks: &Option<Arc<DesktopTestHooks>>, question: &str) {
     // Both `Some` patterns must hold before the callback, lent by `&`, is called.
     if let Some(present) = hooks
         && let Some(callback) = &present.on_cache_operation
@@ -218,10 +208,7 @@ pub(super) fn question_of_the_drive(
 /// const markOfTheLibrary = (cacheFolder: string, openedFolder: string) =>
 ///   isDirectory(cacheFolder) || holdsAnEntry(openedFolder) ? ensureMark(cacheFolder) : undefined;
 /// ```
-pub(super) fn mark_of_the_library(
-    cache_folder: &Path,
-    opened_folder: &Path,
-) -> Option<String> {
+pub(super) fn mark_of_the_library(cache_folder: &Path, opened_folder: &Path) -> Option<String> {
     // What:     `||` asks the second question only when the first answers false; `Some`/`None` is a mark or none,
     //           and each `return` gives one of them back.
     // Why:      A folder with a cache or with something in it is a library.
@@ -251,10 +238,7 @@ pub(super) fn mark_of_the_library(
 /// ```ts
 /// const prefixBelowTheLibrary = (cacheFolder: string, opened: string): Uint8Array => relative(dirname(cacheFolder), opened);
 /// ```
-pub(super) fn prefix_below_the_library(
-    cache_folder: &Path,
-    opened_canonical: &Path,
-) -> Vec<u8> {
+pub(super) fn prefix_below_the_library(cache_folder: &Path, opened_canonical: &Path) -> Vec<u8> {
     // What:     `match` on the optional parent; `PathBuf::from` and `to_path_buf` copy the borrowed path into an owned one.
     // Why:      A cache folder without a parent leaves the opened folder as the root.
     //
@@ -288,10 +272,7 @@ pub(super) fn prefix_below_the_library(
 /// ```ts
 /// const libraryKeyOf = (mark: string | undefined, cacheFolder: string) => mark ? `library-mark-${mark}` : cacheFolder;
 /// ```
-pub(super) fn library_key_of(
-    mark: Option<String>,
-    cache_folder: &Path,
-) -> PathBuf {
+pub(super) fn library_key_of(mark: Option<String>, cache_folder: &Path) -> PathBuf {
     // What:     `match` picks the mark when there is one; `format!` builds text, `PathBuf::from` makes it a path,
     //           and `to_path_buf` copies the borrowed folder.
     // Why:      A folder without a mark is known by its path.

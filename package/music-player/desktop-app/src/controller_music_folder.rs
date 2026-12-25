@@ -22,7 +22,9 @@
 
 /// What:
 /// imports `` so controller music folder can reach the shared types and helpers it names.
-use std::collections::HashSet;
+use std::collections::{
+    HashSet,
+};
 /// What:
 /// imports `` so controller music folder can reach the shared types and helpers it names.
 use std::path::{
@@ -44,18 +46,24 @@ use std::thread::{
     Thread,
 };
 
-/// Import the notifier handle the controller tells about write failures.
-use crate::folder_write_notification::FolderWriteNotifier;
-/// Import the decision a measured track carries.
-use truepeak_core::Decision;
 /// Import the keystore notice event the cached start emits.
 use truepeak_core::KeystoreNoticeEvent;
+/// Import the decision a measured track carries.
+use truepeak_core::Decision;
+/// Import the notifier handle the controller tells about write failures.
+use crate::folder_write_notification::FolderWriteNotifier;
 
 /// Maximum looks started at one opened folder after a look was dropped as stale.
 /// Why:
 /// changes can keep arriving during the first look;
 /// a few retries let the look settle without restarting forever.
 const MAX_LOOK_RETRIES: u32 = 3;
+/// What:
+/// imports `` so controller music folder can reach the shared types and helpers it names.
+use truepeak_core::facts_of_a_library::{
+    FolderLook,
+    ObservedFile,
+};
 /// What:
 /// imports `` so controller music folder can reach the shared types and helpers it names.
 use crate::command::{
@@ -86,12 +94,6 @@ use crate::music_folder_library_service::{
 /// What:
 /// imports `` so controller music folder can reach the shared types and helpers it names.
 use crate::walk_order::locate;
-/// What:
-/// imports `` so controller music folder can reach the shared types and helpers it names.
-use truepeak_core::facts_of_a_library::{
-    FolderLook,
-    ObservedFile,
-};
 
 /// Seconds in one day for the gone-day rule.
 const SECONDS_PER_DAY: u64 = 86_400;
@@ -173,16 +175,8 @@ impl PendingOpenKind {
     pub(crate) fn knows_its_track_by_hash_alone(&self) -> bool {
         // `match` takes the two kinds apart and hands out the name each would choose by, with its place.
         let (named, place): (bool, &SessionPlace) = match self {
-            PendingOpenKind::Restore {
-                selected,
-                place,
-                ..
-            } => (selected.is_some(), place),
-            PendingOpenKind::OpenRoot {
-                select,
-                place,
-                ..
-            } => (select.is_some(), place),
+            PendingOpenKind::Restore { selected, place, .. } => (selected.is_some(), place),
+            PendingOpenKind::OpenRoot { select, place, .. } => (select.is_some(), place),
         };
         return !named && !place.holds_sealed_track && place.last_place.is_some();
     }
@@ -376,8 +370,7 @@ impl MusicFolderStart {
         // ```ts
         // const measured = [];
         // ```
-        let measured: Arc<Mutex<Vec<(PathBuf, crate::sweep_report::FileStamp, Decision)>>> =
-            Arc::new(Mutex::new(Vec::new()));
+        let measured: Arc<Mutex<Vec<(PathBuf, crate::sweep_report::FileStamp, Decision)>>> = Arc::new(Mutex::new(Vec::new()));
         // What:     The callback pushes each measured path and decision into that list.
         // Why:      one batch of facts goes to the worker when measuring ends.
         //
@@ -393,13 +386,11 @@ impl MusicFolderStart {
                 reason = "Arc::new stores the callback past the call and the dyn Fn needs a static closure"
             )
         )]
-        let notify: crate::sweep_report::MeasureNotify = Arc::new(
-            move |path: &Path, stamp: crate::sweep_report::FileStamp, decision: &Decision| {
-                if let Ok(mut list) = sink.lock() {
-                    list.push((path.to_path_buf(), stamp, *decision));
-                }
-            },
-        );
+        let notify: crate::sweep_report::MeasureNotify = Arc::new(move |path: &Path, stamp: crate::sweep_report::FileStamp, decision: &Decision| {
+            if let Ok(mut list) = sink.lock() {
+                list.push((path.to_path_buf(), stamp, *decision));
+            }
+        });
         return MusicFolderStart {
             library: None,
             pending_open: None,
@@ -466,35 +457,36 @@ impl Drop for MusicFolderStart {
 
 /// Return today's whole-day number for the gone marker.
 fn current_day() -> u32 {
-    let seconds: u64 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+    let seconds: u64 = match std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH) {
         Ok(duration) => duration.as_secs(),
         Err(_) => 0,
     };
     return (seconds / SECONDS_PER_DAY) as u32;
 }
 
+/// The facts writes and carry-over methods.
+#[path = "controller_music_folder_writes.rs"]
+mod writes;
+/// What:
+/// `start` holds the part of controller music folder that runs there.
+#[path = "controller_music_folder_start.rs"]
+mod start;
+/// The look thread and its controller methods.
+#[path = "controller_music_folder_look.rs"]
+mod look;
 /// The known facts and gain table helpers.
 #[path = "controller_music_folder_facts.rs"]
 mod facts;
 /// Opening a folder whose list is not known yet.
 #[path = "controller_first_opening.rs"]
 mod first_opening;
-/// The cached list installation methods.
-#[path = "controller_music_folder_install.rs"]
-mod install;
-/// The look thread and its controller methods.
-#[path = "controller_music_folder_look.rs"]
-mod look;
-/// What:
-/// `start` holds the part of controller music folder that runs there.
-#[path = "controller_music_folder_start.rs"]
-mod start;
 /// Waking the private cache for a folder that cannot hold its levels.
 #[path = "controller_private_cache_wake.rs"]
 mod wake;
-/// The facts writes and carry-over methods.
-#[path = "controller_music_folder_writes.rs"]
-mod writes;
+/// The cached list installation methods.
+#[path = "controller_music_folder_install.rs"]
+mod install;
 
 /// Unit tests of the cached start,
 /// the one look,

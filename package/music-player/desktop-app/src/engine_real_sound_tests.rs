@@ -28,9 +28,7 @@ fn plays_while_the_sound_server_is_taken_apart() {
         .expect("how long to play")
         .parse()
         .expect("a number of seconds");
-    tracing_subscriber::fmt()
-        .with_writer(std::io::stderr)
-        .init();
+    tracing_subscriber::fmt().with_writer(std::io::stderr).init();
     let start = Instant::now();
     let identity = crate::analysis_notification::Identity {
         bundle_identifier: crate::identity::MACOS_BUNDLE_IDENTIFIER.to_string(),
@@ -47,9 +45,7 @@ fn plays_while_the_sound_server_is_taken_apart() {
         let at = start.elapsed().as_secs_f64();
         match update {
             Update::Position(position) => eprintln!("probe {at:.2} position {position:.2}"),
-            Update::AudioUnavailable {
-                ..
-            } => eprintln!("probe {at:.2} told: notification"),
+            Update::AudioUnavailable { .. } => eprintln!("probe {at:.2} told: notification"),
             Update::PlayUnheard => eprintln!("probe {at:.2} told: in the window"),
             _ => {}
         }

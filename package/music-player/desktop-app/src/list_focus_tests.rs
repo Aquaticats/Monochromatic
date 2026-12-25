@@ -80,14 +80,7 @@ fn the_start_position_is_the_preferred_entry_or_the_first_selectable_one() {
 #[test]
 fn move_among_agrees_with_move_focus_over_a_list_that_can_all_take_the_ring() {
     let all = [true; 7];
-    let movements = [
-        ListMove::Up,
-        ListMove::Down,
-        ListMove::Home,
-        ListMove::End,
-        ListMove::PageUp,
-        ListMove::PageDown,
-    ];
+    let movements = [ListMove::Up, ListMove::Down, ListMove::Home, ListMove::End, ListMove::PageUp, ListMove::PageDown];
     for count in 0..=all.len() {
         for current in [None, Some(0), Some(3), Some(6), Some(9)] {
             for movement in movements {

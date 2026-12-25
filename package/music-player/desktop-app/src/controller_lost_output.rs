@@ -39,10 +39,10 @@ use std::time::{
     Instant,
 };
 
-/// The sample ring kept on the heap.
-use ringbuf::HeapRb;
 /// The two ends of the sample ring are made by splitting it.
 use ringbuf::traits::Split;
+/// The sample ring kept on the heap.
+use ringbuf::HeapRb;
 /// The rules shared with the Android player.
 use sound_output_recovery::{
     Recovery,
@@ -194,10 +194,7 @@ impl Controller {
         // A stretch still running (the stream was waiting, or was opened and never took a sample) goes on,
         // so an output that is opened and lost over and over is still told about after it stayed away.
         if self.keeper.recovery.is_some() {
-            self.note_refused(
-                "the sound output was lost before it took a sample".to_string(),
-                now,
-            );
+            self.note_refused("the sound output was lost before it took a sample".to_string(), now);
             return;
         }
         tracing::warn!("the sound output was lost");
@@ -272,10 +269,7 @@ impl Controller {
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
                     self.keeper.attempt = None;
-                    self.note_refused(
-                        "opening the sound output stopped without an answer".to_string(),
-                        now,
-                    );
+                    self.note_refused("opening the sound output stopped without an answer".to_string(), now);
                 }
             }
         }
@@ -319,12 +313,7 @@ impl Controller {
                 self.keeper.cause = "the lost sound output has not closed yet".to_string();
                 return;
             }
-            self.keeper.attempt = Some(attempt_on_a_thread(
-                open,
-                worker,
-                None,
-                self.keeper.ring.clone(),
-            ));
+            self.keeper.attempt = Some(attempt_on_a_thread(open, worker, None, self.keeper.ring.clone()));
         }
     }
 
@@ -337,12 +326,8 @@ impl Controller {
         if !same_ring(opened_around, self.keeper.ring.as_ref()) {
             // A load or a seek replaced the ring while the output was opening: move it over, off this thread.
             if let Some((open, worker)) = self.keeper.open.as_ref() {
-                self.keeper.attempt = Some(attempt_on_a_thread(
-                    open,
-                    worker,
-                    Some(output),
-                    self.keeper.ring.clone(),
-                ));
+                self.keeper.attempt =
+                    Some(attempt_on_a_thread(open, worker, Some(output), self.keeper.ring.clone()));
             }
             return;
         }

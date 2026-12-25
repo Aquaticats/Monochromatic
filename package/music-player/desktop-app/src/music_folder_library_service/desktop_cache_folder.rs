@@ -1,24 +1,19 @@
 //! Real-folder implementation of the shared cache-folder trait.
 
-/// Import the timestamp conversion used by the cache listing.
-use crate::peakcache::system_time_ns;
-/// Import path and I/O types.
-use std::ffi::{
-    OsStr,
-    OsString,
+/// Import the shared record file trait and folder traits.
+use truepeak_core::appended_records::{
+    FileKind,
+    RecordFile,
+    parse_file_name,
 };
-/// What:
-/// imports `std::fs::File` so desktop cache folder can reach the shared types and helpers it names.
-use std::fs::File;
-/// What:
-/// imports `std::io` so desktop cache folder can reach the shared types and helpers it names.
-use std::io;
 /// What:
 /// imports `` so desktop cache folder can reach the shared types and helpers it names.
-use std::path::{
-    Path,
-    PathBuf,
+use truepeak_core::music_folder_library::{
+    CacheFileEntry,
+    CacheFolder,
 };
+/// The folder force the segment store uses too.
+use truepeak_core::cache_store::sync_dir;
 /// Import the lock that guards the handle of the listing made ahead.
 /// What:
 ///     `std::sync::Mutex` holds a value only one thread at a time may reach.
@@ -43,20 +38,25 @@ use std::sync::Mutex;
 /// // Built in: a `Promise<T>`.
 /// ```
 use std::thread::JoinHandle;
-/// Import the shared record file trait and folder traits.
-use truepeak_core::appended_records::{
-    FileKind,
-    RecordFile,
-    parse_file_name,
+/// Import path and I/O types.
+use std::ffi::{
+    OsStr,
+    OsString,
 };
-/// The folder force the segment store uses too.
-use truepeak_core::cache_store::sync_dir;
+/// What:
+/// imports `std::fs::File` so desktop cache folder can reach the shared types and helpers it names.
+use std::fs::File;
+/// What:
+/// imports `std::io` so desktop cache folder can reach the shared types and helpers it names.
+use std::io;
 /// What:
 /// imports `` so desktop cache folder can reach the shared types and helpers it names.
-use truepeak_core::music_folder_library::{
-    CacheFileEntry,
-    CacheFolder,
+use std::path::{
+    Path,
+    PathBuf,
 };
+/// Import the timestamp conversion used by the cache listing.
+use crate::peakcache::system_time_ns;
 
 /// Production operations on the hidden folder under the music library.
 /// What:
@@ -118,8 +118,7 @@ impl DesktopCacheFolder {
     fn test_operation(
         &self,
         _operation: &str,
-    ) {
-    }
+    ) {}
 
     /// What:
     /// `fn ensure_folder(&self, folder: &Path) -> io::Result<()>` creates the hidden folder only for a real write.
@@ -242,8 +241,7 @@ impl CacheFolder for DesktopCacheFolder {
         // ```ts
         // const ahead = this.listingAhead; this.listingAhead = undefined;
         // ```
-        let ahead =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.listing_ahead).take();
+        let ahead = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.listing_ahead).take();
         if let Some(listing) = ahead {
             // What:     `join()` waits for the thread; `Err` carries its panic, which `resume_unwind` continues.
             // Why:      The answer is the thread's answer.
@@ -262,10 +260,7 @@ impl CacheFolder for DesktopCacheFolder {
     }
 
     /// Open one cache file read-only and tell the test hook which path was opened.
-    fn open_for_read(
-        &self,
-        name: &OsStr,
-    ) -> io::Result<Box<dyn RecordFile>> {
+    fn open_for_read(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
         self.test_operation("open_for_read");
         let path = self.cache_folder.join(name);
         #[cfg(test)]
@@ -280,10 +275,7 @@ impl CacheFolder for DesktopCacheFolder {
 
     /// Open an existing cache file read-write for appending,
     /// checking any injected fault.
-    fn open_for_append(
-        &self,
-        name: &OsStr,
-    ) -> io::Result<Box<dyn RecordFile>> {
+    fn open_for_append(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
         self.test_operation("open_for_append");
         let path = self.cache_folder.join(name);
         #[cfg(test)]
@@ -331,8 +323,8 @@ impl CacheFolder for DesktopCacheFolder {
         // ```ts
         // const temp = join(cacheFolder, `.${finalName}.${process.pid}.${counter}.tmp`);
         // ```
-        /// What:
-        /// `TEMP_COUNTER` gives each temporary file a distinct suffix while desktop cache folder creates files.
+/// What:
+/// `TEMP_COUNTER` gives each temporary file a distinct suffix while desktop cache folder creates files.
         static TEMP_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let counter = TEMP_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let temp_name = format!(
@@ -369,19 +361,13 @@ impl CacheFolder for DesktopCacheFolder {
         if matches!(parse_file_name(final_name), Some(parsed) if parsed.kind == FileKind::Facts)
             && let Err(error) = sync_dir(&self.cache_folder)
         {
-            tracing::warn!(
-                ?error,
-                "could not force the cache folder to disk after a rewrite"
-            );
+            tracing::warn!(?error, "could not force the cache folder to disk after a rewrite");
         }
         return Ok(());
     }
 
     /// Delete one old numbered cache file.
-    fn delete(
-        &self,
-        name: &OsStr,
-    ) -> io::Result<()> {
+    fn delete(&self, name: &OsStr) -> io::Result<()> {
         self.test_operation("delete");
         return std::fs::remove_file(self.cache_folder.join(name));
     }

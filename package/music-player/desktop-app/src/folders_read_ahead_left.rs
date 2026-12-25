@@ -8,10 +8,7 @@
 /// ```ts
 /// import { Folder, Shared } from './folders_read_ahead';
 /// ```
-use super::{
-    Folder,
-    Shared,
-};
+use super::{Folder, Shared};
 /// Import the owned path.
 /// What:
 ///     `PathBuf` is a path that owns its text;

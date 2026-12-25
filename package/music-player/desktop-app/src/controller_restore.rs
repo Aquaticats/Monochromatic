@@ -19,19 +19,19 @@ use std::sync::mpsc::{
 use crate::command::PlaybackMode;
 /// Imports the engine-to-window message enum these methods emit.
 use crate::command::Update;
-/// Imports the controller state struct these methods extend.
-use crate::controller::Controller;
 /// Imports the shared keystore notice event type these methods emit.
 use truepeak_core::KeystoreNoticeEvent;
-/// Declares the cached-restore methods in the sibling file.
-#[path = "controller_restore_cached.rs"]
-mod restore_cached;
-/// Declares the finish methods and late-notice state in the sibling file.
-#[path = "controller_restore_finish.rs"]
-mod restore_finish;
+/// Imports the controller state struct these methods extend.
+use crate::controller::Controller;
 /// Declares the restore walk worker module in the sibling file `restore_walk.rs`.
 #[path = "restore_walk.rs"]
 mod restore_walk;
+/// Declares the finish methods and late-notice state in the sibling file.
+#[path = "controller_restore_finish.rs"]
+mod restore_finish;
+/// Declares the cached-restore methods in the sibling file.
+#[path = "controller_restore_cached.rs"]
+mod restore_cached;
 /// Re-exports the late-notice wait state kept by the controller between restore polls.
 /// What:
 ///     `RestoreNoticeWait` holds a finished restore's identifier and worker-event receiver.
@@ -54,8 +54,6 @@ pub(crate) use self::restore_finish::RestoreNoticeWait;
 /// export type RestoreEvent = { kind: "keystore"; ... } | { kind: "walkDone"; ... };
 /// ```
 pub(crate) use self::restore_walk::RestoreEvent;
-/// Re-export the background keystore opener for the cached start.
-pub(crate) use self::restore_walk::spawn_keystore_open as spawn_cached_keystore_open;
 /// Imports the background restore worker functions.
 /// What:
 ///     `spawn_keystore_open` starts the keystore and lock waiter threads,
@@ -71,6 +69,8 @@ use self::restore_walk::{
     spawn_keystore_open,
     spawn_restore_walk,
 };
+/// Re-export the background keystore opener for the cached start.
+pub(crate) use self::restore_walk::spawn_keystore_open as spawn_cached_keystore_open;
 
 /// State of one running restore attempt.
 pub(crate) struct RestoreRun {
@@ -102,10 +102,7 @@ pub(crate) struct RestoreRun {
 /// Restore methods added to `Controller`.
 impl Controller {
     /// Checks whether the newest restore attempt has this identifier.
-    fn restore_matches(
-        &self,
-        id: u64,
-    ) -> bool {
+    fn restore_matches(&self, id: u64) -> bool {
         return match self.restore_run.as_ref() {
             Some(run) => run.id == id,
             None => false,
@@ -164,9 +161,8 @@ impl Controller {
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.clone());
         {
-            let mut reported = crate::mutex_poison_recovery::lock_recovering_from_poison(
-                &self.reported_unplayable,
-            );
+            let mut reported =
+                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
             reported.clear();
         }
         self.queue.set_display_root(Some(root.clone()));
@@ -303,10 +299,7 @@ impl Controller {
     /// Why:
     ///     the last-track notice is timed against the first album listing of the launch's reopened folder.
     ///
-    fn on_restore_first_album_listed(
-        &mut self,
-        id: u64,
-    ) {
+    fn on_restore_first_album_listed(&mut self, id: u64) {
         if !self.restore_matches(id) {
             return;
         }
@@ -346,9 +339,7 @@ impl Controller {
             None => false,
         };
         if stayed_sealed && self.queue.current_path().is_none() {
-            self.emit(Update::KeystoreEvent(
-                KeystoreNoticeEvent::LastTrackStayedSealed,
-            ));
+            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::LastTrackStayedSealed));
         }
     }
 

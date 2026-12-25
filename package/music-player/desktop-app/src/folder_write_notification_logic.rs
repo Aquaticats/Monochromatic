@@ -341,10 +341,7 @@ fn folder_key(
             // ```ts
             // const material = `${hex(secret)}:${folderText}`;
             // ```
-            let material = format!(
-                "{}:{folder_text}",
-                crate::peakcache::encode_hex(&key_secret)
-            );
+            let material = format!("{}:{folder_text}", crate::peakcache::encode_hex(&key_secret));
             // What:     `track_fingerprint` hashes the keyed material into a 64-bit number. Tail expression.
             // Why:      the stored file needs one fixed-width opaque key.
             //
@@ -435,8 +432,7 @@ impl Ledger {
         // ```ts
         // this.delivered.set(batch.folderKey, batch.situationCode);
         // ```
-        self.delivered
-            .insert(batch.folder_key, batch.situation_code);
+        self.delivered.insert(batch.folder_key, batch.situation_code);
         // What:     The content of the prepared batch is the notification to show. Tail expression.
         // Why:      the caller gets the title, body, link and urgency.
         //
@@ -578,10 +574,7 @@ impl Ledger {
     /// `pub(crate) fn delivered(&mut self, batch: Batch)` remembers an accepted folder and situation.
     /// Why:
     /// a repeat for this folder and situation stays quiet.
-    pub(crate) fn delivered(
-        &mut self,
-        batch: Batch,
-    ) {
+    pub(crate) fn delivered(&mut self, batch: Batch) {
         // What:     `insert` suggests to the reader that the delivered map now holds this situation.
         // Why:      a later repeat for this folder and situation stays quiet.
         //
@@ -589,8 +582,7 @@ impl Ledger {
         // ```ts
         // this.delivered.set(batch.folderKey, batch.situationCode);
         // ```
-        self.delivered
-            .insert(batch.folder_key, batch.situation_code);
+        self.delivered.insert(batch.folder_key, batch.situation_code);
         // What:     `history::save` persists the delivered map on Linux.
         // Why:      the suppression survives a restart.
         //

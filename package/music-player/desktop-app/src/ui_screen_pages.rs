@@ -31,10 +31,10 @@ use std::sync::Arc;
 
 /// Imports the page index that the state caches.
 use music_player::page_index::PageIndex;
-/// Imports the thread that frees what a new list replaces.
-use music_player::prepared_track_list::free_elsewhere;
 /// Imports the names a list arrives with and the pages of them.
 use music_player::queue_names::QueueNames;
+/// Imports the thread that frees what a new list replaces.
+use music_player::prepared_track_list::free_elsewhere;
 /// Imports the measure of each track.
 use music_player::track_measure::TrackMeasure;
 
@@ -218,11 +218,7 @@ impl ScreenState {
     /// a Search result was made from a list the window may have replaced;
     /// only then is the list read through,
     /// once for one press.
-    pub fn row_of_song(
-        &self,
-        row: usize,
-        name: &str,
-    ) -> Option<usize> {
+    pub fn row_of_song(&self, row: usize, name: &str) -> Option<usize> {
         if self.names.get(row).map(String::as_str) == Some(name) {
             return Some(row);
         }

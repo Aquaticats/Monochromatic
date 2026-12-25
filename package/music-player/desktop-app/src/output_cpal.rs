@@ -223,10 +223,7 @@ pub const FILL_FRAMES_FLOOR: usize = 2_048;
 /// const endsStream = (kind: ErrorKind): boolean => !["xrun", "realtimeDenied", "deviceChanged"].includes(kind);
 /// ```
 fn ends_stream(kind: ErrorKind) -> bool {
-    return !matches!(
-        kind,
-        ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged
-    );
+    return !matches!(kind, ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged);
 }
 
 /// What:
@@ -441,9 +438,7 @@ impl Output {
 
         // The stream just closed has sent the read end home; each stream gets a fresh lost flag.
         let Some(mut lent) = LentRing::borrow(ring) else {
-            return Err(PlayerError::Audio(
-                "the last output has not given the sample ring back".to_string(),
-            ));
+            return Err(PlayerError::Audio("the last output has not given the sample ring back".to_string()));
         };
         self.lost = Arc::new(AtomicBool::new(false));
         let lost = Arc::clone(&self.lost);

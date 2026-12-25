@@ -34,15 +34,15 @@ use truepeak_core::Decision;
 use crate::command::Update;
 /// Imports the controller whose measure handling this module extends.
 use crate::controller::Controller;
+/// Imports the sweep report whose measures the controller forwards.
+use crate::sweep_report::SweepReport;
+/// Imports the conversion from a cached decision to a track measure.
+use crate::track_measure::measure_from_decision;
 /// Re-export the visible-row lookup request types from their sibling lookup module.
 pub(crate) use crate::controller_visible_track_lookup::{
     PendingVisibleLookup,
     VisibleTrackLookupRequest,
 };
-/// Imports the sweep report whose measures the controller forwards.
-use crate::sweep_report::SweepReport;
-/// Imports the conversion from a cached decision to a track measure.
-use crate::track_measure::measure_from_decision;
 
 /// What:
 ///      `fn display_name_of(root: &Path) -> String`.
@@ -240,15 +240,14 @@ impl Controller {
             };
             // The measuring thread already dropped the version of a file that changed under it.
             // A failure recorded for another version stays: this result says nothing about that one.
-            let failed_as_another_version: bool =
-                match crate::mutex_poison_recovery::lock_recovering_from_poison(
-                    &self.reported_unplayable,
-                )
-                .get(&result.path)
-                {
-                    Some(failed) => *failed != result.fingerprint,
-                    None => false,
-                };
+            let failed_as_another_version: bool = match crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.reported_unplayable,
+            )
+            .get(&result.path)
+            {
+                Some(failed) => *failed != result.fingerprint,
+                None => false,
+            };
             if result.fingerprint.is_some()
                 && self.queue.position_of_path(&result.path).is_some()
                 && !failed_as_another_version
@@ -315,8 +314,7 @@ impl Controller {
                     );
                     return;
                 }
-                let mut ours: Vec<(PathBuf, crate::track_measure::TrackMeasure)> =
-                    Vec::with_capacity(measures.len());
+                let mut ours: Vec<(PathBuf, crate::track_measure::TrackMeasure)> = Vec::with_capacity(measures.len());
                 for (path, measure) in measures {
                     if self.is_of_the_open_folder(&path) {
                         ours.push((path, measure));
@@ -405,8 +403,7 @@ impl Controller {
                 if self.music_folder_start.folder_gone {
                     let reported = std::sync::Arc::clone(&self.reported_unplayable);
                     let _detached = std::thread::spawn(move || {
-                        let mut recorded =
-                            crate::mutex_poison_recovery::lock_recovering_from_poison(&reported);
+                        let mut recorded = crate::mutex_poison_recovery::lock_recovering_from_poison(&reported);
                         for file in &files {
                             recorded.remove(file);
                         }
@@ -447,10 +444,7 @@ impl Controller {
     /// Keep row marks independent from the desktop notification history.
     /// A changed file may fail again before any successful measurement.
     /// Read metadata outside the lock and emit after releasing it.
-    pub(crate) fn report_unplayable_once(
-        &self,
-        files: Vec<PathBuf>,
-    ) {
+    pub(crate) fn report_unplayable_once(&self, files: Vec<PathBuf>) {
         let mut versions = Vec::with_capacity(files.len());
         for file in files {
             let version = crate::peakcache::fingerprint(&file);
@@ -467,10 +461,7 @@ impl Controller {
     /// ```ts
     /// reportUnplayableVersions(versions: [string, number | undefined][]): void
     /// ```
-    pub(crate) fn report_unplayable_versions(
-        &self,
-        versions: Vec<(PathBuf, Option<u64>)>,
-    ) {
+    pub(crate) fn report_unplayable_versions(&self, versions: Vec<(PathBuf, Option<u64>)>) {
         // `&self.reported_unplayable` lends the map to the function that records the versions.
         let fresh: Vec<PathBuf> = not_reported_before(&self.reported_unplayable, versions);
         if fresh.is_empty() {

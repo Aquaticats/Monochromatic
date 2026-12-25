@@ -26,10 +26,7 @@ use std::collections::HashMap;
 /// ```ts
 /// type Path = string;
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::{Path, PathBuf};
 /// Import what two threads can share.
 /// What:
 ///     `Arc` is a counted shared pointer (its sibling `Rc` stays on one thread),
@@ -43,14 +40,7 @@ use std::path::{
 /// ```ts
 /// // TS has one thread, so plain fields would do.
 /// ```
-use std::sync::{
-    Arc,
-    Mutex,
-    atomic::{
-        AtomicU64,
-        Ordering,
-    },
-};
+use std::sync::{Arc, Mutex, atomic::{AtomicU64, Ordering}};
 
 /// What:
 ///     The paths waiting and the number of the last message sent.
@@ -110,15 +100,9 @@ impl ForgottenLevels {
     /// ```ts
     /// note(paths: string[]): bigint
     /// ```
-    pub(crate) fn note(
-        &self,
-        paths: &[PathBuf],
-    ) -> u64 {
+    pub(crate) fn note(&self, paths: &[PathBuf]) -> u64 {
         // `unwrap_or_else` takes the lock even after another thread failed while holding it.
-        let mut waiting = self
-            .waiting
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut waiting = self.waiting.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         waiting.sent += 1;
         // `let` copies the number out so that the loop below may change the map.
         let ticket: u64 = waiting.sent;
@@ -140,14 +124,8 @@ impl ForgottenLevels {
     /// ```ts
     /// isPending(path: string): boolean
     /// ```
-    pub(crate) fn is_pending(
-        &self,
-        path: &Path,
-    ) -> bool {
-        let mut waiting = self
-            .waiting
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+    pub(crate) fn is_pending(&self, path: &Path) -> bool {
+        let mut waiting = self.waiting.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         // `Ordering::Acquire` makes what the cache's thread did before storing the number visible here.
         let done: u64 = self.done.load(Ordering::Acquire);
         // What:     All messages were carried out, so the whole record goes.

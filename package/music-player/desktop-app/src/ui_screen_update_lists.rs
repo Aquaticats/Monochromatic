@@ -14,21 +14,6 @@
 /// import { AppWindow } from "./app_window";
 /// ```
 use crate::AppWindow;
-/// Import what redraws the screen and reaches its state.
-/// What:
-///     `project` redraws from the state;
-///     `write_screen` borrows the state to change it.
-/// Why:
-///     A new list is stored and then drawn.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { project, writeScreen } from "./ui_screen";
-/// ```
-use crate::ui_screen::{
-    project,
-    write_screen,
-};
 /// Import the frees done off the window's thread.
 /// What:
 ///     `free_elsewhere` drops a value on a thread of its own.
@@ -51,6 +36,21 @@ use music_player::prepared_track_list::free_elsewhere;
 /// import { type QueueNames } from "./queue_names";
 /// ```
 use music_player::queue_names::QueueNames;
+/// Import what redraws the screen and reaches its state.
+/// What:
+///     `project` redraws from the state;
+///     `write_screen` borrows the state to change it.
+/// Why:
+///     A new list is stored and then drawn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { project, writeScreen } from "./ui_screen";
+/// ```
+use crate::ui_screen::{
+    project,
+    write_screen,
+};
 /// Import the file path type.
 /// What:
 ///     `PathBuf` is the standard library's owned file path.
@@ -124,10 +124,7 @@ pub(super) fn list_the_rows_of_a_walk(
 /// ```ts
 /// listTheWholeQueue(app: AppWindow, names: QueueNames): void
 /// ```
-pub(super) fn list_the_whole_queue(
-    app: &AppWindow,
-    names: &QueueNames,
-) {
+pub(super) fn list_the_whole_queue(app: &AppWindow, names: &QueueNames) {
     // The braces end the borrow of the state before `project` borrows it again.
     let library = {
         let mut state = write_screen();

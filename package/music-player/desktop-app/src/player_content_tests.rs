@@ -51,9 +51,7 @@ fn build(
     current_index: Option<usize>,
 ) -> PlayerContentModel {
     let input = PlayerContentInput {
-        current_folder: labels
-            .get(selected_page)
-            .map(|label| return label.to_string()),
+        current_folder: labels.get(selected_page).map(|label| return label.to_string()),
         page_items: items,
         current_index,
         playing: true,

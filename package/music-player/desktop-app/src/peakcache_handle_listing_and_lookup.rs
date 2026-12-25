@@ -360,4 +360,5 @@ impl CacheHandle {
             done: std::sync::Arc::clone(&self.forgotten.done),
         });
     }
+
 }

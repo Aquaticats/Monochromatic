@@ -3,10 +3,7 @@
 //! The window keeps showing every failed row.
 
 /// Map types holding attempted and delivered notice fingerprints.
-use std::collections::{
-    BTreeMap,
-    HashMap,
-};
+use std::collections::{BTreeMap, HashMap};
 /// Persisted version history of announced failures on Linux.
 #[path = "unplayable_notification_history.rs"]
 mod history;
@@ -128,18 +125,11 @@ impl Ledger {
     pub(crate) fn restore() -> Self {
         let entry_key = history::entry_key();
         let delivered = history::load(entry_key);
-        return Self {
-            entry_key,
-            delivered,
-            ..Self::default()
-        };
+        return Self { entry_key, delivered, ..Self::default() };
     }
 
     /// In-memory notification formatting for callers without a delivery service.
-    pub fn admit(
-        &mut self,
-        paths: &[PathBuf],
-    ) -> Option<Notice> {
+    pub fn admit(&mut self, paths: &[PathBuf]) -> Option<Notice> {
         let batch = self.prepare(paths)?;
         self.delivered.extend(batch.versions);
         return Some(batch.notice);
@@ -147,10 +137,7 @@ impl Ledger {
 
     /// A repeated entry in a batch,
     /// a reopened folder or a restarted app must not repeat a warning.
-    pub(crate) fn prepare(
-        &mut self,
-        paths: &[PathBuf],
-    ) -> Option<Batch> {
+    pub(crate) fn prepare(&mut self, paths: &[PathBuf]) -> Option<Batch> {
         let mut fresh = Vec::new();
         let mut versions = Vec::new();
         for path in paths {
@@ -171,25 +158,13 @@ impl Ledger {
             tracing::debug!(files = paths.len(), "no new unplayable files");
             return None;
         }
-        tracing::info!(
-            files = fresh.len(),
-            "unplayable files are announced as one notification"
-        );
-        let notice = Notice {
-            summary: SUMMARY,
-            body: unplayable_message(&fresh),
-        };
-        return Some(Batch {
-            notice,
-            versions,
-        });
+        tracing::info!(files = fresh.len(), "unplayable files are announced as one notification");
+        let notice = Notice { summary: SUMMARY, body: unplayable_message(&fresh) };
+        return Some(Batch { notice, versions });
     }
 
     /// Persist only successfully sent warnings that have a stable file fingerprint.
-    pub(crate) fn delivered(
-        &mut self,
-        batch: Batch,
-    ) {
+    pub(crate) fn delivered(&mut self, batch: Batch) {
         if batch.versions.is_empty() {
             return;
         }
@@ -198,10 +173,7 @@ impl Ledger {
     }
 
     /// A known good measurement allows a subsequent failure to surface even with identical metadata.
-    pub(crate) fn recovered(
-        &mut self,
-        paths: &[PathBuf],
-    ) {
+    pub(crate) fn recovered(&mut self, paths: &[PathBuf]) {
         if self.attempted.is_empty() && self.delivered.is_empty() {
             return;
         }

@@ -318,9 +318,7 @@ fn typing_during_a_slow_scan_finds_known_and_new_tracks_within_the_bar() {
     let mut latencies: Vec<Duration> = Vec::new();
     let &(latest, _) = sent.last().expect("the typist sent a query");
     loop {
-        let heard = receiver
-            .recv_timeout(PATIENCE)
-            .expect("answer while scanning");
+        let heard = receiver.recv_timeout(PATIENCE).expect("answer while scanning");
         if heard.answer.refresh {
             continue;
         }

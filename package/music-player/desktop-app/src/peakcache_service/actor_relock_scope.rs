@@ -3,10 +3,10 @@
 
 /// Import the actor this module extends.
 use super::actor::ActorState;
-/// Import the owned path type.
-use std::path::PathBuf;
 /// Import the catalog row's listing.
 use truepeak_core::PrivacyCacheListed;
+/// Import the owned path type.
+use std::path::PathBuf;
 
 /// What:
 ///     `const CHANGES_A_RENEWAL_WAITS_FOR: usize = 16` is the share of a listing,
@@ -67,7 +67,12 @@ impl ActorState {
         // ```ts
         // const unit = this.pages.allRows().map(([path]) => path);
         // ```
-        let mut unit: Vec<PathBuf> = self.pages.all_rows().into_iter().map(path_of_row).collect();
+        let mut unit: Vec<PathBuf> = self
+            .pages
+            .all_rows()
+            .into_iter()
+            .map(path_of_row)
+            .collect();
         // Add the asked paths without a catalog row. `is_none` is "not found".
         for path in asked {
             if self.pages.row_of_path(&path).is_none() {
@@ -93,10 +98,6 @@ impl ActorState {
     pub(super) fn locks_still_hold(&self) -> bool {
         // `saturating_mul` stops at the largest number instead of wrapping around.
         return !self.relocked_rows.is_empty()
-            && self
-                .relock_changed
-                .len()
-                .saturating_mul(CHANGES_A_RENEWAL_WAITS_FOR)
-                < self.pages.row_count();
+            && self.relock_changed.len().saturating_mul(CHANGES_A_RENEWAL_WAITS_FOR) < self.pages.row_count();
     }
 }

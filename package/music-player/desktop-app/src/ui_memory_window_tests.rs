@@ -112,9 +112,7 @@ thread_local! {
 fn record_save(chosen: Option<usize>) -> std::io::Result<()> {
     SAVED.with(|saved| return saved.borrow_mut().push(chosen));
     if FAIL_SAVES.with(std::cell::Cell::get) {
-        return Err(std::io::Error::other(
-            "the session file could not be written",
-        ));
+        return Err(std::io::Error::other("the session file could not be written"));
     }
     return Ok(());
 }
@@ -194,7 +192,8 @@ fn settings_at(width: f32) -> AppWindow {
 /// most tests start on the page itself.
 fn page_at(width: f32) -> AppWindow {
     let app = settings_at(width);
-    labelled(&app, "Memory for track levels").invoke_accessible_default_action();
+    labelled(&app, "Memory for track levels")
+        .invoke_accessible_default_action();
     settle();
     advance(160);
     return app;
@@ -279,7 +278,10 @@ fn click_center(
 ) {
     let origin = element.absolute_position();
     let size = element.size();
-    let position = LogicalPosition::new(origin.x + size.width / 2.0, origin.y + size.height / 2.0);
+    let position = LogicalPosition::new(
+        origin.x + size.width / 2.0,
+        origin.y + size.height / 2.0,
+    );
     app.window().dispatch_event(WindowEvent::PointerPressed {
         button: PointerEventButton::Left,
         position,
@@ -347,7 +349,10 @@ fn show_limit(
 /// Why:
 /// the step test asserts against the rule's own arithmetic.
 fn next_power(value: usize) -> Option<usize> {
-    return music_player::memory_limit::next_power_of_two_megabytes(value, largest_megabytes());
+    return music_player::memory_limit::next_power_of_two_megabytes(
+        value,
+        largest_megabytes(),
+    );
 }
 
 /// What:
@@ -357,6 +362,7 @@ fn next_power(value: usize) -> Option<usize> {
 fn previous_power(value: usize) -> Option<usize> {
     return music_player::memory_limit::previous_power_of_two_megabytes(value);
 }
+
 
 /// What:
 /// `SharedBuffer` is a writer that appends every record to one shared byte list.
@@ -419,8 +425,7 @@ fn capture_log(emit: impl FnOnce()) -> String {
     let guard = tracing::subscriber::set_default(subscriber);
     emit();
     drop(guard);
-    return String::from_utf8_lossy(&bytes.lock().expect("the capture buffer is readable"))
-        .into_owned();
+    return String::from_utf8_lossy(&bytes.lock().expect("the capture buffer is readable")).into_owned();
 }
 
 //region
@@ -434,10 +439,7 @@ fn the_memory_row_shows_automatic_and_its_automatic_size() {
     assert_eq!(limit(), None);
     assert_eq!(shown(&app) as usize, automatic);
     let row = labelled(&app, "Memory for track levels");
-    assert_eq!(
-        row.accessible_description().as_deref(),
-        Some(expected.as_str())
-    );
+    assert_eq!(row.accessible_description().as_deref(), Some(expected.as_str()));
 }
 
 /// The Memory row opens its own page in both forms,
@@ -447,32 +449,19 @@ fn the_memory_row_shows_automatic_and_its_automatic_size() {
 fn the_memory_row_opens_its_page_in_both_forms() {
     let wide = page_at(WIDE_WIDTH);
     assert_eq!(read_state(|state| return state.route), Route::Memory);
-    assert!(
-        has_type(&wide, "SettingsPage"),
-        "the wide form keeps the list mounted"
-    );
-    assert!(
-        has_type(&wide, "MemoryPage"),
-        "the page fills the right pane"
-    );
+    assert!(has_type(&wide, "SettingsPage"), "the wide form keeps the list mounted");
+    assert!(has_type(&wide, "MemoryPage"), "the page fills the right pane");
     let page = ElementHandle::find_by_element_type_name(&wide, "MemoryPage")
         .next()
         .expect("the Memory page");
     let page_box = box_of(&page);
-    assert!(
-        page_box.0 >= WIDE_WIDTH * 0.36 - 1.0,
-        "the page starts in the right pane: {page_box:?}"
-    );
+    assert!(page_box.0 >= WIDE_WIDTH * 0.36 - 1.0, "the page starts in the right pane: {page_box:?}");
     assert_eq!(
         ElementHandle::find_by_element_id(&wide, "MemoryPage::back-touch").count(),
         0,
         "the wide form has no Back control"
     );
-    assert_eq!(
-        wide.get_settings_selected(),
-        0,
-        "the selected template stays selected"
-    );
+    assert_eq!(wide.get_settings_selected(), 0, "the selected template stays selected");
 
     let narrow = page_at(NARROW_WIDTH);
     assert_eq!(read_state(|state| return state.route), Route::Memory);
@@ -516,8 +505,7 @@ fn the_keyboard_opens_and_leaves_the_memory_page() {
         "the list asks for the Memory row to hold the keyboard"
     );
     let wide = page_at(WIDE_WIDTH);
-    let wide_used =
-        wide.invoke_key_pressed("\u{1b}".into(), false, false, false, false, false, false);
+    let wide_used = wide.invoke_key_pressed("\u{1b}".into(), false, false, false, false, false, false);
     settle();
     assert!(wide_used);
     assert_eq!(
@@ -534,36 +522,17 @@ fn minus_and_plus_step_between_powers_of_two_and_save() {
     let automatic = automatic_megabytes();
     let up = next_power(automatic).expect("the test machine can step above the automatic size");
     let down = previous_power(automatic);
-    let minus = labelled(
-        &app,
-        &format!(
-            "{}",
-            music_player::memory_limit::decrease_description(automatic)
-        ),
-    );
+    let minus = labelled(&app, &format!("{}", music_player::memory_limit::decrease_description(automatic)));
     click_center(&app, &minus);
     settle();
     if let Some(down_megabytes) = down {
-        assert_eq!(
-            limit(),
-            Some(down_megabytes),
-            "minus chose the smaller power of two"
-        );
+        assert_eq!(limit(), Some(down_megabytes), "minus chose the smaller power of two");
         assert_eq!(shown(&app) as usize, down_megabytes);
-        assert_eq!(
-            app.get_memory_summary(),
-            format!("Up to {down_megabytes} MB")
-        );
+        assert_eq!(app.get_memory_summary(), format!("Up to {down_megabytes} MB"));
         assert_eq!(saves(), vec![Some(down_megabytes)]);
         assert_eq!(applied(), vec![Some(down_megabytes)]);
     }
-    let plus = labelled(
-        &app,
-        &format!(
-            "{}",
-            music_player::memory_limit::increase_description(automatic, largest_megabytes())
-        ),
-    );
+    let plus = labelled(&app, &format!("{}", music_player::memory_limit::increase_description(automatic, largest_megabytes())));
     click_center(&app, &plus);
     settle();
     assert_eq!(limit(), Some(up), "plus chose the larger power of two");
@@ -573,10 +542,7 @@ fn minus_and_plus_step_between_powers_of_two_and_save() {
     assert_eq!(applied().last(), Some(&Some(up)));
     // A click on the same button again steps to the next larger power of two.
     let next = next_power(up).expect("the test machine can step once more");
-    let plus_again = labelled(
-        &app,
-        &music_player::memory_limit::increase_description(up, largest_megabytes()),
-    );
+    let plus_again = labelled(&app, &music_player::memory_limit::increase_description(up, largest_megabytes()));
     click_center(&app, &plus_again);
     settle();
     assert_eq!(limit(), Some(next));
@@ -613,11 +579,7 @@ fn the_typed_number_applies_clamps_and_keeps_the_old_value_when_empty() {
     tap(&app, "Tab");
     settle();
     let largest = largest_megabytes();
-    assert_eq!(
-        limit(),
-        Some(largest),
-        "an oversized number becomes the device's memory"
-    );
+    assert_eq!(limit(), Some(largest), "an oversized number becomes the device's memory");
     // Zero becomes the smallest allowed size.
     let target_at_largest = number_of(&app, largest);
     click_center(&app, &target_at_largest);
@@ -645,11 +607,7 @@ fn the_typed_number_applies_clamps_and_keeps_the_old_value_when_empty() {
 fn the_reset_returns_to_automatic_only_when_a_size_was_chosen() {
     let app = page_at(NARROW_WIDTH);
     let reset = labelled(&app, "Reset to Automatic");
-    assert_eq!(
-        reset.accessible_enabled(),
-        Some(false),
-        "the reset is disabled at Automatic"
-    );
+    assert_eq!(reset.accessible_enabled(), Some(false), "the reset is disabled at Automatic");
     let before = saves().len();
     reset.invoke_accessible_default_action();
     settle();
@@ -680,15 +638,9 @@ fn the_spoken_names_match_the_shown_size_and_the_actions() {
         number.accessible_value().as_deref(),
         Some(format!("{automatic} megabytes").as_str())
     );
-    let minus = labelled(
-        &app,
-        &music_player::memory_limit::decrease_description(automatic),
-    );
+    let minus = labelled(&app, &music_player::memory_limit::decrease_description(automatic));
     assert_eq!(minus.accessible_role(), Some(AccessibleRole::Button));
-    let plus = labelled(
-        &app,
-        &music_player::memory_limit::increase_description(automatic, largest_megabytes()),
-    );
+    let plus = labelled(&app, &music_player::memory_limit::increase_description(automatic, largest_megabytes()));
     assert_eq!(plus.accessible_role(), Some(AccessibleRole::Button));
     let reset = labelled(&app, "Reset to Automatic");
     assert_eq!(
@@ -697,7 +649,9 @@ fn the_spoken_names_match_the_shown_size_and_the_actions() {
     );
     show_limit(&app, Some(64));
     let chosen_reset = labelled(&app, "Reset to Automatic");
-    let expected_reset = format!("Use the automatic limit, up to {automatic} MB on this device");
+    let expected_reset = format!(
+        "Use the automatic limit, up to {automatic} MB on this device"
+    );
     assert_eq!(
         chosen_reset.accessible_description().as_deref(),
         Some(expected_reset.as_str())
@@ -713,24 +667,13 @@ fn a_failed_save_keeps_the_limit_in_force_and_logs_the_error() {
     let automatic = automatic_megabytes();
     let up = next_power(automatic).expect("the test machine can step up");
     let records = capture_log(|| {
-        let plus = labelled(
-            &app,
-            &music_player::memory_limit::increase_description(automatic, largest_megabytes()),
-        );
+        let plus = labelled(&app, &music_player::memory_limit::increase_description(automatic, largest_megabytes()));
         click_center(&app, &plus);
         settle();
     });
-    assert_eq!(
-        limit(),
-        Some(up),
-        "the limit stays in force after a failed save"
-    );
+    assert_eq!(limit(), Some(up), "the limit stays in force after a failed save");
     assert_eq!(shown(&app) as usize, up);
-    assert_eq!(
-        applied(),
-        vec![Some(up)],
-        "the actor still received the limit"
-    );
+    assert_eq!(applied(), vec![Some(up)], "the actor still received the limit");
     assert!(
         records.contains("failed to save the memory limit setting"),
         "the failed save is logged: {records}"
@@ -771,29 +714,18 @@ fn the_memory_controls_keep_their_targets_and_fixed_geometry() {
     assert_eq!(height, 48.0);
     let reset = labelled(&app, "Reset to Automatic");
     let (_rx, _ry, _rw, reset_height) = box_of(&reset);
-    assert!(
-        reset_height >= 48.0,
-        "the reset target is at least 48 px tall"
-    );
+    assert!(reset_height >= 48.0, "the reset target is at least 48 px tall");
     let stepper_width = width;
     show_limit(&app, Some(SIX_DIGIT_MB));
     let stepper_six_digits = ElementHandle::find_by_element_type_name(&app, "NumberStepper")
         .next()
         .expect("the page has one stepper");
-    assert_eq!(
-        box_of(&stepper_six_digits).2,
-        stepper_width,
-        "six digits do not move the stepper"
-    );
+    assert_eq!(box_of(&stepper_six_digits).2, stepper_width, "six digits do not move the stepper");
     show_limit(&app, Some(1));
     let stepper_one_digit = ElementHandle::find_by_element_type_name(&app, "NumberStepper")
         .next()
         .expect("the page has one stepper");
-    assert_eq!(
-        box_of(&stepper_one_digit).2,
-        stepper_width,
-        "one digit does not move the stepper"
-    );
+    assert_eq!(box_of(&stepper_one_digit).2, stepper_width, "one digit does not move the stepper");
 }
 
 /// Six digits fit at the narrowest window and at both text size ends without cutting or overlapping.
@@ -827,10 +759,7 @@ fn six_digits_fit_at_the_narrowest_window_and_both_text_size_ends() {
                 .next()
                 .expect("the Memory page is mounted");
             let page_box = box_of(&page);
-            assert!(
-                page_box.2 <= width + 0.5,
-                "the page stays inside {width} px"
-            );
+            assert!(page_box.2 <= width + 0.5, "the page stays inside {width} px");
             let row = ElementHandle::find_by_element_type_name(&app, "MemoryRow")
                 .next()
                 .expect("the memory row");
@@ -845,45 +774,20 @@ fn six_digits_fit_at_the_narrowest_window_and_both_text_size_ends() {
             let (rx, ry, rw, rh) = box_of(&row);
             let (lx, ly, lw, lh) = box_of(&label);
             let (cx, cy, cw, ch) = box_of(&controls);
-            assert!(
-                rx >= page_box.0 && rx + rw <= page_box.0 + page_box.2 + 0.5,
-                "row inside the page at {px} px"
-            );
-            assert!(
-                lx >= rx && lx + lw <= rx + rw + 0.5,
-                "label inside its row at {px} px"
-            );
-            assert!(
-                ly >= ry && ly + lh <= ry + rh + 0.5,
-                "label inside the row height at {px} px"
-            );
-            assert!(
-                cx >= rx && cx + cw <= rx + rw + 0.5,
-                "controls inside the row at {px} px"
-            );
-            assert!(
-                cy >= ry && cy + ch <= ry + rh + 0.5,
-                "controls inside the row height at {px} px"
-            );
+            assert!(rx >= page_box.0 && rx + rw <= page_box.0 + page_box.2 + 0.5, "row inside the page at {px} px");
+            assert!(lx >= rx && lx + lw <= rx + rw + 0.5, "label inside its row at {px} px");
+            assert!(ly >= ry && ly + lh <= ry + rh + 0.5, "label inside the row height at {px} px");
+            assert!(cx >= rx && cx + cw <= rx + rw + 0.5, "controls inside the row at {px} px");
+            assert!(cy >= ry && cy + ch <= ry + rh + 0.5, "controls inside the row height at {px} px");
             assert!(
                 ly + lh <= cy + 0.01 || lx + lw <= cx + 0.01,
                 "label meets its controls at {px} px in {width} px"
             );
-            assert_eq!(
-                box_of(&controls).2,
-                192.0,
-                "the six-digit stepper keeps its fixed 192 px width"
-            );
+            assert_eq!(box_of(&controls).2, 192.0, "the six-digit stepper keeps its fixed 192 px width");
             let reset = labelled(&app, "Reset to Automatic");
             let (rsx, rsy, rsw, rsh) = box_of(&reset);
-            assert!(
-                rsx >= page_box.0 && rsx + rsw <= page_box.0 + page_box.2 + 0.5,
-                "reset stays inside the page at {px} px"
-            );
-            assert!(
-                rsy + rsh <= page_box.1 + page_box.3 + 0.5,
-                "reset stays inside the page height at {px} px"
-            );
+            assert!(rsx >= page_box.0 && rsx + rsw <= page_box.0 + page_box.2 + 0.5, "reset stays inside the page at {px} px");
+            assert!(rsy + rsh <= page_box.1 + page_box.3 + 0.5, "reset stays inside the page height at {px} px");
         }
     }
 }
@@ -897,20 +801,13 @@ fn the_settings_memory_row_keeps_the_row_geometry() {
         .next()
         .expect("the Memory row in the Settings list");
     let (_x, y, w, h) = box_of(&row);
-    assert_eq!(
-        h, ROW_HEIGHT,
-        "the row keeps the 72 px height at {y} and width {w}"
-    );
+    assert_eq!(h, ROW_HEIGHT, "the row keeps the 72 px height at {y} and width {w}");
     let icon = elements(&app, "SettingsPage::memory-icon")
         .into_iter()
         .next()
         .expect("the Memory row icon");
     let (ix, _iy, _iw, ih) = box_of(&icon);
-    assert_eq!(
-        ix,
-        SIDE_MARGIN + 16.0,
-        "the icon circle sits at x = 32 px from the window edge"
-    );
+    assert_eq!(ix, SIDE_MARGIN + 16.0, "the icon circle sits at x = 32 px from the window edge");
     assert_eq!(ih, 40.0, "the icon circle is 40 px across");
 }
 
@@ -958,11 +855,7 @@ fn reset_to_automatic_while_typing_holds_after_the_field_is_left() {
     assert_eq!(limit(), None, "the reset put the limit back to Automatic");
     tap(&app, "Tab");
     settle();
-    assert_eq!(
-        limit(),
-        None,
-        "leaving the field after the reset keeps the reset"
-    );
+    assert_eq!(limit(), None, "leaving the field after the reset keeps the reset");
     show_limit(&app, Some(64));
     click_center(&app, &number_of(&app, 64));
     settle();
@@ -990,21 +883,14 @@ fn the_back_arrow_while_typing_applies_the_number_and_escape_works_next_time() {
     settle();
     assert_eq!(read_state(|state| return state.route), Route::Settings);
     assert_eq!(limit(), Some(200), "Back applied what was typed");
-    assert!(
-        !app.get_number_editing(),
-        "leaving the page cleared number editing"
-    );
+    assert!(!app.get_number_editing(), "leaving the page cleared number editing");
     tap(&app, "Enter");
     settle();
     advance(160);
     assert_eq!(read_state(|state| return state.route), Route::Memory);
     tap(&app, "Escape");
     settle();
-    assert_eq!(
-        read_state(|state| return state.route),
-        Route::Settings,
-        "Escape left the Memory page on its first press"
-    );
+    assert_eq!(read_state(|state| return state.route), Route::Settings, "Escape left the Memory page on its first press");
 }
 
 /// In a wide window the three pages switch between each other by click,
@@ -1022,31 +908,12 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
     click_center(&app, &labelled(&app, "Text size"));
     settle();
     assert_eq!(read_state(|state| return state.route), Route::TextSize);
-    assert!(
-        has_type(&app, "TextSizePage"),
-        "the Text size page is shown"
-    );
+    assert!(has_type(&app, "TextSizePage"), "the Text size page is shown");
     assert!(!has_type(&app, "MemoryPage"), "the Memory page is gone");
-    assert_eq!(
-        limit(),
-        Some(200),
-        "leaving the Memory page applied the typed limit"
-    );
-    assert!(
-        !app.get_number_editing(),
-        "leaving the Memory page cleared number editing"
-    );
-    assert!(
-        labelled(&app, "Text size")
-            .accessible_checked()
-            .unwrap_or(false),
-        "the Text size row is selected"
-    );
-    assert_eq!(
-        focus_label(&app),
-        "settings-list",
-        "the keyboard is on the list"
-    );
+    assert_eq!(limit(), Some(200), "leaving the Memory page applied the typed limit");
+    assert!(!app.get_number_editing(), "leaving the Memory page cleared number editing");
+    assert!(labelled(&app, "Text size").accessible_checked().unwrap_or(false), "the Text size row is selected");
+    assert_eq!(focus_label(&app), "settings-list", "the keyboard is on the list");
     // Down passes the Memory and Permissions rows to Licenses.
     tap(&app, "Down");
     tap(&app, "Down");
@@ -1055,37 +922,17 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
     settle();
     assert_eq!(read_state(|state| return state.route), Route::Licenses);
     assert!(has_type(&app, "LicensesPage"));
-    assert!(
-        app.get_licenses_lines().row_count() > 0,
-        "the notice text is loaded"
-    );
-    assert!(
-        labelled(&app, "Licenses")
-            .accessible_checked()
-            .unwrap_or(false),
-        "the Licenses row is selected"
-    );
+    assert!(app.get_licenses_lines().row_count() > 0, "the notice text is loaded");
+    assert!(labelled(&app, "Licenses").accessible_checked().unwrap_or(false), "the Licenses row is selected");
     labelled(&app, "Text size").invoke_accessible_default_action();
     settle();
-    assert_eq!(
-        read_state(|state| return state.route),
-        Route::TextSize,
-        "the Text size row opened its page"
-    );
-    assert_eq!(
-        app.get_licenses_lines().row_count(),
-        0,
-        "leaving Licenses released the notice text"
-    );
+    assert_eq!(read_state(|state| return state.route), Route::TextSize, "the Text size row opened its page");
+    assert_eq!(app.get_licenses_lines().row_count(), 0, "leaving Licenses released the notice text");
     labelled(&app, "Memory for track levels").invoke_accessible_default_action();
     settle();
     assert_eq!(read_state(|state| return state.route), Route::Memory);
     assert!(has_type(&app, "MemoryPage"));
-    assert!(
-        labelled(&app, "Memory for track levels")
-            .accessible_checked()
-            .unwrap_or(false)
-    );
+    assert!(labelled(&app, "Memory for track levels").accessible_checked().unwrap_or(false));
     labelled(&app, "Licenses").invoke_accessible_default_action();
     settle();
     assert_eq!(read_state(|state| return state.route), Route::Licenses);
@@ -1099,24 +946,15 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
 #[test]
 fn a_page_switched_after_widening_keeps_its_way_back_when_narrowed() {
     let app = page_at(NARROW_WIDTH);
-    app.window().set_size(slint::PhysicalSize::new(
-        WIDE_WIDTH as u32,
-        WINDOW_HEIGHT as u32,
-    ));
+    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
     settle();
     settle();
-    assert!(
-        has_type(&app, "SettingsPage"),
-        "the list is mounted beside the page"
-    );
+    assert!(has_type(&app, "SettingsPage"), "the list is mounted beside the page");
     labelled(&app, "Text size").invoke_accessible_default_action();
     settle();
     assert_eq!(read_state(|state| return state.route), Route::TextSize);
     assert!(has_type(&app, "TextSizePage"));
-    app.window().set_size(slint::PhysicalSize::new(
-        NARROW_WIDTH as u32,
-        WINDOW_HEIGHT as u32,
-    ));
+    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
     settle();
     settle();
     assert!(!has_type(&app, "SettingsPage"));
@@ -1125,11 +963,7 @@ fn a_page_switched_after_widening_keeps_its_way_back_when_narrowed() {
     assert_eq!(read_state(|state| return state.route), Route::Settings);
     tap(&app, "Enter");
     settle();
-    assert_eq!(
-        read_state(|state| return state.route),
-        Route::TextSize,
-        "the Text size row holds the keyboard"
-    );
+    assert_eq!(read_state(|state| return state.route), Route::TextSize, "the Text size row holds the keyboard");
 }
 
 //endregion

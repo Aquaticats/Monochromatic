@@ -1,9 +1,9 @@
 //! Worker request handling moved out of the main worker file.
 
-/// Import the worker type the methods extend.
-use super::worker_operations::Worker;
 /// Import the worker names.
 use super::*;
+/// Import the worker type the methods extend.
+use super::worker_operations::Worker;
 /// Methods of `Worker` for changes,
 /// measured batches and carry-over.
 impl Worker {
@@ -19,9 +19,7 @@ impl Worker {
         for path in removed {
             cache_removed.push(self.to_cache_path(path));
         }
-        let report = self
-            .library
-            .apply_changes(&cache_changed, &cache_removed, day);
+        let report = self.library.apply_changes(&cache_changed, &cache_removed, day);
         self.note_report(&report);
         let changes = self.drain_changes();
         let _ = self.events.send(MusicFolderEvent::LookApplied(
@@ -62,4 +60,6 @@ impl Worker {
             });
         }
     }
+
+
 }
