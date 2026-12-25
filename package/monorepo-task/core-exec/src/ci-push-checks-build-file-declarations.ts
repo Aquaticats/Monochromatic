@@ -439,7 +439,9 @@ function declarationAt({
     if (character !== '=') walk.argument = '';
     // A comma before the end of a list, or of the call, says nothing. Before the end of an inner round bracket it makes a
     // tuple of one, so there it stays.
-    if (((character === ']') || (character === '}') || ((character === ')') && (walk.depth === 0)))
+    if (((character === ']')
+      || (character === '}')
+      || ((character === ')') && (walk.depth === 0)))
       && (pieces.at(-1,) === ',')) pieces.pop();
     pieces.push(character,);
     walk.at += 1;
