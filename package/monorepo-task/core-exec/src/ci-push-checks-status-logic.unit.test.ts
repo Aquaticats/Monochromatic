@@ -257,15 +257,14 @@ function inputOf2({
   /**
    The plan's answers without the outcomes that now belong to the quick job.
    */
-  const planOnly: Record<string, string> = { ...plan, };
+  const planOnly: Record<string, string> = {};
   /**
    The quick job's outputs, as the plan fixture's outcomes name them.
    */
   const quickOutputs: Record<string, string> = {};
-  for (const key of Object.keys(planOnly,)) {
-    if (!key.endsWith('-outcome',)) continue;
-    quickOutputs[key] = planOnly[key] ?? '';
-    delete planOnly[key];
+  for (const [key, value,] of Object.entries(plan,)) {
+    if (key.endsWith('-outcome',)) quickOutputs[key] = value;
+    else planOnly[key] = value;
   }
   /**
    The named jobs with the quick job's outputs merged into its own answer when it is named.

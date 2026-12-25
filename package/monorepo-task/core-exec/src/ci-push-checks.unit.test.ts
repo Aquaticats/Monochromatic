@@ -71,6 +71,10 @@ const OLDER = 'b'.repeat(40,);
  The base commit a pull request is compared against.
  */
 const BASE = 'c'.repeat(40,);
+/**
+ The epoch second a carried pass in the fixtures names, as `passedAt` writes it.
+ */
+const CARRIED_PASSED_AT = 1_797_463_945;
 
 //endregion Fixtures: one small graph and one commit identifier
 
@@ -670,7 +674,7 @@ await describe({
                 { name: `record lint ${lintMarker} passed=${OLDER} passedAt=1797463945`, succeeded: true, },
               ],],
               checks: [checkOfCatalogue('lint',),],
-            },).get('lint',),).toStrictEqual({ passed: OLDER, passedAt: 1797463945, },);
+            },).get('lint',),).toStrictEqual({ passed: OLDER, passedAt: CARRIED_PASSED_AT, },);
           },
         },),
       ],
