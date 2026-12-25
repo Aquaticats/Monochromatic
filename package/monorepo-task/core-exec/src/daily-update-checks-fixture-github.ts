@@ -5,7 +5,11 @@
  @module
  */
 
-import type { GhResult, } from '../dist/final/node/testing.mjs';
+import { CHECK_CATALOGUE, } from '../dist/final/node/ci-push-checks-testing.mjs';
+import type {
+  GhResult,
+  GithubCheckId,
+} from '../dist/final/node/testing.mjs';
 
 import type { FixtureRun, } from './daily-update-checks-fixture-types.ts';
 
@@ -45,6 +49,40 @@ type ListedRun = {
    */
   readonly conclusion: string;
 };
+
+/**
+ The name of the record step a push check writes, with the marker the workflow's catalogue gives it.
+
+ @param check - the check
+
+ @param state - the state the step carries
+
+ @returns the step's name
+
+ @throws Error when the catalogue holds no such check
+
+ @example
+ ```ts
+ recordStepOf({ check: 'rust-lint', state: 'state=0', },);
+ ```
+ */
+export function recordStepOf({
+  check,
+  state,
+}: {
+  readonly check: GithubCheckId;
+  readonly state: string;
+},): string {
+  /**
+   The check's entry.
+   */
+  const entry = CHECK_CATALOGUE.find(function hasId({ id, },): boolean {
+    return id === check;
+  },);
+  if (entry === undefined)
+    throw new Error(`the push checks hold no check ${check}`,);
+  return `record ${check} ${entry.marker} ${state}`;
+}
 
 /**
  A successful answer.

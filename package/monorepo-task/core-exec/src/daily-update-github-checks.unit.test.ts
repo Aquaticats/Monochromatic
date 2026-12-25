@@ -35,6 +35,7 @@ import {
   FIXTURE_GLOBAL_LOCK,
   type FixtureRun,
 } from './daily-update-checks-fixture.ts';
+import { recordStepOf, } from './daily-update-checks-fixture-github.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
 
 //region The nights
@@ -82,9 +83,9 @@ function records({
   readonly oxlint?: string;
 },): readonly string[] {
   return [
-    `record rust-lint ci-push-checks-rust-lint-v1 ${rust}`,
-    `record package-tests ci-push-checks-package-tests-v2 ${types}`,
-    `record oxlint-packages ci-push-checks-oxlint-packages-v5 ${oxlint}`,
+    recordStepOf({ check: 'rust-lint', state: rust, },),
+    recordStepOf({ check: 'package-tests', state: types, },),
+    recordStepOf({ check: 'oxlint-packages', state: oxlint, },),
   ];
 }
 

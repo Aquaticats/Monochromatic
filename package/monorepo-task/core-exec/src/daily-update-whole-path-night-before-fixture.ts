@@ -12,7 +12,10 @@ import {
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
-import { GITHUB_CHECKS_STATE_PATH, } from '../dist/final/node/testing.mjs';
+import {
+  GITHUB_CHECK_IDS,
+  GITHUB_CHECKS_STATE_PATH,
+} from '../dist/final/node/testing.mjs';
 import { run, } from './daily-update-whole-path-programs-fixture.ts';
 import {
   put,
@@ -199,11 +202,12 @@ export async function layOutNightBefore({
           'package-tests': [],
           'rust-lint': ['package/c/red-crate',],
         },
-        awaiting: {
-          'oxlint-packages': waits,
-          'package-tests': waits,
-          'rust-lint': waits,
-        },
+        awaiting: Object.fromEntries(GITHUB_CHECK_IDS.map(function waiting(check,) {
+          return [
+            check,
+            waits,
+          ] as const;
+        },),),
       },
       undefined,
       2,

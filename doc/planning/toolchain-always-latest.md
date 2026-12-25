@@ -810,8 +810,9 @@ The body holds:
   each cut at 1,000 characters;
 - the `gh workflow run` command that runs the check again on GitHub,
   so reading an issue starts no build here;
-- a sentence containing "toolchain daily update report" (what a later run searches for)
-  and a hidden marker
+- a sentence containing "toolchain daily update report",
+  which is what a later run searches for;
+- a hidden marker,
   `<!-- toolchain-daily-update package=<package> task=<check> cause=red-on-github -->`.
 
 An open issue with the same marker gets a comment instead of a second issue.

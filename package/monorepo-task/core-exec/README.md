@@ -823,7 +823,7 @@ usually the night before's.
   one record for each check:
   `package-tests` (every TypeScript package's build,
   type check and unit tests),
-  `rust-lint` (Clippy and rustfmt of every crate)
+  `rust-lint` (Clippy and rustfmt of every crate),
   and `oxlint-packages` (`lint:oxlint` of every package).
   Each names the packages it found red in its record step,
   and the update finds the newest record the way the workflow's own plan does (`src/ci-push-checks-records.ts`).

@@ -5,6 +5,7 @@
  @module
  */
 
+import { recordStepOf, } from './daily-update-checks-fixture-github.ts';
 import type {
   RecordedGhCall,
 } from './daily-update-whole-path-fixture-types.ts';
@@ -28,9 +29,9 @@ if (args[0] === 'api') {
     process.stdout.write('##[error]package/a/broken-crate failed the Rust lint: //package/a/broken-crate:lint:clippy ended with exit status 101\\n');
   } else if (/\\/runs\\/1\\/jobs/.test(path)) {
     const records = [
-      'record rust-lint ci-push-checks-rust-lint-v1 state=2:package/a/broken-crate,package/c/red-crate',
-      'record package-tests ci-push-checks-package-tests-v2 state=0',
-      'record oxlint-packages ci-push-checks-oxlint-packages-v5 state=0',
+      '${recordStepOf({ check: 'rust-lint', state: 'state=2:package/a/broken-crate,package/c/red-crate', },)}',
+      '${recordStepOf({ check: 'package-tests', state: 'state=0', },)}',
+      '${recordStepOf({ check: 'oxlint-packages', state: 'state=0', },)}',
     ];
     process.stdout.write(JSON.stringify({ jobs: [{ id: 1, steps: records.map((name) => ({ name, conclusion: 'success' })) }] }));
   } else {
