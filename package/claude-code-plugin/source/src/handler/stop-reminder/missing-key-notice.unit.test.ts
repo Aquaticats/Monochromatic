@@ -170,15 +170,16 @@ await describe({
 
         const notifying = notifyMissingKey(stop,);
         await asked.promise;
-        const while_posting = await contents(await folder.receiptPaths(),);
+        const whilePosting = await contents(await folder.receiptPaths(),);
         // A second stop of the session while the first is still posting leaves the notice to it.
         await notifyMissingKey(stop,);
         taken.resolve();
         await notifying;
         await notifyMissingKey(stop,);
 
-        expect(while_posting,).toEqual(['',],);
-        expect(await contents(await folder.receiptPaths(),),).toEqual(['sent',],);
+        expect(whilePosting,).toEqual(['',],);
+        const receipts = await folder.receiptPaths();
+        expect(await contents(receipts,),).toEqual(['sent',],);
         expect(desktop.posts,).toHaveLength(1,);
       },
     },),
@@ -193,11 +194,12 @@ await describe({
         const stop = { host: HOST, sessionId: SESSION, logPath: folder.logPath, post: desktop.post, } as const;
 
         await notifyMissingKey(stop,);
-        const after_the_failure = await folder.receiptPaths();
+        const afterTheFailure = await folder.receiptPaths();
         await notifyMissingKey(stop,);
 
-        expect(after_the_failure,).toEqual([],);
-        expect(await contents(await folder.receiptPaths(),),).toEqual(['sent',],);
+        expect(afterTheFailure,).toEqual([],);
+        const receipts = await folder.receiptPaths();
+        expect(await contents(receipts,),).toEqual(['sent',],);
         expect(desktop.posts,).toHaveLength(2,);
       },
     },),
@@ -230,16 +232,16 @@ await describe({
         await truncate(receipt,);
 
         await notifyMissingKey(stop,);
-        const while_recent = desktop.posts.length;
-        const long_ago = new Date(Date.now() - (DELIVERY_TIMEOUT_MS * 2),);
+        const whileRecent = desktop.posts.length;
+        const longAgo = new Date(Date.now() - (DELIVERY_TIMEOUT_MS * 2),);
         await utimes(
           receipt,
-          long_ago,
-          long_ago,
+          longAgo,
+          longAgo,
         );
         await notifyMissingKey(stop,);
 
-        expect(while_recent,).toBe(1,);
+        expect(whileRecent,).toBe(1,);
         expect(desktop.posts,).toHaveLength(2,);
         expect(await contents([receipt,],),).toEqual(['sent',],);
       },
