@@ -84,7 +84,8 @@ gh api graphql -f query='query {
 GitHub documents that
 ["All links to the previous repository location are automatically redirected to the new location"][docs-redirect];
 that page does not mention search.
-The REST search API refuses the former name instead,
+REST search for issues,
+pull requests and commits refuses the former name instead,
 with HTTP 422:
 `The listed users and repositories cannot be searched either because the resources do not exist or you do not have
 permission to view them.`
@@ -141,7 +142,9 @@ permission to view them.`
     ```
 
 4.  When it can prompt,
-    gh first asks `repository(owner:, name:)` about the remotes and takes the name GitHub answers with,
+    gh first asks `repository(owner:, name:)` about the remotes.
+    When one repository comes back,
+    gh takes the name GitHub answers with,
     which is the present one.
     `GH_DEBUG=api` shows both paths,
     in excerpt:
@@ -471,8 +474,7 @@ and that can be hard to undo.
     `needs-investigation`,
     `stale`:
     `issue list --search` into a file is empty for a renamed repository.
-    A member [traced it to the resolver][resolver]
-    and [has to confirm that a change would not break users][breaking];
+    A member [traced it to the resolver][resolver] and [has to confirm that a change would not break users][breaking];
     a commenter [reproduced it on a newer release with a public repository][saggl].
   - [cli/cli#11754][i11754],
     open,
@@ -568,8 +570,7 @@ go test ./pkg/cmd/issue/list/ ./pkg/cmd/pr/list/ ./pkg/cmd/pr/status/ -run Moved
 Run in a `golang:1.27.5` container with no network and no credentials:
 
 - The new tests fail without the patch's source changes,
-  for example
-  `"[]" should have 1 item(s), but has 0`,
+  for example `"[]" should have 1 item(s), but has 0`,
   and pass with them.
 - `go vet` on the changed packages and `gofmt -l` report nothing.
 - `go test ./...` fails the same named tests with and without the patch,
@@ -601,7 +602,7 @@ What it costs:
   so the patched command should fail instead.
   That is inferred from the answer,
   and not run.
-- Existing tests that compare the exact search variables need `owner` and `repo` added.
+- The patch adds `owner` and `repo` to existing tests that compare the exact search variables.
 - `discussion list`,
   `search code`,
   `--web` and the headings that print the repository's name are unchanged.
@@ -615,8 +616,7 @@ Each item as of 2026-12-24.
     Older releases and a build of `trunk`:
     not run.
 2.  Prior art in the code:
-    the comments at [`default.go:129-131`][gh-comment]
-    and [`default.go:112-114`][compat],
+    the comments at [`default.go:129-131`][gh-comment] and [`default.go:112-114`][compat],
     which gives compatibility as the reason for the first remote.
 3.  Intake:
     a comment follows no template;
