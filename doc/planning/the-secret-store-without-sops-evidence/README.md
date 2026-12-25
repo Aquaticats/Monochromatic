@@ -40,4 +40,6 @@ None of this is code to ship.
 - The files that begin with `macos-service-` and `windows-` are the service started when needed,
   tried on a real Mac and a real Windows computer on 2026-12-24.
   `macos-and-windows-go-between.mjs.txt` is the go-between both used.
+- The files that begin with `recordings-` made the recordings on
+  [the page that shows the prototype in use](../the-secret-store-without-sops-recorded-in-use.html).
 - `stand-ins-with-real-programs.txt` and `stand-ins-streaming-delay-container-certificate.txt` are the trials of stand-ins.
