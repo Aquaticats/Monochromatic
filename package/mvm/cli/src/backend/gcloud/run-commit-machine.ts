@@ -180,6 +180,24 @@ export async function createGcloudRunCommitMachine({
     attempt?: { readonly error: unknown; };
     readiness?: { readonly error: unknown; };
   } = {};
+  /**
+   Kept template disk, or its sentinel when this run has none; a kept disk is
+   copied first so the kept template stays whole when this run fails.
+   */
+  const { keptDisk, } = setup;
+  /**
+   Working copy name for a kept disk, or empty when this run has none.
+   */
+  const workingName = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) ? '' : workingDiskNameOf(setup.fullName,);
+  /**
+   Disk this run's machine boots from: a working copy when a template stood.
+   */
+  const bootDisk = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    ? keptDisk
+    : {
+      ...keptDisk,
+      name: workingName,
+    };
   try {
     /**
      Zones in which another disk already has the name this run would create.
@@ -200,15 +218,6 @@ export async function createGcloudRunCommitMachine({
       rl,
       route: setup.route,
     },);
-    /**
-     Kept template disk, or its sentinel when this run has none; a kept disk is
-     copied first so the kept template stays whole when this run fails.
-     */
-    const { keptDisk, } = setup;
-    /**
-     Working copy name for a kept disk, or empty when this run has none.
-     */
-    const workingName = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) ? '' : workingDiskNameOf(setup.fullName,);
     if (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) {
       await copyKeptGcloudDisk({
         candidate,
@@ -220,15 +229,6 @@ export async function createGcloudRunCommitMachine({
         workingDiskName: workingName,
       },);
     }
-    /**
-     Disk this run's machine boots from: a working copy when a template stood.
-     */
-    const bootDisk = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
-      ? keptDisk
-      : {
-        ...keptDisk,
-        name: workingName,
-      };
     /**
      Options whose zone can hold this run's disk, the kept disk's zone among them.
      */
