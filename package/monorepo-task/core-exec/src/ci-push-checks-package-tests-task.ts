@@ -19,6 +19,7 @@ import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
+import { boundedLinesWriter, } from './pass-on-output-with-long-lines-cut.ts';
 
 //region Constants
 
@@ -89,65 +90,6 @@ const TASK_LIMIT_MILLISECONDS = 1_200_000;
  printed for a failed test, held its leg for minutes.
  */
 const LOG_LINE_LIMIT = 32_000;
-
-/**
- What marks a line cut at {@link LOG_LINE_LIMIT}.
- */
-const CUT_MARK = ' [the rest of this line is not printed]';
-
-/**
- A writer that passes text on as it arrives and cuts every line longer than the limit, whichever pieces the line comes in.
-
- @param limit - the characters of one line that are passed on
-
- @param write - where the text goes
-
- @returns the writer of one stream's pieces
-
- @example
- ```ts
- const print = boundedLinesWriter({ limit: 10, write: process.stdout.write.bind(process.stdout) });
- ```
- */
-export function boundedLinesWriter({
-  limit,
-  write,
-}: {
-  readonly limit: number;
-  readonly write: (text: string,) => void;
-},): (piece: string,) => void {
-  /**
-   How many characters of the line being printed have arrived.
-   */
-  const line = { length: 0, };
-  return function writeBounded(piece: string,): void {
-    write(piece.split('\n',)
-      .map(function bounded(
-        segment: string,
-        at: number,
-      ): string {
-        // Every segment after the first begins a line.
-        if (at > 0) line.length = 0;
-        /**
-         How much of this segment the line still has room for.
-         */
-        const room = Math.max(
-          0,
-          limit - line.length,
-        );
-        /**
-         Whether this segment is the one that takes the line past the limit.
-         */
-        const crosses = (line.length <= limit) && ((line.length + segment.length) > limit);
-        line.length += segment.length;
-        return `${segment.slice(
-          0,
-          room,
-        )}${crosses ? CUT_MARK : ''}`;
-      },)
-      .join('\n',),);
-  };
-}
 
 //endregion The bounds of one task
 

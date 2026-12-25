@@ -462,7 +462,7 @@ await describe({
         },),
         it({
           name: 'finds a call in Rust and in TypeScript, and passes over the TypeScript example of a Rust comment',
-          fn: () => {
+          fn: async () => {
             const importLine = "import type { ReadonlyArray } from 'typescript';";
             expect(compilerCallsIn({
               path: 'package/a/b/src/lib.rs',
