@@ -24,7 +24,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -38,6 +37,8 @@ import {
   runCli,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
+import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
+import { it, } from '../../fixture.test-limits.ts';
 import {
   ENDED_RUN_NAME,
   endedRunOffers,
@@ -54,16 +55,6 @@ import {
 } from './fixture.gcloud-world.ts';
 
 /**
- Longest one case may take. Only a case whose event never comes meets it.
- */
-const CASE_TIMEOUT_MS = 600_000;
-
-/**
- How long the stand-in holds the guest's command, so the kill lands while it runs.
- */
-const HOLD_MS = 5_000;
-
-/**
  Milliseconds in one hour.
  */
 const MS_PER_HOUR = 3_600_000;
@@ -77,12 +68,12 @@ const GCLOUD_WORDS: readonly string[] = [
 ];
 
 /**
- A world whose guest command is held.
+ A world whose guest command is held until the case releases it, so the kill
+ lands while it runs.
  */
 const HELD_COMMAND: GcloudWorld = {
   ...endedRunOffers(),
   holdAfter: 'IOWeight',
-  holdAfterMs: HOLD_MS,
 };
 
 /**
@@ -178,6 +169,8 @@ async function killWhileItsCommandRuns({
   },);
   run.signalGroup('SIGKILL',);
   await run.ended;
+  // The killed run's stand-in is gone with it; later runs of the case are not to be held.
+  await releaseStandIns(prepared.state,);
 }
 
 /**
@@ -285,7 +278,6 @@ await describe({
             expect(creates[0],).toContain('--instance-termination-action=DELETE',);
             expect(creates[0],).toContain('--provisioning-model=SPOT',);
           },
-          timeout: CASE_TIMEOUT_MS,
         },);
       },);
     },),
@@ -335,7 +327,6 @@ await describe({
         expect(creates,).toHaveLength(1,);
         expect(creates[0],).toContain('--max-run-duration=24h',);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'keeps being one through the offer the virtual provider takes at Google Cloud',
@@ -388,7 +379,6 @@ await describe({
         expect(accepted,).toContain('--max-run-duration=24h',);
         expect(accepted,).toContain('--instance-termination-action=DELETE',);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'is left with its end by a run-commit killed outright, and list says when it goes',
@@ -421,7 +411,6 @@ await describe({
         },);
         expect(listed.stdout,).toContain(`gone at ${String(left?.terminationTimestamp,)}`,);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     ...([
       { savedTemplate: false, what: 'the disk it had just made', },
@@ -458,7 +447,6 @@ await describe({
                 return {
                   ...world,
                   holdAfter: 'IOWeight',
-                  holdAfterMs: HOLD_MS,
                 };
               },
               prepared,
@@ -486,7 +474,6 @@ await describe({
           expect(next.exitCode,).toBe(0,);
           expect(await machineNames(prepared,),).toEqual([],);
         },
-        timeout: CASE_TIMEOUT_MS,
       },);
     },),
     ...([
@@ -549,7 +536,6 @@ await describe({
           expect(next.exitCode,).not.toBe(0,);
           expect(await machineNames(prepared,),).toEqual(standing,);
         },
-        timeout: CASE_TIMEOUT_MS,
       },);
     },),
   ],

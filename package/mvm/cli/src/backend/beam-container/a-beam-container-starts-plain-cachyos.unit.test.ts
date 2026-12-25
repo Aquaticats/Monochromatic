@@ -399,7 +399,6 @@ await describe({
     },) {
       return it({
         name: `gives a container made by ${made} a lifetime of ${seconds} seconds`,
-        timeout: CASE_TIMEOUT_MS,
         fn: async () => {
           const ran = await runAtBeam({
             commands: [['--backend', 'beam-container', ...command,],],
