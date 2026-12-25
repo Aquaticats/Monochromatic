@@ -338,8 +338,6 @@ and what those links point at decides which code answers a call:
 
 ### KDE System Monitor
 
-### KDE System Monitor
-
 - [Closing its window changes `overview.page`, and can save it without its charts](kde-system-monitor-saves-its-overview-page-when-nothing-was-edited.md):
   how to tell a saved copy from an edited page,
   what to delete when its charts stay empty,
