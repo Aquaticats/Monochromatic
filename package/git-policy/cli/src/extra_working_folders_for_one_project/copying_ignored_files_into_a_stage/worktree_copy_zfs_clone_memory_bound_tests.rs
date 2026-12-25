@@ -70,5 +70,5 @@ fn a_portion_ends_when_the_next_file_would_pass_the_bound() {
         2
     ));
     assert!(portion_ends_before_adding(ZFS_CLONE_PORTION_BLOCK_BOUND, 1));
-    assert!(portion_ends_before_adding(ZFS_CLONE_PORTION_BLOCK_BOUND, 0));
+    assert!(!portion_ends_before_adding(ZFS_CLONE_PORTION_BLOCK_BOUND, 0));
 }
