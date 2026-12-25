@@ -24,10 +24,7 @@ use std::sync::mpsc;
 /// ```ts
 /// // Built in: shared references and one-at-a-time access.
 /// ```
-use std::sync::{
-    Arc,
-    Mutex,
-};
+use std::sync::Mutex;
 /// Imports the path and duration types.
 /// What:
 ///     `PathBuf` is an owned path;
