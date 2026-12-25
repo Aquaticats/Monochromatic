@@ -971,6 +971,47 @@ fn the_last_place_comes_back_while_its_write_is_still_on_the_way(tag: &str, rest
     assert!((again.audible_secs() - 12.0).abs() < 0.01, "at its place: {}", again.audible_secs());
 }
 
+/// A session whose track is known only by its hash restores the track and its second
+/// without a keyring and without a music-folder cache.
+#[test]
+fn a_hash_place_in_the_session_comes_back_without_a_keyring_or_folder_cache() {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new("hash-plain-restore");
+    let (root, app, home) = (tree.path("library"), tree.path("app"), tree.path("home"));
+    std::fs::create_dir_all(&root).expect("root");
+    std::fs::create_dir_all(&home).expect("home");
+    write_long_wav(&root.join("b.wav"), 30);
+    let session = crate::session::Session {
+        source_root: Some(root.clone()),
+        last_place: Some(crate::session::PlaceByHash {
+            track: crate::session::hash_of_a_track(b"b.wav"),
+            position_secs: 12.0,
+            written_at_nanos: 5,
+        }),
+        position_secs: 12.0,
+        position_written_at_nanos: Some(5),
+        ..crate::session::Session::default()
+    };
+    session.save().expect("session saved");
+    let mut controller = test_controller(&app, &home, CacheHandle::open_degraded(), None);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 12.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.current_path() == Some(&root.join("b.wav")) && state.source.is_some(),
+        "the hashed track came back",
+    );
+    assert!(
+        (controller.audible_secs() - 12.0).abs() < 0.01,
+        "at its second: {}",
+        controller.audible_secs()
+    );
+}
+
 /// Hooks that hold the worker before it writes a listening state,
 /// as long as `held` is set.
 fn holding_hooks(held: &Arc<AtomicBool>) -> DesktopTestHooks {
