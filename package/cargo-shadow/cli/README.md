@@ -5282,9 +5282,9 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
 - The push-checks workflow runs this package's test suite on Linux
   through the `cargo-shadow-suite` check of `.github/workflows/push-checks.yml`,
   as the package task `//package/cargo-shadow/cli:test:push-check` in the heavy Linux job.
-  The workflow first writes `/etc/systemd/system/user@.service.d/10-delegate.conf` with
-  `Delegate=pids memory cpu io` and reloads the system manager before linger starts the user manager,
-  then gives the job a lingering user manager with `sudo loginctl enable-linger "$USER"`,
+  The workflow gives the job a lingering user manager with `sudo loginctl enable-linger "$USER"`,
+  then writes `/etc/systemd/system/user@.service.d/10-delegate.conf` with `Delegate=pids memory cpu io`,
+  reloads the system manager and restarts the running user manager so the drop-in takes effect,
   publishes its `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` to later steps,
   and `test.push-check` forwards both variables.
   With that manager the 172 tests that need a delegated control group run on the hosted runner;

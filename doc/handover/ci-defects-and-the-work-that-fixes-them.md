@@ -81,7 +81,7 @@ With a writer:
 - `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
   GitHub's runner gives its user no `io` controller,
   so eight tests of `cargo-shadow/cli` run nowhere in CI;
-  the branch writes a `user@.service` drop-in that delegates the controllers the tests need,
+  the branch writes a `user@.service` drop-in that delegates the controllers the tests need and restarts the user manager,
   and the seven controls that move a process into a scope still cannot run there.
 
 A crate release publishes the commit it names,

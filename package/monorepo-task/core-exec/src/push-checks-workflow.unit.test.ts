@@ -1619,8 +1619,8 @@ await describe({
             },);
             expect(toolsAt,).toBeGreaterThanOrEqual(0,);
             expect(namespaceAt,).toBeGreaterThan(toolsAt,);
-            expect(delegationAt,).toBeGreaterThan(namespaceAt,);
-            expect(managerAt,).toBeGreaterThan(delegationAt,);
+            expect(managerAt,).toBeGreaterThan(namespaceAt,);
+            expect(delegationAt,).toBeGreaterThan(managerAt,);
             expect(managerEnvAt,).toBeGreaterThan(managerAt,);
             expect(suiteAt,).toBeGreaterThan(managerEnvAt,);
             expect((steps[toolsAt]?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends strace sqlite3',);

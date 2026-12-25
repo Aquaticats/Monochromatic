@@ -13,6 +13,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { userInfo, } from 'node:os';
 import { join, } from 'node:path';
 
 import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
@@ -174,6 +175,10 @@ await describe({
               },
               {
                 args: ['systemctl', 'daemon-reload',],
+                input: '',
+              },
+              {
+                args: ['systemctl', 'restart', `user@${String(userInfo().uid,)}.service`,],
                 input: '',
               },
             ],);

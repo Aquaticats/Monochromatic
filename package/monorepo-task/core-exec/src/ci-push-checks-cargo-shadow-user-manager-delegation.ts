@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 
 /**
- Gives the cargo-shadow suite's user manager the controllers its delegated-control-group tests need before linger starts it.
+ Gives the cargo-shadow suite's user manager the controllers its delegated-control-group tests need.
 
  Ubuntu's `user@.service` delegates `pids memory cpu` to an account and not `io`, so a scope made by that user manager
- has no `io.weight` file. This step writes a drop-in that delegates `pids memory cpu io`, then reloads the system manager
- so the user manager starts with the io controller. Where this machine cannot make, write or reload the drop-in, the step
- says so in words and lets the suite's own not-run lines name the tests the missing controller leaves out.
+ has no `io.weight` file. This step writes a drop-in that delegates `pids memory cpu io`, reloads the system manager and
+ restarts the user manager after linger has started it, so the running manager takes the new delegation. Where this
+ machine cannot make, write or reload the drop-in, the step says so in words and lets the suite's own not-run lines name
+ the tests the missing controller leaves out.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node before any
  workspace dependency is installed.
@@ -16,6 +17,8 @@
  node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts
  ```
  */
+
+import { userInfo, } from 'node:os';
 
 import {
   runProgram,
@@ -84,7 +87,7 @@ async function asRoot({
 //region The step
 
 /**
- Gives this machine's user manager the io controller before linger starts it, saying in words where it cannot.
+ Gives this machine's running user manager the io controller, saying in words where it cannot.
 
  @example
  ```ts
@@ -121,7 +124,21 @@ async function giveTheUserManagerTheIoController(): Promise<void> {
     sayOnStandardError(`cargo-shadow suite: this machine could not reload the system manager after writing ${DROP_IN_PATH}, so the suite will name any test the missing io controller leaves out`,);
     return;
   }
-  say(`cargo-shadow suite: ${DROP_IN_PATH} delegates pids memory cpu io to the user manager, and the system manager was reloaded before linger starts it`,);
+  /**
+   The account's user manager unit, which must restart for the reloaded drop-in to take effect.
+   */
+  const manager = `user@${String(userInfo().uid,)}.service`;
+  if (!(await asRoot({
+    args: [
+      'systemctl',
+      'restart',
+      manager,
+    ],
+  },))) {
+    sayOnStandardError(`cargo-shadow suite: this machine could not restart ${manager} after writing ${DROP_IN_PATH}, so the suite will name any test the missing io controller leaves out`,);
+    return;
+  }
+  say(`cargo-shadow suite: ${DROP_IN_PATH} delegates pids memory cpu io to the user manager, and ${manager} was restarted after the reload`,);
 }
 
 await runStep(giveTheUserManagerTheIoController,);
