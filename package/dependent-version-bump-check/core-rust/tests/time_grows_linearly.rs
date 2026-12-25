@@ -28,7 +28,7 @@ use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
 /// Import one tracked file.
 /// What:
 ///     `TrackedPath` is a path the repository tracks,
-/// with its kind.
+///     with its kind.
 /// Why:
 ///     The planner asks for the list of them.
 ///
@@ -40,8 +40,8 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// Import the kinds a tracked file can have.
 /// What:
 ///     `TrackedMode` says plain file,
-/// program,
-/// link or submodule.
+///     program,
+///     link or submodule.
 /// Why:
 ///     Every file here is a plain one.
 ///
@@ -64,8 +64,8 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// Import what the planner reads a repository through.
 /// What:
 ///     `WorkspaceContent` is a trait,
-/// Rust's interface,
-/// with one method for each question.
+///     Rust's interface,
+///     with one method for each question.
 /// Why:
 ///     The tests answer from memory.
 ///
@@ -123,7 +123,7 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 ///     `config_text` writes a registry configuration that lists the given package names.
 /// Why:
 ///     Only listed packages are bumped,
-/// and the crate already has this writer for its tests.
+///     and the crate already has this writer for its tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,10 +155,10 @@ use std::hint::black_box;
 /// Import a map.
 /// What:
 ///     `HashMap` is the standard library's map,
-/// like a TS `Map` (its sibling `BTreeMap` keeps keys in order).
+///     like a TS `Map` (its sibling `BTreeMap` keeps keys in order).
 /// Why:
 ///     The fake repository must find a file at once,
-/// or its own search would be timed.
+///     or its own search would be timed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -283,7 +283,9 @@ fn track(
         mode: TrackedMode::Regular,
     });
     // `.insert(key, value)` stores one entry in the map.
-    repository.current.insert(key.clone(), now.as_bytes().to_vec());
+    repository
+        .current
+        .insert(key.clone(), now.as_bytes().to_vec());
     repository.base.insert(key, before.as_bytes().to_vec());
 }
 
@@ -298,8 +300,7 @@ fn track(
 ///     and each one's sources are read for imports of the raised package:
 ///     the planner does all of its work for every package.
 ///     Looking through every name,
-///     manifest or tracked file again for each package
-///     would grow with the square of their number.
+///     manifest or tracked file again for each package would grow with the square of their number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -360,10 +361,30 @@ fn workspace_of(packages: usize) -> Repository {
         // ```
         let before: String = now.replace("\"1.1.0\"", "\"1.0.0\"");
         let folder: String = format!("package/library/package-{index}");
-        track(&mut repository, &format!("{folder}/package.json"), &now, &before);
-        track(&mut repository, &format!("{folder}/README.md"), "words\n", "words\n");
-        track(&mut repository, &format!("{folder}/src/index.ts"), "export const a = 1;\n", "export const a = 1;\n");
-        track(&mut repository, &format!("{folder}/src/index.unit.test.ts"), "it();\n", "it();\n");
+        track(
+            &mut repository,
+            &format!("{folder}/package.json"),
+            &now,
+            &before,
+        );
+        track(
+            &mut repository,
+            &format!("{folder}/README.md"),
+            "words\n",
+            "words\n",
+        );
+        track(
+            &mut repository,
+            &format!("{folder}/src/index.ts"),
+            "export const a = 1;\n",
+            "export const a = 1;\n",
+        );
+        track(
+            &mut repository,
+            &format!("{folder}/src/index.unit.test.ts"),
+            "it();\n",
+            "it();\n",
+        );
     }
     // The finished repository.
     return repository;
@@ -394,7 +415,8 @@ fn planning_the_bumps_of_a_workspace_is_linear() {
             // ```ts
             // const outcome = planWorkspaceBumps(repository);
             // ```
-            let outcome: PlanOutcome = plan_workspace_bumps(repository).expect("the workspace is planned");
+            let outcome: PlanOutcome =
+                plan_workspace_bumps(repository).expect("the workspace is planned");
             // What:     `match` takes the plan out of the answer; `panic!` fails the test for the other answer.
             //           `/ 4` because each package has four tracked files and one more file is the configuration.
             // Why:      Every package but the raised one must have been bumped.
@@ -442,10 +464,16 @@ fn planning_a_commit_that_touches_every_package_is_linear() {
             // ```
             let mut changed: Vec<Vec<u8>> = Vec::new();
             for index in 0..packages {
-                changed.push(format!("package/library/package-{index}/src/index.unit.test.ts").into_bytes());
+                changed.push(
+                    format!("package/library/package-{index}/src/index.unit.test.ts").into_bytes(),
+                );
             }
             // `.into_bytes()` turns an owned text into its bytes.
-            changed.push("package/library/package-1/README.md".to_string().into_bytes());
+            changed.push(
+                "package/library/package-1/README.md"
+                    .to_string()
+                    .into_bytes(),
+            );
             // What:     `(a, b)` is a pair, like a TS tuple.
             // Why:      The timed work needs both.
             //
@@ -457,15 +485,18 @@ fn planning_a_commit_that_touches_every_package_is_linear() {
         },
         |input: &mut (Repository, Vec<Vec<u8>>)| {
             // `input.0` and `input.1` are the pair's halves; `&input.1` lends the list.
-            let outcome: ChangedPackagePlanOutcome = plan_changed_package_bumps(&mut input.0, &input.1)
-                .expect("the changed packages are planned");
+            let outcome: ChangedPackagePlanOutcome =
+                plan_changed_package_bumps(&mut input.0, &input.1)
+                    .expect("the changed packages are planned");
             // Only the package whose description changed publishes something else.
             match outcome {
                 ChangedPackagePlanOutcome::Planned(plan) => {
                     assert_eq!(plan.bumps.len(), 1);
                     black_box(plan);
                 }
-                ChangedPackagePlanOutcome::Unsupported(_) => panic!("every version here can be bumped"),
+                ChangedPackagePlanOutcome::Unsupported(_) => {
+                    panic!("every version here can be bumped")
+                }
             }
         },
     );
