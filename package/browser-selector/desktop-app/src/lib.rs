@@ -55,6 +55,12 @@
 //! - `server_pages_kept_in_memory_on_linux.rs`:
 //!   when both of these happen:
 //!   after a window closes.
+//! - `lines_about_changes_to_the_browser_list_on_linux.rs`:
+//!   the bounded log lines about changes.
+//! - `changes_waking_the_browser_list_reading_thread_on_linux.rs`:
+//!   what a changed path means and why a change wakes the reading thread.
+//! - `gio_monitor_thread_of_the_browser_list_on_linux.rs`:
+//!   the thread that hears GIO's monitor.
 //! - `browser_list_kept_in_memory_on_linux.rs`:
 //!   the picker's rows,
 //!   read again only after a change.
