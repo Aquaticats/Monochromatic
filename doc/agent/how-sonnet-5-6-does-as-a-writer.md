@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The even headline break moved into the shared text package, 2026-12-25
+
+- **Asked:**
+  to move the rule that breaks a headline into even lines out of the desktop app into `paired-text`,
+  with nothing a person sees changed.
+- **Time:**
+  one hour and 14 minutes,
+  most of it waiting for rented machines,
+  ended by itself.
+- **Done:**
+  looked for other code that does the same before moving it,
+  gave the public names their edges,
+  moved with history,
+  measured what the unused code costs Android's build in alternating pairs,
+  and advised against a feature for it.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The folder pane composes only the names near the screen, 2026-12-25
 
 - **Asked:**
