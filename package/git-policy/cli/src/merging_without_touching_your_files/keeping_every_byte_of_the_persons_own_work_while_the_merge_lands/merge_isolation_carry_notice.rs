@@ -268,6 +268,9 @@ pub(crate) fn add_to_the_report(
         crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_plans::Note::Kept(why) => {
             report.kept.push(kept_path(entry, change, why, staged))
         }
+        crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_plans::Note::KeptStale(why, short) => {
+            report.kept.push(crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_kept_path::kept_stale_path(entry, change, why, staged, Some(short.as_str())))
+        }
         crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_plans::Note::None => {}
     }
 }

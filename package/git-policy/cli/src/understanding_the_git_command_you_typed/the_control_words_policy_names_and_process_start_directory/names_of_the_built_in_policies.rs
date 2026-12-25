@@ -85,6 +85,9 @@ pub enum PolicyId {
     /// `forced-push`:
     ///  a push that forces `main` is refused.
     ForcedPush,
+    /// `shallow-fetch`:
+    ///  a fetch or pull that would make a repository with linked worktrees shallow is refused.
+    ShallowFetch,
 }
 
 /// What:
@@ -274,6 +277,17 @@ pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
         warn_safe: false,
         accepts_options: false,
         off_unless_listed: true,
+    },
+    // `warn_safe` is `false`: a `warn` lets one worktree cut the history of all, so it earns the unsafe-`warn` notice.
+    // `off_unless_listed` is `false`: issue 7298 asks for the refusal in every repository with linked worktrees,
+    // listed or not.
+    PolicyDescriptor {
+        id: PolicyId::ShallowFetch,
+        name: "shallow-fetch",
+        default_severity: Severity::Error,
+        warn_safe: false,
+        accepts_options: false,
+        off_unless_listed: false,
     },
 ];
 

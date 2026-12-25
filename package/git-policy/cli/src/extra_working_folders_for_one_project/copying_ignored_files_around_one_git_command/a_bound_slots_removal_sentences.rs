@@ -142,6 +142,27 @@ pub(super) fn unproved_slot_sentence(
 }
 
 /// What:
+///  The sentence one refusal prints where the slot's add set its clone aside and its checkout did not finish.
+/// Why:
+///  The slot holds a half-filled checkout that Git's own removal without force refuses,
+///  and the add's binding still names the set-aside clone,
+///  so the sentence names the add again,
+///  which finishes the checkout,
+///  and the one force that leaves the slot to Git while the set-aside copy stands for the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentence = aSetAsideClonesUnforcedRemovalSentence('one');
+/// ```
+pub(super) fn a_set_aside_clones_unforced_removal_sentence(slot: &str) -> String {
+    let operand_slot: String =
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(slot.as_bytes());
+    return format!(
+        "`git worktree remove` is refused: the slot `{slot}` holds the half-filled checkout of an add that set its clone aside, and the add's binding still names that clone. Nothing was removed and Git did not run. Ways forward: from the original checkout, run the same `git worktree add` again, which finishes the whole worktree at `{slot}`; or, if you mean to discard what the half-filled slot holds, run `git worktree remove --force {operand_slot}`, which drops the add's binding and leaves the set-aside clone and its records to the commit service. Here one force passes this refusal."
+    );
+}
+
+/// What:
 ///  The sentence one refusal prints where the clone bound to the slot is unmounted,
 ///  so nothing reads whether its worktree holds changes this removal would destroy.
 /// Why:

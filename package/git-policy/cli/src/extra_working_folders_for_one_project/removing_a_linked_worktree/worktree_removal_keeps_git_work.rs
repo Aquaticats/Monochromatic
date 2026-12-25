@@ -257,12 +257,18 @@ pub(crate) fn git_work_a_removal_would_strand(
     context: &GitContext,
     common_dir: &Path,
     places: &[Taken],
+    remote_fetch_is_no_reason: bool,
 ) -> Result<Vec<String>, String> {
     let mut said: Vec<String> = Vec::new();
     let mut counted: usize = 0;
     for one in places {
-        let stranded: Vec<Held> =
-            stranded_objects_in_one(context, common_dir, one.root.as_path(), one.admin.as_path())?;
+        let stranded: Vec<Held> = stranded_objects_in_one(
+            context,
+            common_dir,
+            one.root.as_path(),
+            one.admin.as_path(),
+            remote_fetch_is_no_reason,
+        )?;
         counted += stranded.len();
         for held in stranded {
             if said.len() < SHOWN_OBJECTS {
@@ -307,6 +313,7 @@ fn stranded_objects_in_one(
     common_dir: &Path,
     root: &Path,
     admin: &Path,
+    remote_fetch_is_no_reason: bool,
 ) -> Result<Vec<Held>, String> {
     let mut held: Vec<Held> = Vec::new();
     let detached: Option<String> = detached_head(context, root, admin)?;
@@ -324,7 +331,9 @@ fn stranded_objects_in_one(
             holder: format!("the reference `{name}`"),
         });
     }
-    for (object, holder) in names_that_die_with_the_worktree(context, root, admin)? {
+    for (object, holder) in
+        names_that_die_with_the_worktree(context, root, admin, remote_fetch_is_no_reason)?
+    {
         held.push(Held {
             object,
             kind: String::new(),

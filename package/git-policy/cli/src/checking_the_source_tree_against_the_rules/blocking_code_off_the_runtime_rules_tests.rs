@@ -241,6 +241,11 @@ pub(crate) struct Allowed {
 /// Remove an entry when its code goes;
 /// the test fails on an entry that matches nothing.
 pub(super) const ALLOWED: &[Allowed] = &[
+    Allowed {
+        file: "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_watching_every_folder.rs",
+        rule: "blocking-sleep",
+        why: "the pause a build made for tests takes when a control asks a look at every entry to last longer than an add; a release reads no such variable and never pauses, and the look it stands in for reads files on this same thread",
+    },
     // The threads of a step the move has not converted yet.
     Allowed {
         file: "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice.rs",
@@ -278,6 +283,11 @@ pub(super) const ALLOWED: &[Allowed] = &[
         file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/service_scratch_renewal.rs",
         rule: "thread-start",
         why: "the renewal of a scratch claim on its own thread while the landing proceeds",
+    },
+    Allowed {
+        file: "the_background_commit_helper/after_commit_work_of_the_service/service_work_looks_beside_the_drain.rs",
+        rule: "thread-start",
+        why: "the two looks each last many minutes and may start Git, so neither the runtime's workers nor the four places of the blocking pool may carry them; each runs on a thread of its own, registered with the service's shutdown count, and nothing awaits its answer",
     },
     Allowed {
         file: "the_background_commit_helper/after_commit_work_of_the_service/service_work_worktree_upkeep.rs",

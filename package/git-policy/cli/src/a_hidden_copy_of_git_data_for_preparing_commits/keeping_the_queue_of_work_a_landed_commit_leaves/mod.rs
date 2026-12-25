@@ -42,6 +42,11 @@
 //!   the steps of a work item that waits for its producer's approval.
 //! - `work_item_recovery_of_a_gone_claimant.rs`:
 //!   what the recovery asks about a claim's holder before it asks the lease.
+//! - `landed_sweep_progress.rs`:
+//!   the worktrees one landed sweep has already looked at,
+//!   so its next try goes on with the worktrees that are left.
+//! - `landed_sweep_one_per_repository.rs`:
+//!   the right of one landed sweep to run for a repository while its thread is alive.
 //! - `work_item_recovery.rs`:
 //!   returning claims whose lease ran out to `pending` or `failed`,
 //!   and removing a recovery's stray temporary files.
@@ -86,6 +91,13 @@ pub mod work_item_settling;
 pub mod work_item_names_a_writer_writes;
 /// What the recovery asks about a claim's holder before it asks the lease.
 pub mod work_item_recovery_of_a_gone_claimant;
+
+/// The worktrees one landed sweep has already looked at,
+/// so its next try goes on with the worktrees that are left.
+pub mod landed_sweep_progress;
+
+/// The right of one landed sweep to run for a repository while its thread is alive.
+pub mod landed_sweep_one_per_repository;
 
 pub mod work_item_recovery;
 

@@ -151,6 +151,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
     item: &WorkItem,
     target: &Path,
     registration: &Registration,
+    remote_fetch_is_no_reason: bool,
 ) -> Verdict {
     let plan: RemovePlan = RemovePlan {
         target: target.to_path_buf(),
@@ -162,6 +163,7 @@ pub(crate) fn remove_around_what_is_not_this_removals(
         plan: &plan,
         common_dir: item.git_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason,
     };
     match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with(
         &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::LinuxOperations,

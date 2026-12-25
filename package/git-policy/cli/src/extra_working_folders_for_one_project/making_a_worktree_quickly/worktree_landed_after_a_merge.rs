@@ -37,6 +37,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     registered_before,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweep;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
@@ -310,6 +311,7 @@ pub(crate) fn after_a_merge_telling(
             return Some(sweep);
         }
     };
+    let lineage: Lineage<'_> = Lineage::read(context, common_dir.as_path());
     let candidates: Vec<LandedCandidate> = match candidates_landed_by_merge(
         context,
         directory.as_path(),
@@ -317,6 +319,7 @@ pub(crate) fn after_a_merge_telling(
         window.before.as_str(),
         now.as_str(),
         branch.as_str(),
+        &lineage,
     ) {
         Ok(found) => {
             let mut landed: Vec<LandedCandidate> = Vec::new();

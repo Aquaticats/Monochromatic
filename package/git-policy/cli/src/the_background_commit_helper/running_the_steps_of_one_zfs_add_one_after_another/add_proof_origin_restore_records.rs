@@ -73,7 +73,6 @@ pub(crate) fn publish_restore_changes(
     clone_root: &Path,
     admin_path: &Path,
     hash_length: usize,
-    clean_absent: &[Vec<u8>],
 ) -> Result<(), String> {
     let seed_path: PathBuf = clone_root.join(".git").join("index");
     let seed: Vec<u8> = match read_worktree_index(seed_path.as_path()) {
@@ -116,7 +115,7 @@ pub(crate) fn publish_restore_changes(
         before_by_path.insert(entry.path, (entry.mode, entry.stored));
     }
     let mut after_paths: BTreeSet<Vec<u8>> = BTreeSet::new();
-    let mut absent: Vec<Vec<u8>> = clean_absent.to_vec();
+    let mut absent: Vec<Vec<u8>> = Vec::new();
     let mut present: Vec<RestoredPath> = Vec::new();
     for entry in after {
         after_paths.insert(entry.path.clone());

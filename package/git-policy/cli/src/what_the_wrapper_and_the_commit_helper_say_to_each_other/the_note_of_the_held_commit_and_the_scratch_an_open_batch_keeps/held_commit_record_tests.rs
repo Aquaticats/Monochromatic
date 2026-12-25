@@ -65,6 +65,7 @@ fn intent_of(
         git_dir: PathBuf::from("/repo/.git"),
         transports: Vec::new(),
         staging_index: None,
+        corrections: Vec::new(),
     };
 }
 
