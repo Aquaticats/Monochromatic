@@ -985,7 +985,7 @@ mod shadow_step_tests;
 
 /// What one file held when it was read,
 /// without treating failure as absence.
-#[derive(Clone, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Snapshot {
     /// The file was read and held this text.
     Present(String),
