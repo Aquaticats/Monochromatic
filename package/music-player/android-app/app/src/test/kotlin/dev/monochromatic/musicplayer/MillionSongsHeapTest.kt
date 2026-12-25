@@ -14,15 +14,10 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.PlaybackMode
-import dev.monochromatic.musicplayer.core.SearchAnswer
 import dev.monochromatic.musicplayer.core.SearchService
-import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TrackSignatures
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,24 +46,6 @@ private const val PUBLISHED_CEILING: Long = 10L
 
 /** How many levels apart the ones looked up are. */
 private const val LOOKED_UP_EVERY: Int = 99_991
-
-/** Environment variable that enables the address-list measurement. */
-private const val SEARCH_LIST_MEASURE_ENV: String = "MUSIC_PLAYER_SEARCH_LIST_MEASURE"
-
-/** Environment variable naming the file that receives the measurement lines. */
-private const val SEARCH_LIST_MEASURE_OUT: String = "MUSIC_PLAYER_SEARCH_LIST_MEASURE_OUT"
-
-/** Library sizes the address-list measurement compares. */
-private val SEARCH_LIST_MEASURE_SIZES: List<Int> = listOf(100, 100_000, 1_000_000)
-
-/** Rounds of alternating old and new arms at each size. */
-private const val SEARCH_LIST_MEASURE_REPEATS: Int = 3
-
-/** The one-letter query whose time to the hits is measured. */
-private const val SEARCH_LIST_MEASURE_QUERY: String = "t"
-
-/** Longest wait for one search answer in the measurement, in seconds. */
-private const val SEARCH_LIST_MEASURE_WAIT_SECONDS: Long = 120L
 
 /** A million songs stay within the heap the phone gives, on the way of a start with a kept folder. */
 @RunWith(RobolectricTestRunner::class)
@@ -204,119 +181,5 @@ class MillionSongsHeapTest {
         println("a queue of a million: $published rows, $added bytes a song added")
         assertEquals(1_000, published)
         assertTrue("publishing added $added bytes a song", added <= PUBLISHED_CEILING)
-    }
-
-    /** Asks one query and returns its answer and time from the typed letter to it, in milliseconds. */
-    private fun timedSearch(
-        service: SearchService,
-        answers: LinkedBlockingQueue<SearchAnswer>,
-        query: String,
-    ): Pair<SearchAnswer, Double> {
-        val started = System.nanoTime()
-        val sequence = service.query(query)
-        while (true) {
-            val answer = answers.poll(SEARCH_LIST_MEASURE_WAIT_SECONDS, TimeUnit.SECONDS)
-                ?: error("no answer to $query in time")
-            if (answer.sequence == sequence && !answer.refresh) {
-                return answer to (System.nanoTime() - started) / 1_000_000.0
-            }
-        }
-    }
-
-    /**
-     * When enabled, compares the old sweep address list and the packed list's view at three sizes: the bytes each
-     * holds, and the time from a typed letter to the hits while each arm stands, taking turns in the same run.
-     */
-    @Test
-    fun measuresTheSweepAddressListAndSearchAtThreeSizes() {
-        assumeTrue(System.getenv(SEARCH_LIST_MEASURE_ENV) == "1")
-        val out = System.getenv(SEARCH_LIST_MEASURE_OUT) ?: error("$SEARCH_LIST_MEASURE_OUT is unset")
-        val lines = ArrayList<String>()
-        for (count in SEARCH_LIST_MEASURE_SIZES) {
-            val builder = PackedTracksBuilder()
-            for (song in 0 until count) {
-                val path = "Artist %04d/Album %02d/Track %07d.flac".format(song / 1000, (song / 100) % 10, song)
-                builder.add(
-                    uri = "content://media/external/audio/media/$song",
-                    displayPath = path,
-                    sizeBytes = 1_000L + song,
-                    modifiedMs = 1_700_000_000_000L,
-                    unit = "external_primary",
-                )
-            }
-            val packed: PackedTracks = builder.snapshot()
-            val baseline: Long = liveHeapBytes()
-            var oldList: List<String>? = List(count) { at -> packed.uriAt(at) }
-            val beforeBytes: Long = liveHeapBytes() - baseline
-            assertTrue("the old list holds every address", oldList?.size == count)
-            oldList = null
-            liveHeapBytes()
-            val view: List<String> = sweepAddressesOf(LibraryRows(packed))
-            val afterBytes: Long = liveHeapBytes() - baseline
-            lines.add(
-                ("size=%d address_list_before_bytes=%d address_list_after_bytes=%d " +
-                    "before_per_song=%.2f after_per_song=%.2f").format(
-                    count,
-                    beforeBytes,
-                    afterBytes,
-                    beforeBytes.toDouble() / count,
-                    afterBytes.toDouble() / count,
-                ),
-            )
-            assertTrue("the view answers every address", view.size == count)
-            val answers = LinkedBlockingQueue<SearchAnswer>()
-            SearchService(deliver = { answer -> answers.put(answer) }).use { service ->
-                service.replaceLibrary(packed)
-                assertTrue(service.trackCount == count)
-                var oldState = ""
-                var newState = ""
-                for (round in 0 until SEARCH_LIST_MEASURE_REPEATS) {
-                    val oldFirst = round % 2 == 0
-                    var oldMillis = 0.0
-                    var newMillis = 0.0
-                    var oldHits = 0
-                    var newHits = 0
-                    for (old in if (oldFirst) listOf(true, false) else listOf(false, true)) {
-                        var kept: List<String>? = if (old) List(count) { at -> packed.uriAt(at) } else null
-                        if (!old) {
-                            liveHeapBytes()
-                        }
-                        val (answer, millis) = timedSearch(service, answers, SEARCH_LIST_MEASURE_QUERY)
-                        val state = answer.state
-                        val hits = (state as? SearchState.Results)?.items?.size ?: 0
-                        val stateText = state.toString()
-                        if (old) {
-                            oldMillis = millis
-                            oldHits = hits
-                            oldState = stateText
-                        } else {
-                            newMillis = millis
-                            newHits = hits
-                            newState = stateText
-                        }
-                        assertTrue("the arm's list stays live during its query", kept == null || kept.size == count)
-                        kept = null
-                    }
-                    assertTrue("the two arms give the same hits", oldHits == newHits)
-                    if (oldState.isNotEmpty() && newState.isNotEmpty()) {
-                        assertTrue("the two arms give the same answer", oldState == newState)
-                    }
-                    lines.add(
-                        ("size=%d round=%d order=%s search_before_ms=%.3f search_after_ms=%.3f " +
-                            "hits_before=%d hits_after=%d").format(
-                            count,
-                            round,
-                            if (oldFirst) "before-after" else "after-before",
-                            oldMillis,
-                            newMillis,
-                            oldHits,
-                            newHits,
-                        ),
-                    )
-                }
-            }
-            System.gc()
-        }
-        java.io.File(out).appendText(lines.joinToString("\n") + "\n")
     }
 }
