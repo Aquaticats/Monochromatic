@@ -210,11 +210,18 @@ tasks.withType<Test>().configureEach {
     testLogging {
         events("passed", "skipped", "failed")
     }
-    // DetektVersionSingleOwnerTest reads these files rather than the classpath, so a version
-    // bump must re-run it instead of leaving the test task up to date.
-    inputs.files("gradle.properties", "BUILD", "build.gradle.kts")
-        .withPropertyName("detektVersionSources")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // What:     `outputs.upToDateWhen { false }` tells Gradle that this task's last result never counts
+    //           as current. `{ false }` is a lambda (a function written as a value) that answers "no"
+    //           every time Gradle asks.
+    // Why:      These tests read files all over the repository (every package's `BUILD` file and
+    //           Kotlin sources, `.idea/kotlinc.xml`), none of which Gradle tracks as an input, so after a
+    //           change there Gradle would report the tests up to date, run none and succeed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // testTask.isUpToDate = () => false;
+    // ```
+    outputs.upToDateWhen { false }
 }
 
 // Run detekt with the custom require-kdoc rule set and detekt's default config

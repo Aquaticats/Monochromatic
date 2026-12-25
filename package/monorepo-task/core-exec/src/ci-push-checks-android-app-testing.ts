@@ -1,5 +1,5 @@
 /**
- Built testing seam for the Android app check of the push checks.
+ Built testing seam for the two checks of the Android app's job in the push checks: the app's and the Kotlin linter's.
 
  Like `ci-push-checks-testing.ts`, this sub-entry exists only so package tests exercise bundled code: the workflow runs the
  programs from source, and nothing imports this seam but the tests beside it.
@@ -62,3 +62,7 @@ export {
   installAndroidAppToolchain,
   planOfTools,
 } from './ci-push-checks-android-app-toolchain-logic.ts';
+export {
+  gradleTestsOf,
+  linterKotlinReportOf,
+} from './ci-push-checks-linter-kotlin-logic.ts';
