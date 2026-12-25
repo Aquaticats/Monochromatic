@@ -536,10 +536,13 @@ What was enough:
 
 #### Recorded in use
 
-[A page with recordings](the-secret-store-without-sops-recorded-in-use.html) shows a prototype with commands to type,
-made by Claude on 2026-12-24 because the owner asked for asciinema recordings
-when offered a small real version to try.
-Trying that version has not been answered yet.
+[A page with recordings](the-secret-store-without-sops-recorded-in-use.html) shows the store in use.
+The owner asked for asciinema recordings when offered a small real version to try,
+and Claude made them with a prototype on 2026-12-24.
+Since 2026-12-25 the page shows the finished program instead,
+because the owner asked for "the real one".
+What this section and the next ones say about the prototype is how it was then.
+What holds now is in [the decision](../decision/secret-store-first-version.md).
 
 The prototype's rules file names each secret,
 the sites it may go to,

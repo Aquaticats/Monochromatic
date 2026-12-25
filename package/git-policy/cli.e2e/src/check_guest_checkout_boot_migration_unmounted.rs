@@ -226,7 +226,7 @@ pub fn unmounted_entry_step(fault_word: &str) -> Result<MigrationStep, GuestScri
         format!("mkdir {MIGRATION_HOME_PATH}/check-boot-protection"),
         format!("cd {MIGRATION_HOME_PATH}/check-boot-protection"),
         String::from("git init --quiet --initial-branch=main"),
-        format!("if PATH={THE_WRAPPER_FOLDER}:$PATH git monochromatic-git-policy-cli doctor > /dev/null 2> {THE_READING}; then unmounted_status=0; else unmounted_status=$?; fi"),
+        format!("if PATH={THE_WRAPPER_FOLDER}:$PATH git monochromatic-git-policy-cli doctor --every-line > /dev/null 2> {THE_READING}; then unmounted_status=0; else unmounted_status=$?; fi"),
         format!("cat {THE_READING}"),
         String::from("the_unmounted_reading_put_back() {"),
     ]);

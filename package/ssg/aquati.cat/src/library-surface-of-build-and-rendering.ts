@@ -57,6 +57,7 @@ export { fontSubsetOptions, } from './build/font-subset-options.ts';
 export {
   containsHiddenDirectory,
   isLeafExcluded,
+  pathInTheSite,
 } from './build/postprocess-excludes.ts';
 
 /**

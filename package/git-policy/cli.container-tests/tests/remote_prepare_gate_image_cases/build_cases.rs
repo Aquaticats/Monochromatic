@@ -9,7 +9,7 @@ use crate::support::outcome;
 use crate::support::temp_dir;
 use git_policy_cli_container_tests::container_image_containerfile::TestContainerfileInput;
 use git_policy_cli_container_tests::container_image_containerfile::test_containerfile;
-use git_policy_cli_container_tests::container_image_containerfile::wrapper_crates;
+use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
 use git_policy_cli_container_tests::remote_prepare_gate_images::{
     BuiltImage,
     build_the_test_image_with,
@@ -29,7 +29,7 @@ fn write_the_build_context_writes_files_with_a_fake_cargo_backend() {
     let root: TempDir = temp_dir("context-root-");
     make_repository_root(root.path());
     let context: TempDir = temp_dir("context-out-");
-    let crates: Vec<String> = wrapper_crates();
+    let crates: Vec<String> = wrapper_crates_of(&root.path().join("package"));
     let mut runner =
         ScriptedRunner::new(context_write_outcomes(context.path(), crates.as_slice(), 0));
     write_the_build_context_from(
@@ -45,6 +45,7 @@ fn write_the_build_context_writes_files_with_a_fake_cargo_backend() {
         base: "base-id",
         jobs: 4,
         settings_file: "monochromatic-git-policy-cli.config.jsonc",
+        path_crates: &crates[1..],
     });
     assert_eq!(
         fs::read_to_string(context.path().join("Containerfile")).expect("containerfile"),
@@ -163,7 +164,7 @@ fn build_the_test_image_builds_or_fails_and_checks_the_image_id() {
     let root: TempDir = temp_dir("build-root-");
     make_repository_root(root.path());
     let context: TempDir = temp_dir("build-context-");
-    let crates: Vec<String> = wrapper_crates();
+    let crates: Vec<String> = wrapper_crates_of(&root.path().join("package"));
     let mut outcomes: Vec<
         git_policy_cli_container_tests::remote_prepare_gate_command::GateCommandOutcome,
     > = context_write_outcomes(context.path(), crates.as_slice(), 0);

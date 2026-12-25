@@ -22,6 +22,7 @@ import {
   familyEntrySpecifier,
 } from './package-family.ts';
 import { shebangExecutablePlugin, } from './shebang-executable.ts';
+import { sideEffectsAsThePackageSaysPlugin, } from './side-effects-as-the-package-says.ts';
 import { theCommandNamesAStaleBuiltCopyPlugin, } from './the-command-names-a-stale-built-copy.ts';
 import { theCommandRunsTheSourceBesideItPlugin, } from './the-command-runs-the-source-beside-it.ts';
 
@@ -158,6 +159,7 @@ export async function nodeExternal({ alwaysBundle, }: {
 const basePlugins = [
   bundleImportResolutionPlugin(),
   dts({ generator: 'oxc', },),
+  sideEffectsAsThePackageSaysPlugin(),
   shebangExecutablePlugin(),
 ];
 

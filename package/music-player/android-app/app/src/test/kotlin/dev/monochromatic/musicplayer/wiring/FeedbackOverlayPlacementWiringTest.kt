@@ -205,7 +205,6 @@ import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
-import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.feedbackDismissDescription
@@ -535,8 +534,8 @@ class FeedbackOverlayPlacementWiringTest {
     /** Crease width the Fold reports for its inner display, in physical pixels. */
     private val creasePx: Float = 1_038f
 
-    /** Draws one message placed as on two creased panes, in the track list's pane or the folders'. */
-    private fun showBesideACrease(inFoldersPane: Boolean) {
+    /** Draws one message placed as on two creased panes. */
+    private fun showBesideACrease() {
         composeTestRule.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -544,7 +543,6 @@ class FeedbackOverlayPlacementWiringTest {
                         deckHeightDp = 200.dp,
                         unfolded = true,
                         creaseWidthPx = creasePx,
-                        inFoldersPane = inFoldersPane,
                     ) {
                         feedbackOverlay(
                             messages = listOf(feedbackFolderOpenFailed()),
@@ -562,7 +560,7 @@ class FeedbackOverlayPlacementWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = "w891dp-h891dp-xxhdpi")
     fun theMessageStandsAtTheBottomStartOfTheRightHalfClearOfTheCrease() {
-        showBesideACrease(inFoldersPane = false)
+        showBesideACrease()
         val window: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
         val clear: Float = rightPaneClearance(creaseWidthPx = creasePx, density = composeTestRule.density.density)
             .startDp
@@ -575,18 +573,5 @@ class FeedbackOverlayPlacementWiringTest {
             message.bottom.value,
             COVER_BOUND_SLACK_DP,
         )
-    }
-
-    /** A sentence that asks for the folders' pane ends before that pane's clearance of the crease. */
-    @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = "w891dp-h891dp-xxhdpi")
-    fun theFoldersPaneStaysAvailableAndEndsBeforeTheCrease() {
-        showBesideACrease(inFoldersPane = true)
-        val window: DpRect = composeTestRule.onRoot().getUnclippedBoundsInRoot()
-        val clear: Float = leftPaneClearance(creaseWidthPx = creasePx, density = composeTestRule.density.density)
-            .endDp
-        val message: DpRect = boundsOf(FEEDBACK_MESSAGE_TAG)
-        assertEquals("start", FEEDBACK_EDGE_INSET.value, message.left.value, COVER_BOUND_SLACK_DP)
-        assertTrue("ends at ${message.right}", message.right.value <= window.right.value / 2f - clear + 1f)
     }
 }

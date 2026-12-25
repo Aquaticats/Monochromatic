@@ -1749,6 +1749,121 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A million songs in the running Android app, 2026-12-25
+
+- **Asked:**
+  to find in the running app where the memory goes at 100,000 and at a million songs.
+- **Time:**
+  three hours and five minutes,
+  ended by itself.
+- **Done:**
+  wrote a test tool that serves a million invented songs without storing them,
+  measured every step at three sizes,
+  showed that 100,000 songs hold and a million do not,
+  and named what fills the memory at each of six steps from heap dumps.
+- **Report against diff:**
+  held.
+  It said which figures come from one run,
+  which from a raised limit,
+  and what it did not trace.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### What notifications are for, said while the system asks, 2026-12-25
+
+- **Asked:**
+  to say what notifications are for while the system's question waits,
+  and to put every message into the right half where a window has two.
+- **Time:**
+  an hour and 19 minutes for this last part,
+  ended by itself.
+- **Done:**
+  moved the sentence into the right half,
+  and beside the dialog in a short window,
+  took 15 pictures on a rented emulator,
+  and found that Android tells a wrong width in split screen,
+  which put messages into the left half.
+- **Report against diff:**
+  held.
+  It named the one state in which the sentence covers a part of the deck,
+  and the contrast that stays too low for small text.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  more than one,
+  because the owner moved the messages after the first pictures.
+
+### The folder walk on a busy Mac, 2026-12-25
+
+- **Asked:**
+  to make the walk ask many folders at once on a busy machine too,
+  since its tests failed on macOS and held up the release.
+- **Time:**
+  two hours and 24 minutes,
+  ended by itself.
+- **Done:**
+  made the old code fail in 19 of 20 runs on the Mac at background priority,
+  gave the search a rule for rates that jump,
+  mended a test that trusted a fixed sleep,
+  and compared fixed counts with the search on an imitated hard disk and a distant share.
+- **Report against diff:**
+  held.
+  It said that the Mac got 40 runs instead of 100,
+  and that the walk still asks a distant share for one folder at a time.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The player that stood still and did not quit, 2026-12-25
+
+- **Asked:**
+  to find why the player once stood still in a slow trial and could not be quit,
+  and to mend what is the player's own.
+- **Time:**
+  three hours and 47 minutes,
+  ended by itself.
+- **Done:**
+  could not make it happen by slowness alone in 126 runs,
+  stopped the programs around the player instead,
+  and got both signs back:
+  winit waits without end for a compositor that has stopped,
+  and the position stands while the sound server does.
+  It let a quit from outside end the player after two seconds.
+- **Report against diff:**
+  held.
+  It said that the old standstill itself never came back,
+  and which part was its guess.
+- **Found by the session:**
+  one comment in front of the wrong line,
+  and a conflict in the tests with another job.
+- **Rounds:**
+  one.
+
+### Measuring with every core while the phone charges, 2026-12-25
+
+- **Asked:**
+  to let the charging job on Android measure with several cores while nobody uses the phone or the player is the only app visible,
+  without the playing song ever waiting.
+- **Time:**
+  an hour and 44 minutes,
+  ended by itself.
+- **Done:**
+  asked Android for every sign it gives without a permission,
+  let the threads come and go during a run,
+  put the job's reads into turns behind what is heard,
+  kept job and service from measuring side by side,
+  and showed 16 rules failing without their line.
+- **Report against diff:**
+  held.
+  It worked the gain out from old measurements and said so.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The desktop opens songs named from outside, 2026-12-25
 
 - **Asked:**
@@ -7711,3 +7826,288 @@ which did the same for the container tests.
 - **Rounds:**
   one,
   and a second by a Pi writer for the other way.
+
+### A checksum of every library Gradle loads, 2026-12-25
+
+- **Asked:**
+  record a SHA-256 of every library the two Gradle builds load and check it
+  (`package/gradle/write-library-checksums`),
+  the owner's answer.
+- **Time:**
+  203 minutes as the harness counts,
+  with the test of the library site switch before it;
+  471,628 tokens.
+- **Done:**
+  everything that was asked,
+  and a comparison of what both library sites serve,
+  file by file.
+- **Report against diff:**
+  every claim that was checked held.
+  The Android and linter checks passed on the merged state.
+- **What to watch:**
+  it advised against the cache it had been asked to weigh,
+  because it saves 27 seconds of a run of about 20 minutes.
+- **Rounds:**
+  one.
+
+### The programs in front of every command have their disk work counted, 2026-12-25
+
+- **Asked:**
+  tests that count what the search,
+  `cargo` and `pants` guards read and start.
+- **Time:**
+  139 minutes as the harness counts;
+  771,752 tokens.
+- **Done:**
+  everything that was asked;
+  it also ended a double look-up in three programs.
+- **Report against diff:**
+  every claim that was checked held.
+- **What to watch:**
+  it changed how `cargo-shadow` opens its own file,
+  an existing test failed,
+  and it put the old code back and said so.
+  Three tests of its round before imported built output,
+  which turned `main` red;
+  the session had read that diff and missed it.
+- **Rounds:**
+  one.
+
+### Changes of the root `BUILD` file and of the check programs select only what they reach, 2026-12-25
+
+- **Asked:**
+  read the content of such a change instead of testing every package for it.
+- **Time:**
+  418 minutes as the harness counts,
+  several resumed pieces in one agent;
+  783,850 tokens.
+- **Done:**
+  everything that was asked,
+  with a replay of 14 days of merges that puts the saving at a fifth of the runner minutes.
+- **Report against diff:**
+  one claim did not hold:
+  filter text it saw in a README is not on `main`.
+- **What to watch:**
+  it departed from the rule it was given where a wrong "nobody" would leave a change untested,
+  named each place,
+  and was right.
+  It said of the last piece that it is worth little.
+- **Rounds:**
+  two.
+
+### Clippy reads the code for Windows and macOS, 2026-12-25
+
+- **Asked:**
+  lint Rust code that only another system compiles,
+  and record a checksum of Node for Windows.
+- **Time:**
+  177 minutes as the harness counts;
+  689,706 tokens.
+- **Done:**
+  the first,
+  shown red with a planted finding.
+  The second it stopped,
+  because `chromapm` cannot record a Windows archive,
+  and it named the lines that decide that.
+- **Report against diff:**
+  every claim that was checked held.
+- **What to watch:**
+  it corrected the brief:
+  the crates the brief called unlinted had been linted all along.
+- **Rounds:**
+  one.
+
+### A push that changes a lint rule lints every file, 2026-12-25
+
+- **Asked:**
+  find what a changed lint rule reports on unchanged files in the push that changes it.
+- **Time:**
+  79 minutes;
+  832,804 tokens.
+- **Done:**
+  everything that was asked,
+  after it had measured that the whole repository takes about 20 seconds
+  and how many commits of the last 30 days would start it.
+- **Report against diff:**
+  every claim that was checked held.
+- **What to watch:**
+  it says that the new path has not run on GitHub yet and why a manual run cannot show it.
+- **Rounds:**
+  one.
+
+### The container tests run every night, 2026-12-25
+
+- **Asked:**
+  run the container tests that no workflow ran.
+- **Time:**
+  341 minutes as the harness counts;
+  458,180 tokens.
+- **Done:**
+  a nightly job that finds the tasks itself;
+  40 of 45 pass and the other five are named with their cause.
+- **Report against diff:**
+  it named one failing test of the music player under Wine;
+  its own log has five,
+  as the session of the player found.
+- **What to watch:**
+  two of its ten runs on GitHub were wasted on a wrong separator.
+- **Rounds:**
+  one.
+
+### A crate release publishes the commit it names, 2026-12-25
+
+- **Asked:**
+  end the hold on `main` during a release:
+  publish the named commit whatever `main` does
+  (`package/crate-release/cli`).
+- **Time:**
+  91 minutes for the last of several resumed pieces;
+  696,019 tokens.
+- **Done:**
+  the design holds.
+- **Report against diff:**
+  its list of what is not proven missed the case that was broken:
+  an alpha of a library has no publish job,
+  and the merge step took that for a failure.
+- **Found by a review:**
+  a second pass by Sonnet found that case by running the plan on a real crate,
+  a rerun that could put two sources under one version,
+  and three smaller things.
+- **What to watch:**
+  its README said that such a release passes;
+  no test asked.
+- **Rounds:**
+  sent back once so far.
+
+### The picker's first window without a wait for the system fonts, 2026-12-25
+
+- **Asked:**
+  show the first window of a picker program that just started without loading every font,
+  or leave the code alone and record the measurements if that is not clearly faster.
+- **Time:**
+  207 minutes,
+  ended by itself.
+- **Done:**
+  the change,
+  its tests and timings,
+  then the change taken out again,
+  because the server's first window was not faster.
+- **Report against diff:**
+  the branch differs from its base by one page,
+  as the report says;
+  the page holds the numbers of the report.
+- **What to watch:**
+  it kept to the brief's rule against forcing a change,
+  and said which result rests on a single session.
+  It ran for more than three hours and read 822,000 tokens.
+  The subject of its commit 3b02136f475 claims more than the timings showed,
+  which it said itself.
+- **Rounds:**
+  one.
+
+### A commit waits for a service that is only slow, 2026-12-25
+
+- **Asked:**
+  let a commit wait for the commit service as long as that one is alive,
+  and say so,
+  instead of giving up after five seconds of silence.
+- **Time:**
+  149 minutes,
+  a restart of the harness included;
+  803,895 tokens.
+- **Done:**
+  that,
+  with the service's answers on a thread of their own,
+  so that a busy disk no longer silences them.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it says that the cause on the day itself is inferred from the code and was not reproduced.
+  It ran every failing test on the base too,
+  before calling it an old failure.
+  Three limits that still end a command without a look at the process are named and left.
+- **Rounds:**
+  one.
+
+### mvm counts a busy disk as a resource in use, 2026-12-25
+
+- **Asked:**
+  send work away when the disk is busy half of the time,
+  or when a job would push processors or memory over three quarters,
+  and never let work wait.
+- **Time:**
+  162 minutes,
+  a restart of the harness included;
+  667,656 tokens.
+- **Done:**
+  that,
+  for containers and for machines,
+  and this computer takes a job after all when no other place does.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it names each guard it removed with the test that failed,
+  and one that no test had caught at first.
+  It measured the probe's own cost against the old one,
+  and says that the drive's 96% may not be its limit.
+  It left a wrong default it found alone,
+  because changing it changes what jobs get,
+  and said so.
+- **Rounds:**
+  one.
+
+### A machine at Amazon is made, reached and ended, 2026-12-25
+
+- **Asked:**
+  let `mvm` make a machine at Amazon,
+  run commands on it,
+  move files,
+  list and destroy it,
+  with no port open to the network.
+- **Time:**
+  120 minutes;
+  808,531 tokens.
+- **Done:**
+  that,
+  on the real account.
+  It is not ready to land:
+  three files are too long for the linter.
+- **Report against diff:**
+  the session read the report and the printed lines of the real run;
+  the source is read when it lands.
+- **What to watch:**
+  a guard it removed last did not turn its test red,
+  so it repaired the test and found the same gap for a second thing.
+  It asked for the two permissions it needed on this computer (AppArmor,
+  the firewall) with the exact log lines instead of going around them.
+  It says which ends of a machine nobody has seen fire.
+- **Rounds:**
+  one,
+  and one more for the linter.
+
+### The daily update builds and tests elsewhere, 2026-12-25
+
+- **Asked:**
+  the daily update never compiles on this computer;
+  GitHub's checks or a rented machine do it.
+- **Time:**
+  175 minutes;
+  585,932 tokens.
+- **Done:**
+  the builds and tests of our own packages,
+  and the checksums of the Gradle libraries.
+  It said itself what still compiles here:
+  the images of `mvm`,
+  a new version of `node-pty`,
+  and tools without a finished download.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  one of its speed tests was red on a faster machine,
+  because the measured work ended under a millisecond.
+  The fault lay in the shared measuring tool,
+  which now raises such a size by itself.
+- **Rounds:**
+  one;
+  the landing took two tries,
+  because the session's own check left out a build step.

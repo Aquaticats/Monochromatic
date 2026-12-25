@@ -798,6 +798,131 @@ These times are of Robolectric,
 whose text measuring is not a phone's:
 they compare the two panes and are no phone's times.
 
+## What the running app holds at 100,000 and 1,000,000 songs
+
+Measured on 2026-12-25 by Claude,
+not approved,
+on an emulator (API 36,
+x86_64,
+4 GiB guest),
+not on a phone,
+with the release build of the branch point and a heap growth limit of 256 MB read back.
+The computer under it was loaded by other work
+(load average 40 to 140,
+I/O pressure 40 to 75),
+so a time says something only beside the same step at 100 songs.
+100,000 songs are files on the emulator's storage,
+listed by the media index;
+a million come from the test provider in
+[`android-app/tools/invented-library-provider`](../android-app/tools/invented-library-provider/README.md).
+100,000 ran twice,
+100 songs once or twice.
+
+**100,000 songs hold.**
+Nothing was killed or refused memory.
+
+**A million songs do not.**
+The list comes up,
+and the app runs out of memory within a minute of it,
+in each run.
+
+### What fails at a million, and what holds the memory
+
+- **Writing the kept list** (thread `music-folder-held`):
+  `MusicFolderHeldListFiles.write` builds the whole list in a `ByteArrayOutputStream`,
+  copies it
+  and seals the copy.
+  One allocation of 148,897,808 bytes failed even at a limit of 576 MB,
+  so no kept list of a million songs is ever written
+  and every start walks the folder again.
+- **Measuring begun** (thread `music-folder-answers`),
+  seen with the kept list left out:
+  `MusicFolderOwner.applyWritten` runs out of memory in `PackedTracks.positionOfPath`.
+  At 576 MB the dump holds a `HashMap<String, KnownTrack>` of a million entries,
+  an array of a million strings,
+  and 293 MB of strings and their bytes.
+- **A start,
+  or a rescan of the folder as it was** (main thread,
+  31 s after a start at 256 MB,
+  37 to 53 s at 576 MB):
+  a dump 30 s into a start holds 4,144 `AddedRows`,
+  one a batch of 128 songs,
+  each keeping its own `PackedRows` with its own copy of the folder numbers:
+  350 of 443 MB.
+  Which list holds the batches was not traced.
+- **Search and the folder pane** (at 576 MB):
+  an `ArrayList` of a million address strings,
+  about 265 MB with their bytes,
+  of 430 to 440 MB held.
+  This is what step 5 drops.
+- **Shuffle over all** (at 576 MB):
+  510 MB after a collection,
+  mostly the address strings and the `KnownTrack` map.
+- **Another folder of a million** (at 576 MB):
+  at most 557 MB,
+  two lists standing for a moment.
+
+### Figures
+
+Java heap in MB after a collection and at its highest,
+native heap in MB,
+times in seconds from the action.
+The highest is read from the collector's log lines
+and counts twice what is allocated while it collects,
+so it can read above the limit.
+A million at 256 MB shows only what ran before the app ran out.
+A million at 576 MB is a measurement build that writes no kept list above 500,000 songs
+(committed and reverted on the branch),
+with the heap raised to get past the failures.
+
+```text
+# package/music-player/design/plan-a-million-tracks-on-android.md
+step                      100 songs            100,000              1,000,000 (576 MB)
+first start: Java         5 / 11               15 / 32              432 / 645
+  native                  18                   34                   649
+  first song / whole      0.4-1.4 / 0.7-2.4    2.8-2.9 / 3.2-7.4    0.4 / 54
+measuring begun: Java     5 / 5                20 / 116             281 / 384
+restart, kept list: Java  4 / 36-132           23 / 114             never written
+  first song / whole      1.7 / 1.8-3.3        3.3-3.6 / 5.3-5.7
+restart, none: Java                                                 out of memory, 41 s
+one song added: seen      3.4-4.8              5.5-5.7              out of memory
+another folder: Java      5 / 11               43 / 120             211 / 557
+  first song / whole      1.3 / 1.3-2.2        1.5 / 3.5            1.5 / 59
+shuffle all: chosen       0.4                  0.6-2.9              2.0
+  Java                    5 / 9                43 / 81              510 / 633
+play: started             0.1                  0.1-0.2              2.4
+  Java                    5 / 10               44 / 132             247 / 370
+search "t": hits          3.7                  3.7                  3.8
+  Java                    4 / 8                61 / 210             466 / 575
+folder pane: open         0.3-0.4              0.7                  0.8
+  Java                    5 / 9                45 / 96              460 / 630
+letter jumped to          0.4                  0.4-0.5              0.4
+native while in use       17-20                33-214               600-700, 2,000 in a walk
+```
+
+A million at 256 MB:
+the first song showed after 0.4 to 2.9 s,
+the list was whole after 60 to 67 s,
+and `OutOfMemoryError` ("growth limit 268435456") followed within half a minute.
+
+Frames drawn late (`gfxinfo`):
+scrolling the list,
+1 to 4 % at 100 and at 100,000 songs,
+6 to 32 % at a million;
+shuffle,
+search and the folder pane,
+2 to 11 % at every size,
+apart from one search at 100 songs that found nothing;
+playing,
+18 to 23 % at 100,000 and at a million against 9 to 11 % at 100.
+While a million songs are first listed most frames are late.
+The build measured had a fault mended elsewhere
+(songs arriving while the growing list was published were published again without a pause),
+which bears on that last figure.
+
+Time to the search hits includes reading the screen through `uiautomator`,
+about two seconds.
+
 ## Open
 
 - **Nothing was counted on a phone.**

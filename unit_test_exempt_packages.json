@@ -2,6 +2,10 @@
   "package/async-prompt/cli": {
     "rust-macos-clippy": "released for Linux and Windows, not for macOS, and it does not compile for macOS: it calls rustix's pidfd_open, which Linux alone has"
   },
+  "package/before-enter/cli": {
+    "rust-windows-clippy": "released for Linux only: its dependencies tree-sitter, tree-sitter-bash and tree-sitter-zsh compile C with a Windows compiler the Linux runner lacks; its own code for other systems is one time limit",
+    "rust-macos-clippy": "released for Linux only: tree-sitter compiles C with Apple's compiler, which the Linux runner lacks; its own code for other systems is one time limit"
+  },
   "package/browser-selector/desktop-app": {
     "rust-format-check": "branch feat/browser-selector-desktop-app-client-and-server is changing the crate"
   },

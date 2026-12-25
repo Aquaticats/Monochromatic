@@ -84,8 +84,54 @@ use std::path::{
 /// const foreign = volumesBelow('/repo/wt'); // Boundary[]
 /// ```
 pub(crate) fn volumes_below(target: &Path) -> Vec<Boundary> {
+    return what_stands_below(target).volumes;
+}
+
+/// What:
+///  What one look below a tree met that a removal has to know:
+///  the volumes it goes around,
+///  the `.git` files of anything inside,
+///  and why the look stopped short when it did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatStandsBelow = { volumes: Boundary[]; gitPointers: string[]; unread?: string };
+/// ```
+#[derive(Debug)]
+pub(crate) struct WhatStandsBelow {
+    /// The subvolumes and mount points the removal did not make.
+    pub(crate) volumes: Vec<Boundary>,
+    /// The `.git` entries below the tree that are no directories.
+    pub(crate) git_pointers: Vec<PathBuf>,
+    /// Why some directory below the tree was not looked at.
+    pub(crate) unread: Option<String>,
+}
+
+/// What:
+///  The one walk of every directory below `target` that a removal makes before it deletes anything,
+///  with everything it met.
+/// Why:
+///  The removal already lists every directory to find volumes,
+///  so the `.git` files are read off the same walk and no second one is made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const below = whatStandsBelow('/repo/wt');
+/// ```
+pub(crate) fn what_stands_below(target: &Path) -> WhatStandsBelow {
+    // What:     `let Ok(root) = .. else { .. };` takes the opened directory out of a success and returns on a failure.
+    // Why:      a tree that cannot be opened was not looked at, which `unread` says.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let root; try { root = openRoot(target); } catch (error) { return { volumes: [], gitPointers: [], unread: String(error) }; }
+    // ```
     let Ok(root) = open_root(target) else {
-        return Vec::new();
+        return WhatStandsBelow {
+            volumes: Vec::new(),
+            git_pointers: Vec::new(),
+            unread: Some(format!("{} cannot be opened", target.display())),
+        };
     };
     let look: BoundaryLook = look_for_boundaries(&root, target);
     let mut foreign: Vec<Boundary> = Vec::new();
@@ -94,7 +140,11 @@ pub(crate) fn volumes_below(target: &Path) -> Vec<Boundary> {
             foreign.push(found);
         }
     }
-    return foreign;
+    return WhatStandsBelow {
+        volumes: foreign,
+        git_pointers: look.git_pointers,
+        unread: look.unreadable,
+    };
 }
 
 /// What:
