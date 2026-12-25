@@ -115,6 +115,9 @@ class DeckButtonWiringTest {
     /** Heights the screen reported for messages to keep above, in dp. */
     private var occupiedDp: Float = 0f
 
+    /** Where the small animation of one test is to end. */
+    private var smallTarget: Float by mutableStateOf(0f)
+
     /** Height of the window's content in dp, or 0 for the whole screen. */
     private var heightDp: Int by mutableStateOf(0)
 
@@ -498,34 +501,21 @@ class DeckButtonWiringTest {
     @Test
     fun aSmallAnimationStillTakesItsTimeWithoutTransitionAnimations() {
         Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 0f)
-        /** Where the small animation is to end; the test moves it. */
-        var target: Float by mutableStateOf(0f)
         /** Every value the small animation was drawn with. */
         val drawn: MutableList<Float> = mutableListOf()
         rule.setContent {
             MaterialTheme {
-                deckStage(
-                    state = state,
-                    dockShare = 1f,
-                    between = 0.dp,
-                    face = DeckFace("Harbour", "Night Tide", DeckStatus.PLAYING, PlaybackMode.IN_ORDER),
-                    modeText = "In order",
-                    onOccupied = { },
-                    deck = {
-                        // As a change of color or a check mark in the deck is one.
-                        // `.value` is read here in composition, so every new value composes the deck again.
-                        val small: Float = animateFloatAsState(target, tween(SMALL_MS, easing = LinearEasing)).value
-                        SideEffect { drawn.add(small) }
-                        Box(modifier = Modifier.fillMaxWidth().height(100.dp))
-                    },
-                ) { slot ->
-                    Column(modifier = Modifier.fillMaxSize()) { slot() }
-                }
+                // As a change of color or a check mark is one, beside the button that changes places at once.
+                val small: Float = animateFloatAsState(smallTarget, tween(SMALL_MS, easing = LinearEasing)).value
+                SideEffect { drawn.add(small) }
+                Box(modifier = Modifier.fillMaxSize()) { playerContent(model = model(), pickerOpen = false,
+                    actions = PlayerContentActions({ }, { }, { }, { }, { }, TransportDeckActions({ }, { }, { }, { }, { })),
+                    deckButton = state) }
             }
         }
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         rule.mainClock.autoAdvance = false
-        rule.runOnUiThread { target = 1f }
+        smallTarget = 1f
         repeat(SETTLED_MS.toInt() / 16) { rule.mainClock.advanceTimeByFrame() }
         assertTrue("it passed through values between: $drawn", drawn.any { value -> value > 0f && value < 1f })
         assertEquals(1f, drawn.last(), 0f)

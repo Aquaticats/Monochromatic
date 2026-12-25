@@ -619,8 +619,8 @@ class DeckButtonPlaceWiringTest {
     }
 
     @Test
-    @Config(qualifiers = "w891dp-h240dp-mdpi")
-    fun aMessageOverADeckThatTakesTheRestStaysUnderTheStatusBar() {
+    @Config(qualifiers = "w411dp-h240dp-mdpi")
+    fun inOneColumnAMessageOverADeckThatTakesTheRestStaysUnderTheStatusBar() {
         showHostWithAMessage()
         insets(bottomBarPx = 0, keyboardPx = 0, statusBarPx = BAR_PX)
         openDeck()
