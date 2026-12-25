@@ -21,7 +21,7 @@ import {
  This file uses Node's own test runner instead of the harness because its CI job installs no packages.
  */
 const TESTS_RUN_OUTSIDE_THE_HARNESS: unique symbol = Symbol.for(
-  '@monochromatic-dev/test-harness-core/tests-run-outside-the-harness/v1',
+  'number of tests a script ran with no shared harness, read as it exits',
 );
 
 /**

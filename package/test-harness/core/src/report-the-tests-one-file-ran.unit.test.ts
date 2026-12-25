@@ -52,7 +52,7 @@ const MARK = 'MONOCHROMATIC_TEST_FILE_PROCESS';
 /**
  Symbol under which a file that cannot import the harness says how many tests it ran, as the preload reads it.
  */
-const OUTSIDE = '@monochromatic-dev/test-harness-core/tests-run-outside-the-harness/v1';
+const OUTSIDE = 'number of tests a script ran with no shared harness, read as it exits';
 
 /**
  The first words of every fixture file that uses the harness.
@@ -210,7 +210,7 @@ function emptyTests(names: readonly string[],): string {
 /**
  Tests in each timed suite.
  */
-const TESTS_TIMED = 3000;
+const TESTS_TIMED = 3_000;
 
 /**
  Rounds of each arm timed, after one of each that warms the process up.
@@ -357,6 +357,25 @@ const REFUSED: readonly RefusedCase[] = [
   },
 ];
 
+/**
+ A file that times the same suite counted and uncounted, taking turns, and writes the ratio of the two arms' fastest
+ rounds. A suite that a test body runs is not counted, so the two arms differ by the counting alone.
+ */
+const TIMING_FIXTURE = [
+  IMPORTS,
+  `const many = () => describe({ name: '', children: Array.from({ length: ${TESTS_TIMED} }, `
+    + `(_, index) => it({ name: 'test ' + index, fn: async () => {} })) });`,
+  'async function cpuOf(run) { const before = process.cpuUsage(); await run(); '
+    + 'const used = process.cpuUsage(before); return used.user + used.system; }',
+  'const counted = () => many();',
+  `const uncounted = async () => { await it({ name: 'holds', fn: async () => { await many(); } }); };`,
+  'await counted(); await uncounted();',
+  'const rounds = [];',
+  `for (let round = 0; round < ${ROUNDS_TIMED}; round += 1) rounds.push([await cpuOf(uncounted), await cpuOf(counted)]);`,
+  `process.stdout.write('RATIO ' + Math.min(...rounds.map((row) => row[1])) / Math.min(...rounds.map((row) => row[0])) + '\\n');`,
+]
+  .join('\n',);
+
 await describe({
   name: 'the line a test file ends with',
   children: [
@@ -429,7 +448,7 @@ await describe({
           other: `${IMPORTS}await describe({ name: '', children: [${emptyTests(TWO_TESTS,)}] });`,
         },);
         expect(run.output,).toContain('CHILD 0 ',);
-        expect(run.output,).not.toContain(OTHER_FIXTURE + ':',);
+        expect(run.output,).not.toContain(`${OTHER_FIXTURE}:`,);
         expect(run.lastLine,).toBe(`[PASS] ${FIXTURE}: 1 test`,);
         expect(run.passLines,).toBe(1,);
       },
@@ -457,7 +476,7 @@ await describe({
             + `await describe({ name: '', children: [it({ name: 'forks', fn: async () => {`
             + ` await new Promise((resolve) => fork(${JSON.stringify(OTHER_FIXTURE,)}).on('exit', (code) => {`
             + ` process.stdout.write('FORK ' + code); resolve(); })); } })] });`,
-          other: 'process.stdout.write(\'a program that runs no test\\n\');',
+          other: String.raw`process.stdout.write('a program that runs no test\n');`,
         },);
         expect(run.output,).toContain('FORK 0',);
         expect(run.code,).toBe(0,);
@@ -476,22 +495,7 @@ await describe({
     it({
       name: 'counts a file of many tests at little cost beside running them',
       fn: async function countingCostsLittle(): Promise<void> {
-        const run = await runFixture({
-          program: `${IMPORTS}`
-            + `const many = () => describe({ name: '', children: Array.from({ length: ${TESTS_TIMED} }, `
-            + `(_, index) => it({ name: 'test ' + index, fn: async () => {} })) });\n`
-            + `async function cpuOf(run) { const before = process.cpuUsage(); await run(); `
-            + `const used = process.cpuUsage(before); return used.user + used.system; }\n`
-            // A suite a test body runs is not counted, so these two differ by the counting alone.
-            + `const counted = () => many();\n`
-            + `const uncounted = async () => { await it({ name: 'holds', fn: async () => { await many(); } }); };\n`
-            + `await counted(); await uncounted();\n`
-            + `const rounds = [];\n`
-            + `for (let round = 0; round < ${ROUNDS_TIMED}; round += 1) `
-            + `rounds.push([await cpuOf(uncounted), await cpuOf(counted)]);\n`
-            + `process.stdout.write('RATIO ' + Math.min(...rounds.map((row) => row[1])) `
-            + `/ Math.min(...rounds.map((row) => row[0])) + '\\n');`,
-        },);
+        const run = await runFixture({ program: TIMING_FIXTURE, },);
         expect(run.code,).toBe(0,);
         /**
          Processor time of the counted arm over the uncounted one, each arm's fastest round.

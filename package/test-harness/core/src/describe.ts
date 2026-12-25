@@ -243,7 +243,9 @@ async function runDescribe(
   /**
    Runs all children sequentially via `for...of`, collecting results in order.
    Each child starts only after the previous one settles.
-   
+
+   @param runCtx - context this run's children inherit
+
    @returns array of settled results matching `Promise.allSettled` format
    */
   async function runSequential(runCtx: DescriptorContext,): Promise<

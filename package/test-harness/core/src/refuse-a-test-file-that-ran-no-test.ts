@@ -10,7 +10,7 @@
  mark of that outer file away: the file it starts ends with its own line.
 
  A test file that cannot import this package, because it runs where nothing is installed, says how many tests it ran on
- `globalThis` under the symbol `Symbol.for('@monochromatic-dev/test-harness-core/tests-run-outside-the-harness/v1')`,
+ `globalThis` under the symbol `Symbol.for('number of tests a script ran with no shared harness, read as it exits')`,
  and this preload writes its line.
 
  @module
@@ -27,7 +27,7 @@ import { TEST_FILE_PROCESS_VARIABLE, } from './mark-the-process-of-a-test-file.t
  Where a test file that cannot import this package says how many tests it ran.
  */
 const TESTS_RUN_OUTSIDE_THE_HARNESS: unique symbol = Symbol.for(
-  '@monochromatic-dev/test-harness-core/tests-run-outside-the-harness/v1',
+  'number of tests a script ran with no shared harness, read as it exits',
 );
 
 /**
@@ -64,9 +64,17 @@ const OWN_FILE_NAME = basename(import.meta.filename,);
  ```
  */
 function withoutThisPreload(nodeArguments: readonly string[],): string[] {
-  return nodeArguments.filter(function isKept(argument: string, index: number,): boolean {
-    if (argument === '--import')
-      return nodeArguments[index + 1]?.endsWith(OWN_FILE_NAME,) !== true;
+  return nodeArguments.filter(function isKept(
+    argument: string,
+    index: number,
+  ): boolean {
+    if (argument === '--import') {
+      /**
+       Module the flag names, as its own argument.
+       */
+      const named = nodeArguments[index + 1];
+      return named?.endsWith(OWN_FILE_NAME,) !== true;
+    }
     if (!argument.endsWith(OWN_FILE_NAME,))
       return true;
     return (!argument.startsWith('--import=',)) && (nodeArguments[index - 1] !== '--import');

@@ -204,7 +204,11 @@ function endTheFile({
   // A file that fails has said why where it failed, and gets no line.
   if ((code !== 0) || (Number(process.exitCode ?? 0,) !== 0))
     return;
-  if (tally.running.size > 0) {
+  /**
+   How many tests and suites have started and not ended.
+   */
+  const { size: stillRunning, } = tally.running;
+  if (stillRunning > 0) {
     /**
      Names of what was cut off, outer before inner as they started, each quoted so that a line break in a name stays in
      the line.
@@ -224,7 +228,18 @@ function endTheFile({
     },);
     return;
   }
-  if ((tally.passed + tally.failed + tally.skippedTests + tally.skippedSuites) === 0) {
+  /**
+   Everything the file ran or left out.
+   */
+  const accounted = [
+    tally.passed,
+    tally.failed,
+    tally.skippedTests,
+    tally.skippedSuites,
+  ];
+  if (accounted.every(function isNothing(count: number,): boolean {
+    return count === 0;
+  },)) {
     failTheFile({
       file,
       reason: 'no test ran in this file: none of its suites holds an it. Give a suite an it, or mark what cannot run '
