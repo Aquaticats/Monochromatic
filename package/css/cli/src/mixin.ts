@@ -3,49 +3,65 @@
  references between definitions, and splices bodies into documents.
  
  Internal to the package; consumers use `buildCss` or `expandCssMixins`.
- One visitor ({@link applyVisitor}) drives both nested-definition expansion
- and document expansion, and immutable css-edit nodes make body splices
- reference-shared instead of cloned.
+ One walk ({@link expandNodes}) serves both nested-definition expansion and
+ document expansion, so reference resolution differs but splicing never does.
+ Chains of definitions are followed on work lists, never on the call stack.
  */
 import {
-  type CssAtRule,
   type CssNode,
   type CssStylesheet,
-  type CssVisitor,
   isCssAtRule,
-  rawTextOfTokens,
-  transformNodes,
   transformStylesheet,
 } from '@monochromatic-dev/css-core-edit/ts';
+import {
+  atRuleParam,
+  type ExpandedBody,
+  expandNodes,
+  listApplyReferences,
+  textOfExpandedBody,
+} from './apply-expansion-without-recursion.ts';
 import {
   CircularCssMixinError,
   UnknownCssMixinError,
 } from './errors.ts';
 
-//region Registry type
+//region Registry types
 
 /**
- Mixin definitions by name. Bodies are immutable css-edit nodes, so registry
- entries splice into documents by reference without cloning.
+ Mixin definitions by name, as written. Bodies are immutable css-edit nodes.
  */
 export type CssMixinRegistry = ReadonlyMap<string, readonly CssNode[]>;
 
-//endregion Registry type
-
-//region Helpers
+/**
+ Every definition by name with its references expanded.
+ */
+export type ExpandedMixinRegistry = ReadonlyMap<string, ExpandedBody>;
 
 /**
- Trimmed prelude text of an at-rule, used as the mixin identifier for both
- `\@mixin` definitions and `\@apply` references.
- 
- @param node - At-rule carrying the identifier.
- 
- @returns Trimmed prelude text; empty when the at-rule has no prelude.
+ One definition on the path being expanded.
  */
-function atRuleParam(node: CssAtRule,): string {
-  return rawTextOfTokens({ tokens: node.preludeTokens, },)
-    .trim();
-}
+type Step = {
+  /**
+   Definition name.
+   */
+  readonly name: string;
+  /**
+   Its body as written.
+   */
+  readonly body: readonly CssNode[];
+  /**
+   Names its body applies, in the order they have to resolve.
+   */
+  readonly references: readonly string[];
+  /**
+   Position of the next reference to resolve.
+   */
+  next: number;
+};
+
+//endregion Registry types
+
+//region Helpers
 
 /**
  Whether a node list has any non-trivia content; a mixin body of pure
@@ -62,33 +78,49 @@ function hasStructuralContent(nodes: readonly CssNode[],): boolean {
 }
 
 /**
- Builds the shared `\@apply`-splicing visitor: every `\@apply` at-rule is
- replaced by whatever the resolver returns for its name; all other nodes
- pass through. Used for nested expansion inside definitions and for
- document expansion, so reference resolution differs but splicing never does.
+ Refuses an `\@apply` that names nothing.
  
- @param resolve - Maps a referenced mixin name to its replacement body.
+ @param mixinName - Name an `\@apply` asked for.
  
- @returns Visitor for css-edit transforms.
+ @throws When the name is empty.
  */
-function applyVisitor({
-  resolve,
+function requireMixinName(mixinName: string,): void {
+  if (!mixinName)
+    throw new Error('Mixin name is required: @apply --name;',);
+}
+
+/**
+ Looks up a definition by name.
+ 
+ @param definitions - Registry to look in.
+ 
+ @param mixinName - Referenced name.
+ 
+ @param message - Failure description when the name is not registered.
+ 
+ @returns Registered definition.
+ 
+ @throws UnknownCssMixinError when the name is not registered.
+ */
+function definitionNamed<const Definition,>({
+  definitions,
+  mixinName,
+  message,
 }: {
-  readonly resolve: (name: string,) => readonly CssNode[];
-},): CssVisitor {
-  return function expandApplyNode(node,) {
-    if ((!isCssAtRule(node,)) || (node.name !== 'apply'))
-      return node;
-
-    /**
-     Referenced mixin name from the apply prelude.
-     */
-    const mixinName = atRuleParam(node,);
-    if (!mixinName)
-      throw new Error('Mixin name is required: @apply --name;',);
-
-    return resolve(mixinName,);
-  };
+  readonly definitions: ReadonlyMap<string, Definition>;
+  readonly mixinName: string;
+  readonly message: string;
+},): Definition {
+  /**
+   Entry for this name.
+   */
+  const definition = definitions.get(mixinName,);
+  if (definition === undefined)
+    throw new UnknownCssMixinError({
+      message,
+      mixinName,
+    },);
+  return definition;
 }
 
 //endregion Helpers
@@ -170,9 +202,10 @@ export function collectMixins({
  Expands nested `\@apply` references inside every mixin body, returning a
  registry whose entries contain no `\@apply` at-rules.
  
- Definition-chain recursion with an explicit trail: each mixin expands
- exactly once (memoized), and a cycle surfaces as the exact reference chain
- instead of a pass-count heuristic.
+ Definition chains are followed with an explicit path, so their length is not
+ limited by the call stack. Each mixin expands exactly once, and a cycle
+ surfaces as the exact reference chain. Every definition is checked, used or
+ not.
  
  @param mixins - Raw registry from {@link collectMixins}.
  
@@ -184,6 +217,8 @@ export function collectMixins({
  @throws CircularCssMixinError when definitions reference each other in a
  cycle.
  
+ @throws When an `\@apply` carries no mixin name.
+ 
  @example
  ```ts
  const expanded = expandMixinRegistry({ mixins, },);
@@ -193,101 +228,109 @@ export function expandMixinRegistry({
   mixins,
 }: {
   readonly mixins: CssMixinRegistry;
-},): CssMixinRegistry {
+},): ExpandedMixinRegistry {
   /**
-   Fully expanded bodies, filled on demand.
+   Fully expanded bodies, filled as their references finish.
    */
-  const expanded = new Map<string, readonly CssNode[]>();
+  const expanded = new Map<string, ExpandedBody>();
+  /**
+   Definitions being expanded, the one that applies the next first.
+   */
+  const path: Step[] = [];
+  /**
+   Names on `path`, so that finding a cycle does not search the whole path.
+   */
+  const onPath = new Set<string>();
 
   /**
-   Expands one mixin body along a definition trail.
+   Puts a definition on the path.
    
-   @param name - Mixin under expansion.
+   @param name - Definition to expand next.
    
-   @param trail - Definition names already on the recursion path.
-   
-   @returns Fully expanded body nodes.
-   
-   @throws UnknownCssMixinError for unregistered references.
-   
-   @throws CircularCssMixinError when name already sits on the trail.
+   @param body - Its body as written.
    */
-  function expandName({
+  function enter({
     name,
-    trail,
+    body,
   }: {
     readonly name: string;
-    readonly trail: readonly string[];
-  },): readonly CssNode[] {
-    /**
-     Previously expanded body for this name.
-     */
-    const memoized = expanded.get(name,);
-    if (memoized !== undefined)
-      return memoized;
-
-    if (trail.includes(name,))
-      throw new CircularCssMixinError({
-        trail: [
-          ...trail,
-          name,
-        ],
-      },);
-
-    /**
-     Raw body as collected from the definition.
-     */
-    const body = mixins.get(name,);
-    if (body === undefined)
-      throw new UnknownCssMixinError({
-        message: `Unknown mixin referenced in nested @apply: ${name}`,
-        mixinName: name,
-      },);
-
-    /**
-     Body with nested references spliced in.
-     */
-    const result = transformNodes({
-      nodes: body,
-      visit: applyVisitor({
-        resolve: function resolveNested(referenced,) {
-          return expandName({
-            name: referenced,
-            trail: [
-              ...trail,
-              name,
-            ],
-          },);
-        },
-      },),
-      pruneTriviaBeforeRemoved: true,
-    },);
-
-    expanded.set(
+    readonly body: readonly CssNode[];
+  },): void {
+    path.push({
       name,
-      result,
-    );
-    return result;
+      body,
+      references: listApplyReferences(body,),
+      next: 0,
+    },);
+    onPath.add(name,);
   }
 
-  for (const name of mixins.keys()) {
-    expandName({
-      name,
-      trail: [],
-    },);
+  for (const [rootName, rootBody,] of mixins) {
+    if (!expanded.has(rootName,))
+      enter({
+        name: rootName,
+        body: rootBody,
+      },);
+
+    for (let step = path.at(-1,); step !== undefined; step = path.at(-1,)) {
+      /**
+       Next name this definition applies, absent once all are expanded.
+       */
+      const referenced = step.references[step.next];
+      step.next += 1;
+      if (referenced === undefined) {
+        path.pop();
+        onPath.delete(step.name,);
+        expanded.set(
+          step.name,
+          expandNodes({
+            nodes: step.body,
+            resolve: function resolveExpanded(mixinName,) {
+              return definitionNamed({
+                definitions: expanded,
+                mixinName,
+                message: `Unknown mixin referenced in nested @apply: ${mixinName}`,
+              },);
+            },
+          },),
+        );
+        continue;
+      }
+      requireMixinName(referenced,);
+      if (expanded.has(referenced,))
+        continue;
+      if (onPath.has(referenced,))
+        throw new CircularCssMixinError({
+          trail: [
+            ...path.map(function nameOf({ name, },) {
+              return name;
+            },),
+            referenced,
+          ],
+        },);
+      enter({
+        name: referenced,
+        body: definitionNamed({
+          definitions: mixins,
+          mixinName: referenced,
+          message: `Unknown mixin referenced in nested @apply: ${referenced}`,
+        },),
+      },);
+    }
   }
 
   return expanded;
 }
 
 /**
- Replaces every `\@apply` in a document with the referenced mixin body.
+ Replaces every `\@apply` in a document with the referenced mixin body and
+ writes the result out.
  
  @param root - Stylesheet containing `\@apply` references.
  
- @param mixins - Registry, normally pre-expanded by {@link expandMixinRegistry}.
+ @param mixins - Registry from {@link expandMixinRegistry}.
  
- @returns Stylesheet with references replaced.
+ @returns Sheet text with references replaced.
  
  @throws When an `\@apply` carries no mixin name.
  
@@ -295,7 +338,7 @@ export function expandMixinRegistry({
  
  @example
  ```ts
- const finalRoot = expandApplyRules({ root, mixins: expanded, },);
+ const css = expandApplyRules({ root, mixins: expanded, },);
  ```
  */
 export function expandApplyRules({
@@ -303,26 +346,36 @@ export function expandApplyRules({
   mixins,
 }: {
   readonly root: CssStylesheet;
-  readonly mixins: CssMixinRegistry;
-},): CssStylesheet {
-  return transformStylesheet({
-    root,
-    visit: applyVisitor({
-      resolve: function resolveFromRegistry(mixinName,) {
-        /**
-         Stored body nodes for the referenced mixin.
-         */
-        const body = mixins.get(mixinName,);
-        if (body === undefined)
-          throw new UnknownCssMixinError({
-            message: `Unknown mixin: ${mixinName}`,
-            mixinName,
-          },);
-        return body;
-      },
-    },),
-    pruneTriviaBeforeRemoved: true,
-  },);
+  readonly mixins: ExpandedMixinRegistry;
+},): string {
+  /**
+   Looks a referenced name up in the registry.
+   
+   @param mixinName - Referenced name.
+   
+   @returns That definition's expansion.
+   
+   @throws UnknownCssMixinError when the name is not registered.
+   */
+  function resolveFromRegistry(mixinName: string,): ExpandedBody {
+    return definitionNamed({
+      definitions: mixins,
+      mixinName,
+      message: `Unknown mixin: ${mixinName}`,
+    },);
+  }
+
+  // Every reference is checked before any is replaced, including one inside
+  // the block of an `@apply`, which the replacement then drops.
+  for (const mixinName of listApplyReferences(root.children,)) {
+    requireMixinName(mixinName,);
+    resolveFromRegistry(mixinName,);
+  }
+
+  return textOfExpandedBody(expandNodes({
+    nodes: root.children,
+    resolve: resolveFromRegistry,
+  },),);
 }
 
 //endregion Expansion

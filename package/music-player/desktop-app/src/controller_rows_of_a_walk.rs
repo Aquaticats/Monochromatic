@@ -3,7 +3,10 @@
 //!
 //! What:
 //! The first rows are listed as soon as the walk reports them,
-//! and again each time the walk has found twice as many as the list holds.
+//! and again each time the walk has found twice as many as the list holds,
+//! or says that it waits for a folder while rows are not listed.
+//! The walk says so at most once a second,
+//! less often the longer its list is (`held_songs_due_at` in `scan_stream.rs`).
 //! A row pressed meanwhile is answered by `controller_press_during_the_walk`.
 //! Why:
 //! on a distant share one folder takes half a second to read,
@@ -91,6 +94,9 @@ pub(crate) struct ListOfTheWalk {
     /// How many rows the newest list asked for holds.
     /// `usize` (not `u32`) is the type a list is counted in.
     asked: usize,
+    /// How many rows the list is to hold although they have not doubled,
+    /// since the walk waits for a folder.
+    owed: usize,
     /// Whether the window's list is rows of the walk now.
     pub(crate) listed: bool,
     /// The list being named,
@@ -101,6 +107,18 @@ pub(crate) struct ListOfTheWalk {
 
 /// The methods that list the rows of a walk.
 impl Controller {
+    /// Let the list get every row there is now,
+    /// doubled or not:
+    /// the walk waits for a folder and may wait long.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// oweTheListTheWalkedRows(): void
+    /// ```
+    pub(crate) fn owe_the_list_the_walked_rows(&mut self) {
+        self.folder_questions.list_of_the_walk.owed = self.folder_questions.rows.len();
+    }
+
     /// Whether the walk that is running may put its rows on the window's list:
     /// the walk of a folder that is being opened,
     /// or of a restart that has no saved song to show before them.
@@ -135,8 +153,10 @@ impl Controller {
     pub(crate) fn list_the_walked_rows(&mut self) {
         let count: usize = self.folder_questions.rows.len();
         let walk: &ListOfTheWalk = &self.folder_questions.list_of_the_walk;
-        // `||` leaves at the first reason: one list at a time, and only once the rows have doubled.
-        if walk.making.is_some() || count == 0 || count < walk.asked * 2 || !self.walk_rows_may_be_listed() {
+        // `||` leaves at the first reason: one list at a time,
+        // and only once the rows have doubled or a waiting walk has more than the list holds.
+        let due: bool = count >= walk.asked * 2 || walk.owed > walk.asked;
+        if walk.making.is_some() || count == 0 || !due || !self.walk_rows_may_be_listed() {
             return;
         }
         // What:     `let Some(root) = ... else` takes the folder out of the "value or nothing", or leaves.
