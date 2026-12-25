@@ -148,7 +148,48 @@ export function runRecordsDir(): string {
 }
 
 /**
- Reads one job's existing records, ignoring a missing or unreadable file.
+ Whether a value is a job identity with all three string fields.
+
+ @param value - value under test
+
+ @returns whether it is a job identity
+ */
+function isRunJob(value: unknown,): value is RunJob {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && ('command' in value)
+    && (('packageFolder' in value))
+    && (('repository' in value))
+    && ((typeof value.command) === 'string')
+    && ((typeof value.packageFolder) === 'string')
+    && ((typeof value.repository) === 'string');
+}
+
+/**
+ Whether two job identities name the same repository, package folder and command.
+
+ @param left - one job identity, when present
+
+ @param right - other job identity
+
+ @returns whether all three fields match
+ */
+function sameJob({
+  left,
+  right,
+}: {
+  readonly left?: RunJob;
+  readonly right: RunJob;
+},): boolean {
+  return (left !== undefined)
+    && (left.repository === right.repository)
+    && (left.packageFolder === right.packageFolder)
+    && (left.command === right.command);
+}
+
+/**
+ Reads one job's existing records, ignoring a missing, unreadable or foreign
+ file and keeping only records of the asked job.
 
  @param path - record file path
 
@@ -178,9 +219,32 @@ async function readRunRecords({
     ),);
     if (((typeof parsed) !== 'object') || (parsed === null)
       || (!('records' in parsed))
-      || (!Array.isArray(parsed.records)))
+      || (!(Array.isArray(parsed.records))))
       return [];
-    return parsed.records as readonly RunRecord[];
+    if (('job' in parsed)
+      && ((!isRunJob(parsed.job,))
+        || (!sameJob({
+          left: parsed.job,
+          right: job,
+        },))))
+      return [];
+    return (parsed.records as readonly RunRecord[])
+      .filter(function isThisJob(record,) {
+        if (((typeof record) !== 'object') || (record === null))
+          return false;
+        if (!('job' in record))
+          return true;
+        /**
+         Recorded job identity, when the field is an object.
+         */
+        const left = (('job' in record) && isRunJob(record.job,))
+          ? record.job
+          : undefined;
+        return sameJob({
+          ...((left === undefined) ? {} : { left, }),
+          right: job,
+        },);
+      },);
   }
   catch (error: unknown) {
     tagged({
@@ -190,6 +254,37 @@ async function readRunRecords({
       .debug(`could not read the run records of ${jobKeyOf(job,)}: ${caughtValueText(error,)}`,);
     return [];
   }
+}
+
+/**
+ Reads one job's records from its file under a records folder, treating a
+ missing, unreadable, malformed or foreign file as no history.
+
+ @param dir - folder records live in, defaulting to {@link runRecordsDir}
+
+ @param job - job whose records are wanted
+
+ @returns the job's records, newest first, or an empty list
+
+ @example
+ ```ts
+ const records = await readRunRecordsForJob({ job });
+ ```
+ */
+export async function readRunRecordsForJob({
+  dir = runRecordsDir(),
+  job,
+}: {
+  readonly dir?: string;
+  readonly job: RunJob;
+},): Promise<readonly RunRecord[]> {
+  return await readRunRecords({
+    job,
+    path: join(
+      dir,
+      `${jobKeyOf(job,)}.json`,
+    ),
+  },);
 }
 
 /**

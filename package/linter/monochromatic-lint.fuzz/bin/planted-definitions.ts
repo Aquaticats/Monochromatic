@@ -102,7 +102,7 @@ export const plants: readonly Plant[] = [
     file: 'package/linter/monochromatic-lint/src/processors_fences.rs',
     edits: [
       {
-        from: '            && !(rustdoc && language.is_empty())\n',
+        from: ' && !(rustdoc && language.is_empty())',
         to: '',
       },
     ],

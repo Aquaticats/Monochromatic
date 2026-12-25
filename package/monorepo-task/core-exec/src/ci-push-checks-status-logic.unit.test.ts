@@ -658,6 +658,7 @@ await describe({
               'container-tests',
               'fs-id-macos',
               'fs-id-windows',
+              'fuzz',
               'heavy-linux',
               'heavy-linux-git-wrapper',
               'heavy-linux-scanner-and-linter',

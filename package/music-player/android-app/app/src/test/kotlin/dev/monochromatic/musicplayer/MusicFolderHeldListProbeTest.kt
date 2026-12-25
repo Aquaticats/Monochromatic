@@ -117,7 +117,7 @@ class MusicFolderHeldListProbeTest {
         /** Time the write took, in milliseconds. */
         val writeStarted: Long = System.nanoTime()
         /** Whether the list was written. */
-        val written: Boolean = files.write(PROBE_FOLDER, rows!!)
+        val written: Boolean = files.write(PROBE_FOLDER, rows!!, sealed = true)
         /** Time the write took, in milliseconds. */
         val writeMs: Long = (System.nanoTime() - writeStarted) / 1_000_000L
         assertEquals(true, written)
@@ -126,7 +126,7 @@ class MusicFolderHeldListProbeTest {
         /** Time the read took, in milliseconds. */
         val readStarted: Long = System.nanoTime()
         /** The list read back. */
-        val read: List<Pair<String, String>> = files.read(PROBE_FOLDER)
+        val read: List<Pair<String, String>> = files.read(PROBE_FOLDER).tracks
         /** Time the read took, in milliseconds. */
         val readMs: Long = (System.nanoTime() - readStarted) / 1_000_000L
         assertEquals(size, read.size)

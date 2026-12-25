@@ -13,7 +13,7 @@ the rule's settings give a severity and a library path per file pattern and no a
 (`package/linter/monochromatic-lint/src/rust_rule_settings.rs`),
 and lowering the severity would also let a replaceable closure in (`AGENTS.md` LN7).
 
-This crate carries four suppressions.
+This crate carries seven suppressions.
 Every other closure that the rule found was replaced by a named function passed by path
 (`PlayerError::no_audio_track`,
 `OsStr::to_str`,
@@ -95,6 +95,17 @@ A named function cannot carry that captured owner,
 and no loop or `match` produces the closure value.
 The attribute is on the `let sink: KeystoreAnswerSink = Arc::new(...)` statement,
 and the repository linter reports no closure there while it stays present.
+
+## `claim` in `music_folder_library_worker.rs`
+
+`claim` asks `give_up` on every pass of its wait loop,
+including after the condition variable wakes it.
+The closure carries `shared`,
+whose `abandoned()` answer changes while the wait lasts.
+A plain value would be stale,
+and a loop at the call cannot wait on the condition variable.
+The attribute is on the `let held = claim(...)` statement,
+and its reason names the captured `shared` and that `claim` takes no state parameter.
 
 ## Build configuration
 

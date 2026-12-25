@@ -4,6 +4,12 @@
  @module
  */
 
+export {
+  awsKeepsNoTemplateNote,
+  listAwsChainOffers,
+  type AwsChainOffer,
+  type AwsChainOffers,
+} from './chain-offers.ts';
 export { createCallLine, } from './calls-in-line.ts';
 export {
   AWS_CALL_ATTEMPTS,
@@ -39,3 +45,7 @@ export {
 } from './run-commit-port.ts';
 export { awsProxyCommand, } from './session-manager-connection.ts';
 export { AwsSignInError, } from './failure.ts';
+export type {
+  AwsMarket,
+  AwsOffer,
+} from './sizes-candidates.ts';
