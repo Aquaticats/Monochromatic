@@ -199,3 +199,25 @@ fn a_track_in_memory_whole_needs_its_folder_no_more_and_plays_to_its_end() {
         return engine.is_ended().then_some(());
     });
 }
+
+// A restored track waits paused at its saved second: the worker reports the load taken before it applies the
+// seek that follows it, and until the seek is applied the engine must still report the saved second.
+#[test]
+fn a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_applies_it() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    let second = TRACK_RATE as usize;
+    let mut samples = vec![FIRST; second];
+    samples.extend(vec![SECOND; second]);
+    let track = wav_track(&samples);
+    // The worker holds the output opening inside the load, so the load is not taken yet.
+    speaker.hold_openings();
+    engine.load(track.as_raw_fd(), false, 1.0).expect("the load is queued");
+    wait_for("the worker inside the opening", || return speaker.is_opening().then_some(()));
+    engine.seek_to(1.5);
+    assert_eq!(engine.position_sec(), 1.5);
+    speaker.release_openings();
+    wait_for("the load taken", || return (engine.handled_load() == 1).then_some(()));
+    engine.play();
+    assert_eq!(next_sound(&speaker, |_| return true), f32::from(SECOND));
+}
