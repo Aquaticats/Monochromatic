@@ -263,7 +263,9 @@ fn a_package(
 /// so their fixtures are made by the same programs.
 ///
 /// In TS you'd write (pseudocode):
-/// 
+/// ```ts
+/// function a_program_compressed_package(suffix: string, compressor: string, content: Uint8Array): Uint8Array
+/// ```
 fn a_program_compressed_package(
     suffix: &str,
     compressor: &str,
@@ -271,7 +273,7 @@ fn a_program_compressed_package(
 ) -> Vec<u8> {
     let tar: Vec<u8> = tar_of(&[a_file(DEB_PROGRAM, 0o755, content)]);
     let directory = crate::test_scratch::scratch();
-    let input: PathBuf = directory.path().join(data.tar);
+    let input: PathBuf = directory.path().join("data.tar");
     fs::write(&input, &tar).expect("write the fixture tar");
     let output = Command::new(compressor)
         .arg("--compress")
