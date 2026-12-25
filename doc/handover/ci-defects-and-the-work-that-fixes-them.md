@@ -55,6 +55,13 @@ With a writer:
 - `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
   101 and 111 job minutes in the last two finished runs on `main`,
   a quarter of each.
+- the sixth bundle,
+  on `feat/monorepo-task-core-exec-the-nightly-container-tests-count-as-run`:
+  the check that every test task is run by a job or listed with a reason,
+  fitted to the nightly job.
+  In it is `fix/wg-cli-quicker-wg-may-read-the-peers-under-ubuntus-apparmor-profile`:
+  `wg-quicker` could not add its peers on Ubuntu 26.04,
+  which its lifecycle test showed on its first run in CI.
 - the seventh bundle,
   on `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
   the last two commands no test started,
@@ -233,18 +240,6 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **Packages without a unit test,
-  and commands no test starts.**
-  The plugins' shipped bundles,
-  three Rust commands,
-  five Node commands and the structured-clone shim are tested on `main`.
-  The terminal,
-  the file managers and the browser selector are started in the nested compositor.
-  `package-test-kinds.ts` in the push checks now fails a package that lacks a test its kind needs.
-  The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap".
-  Two are left,
-  both commands of `package/pi-shared/subagent-driver`.
-  In work.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
   [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
   28 have nothing to time,
@@ -298,14 +293,6 @@ so each gap is confirmed before a test is written.
   None is left,
   and `every-job-of-a-workflow-has-a-time-limit.unit.test.ts` keeps it so.
   A run on `main` has not shown the test yet.
-- **`pnpr-publish.yml` still has shell steps over two lines**
-  ([the limit](../planning/workflow-shell-line-limit.md)).
-  It is the only workflow left with any,
-  and no workflow holds an inline Node script any more
-  (counted over every `run:` on 2026-12-25).
-  Four steps are left,
-  the longest 63 lines.
-  In work.
 
 ## Releases that no test ran against
 
@@ -349,9 +336,6 @@ Found by a review on 2026-12-24 and confirmed at the source.
   "Wait for the tests".
   In work,
   with the music player's.
-- **`npm-publish.yml` offers two packages**,
-  so any other public package can only be published around it.
-  In work.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
@@ -387,6 +371,29 @@ and names each one it left out.
   no run there has shown it yet.
 
 ## Left over
+
+- **Most packages that `npm-publish.yml` offers cannot publish yet.**
+  It offers every public package,
+  and `npm-publish-offers-every-public-package.unit.test.ts` keeps the list so.
+  The [decision record](../decision/npm-publishing.md) names it as the trusted publisher
+  of `logger/core` and `fs-path/core` only;
+  each other one first needs [a first publish by hand](../runbook/publish-npm-package-first-time.md).
+  The install check of its workflow failed for 19 packages on 2026-12-25:
+  16 need a package of this repository that npm does not hold at that version,
+  and `config/dprint`,
+  `ownership-marker/foreign-borrowed` and `pnpm-override/stub-throwing` fail it as they are built.
+  Open.
+
+- **Two commands of `package/pi-shared/subagent-driver` answer bad input badly**,
+  found by their new tests on 2026-12-25.
+  `check-a-start-after-a-merge-to-the-drivers-source` ends with a `NotAnOrdinaryFileError` stack
+  and no "no round started" lines when the driver dies before it writes anything
+  (`what-a-run-folder-without-a-turn-holds.ts` reads the `bin/` folder as a file).
+  `hold-the-write-and-sync-probe` ends with an uncaught stack and status 1 on a bad command line
+  (its status 2 is never reached),
+  refuses `--help`,
+  and its `--print-the-start-line` does not quote a word that holds a space.
+  Open.
 
 - **The root's own aggregate tasks can read a file that a build beside them removes**
   (`//:test.unit`,
