@@ -63,6 +63,7 @@ import android.os.Build
 // // The browser's nearest thing is `document.visibilityState`.
 // ```
 import android.os.PowerManager
+import android.os.Process
 
 // What:     `object` is a class with exactly one instance, named by the class itself.
 // Why:      the activity writes and the worker reads, in one process, with no handle to pass between them.
@@ -128,7 +129,10 @@ internal object PlayerInFront {
 }
 
 /**
- * Whether either measuring job may measure with several threads now.
+ * Whether either measuring job may measure with several threads now, and the priority of a measuring thread from
+ * the same answer: a [MeasuringSweepThread] is set to nice [SEVERAL_MEASURE_PRIORITY] (9) when this answers true
+ * and to `Process.THREAD_PRIORITY_LOWEST` when it answers false. Both jobs ask it before each song, where they decide
+ * the number of threads and again on the thread that measures.
  *
  * A phone at Android's thermal status `THERMAL_STATUS_MODERATE` or above measures with one thread, whatever else the
  * phone is doing; Android before 10 reports no thermal status and is not held back by heat.
@@ -158,20 +162,21 @@ internal fun severalMayMeasure(context: Context): Boolean {
     // ```ts
     // if (android10OrNewer && power.thermalStatus >= PowerManager.THERMAL_STATUS_MODERATE) return false;
     // ```
-    if (
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+    /** Whether the phone's heat alone lets one thread measure. */
+    val hot: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
         power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
-    ) {
-        return false
-    }
     /** Whether the device is awake for a person. */
     val awake: Boolean = power.isInteractive
     /** Whether the lock screen is up. */
     val locked: Boolean = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-    if (!awake || locked) {
-        return true
-    }
     /** Screens this app can see. */
     val screens: Int = context.getSystemService(DisplayManager::class.java).displays.size
-    return screens == 1 && PlayerInFront.alone()
+    /** Whether several threads may measure now: not hot, and nobody uses the phone or only the player is in front. */
+    val several: Boolean = !hot && (!awake || locked || (screens == 1 && PlayerInFront.alone()))
+    if (Thread.currentThread() is MeasuringSweepThread) {
+        Process.setThreadPriority(
+            if (several) SEVERAL_MEASURE_PRIORITY else Process.THREAD_PRIORITY_LOWEST,
+        )
+    }
+    return several
 }

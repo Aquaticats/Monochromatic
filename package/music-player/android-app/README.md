@@ -2360,7 +2360,8 @@ The visible sweep in `PeakSweepService` measures with `max(2, cores / 2)` thread
 also reading behind the playing song's;
 one place makes both jobs' threads (`MeasuringSweepThreads.kt`).
 What decides the number of threads decides their priority too,
-asked before each song (`takeMeasuringSeat`):
+asked before each song:
+`severalMayMeasure` sets a measuring thread's priority from its own answer wherever it is asked,
 several threads measure at nice 9
 (`SEVERAL_MEASURE_PRIORITY`,
 one step above `THREAD_PRIORITY_BACKGROUND` 10),

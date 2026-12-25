@@ -300,9 +300,11 @@ so the visible service's reads wait behind the playing song and one another as t
 
 One maker (`measuringSweepDispatcher` in `MeasuringSweepThreads.kt`) makes every measuring thread of either job.
 What decides the number of threads decides their priority too,
-asked in the same place before each song
-(`takeMeasuringSeat` in `MeasuringSweepThreads.kt`,
-called from `seatOpen` of both jobs):
+asked in the same place before each song:
+`severalMayMeasure` (`PlayerInFront.kt`) sets a `MeasuringSweepThread`'s priority from its own answer whenever it is
+asked,
+and both jobs ask it at the seat before each song and again on the thread that measures
+(`warmTrackBlocking` in `PeakMeasurer.kt` and `MusicFolderMeasuring.measure`):
 
 - Several threads may measure (`severalMayMeasure`):
   nice 9,

@@ -61,16 +61,6 @@ internal val CHARGING_SWEEP_WORKERS: Int = Runtime.getRuntime().availableProcess
  */
 internal const val SEVERAL_MEASURE_PRIORITY: Int = 9
 
-/**
- * Decides whether [worker] takes the next song and sets this thread's priority from the same answer: nice 9 while
- * several may measure, `THREAD_PRIORITY_LOWEST` while one does (D173). Both jobs ask it where they ask how many
- * threads may measure, before each song.
- */
-internal fun takeMeasuringSeat(worker: Int, several: Boolean): Boolean {
-    Process.setThreadPriority(if (several) SEVERAL_MEASURE_PRIORITY else Process.THREAD_PRIORITY_LOWEST)
-    return worker == 0 || several
-}
-
 // What:     `class MeasuringSweepThread(...) : Thread` is a kind of thread of its own.
 // Why:      code deep in a measuring asks whether it runs on one, to read behind the playing song.
 //
@@ -80,7 +70,7 @@ internal fun takeMeasuringSeat(worker: Int, several: Boolean): Boolean {
 // ```
 /**
  * A thread of either measuring job, which runs `work`. It starts at `THREAD_PRIORITY_LOWEST`; before each song
- * [takeMeasuringSeat] sets its priority from whether several threads may measure.
+ * `severalMayMeasure` (`PlayerInFront.kt`) sets its priority from whether several threads may measure.
  */
 internal class MeasuringSweepThread(private val work: Runnable, name: String) : Thread(name) {
     /** Starts at the lowest priority and does the pool's work. */

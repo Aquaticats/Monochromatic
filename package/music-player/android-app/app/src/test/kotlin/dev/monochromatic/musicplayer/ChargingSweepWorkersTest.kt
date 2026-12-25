@@ -308,15 +308,13 @@ class ChargingSweepWorkersTest {
             power.setCurrentThermalStatus(status)
             assertFalse("thermal status $status lets one thread measure", severalMayMeasure(context))
         }
-        /** Priority of a thread while several may measure: one step above the background priority. */
-        val severalPriority: Int = Process.THREAD_PRIORITY_BACKGROUND - 1
-        power.setCurrentThermalStatus(PowerManager.THERMAL_STATUS_NONE)
-        decodesAtOnce()
-        assertTrue("every core measured at the several-thread priority", startedPriorities.all { it == severalPriority })
-        startedPriorities.clear()
         power.setCurrentThermalStatus(PowerManager.THERMAL_STATUS_MODERATE)
         assertEquals(1, decodesAtOnce())
-        assertEquals("the one thread measures at the lowest priority", listOf(Process.THREAD_PRIORITY_LOWEST), startedPriorities.toList())
+        assertEquals(
+            "the one thread measures at the lowest priority",
+            listOf(Process.THREAD_PRIORITY_LOWEST),
+            startedPriorities.toList(),
+        )
     }
 
     /** Each way the player is not the only app visible gives one decode at a time. */

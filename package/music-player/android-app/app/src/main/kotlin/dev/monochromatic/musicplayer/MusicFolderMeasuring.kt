@@ -118,7 +118,9 @@ internal object MusicFolderMeasuring {
             ?: throw FileNotReached("$uri gave no size and time")
         /** Announcements that the track's card or drive was leaving, before the file is read. */
         val departures: Long = LeavingVolumes.departuresOf(uri.toString())
-        // On a thread of either measuring job the native reads take turns behind the playing song.
+        // On a thread of either measuring job the reads take turns behind the playing song and the thread's priority
+        // follows whether several may measure now, asked before this song.
+        severalMayMeasure(context)
         letMeasuringReadsGiveWay()
         /** Gain, kind, peak and length. */
         val reply: DoubleArray = measureFile(context, uri, stamp, full) ?: return null

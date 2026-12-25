@@ -140,6 +140,8 @@ suspend fun warmTrack(
  * Warms one track natively (full-scan exact + encrypted cache) and returns its gain.
  */
 internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprint.CacheMeta): Float {
+    // The thread that reads sets its priority from whether several may measure now, asked before this song.
+    severalMayMeasure(context)
     /** Read-only descriptor of the track, given to the native warm call and closed after it returns. */
     val descriptor: ParcelFileDescriptor = LimitedProviderCalls.call(
         uri = uri.toString(),
