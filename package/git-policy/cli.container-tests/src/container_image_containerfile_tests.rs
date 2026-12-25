@@ -50,7 +50,10 @@ fn generated_test_containerfile_matches_both_committed_outputs() {
     let path_crates: Vec<String> = json_string_list(&constants["pathCrates"]);
     let mut wrapper_crates: Vec<String> = vec![SUBJECT_CRATE.to_string()];
     wrapper_crates.extend(path_crates.iter().cloned());
-    assert_eq!(json_string_list(&constants["wrapperCrates"]), wrapper_crates);
+    assert_eq!(
+        json_string_list(&constants["wrapperCrates"]),
+        wrapper_crates
+    );
     let mut expected_run_arguments: Vec<String> = Vec::new();
     for argument in RUN_ARGUMENTS {
         expected_run_arguments.push(argument.to_string());

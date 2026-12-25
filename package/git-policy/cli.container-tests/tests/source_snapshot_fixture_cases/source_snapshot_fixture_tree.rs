@@ -199,10 +199,7 @@ fn walk_tree(
                 ("kind", Value::String(String::from("file"))),
                 ("mode", Value::String(mode)),
                 ("path", Value::String(child_relative.clone())),
-                (
-                    "text",
-                    Value::String(without_recorded_crates(&text)),
-                ),
+                ("text", Value::String(without_recorded_crates(&text))),
             ])
         };
         rows.push((child_relative, row));

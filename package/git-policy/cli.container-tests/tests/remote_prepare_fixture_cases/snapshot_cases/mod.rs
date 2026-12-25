@@ -9,6 +9,11 @@ use super::support::repository_root;
 use super::support::string_array;
 use super::support::string_list;
 use git_policy_cli_container_tests::fuzz_options_inputs::SnapshotEntry;
+use git_policy_cli_container_tests::fuzz_options_snapshot::{
+    CRATE_ENTRIES,
+    snapshot_entries_of,
+    wrapper_snapshot_entries,
+};
 use git_policy_cli_container_tests::guest_script_backend_words::{
     GuestHostnameRule,
     GuestScriptBackendWords,
@@ -35,11 +40,6 @@ use git_policy_cli_container_tests::remote_prepare_snapshot_entries::{
 use git_policy_cli_container_tests::remote_prepare_snapshot_host::{
     SnapshotHostCommands,
     SnapshotPushError,
-};
-use git_policy_cli_container_tests::fuzz_options_snapshot::{
-    CRATE_ENTRIES,
-    snapshot_entries_of,
-    wrapper_snapshot_entries,
 };
 use git_policy_cli_container_tests::remote_prepare_worktree_snapshot::push_the_snapshot_entries_with;
 use serde_json::Value;

@@ -20,6 +20,20 @@ use std::path::PathBuf;
 use std::process::Command;
 
 /// What:
+///  A folder of its own under the build folder,
+///  removed when the returned value is dropped.
+/// Why:
+///  Each test writes its own repository or context.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scratch = mkdtempSync(join(buildTmp, 'snapshot-crates-'));
+/// ```
+fn scratch_folder() -> tempfile::TempDir {
+    return tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("a scratch folder");
+}
+
+/// What:
 ///  Write a made-up crate:
 ///  a manifest with the given dependency tables,
 ///  a lock and one source file.
@@ -62,7 +76,7 @@ fn write_crate(
 /// function expectCopied(table: string): void
 /// ```
 fn a_new_dependency_is_copied(table: &str) {
-    let scratch = tempfile::tempdir().expect("a scratch folder");
+    let scratch = scratch_folder();
     let package_root: PathBuf = scratch.path().join("package");
     let context: PathBuf = scratch.path().join("context");
     for name in [
@@ -123,7 +137,7 @@ fn a_new_target_dev_dependency_of_a_crate_of_the_chain_is_copied() {
 
 #[test]
 fn cargo_loads_this_repository_from_the_snapshot_alone() {
-    let scratch = tempfile::tempdir().expect("a scratch folder");
+    let scratch = scratch_folder();
     let context: PathBuf = scratch.path().join("context");
     copy_source_snapshot_from(&repository_root(), &context).expect("the gate's snapshot copies");
     let manifest: PathBuf = context.join("package/git-policy/cli/Cargo.toml");

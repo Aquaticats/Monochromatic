@@ -67,6 +67,7 @@ use crate::fuzz_controls_executable_support::{
     normalize_text,
     string,
 };
+use git_policy_cli_container_tests::fuzz_controls_plant_table::plants;
 /// What:
 ///  `plants` is the ordered planted table whose names the success case must cover.
 /// Why:
@@ -86,7 +87,6 @@ use crate::fuzz_controls_executable_support::{
 /// import { CRATE_ENTRIES } from './fuzz-options-snapshot';
 /// ```
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
-use git_policy_cli_container_tests::fuzz_controls_plant_table::plants;
 /// What:
 ///  `Value` is the parsed fixture and nested expected records.
 /// Why:

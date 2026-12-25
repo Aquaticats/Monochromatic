@@ -11,6 +11,28 @@
 //! await pushTheWorktreeSnapshot({ chosen, root });
 //! ```
 
+/// Import one row of a snapshot table.
+/// What:
+///  `CrateSnapshotEntries` is a crate folder with the entry names copied from it.
+/// Why:
+///  A test replaying a recorded run hands a list of these in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { CrateSnapshotEntries } from './fuzz-options-snapshot';
+/// ```
+use crate::fuzz_options_snapshot::CrateSnapshotEntries;
+/// Import the builder of pairs for a table.
+/// What:
+///  `snapshot_entries_of` turns rows into source and destination pairs.
+/// Why:
+///  A handed table goes through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { snapshotEntriesOf } from './fuzz-options-snapshot';
+/// ```
+use crate::fuzz_options_snapshot::snapshot_entries_of;
 /// Import the backend-words builder that turns a guest backend into the words the snapshot push takes.
 use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
 /// Import the guest backend record whose kind and words the hooks read.
@@ -48,16 +70,33 @@ use crate::remote_prepare_release_types::{
     DownloadedRelease,
     RentedMachinePins,
 };
+/// Import what a handed table is pushed with.
+/// What:
+///  `rented_snapshot_entries_after` adds the root files and the sidecar to wrapper entries.
+/// Why:
+///  A handed table needs the same additions as the manifests' crates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rentedSnapshotEntriesAfter } from './remote-prepare-snapshot-entries';
+/// ```
+use crate::remote_prepare_snapshot_entries::rented_snapshot_entries_after;
 /// Import the snapshot push error type this module maps onto the rented machine failure.
 use crate::remote_prepare_snapshot_host::SnapshotPushError;
+/// Import what a handed table is pushed with.
+/// What:
+///  `push_the_snapshot_entries_with` lists,
+///  packs and pushes exactly the entries it is handed.
+/// Why:
+///  The handed table's entries are pushed with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushTheSnapshotEntries } from './remote-prepare-worktree-snapshot';
+/// ```
+use crate::remote_prepare_worktree_snapshot::push_the_snapshot_entries_with;
 /// Import the snapshot push step that runs over the host-command seam.
 use crate::remote_prepare_worktree_snapshot::push_the_worktree_snapshot_with;
-/// Import the push of a list handed in,
-/// the rows such a list is built from and the builders of its pairs.
-use crate::fuzz_options_snapshot::CrateSnapshotEntries;
-use crate::fuzz_options_snapshot::snapshot_entries_of;
-use crate::remote_prepare_snapshot_entries::rented_snapshot_entries_after;
-use crate::remote_prepare_worktree_snapshot::push_the_snapshot_entries_with;
 /// Import the borrowed path type the snapshot root is handed to the push as.
 use std::path::Path;
 

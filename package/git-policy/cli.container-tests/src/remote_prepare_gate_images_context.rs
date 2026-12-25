@@ -28,6 +28,11 @@ use crate::container_image_containerfile::{
     TestContainerfileInput,
     test_containerfile,
 };
+/// What:
+/// imports crate::container_image_settings_file::repository_settings_file_name_of.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::container_image_settings_file::repository_settings_file_name_of;
 /// Import the reading of the manifests.
 /// What:
 ///  `wrapper_crates_of` lists the wrapper and every crate its manifests reach,
@@ -40,11 +45,6 @@ use crate::container_image_containerfile::{
 /// import { wrapperCratesOf } from './crates-read-from-the-manifests';
 /// ```
 use crate::crates_read_from_the_manifests::wrapper_crates_of;
-/// What:
-/// imports crate::container_image_settings_file::repository_settings_file_name_of.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-use crate::container_image_settings_file::repository_settings_file_name_of;
 /// What:
 /// imports crate::fuzz_options_copy_entry::copy_tree.
 /// Why:

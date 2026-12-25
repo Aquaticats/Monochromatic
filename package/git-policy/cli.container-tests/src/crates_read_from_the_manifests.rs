@@ -17,6 +17,17 @@
 //! export function wrapperCratesOf(packageRoot: string): string[]
 //! ```
 
+/// Import the way this package renders a path as text.
+/// What:
+///     `path_text` turns a path into text with forward slashes.
+/// Why:
+///     Crate folders are kept as text such as `jsonc-edit/core-rust`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pathText } from './fuzz-options-paths';
+/// ```
+use crate::fuzz_options_paths::path_text;
 /// Import the path cleanup this package already has.
 /// What:
 ///     `resolve_lexically` joins a relative path onto a folder and removes `.` and `..` without reading the disk.
@@ -29,17 +40,6 @@
 /// import { resolveLexically } from './fuzz-options-paths';
 /// ```
 use crate::fuzz_options_paths::resolve_lexically;
-/// Import the way this package renders a path as text.
-/// What:
-///     `path_text` turns a path into text with forward slashes.
-/// Why:
-///     Crate folders are kept as text such as `jsonc-edit/core-rust`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { pathText } from './fuzz-options-paths';
-/// ```
-use crate::fuzz_options_paths::path_text;
 /// Import the borrowed filesystem path.
 /// What:
 ///     `Path` is a borrowed filesystem path (its sibling `PathBuf` owns one).
@@ -178,19 +178,16 @@ fn path_dependencies_of(manifest: &toml::Table) -> Vec<String> {
             }
         }
     }
-    // What: `and_then` looks inside `[workspace]` only when it is there.
-    // Why:  `{ workspace = true }` takes the path from this table.
+    // What: `if let Some(..)` runs only when the manifest has a `[workspace]` table.
+    // Why:  `{ workspace = true }` takes the path from its `dependencies`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // collectPaths(manifest.workspace?.dependencies, found);
+    // if (manifest.workspace) collectPaths(manifest.workspace.dependencies, found);
     // ```
-    collect_paths(
-        manifest
-            .get("workspace")
-            .and_then(|workspace| return workspace.get("dependencies")),
-        &mut found,
-    );
+    if let Some(workspace) = manifest.get("workspace") {
+        collect_paths(workspace.get("dependencies"), &mut found);
+    }
     return found;
 }
 

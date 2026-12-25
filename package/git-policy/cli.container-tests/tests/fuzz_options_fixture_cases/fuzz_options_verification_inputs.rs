@@ -9,12 +9,12 @@
 //! // assert.deepEqual(verificationSnapshotEntries({ packageRoot, context }), expected);
 //! ```
 
+use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
 use git_policy_cli_container_tests::fuzz_options_inputs::{
     FuzzInputsError,
     SnapshotEntry,
     copy_inputs,
 };
-use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
 use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;
 use git_policy_cli_container_tests::fuzz_verification_inputs::{
     VERIFICATION_CRATE_ENTRIES,
@@ -167,7 +167,11 @@ fn verification_crates_match_the_fuzz_manifest_path_dependencies() {
     }
     assert_eq!(reached, expected);
     for verification_crate in VERIFICATION_CRATES {
-        assert!(!wrapper_crates.iter().any(|folder| return folder == verification_crate));
+        assert!(
+            !wrapper_crates
+                .iter()
+                .any(|folder| return folder == verification_crate)
+        );
         assert!(
             VERIFICATION_CRATE_ENTRIES
                 .iter()
@@ -275,9 +279,17 @@ fn real_verification_inputs_copy_into_a_disposable_context() {
         "ordinary wrapper entries still copy"
     );
     for entry in &wrapper_entries {
-        assert!(entry.from.exists(), "wrapper entry {}", entry.from.display());
+        assert!(
+            entry.from.exists(),
+            "wrapper entry {}",
+            entry.from.display()
+        );
         for verification_crate in VERIFICATION_CRATES {
-            assert!(!entry.from.starts_with(package_root.join(verification_crate)));
+            assert!(
+                !entry
+                    .from
+                    .starts_with(package_root.join(verification_crate))
+            );
         }
     }
 }

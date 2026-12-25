@@ -72,18 +72,6 @@ use crate::container_image_containerfile::{
     TestContainerfileInput,
     test_containerfile,
 };
-/// Import the reading of the manifests.
-/// What:
-///  `wrapper_crates_of` lists the wrapper and every crate its manifests reach,
-///  the wrapper first.
-/// Why:
-///  The dependency stand-ins and the Containerfile name exactly the crates the snapshot copied.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { wrapperCratesOf } from './crates-read-from-the-manifests';
-/// ```
-use crate::crates_read_from_the_manifests::wrapper_crates_of;
 /// Import the repository settings file name finder.
 ///
 /// What:
@@ -97,6 +85,18 @@ use crate::crates_read_from_the_manifests::wrapper_crates_of;
 /// await repositorySettingsFileNameOf(root);
 /// ```
 use crate::container_image_settings_file::repository_settings_file_name_of;
+/// Import the reading of the manifests.
+/// What:
+///  `wrapper_crates_of` lists the wrapper and every crate its manifests reach,
+///  the wrapper first.
+/// Why:
+///  The dependency stand-ins and the Containerfile name exactly the crates the snapshot copied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wrapperCratesOf } from './crates-read-from-the-manifests';
+/// ```
+use crate::crates_read_from_the_manifests::wrapper_crates_of;
 /// Import the build path's refusal type and its local step names.
 ///
 /// What:

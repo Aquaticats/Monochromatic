@@ -78,10 +78,7 @@ pub fn path_crate_roots(path_crates: &[String]) -> Vec<String> {
     let subject_top: &str = SUBJECT_CRATE.split('/').next().unwrap_or(SUBJECT_CRATE);
     let mut roots: Vec<String> = Vec::new();
     for crate_directory in path_crates {
-        let top_directory: &str = crate_directory
-            .split('/')
-            .next()
-            .unwrap_or(crate_directory);
+        let top_directory: &str = crate_directory.split('/').next().unwrap_or(crate_directory);
         // What: An `if` with `else` is a value here, the whole folder or the top one.
         // Why:  See the function's comment.
         //
@@ -94,15 +91,17 @@ pub fn path_crate_roots(path_crates: &[String]) -> Vec<String> {
         } else {
             top_directory
         };
-        // What: `iter().any` asks whether some member passes the test written as `|existing| ...`.
+        // What: `to_owned` copies the borrowed text into an owned `String`;
+        //       `contains` asks whether the list already holds it.
         // Why:  Each folder is copied once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!roots.some((existing) => existing === root)) roots.push(root);
+        // if (!roots.includes(root)) roots.push(root);
         // ```
-        if !roots.iter().any(|existing| return existing == root) {
-            roots.push(root.to_owned());
+        let owned_root: String = root.to_owned();
+        if !roots.contains(&owned_root) {
+            roots.push(owned_root);
         }
     }
     return roots;

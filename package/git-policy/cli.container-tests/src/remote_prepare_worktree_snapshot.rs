@@ -12,10 +12,6 @@
 //! ```
 
 /// What:
-/// imports crate::fuzz_options_paths::path_text.
-/// Why:
-/// the module keeps each helper it reads named at its boundary.
-/// What:
 ///  `SnapshotEntry` is one source and destination pair.
 /// Why:
 ///  The push takes a list of them.
@@ -25,6 +21,10 @@
 /// type SnapshotEntry = { from: string; to: string };
 /// ```
 use crate::fuzz_options_inputs::SnapshotEntry;
+/// What:
+/// imports crate::fuzz_options_paths::path_text.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
 use crate::fuzz_options_paths::path_text;
 /// What:
 /// imports crate::guest_script_backend_words::GuestScriptBackendWords.

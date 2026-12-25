@@ -72,8 +72,7 @@ const REQUIRED_ENTRY_NAMES: [&str; 3] = ["Cargo.toml", "Cargo.lock", "src"];
 ///  `node_modules`,
 ///  `doc`,
 ///  `tests`,
-///  `perf`)
-///  is left out:
+///  `perf`) is left out:
 ///  the containers build a dependency's library only,
 ///  and the size of the context is time on a rented machine.
 ///
@@ -289,17 +288,17 @@ fn entry_of(
     // ```
     let from: PathBuf = package_root.join(crate_folder).join(name);
     let to: PathBuf = context.join("package").join(crate_folder).join(name);
-    // What: A struct literal; the field names match the variables, and with no `;` it is the return value.
+    // What: A struct literal; the field names match the variables.
     // Why:  The copy function takes this pair.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return { from, to };
     // ```
-    SnapshotEntry {
+    return SnapshotEntry {
         from,
         to,
-    }
+    };
 }
 
 /// What:
