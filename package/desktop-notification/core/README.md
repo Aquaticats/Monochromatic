@@ -235,5 +235,5 @@ Unapproved and non-final;
 the owner has not reviewed it.
 
 Built and tested on Linux x86-64 only.
-Nothing was compiled for macOS or Windows,
-and nothing was shown on a real desktop.
+Nothing was compiled for macOS or Windows.
+On 2026-12-25 the owner saw a notification appear on Plasma 6.8.4 and go when the program withdrew it.
