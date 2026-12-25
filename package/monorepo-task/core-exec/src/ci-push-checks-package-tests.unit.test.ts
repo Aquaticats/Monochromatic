@@ -1403,7 +1403,6 @@ await describe({
                 needs: [
                   'user-manager',
                   'user-namespaces',
-                  'history',
                   'system-node',
                   'tool:sops',
                   'tool:dprint',
@@ -1434,7 +1433,6 @@ await describe({
             },),).toStrictEqual({
               userManager: true,
               userNamespaces: true,
-              history: true,
               systemNode: true,
               tools: [
                 'age',
@@ -1451,7 +1449,6 @@ await describe({
             },),).toStrictEqual({
               userManager: false,
               userNamespaces: false,
-              history: false,
               systemNode: false,
               tools: [],
               rustToolchain: false,
