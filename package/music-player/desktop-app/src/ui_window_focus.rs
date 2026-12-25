@@ -152,7 +152,7 @@ pub(crate) fn way_for_token(token: Option<&str>) -> Way {
     // `match` picks the arm by the shape of the option and whether the text is blank.
     return match token {
         // A token with any visible character goes to the compositor unchanged.
-        Some(text) if !text.trim().is_empty() => Way::WithToken(text.to_string()),
+        Some(text) => Way::WithToken(text.to_string()),
         // Missing, empty and blank tokens cannot activate the window.
         _ => Way::Attention,
     };
