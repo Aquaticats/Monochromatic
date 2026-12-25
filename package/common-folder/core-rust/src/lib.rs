@@ -88,7 +88,10 @@ fn folder_of<'a>(named: &Named<'a>) -> Option<&'a Path> {
 /// const driveOf = (folder: string, mountPoints: string[]): string | undefined =>
 ///   mountPoints.filter((point) => isWithin(folder, point)).sort(byDepth).at(-1);
 /// ```
-pub fn drive_of<'a>(folder: &Path, mount_points: &'a [PathBuf]) -> Option<&'a Path> {
+pub fn drive_of<'a>(
+    folder: &Path,
+    mount_points: &'a [PathBuf],
+) -> Option<&'a Path> {
     // `let mut` is a variable that may change; `None` is the "no value" case of `Option`.
     let mut drive: Option<&Path> = None;
     for point in mount_points {
@@ -120,7 +123,10 @@ pub fn drive_of<'a>(folder: &Path, mount_points: &'a [PathBuf]) -> Option<&'a Pa
 /// ```ts
 /// function commonFolder(named: Named[], mountPoints: string[]): string | undefined
 /// ```
-pub fn common_folder(named: &[Named], mount_points: &[PathBuf]) -> Option<PathBuf> {
+pub fn common_folder(
+    named: &[Named],
+    mount_points: &[PathBuf],
+) -> Option<PathBuf> {
     // The trailing `?` leaves the function with "nothing" when there is no first entry, or it has no folder.
     let first: &Path = folder_of(named.first()?)?;
     let drive: Option<&Path> = drive_of(first, mount_points);

@@ -63,7 +63,10 @@ use std::sync::Arc;
 /// ```ts
 /// // Built in: performance.now() and a number of milliseconds.
 /// ```
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///     `Looked` is what one look for a folder found;
@@ -75,12 +78,16 @@ use std::time::{Duration, Instant};
 /// ```ts
 /// import { Looked, SILENCE_WORTH_TELLING } from './waiting_for_a_folder';
 /// ```
-use crate::waiting_for_a_folder::{Looked, SILENCE_WORTH_TELLING};
+use crate::waiting_for_a_folder::{
+    Looked,
+    SILENCE_WORTH_TELLING,
+};
 
 /// How long the other drives are waited for once something named has answered.
 /// Below `SILENCE_WORTH_TELLING`,
 /// so the window does not call a folder silent and then open it.
-const WAIT_FOR_THE_OTHERS: Duration = Duration::from_millis(SILENCE_WORTH_TELLING.as_millis() as u64 * 3 / 4);
+const WAIT_FOR_THE_OTHERS: Duration =
+    Duration::from_millis(SILENCE_WORTH_TELLING.as_millis() as u64 * 3 / 4);
 
 /// What:
 ///     `enum` is a value that is exactly one of these cases,
@@ -215,7 +222,12 @@ fn place_named(answer: &(usize, PathBuf, Kind)) -> usize {
 /// ```ts
 /// async function askEach(paths: string[], mountPoints: string[], ask: Ask): Promise<Array<[string, Kind]>>
 /// ```
-fn ask_each(paths: Vec<PathBuf>, mount_points: &[PathBuf], ask: &Ask, wait: Duration) -> Vec<(PathBuf, Kind)> {
+fn ask_each(
+    paths: Vec<PathBuf>,
+    mount_points: &[PathBuf],
+    ask: &Ask,
+    wait: Duration,
+) -> Vec<(PathBuf, Kind)> {
     // `BTreeMap` is a `Map` kept in key order; the key is the drive, the value the paths on it with their places.
     let mut by_drive: std::collections::BTreeMap<Option<PathBuf>, Vec<(usize, PathBuf)>> =
         std::collections::BTreeMap::new();
@@ -249,7 +261,9 @@ fn ask_each(paths: Vec<PathBuf>, mount_points: &[PathBuf], ask: &Ask, wait: Dura
     while heard.len() < count {
         // With nothing to open yet there is nothing to go on with, so the wait has no end of its own.
         let next = if something {
-            receive.recv_timeout(until.saturating_duration_since(Instant::now())).ok()
+            receive
+                .recv_timeout(until.saturating_duration_since(Instant::now()))
+                .ok()
         } else {
             receive.recv().ok()
         };
@@ -277,18 +291,27 @@ fn ask_each(paths: Vec<PathBuf>, mount_points: &[PathBuf], ask: &Ask, wait: Dura
 /// ```ts
 /// function chosenFrom(answers: Array<[string, Kind]>, mountPoints: string[]): Looked
 /// ```
-fn chosen_from(answers: &[(PathBuf, Kind)], mount_points: &[PathBuf]) -> Looked {
+fn chosen_from(
+    answers: &[(PathBuf, Kind)],
+    mount_points: &[PathBuf],
+) -> Looked {
     let mut named: Vec<monochromatic_common_folder::Named> = Vec::new();
     for (path, kind) in answers {
         if matches!(kind, Kind::Folder | Kind::Song) {
-            named.push(monochromatic_common_folder::Named { path, is_folder: *kind == Kind::Folder });
+            named.push(monochromatic_common_folder::Named {
+                path,
+                is_folder: *kind == Kind::Folder,
+            });
         }
     }
     if named.is_empty() {
         // `find` gives the first that fits, or nothing.
         for (path, kind) in answers {
             if *kind == Kind::OtherFile {
-                named.push(monochromatic_common_folder::Named { path, is_folder: false });
+                named.push(monochromatic_common_folder::Named {
+                    path,
+                    is_folder: false,
+                });
                 break;
             }
         }
@@ -320,7 +343,10 @@ fn chosen_from(answers: &[(PathBuf, Kind)], mount_points: &[PathBuf]) -> Looked 
             break;
         }
     }
-    return Looked::Found { root, select };
+    return Looked::Found {
+        root,
+        select,
+    };
 }
 
 /// Look at the named paths with the given mount points,
@@ -330,7 +356,12 @@ fn chosen_from(answers: &[(PathBuf, Kind)], mount_points: &[PathBuf]) -> Looked 
 /// ```ts
 /// function lookWith(paths: string[], mountPoints: string[], ask: Ask, wait: number): Looked
 /// ```
-pub(crate) fn look_with(paths: &[PathBuf], mount_points: &[PathBuf], ask: &Ask, wait: Duration) -> Looked {
+pub(crate) fn look_with(
+    paths: &[PathBuf],
+    mount_points: &[PathBuf],
+    ask: &Ask,
+    wait: Duration,
+) -> Looked {
     let answers: Vec<(PathBuf, Kind)> = ask_each(each_once(paths), mount_points, ask, wait);
     return chosen_from(&answers, mount_points);
 }
@@ -357,7 +388,12 @@ pub(crate) fn look_at_named_paths(paths: &[PathBuf]) -> Looked {
         mount_points.push(volume.mount_point);
     }
     // `as Ask` turns the plain function into the shared kind of function.
-    return look_with(paths, &mount_points, &(Arc::new(kind_of) as Ask), WAIT_FOR_THE_OTHERS);
+    return look_with(
+        paths,
+        &mount_points,
+        &(Arc::new(kind_of) as Ask),
+        WAIT_FOR_THE_OTHERS,
+    );
 }
 
 /// Tests of what named paths come to.

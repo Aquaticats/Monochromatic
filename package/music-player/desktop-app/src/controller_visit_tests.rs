@@ -3,14 +3,27 @@
 //! through the controller,
 //! over real folders.
 
-use crate::command::{Command, PlaybackMode, Update};
+use crate::command::{
+    Command,
+    PlaybackMode,
+    Update,
+};
 use crate::controller::Controller;
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use crate::session::Session;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::sync::{
+    Arc,
+    Mutex,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 const PROMPT: Duration = Duration::from_secs(20);
 /// The volume the stored session holds,
@@ -39,7 +52,10 @@ fn controller_of(tree: &TempTree) -> (Controller, Arc<Mutex<Vec<Update>>>) {
     return (controller, updates);
 }
 
-fn put_songs(folder: &Path, names: &[&str]) {
+fn put_songs(
+    folder: &Path,
+    names: &[&str],
+) {
     std::fs::create_dir_all(folder).expect("folder");
     for name in names {
         std::fs::copy("fixture/tone.flac", folder.join(name)).expect("copied");
@@ -69,15 +85,31 @@ impl Rig {
         put_songs(&tree.path("other"), &["o.flac", "p.flac"]);
         std::fs::create_dir_all(tree.path("home")).expect("home");
         let (controller, updates) = controller_of(&tree);
-        return Rig { tree, controller, updates };
+        return Rig {
+            tree,
+            controller,
+            updates,
+        };
     }
 
-    fn turn_until(&mut self, what: &str, done: impl Fn(&Controller) -> bool) {
+    fn turn_until(
+        &mut self,
+        what: &str,
+        done: impl Fn(&Controller) -> bool,
+    ) {
         turn_until(&mut self.controller, what, done);
     }
 
-    fn name(&mut self, paths: &[&str], start_playing: bool, auto_play: bool) {
-        let whole: Vec<PathBuf> = paths.iter().map(|path| return self.tree.path(path)).collect();
+    fn name(
+        &mut self,
+        paths: &[&str],
+        start_playing: bool,
+        auto_play: bool,
+    ) {
+        let whole: Vec<PathBuf> = paths
+            .iter()
+            .map(|path| return self.tree.path(path))
+            .collect();
         self.controller.handle_command(Command::OpenNamed {
             paths: whole,
             start_playing,
@@ -88,32 +120,56 @@ impl Rig {
     }
 
     /// Name paths and wait until `song` is current.
-    fn visit(&mut self, song: &str, start_playing: bool, auto_play: bool) {
+    fn visit(
+        &mut self,
+        song: &str,
+        start_playing: bool,
+        auto_play: bool,
+    ) {
         self.name(&[song], start_playing, auto_play);
         let wanted = self.tree.path(song);
         // The paths are asked about on another thread, so also a song that is current already is waited for.
         self.turn_until("the named song was not selected", |controller| {
-            return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&wanted);
+            return controller.folder_wait.is_none()
+                && controller.queue.current_path() == Some(&wanted);
         });
     }
 
-    fn choose(&mut self, folder: &str) {
+    fn choose(
+        &mut self,
+        folder: &str,
+    ) {
         let root = self.tree.path(folder);
         let inside = root.clone();
-        self.controller.handle_command(Command::OpenRoot { root, select: None, play: false });
+        self.controller.handle_command(Command::OpenRoot {
+            root,
+            select: None,
+            play: false,
+        });
         // A list may be there already, of the folder shown until now.
         self.turn_until("the folder was not listed", |controller| {
-            return controller.queue.shared_tracks().first().is_some_and(|track| return track.starts_with(&inside));
+            return controller
+                .queue
+                .shared_tracks()
+                .first()
+                .is_some_and(|track| return track.starts_with(&inside));
         });
     }
 
     fn lists_read(&self) -> usize {
         let seen = self.updates.lock().expect("sink");
-        return seen.iter().filter(|update| return matches!(update, Update::Queue(_))).count();
+        return seen
+            .iter()
+            .filter(|update| return matches!(update, Update::Queue(_)))
+            .count();
     }
 }
 
-fn turn_until(controller: &mut Controller, what: &str, done: impl Fn(&Controller) -> bool) {
+fn turn_until(
+    controller: &mut Controller,
+    what: &str,
+    done: impl Fn(&Controller) -> bool,
+) {
     let deadline = Instant::now() + PROMPT;
     while !done(controller) {
         assert!(Instant::now() < deadline, "{what}");
@@ -135,7 +191,10 @@ fn assert_the_place_is_kept(stored: &Session) {
     assert_eq!(kept.source_root, stored.source_root);
     assert_eq!(kept.selected_sealed, stored.selected_sealed);
     assert_eq!(kept.position_secs, stored.position_secs);
-    assert_eq!(kept.position_written_at_nanos, stored.position_written_at_nanos);
+    assert_eq!(
+        kept.position_written_at_nanos,
+        stored.position_written_at_nanos
+    );
     assert_eq!(kept.last_place, stored.last_place);
 }
 
@@ -145,17 +204,24 @@ fn a_visit_leaves_the_chosen_folder_and_its_place_and_saves_the_settings() {
     let stored = chose(rig.tree.path("music"));
     rig.visit("other/p.flac", false, true);
     assert!(rig.controller.playing, "Auto-play on select plays it");
-    rig.controller.handle_command(Command::SetPlaybackMode(PlaybackMode::Repeat));
+    rig.controller
+        .handle_command(Command::SetPlaybackMode(PlaybackMode::Repeat));
     // A place kept while playing, as at each change of track and each loss of the window's front.
     rig.controller.handle_command(Command::WindowLostFront);
     // The place as the player writes it when the music folder cannot take it or has taken it.
-    let state = rig.controller.listening_state_at(3.0).expect("a track is current");
+    let state = rig
+        .controller
+        .listening_state_at(3.0)
+        .expect("a track is current");
     rig.controller.store_listening_state_in_session(&state);
     assert_the_place_is_kept(&stored);
     quit(rig.controller);
     assert_the_place_is_kept(&stored);
     assert_eq!(Session::load().playback_mode, PlaybackMode::Repeat);
-    assert!(!Session::load().visited_since_the_place, "the folders share no record");
+    assert!(
+        !Session::load().visited_since_the_place,
+        "the folders share no record"
+    );
 }
 
 #[test]
@@ -175,7 +241,9 @@ fn a_folder_named_alone_selects_nothing_and_does_not_play_by_auto_play() {
     let mut rig = Rig::new("visit-folder");
     chose(rig.tree.path("music"));
     rig.name(&["other"], false, true);
-    rig.turn_until("the folder was not listed", |controller| return !controller.queue.is_empty());
+    rig.turn_until("the folder was not listed", |controller| {
+        return !controller.queue.is_empty();
+    });
     assert_eq!(rig.controller.queue.current_path(), None);
     assert!(!rig.controller.playing);
 }
@@ -187,7 +255,11 @@ fn a_folder_chosen_during_a_visit_is_the_chosen_one_from_then_on() {
     rig.visit("other/p.flac", false, true);
     let root = rig.tree.path("music/sub");
     let song = root.join("s.flac");
-    rig.controller.handle_command(Command::OpenRoot { root, select: Some(song.clone()), play: true });
+    rig.controller.handle_command(Command::OpenRoot {
+        root,
+        select: Some(song.clone()),
+        play: true,
+    });
     rig.turn_until("the chosen folder's song was not selected", |controller| {
         return controller.queue.current_path() == Some(&song);
     });
@@ -195,7 +267,9 @@ fn a_folder_chosen_during_a_visit_is_the_chosen_one_from_then_on() {
     quit(rig.controller);
     let saved = Session::load();
     assert_eq!(saved.source_root, Some(rig.tree.path("music/sub")));
-    let place = saved.last_place.expect("the chosen folder's place is saved");
+    let place = saved
+        .last_place
+        .expect("the chosen folder's place is saved");
     assert_eq!(place.track, crate::session::hash_of_a_track(b"s.flac"));
 }
 
@@ -222,9 +296,16 @@ fn a_song_of_the_open_folder_is_selected_without_reading_it_again() {
     rig.visit("music/a.flac", false, true);
     assert!(rig.controller.playing);
     assert_eq!(rig.lists_read(), read, "no list came again");
-    assert_eq!(rig.controller.restore_generation, generation, "no folder was opened again");
+    assert_eq!(
+        rig.controller.restore_generation, generation,
+        "no folder was opened again"
+    );
     // The chosen folder is no visit: its place is saved as ever.
-    assert!(!rig.controller.music_folder_start.away_from_the_chosen_folder);
+    assert!(
+        !rig.controller
+            .music_folder_start
+            .away_from_the_chosen_folder
+    );
 }
 
 #[test]
@@ -233,12 +314,25 @@ fn a_folder_alone_and_a_song_not_in_the_list_change_nothing_in_the_open_folder()
     chose(rig.tree.path("music"));
     rig.choose("music");
     rig.visit("music/a.flac", false, false);
-    rig.controller.visit_the_folder(rig.tree.path("music"), None, false, true);
+    rig.controller
+        .visit_the_folder(rig.tree.path("music"), None, false, true);
     assert!(!rig.controller.playing);
-    rig.controller.visit_the_folder(rig.tree.path("music"), Some(rig.tree.path("music/none.flac")), false, true);
-    assert_eq!(rig.controller.queue.current_path(), Some(&rig.tree.path("music/a.flac")));
-    rig.controller.visit_the_folder(rig.tree.path("music"), None, true, false);
-    assert!(rig.controller.playing, "--start-playing starts what is selected");
+    rig.controller.visit_the_folder(
+        rig.tree.path("music"),
+        Some(rig.tree.path("music/none.flac")),
+        false,
+        true,
+    );
+    assert_eq!(
+        rig.controller.queue.current_path(),
+        Some(&rig.tree.path("music/a.flac"))
+    );
+    rig.controller
+        .visit_the_folder(rig.tree.path("music"), None, true, false);
+    assert!(
+        rig.controller.playing,
+        "--start-playing starts what is selected"
+    );
 }
 
 #[test]
@@ -246,8 +340,10 @@ fn a_song_named_while_the_list_is_on_its_way_is_selected_when_it_comes() {
     let mut rig = Rig::new("visit-pending");
     chose(rig.tree.path("music"));
     let root = rig.tree.path("other");
-    rig.controller.visit_the_folder(root.clone(), Some(root.join("o.flac")), false, false);
-    rig.controller.visit_the_folder(root.clone(), Some(root.join("p.flac")), false, true);
+    rig.controller
+        .visit_the_folder(root.clone(), Some(root.join("o.flac")), false, false);
+    rig.controller
+        .visit_the_folder(root.clone(), Some(root.join("p.flac")), false, true);
     let wanted = root.join("p.flac");
     rig.turn_until("the later song was not selected", |controller| {
         return controller.queue.current_path() == Some(&wanted);
@@ -277,7 +373,9 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
     // The hidden folder stands at the music root, so the folder below it writes into the same record.
     rig.turn_until("the record folder was not made", |controller| {
         return controller.source_root.as_ref().is_some_and(|root| {
-            return root.join(crate::music_folder_cache::CACHE_FOLDER_NAME).is_dir();
+            return root
+                .join(crate::music_folder_cache::CACHE_FOLDER_NAME)
+                .is_dir();
         });
     });
     rig.visit("music/b.flac", false, true);
@@ -313,10 +411,15 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
         volume: next.volume,
         playback_mode: next.playback_mode,
     });
-    turn_until(&mut again, "no track came back", |controller| return controller.queue.current_path().is_some());
+    turn_until(&mut again, "no track came back", |controller| {
+        return controller.queue.current_path().is_some();
+    });
     assert_eq!(again.queue.current_path(), Some(&chosen_song));
     quit(again);
-    assert!(!Session::load().visited_since_the_place, "a place saved since ends it");
+    assert!(
+        !Session::load().visited_since_the_place,
+        "a place saved since ends it"
+    );
 }
 
 #[test]

@@ -97,7 +97,10 @@ use crate::row_activation::RowActivation;
 /// ```ts
 /// function noteTheVisit(session: Session, root: string): void
 /// ```
-fn note_the_visit(session: &mut Session, root: &Path) {
+fn note_the_visit(
+    session: &mut Session,
+    root: &Path,
+) {
     // `let ... else` takes the chosen folder out of the `Option`, or leaves when none was chosen.
     let Some(chosen) = session.source_root.as_deref() else {
         return;
@@ -131,7 +134,9 @@ impl Controller {
         auto_play: bool,
     ) {
         // The folder open already is read again only when it has gone meanwhile.
-        if self.source_root.as_deref() == Some(root.as_path()) && !self.music_folder_start.folder_gone {
+        if self.source_root.as_deref() == Some(root.as_path())
+            && !self.music_folder_start.folder_gone
+        {
             self.emit_source_root();
             self.select_in_the_open_folder(select, start_playing, auto_play);
             return;
@@ -141,11 +146,15 @@ impl Controller {
             self.save_session();
         }
         // `!=` compares the two `Option`s: no chosen folder differs from every folder.
-        self.music_folder_start.away_from_the_chosen_folder = Session::load().source_root.as_deref() != Some(root.as_path());
+        self.music_folder_start.away_from_the_chosen_folder =
+            Session::load().source_root.as_deref() != Some(root.as_path());
         if self.music_folder_start.away_from_the_chosen_folder
             && let Err(error) = Session::update(root.as_path(), note_the_visit)
         {
-            tracing::warn!(?error, "the visit was not noted; the next start may show its place");
+            tracing::warn!(
+                ?error,
+                "the visit was not noted; the next start may show its place"
+            );
         }
         let play: bool = start_playing || (auto_play && select.is_some());
         if !self.start_open_root_with_cache(&root, select.clone(), play) {
@@ -160,7 +169,11 @@ impl Controller {
     /// ```ts
     /// handToThePendingOpening(select: string | undefined, play: boolean): boolean
     /// ```
-    fn hand_to_the_pending_opening(&mut self, select: Option<&PathBuf>, play: bool) -> bool {
+    fn hand_to_the_pending_opening(
+        &mut self,
+        select: Option<&PathBuf>,
+        play: bool,
+    ) -> bool {
         // `as_mut()` borrows the value inside the `Option` so it can be changed in place.
         let Some(pending) = self.music_folder_start.pending_open.as_mut() else {
             return false;
@@ -169,9 +182,20 @@ impl Controller {
             return true;
         };
         let place = match &pending.kind {
-            PendingOpenKind::Restore { place, .. } | PendingOpenKind::OpenRoot { place, .. } => place.clone(),
+            PendingOpenKind::Restore {
+                place,
+                ..
+            }
+            | PendingOpenKind::OpenRoot {
+                place,
+                ..
+            } => place.clone(),
         };
-        pending.kind = PendingOpenKind::OpenRoot { select: Some(song.clone()), play, place };
+        pending.kind = PendingOpenKind::OpenRoot {
+            select: Some(song.clone()),
+            play,
+            place,
+        };
         return true;
     }
 
@@ -184,7 +208,12 @@ impl Controller {
     /// ```ts
     /// selectInTheOpenFolder(select: string | undefined, startPlaying: boolean, autoPlay: boolean): void
     /// ```
-    fn select_in_the_open_folder(&mut self, select: Option<PathBuf>, start_playing: bool, auto_play: bool) {
+    fn select_in_the_open_folder(
+        &mut self,
+        select: Option<PathBuf>,
+        start_playing: bool,
+        auto_play: bool,
+    ) {
         let play: bool = start_playing || (auto_play && select.is_some());
         // The list may still be on its way; the opening that brings it takes over the song.
         if self.hand_to_the_pending_opening(select.as_ref(), play) {
@@ -224,7 +253,11 @@ impl Controller {
             tracing::info!(path = %song.display(), "the named song is not in the open folder's list");
             return;
         };
-        let activation: RowActivation = if play { RowActivation::SelectAndPlay } else { RowActivation::SelectOnly };
+        let activation: RowActivation = if play {
+            RowActivation::SelectAndPlay
+        } else {
+            RowActivation::SelectOnly
+        };
         self.press_row(row, &song, activation);
     }
 }
