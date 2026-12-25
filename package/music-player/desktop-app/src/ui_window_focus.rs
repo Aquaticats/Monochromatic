@@ -213,6 +213,49 @@ fn wait_for_focus_then_ask_attention(app: &AppWindow) {
     });
 }
 
+/// Asks the Wayland compositor to bring the window forward with `token`,
+/// and answers whether the request was sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function raisedOnWayland(app: AppWindow, token: string): boolean
+/// ```
+#[cfg(target_os = "linux")]
+fn raised_on_wayland(
+    app: &AppWindow,
+    token: String,
+) -> bool {
+    // `with_winit_window` lends winit's window and answers `None` when Slint has none.
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "with_winit_window passes only the window; the token is this open's state and no parameter carries it"
+        )
+    )]
+    let attempt = app.window().with_winit_window(move |window| {
+        return crate::wayland_activation::activate_standing_window(window, &token);
+    });
+    return match attempt {
+        Some(Ok(())) => true,
+        // An X11 window is told here too, so this is no warning.
+        Some(Err(reason)) => {
+            tracing::debug!(reason, "the window was not raised through Wayland");
+            false
+        }
+        None => false,
+    };
+}
+
+/// The other systems have no Wayland and take the window's own call.
+#[cfg(not(target_os = "linux"))]
+fn raised_on_wayland(
+    _app: &AppWindow,
+    _token: String,
+) -> bool {
+    return false;
+}
+
 /// Brings the window forward for songs a later start handed over,
 /// using `token` on Wayland and winit's `focus_window` where that works.
 /// When no focus event arrives shortly after,
@@ -236,33 +279,17 @@ pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
     // const way = wayForToken(token);
     // ```
     let way = way_for_token(token.as_deref());
-    // What:     `wayland_raised` is true when a Wayland activation was sent successfully.
+    // What:     `wayland_raised` is true when a Wayland activation was sent.
     // Why:      Only then must the X11 unminimize and focus_window calls be skipped.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let waylandRaised = false;
+    // const waylandRaised = way.kind === 'withToken' && raisedOnWayland(app, way.token);
     // ```
-    let mut wayland_raised = false;
-    // `if let Way::WithToken(text) = way` runs only for a usable token.
-    if let Way::WithToken(text) = way {
-        // Wayland activation exists on Linux only; other systems use winit's focus_window.
-        if cfg!(target_os = "linux") {
-            // `with_winit_window` lends winit's window and answers `None` when Slint has none.
-            #[cfg_attr(
-                dylint_lib = "monochromatic_lint_closure",
-                expect(
-                    avoidable_closure,
-                    reason = "with_winit_window passes only the window; the token is this open's state and no parameter carries it"
-                )
-            )]
-            let attempt = app.window().with_winit_window(move |window| {
-                return crate::wayland_activation::activate_standing_window(window, &text);
-            });
-            // Only an answered success counts as sent; X11 windows fail the Wayland check.
-            wayland_raised = matches!(attempt, Some(Ok(())));
-        }
-    }
+    let wayland_raised: bool = match way {
+        Way::WithToken(text) => raised_on_wayland(&app, text),
+        Way::Attention => false,
+    };
     // X11 and other platforms use winit's focus_window; Wayland has no such call.
     if !wayland_raised {
         // On X11 an iconic window must be restored before it can take focus.
@@ -310,8 +337,6 @@ pub(crate) fn wire_front(
             }
             if front_change(event) == Some(Front::Came) {
                 crate::ui_notification_reason::window_came(&front);
-            }
-            if front_change(event) == Some(Front::Came) {
                 front_came();
             }
             if front_change(event) == Some(Front::Lost) {

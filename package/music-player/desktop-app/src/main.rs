@@ -161,6 +161,8 @@ mod ui_wire;
 /// Window focus callback that reports a lost front.
 mod ui_window_focus;
 /// Raising the standing winit window on Wayland through xdg_activation_v1.
+/// Wayland and its crates are on Linux only.
+#[cfg(target_os = "linux")]
 mod wayland_activation;
 /// Whether the system asks for less motion,
 /// and what the player does then (D172).
