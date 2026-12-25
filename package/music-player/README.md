@@ -523,6 +523,15 @@ and the Auto-play on select setting,
 but not the queue,
 so a relaunch rebuilds the queue from disk.
 
+On the desktop,
+songs you open from a file manager (or name on the command line) open the folder that holds them all,
+with the first one selected.
+Whether it plays follows "Auto-play on select".
+This is a visit:
+your next start shows the folder you chose with "Open folder",
+where you stopped in it.
+[The desktop app's README](desktop-app/README.md#songs-and-folders-opened-from-outside) says the rest.
+
 An Android library is either a selected Storage Access Framework tree or the device-wide MediaStore collection.
 The selected tree is recursive.
 MediaStore queries the operating system's indexed collection rather than walking one source-root directory.

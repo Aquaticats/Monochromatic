@@ -388,11 +388,39 @@ a folder reached through a bind mount of a subfolder is not found under another 
 a Flatpak portal folder is not searched for under `/run/flatpak/doc`.
 
 A folder or file named on the command line is waited for the same way,
-under its own name.
+under the first name given.
 Only a file that is there opens the folder it is in:
 a path that is missing,
 denied or silent never does,
 so that a drive that is gone does not open the folder that lists every drive.
+
+## Songs and folders opened from outside
+
+A file manager hands the songs you open to the player on its command line,
+and `music-player` takes any number of songs and folders there.
+
+- One folder opens as it is.
+- One song opens the folder it is in,
+  with the song selected.
+- Several open the deepest folder that holds them all,
+  with the first song selected.
+- Whether the selected song plays follows "Auto-play on select" in Settings,
+  as when you pick a song in the list.
+  `--start-playing` plays it in any case.
+- It is a visit.
+  The folder you chose with "Open folder",
+  and where you stopped in it,
+  are there at the next start without songs.
+  Choosing a folder with "Open folder" during a visit makes that one yours.
+  Your settings are saved as always,
+  and the folder you visit keeps its own record of where you were.
+- Songs of the folder that is already yours are not a visit:
+  your place moves to them.
+- Songs on different drives have no folder in common.
+  For now the first one's folder opens and the songs of other drives are left out.
+- A path that is not there and a file that is no song are passed over when something else opens.
+  A drive that has not answered after a second and a half is passed over too,
+  once another has answered.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
