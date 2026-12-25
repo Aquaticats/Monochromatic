@@ -176,6 +176,7 @@ export function runCommitSetupScriptOf({
     'fi',
     `cd ${dir}`,
     ...preparation,
+    'sync',
     '',
   ].join('\n',);
 }
@@ -226,6 +227,9 @@ export function runCommitCommandScriptOf({
     `cd ${dir}`,
     'set +eu',
     commandLine,
+    'run_commit_status=$?',
+    'sync || true',
+    'exit "$run_commit_status"',
     '',
   ].join('\n',);
 }
