@@ -143,15 +143,16 @@ await describe({
       name: 'searches one long text in time that grows with its length',
       fn: async () => {
         /**
-         Texts, by size: one repeated letter that holds no needle, so the
-         search walks the whole text.
+         Texts, by size: one repeated dotless i holds no needle and takes the
+         guarded per-character fold path, so the search walks the whole text.
          */
         const texts = cachedBySize(function textAtSize(length: number,): string {
-          return 'a'.repeat(length,);
+          return 'ı'.repeat(length,);
         },);
         /**
-         Timings of the two sizes. Folding scans the text and the wildcard
-         search scans it again for the missing middle literal.
+         Timings of the two sizes. Folding rebuilds the text character by
+         character and the wildcard search scans it again for the missing
+         middle literal.
          */
         const measurement = expectLinearTimeGrowth({
           grow: texts,
@@ -160,7 +161,7 @@ await describe({
               inputs: text,
               patterns: '*needle*',
             },),
-          size: 500_000,
+          size: 20_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
