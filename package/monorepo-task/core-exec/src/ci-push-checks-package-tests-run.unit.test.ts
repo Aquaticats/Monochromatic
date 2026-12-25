@@ -31,10 +31,11 @@ import {
   runStreamed,
   summaryLinesOf,
   testPackages,
+  typeCheckRedReasonOf,
   type PackageNeeds,
   type PackageNeedsReader,
+  targetsIn,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
-import { targetsIn, } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 /**
  Needs that build nothing.
@@ -84,6 +85,16 @@ const CHAIN: Readonly<Record<string, PackageNeeds>> = {
     dependencyFolders: ['package/app/core',],
   },
 };
+
+/**
+ A unit test target of a generated `BUILD` file.
+ */
+const TEST_TARGET = 'adhoc_tool(\n    name="test.unit",\n)\n';
+
+/**
+ A type check target of a generated `BUILD` file, which names the compiler's wrapper as the generated script does.
+ */
+const TYPE_CHECK_TARGET = 'adhoc_tool(\n    name="lint.types",\n    args=["-e", "run(\'tsrs-filter\')"],\n)\n';
 
 /**
  The step program as the workflow runs it, from source.
@@ -371,6 +382,119 @@ await describe({
             expect(outcomes.at(-1,)?.reason,).toBe(
               '//package/broken/cli:build, which its tests need, failed with exit status 1',
             );
+          },
+        },),
+        it({
+          name: 'type checks a package before its tests, names it red for a type error or a silent check, and builds a package with no tests only for what it imports',
+          fn: async () => {
+            /**
+             What was built, type checked and tested, in order.
+             */
+            const done: string[] = [];
+            /**
+             What became of each package.
+             */
+            const outcomes = await testPackages({
+              folders: [
+                'package/broken-types/core',
+                'package/silent-types/core',
+                'package/types-only/core',
+                'package/imports-itself/core',
+              ],
+              cwd: '/nowhere',
+              needsOf: needsFrom({
+                'package/imports-itself/core': {
+                  ownOutput: true,
+                  generatedSource: false,
+                  dependencyFolders: [],
+                },
+              },),
+              targetsOf: async function targets({ folder, },) {
+                /**
+                 Whether the package declares unit tests as well.
+                 */
+                const tested = (folder === 'package/broken-types/core') || (folder === 'package/silent-types/core');
+                return targetsIn(`adhoc_tool(\n    name="build",\n)\n${TYPE_CHECK_TARGET}${tested ? TEST_TARGET : ''}`,);
+              },
+              runTypeCheck: async function typeCheck({ step, },) {
+                done.push(`type checked ${step.target}`,);
+                if (step.target.includes('broken-types',)) return {
+                  status: 1,
+                  output: 'src/a.ts(1,14): error TS2322: Type \'string\' is not assignable to type \'number\'.\n',
+                };
+                return {
+                  status: 0,
+                  output: step.target.includes('silent-types',) ? '' : 'TSFILE: /checkout/.cache/typescript/tsconfig.tsbuildinfo\n',
+                };
+              },
+              runBuild: async function build({
+                folder,
+                useFullBuild,
+              },) {
+                done.push(`built ${folder} ${String(useFullBuild,)}`,);
+                return {
+                  status: 0,
+                  stdout: '',
+                };
+              },
+              runTest: async function test({ folder, },) {
+                done.push(`tested ${folder}`,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(done,).toStrictEqual([
+              'built package/broken-types/core true',
+              'type checked //package/broken-types/core:lint:types',
+              'tested package/broken-types/core',
+              'built package/silent-types/core true',
+              'type checked //package/silent-types/core:lint:types',
+              'tested package/silent-types/core',
+              'type checked //package/types-only/core:lint:types',
+              'built package/imports-itself/core undefined',
+              'type checked //package/imports-itself/core:lint:types',
+            ],);
+            expect(outcomes.map(function reasonOf(outcome,) {
+              return outcome.reason;
+            },),).toStrictEqual([
+              'its type check ended with exit status 1',
+              'its type check printed no line of the TypeScript compiler',
+              '',
+              '',
+            ],);
+            expect(outcomes[0]?.failingLines,).toStrictEqual([
+              'src/a.ts(1,14): error TS2322: Type \'string\' is not assignable to type \'number\'.',
+            ],);
+            // What the job's last step prints runs the check that failed, not the tests that passed.
+            expect(outcomes.map(function redTasksOf(outcome,) {
+              return outcome.redTasks;
+            },),).toStrictEqual([
+              ['//package/broken-types/core:lint:types',],
+              ['//package/silent-types/core:lint:types',],
+              [],
+              [],
+            ],);
+            // A check the leg stopped is named as stopped, whatever status the stopping left.
+            expect(typeCheckRedReasonOf({
+              run: {
+                status: 1,
+                output: '',
+                stoppedAfterMilliseconds: 2_000,
+              },
+              prints: true,
+            },),).toBe('its type check was stopped after running for 2 s',);
+            // The compiler run by itself prints nothing on a pass, so its status alone answers.
+            expect(typeCheckRedReasonOf({
+              run: {
+                status: 0,
+                output: '',
+              },
+              prints: false,
+            },),).toBe('',);
           },
         },),
         it({

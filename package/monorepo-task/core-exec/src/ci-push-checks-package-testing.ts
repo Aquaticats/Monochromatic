@@ -23,6 +23,7 @@ export {
   failingLinesOf,
   redReasonOf,
   runStreamed,
+  typeCheckRedReasonOf,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
@@ -47,10 +48,17 @@ export {
   testedPackageMillisecondsOf,
 } from './ci-push-checks-package-tests-shards.ts';
 export {
+  tsconfigReadsOf,
+  typeCheckTargetOf,
+} from './ci-push-checks-package-type-checks.ts';
+export {
+  leftOutAddressesOf,
+  packageTasksOf,
   PACKAGE_UNIT_TEST_TASK,
   packageTestTargetOf,
   packageUnitTestTaskOf,
   testedPackagesOf,
+  type PackageTasks,
   type PackageTestExemption,
   type PackageTestTarget,
 } from './ci-push-checks-package-tests-targets.ts';
@@ -61,6 +69,13 @@ export {
   type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
+export {
+  addressOf,
+  closureInputsOf,
+  targetsIn,
+  type BuildTarget,
+  type TargetAddress,
+} from './ci-push-checks-build-targets.ts';
 export {
   ownBuildsOf,
   type OwnBuildTarget,

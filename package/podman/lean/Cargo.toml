@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-podman-lean"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 authors = ["Aquaticat"]
 categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
@@ -19,6 +19,12 @@ publish = false
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "Removes what Podman leaves behind after its age: images, stopped and working containers, volumes and pause processes nobody needs."
+
+# Tells cargo-binstall where the release archives are: its default paths fit neither the tag nor the archive names here.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
+bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

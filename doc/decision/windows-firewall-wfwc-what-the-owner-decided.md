@@ -114,3 +114,6 @@ Stated on 2026-12-21.
   On 2026-12-23 it was replaced by the finished one over SSH,
   "Do it all from here".
   We had recommended that the owner starts it at the PC.
+  On 2026-12-24 it was replaced again by the build from `main`,
+  and six decisions about things that are gone were deleted there:
+  both questions were answered with "yes".

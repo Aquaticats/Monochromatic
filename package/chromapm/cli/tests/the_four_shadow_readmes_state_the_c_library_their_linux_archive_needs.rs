@@ -1,8 +1,9 @@
 //! What:
 //! The check that each of the four shadow tools' READMEs states the C libraries its Linux release archives need,
-//! and that the sentence still agrees with the release workflow and the records it cites.
+//! and that the sentence still agrees with the release registry the publish workflow builds from and the records it
+//! cites.
 //! Why:
-//! The four tools' build jobs take `ubuntu-24.04` for `x86_64-unknown-linux-gnu` and `ubuntu-24.04-arm` for
+//! The four tools' release builds take `ubuntu-24.04` for `x86_64-unknown-linux-gnu` and `ubuntu-24.04-arm` for
 //! `aarch64-unknown-linux-gnu`,
 //! so the GNU Linux archives they release are linked against glibc 2.39,
 //! and the project decided on 2026-12-13 that releases also carry static `musl` archives for
@@ -35,7 +36,7 @@
 //! `cargo test` of the unpacked crate fail to compile
 //! (`src/shadow_identity_tests.rs`,
 //! `every_include_in_this_file_names_a_file_inside_the_src_folder_the_crate_ships`).
-//! The workflow and the decision page are read the same way,
+//! The release registry and the decision page are read the same way,
 //! so the sentence is held against the two files that decide it and not only against itself.
 //! The release workflow is also what tells a workspace checkout from a crate unpacked on its own:
 //! where it sits above this crate,
@@ -50,8 +51,8 @@
 //! const readmes = theReadmes()
 //! const findings = theReadmeFindings({ own: readmes[0], siblings: readmes.slice(1), in_a_workspace_checkout: inWorkspace })
 //! const named = [...THE_LINUX_ARCHIVES.map(a => a.target), ...THE_MUSL_TARGETS]
-//! for (const job of THE_FOUR_BUILD_JOBS) {
-//!   for (const { target, runner } of theMatrixEntries(matrixBlock(workflow, job))) {
+//! for (const crate of THE_FOUR_SHADOW_CRATES) {
+//!   for (const { target, runner } of theMatrixEntries(matrixBlock(registry, crate))) {
 //!     expect(named).toContain(target)
 //!     if (!target.includes('musl')) expect(THE_LINUX_ARCHIVES).toContainEqual({ target, runner })
 //!   }
@@ -156,21 +157,35 @@ const THE_MUSL_DECISION: [&str; 2] = [
 ];
 
 /// What:
-/// The four build jobs of the release workflow whose runners set these archives' floor.
+/// The four crates whose release builds set these archives' floor,
+/// by their names in the release registry.
 /// Why:
-/// The four matrices are what makes the sentence true,
-/// so a job renamed or a runner moved is a state this control has to report rather than pass by.
+/// Their registry entries are what make the sentence true,
+/// so an entry renamed or a runner moved is a state this control has to report rather than pass by.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_FOUR_BUILD_JOBS = ['ss-build-binary', 'chromapm-build-binary', 'ps-build-binary', 'cgs-build-binary']
+/// const THE_FOUR_SHADOW_CRATES = ['monochromatic-search-shadow', 'monochromatic-chromapm', 'monochromatic-pnpm-shadow', 'monochromatic-cargo-shadow']
 /// ```
-const THE_FOUR_BUILD_JOBS: [&str; 4] = [
-    "ss-build-binary",
-    "chromapm-build-binary",
-    "ps-build-binary",
-    "cgs-build-binary",
+const THE_FOUR_SHADOW_CRATES: [&str; 4] = [
+    "monochromatic-search-shadow",
+    "monochromatic-chromapm",
+    "monochromatic-pnpm-shadow",
+    "monochromatic-cargo-shadow",
 ];
+
+/// What:
+/// The release registry,
+/// whose entries list the targets the publish workflow builds and the runner of each.
+/// Why:
+/// The publish workflow holds one build job for every crate and reads its rows from here,
+/// so this file and not the workflow is where a runner of one of the four would move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_RELEASE_REGISTRY = 'package/crate-release/cli/releasable-crates.json'
+/// ```
+const THE_RELEASE_REGISTRY: &str = "package/crate-release/cli/releasable-crates.json";
 
 /// What:
 /// The two GNU Linux archives the four matrices build,
@@ -263,7 +278,8 @@ fn repository_root() -> PathBuf {
 }
 
 /// What:
-/// The release workflow whose four matrices decide the floor the READMEs state.
+/// The publish workflow,
+/// whose presence marks a workspace checkout.
 /// Why:
 /// Its presence is what tells a workspace checkout from a crate unpacked on its own:
 /// the checkout holds it and the three sibling crates' READMEs beside this one,
@@ -301,25 +317,37 @@ fn the_readmes() -> Vec<PathBuf> {
 }
 
 /// What:
-/// One job's matrix block of the release workflow,
-/// which is the text from the job's name up to the line that gives its `runs-on`.
+/// The builds of one crate's release as the publish workflow's matrix gets them:
+/// every row of `githubRelease.builds` as a `- target:` line and the `runner:` line under it,
+/// or nothing for a crate the registry gives no release.
 /// Why:
 /// The targets and the runners are what decide the floor,
-/// and a check over the whole workflow would read another job's `musl` target as this job's.
+/// and a check over every entry would read another crate's `musl` target as this crate's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function matrixBlock(workflow: string, job: string): string | undefined { const start = workflow.indexOf(`  ${job}:`); if (start < 0) return undefined; const rest = workflow.slice(start); const end = rest.indexOf('    runs-on:'); return end < 0 ? undefined : rest.slice(0, end) }
+/// function matrixBlock(registry: Registry, crate: string): string | undefined { const builds = registry[crate]?.githubRelease?.builds; return builds && Object.entries(builds).map(([target, runner]) => `- target: ${target}\n runner: ${runner}\n`).join('') }
 /// ```
-fn matrix_block<'a>(
-    workflow: &'a str,
-    job: &str,
-) -> Option<&'a str> {
-    let marker: String = format!("  {job}:");
-    let start: usize = workflow.find(&marker)?;
-    let rest: &str = &workflow[start..];
-    let end: usize = rest.find("    runs-on:")?;
-    return Some(&rest[..end]);
+fn matrix_block(
+    registry: &serde_json::Value,
+    crate_name: &str,
+) -> Option<String> {
+    let builds: &serde_json::Map<String, serde_json::Value> = registry
+        .get(crate_name)?
+        .get("githubRelease")?
+        .get("builds")?
+        .as_object()?;
+    return Some(
+        builds
+            .iter()
+            .map(|(target, runner)| {
+                return format!(
+                    "        - target: {target}\n          runner: {}\n",
+                    runner.as_str().unwrap_or_default()
+                );
+            })
+            .collect(),
+    );
 }
 
 /// What:
@@ -349,7 +377,7 @@ struct AMatrixEntry<'a> {
 
 /// What:
 /// Every matrix entry of one job's block,
-/// read from the `- target:` and `runner:` lines in the order the workflow writes them.
+/// read from the `- target:` and `runner:` lines in the order the block writes them.
 /// Why:
 /// Reading the two lines as pairs is what makes a moved runner a finding even when another runner's label
 /// holds the moved value inside itself.
@@ -390,30 +418,30 @@ fn the_matrix_entries(block: &str) -> Vec<AMatrixEntry<'_>> {
 }
 
 /// What:
-/// One build job's name and the matrix block its archives are built from.
+/// One crate's name and the build rows its archives come from.
 /// Why:
-/// A finding names the job whose matrix it read,
-/// and the runner and target words of one job are read together.
+/// A finding names the crate whose rows it read,
+/// and the runner and target words of one crate are read together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ABuildJobMatrix = { job: string; block: string };
+/// type ABuildJobMatrix = { crate_name: string; block: string };
 /// ```
 struct ABuildJobMatrix<'a> {
     /// What:
-    /// The job's name as the workflow spells it (`chromapm-build-binary`).
+    /// The crate's name as the release registry spells it (`monochromatic-chromapm`).
     /// Why:
-    /// A failure sends its reader to that job's matrix.
-    job: &'a str,
+    /// A failure sends its reader to that crate's entry.
+    crate_name: &'a str,
     /// What:
-    /// The job's matrix block.
+    /// The crate's build rows.
     /// Why:
     /// The entries below are read from this text alone.
     block: &'a str,
 }
 
 /// What:
-/// Every finding one job's matrix gives:
+/// Every finding one crate's matrix gives:
 /// a target no README states an archive for,
 /// a `musl` target the four READMEs name no archive for,
 /// a GNU archive built on a runner other than the one its floor rests on,
@@ -421,7 +449,7 @@ struct ABuildJobMatrix<'a> {
 /// or one of the two GNU archives the floor is stated for missing from the matrix.
 /// Why:
 /// One run of the control reports every state of that matrix instead of the first,
-/// and each line names the job and the value that broke the sentence.
+/// and each line names the crate and the value that broke the sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -429,14 +457,14 @@ struct ABuildJobMatrix<'a> {
 ///   const findings = []; const entries = theMatrixEntries(matrix.block)
 ///   for (const line of matrix.block.split('\n')) {
 ///     const word = line.trim()
-///     if (word.startsWith('- ') && !word.startsWith('- target:')) findings.push(`the ${matrix.job} matrix holds the entry ${word}`)
+///     if (word.startsWith('- ') && !word.startsWith('- target:')) findings.push(`the ${matrix.crate_name} matrix holds the entry ${word}`)
 ///   }
 ///   for (const entry of entries) {
 ///     if (THE_MUSL_TARGETS.includes(entry.target)) continue
-///     if (entry.target.includes('musl')) { findings.push(`the ${matrix.job} matrix names the ${entry.target} target, and the READMEs name musl archives for ${THE_MUSL_TARGETS.join(' and ')} alone`); continue }
+///     if (entry.target.includes('musl')) { findings.push(`the ${matrix.crate_name} matrix names the ${entry.target} target, and the READMEs name musl archives for ${THE_MUSL_TARGETS.join(' and ')} alone`); continue }
 ///     const stated = THE_LINUX_ARCHIVES.find(a => a.target === entry.target)
 ///     if (stated && stated.runner !== entry.runner) findings.push(`that archive's floor is the ${stated.runner} runner`)
-///     if (!stated) findings.push(`the ${matrix.job} matrix names the ${entry.target} target, and the four READMEs state the C library of the ${THE_LINUX_ARCHIVES.map(a => a.target).join(' and ')} archives alone`)
+///     if (!stated) findings.push(`the ${matrix.crate_name} matrix names the ${entry.target} target, and the four READMEs state the C library of the ${THE_LINUX_ARCHIVES.map(a => a.target).join(' and ')} archives alone`)
 ///   }
 ///   for (const archive of THE_LINUX_ARCHIVES) if (!entries.some(e => e.target === archive.target)) findings.push(`the matrix builds the ${archive.target} archive`)
 ///   return findings
@@ -458,7 +486,7 @@ fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
         }
         findings.push(format!(
             "the `{}` matrix holds the entry `{word}`, and this control reads an entry only as a `- target:` line and the `runner:` line under it",
-            matrix.job
+            matrix.crate_name
         ));
     }
     for entry in &entries {
@@ -471,7 +499,7 @@ fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
         if entry.target.contains("musl") {
             findings.push(format!(
                 "the `{}` matrix names the `{target}` target, and the four READMEs name `musl` archives for `{the_musl_targets}` alone",
-                matrix.job,
+                matrix.crate_name,
                 target = entry.target
             ));
             continue;
@@ -484,7 +512,7 @@ fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
             if entry.runner != expected_runner {
                 findings.push(format!(
                     "the `{}` matrix builds `{}` on the `{}` runner, and that macOS archive is built on the `{expected_runner}` runner",
-                    matrix.job, entry.target, entry.runner
+                    matrix.crate_name, entry.target, entry.runner
                 ));
             }
             continue;
@@ -496,12 +524,12 @@ fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
         match stated_runner {
             Some(expected_runner) if entry.runner != expected_runner => findings.push(format!(
                 "the `{}` matrix builds `{}` on the `{}` runner, and that archive's floor is the `{}` runner",
-                matrix.job, entry.target, entry.runner, expected_runner
+                matrix.crate_name, entry.target, entry.runner, expected_runner
             )),
             Some(_) => {}
             None => findings.push(format!(
                 "the `{}` matrix names the `{}` target, and the four READMEs state the C library of the `{the_gnu_targets}` archives alone",
-                matrix.job, entry.target
+                matrix.crate_name, entry.target
             )),
         }
     }
@@ -510,7 +538,7 @@ fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
         if !present {
             findings.push(format!(
                 "the `{}` matrix builds the `{target}` archive, which is one of the two the floor is stated for",
-                matrix.job
+                matrix.crate_name
             ));
         }
     }
@@ -659,7 +687,7 @@ fn the_readme_findings(readmes: &TheShadowReadmes<'_>) -> Vec<String> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const findings = theReadmeFindings(theReadmesOfThisRun())
-/// for (const job of THE_FOUR_BUILD_JOBS) findings.push(...theMatrixFindings({ job, block: matrixBlock(workflow, job) }))
+/// for (const crate of THE_FOUR_SHADOW_CRATES) findings.push(...theMatrixFindings({ crate, block: matrixBlock(registry, crate) }))
 /// expect(findings).toEqual([])
 /// ```
 #[test]
@@ -699,28 +727,31 @@ fn the_four_shadow_readmes_state_the_c_library_their_linux_archive_needs() {
         siblings,
         in_a_workspace_checkout,
     }));
-    // What: the four matrices, read from the workflow the checkout holds.
-    // Why: A job renamed and a runner moved are what make the four sentences false, and a crate unpacked on its own
-    //  carries no workflow to read.
+    // What: the four crates' build rows, read from the release registry the checkout holds.
+    // Why: An entry renamed and a runner moved are what make the four sentences false, and a crate unpacked on its own
+    //  carries no registry to read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const job of THE_FOUR_BUILD_JOBS) findings.push(...theMatrixFindings({ job, block: matrixBlock(workflow, job) }))
+    // for (const crate of THE_FOUR_SHADOW_CRATES) findings.push(...theMatrixFindings({ crate, block: matrixBlock(registry, crate) }))
     // ```
     if in_a_workspace_checkout {
-        let workflow: String = fs::read_to_string(&workflow_file)
-            .unwrap_or_else(|error| panic!("`{}` is read: {error}", workflow_file.display()));
-        for job in THE_FOUR_BUILD_JOBS {
-            let Some(block) = matrix_block(&workflow, job) else {
+        let registry_file: PathBuf = repository_root().join(THE_RELEASE_REGISTRY);
+        let registry_text: String = fs::read_to_string(&registry_file)
+            .unwrap_or_else(|error| panic!("`{}` is read: {error}", registry_file.display()));
+        let registry: serde_json::Value = serde_json::from_str(&registry_text)
+            .unwrap_or_else(|error| panic!("`{}` is JSON: {error}", registry_file.display()));
+        for crate_name in THE_FOUR_SHADOW_CRATES {
+            let Some(block) = matrix_block(&registry, crate_name) else {
                 findings.push(format!(
-                    "`{}` holds the job `{job}` that the four READMEs' floor rests on",
-                    workflow_file.display()
+                    "`{}` lists the builds of `{crate_name}` that the four READMEs' floor rests on",
+                    registry_file.display()
                 ));
                 continue;
             };
             findings.extend(the_matrix_findings(&ABuildJobMatrix {
-                job,
-                block,
+                crate_name,
+                block: &block,
             }));
         }
     }
@@ -836,11 +867,11 @@ fn the_two_runners_the_floor_rests_on() -> TheRunnersOfTheTwoArchives<'static> {
 }
 
 /// What:
-/// A job's matrix block holding the two Linux archives with the runners given,
-/// laid out the way `.github/workflows/cargo-publish.yml` writes them.
+/// A crate's build rows holding the two Linux archives with the runners given,
+/// laid out the way `matrix_block` writes them.
 /// Why:
-/// The fixture spells the block the way the real workflow does,
-/// so a control is read on the same lines and the same indentation the workflow holds.
+/// The fixture spells the block the way `matrix_block` does,
+/// so a control is read on the same lines the check reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -871,7 +902,7 @@ fn a_matrix_with(runners: &TheRunnersOfTheTwoArchives<'_>) -> String {
 fn the_floor_control_passes_on_the_two_archives_the_glibc_floor_rests_on() {
     let matrix: String = a_matrix_with(&the_two_runners_the_floor_rests_on());
     let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
-        job: THE_FOUR_BUILD_JOBS[0],
+        crate_name: THE_FOUR_SHADOW_CRATES[0],
         block: &matrix,
     });
     assert!(
@@ -900,7 +931,7 @@ fn the_floor_control_sees_the_x86_64_runner_moved_off_the_runner_the_floor_rests
         ..the_two_runners_the_floor_rests_on()
     });
     let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
-        job: THE_FOUR_BUILD_JOBS[0],
+        crate_name: THE_FOUR_SHADOW_CRATES[0],
         block: &matrix,
     });
     assert_eq!(
@@ -909,8 +940,8 @@ fn the_floor_control_sees_the_x86_64_runner_moved_off_the_runner_the_floor_rests
         "a matrix whose x86_64 runner moved and whose aarch64 runner kept its own is one finding: {findings:?}"
     );
     assert!(
-        findings[0].contains("ubuntu-latest") && findings[0].contains(THE_FOUR_BUILD_JOBS[0]),
-        "the finding names the runner that moved and the job it moved in: {findings:?}"
+        findings[0].contains("ubuntu-latest") && findings[0].contains(THE_FOUR_SHADOW_CRATES[0]),
+        "the finding names the runner that moved and the crate it moved in: {findings:?}"
     );
 }
 
@@ -933,7 +964,7 @@ fn the_floor_control_sees_the_aarch64_runner_moved_off_the_runner_the_floor_rest
         ..the_two_runners_the_floor_rests_on()
     });
     let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
-        job: THE_FOUR_BUILD_JOBS[0],
+        crate_name: THE_FOUR_SHADOW_CRATES[0],
         block: &matrix,
     });
     assert_eq!(
@@ -942,8 +973,8 @@ fn the_floor_control_sees_the_aarch64_runner_moved_off_the_runner_the_floor_rest
         "a matrix whose aarch64 runner moved and whose x86_64 runner kept its own is one finding: {findings:?}"
     );
     assert!(
-        findings[0].contains("ubuntu-26.04-arm") && findings[0].contains(THE_FOUR_BUILD_JOBS[0]),
-        "the finding names the runner that moved and the job it moved in: {findings:?}"
+        findings[0].contains("ubuntu-26.04-arm") && findings[0].contains(THE_FOUR_SHADOW_CRATES[0]),
+        "the finding names the runner that moved and the crate it moved in: {findings:?}"
     );
 }
 
@@ -984,7 +1015,7 @@ fn the_control_accepts_a_matrix_that_carries_both_musl_targets() {
         THE_LINUX_ARCHIVES[1].1
     );
     let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
-        job: THE_FOUR_BUILD_JOBS[0],
+        crate_name: THE_FOUR_SHADOW_CRATES[0],
         block: &matrix,
     });
     assert!(
@@ -1015,7 +1046,7 @@ fn the_control_accepts_a_matrix_that_carries_the_macos_arm64_archive() {
         THE_MACOS_ARCHIVES[0].1
     );
     let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
-        job: THE_FOUR_BUILD_JOBS[1],
+        crate_name: THE_FOUR_SHADOW_CRATES[1],
         block: &matrix,
     });
     assert!(
@@ -1045,7 +1076,7 @@ fn the_floor_control_sees_the_macos_archive_on_another_runner() {
         THE_LINUX_ARCHIVES[0].1
     );
     let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
-        job: THE_FOUR_BUILD_JOBS[1],
+        crate_name: THE_FOUR_SHADOW_CRATES[1],
         block: &matrix,
     });
     assert_eq!(
@@ -1056,8 +1087,8 @@ fn the_floor_control_sees_the_macos_archive_on_another_runner() {
     assert!(
         findings[0].contains(THE_MACOS_ARCHIVES[0].0)
             && findings[0].contains(THE_MACOS_ARCHIVES[0].1)
-            && findings[0].contains(THE_FOUR_BUILD_JOBS[1]),
-        "the finding names the target, the macOS runner and the job: {findings:?}"
+            && findings[0].contains(THE_FOUR_SHADOW_CRATES[1]),
+        "the finding names the target, the macOS runner and the crate: {findings:?}"
     );
 }
 
@@ -1080,7 +1111,7 @@ fn the_floor_control_sees_a_musl_target_the_readmes_name_no_archive_for() {
         THE_LINUX_ARCHIVES[0].1
     );
     let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
-        job: THE_FOUR_BUILD_JOBS[0],
+        crate_name: THE_FOUR_SHADOW_CRATES[0],
         block: &matrix,
     });
     assert_eq!(
@@ -1091,8 +1122,8 @@ fn the_floor_control_sees_a_musl_target_the_readmes_name_no_archive_for() {
     assert!(
         findings[0].contains(A_MUSL_TARGET_THE_READMES_DO_NOT_NAME)
             && findings[0].contains(THE_MUSL_TARGETS[0])
-            && findings[0].contains(THE_FOUR_BUILD_JOBS[0]),
-        "the finding names the target that was added, the two platforms the READMEs name and the job: {findings:?}"
+            && findings[0].contains(THE_FOUR_SHADOW_CRATES[0]),
+        "the finding names the target that was added, the two platforms the READMEs name and the crate: {findings:?}"
     );
 }
 
@@ -1177,7 +1208,7 @@ fn the_floor_control_sees_a_matrix_entry_it_cannot_read() {
         THE_LINUX_ARCHIVES[0].1
     );
     let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
-        job: THE_FOUR_BUILD_JOBS[0],
+        crate_name: THE_FOUR_SHADOW_CRATES[0],
         block: &matrix,
     });
     assert_eq!(
@@ -1187,8 +1218,8 @@ fn the_floor_control_sees_a_matrix_entry_it_cannot_read() {
     );
     assert!(
         findings[0].contains("x86_64-unknown-linux-musl")
-            && findings[0].contains(THE_FOUR_BUILD_JOBS[0]),
-        "the finding quotes the entry it cannot read and names the job: {findings:?}"
+            && findings[0].contains(THE_FOUR_SHADOW_CRATES[0]),
+        "the finding quotes the entry it cannot read and names the crate: {findings:?}"
     );
 }
 

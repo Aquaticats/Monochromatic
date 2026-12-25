@@ -160,6 +160,12 @@ jobs:
       check-lint-carry: ${{ steps.plan.outputs.check-lint-carry }}
       check-lint-fail: ${{ steps.plan.outputs.check-lint-fail }}
       check-lint-reason: ${{ steps.plan.outputs.check-lint-reason }}
+      check-linter-kotlin-runs: ${{ steps.plan.outputs.check-linter-kotlin-runs }}
+      check-linter-kotlin-since: ${{ steps.plan.outputs.check-linter-kotlin-since }}
+      check-linter-kotlin-record: ${{ steps.plan.outputs.check-linter-kotlin-record }}
+      check-linter-kotlin-carry: ${{ steps.plan.outputs.check-linter-kotlin-carry }}
+      check-linter-kotlin-fail: ${{ steps.plan.outputs.check-linter-kotlin-fail }}
+      check-linter-kotlin-reason: ${{ steps.plan.outputs.check-linter-kotlin-reason }}
       check-local-file-drift-runs: ${{ steps.plan.outputs.check-local-file-drift-runs }}
       check-local-file-drift-since: ${{ steps.plan.outputs.check-local-file-drift-since }}
       check-local-file-drift-record: ${{ steps.plan.outputs.check-local-file-drift-record }}
@@ -398,6 +404,9 @@ jobs:
       - name: record lint ci-push-checks-static-changed-v4 ${{ steps.plan.outputs.check-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
         run: echo lint carried forward its last pass at this commit
+      - name: record linter-kotlin ci-push-checks-linter-kotlin-v1 ${{ steps.plan.outputs.check-linter-kotlin-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-linter-kotlin-carry != '' }}
+        run: echo linter-kotlin carried forward its last pass at this commit
       - name: record local-file-drift ci-push-checks-local-outputs-v1 ${{ steps.plan.outputs.check-local-file-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-carry != '' }}
         run: echo local-file-drift carried forward its last pass at this commit
@@ -413,7 +422,7 @@ jobs:
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
-      - name: record package-tests ci-push-checks-package-tests-v1 ${{ steps.plan.outputs.check-package-tests-carry }}
+      - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.plan.outputs.check-package-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-package-tests-carry != '' }}
         run: echo package-tests carried forward its last pass at this commit
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
@@ -506,7 +515,7 @@ jobs:
       - name: Install the repository tools the quick checks run
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: file-enforcer chromapm monochromatic-lint
+          tools: file-enforcer chromapm monochromatic-lint zizmor
       - name: Committed file drift
         id: committed-file-drift
         if: ${{ !cancelled() && steps.plan.outputs.check-committed-file-drift-runs == 'true' }}
@@ -666,15 +675,15 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   package-tests:
-    name: TypeScript package tests (${{ matrix.shard }}/${{ matrix.shards }})
+    name: TypeScript package type checks and tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick
-# Every package's build and unit tests, one package after another, so no other check waits behind them.
+# Every package's build, type check and unit tests, one package after another, so no other check waits behind them.
     if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-runs == 'true' }}
     runs-on: ubuntu-latest
 # The plan sizes the shards from each package's measured time (ci-push-checks-tested-package-times.data.ts). A leg stops
 # starting packages after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs well
-# inside this limit even when the last package hangs to its task's own timeout.
-    timeout-minutes: 60
+# inside this limit even when the last package's build, type check and tests each hang to their task's own timeout.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -706,7 +715,7 @@ jobs:
           components: ${{ steps.needs.outputs.rust }}
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
-      - name: Build and test the packages this push selected
+      - name: Build, type check and test the packages this push selected
         id: package-tests
         if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-runs == 'true' }}
         continue-on-error: true
@@ -717,10 +726,9 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-changed.ts
 # As with the Oxlint check, the record step runs whenever the test step wrote its state, red packages included, and the
 # plan reads the record only when every shard's part is present.
-      - name: record package-tests ci-push-checks-package-tests-v1 ${{ steps.package-tests.outputs.record-state }}
+      - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.package-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-record != 'never' && needs.quick.outputs.check-package-tests-runs == 'true' && steps.package-tests.outputs.record-state != '' }}
         run: echo The package tests check recorded its state at this commit
-# A shard that failed makes the matrix job's conclusion red, which the last job reads for every shard at once.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -1318,17 +1326,21 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-android-app:
-    name: Android music player checks
+    name: Android music player and Kotlin linter checks
     needs: quick
 # Every host check of the Android app, in a job of its own, because no other job has an Android SDK, a JDK and a cross
-# compiler. It starts only for what the plan selected: the app, a crate its native library is built from, its toolchain,
-# the job's own programs, and the daily run. Nothing here runs a test on a device; the instrumented APKs are built alone.
-    if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
+# compiler. The Kotlin linter's own tests run here too: the JDK and the Gradle cache are here, and the app's detekt check
+# builds the linter anyway. The job starts for what the plan selected of either check, and each check's step runs only
+# when the plan selected that check: the app, a crate its native library is built from, the linter and what its tests
+# read, their toolchain, the job's own programs, and the daily run. Nothing here runs a test on a device; the
+# instrumented APKs are built alone.
+    if: ${{ !cancelled() && (needs.quick.outputs.check-linter-kotlin-runs == 'true' || needs.quick.outputs.check-music-player-android-app-runs == 'true') }}
     runs-on: ubuntu-latest
 # The job took 21 minutes 24 seconds, 19 of them in the checks, in run 51681402680 on 2026-12-24, with the crates built
 # cold and the Gradle downloads restored from the release's entry.
     timeout-minutes: 45
     outputs:
+      linter-kotlin-outcome: ${{ steps.linter-kotlin.outcome }}
       music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
     steps:
       - name: Check out this commit
@@ -1363,8 +1375,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+# Before the app's checks, which take most of the job's time, so that the linter's verdict is in the log early and a job
+# that reaches its time limit has given it.
+      - name: Test the Kotlin linter
+        id: linter-kotlin
+        if: ${{ needs.quick.outputs.check-linter-kotlin-runs == 'true' }}
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-linter-kotlin.ts
+      - name: record linter-kotlin ci-push-checks-linter-kotlin-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-record == 'on-success' && needs.quick.outputs.check-linter-kotlin-runs == 'true' && steps.linter-kotlin.outcome == 'success' }}
+        run: echo The Kotlin linter tests passed at this commit
       - name: Check the Android music player
         id: music-player-android-app
+        if: ${{ needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
         continue-on-error: true
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1

@@ -251,7 +251,7 @@ with continuation lines to the next blank line or heading.
 The check reports duplicate codes,
 malformed or misplaced code lines,
 codes the forbidden-strings appendixes reserve or reject,
-and every rule over the 50-word or 200-grapheme-cluster RLM limit.
+and every rule over the 200-grapheme-cluster RLM limit.
 `RLM` counting skips the code prefix,
 line indentation and Markdown link destinations,
 keeps titles and inline code,
@@ -1371,6 +1371,72 @@ a pnpm version is a version or a tag,
 and a folder is one absolute path on one line.
 `src/pants-setup.unit.test.ts` holds these.
 
+## The test step of an npm publish
+
+`src/test-packed-npm-package.ts` runs in the pack job of `.github/workflows/npm-publish.yml`,
+after the tarball is packed and before it is uploaded as an artifact.
+
+- What runs:
+  every target named `test` or `fuzz`,
+  alone or followed by a dot,
+  that Pants lists for the package's folder and its sidecars such as `<name>.fuzz`,
+  so a new test target is run without anyone naming it here.
+  A package with none fails.
+- A `fuzz` target gets the smoke budget `push-checks.yml` gives it,
+  not the campaign's default.
+- Browser and end-to-end test files of those folders run through the root `//:test.browser` and `//:test.e2e` tasks,
+  unless a package declares its own target of that name.
+  Before the browser task it builds what `playwright/test-harness.html` imports
+  and the sidecars' `bundle` targets.
+- What it runs against:
+  the package's `dist/` folders are replaced with the ones in the tarball,
+  and compared with them again after every task,
+  because a task may rebuild the package and may write only the same bytes.
+  The tarball's manifest is not put in place:
+  it drops the `./ts` entries the repository's own imports use,
+  and the pack job's tarball inspection and smoke test check it.
+- The Playwright tasks run in the repository's image under Podman,
+  so the runner pulls it first.
+
+Run it on a checkout after packing:
+
+```sh
+# from the repository root; it replaces package/logger/core/dist with the packed files
+NPM_PACKAGE=logger/core NPM_PACK_DIR=/path/to/npm-pack RUNNER_TEMP=/path/to/scratch \
+  node package/monorepo-task/core-exec/src/test-packed-npm-package.ts
+```
+
+## The cache prune and Kotlin linter publish steps
+
+`.github/workflows/cache-prune.yml` runs `src/cache-prune.ts`.
+The families and the rule of what stays are in `src/cache-prune-rules.ts`;
+[the caching decision](../../../doc/decision/ci-caching.md) says why.
+It asks GitHub through `gh`,
+so its tests put a stand-in `gh` on `PATH`.
+A dry run still reads the real listing.
+
+`.github/workflows/kotlin-linter-publish.yml` runs these:
+
+- `src/detect-kotlin-linter-version-bump.ts`:
+  writes `should_publish` and `version`.
+- `src/validate-kotlin-linter-central-bundle.ts`:
+  checks the signed bundle with the JDK's `jar`.
+  It compares the checksum files with the staged artifacts and the names in the bundle;
+  it does not read the bytes inside the bundle.
+- `src/upload-kotlin-linter-to-maven-central.ts`:
+  uploads the bundle and waits for Sonatype.
+  Its tests replace `fetch`;
+  only a real release shows that Sonatype accepts the request.
+
+Every program here imports only `node:` modules and sibling files that do.
+The tests of these programs run with the package's `test.unit`;
+no push check runs that task.
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-24,
+citing no owner acceptance and no review by another vendor.
+
 ## Why task-depends over mise native `depends`
 
 Mise's built-in `depends` has three problems that make it unsuitable for
@@ -2288,43 +2354,72 @@ unapproved and non-final,
 written by Claude on 2026-12-24,
 no review by another vendor has read it.
 
-`package-tests` builds and runs the `test.unit` target of every TypeScript package a push can have changed,
+`package-tests` builds,
+type checks and runs the `test.unit` target of every TypeScript package a push can have changed,
 in its own job,
 `package-tests`,
 which needs only `quick`.
 Each matrix leg is one shard;
 `ci-push-checks-package-tests-shards.ts` sizes the shards from each package's measured time
-(`ci-push-checks-tested-package-times.data.ts`) and gives each shard its packages longest first.
+(`ci-push-checks-tested-package-times.data.ts`),
+with what its type check adds,
+and gives each shard its packages longest first.
+
+The type check runs in this job and not in one of its own,
+because it reads the builds the tests are built from.
+In run 51696884631,
+which left the unit tests out,
+212 type check runs across the seven legs took 450 s of Pants time,
+a median of 2.2 s each,
+of which the compiler took a median of 0.4 s,
+and the builds those legs made took 623 s,
+which a job of its own would have spent again.
 
 #### What it can test
 
 No list names the packages.
 The plan reads every package's `BUILD` file from the commit,
 and a package is testable when it declares a `test.unit` target that does not run `cargo`.
+It is type checked when a target of its own runs the TypeScript compiler and no `cargo`:
+`lint.types`,
+or `lint.types.tooling` where `lint.types` also compiles Rust
+(`package/terminal/app`,
+`package/linter/monochromatic-lint` and `package/search-shadow/cli`).
+A `lint.types` that runs only `cargo` is not run here.
 Two things are left out:
 a task another check already runs,
-which is one the catalogue names or one of the Android app's host checks,
+which is one the catalogue names,
+one of the Android app's host checks,
+or one of the type checks a fuzz check's step runs among its `TASKS`,
 compared by its Pants address,
 and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names with what keeps it from running on a hosted runner.
-`src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists.
+`src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
+and when a type check left to a step of the workflow is no longer run by one.
 
 #### What a push selects
 
 - The packages whose files changed,
   and every package that depends on one of them,
-  through the manifests or through a task its test target runs first.
-- Every package whose test declares that it reads a changed file:
+  directly or through others,
+  through the manifests,
+  through a task one of its two targets runs first,
+  or through a relative path its `tsconfig.json` names in another package.
+  The last is how a package with relative imports of another package's source is reached:
+  the compiler refuses such a file unless an `include` or `files` entry names it.
+- Every package whose test or type check declares that it reads a changed file:
   the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
-  and the `sources` and `workspace_invalidation_sources` of the test target and of every target it runs after,
+  and the `sources` and `workspace_invalidation_sources` of the two targets and of every target they run after,
   beyond what the root `BUILD`'s `sandbox_root_inputs` and `sandbox_tools` give every test.
   This is the reading `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the other checks to;
   `src/ci-push-checks-package-tests.unit.test.ts` holds this check to it.
 - Every package the record names red.
-  A red package that no longer declares a test target stays red;
+  A red package that no longer declares a test or a type check target stays red;
   one that left the tree,
   that another check now runs or that an exemption names is let go.
 - Every testable package when a change reaches them all:
   the plan's shared inputs,
+  the compiler options of `package/config/typescript/`,
+  which some packages take without declaring the dependency,
   the root files `sandbox_root_inputs` names,
   a change of `node`,
   `pnpm` or `pants` in `chromapm.lock.json`,
@@ -2353,7 +2448,18 @@ A test that reads a file no entry names is started for that file only by the dai
 
 #### What counts as a pass
 
-A package passes when its test task ends with status 0 and Pants ran a target.
+A package passes when each of its two tasks that the check runs ends with status 0 and Pants ran a target,
+and its type check printed a `TSFILE:` line,
+which the compiler writes for the build information it emits
+(`listEmittedFiles` in `package/config/typescript/tsconfig.options.json`).
+A target that is the compiler itself,
+with no `tsrs-filter` wrapper,
+prints nothing when it finds nothing
+(`package/zfs/request-to-openzfs-kernel-device`,
+with `composite` off),
+so its status alone answers.
+The tests run whatever the type check answered,
+so one push names both.
 The check reads no `[PASS]` line:
 a test file whose top `describe` has the empty name prints nothing when it passes,
 by the harness's design
@@ -2363,6 +2469,26 @@ The discovery program names each file it ran
 and fails a package with no unit test file,
 except a package `unit_test_exempt_packages.json` names,
 which passes having run nothing and says so in a warning line.
+
+#### What the Oxlint check reports as well
+
+The shared Oxlint configuration sets `typeCheck: true`,
+so the Oxlint package check already reports compiler errors in the files it lints.
+Errors planted in `package/numeric-format/core` on 2026-12-24 were reported by both checks
+(an assignment of the wrong type,
+a missing module,
+a missing return,
+an unused parameter,
+a changed signature in an imported package,
+a file left out of `include`,
+and an unknown `types` entry).
+Only the type check reported an error in a file under a folder Oxlint ignores (`src/logs/`),
+and no tracked source file lay in such a folder that day.
+What the type check adds is therefore:
+packages with a `lint.types` target and no `lint.oxlint` one,
+files Oxlint ignores,
+diagnostics a dependency's source gets under its consumer's compiler options,
+and the package's own declared check run as it declares it.
 
 #### The record
 
@@ -2386,6 +2512,12 @@ A leg stops starting packages after `START_LIMIT_MINUTES` and records the ones i
 so its record step still runs inside the job's time limit and the next push tests them.
 A leg whose package list is empty fails and records nothing.
 
+The leg's last step is the one every job with a check ends with:
+it turns the job red and prints the command that runs each red package again.
+The commands are what the leg's step publishes:
+the type check or the tests that failed,
+or the build or needed task that kept them from running.
+
 #### What a package needs of the runner
 
 `ci-push-checks-tested-package-runner-needs.data.ts` holds one entry for each package whose tests need something before they start,
@@ -2393,7 +2525,7 @@ with its reason:
 a lingering user manager,
 unprivileged user namespaces,
 the repository's history,
-a tool of `chromapm.lock.json`,
+a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
 a Pants task run first
@@ -2418,7 +2550,9 @@ each before the one that imports it,
 read the same way as for the Oxlint check.
 The package is then built by its own `build` target when it declares one,
 as its `buildAndTest` target does,
-because a test that runs the built program imports nothing a scan of imports can see.
+because a test that runs the built program imports nothing a scan of imports can see;
+its `build.js` runs first when its `build` target does not run it.
+A package that is only type checked here is built only as far as its own imports need.
 `ci-push-checks-tested-package-runner-needs.data.ts` names the packages built otherwise,
 each with its reason.
 
@@ -2504,9 +2638,10 @@ unapproved and non-final,
 written by the round of 2026-12-24 for issue 1024,
 no review by another vendor has read it.
 
-`music-player-android-app` is one check in a job of its own,
-`music-player-android-app`,
-which needs only `quick`.
+`music-player-android-app` is one of the two checks of the job `music-player-android-app`,
+which needs only `quick`;
+the other is `linter-kotlin`
+(see "The Kotlin linter's tests").
 It runs every host check of `package/music-player/android-app`,
 each through its own task of that package's `BUILD`:
 
@@ -2674,6 +2809,57 @@ so that the Windows PowerShell a test starts can load its modules
 The tests of `firewall_windows::fast_removal_tests` print how long Windows needed also when they pass.
 A crate is green only when nextest ended with status 0 and its summary line says that tests ran.
 A red crate is named in an error annotation with the tests that did not pass.
+
+### The Kotlin linter's tests
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+no review by another vendor has read it.
+
+`linter-kotlin` runs `//package/linter/kotlin:test`,
+the tests of `package/linter/kotlin`,
+as a step of the job `music-player-android-app`,
+before the app's checks.
+That job already installs the JDK,
+restores the Gradle cache and builds the linter for the app's detekt check.
+The job starts when the plan selects either check,
+and each check's step runs only when the plan selected that check.
+A run that selects `linter-kotlin` alone still installs the app's whole toolchain.
+
+It is selected by what the tests open,
+much of it outside the linter's package:
+
+- `package/linter/kotlin/`.
+- `.idea/kotlinc.xml`,
+  whose compiler version `IdeKotlinCompilerVersionTest` holds to the linter's.
+- `package/music-player/android-app/BUILD` and every `.kt` file under `package/`,
+  because `KotlinSourceCoverageTest` holds the Kotlin sources of each package that runs detekt
+  against the paths its `BUILD` file gives detekt.
+- What builds or runs the job,
+  as for the Android app check,
+  and the step's own programs.
+
+Only the `BUILD` files of the packages that run detekt are listed,
+because reading every package's `BUILD` file would start the job on most pushes.
+A new package that runs detekt is added to `reads`;
+`src/ci-push-checks-linter-kotlin-selection.unit.test.ts` fails until it is,
+and until then a change to its `BUILD` file alone is caught by the daily run.
+
+The step is green only when the task ended green,
+Gradle printed a test line for every `*Test.kt` file that holds a test,
+and no line says `FAILED`.
+Each failed test is named in an error annotation.
+A download a repository refused is reported as that,
+and not as a failing test.
+
+Measured on GitHub runners on 2026-12-24,
+with the release's Gradle entry restored and no Android check in the run:
+the step took 43 s in run 51689774775 and 63 s in run 51691259732.
+In the first,
+the step downloaded 182 MB that the restored entry does not hold,
+all but at most 2.2 MB of it what the app's detekt task downloads too.
+What the step adds to a run of both checks was not measured.
 
 ### The workflow permission check the lint step runs
 
@@ -3469,8 +3655,10 @@ and the id in the step's name is what tells their records apart:
   a `v3` record has no `part` token and its check ran as one job.
   `v5` is the bump the plan's shared inputs took:
   a `v4` record could be written by a push that changed only a workflow and was never linted.
-- `ci-push-checks-package-tests-v1`:
+- `ci-push-checks-package-tests-v2`:
   `package-tests`.
+  `v2` is the bump the type check took:
+  a `v1` record was written by a check that ran unit tests alone.
 - `ci-push-checks-closure-rust-v2`:
   `closure-rust`,
   the Rust packages the plan selected,
@@ -3537,6 +3725,8 @@ and the id in the step's name is what tells their records apart:
   the two `env-local-json` jobs.
 - `ci-push-checks-music-player-android-app-v1`:
   `music-player-android-app`.
+- `ci-push-checks-linter-kotlin-v1`:
+  `linter-kotlin`.
 - `ci-push-checks-windows-firewall-tests-v1`:
   `windows-firewall-tests`,
   the crates the plan selected,
@@ -3571,8 +3761,9 @@ What it reads is the union of three things:
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
-  which `music-player-android-app` and `windows-firewall-tests` do
-  (see "The Android app check" and "The Windows firewall tests check").
+  which the two checks of the job `music-player-android-app` and `windows-firewall-tests` do
+  (see "The Android app check",
+  "The Kotlin linter's tests" and "The Windows firewall tests check").
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
   `oxlint-packages` and `closure-rust` look at every package on such a change,
@@ -3633,3 +3824,6 @@ because the ledger it tests reads every tracked file.
 - The program reads the tree of the commit under test,
   not the working tree,
   so a dirty checkout changes nothing it decides.
+bash-output-filter:
+  output passed the filter's 120000-byte bound,
+  forwarding 40694 bytes after it unfiltered

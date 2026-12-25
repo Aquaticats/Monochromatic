@@ -21,21 +21,30 @@ import {
 //region The measured shard sizing
 
 /**
- The wall time one shard aims for.
+ The wall time one shard aims for: about what the longest measured package, `package/mvm/cli`, takes by itself, so more
+ shards would not end a run sooner and each would bill its own setup.
  */
-export const PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS: number = 600_000;
+export const PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
 
 /**
- The time one shard spends before its first package starts.
+ The time one shard spends before its first package starts: between 74 s and 104 s in the legs of runs 51682254846 and
+ 51688631828 that installed no locked tool.
  */
 export const PACKAGE_TESTS_SETUP_MILLISECONDS: number = 100_000;
+
+/**
+ What one package's type check adds to its leg: the median Pants run of a type check target in the legs of run
+ 51696884631, about a fifth of it the compiler and the rest Pants. The measured package times hold none of it.
+ */
+export const TYPE_CHECK_MILLISECONDS: number = 2_200;
 
 //endregion The measured shard sizing
 
 //region Sizing and filling the shards
 
 /**
- The measured time of one package's build and tests, or the default for a package no run has measured.
+ The measured time of one package's build and tests, or the default for a package no run has measured, with its type
+ check.
 
  @param folder - the package folder
 
@@ -47,7 +56,7 @@ export const PACKAGE_TESTS_SETUP_MILLISECONDS: number = 100_000;
  ```
  */
 export function testedPackageMillisecondsOf({ folder, }: { readonly folder: string; },): number {
-  return TESTED_PACKAGE_MILLISECONDS.get(folder,) ?? DEFAULT_TESTED_PACKAGE_MILLISECONDS;
+  return (TESTED_PACKAGE_MILLISECONDS.get(folder,) ?? DEFAULT_TESTED_PACKAGE_MILLISECONDS) + TYPE_CHECK_MILLISECONDS;
 }
 
 /**

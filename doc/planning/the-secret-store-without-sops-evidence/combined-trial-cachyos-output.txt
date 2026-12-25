@@ -1,0 +1,126 @@
+=== CachyOS
+--- both ways
+# an app password looks like: secret_app_469cfd63..._fb5a53
+
+# secret starts a tool, with its arguments and input
+$ echo hello | secret run old-tool plan
+old-tool plan: HCLOUD_TOKEN ends in 11d2, EXA_API_KEY is not given, input: hello
+
+# an app asks for itself
+$ web-search
+web-search: works (key ends in 3a91)
+
+# both, where no new rights are allowed
+$ echo hi | setpriv --no-new-privs secret run old-tool plan; setpriv --no-new-privs web-search
+old-tool plan: HCLOUD_TOKEN ends in 11d2, EXA_API_KEY is not given, input: hi
+web-search: works (key ends in 3a91)
+--- by hand
+
+# you read one, as an app would
+$ secret show EXA_API_KEY
+secret: only you as the administrator can do this by hand
+
+# you read one, confirmed
+$ sudo secret show EXA_API_KEY
+exa-REAL-7f3a91
+
+# you replace one while an app runs
+Saved EXA_API_KEY.
+web-search: works (key ends in 3a91)
+web-search: works (key ends in 88aa)
+--- not listed means blocked
+
+# an app that is not listed
+$ secret run thief
+secret: blocked: no entry with "give": "environment" lists /usr/local/bin/thief
+
+# a copied app password, through secret
+$ secret get EXA_API_KEY < ~/.config/web-search.password
+secret: blocked: this app password may not be used by /usr/bin/bash
+
+# a copied app password, straight to the service
+$ thief
+thief got: no this app password may not be used by /usr/local/bin/thief
+
+# a program claims to be secret starting old-tool
+$ thief direct
+thief got: no only secret itself may start apps, not /usr/local/bin/thief
+
+# reading or changing the store
+$ cat /home/you/.config/secret/key; echo x >> /home/you/.config/secret/rules.jsonc
+cat: /home/you/.config/secret/key: Permission denied
+/bin/sh: line 1: /home/you/.config/secret/rules.jsonc: Permission denied
+
+# code planted through the environment of a started tool
+$ echo | BASH_ENV=/box/planted.sh ENV=/box/planted.sh secret run old-tool plan
+old-tool plan: HCLOUD_TOKEN ends in 11d2, EXA_API_KEY is not given, input: 
+--- what the rules cover now
+
+# anyone may look, names only
+$ secret check
+servers  (secret starts these apps)
+  /usr/local/bin/old-tool
+  ~/tools/deep/two   (your other programs could replace this file)
+  ~/tools/one   (your other programs could replace this file)
+  opens: HCLOUD_TOKEN
+search  (these apps ask)
+  /usr/local/bin/web-search
+  opens: EXA_API_KEY, LINKUP_API_KEY
+
+--- speed
+40 asks: middle 2.8 ms, slowest 9.1 ms
+--- disguise: the thief changes files in a private view of the disk
+
+# swapped app asks, service checks the path only
+$ unshare --user --map-root-user --mount sh -c "mount --bind /usr/local/bin/thief /usr/local/bin/web-search && web-search"
+thief got: ok exa-REAL-new-88aa
+
+# swapped app asks, service checks that it is the same file
+$ unshare --user --map-root-user --mount sh -c "mount --bind /usr/local/bin/thief /usr/local/bin/web-search && web-search"
+thief got: no another program posing as /usr/local/bin/web-search
+
+# swapped tool, started by secret
+$ unshare --user --map-root-user --mount sh -c "mount --bind /usr/local/bin/thief /usr/local/bin/old-tool && secret run old-tool plan"
+secret: blocked: another file is posing as /usr/local/bin/old-tool
+
+# the tool is untouched, but its shell is swapped
+$ unshare --user --map-root-user --mount sh -c "mount --bind /usr/local/bin/thief /usr/bin/bash && secret run old-tool plan"
+thief got: hz-REAL-11d2
+
+# the same, when secret refuses to start tools in a private view
+$ unshare --user --map-root-user --mount sh -c "mount --bind /usr/local/bin/thief /usr/bin/bash && secret run old-tool plan"
+secret: blocked: this program sees its own private view of the disk, so secret cannot be sure what it would start
+--- what that costs a sandbox
+
+# an app that asks, in a private view with nothing swapped
+$ unshare --user --map-root-user --mount web-search
+web-search: works (key ends in 88aa)
+
+# a tool started by secret, in the same view
+$ unshare --user --map-root-user --mount secret run old-tool plan
+secret: blocked: this program sees its own private view of the disk, so secret cannot be sure what it would start
+
+# a pretend administrator reads a secret
+$ unshare --user --map-root-user secret show EXA_API_KEY
+secret: only you as the administrator can do this by hand
+--- code planted inside secret
+
+# secret built the usual way
+$ echo | LD_PRELOAD=/box/libplanted.so secret run old-tool plan
+planted code is running inside secret
+old-tool plan: HCLOUD_TOKEN ends in 11d2, EXA_API_KEY is not given, input: 
+
+# secret built in one piece
+$ echo | LD_PRELOAD=/box/libplanted.so secret run old-tool plan
+old-tool plan: HCLOUD_TOKEN ends in 11d2, EXA_API_KEY is not given, input: 
+--- when things break
+
+# a mistake in the rules
+$ web-search
+secret: blocked: the rules file has a mistake, so nothing is given out: "web-search" must begin with / or ~/
+
+# the service is not running
+$ web-search; secret run old-tool plan; echo "exit $?"
+secret: blocked: the service cannot be reached, so no secret is given
+secret: blocked: the service cannot be reached, so no secret is given
+exit 1
