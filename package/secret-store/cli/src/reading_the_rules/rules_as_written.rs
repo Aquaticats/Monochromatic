@@ -79,6 +79,9 @@ pub struct WrittenSecret {
     /// The fields of the address it is sent in,
     /// such as `key` in `?key=...`.
     pub sent_in_address: Vec<String>,
+    /// The texts in front of it when it is a part of the path,
+    /// such as `/bot` in `/bot<secret>/getMe`.
+    pub sent_in_path: Vec<String>,
     /// The fields of a JSON text or a form it is sent in.
     pub sent_in_text: Vec<String>,
     /// More variables that hold the same stand-in.

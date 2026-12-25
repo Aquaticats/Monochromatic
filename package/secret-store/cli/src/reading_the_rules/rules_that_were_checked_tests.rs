@@ -63,7 +63,8 @@ fn a_file_with_everything_is_read() {
           "goesTo": ["api[.]github[.]com"],
           "sentIn": ["authorization"],
           "sentInAddress": ["access_token"],
-          "sentInText": ["token"],
+          "sentInPath": ["/bot"],
+      "sentInText": ["token"],
           "alsoCalled": ["GITHUB_TOKEN"],
           "realValueFor": ["~/bin/tool"],
           "realValueWithoutLimitsFor": ["/usr/bin/other"],
@@ -77,6 +78,7 @@ fn a_file_with_everything_is_read() {
     assert!(secret.goes_to[0].fits("api.github.com"));
     assert!(secret.sent_in[0].fits("Authorization"));
     assert!(secret.sent_in_address[0].fits("access_token"));
+    assert!(secret.sent_in_path[0].fits("/bot"));
     assert!(secret.sent_in_text[0].fits("token"));
     assert_eq!(secret.also_called[0].as_text(), "GITHUB_TOKEN");
     assert!(secret.real_value_for[0].fits("/home/you/bin/tool"));
@@ -209,4 +211,27 @@ fn all_mistakes_are_told_at_once() {
             "secrets.B.alsoCalled[0]"
         ]
     );
+}
+
+/// A site gets the secrets whose rules name it,
+/// and a secret without a stand-in is never among them.
+#[test]
+fn a_site_gets_only_its_own_secrets() {
+    let source: &str = r#"{ "secrets": {
+      "A": { "goesTo": ["a[.]example"], "sentIn": ["authorization"] },
+      "BOTH": { "goesTo": ["a[.]example", "b[.]example"], "sentIn": ["authorization"] },
+      "REAL": { "goesTo": ["a[.]example"], "realValueFor": ["/usr/bin/tool"] }
+    } }"#;
+    let rules = Rules::read(source, "/home/you").expect("has no mistakes");
+    for (site, expected) in [
+        ("a.example", vec!["A", "BOTH"]),
+        ("b.example", vec!["BOTH"]),
+        ("c.example", vec![]),
+    ] {
+        let mut names: Vec<&str> = Vec::new();
+        for rule in rules.for_site(site) {
+            names.push(rule.name.as_text());
+        }
+        assert_eq!(names, expected, "{site}");
+    }
 }

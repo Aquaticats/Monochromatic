@@ -13,6 +13,7 @@
 //! export * from './keeping_secrets_in_files';
 //! export * from './reading_the_rules';
 //! export * from './making_stand_ins';
+//! export * from './putting_secrets_into_requests';
 //! ```
 
 /// Keeps each secret in an encrypted file of its own,
@@ -27,3 +28,7 @@ pub mod reading_the_rules;
 /// Makes the texts that programs get instead of secrets,
 /// and recognises them again.
 pub mod making_stand_ins;
+
+/// Puts real values into a request in the place of stand-ins,
+/// where the rules allow it.
+pub mod putting_secrets_into_requests;
