@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The next missing piece of a held file is found without looking at each held one, 2026-12-25
+
+- **Asked:**
+  `next_wanted` in `package/file-read-ahead/core-rust` no longer walks the held pieces,
+  shown by the known-red growth test turning green,
+  built on the owner's Mac.
+- **Time:**
+  58 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked:
+  held pieces are also kept as runs of neighbours,
+  and a test plays a thousand invented courses and compares each choice with the way of looking it replaced.
+  It weighed three other forms and said why each was not taken.
+- **Report against diff:**
+  held.
+  It named by itself what it had not measured (`make_room` still walks the held pieces it chooses among).
+- **Found by the session:**
+  one comment naming twice as many courses as the test plays;
+  corrected by hand.
+- **Rounds:**
+  one.
+
 ### The release suite and the smoke test on Alpine, 2026-12-24
 
 - **Asked:**
@@ -6391,3 +6414,125 @@ which did the same for the container tests.
   and two figures came from two runs.
 - **Rounds:**
   one.
+
+### Every option of a worktree add is read, 2026-12-24
+
+- **Asked:**
+  Let no spelling of an option send a new worktree to the slow way that copies every build folder.
+- **Time:**
+  112 minutes,
+  554 tool calls.
+- **Done:**
+  Six commits.
+  One reader made from Git's own table of options replaces two lists kept by hand,
+  and a test fails when Git's table gains an option nobody placed.
+  It found two faults of the same kind on the way:
+  a typed `--checkout` undid the wrapper's own `--no-checkout`,
+  and `--no-lock` would have undone the lock a ZFS clone needs.
+  What still goes the slow way says first how much it copies.
+- **Report against diff:**
+  They agree.
+  It did not leave build folders out of the slow way,
+  as asked,
+  because a decision of the owner from 2026-11-02 forbids it,
+  quoted it,
+  and finished the rest.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  A brief that contradicts a recorded decision was met as it should be:
+  the part stopped,
+  the decision quoted,
+  the rest done.
+
+### The bench package passes on GitHub, 2026-12-24
+
+- **Asked:**
+  Let the tests of `package/git-policy/cli.bench` pass on a machine whose file system has no reflinks,
+  without letting a real measurement copy byte by byte.
+- **Time:**
+  40 minutes,
+  132 tool calls.
+- **Done:**
+  One commit.
+  The way of copying is a value its caller hands in;
+  a measurement hands in the reflink and is refused with a sentence where none can be made.
+  Shown by a run on GitHub,
+  78 of 78,
+  and on this computer with the test folder in memory.
+  Four breaks on purpose.
+- **Report against diff:**
+  They agree.
+  It names what is no longer shown:
+  no test sees a reflink copy succeed.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It started one run on GitHub,
+  when everything passed here,
+  as asked.
+
+### One leftover record of a worktree blocks nothing else, 2026-12-24
+
+- **Asked:**
+  Let a registration that names no folder keep no other worktree from being removed
+  (the owner,
+  2026-12-24:
+  "even if there is a leftoverrrrrrrrrrr worktree record,
+  it should still not block everything").
+- **Time:**
+  97 minutes,
+  573 tool calls.
+- **Done:**
+  Seven commits.
+  A worktree is kept only when a `.git` file below it names the leftover registration,
+  read off a walk the removal makes anyway.
+  The leftover is named once,
+  with the commands that settle it.
+  Six tests of the built program.
+- **Report against diff:**
+  They agree.
+  It says that eight tests failed in its last whole run and passed alone,
+  that it does not know why,
+  and which guards no test shows.
+  One of its commits carried a fault it had planted for a control;
+  the next commit took it out,
+  and it says so.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  A control planted in the working tree was committed with the rest:
+  a commit names its paths,
+  and the file with the fault was one of them.
+
+### Doctor says first what needs a person, 2026-12-24
+
+- **Asked:**
+  Let `doctor` print what needs a person first and count the rest.
+- **Time:**
+  177 minutes,
+  797 tool calls,
+  nearly three times the hour a task may take.
+- **Done:**
+  Eight commits.
+  57 lines in place of 884 on the owner's computer,
+  and `--every-line` for the rest.
+- **Report against diff:**
+  They agree.
+  It named two drivers of the guest tests that read lines the short report leaves out,
+  and did not touch them because they stood outside its files.
+- **Found by the session:**
+  The session changed both drivers,
+  and the recorded cases of both,
+  which the report had not named.
+- **Rounds:**
+  The size of the task was misjudged in the brief:
+  sorting some nine hundred lines into two kinds,
+  with a reason for each,
+  was more than one hour's work.
+  Plain `cargo` called outside the repository's environment started an update of the shared toolchain,
+  which broke two builds of other sessions;
+  every brief forbids it since.

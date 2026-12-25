@@ -10,7 +10,7 @@
 //!  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 //!  `:134` to `:143`);
 //!  the words stay because a start the wrapper asks a manager for still has to name what happened
-//!  (`service_server_start_through_the_manager.rs`),
+//!  (`server_start_through_the_service_manager.rs` of the program library),
 //!  and the rendering of every failure is at the line bound the repository linter enforces,
 //!  so its words live in files beside it.
 //!

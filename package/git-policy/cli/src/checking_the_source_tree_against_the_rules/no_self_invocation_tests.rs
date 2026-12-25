@@ -294,4 +294,19 @@ fn each_added_needle_fires_on_its_own_witness_and_no_release_read() {
         !(vector.matches)("let taken = request.arguments.as_slice();"),
         "argv-vector-read fires only on the process's own vector, which every other file takes as a parameter"
     );
+    // The program library's start of a process of its own execs what it is handed, so a call of it is a start by exec.
+    let exec: &Rule = RULES
+        .iter()
+        .find(|rule| {
+            return rule.id == "exec-of-a-program";
+        })
+        .expect("exec-of-a-program");
+    assert!(
+        (exec.matches)("letlaunched=start_as_a_process_of_its_own(&background);"),
+        "exec-of-a-program does not fire on a call of the program library's start"
+    );
+    assert!(
+        !(exec.matches)("usestarting_a_background_server::server_start_as_a_process_of_its_own::{"),
+        "exec-of-a-program fires on an import of the module, which starts nothing"
+    );
 }

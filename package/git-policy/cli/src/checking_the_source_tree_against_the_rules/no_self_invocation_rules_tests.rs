@@ -106,7 +106,7 @@ pub(crate) const RULES: &[Rule] = &[
     },
     Rule {
         id: "exec-of-a-program",
-        reason: "replaces this process with a program through the C library, which is how a file starts the wrapper itself without naming its path",
+        reason: "replaces this process with a program through the C library, or starts one through the program library's start of a process of its own, which is how a file starts the wrapper itself without naming its path",
         matches: |line| {
             return [
                 "libc::execv(",
@@ -115,6 +115,8 @@ pub(crate) const RULES: &[Rule] = &[
                 "libc::execvpe(",
                 "libc::fexecve(",
                 "libc::posix_spawn(",
+                // The program library's start, which forks and calls `execv` of the program it is handed.
+                "start_as_a_process_of_its_own(",
             ]
             .iter()
             .any(|needle| {
@@ -166,8 +168,8 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the one vector the owner's answer needs: main collects it once, and the pin on main.rs fixes the one line that names it; the same row covers the one doc line above it that names `args_os`, because this scan cuts nothing",
     },
     Allowed {
-        file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_spawns_a_detached_process.rs",
+        file: "asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_server_start_by_the_wrapper.rs",
         rule: "exec-of-a-program",
-        why: "the one start the owner's answer of 2026-12-02 excepts: the commit service is a mode of this program, and the wrapper starts it itself with `fork`, `setsid` and `execv` of the program the route handed it, so no manager and no unit is needed (doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md, 'Issue 6386: the commit server is the one exception to the rule on a program starting itself')",
+        why: "the one start the owner's answer of 2026-12-02 excepts: the commit service is a mode of this program, and the wrapper starts it itself through the program library's start of a process of its own, which forks, calls `setsid` and `execv`s the program the route handed it, so no manager and no unit is needed (doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md, 'Issue 6386: the commit server is the one exception to the rule on a program starting itself')",
     },
 ];

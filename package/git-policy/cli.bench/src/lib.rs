@@ -157,7 +157,7 @@ pub mod measure_git_git;
 /// What:
 ///  Shaped fixture repositories and page-cache eviction.
 /// Why:
-///  Commit scenarios run on reflink copies with the reference hooks and fresh index.
+///  A measurement's commit scenarios run on reflink copies with the reference hooks and fresh index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
