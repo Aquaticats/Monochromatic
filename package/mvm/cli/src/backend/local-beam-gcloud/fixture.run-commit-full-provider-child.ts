@@ -17,12 +17,14 @@
 import { appendFile, } from 'node:fs/promises';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 
 import {
   createLocalBeamGcloudBackend,
   notifyOwnerAllFull,
   type GcloudPricedOffer,
   type OwnerNotice,
+  type OwnerNotificationOutcome,
 } from '../../../dist/final/node/index.mjs';
 import {
   fixtureBeamPriceListRead,
@@ -81,24 +83,41 @@ if (!isFullProviderCase(given,))
 const notificationsFile = given.notificationsFile ?? '';
 
 /**
+ Writes one notification down where the case reads it.
+
+ @param notification - what would have been posted
+ */
+async function writeDown(notification: DesktopNotification,): Promise<void> {
+  await appendFile(
+    notificationsFile,
+    `${JSON.stringify(notification,)}\n`,
+  );
+}
+
+/**
+ Tells the owner into the case's file.
+
+ @param notice - machine name and refusals
+
+ @returns what the notifier under test answers
+
+ @example
+ ```ts
+ await tellIntoTheFile({ name: 'dev-01', refusals: [] });
+ ```
+ */
+function tellIntoTheFile(notice: OwnerNotice,): Promise<OwnerNotificationOutcome> {
+  return notifyOwnerAllFull({
+    ...notice,
+    post: writeDown,
+  },);
+}
+
+/**
  The virtual provider under test.
  */
 const backend = createLocalBeamGcloudBackend({
-  ...(notificationsFile === ''
-    ? {}
-    : {
-      notifyOwner: function tellIntoTheFile(notice: OwnerNotice,) {
-        return notifyOwnerAllFull({
-          ...notice,
-          post: async function writeDown(notification,): Promise<void> {
-            await appendFile(
-              notificationsFile,
-              `${JSON.stringify(notification,)}\n`,
-            );
-          },
-        },);
-      },
-    }),
+  ...(notificationsFile === '' ? {} : { notifyOwner: tellIntoTheFile, }),
   listGcloudOffers: function offersOfTheCase() {
     if ((typeof given.gcloudOffers) === 'string')
       return Promise.reject(new Error(given.gcloudOffers,),);

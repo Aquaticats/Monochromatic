@@ -66,7 +66,9 @@ export function allProvidersFull({
 /**
  Says for the provider record whether the owner was told, and why not.
 
- @param notice - what the notification attempt came to
+ @param failure - why the notification did not go out, empty text when it did
+
+ @param sent - whether the notification server has it
 
  @returns one sentence
 
