@@ -152,7 +152,7 @@ pub(super) fn launchers_directory(destination: &std::path::Path) -> Option<std::
 /// }
 /// ```
 pub(super) fn the_worktrees_link_to_the_program(
-    destination: &std::path::Path
+    destination: &std::path::Path,
 ) -> Option<std::path::PathBuf> {
     let link: std::path::PathBuf = destination.join(TOOLCHAIN_BIN).join(CHROMAPM_PROGRAM);
     return link.is_file().then_some(link);

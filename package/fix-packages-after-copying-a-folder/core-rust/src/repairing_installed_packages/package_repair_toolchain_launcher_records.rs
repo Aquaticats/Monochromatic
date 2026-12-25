@@ -291,8 +291,7 @@ pub fn stale_launch_records(destination: &Path) -> Vec<PathBuf> {
             Some(false) => {}
             None => tracing::debug!(
                 tag = TAG,
-                message =
-                    format!("{} names no lock file and is left alone", path.display()).as_str(),
+                message = format!("{} names no lock file and is left alone", path.display()).as_str(),
             ),
         }
     }
