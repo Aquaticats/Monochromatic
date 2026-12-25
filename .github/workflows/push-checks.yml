@@ -766,6 +766,9 @@ jobs:
           PACKAGES: ${{ needs.quick.outputs.check-package-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '30'
+# A hosted runner's control groups offer no disk weight, and a test that holds a command to an empty standard error
+# would read container-limit-core's note of it as a fault.
+          CONTAINER_LIMIT_DISK_WEIGHT: 'off'
         run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-changed.ts
 # As with the Oxlint check, the record step runs whenever the test step wrote its state, red packages included, and the
 # plan reads the record only when every shard's part is present.

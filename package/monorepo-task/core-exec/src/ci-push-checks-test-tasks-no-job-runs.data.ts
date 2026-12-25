@@ -90,6 +90,10 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
+    reason: 'judges what the readers make of caches that Git ignores, which only a machine that has run the resolvers holds',
+    tasks: ['//package/config/tofu:test.external-caches',],
+  },
+  {
     reason: 'asks a service outside the repository, so an outage there would turn a push red for no change of ours',
     tasks: [
       '//package/browserslist/core-rust:test.live',

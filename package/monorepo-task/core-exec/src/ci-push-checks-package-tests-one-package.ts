@@ -263,7 +263,7 @@ export async function outcomeOf({
    The builds of the package itself: what its tests are built by, or, for a package only type checked here, what its own
    imports read.
    */
-  const ownBuilds: readonly (() => Promise<OxlintProgramAnswer>)[] = (runsTests || (testTasks.length > 0))
+  const ownBuilds: readonly (() => Promise<OxlintProgramAnswer>)[] = runsTests
     ? await tools.ownBuildsOf(folder,)
     : layout.filter(function isOwn(buildFolder: string,): boolean {
       return buildFolder === folder;
