@@ -62,4 +62,15 @@ export type {
   ScopedExpect,
 } from '@monochromatic-dev/test-harness-core-expect/ts';
 
+export {
+  TimeAgainstControlError,
+  TimeAgainstControlInputError,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+export type {
+  TimeAgainstControl,
+  TimeAgainstControlRequest,
+  TurnOfASide,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+export { expectWithinTimesOfControl, } from './time-against-control-with-report.ts';
+
 export type { DisposableSandbox, } from '@monochromatic-dev/test-harness-core-sandbox/ts';

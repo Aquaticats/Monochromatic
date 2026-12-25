@@ -20,6 +20,10 @@
       "types": "./dist/final/node/fuzz-run-count.d.mts",
       "default": "./dist/final/node/fuzz-run-count.mjs"
     },
+    "./time-a-program-run": {
+      "types": "./dist/final/node/time-a-program-run.d.mts",
+      "default": "./dist/final/node/time-a-program-run.mjs"
+    },
     "./process-state": {
       "types": "./dist/final/node/process-state.d.mts",
       "default": "./dist/final/node/process-state.mjs"
@@ -87,6 +91,10 @@
       "./fuzz-run-count": {
         "types": "./dist/final/node/fuzz-run-count.d.mts",
         "default": "./dist/final/node/fuzz-run-count.mjs"
+      },
+      "./time-a-program-run": {
+        "types": "./dist/final/node/time-a-program-run.d.mts",
+        "default": "./dist/final/node/time-a-program-run.mjs"
       },
       "./process-state": {
         "types": "./dist/final/node/process-state.d.mts",
