@@ -258,7 +258,7 @@ function startBackgroundDiskDelete({
   /**
    Entry script of this running command, which the detached worker runs again.
    */
-  const entry = process.argv[1];
+  const [, entry] = process.argv;
   if (entry === undefined)
     return;
   startDetachedProcess({
@@ -267,7 +267,8 @@ function startBackgroundDiskDelete({
       INTERNAL_GCLOUD_KEPT_DISK_SWEEP_FLAG,
       JSON.stringify({
         diskName: disk.name,
-        project,
+        projectArgs: project.projectArgs,
+        projectId: project.id,
         zone: disk.zone,
       },),
     ],

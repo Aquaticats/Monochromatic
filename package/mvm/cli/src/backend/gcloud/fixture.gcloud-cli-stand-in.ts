@@ -2343,7 +2343,15 @@ function describeRegion({
   answerJson({
     name: region,
     quotas: Object.entries(quotas ?? {})
-      .map(function oneQuota([metric, values,]: readonly [string, { readonly limit: number; readonly usage: number }],) {
+      .map(function oneQuota(
+        [metric, values,]: readonly [
+          string,
+          {
+            readonly limit: number;
+            readonly usage: number;
+          },
+        ],
+      ) {
         return {
           limit: values.limit,
           metric,

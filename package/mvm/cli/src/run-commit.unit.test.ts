@@ -921,7 +921,9 @@ async function waitForWorldDiskGone({
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one bounded poll of the stand-in world per interval
     const world = await readGcloudWorld({ state, },);
-    if (!(world.disks ?? []).some(function same(disk,) { return disk.name === name; },))
+    if (!(world.disks ?? []).some(function same(disk,) {
+      return disk.name === name;
+    },))
       return;
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between reads
     await wait(BACKGROUND_DISK_POLL_MS,);
@@ -953,7 +955,9 @@ async function waitForGcloudDiskDeleteCall({
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one bounded poll of the stand-in calls per interval
     const calls = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },);
-    if (calls.some(function namesDisk(call,) { return call.includes(name,); },))
+    if (calls.some(function namesDisk(call,) {
+      return call.includes(name,);
+    },))
       return;
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between reads
     await wait(BACKGROUND_DISK_POLL_MS,);

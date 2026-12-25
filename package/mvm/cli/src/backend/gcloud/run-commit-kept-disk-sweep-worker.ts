@@ -15,10 +15,8 @@ import {
 } from '../background-process.ts';
 import { providerRecordsDir, } from '../provider-records.ts';
 import { maskGcloudText, } from './masking.ts';
-import {
-  runGcloud,
-  type GcloudProject,
-} from './runner.ts';
+import { isRecord, } from './record-fields.ts';
+import { runGcloud, } from './runner.ts';
 
 //region Constants
 
@@ -44,6 +42,16 @@ const KEPT_DISK_MESSAGE_DIRECTORY_NAME = 'gcloud-kept-disk-messages';
 //region Pending lines
 
 /**
+ Writes one queued line to standard error.
+
+ @param text - line to write
+ */
+function writeToStderr(text: string,): void {
+  process.stderr
+    .write(text,);
+}
+
+/**
  Prints every line a failed kept-disk removal left for the next disk listing,
  once each, to standard error.
 
@@ -56,10 +64,7 @@ export async function printGcloudKeptDiskMessages(): Promise<void> {
   await printBackgroundMessages({
     dir: keptDiskRemovalMessagesDir(),
     key: GCLOUD_KEPT_DISK_MESSAGE_KEY,
-    write: function toStderr(text: string,): void {
-      process.stderr
-        .write(text,);
-    },
+    write: writeToStderr,
   },);
 }
 
@@ -93,7 +98,7 @@ export function keptDiskRemovalMessagesDir(): string {
 
  @example
  ```ts
- await runGcloudKeptDiskSweepWorker({ taskJson: JSON.stringify({ diskName, project, zone }) });
+ await runGcloudKeptDiskSweepWorker({ taskJson: JSON.stringify({ diskName, projectArgs, projectId, zone }) });
  ```
  */
 export async function runGcloudKeptDiskSweepWorker({
@@ -104,11 +109,23 @@ export async function runGcloudKeptDiskSweepWorker({
   /**
    Parsed task naming the disk and project.
    */
-  const task = JSON.parse(taskJson,) as {
-    readonly diskName: string;
-    readonly project: GcloudProject;
-    readonly zone: string;
-  };
+  const parsed: unknown = JSON.parse(taskJson,);
+  if (!isRecord(parsed,))
+    throw new Error('the kept-disk sweep task is not an object',);
+  const {
+    diskName,
+    projectArgs,
+    projectId,
+    zone,
+  } = parsed;
+  if (((typeof diskName) !== 'string') || ((typeof zone) !== 'string') || ((typeof projectId) !== 'string') || !Array.isArray(projectArgs,))
+    throw new Error('the kept-disk sweep task is incomplete',);
+  /**
+   Words after the executable for the project this command names.
+   */
+  const projectWords = projectArgs.filter(function isText(word,): word is string {
+    return (typeof word) === 'string';
+  },);
   /**
    Reason the removal failed, empty when it removed the disk.
    */
@@ -122,11 +139,10 @@ export async function runGcloudKeptDiskSweepWorker({
           'compute',
           'disks',
           'delete',
-          task.diskName,
-          `--zone=${task.zone}`,
+          diskName,
+          `--zone=${zone}`,
           '--quiet',
-          ...task.project
-            .projectArgs,
+          ...projectWords,
         ],
       },);
       if (answer.status === 0)
@@ -135,12 +151,8 @@ export async function runGcloudKeptDiskSweepWorker({
        Provider text with the project id masked.
        */
       const providerText = maskGcloudText({
-        project: task.project
-          .id,
-        text: [
-          answer.stderr,
-          answer.stdout,
-        ]
+        project: projectId,
+        text: [answer.stderr, answer.stdout,]
           .join('',)
           .trim(),
       },);
@@ -160,7 +172,7 @@ export async function runGcloudKeptDiskSweepWorker({
     await writeBackgroundMessage({
       dir: keptDiskRemovalMessagesDir(),
       key: GCLOUD_KEPT_DISK_MESSAGE_KEY,
-      text: `could not end the expired kept run-commit disk ${task.diskName} in ${task.zone}: ${reason}`,
+      text: `could not end the expired kept run-commit disk ${diskName} in ${zone}: ${reason}`,
     },);
   }
   catch (error: unknown) {

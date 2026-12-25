@@ -280,6 +280,7 @@ export async function takeOverLeftoverDisks({
        */
       const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
       if ((templateName === runName)
+        // oxlint-disable-next-line no-await-in-loop -- one own template disk checked before its delete
         && (await isExpiredUnusedKeptRunCommitDisk({
           disk,
           nowMs: Date.now(),

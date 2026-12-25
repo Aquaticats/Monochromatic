@@ -264,7 +264,7 @@ export async function oldestUnusedKeptDiskInRegion({
   /**
    Oldest candidate found.
    */
-  const oldest = candidates[0];
+  const [oldest] = candidates;
   return oldest === undefined ? {} : { disk: oldest.disk, };
 }
 
