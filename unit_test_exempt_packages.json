@@ -8,12 +8,6 @@
   "package/desktop-notification/core-rust": {
     "rust-format-check": "branch feat/desktop-notification-core-loads-the-rust-crate-into-node is working on the crate"
   },
-  "package/file-manager/variant-qt": {
-    "starts-the-command": {
-      "monochromatic-file-manager-qt": "open gap found on 2026-12-24, no branch closes it: no test starts the Qt window program"
-    },
-    "rust-format-check": "branch feat/monorepo-task-core-exec-push-checks-start-the-window-programs has uncommitted changes to the crate"
-  },
   "package/music-player/android-app/rust": {
     "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
   },

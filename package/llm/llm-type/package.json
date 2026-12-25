@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/llm-llm-type",
   "description": "Shared OpenAI-compatible LLM client types: chat roles, text and multimodal message envelopes, non-streaming chat-completion responses, and token usage, composable per consumer via intersection.",
   "type": "module",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

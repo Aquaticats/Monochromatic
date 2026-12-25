@@ -29,7 +29,7 @@
   "dependencies": {
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*"
   },
-  "version": "0.0.7",
+  "version": "0.0.8",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

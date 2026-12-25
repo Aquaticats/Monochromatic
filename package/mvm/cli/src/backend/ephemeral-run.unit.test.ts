@@ -89,6 +89,7 @@ type Recorded = {
    */
   readonly creates: {
     readonly name: string;
+    readonly forOneCommand?: boolean;
     readonly memoryGiB?: number;
     readonly network?: string;
     readonly vcpus?: number;
@@ -96,7 +97,7 @@ type Recorded = {
   /**
    Arguments of every clone call, in order.
    */
-  readonly clones: { readonly destination: string; readonly source: string; }[];
+  readonly clones: { readonly destination: string; readonly forOneCommand?: boolean; readonly source: string; }[];
   /**
    Names every destroy call was given.
    */
@@ -826,6 +827,8 @@ await describe({
         const [created,] = recorded.creates;
         expect(created?.memoryGiB,).toBe(ASKED_MEMORY_GIB,);
         expect(created?.vcpus,).toBe(ASKED_VCPUS,);
+        // The machine is marked as made for one command, which gives it an end at a provider that has one.
+        expect(created?.forOneCommand,).toBe(true,);
         // The command ran in the machine the create made, and that machine was destroyed.
         expect(recorded.execs,).toHaveLength(1,);
         expect(recorded.execs[0]?.name,).toBe(created?.name,);
@@ -862,6 +865,7 @@ await describe({
         expect(recorded.creates,).toHaveLength(0,);
         expect(recorded.clones,).toHaveLength(1,);
         expect(recorded.clones[0]?.source,).toBe('base-01',);
+        expect(recorded.clones[0]?.forOneCommand,).toBe(true,);
         expect(recorded.execs[0]?.name,).toBe(recorded.clones[0]?.destination,);
         // A clone keeps its source's size and made no size choice, so it names none.
         expect(result.created.sizeLine,).toBe('',);

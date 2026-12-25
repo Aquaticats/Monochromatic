@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/agent-harness-shared-usage-projection",
   "description": "Shared usage projection and rate-limit segment formatting for agent harness statuslines.",
   "type": "module",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

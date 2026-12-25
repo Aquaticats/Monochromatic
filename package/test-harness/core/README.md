@@ -141,6 +141,54 @@ or asks for zero runs,
 so a campaign that would run no property cannot pass silently.
 The built artifact is published as `./fuzz-run-count`.
 
+## Disk work of a run
+
+A fast drive hides disk work,
+so a test counts it and never judges it by a time.
+`@monochromatic-dev/test-harness-core/ts/expect-disk-work-of-a-run.ts` holds
+`expectDiskWorkOfRunWithin`,
+which runs a command under [`strace`](https://man7.org/linux/man-pages/man1/strace.1.html),
+counts opens,
+failed opens,
+looks at a file,
+reads and the bytes read,
+folder listings,
+mappings,
+writes,
+waits for the drive and changes on the files under the folders the test names,
+counts the programs the command started,
+and fails when any of it is more than the job needs.
+`countDiskWork` of `ts/count-disk-work-of-a-run.ts` gives the counts alone,
+for a comparison with a control run.
+`readingEachFileOnce` is the bound of a job that reads each file it needs once,
+whole,
+taken from the files on the drive after the run.
+A test that cannot import this package,
+as the test of a Rust crate cannot,
+runs `src/count-disk-work-for-a-test-in-another-language.ts` with Node from its source,
+which counts and judges by the same code.
+
+The bound comes from the input the test gave the program
+(a file read once costs one open and no more bytes than it holds),
+never from a number typed in.
+
+It needs Linux and `strace`,
+and fails when it cannot count:
+when `strace` is missing or refused,
+when the program's own start is not in the trace,
+and when the program makes an `io_uring` ring that the kernel reads by itself.
+
+What it cannot see:
+the reads of a file mapped into memory
+(the mapping is counted),
+which includes the program's own file and its libraries;
+work the program asks another,
+already running program to do;
+and work sent through an `io_uring` ring the program enters itself.
+It sets `UV_USE_IO_URING=0`,
+so Node's file work shows as ordinary calls.
+The built artifacts are published as `./expect-disk-work-of-a-run` and `./count-disk-work-of-a-run`.
+
 ## Node V8 coverage child environment
 
 `@monochromatic-dev/test-harness-core/ts/node-v8-coverage-child-environment.ts`

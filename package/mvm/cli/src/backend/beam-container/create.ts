@@ -33,6 +33,7 @@ import {
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { beamCachyosPlainImageId, } from './cachyos-plain-image.ts';
+import { EXEC_TIMEOUT_SECONDS, } from './exec.ts';
 import {
   BEAM_CONTAINER_REGION,
   BEAM_CONTAINER_TTL_SECONDS,
@@ -42,6 +43,16 @@ import {
 import { beamContainerImageRefusal, } from './image-refusal.ts';
 
 //region Constants
+
+/**
+ Lifetime of a sandbox made for one command, in seconds. Beam's `--ttl` here is a
+ lifetime, not an idle limit: "Running processes do not make a finite TTL
+ unlimited" (`https://docs.beam.cloud/v2/sandbox/configuration`, read on
+ 2026-12-24, about the SDK's same setting). So the lifetime holds the longest one
+ command may take, the hour after which mvm ends it itself, and the fifteen
+ minutes a sandbox otherwise lives, for what happens around the command.
+ */
+export const BEAM_CONTAINER_ONE_COMMAND_TTL_SECONDS: number = EXEC_TIMEOUT_SECONDS + BEAM_CONTAINER_TTL_SECONDS;
 
 /**
  Milliseconds one `beam container create` may take before mvm stops it.
@@ -115,6 +126,9 @@ export function containerIdOfCreateAnswer(stdout: string,): string {
 
  @param name - machine name without mvm's prefix
 
+ @param forOneCommand - whether the sandbox is made for one command, which then
+ gets a lifetime no command still running meets
+
  @param image - image the caller named: `cachyos-plain` or none; Beam's sandbox CLI takes no image reference, so
  any other name is refused
 
@@ -134,6 +148,7 @@ export function containerIdOfCreateAnswer(stdout: string,): string {
  ```
  */
 export async function beamContainerCreate({
+  forOneCommand,
   image,
   location,
   memoryGiB,
@@ -141,6 +156,7 @@ export async function beamContainerCreate({
   vcpus,
 }: {
   readonly name: string;
+  readonly forOneCommand?: boolean;
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
@@ -213,7 +229,7 @@ export async function beamContainerCreate({
       '--memory',
       String(memoryMiB,),
       '--ttl',
-      String(BEAM_CONTAINER_TTL_SECONDS,),
+      String((forOneCommand === true) ? BEAM_CONTAINER_ONE_COMMAND_TTL_SECONDS : BEAM_CONTAINER_TTL_SECONDS,),
       '--format',
       'json',
     ],
