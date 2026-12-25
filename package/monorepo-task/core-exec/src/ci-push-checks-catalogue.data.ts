@@ -17,6 +17,7 @@
  @module
  */
 
+import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
 
 //region The shared inputs every check reads
@@ -418,7 +419,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'oxlint-packages',
-    marker: `${MARKER_MASTHEAD}-oxlint-packages-v4`,
+    marker: `${MARKER_MASTHEAD}-oxlint-packages-v5`,
     reads: [
       'package/',
     ],
@@ -504,6 +505,61 @@ const QUICK_CHECKS: readonly PushCheck[] = [
 ];
 
 //endregion The quick checks
+
+//region The package tests check
+
+/**
+ The type check and the unit tests of every TypeScript package, found from the packages' own `BUILD` files.
+
+ Its packages are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
+ rest; it runs in its own job, which the plan splits into shards.
+ */
+const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'package-tests',
+    title: 'type check and test the changed TypeScript packages',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'package-tests',
+    marker: `${MARKER_MASTHEAD}-package-tests-v2`,
+    reads: [
+      'package/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+];
+
+//endregion The package tests check
+
+//region The Rust lint check
+
+/**
+ Clippy and rustfmt of every Rust crate, each run through the crate's own `BUILD` targets.
+
+ Its crates are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
+ rest; it runs in its own job, which the plan splits into shards. It reads its own shared inputs, because a run of every
+ crate takes several shards' worth of runner time.
+ */
+const RUST_LINT_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'rust-lint',
+    title: 'run Clippy and rustfmt over the changed Rust crates',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'rust-lint',
+    marker: `${MARKER_MASTHEAD}-rust-lint-v1`,
+    reads: [
+      'package/',
+      'chromapm.lock.json',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: RUST_LINT_SHARED_INPUT_PATTERNS,
+  },
+];
+
+//endregion The Rust lint check
 
 //region The heavy checks on Linux
 
@@ -800,6 +856,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
   // The unit test runner reads the list of excused packages through this.
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
@@ -903,11 +960,13 @@ const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
  */
 export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...QUICK_CHECKS,
+  ...PACKAGE_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,
   ...ENV_LOCAL_JSON_CHECKS,
   ...ANDROID_APP_CHECKS,
+  ...RUST_LINT_CHECKS,
   ...LINTER_KOTLIN_CHECKS,
 ].toSorted(function byId(
   left: PushCheck,

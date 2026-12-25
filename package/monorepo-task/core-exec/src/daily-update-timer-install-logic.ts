@@ -23,7 +23,10 @@ import {
   availableParallelism,
   homedir,
 } from 'node:os';
-import { join, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
 import { parseArgs, } from 'node:util';
 
 import { cpuQuota, } from './daily-update-cpu-quota.ts';
@@ -198,9 +201,10 @@ export async function requireMainCheckout(repository: string,): Promise<void> {
     ],
   },);
   /**
-   Git directory shared by every worktree of the repository.
+   Git directory shared by every worktree of the repository. Git prints it relative to a main checkout and absolute in a
+   linked worktree, so it is resolved against the checkout rather than joined onto it.
    */
-  const commonDirectory = join(
+  const commonDirectory = resolve(
     repository,
     await outputOf({
       program: 'git',

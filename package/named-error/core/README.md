@@ -52,10 +52,10 @@ because upstream `conf`,
 `p-map`,
 and their siblings throw `TypeError`,
 and a caller's `instanceof TypeError` must keep its answer there.
-Those classes keep
-their base and take their name from the class rather than from a repeated
-literal,
-so the identifier is still stated once.
+Those classes keep their base.
+The classes of `package/upstream-fork/conf` take their name from the class,
+as in `this.name = InvalidKeyError.name`;
+those of the other forks write it as a literal.
 
 ## Bundling
 
