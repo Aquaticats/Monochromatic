@@ -336,6 +336,14 @@ and what those links point at decides which code answers a call:
 - [The Konsole guide](konsole-launches-with-odytty-as-default.md) lists the programs that pick Konsole themselves,
   the per-application changes and how Konsole was removed.
 
+### KDE System Monitor
+
+- [Closing its window changes `overview.page` when nobody edited it](kde-system-monitor-saves-its-overview-page-when-nothing-was-edited.md):
+   how to tell a saved copy from an edited page,
+   and what that means for restoring one.
+- [Blank pages and missing sensors](plasma-systemmonitor-blank-pages.md)
+   after a missing temporary directory and an inactive sensor service.
+
 ### [Bash and CLI](bash.md)
 
 Bash shell and CLI tool quirks that cause confusing behavior:
