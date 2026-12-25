@@ -7,16 +7,11 @@ import {
 import {
   buildBranchHeadArguments,
   buildCompareArguments,
-  buildTreeIdsRequest,
   movedForward,
   parseBranchComparison,
   parseBranchHead,
-  parseChangedTreePaths,
 } from './branch-api.ts';
-import {
-  compareFileLimit,
-  comparisonStatuses,
-} from './constants.ts';
+import { comparisonStatuses } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
 
 /**
@@ -39,35 +34,6 @@ function thrownBy(action: () => unknown): unknown {
     return error;
   }
   return undefined;
-}
-
-/**
- Build the answer of the compare endpoint.
-
- @param status - the status the endpoint reports
- @param files - the listed files
- @returns the JSON text
- */
-function comparisonBody({
-  status,
-  files,
-}: {
-  readonly status: string;
-  readonly files: readonly Readonly<Record<string, unknown>>[];
-}): string {
-  return JSON.stringify({ status, files });
-}
-
-/**
- Build a list of distinct listed files.
-
- @param count - how many files
- @returns the files
- */
-function listedFiles(count: number): readonly { readonly filename: string }[] {
-  return Array.from({ length: count }, function fileAt(_value, index) {
-    return { filename: `docs/file-${String(index)}.md` };
-  });
 }
 
 await describe({
@@ -151,49 +117,19 @@ await describe({
       name: parseBranchComparison.name,
       children: [
         it({
-          name: 'reads the status and the changed paths',
+          name: 'reads the status, whatever else the answer holds',
           fn: async () => {
-            const result = parseBranchComparison(comparisonBody({
-              status: comparisonStatuses.ahead,
-              files: [{ filename: 'a/x' }, { filename: 'b/y' }],
-            }));
-            expect(result).toEqual({
+            const body = JSON.stringify({ status: comparisonStatuses.ahead, files: [{ filename: 'a' }] });
+            expect(parseBranchComparison(body)).toEqual({
               found: true,
-              value: { status: comparisonStatuses.ahead, changedPaths: ['a/x', 'b/y'], truncated: false },
+              value: { status: comparisonStatuses.ahead },
             });
-          },
-        }),
-        it({
-          name: 'lists the old path of a renamed file beside its new one',
-          fn: async () => {
-            const result = parseBranchComparison(comparisonBody({
-              status: comparisonStatuses.ahead,
-              files: [{ filename: 'new/x', previous_filename: 'old/x' }],
-            }));
-            expect(result.found ? result.value.changedPaths : []).toEqual(['new/x', 'old/x']);
-          },
-        }),
-        it({
-          name: 'marks a list as cut when it is as long as the endpoint ever gives, and not one file earlier',
-          fn: async () => {
-            const cut = parseBranchComparison(comparisonBody({
-              status: comparisonStatuses.ahead,
-              files: listedFiles(compareFileLimit),
-            }));
-            const whole = parseBranchComparison(comparisonBody({
-              status: comparisonStatuses.ahead,
-              files: listedFiles(compareFileLimit - 1),
-            }));
-            expect(cut.found ? cut.value.truncated : undefined).toBe(true);
-            expect(whole.found ? whole.value.truncated : undefined).toBe(false);
           },
         }),
         ...[
           ['text that is not JSON', 'not json'],
           ['an answer that is not an object', '[]'],
           ['an answer without a status', JSON.stringify({ files: [] })],
-          ['an answer without files', JSON.stringify({ status: comparisonStatuses.ahead })],
-          ['a file without a name', JSON.stringify({ status: comparisonStatuses.ahead, files: [{ sha: 'x' }] })],
         ].map(function missingCase([label = '', body = '']) {
           return it({
             name: `reports no comparison for ${label}`,
@@ -211,128 +147,15 @@ await describe({
           return it({
             name: `accepts a head that is ${status}`,
             fn: async () => {
-              expect(movedForward({ status, changedPaths: [], truncated: false })).toBe(true);
+              expect(movedForward({ status })).toBe(true);
             },
           });
         }),
         ...['behind', 'diverged', ''].map(function otherCase(status) {
           return it({
-            name: `refuses a head that is ${JSON.stringify(status)}, whose changes a comparison would not describe`,
+            name: `refuses a head that is ${JSON.stringify(status)}, which does not hold the base`,
             fn: async () => {
-              expect(movedForward({ status, changedPaths: [], truncated: false })).toBe(false);
-            },
-          });
-        }),
-      ],
-    }),
-    describe({
-      name: buildTreeIdsRequest.name,
-      children: [
-        it({
-          name: 'asks for the object name of each path at both commits, with every path in a variable',
-          fn: async () => {
-            const paths = ['package/a', 'package/x/Cargo.toml'];
-            const request = JSON.parse(buildTreeIdsRequest({ repo: 'Aquaticats/Monochromatic', base, head, paths })) as {
-              query: string;
-              variables: Record<string, string>;
-            };
-            expect(request.variables).toEqual({
-              owner: 'Aquaticats',
-              name: 'Monochromatic',
-              b0: `${base}:${paths[0]}`,
-              h0: `${head}:${paths[0]}`,
-              b1: `${base}:${paths[1]}`,
-              h1: `${head}:${paths[1]}`,
-            });
-            for (const alias of ['b0', 'h0', 'b1', 'h1']) {
-              expect(request.query).toContain(`$${alias}: String!`);
-              expect(request.query).toContain(`${alias}: object(expression: $${alias})`);
-            }
-          },
-        }),
-        it({
-          name: 'keeps a path with quotes, braces and a newline out of the query text',
-          fn: async () => {
-            const hostile = 'a"b}{c\nd) { evil }';
-            const request = JSON.parse(buildTreeIdsRequest({ repo: 'o/r', base, head, paths: [hostile] })) as {
-              query: string;
-              variables: Record<string, string>;
-            };
-            expect(request.query).not.toContain('evil');
-            expect(request.variables.b0).toBe(`${base}:${hostile}`);
-          },
-        }),
-        it({
-          name: 'refuses no path, a malformed repository and a commit that is not a full object name',
-          fn: async () => {
-            expect(thrownBy(() => buildTreeIdsRequest({ repo: 'o/r', base, head, paths: [] }))).toBeInstanceOf(CrateReleaseError);
-            expect(thrownBy(() => buildTreeIdsRequest({ repo: 'o', base, head, paths: ['a'] }))).toBeInstanceOf(CrateReleaseError);
-            expect(thrownBy(() => buildTreeIdsRequest({ repo: 'o/r', base: 'main', head, paths: ['a'] }))).toBeInstanceOf(CrateReleaseError);
-            expect(thrownBy(() => buildTreeIdsRequest({ repo: 'o/r', base, head: 'x', paths: ['a'] }))).toBeInstanceOf(CrateReleaseError);
-          },
-        }),
-      ],
-    }),
-    describe({
-      name: parseChangedTreePaths.name,
-      children: [
-        it({
-          name: 'picks the paths whose object names differ, in the order given',
-          fn: async () => {
-            const body = JSON.stringify({
-              data: {
-                repository: {
-                  b0: { oid: 'same' },
-                  h0: { oid: 'same' },
-                  b1: { oid: 'one' },
-                  h1: { oid: 'two' },
-                  b2: { oid: 'three' },
-                  h2: { oid: 'four' },
-                },
-              },
-            });
-            expect(parseChangedTreePaths({ body, paths: ['p0', 'p1', 'p2'] })).toEqual({ found: true, value: ['p1', 'p2'] });
-          },
-        }),
-        it({
-          name: 'treats a path missing at both commits as unchanged and a path missing at one as changed',
-          fn: async () => {
-            const body = JSON.stringify({
-              data: {
-                repository: {
-                  b0: null,
-                  h0: null,
-                  b1: { oid: 'one' },
-                  h1: null,
-                  b2: null,
-                  h2: { oid: 'two' },
-                },
-              },
-            });
-            expect(parseChangedTreePaths({ body, paths: ['p0', 'p1', 'p2'] })).toEqual({ found: true, value: ['p1', 'p2'] });
-          },
-        }),
-        it({
-          name: 'reports the errors GitHub gave instead of guessing',
-          fn: async () => {
-            const result = parseChangedTreePaths({
-              body: JSON.stringify({ errors: [{ message: 'Resource not accessible' }] }),
-              paths: ['p0'],
-            });
-            expect(result.found).toBe(false);
-            expect(result.found ? '' : result.reason).toContain('Resource not accessible');
-          },
-        }),
-        ...[
-          ['text that is not JSON', 'not json'],
-          ['an answer without a repository', '{"data":{}}'],
-          ['an answer that lacks the head name of a path', JSON.stringify({ data: { repository: { b0: { oid: 'x' } } } })],
-          ['a name that is not text', JSON.stringify({ data: { repository: { b0: { oid: 5 }, h0: { oid: 'x' } } } })],
-        ].map(function missingCase([label = '', body = '']) {
-          return it({
-            name: `reports a miss for ${label}`,
-            fn: async () => {
-              expect(parseChangedTreePaths({ body, paths: ['p0'] }).found).toBe(false);
+              expect(movedForward({ status })).toBe(false);
             },
           });
         }),
