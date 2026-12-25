@@ -1,0 +1,378 @@
+/**
+ Making an AWS machine: the offers in the order of price, one fleet request at a
+ time until one makes a machine, its end set inside it and at Amazon's
+ scheduler, and a first answer from it over Session Manager. Whatever a create
+ that fails had made is ended before the failure is told.
+
+ @module
+ */
+
+import { randomBytes, } from 'node:crypto';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { VM_PREFIX, } from '../../config.ts';
+import {
+  type NetworkMode,
+  refuseNetworkNoneOnRentedMachine,
+} from '../../network-mode.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import { readyLine, } from '../../ready-line.ts';
+import { keepCleaningUpThroughSignals, } from '../run-commit/keep-cleaning-up-through-signals.ts';
+import type { CreatedMachine, } from '../types.ts';
+import { readAwsCreateOffers, } from './create-offers.ts';
+import {
+  askForOne,
+  type Progress,
+} from './create-ask-for-one.ts';
+import {
+  mayStand,
+  removeTemplates,
+  scheduleTheEnd,
+} from './create-ending-what-was-made.ts';
+import { claimName, } from './create-name.ts';
+import {
+  AwsSignInError,
+} from './failure.ts';
+import {
+  readAwsPublicKey,
+  removeAwsRecord,
+  writeAwsRecord,
+} from './kept-on-this-computer.ts';
+import {
+  awsUserData,
+  deleteEndSchedule,
+  durationSeconds,
+} from './machine-end.ts';
+import { validateAwsName, } from './machine-name.ts';
+import {
+  AWS_DEFAULT_DELETE_AFTER,
+} from './machine-settings.ts';
+import { terminateAwsMachines, } from './machines-found.ts';
+import { AwsCreateFailureError, } from './refusal-kinds.ts';
+import {
+  reachAwsMachine,
+} from './ssh-through-session.ts';
+import { requireSessionPlugin, } from './session-manager-connection.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ Bytes of the word that marks what one create asked for.
+ */
+const REQUEST_WORD_BYTES = 4;
+
+/**
+ Milliseconds in one second of a duration.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ Says a later signal arrived while the create is still ending what it made.
+
+ @param signal - signal that arrived
+ */
+function sayStillEnding(signal: NodeJS.Signals,): void {
+  l.warn(`${signal}: still ending what this create made`,);
+}
+
+/**
+ Refuses an image the backend does not boot.
+
+ @param image - image the caller named
+
+ @throws Error for any other than the default Ubuntu
+ */
+function refuseOtherImage(image?: string,): void {
+  if ((image !== undefined) && (image !== '')
+    && (image !== 'ubuntu')) {
+    throw new Error(
+      `the aws backend boots Ubuntu 24.04 only so far: leave out --image, which named "${image}"`,
+    );
+  }
+}
+
+/**
+ Makes an AWS machine and returns once it answers and its two ends are set.
+
+ @param deleteAfter - how long the machine lives, such as `2h`, or omitted for
+ {@link AWS_DEFAULT_DELETE_AFTER}
+
+ @param image - image, only the default Ubuntu
+
+ @param location - regions to search, or omitted for every enabled one
+
+ @param memoryGiB - least memory, or omitted
+
+ @param name - machine name without the mvm- prefix
+
+ @param needs - what the job needs of its virtual machine, or omitted
+
+ @param network - network mode; `none` is refused
+
+ @param overrideFlag - option the calling command parses to name a type
+
+ @param serverType - instance type named outright, or omitted
+
+ @param vcpus - fewest virtual CPUs, or omitted
+
+ @returns the line naming the machine's type, market, zone, price and end
+
+ @throws {@link AwsCreateFailureError} when no machine could be had, {@link AwsSignInError}
+ when nobody is signed in
+
+ @example
+ ```ts
+ await awsCreate({ location: 'us-east-1', name: 'dev-01', vcpus: 4 });
+ ```
+ */
+export async function awsCreate({
+  deleteAfter,
+  image,
+  location,
+  memoryGiB,
+  name,
+  needs,
+  network,
+  overrideFlag,
+  serverType,
+  vcpus,
+}: {
+  readonly name: string;
+  readonly deleteAfter?: string;
+  readonly image?: string;
+  readonly location?: string;
+  readonly memoryGiB?: number;
+  readonly needs?: readonly VirtualMachineNeed[];
+  readonly network?: NetworkMode;
+  readonly overrideFlag?: string;
+  readonly serverType?: string;
+  readonly vcpus?: number;
+},): Promise<CreatedMachine> {
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'aws',
+    ...((network === undefined) ? {} : { network, }),
+  },);
+  validateAwsName(name,);
+  refuseOtherImage(image,);
+  /**
+   Seconds the machine lives.
+   */
+  const afterSeconds = durationSeconds(deleteAfter ?? AWS_DEFAULT_DELETE_AFTER,);
+  // A machine nothing can reach is not rented.
+  await requireSessionPlugin();
+  /**
+   When the machine ends.
+   */
+  const endsAt = new Date(Date.now() + (afterSeconds * MILLISECONDS_PER_SECOND),).toISOString();
+  /**
+   What the create carries, starting with its claim on the name.
+   */
+  const progress: Progress = {
+    mayStand: false,
+    record: await claimName({
+      endsAt,
+      name,
+    },),
+  };
+  /**
+   Whether a signal asked the create to stop.
+   */
+  const stop = { asked: false, };
+  /**
+   Keeps the process alive through signals until what it made is kept or ended.
+   */
+  using _signals = keepCleaningUpThroughSignals({
+    onFirst: function askToStop(signal,) {
+      stop.asked = true;
+      l.warn(`${signal}: ending what this create made`,);
+    },
+    onLater: sayStillEnding,
+  },);
+  /**
+   Whether a signal has asked to stop.
+
+   @returns whether it has
+   */
+  function interrupted(): boolean {
+    return stop.asked;
+  }
+  /**
+   Launch templates made, by region, removed however the create ends.
+   */
+  const templates = new Map<string, string>();
+  /**
+   Removes the launch templates made, however this create ends.
+   */
+  await using _cleanupTemplates = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await removeTemplates(templates,);
+    },
+  };
+  try {
+    /**
+     The offers and the key, read at once.
+     */
+    const [
+      { offers, },
+      publicKey,
+    ] = await Promise.all([
+      readAwsCreateOffers({
+        ...((image === undefined) ? {} : { image, }),
+        ...((location === undefined) ? {} : { location, }),
+        ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+        ...((needs === undefined) ? {} : { needs, }),
+        ...((overrideFlag === undefined) ? {} : { overrideFlag, }),
+        ...((serverType === undefined) ? {} : { serverType, }),
+        ...((vcpus === undefined) ? {} : { vcpus, }),
+      },),
+      readAwsPublicKey(),
+    ],);
+    /**
+     The machine a fleet request made.
+     */
+    const {
+      instanceId,
+      offer,
+      roles,
+    } = await askForOne({
+      afterSeconds,
+      endsAt,
+      interrupted,
+      kvm: needs?.includes('kvm',) === true,
+      name,
+      offers,
+      progress,
+      publicKey,
+      requestWord: randomBytes(REQUEST_WORD_BYTES,)
+        .toString('hex',),
+      templates,
+    },);
+    /**
+     Region the machine stands in.
+     */
+    const { region, } = offer;
+    progress.record = {
+      ...progress.record,
+      instanceId,
+      memoryGiB: offer.memoryGiB,
+    };
+    try {
+      await writeAwsRecord(progress.record,);
+      progress.record = {
+        ...progress.record,
+        scheduleName: await scheduleTheEnd({
+          endsAt,
+          instanceId,
+          name,
+          region,
+          roleArn: roles.schedulerRoleArn,
+        },),
+      };
+      await writeAwsRecord(progress.record,);
+      if (interrupted())
+        throw new Error('the create was interrupted after Amazon made the machine: run the create again when you are ready',);
+      /**
+       Zone the machine says it is in.
+       */
+      const zone = await reachAwsMachine({
+        instanceId,
+        interrupted,
+        name,
+        region,
+      },);
+      progress.record = {
+        endsAt,
+        instanceId,
+        memoryGiB: offer.memoryGiB,
+        name,
+        region,
+        ...((progress.record
+          .scheduleName
+          === undefined) ? {} : { scheduleName: progress.record
+            .scheduleName, }),
+        zone,
+      };
+      await writeAwsRecord(progress.record,);
+      /**
+       The machine's type, market, zone, price and end, in one line.
+       */
+      const sizeLine = `${offer.name} ${offer.market} in ${(zone === '') ? region : zone} (${String(offer.vcpus,)} vCPUs, ${String(offer.memoryGiB,)} GiB), ${
+        (offer.usdPerHour === undefined)
+          ? 'no price read for it'
+          : `${String(offer.usdPerHour,)} USD per hour by the price read at this create`
+      }, set to end itself at ${endsAt}`;
+      l.info(`made ${VM_PREFIX}${name} as ${sizeLine}`,);
+      l.info(readyLine({
+        backend: 'aws',
+        cloud: 'AWS',
+        machineType: offer.name,
+        name,
+        notes: [offer.market,],
+        zone: (zone === '') ? region : zone,
+      },),);
+      return {
+        provider: 'aws',
+        providerName: `${VM_PREFIX}${name}`,
+        sizeLine,
+        zone,
+      };
+    }
+    catch (error: unknown) {
+      l.warn(`ending ${VM_PREFIX}${name}, whose create failed: ${caughtValueText(error,)}`,);
+      try {
+        await terminateAwsMachines({
+          ids: [instanceId,],
+          region,
+        },);
+        if (progress.record
+          .scheduleName
+          !== undefined) {
+          await deleteEndSchedule({
+            region,
+            schedule: progress.record
+              .scheduleName,
+          },);
+        }
+        progress.mayStand = false;
+      }
+      catch (endingError: unknown) {
+        throw new AwsCreateFailureError({
+          cause: error,
+          kind: 'outage',
+          message: mayStand({
+            endsAt,
+            name,
+            why: endingError,
+          },),
+        },);
+      }
+      throw new AwsCreateFailureError({
+        cause: error,
+        kind: 'outage',
+        message: `creating ${VM_PREFIX}${name} at AWS failed and the machine was ended: ${caughtValueText(error,)}`,
+      },);
+    }
+  }
+  catch (error: unknown) {
+    if (!progress.mayStand)
+      await removeAwsRecord(name,);
+    else {
+      /**
+       The record without its maker, which keeps the region for a destroy.
+       */
+      const {
+        makerProcess: _ended,
+        ...kept
+      } = progress.record;
+      await writeAwsRecord(kept,);
+    }
+    throw error;
+  }
+}
+
+//endregion Create
