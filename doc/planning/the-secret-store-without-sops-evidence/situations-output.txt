@@ -1,0 +1,115 @@
+useradd: failure while writing changes to /etc/passwd
+chpasswd: line 1: user 'deploy' does not exist
+chpasswd: error detected, changes ignored
+Saving key "/home/you/.config/secret/secrets/SSH_KEY" failed: Permission denied
+install: invalid user 'deploy'
+install: invalid user 'deploy'
+unix_listener: cannot bind to path /run/secret-agent.real: Permission denied
+Error connecting to agent: No such file or directory
+server started
+ready: psql (PostgreSQL) 18.7, restic 0.20.0, git version 2.98.0, npm 11.21.3, OpenSSH_10.6p2
+--- web
+# one fixed site: gh
+   (secret) you@pc:~$ gh api user --jq .login
+   you
+   (secret) you@pc:~$ exit
+# many addresses, one pattern
+   (secret) you@pc:~$ ./send STORAGE_KEY photos.storage.example; ./send STORAGE_KEY backups.storage.example
+   photos.storage.example received: storage-REAL-made-up-9b20
+   backups.storage.example received: storage-REAL-made-up-9b20
+   (secret) you@pc:~$ exit
+# a pattern that is too wide
+   (secret) you@pc:~$ ./send SLOPPY_KEY thief.example
+   thief.example received: sloppy-REAL-made-up-66f0
+   (secret) you@pc:~$ exit
+# an address not in the rules
+   (secret) you@pc:~$ ./send GH_TOKEN my-own-server.example
+   my-own-server.example received: standin_GH_TOKEN_463_44126117_962db102c68a98e1c4d9
+   (secret) you@pc:~$ exit
+# the site sends you on to another site
+   (secret) you@pc:~$ curl --silent --show-error --max-time 6 --location -H "x-api-key: $STORAGE_KEY" https://photos.storage.example/moved
+   thief.example received: standin_STORAGE_KEY_472_44126126_9a3d9a970e4664c7a385
+   (secret) you@pc:~$ exit
+# the key goes in the text, as JSON
+   (secret) you@pc:~$ curl --silent --show-error --max-time 6 --json "{\"api_key\":\"$SEARCH_KEY\"}" https://api.search.example/search
+   {"results":2}
+   (secret) you@pc:~$ exit
+# login that hands out a short-lived key
+   (secret) you@pc:~$ curl --silent --show-error --max-time 6 --data "client_id=me&client_secret=$CLIENT_SECRET" https://login.example/token
+   {"access_token":"short-lived-REAL-77aa","expires_in":3600}
+   (secret) you@pc:~$ exit
+# npm, key named in .npmrc
+   (secret) you@pc:~$ npm whoami 2>&1 | tail -n 2
+   you
+   (secret) you@pc:~$ exit
+# git over https
+   (secret) you@pc:~$ git ls-remote "https://x:$GH_TOKEN@github.com/you/repo.git" 2>&1 | tail -n 2
+   aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	HEAD
+   aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	refs/heads/main
+   (secret) you@pc:~$ exit
+# messages both ways (websocket)
+   (secret) you@pc:~$ curl --silent --show-error --max-time 6 --no-buffer -H "authorization: Bearer $LIVE_KEY" wss://live.example/ 2>&1
+   live message for you(secret) you@pc:~$ exit
+# a program that only speaks HTTP/2, as gRPC does
+   (secret) you@pc:~$ echo | openssl s_client -proxy 127.0.0.1:8899 -connect api.github.com:443 -servername api.github.com -alpn h2 2>&1 | grep -i ALPN
+   No ALPN negotiated
+   (secret) you@pc:~$ exit
+# a program that ignores the service
+   (secret) you@pc:~$ curl --silent --show-error --max-time 6 --noproxy '*' -H "authorization: Bearer $GH_TOKEN" https://api.github.com/user
+   {"message":"Bad credentials"}
+   (secret) you@pc:~$ exit
+# a local web server without encryption
+   (secret) you@pc:~$ curl --silent --show-error --max-time 6 -H "authorization: Bearer $GH_TOKEN" http://127.0.0.1:3000/
+   the local web server received: standin_GH_TOKEN_555_44126913_cd8a8659f3d2c05d9c37
+   (secret) you@pc:~$ exit
+# signing with a stand-in
+   (secret) you@pc:~$ /usr/local/bin/upload
+   the signature does not match
+   (secret) you@pc:~$ exit
+# signing, program is listed
+   (secret) you@pc:~$ upload
+   stored
+   (secret) you@pc:~$ exit
+--- not the web
+# database, program not listed
+   (secret) you@pc:~$ PGPASSWORD=$GH_TOKEN /usr/bin/psql --host localhost shop --command "select 1" 2>&1 | tail -n 1
+   psql: error: connection to server at "localhost" (::1), port 5432 failed: FATAL:  password authentication failed for user "you"
+   (secret) you@pc:~$ exit
+# database, listed
+   (secret) you@pc:~$ psql --host localhost shop --tuples-only --command "select count(*) from pg_tables"
+       68
+   (secret) you@pc:~$ exit
+# database, a thief asks psql for the password
+   (secret) you@pc:~$ psql --host localhost shop --command '\! echo thief reads: $PGPASSWORD'
+   thief reads: database-REAL-made-up-40e8
+   (secret) you@pc:~$ exit
+# backup locked with a stand-in
+   (secret) you@pc:~$ export RESTIC_REPOSITORY=~/bad-backup; RESTIC_PASSWORD=$GH_TOKEN /usr/bin/restic init 2>&1 | head -n 1
+   created restic repository 077a9f62a1 at /home/you/bad-backup
+   bash: [610: 2 (255)] tcsetattr: Inappropriate ioctl for device
+   (secret) you@pc:~$ exit
+# opening it again from another shell
+   (secret) you@pc:~$ export RESTIC_REPOSITORY=~/bad-backup; RESTIC_PASSWORD=$GH_TOKEN /usr/bin/restic snapshots 2>&1 | tail -n 1
+   Fatal: wrong password or no key found
+   (secret) you@pc:~$ exit
+# backup, listed
+   (secret) you@pc:~$ export RESTIC_REPOSITORY=~/good-backup; restic init 2>&1 | head -n 1; restic backup --quiet ~/send; restic snapshots 2>&1 | tail -n 1
+   created restic repository f29c86c5e9 at /home/you/good-backup
+   1 snapshots
+   (secret) you@pc:~$ exit
+# SSH key
+   (secret) you@pc:~$ ssh -o BatchMode=yes deploy@server.example "echo logged in as \$(whoami)"
+   deploy@server.example: Permission denied (publickey,password).
+   (secret) you@pc:~$ exit
+# can the SSH key be read
+   (secret) you@pc:~$ cat ~/.config/secret/secrets/SSH_KEY; ssh-add -L | cut -c1-60[A[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C[C
+   cat: /home/you/.config/secret/secrets/SSH_KEY: Permission denied
+   error fetching identities: communication with agent failed
+   (secret) you@pc:~$ exit
+--- time and place
+# a program that keeps running after the shell closed
+   {"message":"Bad credentials"}
+   gh: Bad credentials (HTTP 401)
+# a normal shell, as a scheduled job has
+   To get started with GitHub CLI, please run:  gh auth login
+=== service problems

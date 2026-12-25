@@ -111,8 +111,7 @@ pub struct WorkerJobObject {
 ///   return new WorkerJobObject(job);
 /// }
 /// ```
-pub fn hold_this_worker_and_its_descendants_in_a_job_object()
--> Result<WorkerJobObject, String> {
+pub fn hold_this_worker_and_its_descendants_in_a_job_object() -> Result<WorkerJobObject, String> {
     // What:
     // `CreateJobObjectW(None, PCWSTR::null())` asks the operating system for one unnamed job object.
     // The `unsafe` is required because the Win32 call takes and returns raw handles.
@@ -123,9 +122,8 @@ pub fn hold_this_worker_and_its_descendants_in_a_job_object()
     // ```ts
     // const job = CreateJobObjectW(null, null);
     // ```
-    let job_handle: HANDLE = unsafe { CreateJobObjectW(None, PCWSTR::null()) }.map_err(
-        |error| return format!("cannot create the worker's job object: {error}"),
-    )?;
+    let job_handle: HANDLE = unsafe { CreateJobObjectW(None, PCWSTR::null()) }
+        .map_err(|error| return format!("cannot create the worker's job object: {error}"))?;
     // What:
     // `limits` is the extended-limit record whose basic limit flags select `KILL_ON_JOB_CLOSE`.
     // Why:
@@ -180,7 +178,9 @@ pub fn hold_this_worker_and_its_descendants_in_a_job_object()
     if let Err(error) = assign_result {
         // `CloseHandle` releases the job handle on this failure path so no kernel object leaks.
         let _closed: windows::core::Result<()> = unsafe { CloseHandle(job_handle) };
-        return Err(format!("cannot assign the worker to its job object: {error}"));
+        return Err(format!(
+            "cannot assign the worker to its job object: {error}"
+        ));
     }
     // What:
     // `Ok(WorkerJobObject { _handle: job_handle })` hands back the guard that holds the handle open.
@@ -191,7 +191,9 @@ pub fn hold_this_worker_and_its_descendants_in_a_job_object()
     // ```ts
     // return new WorkerJobObject(job);
     // ```
-    return Ok(WorkerJobObject { _handle: job_handle });
+    return Ok(WorkerJobObject {
+        _handle: job_handle,
+    });
 }
 
 /// What:

@@ -39,7 +39,7 @@ In Rust:
 
 `package/desktop-notification/core-rust` posts to the desktop itself,
 with a limit on every step.
-No TypeScript program can call it yet.
+`package/desktop-notification/core` is how a TypeScript program calls it.
 
 ## What a channel is on this desktop
 
@@ -67,11 +67,41 @@ and not run.
 
 So one name for each kind of notification is what comes closest to an Android channel.
 
-Run on 2026-12-24 in a throwaway container with Plasma 6.8.4 and KNotifications 6.33.0:
-with a `.notifyrc` file for the name and `ShowPopups=false` in `[Services][<name>]` of `plasmanotifyrc`,
-a notification stays off the screen and is listed in the history.
-A running Plasma takes the switch at once when `kwriteconfig6 --notify` writes it,
-and not before a restart of `plasmashell` when it is written without `--notify`.
+### What a real Plasma did
+
+Run on 2026-12-24 by a Claude subagent in a throwaway container with Plasma 6.8.4 and KNotifications 6.33.0,
+with System Settings driven for real and a control that popped up beside each "did not pop up":
+
+- A `.notifyrc` file with a `Global` and an `Event` group gives the name its entry in System Settings,
+  under "System Services".
+  Plasma takes a file written while it runs at the next notification.
+- **The `Event` group decides whether the history keeps a notification.**
+  A name with no file,
+  a file with only `Global`,
+  and a notification without a channel or a desktop entry all count as "Other Applications",
+  which Plasma's own `/etc/xdg/plasmanotifyrc` keeps out of the history:
+  they pop up once and are gone.
+- `ShowPopups=false` in `[Services][<name>]` of `plasmanotifyrc` keeps a notification off the screen and in the history.
+  A running Plasma takes it at once when it hears KConfig's change signal,
+  and otherwise not before a restart of `plasmashell`.
+  `kwriteconfig6 --notify` sends that signal and lost it in 16 of 120 tries
+  ([why](../troubleshooting/kwriteconfig6-notify-sometimes-loses-its-change-signal.md)),
+  so a program of ours sends it on its own connection.
+- **That switch hides a critical notification too.**
+  So hardware errors and program crashes need a channel each.
+- A critical notification that does not expire stays until it is dismissed,
+  also in do not disturb.
+- A low urgency pops up and is left out of the history.
+- The header shows the name the program sends and not the channel's.
+- A notification dismissed with its close button leaves the history,
+  and one that goes by itself stays there.
+- One sent while pop-ups were off can pop up when they are turned on again within about half a minute.
+
+Not run:
+a full login with a user service manager,
+the owner's own settings,
+`notify-send` itself,
+and sounds.
 
 ## How the programs post
 
@@ -141,6 +171,18 @@ and a user unit's `node` is 26.15.1.
 - A defect in the library can end the program that loaded it,
   which a program of its own could not.
 
+### The program that is on crates.io
+
+`file-enforcer` is published on crates.io and the notification crate is not,
+so a release of the one there would need the other there too.
+On 2026-12-25 the owner answered:
+"not necessarily true for now.
+You can move it and publish both's alphas to gh releases.
+We're not confident enough to cut a new stable release for file-enforcer yet anyway."
+So `file-enforcer` moves with the others,
+alphas of both go to GitHub releases,
+and neither gets a stable release or a new version on crates.io for now.
+
 ## How loud a channel is at first
 
 The owner chose "As today,
@@ -159,18 +201,38 @@ noisy kind starts silent."
 The question said that hardware errors themselves always pop up and stay until dismissed,
 and that an update of ours does not overwrite a choice made in System Settings.
 
-Read in the source of Plasma 6.8.4,
-and not run:
+A low urgency does not make a channel quiet;
+`ShowPopups=false` for the channel does.
+When the person turns pop-ups on again,
+System Settings deletes that entry
+(seen on the real settings page,
+which saves through `kcms/notifications/notificationsdata.cpp`).
+So a missing entry may be their choice,
+and nothing of ours writes it a second time.
 
-- A low urgency does not make a channel quiet.
-  By default it pops up and is left out of the history
-  (`kcfg/notificationsettings.kcfg:12-17`).
-- `ShowPopups=false` for the channel in `plasmanotifyrc` does.
-- When the person turns pop-ups on again,
-  System Settings deletes that entry where no default lies under it (`settings.cpp`,
-  `setGroupBehavior`).
-  So a missing entry may be their choice:
-  the installer writes the quiet start once for each channel and remembers that it did.
+### Who creates a channel
+
+**Written by Claude** on 2026-12-24;
+the owner has not been asked.
+
+The program that posts creates its channel,
+as an Android app does,
+and not an installer:
+
+- A caller gives the channel's name,
+  its title and description for System Settings,
+  and whether it starts without a pop-up.
+- The crate writes the `.notifyrc` file when it is missing,
+  and writes it again when the title or the description changed.
+- Only when the file was missing does it write the quiet start.
+  The file is therefore the mark that the channel exists,
+  and what the person chose afterwards stands.
+- Where this fails,
+  the notification is posted all the same.
+
+An installer was the other way.
+It would have to be run on each machine and after each new channel,
+and a forgotten run loses notifications from the history without a word.
 
 ### Claude Code over limits
 
@@ -191,10 +253,14 @@ until step 4 reaches that program.
 
 1.  Done on 2026-12-24 (`f77b3918164`):
     `package/desktop-notification/core-rust` knows the channel (`Notice::channel`) and the critical urgency.
-2.  The library for other languages and the TypeScript package that opens it.
-3.  The channel files,
-    and the quiet start for crashes,
-    tried on a real Plasma session.
+2.  Done on 2026-12-24 (`f5062bf1249`):
+    `package/desktop-notification/c-library`,
+    and `package/desktop-notification/core` with `postNotification`.
+3.  Done on 2026-12-25 (`29fc0b546ed`,
+    `21d696d475f`):
+    the crate creates a channel at its first notification,
+    with the quiet start for one that asks for it,
+    and writes `<` and `&` so that a server which reads markup shows them.
+    Tried on a real Plasma 6.8.4 in a container.
 4.  Each program that uses `notify-send`,
-    one at a time,
-    the hardware watcher first.
+    one writer each.

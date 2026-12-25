@@ -16,6 +16,7 @@
  @module
  */
 
+import { QUOTA_WAIT_WAY_OUT, } from '../quota-wait-way-out.ts';
 import { discardFailedGcloudCreate, } from './create-cleanup.ts';
 import {
   GcloudCreateFailureError,
@@ -141,7 +142,7 @@ export function gcloudQuotaWaitStartLine({
   const otherOptionsClause = (otherOptionsHadNoPlace === true)
     ? '; other options had no place'
     : '';
-  return `waiting for room on Google Cloud for ${fullName} in ${zone} on the ${model} model: Google Cloud's project quota refused a request for ${String(requestVcpus,)} vCPUs (${reason})${otherOptionsClause}; retrying until Google Cloud accepts it or ${until}`;
+  return `waiting for room on Google Cloud for ${fullName} in ${zone} on the ${model} model: Google Cloud's project quota refused a request for ${String(requestVcpus,)} vCPUs (${reason})${otherOptionsClause}; retrying until Google Cloud accepts it or ${until}; ${QUOTA_WAIT_WAY_OUT}`;
 }
 
 /**

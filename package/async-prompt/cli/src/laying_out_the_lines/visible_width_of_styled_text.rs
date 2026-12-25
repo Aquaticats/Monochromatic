@@ -334,7 +334,6 @@ pub fn visible_width(text: &str) -> usize {
     return total;
 }
 
-
 /// What:
 /// `SGR_RESET` is the ANSI SGR sequence that turns every style off again.
 /// `&str` is borrowed fixed text (sibling:

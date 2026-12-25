@@ -134,6 +134,41 @@ await describe({
           },
         },),
         it({
+          name: 'fails green tests while the switch between the two library sites was off, saying so',
+          fn: async () => {
+            /**
+             What the script printed under Gradle 9.9.3 while it looked for Gradle's types with the wrong class loader,
+             captured on 2026-12-24.
+             */
+            const switchedOff = 'library sites: switching is off: Gradle 9.9.3 is not built the way this file expects (java.lang.ClassNotFoundException: org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransportFactory). Downloads go to the repositories the build declares.';
+            /**
+             The report of a run that passed its tests and printed that.
+             */
+            const report = linterKotlinReportOf({
+              status: 0,
+              lines: [switchedOff, ...PASSING_LINES,],
+              testFiles: TEST_FILES,
+            },);
+            expect(report.passed,).toBe(false,);
+            expect(report.errors,).toStrictEqual([`::error::${switchedOff}`,],);
+          },
+        },),
+        it({
+          name: 'passes green tests with a notice when a library site did not serve a download another one served',
+          fn: async () => {
+            /**
+             The report of a passing run that switched, the line captured from the script's own test against stand-in sites.
+             */
+            const report = linterKotlinReportOf({
+              status: 0,
+              lines: ['library sites: http://127.0.0.1:34217/ did not serve test/standin/settings-impl/1.0/settings-impl-1.0.pom (429 from server: Too Many Requests); http://127.0.0.1:46763/ served it', ...PASSING_LINES,],
+              testFiles: TEST_FILES,
+            },);
+            expect(report.passed,).toBe(true,);
+            expect(report.notices,).toHaveLength(1,);
+          },
+        },),
+        it({
           name: 'names each failed test in an annotation of its own',
           fn: async () => {
             /**

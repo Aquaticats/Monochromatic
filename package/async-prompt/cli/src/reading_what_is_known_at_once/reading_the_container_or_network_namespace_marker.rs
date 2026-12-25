@@ -97,7 +97,7 @@ pub enum ContainerOrNetworkNamespaceMarker {
 /// }
 /// ```
 pub fn read_container_or_network_namespace_marker(
-    machine: &MachineThePromptRunsOn,
+    machine: &MachineThePromptRunsOn
 ) -> Option<ContainerOrNetworkNamespaceMarker> {
     // What:
     // The container reader runs first and answers an owned name when a marker exists.

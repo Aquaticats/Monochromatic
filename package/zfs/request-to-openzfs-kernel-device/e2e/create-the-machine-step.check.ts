@@ -27,6 +27,7 @@ import {
   runTheCreateStep,
   runTheGuestRecipe,
   SHORT_BOUNDS,
+  SLEEP_PAST_THE_CREATE_BOUND,
   type Scenario,
 } from './running-the-create-step.ts';
 import {
@@ -73,7 +74,7 @@ const KILLED: Scenario = {
   bounds: SHORT_BOUNDS,
   controls: {
     'create-records-machine': 'yes',
-    'create-sleep-ms': '5000',
+    'create-sleep-ms': SLEEP_PAST_THE_CREATE_BOUND,
     'create-state': 'active',
   },
 };

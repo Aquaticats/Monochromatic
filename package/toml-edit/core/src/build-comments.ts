@@ -12,6 +12,8 @@
  @module
  */
 
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
+
 import type { TomlComment, } from './types.ts';
 
 /**
@@ -47,14 +49,68 @@ export function lineEndAfter(
 }
 
 /**
+ Whether the text from `start` up to `end` is blank with exactly one line break,
+ the shape that keeps a comment ending at `start` attached to a node at `end`.
+
+ Read backwards in place and stopped at the first character that decides it, so
+ a comment far above a node costs no more than one next to it.
+
+ @param source - Text both offsets point into.
+
+ @param start - Offset just past the comment.
+
+ @param end - Offset of the node below it.
+
+ @returns Whether the comment attaches.
+
+ @example
+ ```ts
+ isAttachedBetween({ source: '# a\nb = 1', start: 3, end: 4, },); // true
+ ```
+ */
+function isAttachedBetween(
+  {
+    source,
+    start,
+    end,
+  }: {
+    readonly source: string;
+    readonly start: number;
+    readonly end: number;
+  },
+): boolean {
+  /**
+   Line breaks passed so far.
+   */
+  const passed = { lineBreaks: 0, };
+  for (let index = end - 1; index >= start; index -= 1) {
+    /**
+     Character the walk stands on.
+     */
+    const character = source[index];
+    if (character === '\n') {
+      passed.lineBreaks += 1;
+      // A second line break is a blank line, which breaks attachment.
+      if (passed.lineBreaks > 1)
+        return false;
+      continue;
+    }
+    // Any other text between the comment and the node breaks attachment.
+    if ((character !== ' ') && (character !== '\t'))
+      return false;
+  }
+  return passed.lineBreaks === 1;
+}
+
+/**
  Whitespace-only gap containing exactly one newline (single line break, no
  blank line), the shape that keeps a preceding comment "attached".
- 
+
  @param gap - Source slice between a comment's end and the following node;
    a lone newline (and nothing else non-blank) keeps the comment attached.
- 
+
  @returns Whether the gap attaches.
- 
+
  @example
  ```ts
  isAttachedGap('\n',);   // true
@@ -62,33 +118,57 @@ export function lineEndAfter(
  ```
  */
 export function isAttachedGap(gap: string,): boolean {
+  return isAttachedBetween({
+    source: gap,
+    start: 0,
+    end: gap.length,
+  },);
+}
+
+/**
+ How many comments start before `offset`, found by halving the sorted list, so
+ that looking up a node's comments does not walk all of them.
+
+ @param comments - Comments in source order.
+
+ @param offset - Source offset to divide them at.
+
+ @returns Index of the first comment at or after `offset`.
+
+ @example
+ ```ts
+ commentsStartingBefore({ comments, offset: 0, },); // 0
+ ```
+ */
+function commentsStartingBefore(
+  {
+    comments,
+    offset,
+  }: {
+    readonly comments: readonly TomlComment[];
+    readonly offset: number;
+  },
+): number {
   /**
-   Newline count via split, avoiding a string spread; a single one keeps
-   attachment (a blank line, i.e. two newlines, breaks it).
+   Lowest and highest index that may still be the answer.
    */
-  const newlineCount = gap.split('\n',)
-    .length
-    - 1;
-  /**
-   Gap with every whitespace char stripped; empty means whitespace-only, so
-   any leftover char (a non-blank token between the comment and the node)
-   breaks attachment.
-   */
-  const withoutWhitespace = gap
-    .replaceAll(
-    ' ',
-    '',
-    )
-    .replaceAll(
-    '\t',
-    '',
-    )
-    .replaceAll(
-    '\n',
-    '',
-    );
-  return (withoutWhitespace === '')
-    && (newlineCount === 1);
+  const span = {
+    low: 0,
+    high: comments.length,
+  };
+  while (span.low < span.high) {
+    /**
+     Comment halfway between them.
+     */
+    const middle = Math.floor((span.low + span.high) / 2,);
+    if (nonNullishOrThrow(comments[middle],)
+      .range[0]
+      < offset)
+      span.low = middle + 1;
+    else
+      span.high = middle;
+  }
+  return span.low;
 }
 
 /**
@@ -121,19 +201,20 @@ export function attachedCommentValues(
    Collected nearest-first; reversed to source order on return.
    */
   const collected: string[] = [];
-  // The block ends at `at`, so comments further along the source are skipped by
-  // the cursor check below and the walk starts from the list's end.
-  for (const comment of comments.toReversed()) {
+  // The block ends at `at`, so the walk starts at the last comment before it.
+  for (let index = commentsStartingBefore({
+    comments,
+    offset: at,
+  },) - 1; index >= 0; index -= 1) {
     /**
      Candidate comment so the gap check can decide whether it stays attached.
      */
-    if (comment.range[1]
-      >= cursorPos)
-      continue;
-    if (!isAttachedGap(source.slice(
-      comment.range[1],
-      cursorPos,
-    ),))
+    const comment = nonNullishOrThrow(comments[index],);
+    if (!isAttachedBetween({
+      source,
+      start: comment.range[1],
+      end: cursorPos,
+    },))
       break;
     /**
      Start offset of this attached comment; the cursor retreats to it next.
@@ -184,12 +265,14 @@ export function trailingCommentValue(
    */
   const limit = newlineAfter === (-1) ? source.length : newlineAfter;
   /**
-   First comment starting at or after `from` and before the line break.
+   First comment starting at or after `from`, on this line or a later one.
    */
-  const match = comments.find(function inLine(c,) {
-    return (c.range[0]
-      >= from) && (c.range[0]
-        < limit);
-  },);
-  return match === undefined ? {} : { value: match.value, };
+  const next = comments[commentsStartingBefore({
+    comments,
+    offset: from,
+  },)];
+  return (next === undefined) || (next.range[0]
+    >= limit)
+    ? {}
+    : { value: next.value, };
 }
