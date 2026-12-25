@@ -28,7 +28,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { waitUntilProcessIsGone, } from './wait-until-a-process-is-gone-for-tests.ts';
+import { waitUntilProcessIsGone, } from './wait-until-a-process-is-gone-fixture.ts';
 
 /**
  The program under test.

@@ -38,10 +38,13 @@ export async function waitUntilProcessIsGone(pid: number,): Promise<boolean> {
   const deadline = Date.now() + LAST_RESORT_MILLISECONDS;
   while (Date.now() < deadline) {
     try {
-      process.kill(pid, 0,);
+      process.kill(
+        pid,
+        0,
+      );
     }
     catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ESRCH') return true;
+      if ((error instanceof Error) && ('code' in error) && (error.code === 'ESRCH')) return true;
       throw error;
     }
     // oxlint-disable-next-line no-await-in-loop -- one look after another
