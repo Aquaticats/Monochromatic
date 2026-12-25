@@ -291,4 +291,50 @@ export function runsRust({
     },);
 }
 
+/**
+ The targets of its own file one task runs after, directly or through others, itself included.
+
+ @param targets - the targets of the task's `BUILD` file
+
+ @param name - the task's target name
+
+ @returns their names
+
+ @example
+ ```ts
+ ownTargetsRunBy({ targets: targetsIn(buildText), name: 'test' });
+ ```
+ */
+export function ownTargetsRunBy({
+  targets,
+  name,
+}: {
+  readonly targets: ReadonlyMap<string, BuildTarget>;
+  readonly name: string;
+},): ReadonlySet<string> {
+  /**
+   The names reached so far.
+   */
+  const reached = new Set<string>();
+  /**
+   The names still to follow.
+   */
+  const pending = [name,];
+  while (pending.length > 0) {
+    /**
+     The next name.
+     */
+    const next = pending.pop() ?? '';
+    if (reached.has(next,)) continue;
+    reached.add(next,);
+    for (const address of targets.get(next,)
+      ?.dependencies
+      ?? []) {
+      // A target of the same folder is written `:name`.
+      if (address.startsWith(':',)) pending.push(address.slice(1,),);
+    }
+  }
+  return reached;
+}
+
 //endregion What a task is

@@ -376,6 +376,33 @@ run_shell_command(
             expect(tasks.leftOut,).toBe(true,);
           },
         },),
+        it({
+          name: 'leaves what a crate\'s test task runs to the Rust tests job, which runs that task',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              wrapperOf('test', [':_test_step_1',],),
+              {
+                name: '_test_step_1',
+                after: [':_test_step_0', ':test.tooling',],
+              },
+              {
+                name: '_test_step_0',
+                runnable: 'cargo',
+              },
+              { name: 'test.tooling', },
+              { name: 'test.scripts', },
+            ],),);
+            const tasks = packageTasksOf({
+              folder: 'package/demo/one',
+              targets,
+              leftOutAddresses: new Set(),
+              isListed: function listed(): boolean {
+                return false;
+              },
+            },);
+            expect(tasks.testTasks,).toStrictEqual(['//package/demo/one:test:scripts',],);
+          },
+        },),
         ...['test.mutation', 'test.e2e', 'fuzz', 'smoke', 'conformance.regenerate',].map(function beyond(name: string,) {
           return it({
             name: `leaves a new ${name} to be listed or given a job`,
@@ -454,6 +481,21 @@ run_shell_command(
               files: {
                 BUILD: build,
                 '.github/workflows/checks.yml': workflowOf(['//:check:files',],),
+              },
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a crate\'s test the Rust tests job runs and the root task the browser tests job runs',
+          fn: async () => {
+            expect(await foundIn({
+              files: {
+                BUILD: buildFileOf([{ name: 'test.browser', },],),
+                'package/demo/crate/BUILD': buildFileOf([{
+                  name: 'test',
+                  runnable: 'cargo',
+                },],),
+                'package/demo/crate/Cargo.toml': '[package]\n',
               },
             },),).toStrictEqual([],);
           },

@@ -15,6 +15,7 @@
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 import {
   isPackageJobTaskName,
+  ownTargetsRunBy,
   runsRust,
   testTaskNamesOf,
 } from './ci-push-checks-test-tasks.ts';
@@ -249,12 +250,25 @@ export function packageTasksOf({
       .name
     : '';
   /**
+   What a crate's whole suite runs, which the Rust tests check therefore runs too.
+   */
+  const runByCrateSuite = runsRust({
+    targets,
+    name: WHOLE_SUITE_TARGET,
+  },)
+    ? ownTargetsRunBy({
+      targets,
+      name: WHOLE_SUITE_TARGET,
+    },)
+    : new Set<string>();
+  /**
    The package's other test, check and verify targets that do no work with Cargo.
    */
   const declaredTests = testTaskNamesOf({ targets, },)
     .filter(function isThisJobs(name: string,): boolean {
       return (name !== UNIT_TEST_TARGET)
         && (name !== WHOLE_SUITE_TARGET)
+        && (!runByCrateSuite.has(name,))
         && (name !== declaredTypeCheck)
         && isPackageJobTaskName(name,)
         && (!runsRust({
