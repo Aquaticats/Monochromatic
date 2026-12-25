@@ -43,6 +43,8 @@ fn doctor_says_the_whole_reason_of_an_add_that_stays() {
     let slot: PathBuf = root.join(".claude").join("worktrees").join("topic");
     let registration: PathBuf = common.join("worktrees").join("topic");
     let home: PathBuf = home_folder(common.as_path());
+    // A binding of a mounted or finished add holds the slot's saved pointer.
+    let pointer: Vec<u8> = b"gitdir: /fixture/.git/worktrees/topic\n".to_vec();
     assert_eq!(
         doctor_unfinished_adds_report(common.as_path()),
         "",
@@ -50,7 +52,12 @@ fn doctor_says_the_whole_reason_of_an_add_that_stays() {
     );
     publish_under(
         common.as_path(),
-        &record_naming(Phase::Mounted, slot.as_path(), registration.as_path(), None),
+        &record_naming(
+            Phase::Mounted,
+            slot.as_path(),
+            registration.as_path(),
+            Some(pointer.clone()),
+        ),
         "topic",
     );
     let reason: String = String::from("the first half of the reason,\nand the second half");
@@ -82,7 +89,12 @@ fn doctor_says_the_whole_reason_of_an_add_that_stays() {
     );
     publish_under(
         common.as_path(),
-        &record_naming(Phase::Filled, slot.as_path(), registration.as_path(), None),
+        &record_naming(
+            Phase::Filled,
+            slot.as_path(),
+            registration.as_path(),
+            Some(pointer),
+        ),
         "topic",
     );
     assert_eq!(

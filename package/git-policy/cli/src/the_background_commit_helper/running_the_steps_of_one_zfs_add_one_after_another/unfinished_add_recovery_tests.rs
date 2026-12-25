@@ -204,6 +204,18 @@ fn a_try_that_cannot_succeed_is_made_once_until_something_changes() {
         Path::new("/nonexistent-real-git"),
     );
     assert_eq!(third.len(), 1, "a change is tried again: {third:?}");
+    // A command inside the worktree is told the whole reason.
+    let inside: String = recover_unfinished_adds_before_a_command(
+        Path::new("/nonexistent-real-git"),
+        &[],
+        Some(slot.as_path()),
+        &[],
+        None,
+        None,
+        false,
+    )
+    .expect_err("an add that cannot be settled stops a command inside its worktree");
+    assert!(inside.contains("cannot be settled ("), "{inside}");
     remove(root.as_path());
 }
 

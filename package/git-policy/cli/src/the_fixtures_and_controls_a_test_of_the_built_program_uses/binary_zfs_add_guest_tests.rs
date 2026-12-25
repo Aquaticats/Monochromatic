@@ -129,7 +129,7 @@ const STOP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_STOP_AFTER";
 
 /// A command of the main checkout that hears of another worktree's add:
 /// only a `git worktree` command prints anything about it.
-const NEXT_COMMAND: [&str; 2] = ["worktree", "list"];
+const NEXT_COMMAND: &[&str] = &["worktree", "list"];
 
 /// The checkout dataset's leaf name the design fixes.
 const CHECKOUT_LEAF: &str = "monochromatic-git-checkout";
@@ -1847,7 +1847,7 @@ impl Fixture {
     /// ```
     fn run_the_next_command(&self) -> Output {
         return self.run_the_next_command_as(&|fixture| {
-            return fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &NEXT_COMMAND);
+            return fixture.run_wrapper_at_with_handler(fixture.root.as_path(), NEXT_COMMAND);
         });
     }
 
@@ -1866,7 +1866,7 @@ impl Fixture {
                 "the commit lands: {}",
                 String::from_utf8_lossy(committed.stderr.as_slice())
             );
-            return fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &NEXT_COMMAND);
+            return fixture.run_wrapper_at_with_handler(fixture.root.as_path(), NEXT_COMMAND);
         });
     }
 
@@ -1900,7 +1900,7 @@ impl Fixture {
         step: &str,
         release: &Path,
     ) -> Output {
-        let mut command: Command = self.wrapper_command_at(self.root.as_path(), &NEXT_COMMAND);
+        let mut command: Command = self.wrapper_command_at(self.root.as_path(), NEXT_COMMAND);
         // A service keeps the environment it started with, so an arm that holds a step starts one of its own.
         let runtime: PathBuf = PathBuf::from("/run/cli-git-arm")
             .join(release.file_name().expect("a release file has a name"));
@@ -6465,7 +6465,7 @@ fn a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tr
     fixture.serve_the_real_handler_until("the end of the try", &|| {
         return fixture.the_try_of(name).contains("state=stays");
     });
-    let output: Output = fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &NEXT_COMMAND);
+    let output: Output = fixture.run_wrapper_at_with_handler(fixture.root.as_path(), NEXT_COMMAND);
     let named: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
         output.status.success()
