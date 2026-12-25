@@ -3707,6 +3707,19 @@ because the ledger it tests reads every tracked file.
   separated by spaces,
   which starts those alone;
   a name the workflow does not have fails the plan.
+  Its `packages` input may name package folders,
+  separated by spaces,
+  for the named checks that look at packages one by one:
+  `package-tests`,
+  `oxlint-packages` and `closure-rust`.
+  Each looks only at the named folders it can check,
+  so a mend can be proven without checking every package:
+  `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.
+  The plan fails for a folder none of the named checks can check,
+  for packages without `checks`
+  and for a named check that does not look at packages one by one.
+  Like every manual run,
+  it records nothing.
 
 ### Limits
 

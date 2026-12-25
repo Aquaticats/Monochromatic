@@ -31,6 +31,13 @@ on:
         required: false
         type: string
         default: ''
+      packages:
+        description: >-
+          Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. Those
+          checks must be package-tests, oxlint-packages or closure-rust.
+        required: false
+        type: string
+        default: ''
 
 permissions:
 # actions: read lets the plan read this workflow's own past runs for each check's last passing commit and the scan read
@@ -342,6 +349,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CI_PUSH_CHECKS_ONLY: ${{ inputs.checks }}
+          CI_PUSH_CHECKS_PACKAGES: ${{ inputs.packages }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks.ts
 # A check with a known pass writes what the plan knows on into this run before any other quick work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
