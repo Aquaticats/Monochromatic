@@ -536,6 +536,20 @@ What was enough:
 - Adding the certificate to a Mac's own list was refused without a person at the screen,
   so that would be a step at installation.
 
+#### Recorded in use
+
+[A page with recordings](the-secret-store-without-sops-recorded-in-use.html)
+shows a prototype with commands to type,
+made by Claude on 2026-12-24 because the owner asked for asciinema recordings
+when offered a small real version to try.
+Trying that version has not been answered yet.
+
+The prototype's rules file names each secret,
+the sites it may go to,
+and other names programs know it by,
+such as `TF_VAR_hcloud_token` for the token `hcloud` calls `HCLOUD_TOKEN`.
+Stand-ins exist only in a shell opened with `secret shell`.
+
 #### What stand-ins cannot cover
 
 Of the secrets that active code uses,
