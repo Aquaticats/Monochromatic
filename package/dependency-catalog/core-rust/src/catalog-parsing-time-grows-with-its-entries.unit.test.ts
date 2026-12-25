@@ -27,10 +27,17 @@ import {
 //region Bound
 
 /**
- Time ratio per doubling that separates the two growths. The bound is one and a half times the highest ratio measured
- on unchanged code on a rented Google Cloud machine on 2026-12-25, named beside the value after that run.
+ Time ratio per doubling that separates the two growths for the catalog parse. The bound is one and a half times the
+ highest ratio measured on unchanged code, rounded up to a half: five Google Cloud runs on 2026-12-25 on an
+ n4-standard-2 (2 vCPUs, 8 GiB) measured 1.63 to 1.96.
  */
-const MAX_GROWTH_PER_DOUBLING = 10;
+const CATALOG_MAX_GROWTH_PER_DOUBLING = 3;
+
+/**
+ Time ratio per doubling that separates the two growths for the lockfile parse. The bound is one and a half times the
+ highest ratio measured on unchanged code, rounded up to a half: the same five Google Cloud runs measured 1.78 to 2.43.
+ */
+const LOCK_MAX_GROWTH_PER_DOUBLING = 4;
 
 /**
  Catalog entries the smaller timed parse reads.
@@ -200,7 +207,7 @@ await describe({
                 },);
               },
               size: CATALOG_ENTRY_COUNT,
-              maxRatio: MAX_GROWTH_PER_DOUBLING,
+              maxRatio: CATALOG_MAX_GROWTH_PER_DOUBLING,
             },);
             printMeasurement({
               shape: 'catalog entries',
@@ -268,7 +275,7 @@ await describe({
                 },);
               },
               size: LOCK_PACKAGE_COUNT,
-              maxRatio: MAX_GROWTH_PER_DOUBLING,
+              maxRatio: LOCK_MAX_GROWTH_PER_DOUBLING,
             },);
             printMeasurement({
               shape: 'lockfile packages',

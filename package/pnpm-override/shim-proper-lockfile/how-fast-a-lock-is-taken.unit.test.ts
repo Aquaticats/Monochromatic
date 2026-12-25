@@ -38,17 +38,18 @@ import lockfile from './index.cjs';
 
 /**
  Most the shim's fastest turn may take of one plain exclusive file creation's fastest turn. The bound is one and a
- half times the highest ratio measured on unchanged code on a rented Google Cloud machine on 2026-12-25, named beside
- the value after that run.
+ half times the highest ratio measured on unchanged code, rounded up to a half: five Google Cloud runs on 2026-12-25 on
+ an n4-standard-2 (2 vCPUs, 8 GiB) measured 2.36 to 2.63, the shim's fastest turn 18.6 to 20.8 ms against the plain
+ creation's 7.9 to 8.0 ms.
  */
-const MOST_TIMES_CONTROL = 10;
+const MOST_TIMES_CONTROL = 4;
 
 /**
  Most the waiting call's fastest turn may take of the plain timer's fastest turn. The bound is one and a half times the
- highest ratio measured on unchanged code on a rented Google Cloud machine on 2026-12-25, named beside the value after
- that run.
+ highest ratio measured on unchanged code, rounded up to a half: the same five Google Cloud runs measured 1.01 each,
+ the waiting call 151.0 to 151.1 ms against the plain timer's 150.2 ms.
  */
-const MOST_TIMES_DECLARED_WAIT = 10;
+const MOST_TIMES_DECLARED_WAIT = 2;
 
 /**
  Lock and release pairs one timed turn takes, chosen so a turn takes many milliseconds of processor time, well above

@@ -30,10 +30,18 @@ import { testBaseTag, } from './native-test-base-the-base-image.ts';
 //region Bound
 
 /**
- Time ratio per doubling that separates the two growths. The bound is one and a half times the highest ratio measured
- on unchanged code on a rented Google Cloud machine on 2026-12-25, named beside the value after that run.
+ Time ratio per doubling that separates the two growths for the Containerfile check. The bound is one and a half
+ times the highest ratio measured on unchanged code, rounded up to a half: five Google Cloud runs on 2026-12-25 on an
+ n4-standard-2 (2 vCPUs, 8 GiB) measured 1.95 to 2.12.
  */
-const MAX_GROWTH_PER_DOUBLING = 10;
+const CONTAINERFILE_MAX_GROWTH_PER_DOUBLING = 3.5;
+
+/**
+ Time ratio per doubling that separates the two growths for naming the base image. The bound is one and a half times
+ the highest ratio measured on unchanged code, rounded up to a half: the same five Google Cloud runs measured 2.47 to
+ 2.93.
+ */
+const TAG_MAX_GROWTH_PER_DOUBLING = 4.5;
 
 /**
  Lines the smaller timed Containerfile holds, after its base instructions.
@@ -180,7 +188,7 @@ await describe({
             },),).toBe(NO_PROBLEM,);
           },
           size: CONTAINERFILE_LINE_COUNT,
-          maxRatio: MAX_GROWTH_PER_DOUBLING,
+          maxRatio: CONTAINERFILE_MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
           shape: 'Containerfile lines',
@@ -245,7 +253,7 @@ await describe({
             expect(tagHash,).toHaveLength(12,);
           },
           size: BUILD_ARGUMENT_LINE_COUNT,
-          maxRatio: MAX_GROWTH_PER_DOUBLING,
+          maxRatio: TAG_MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
           shape: 'build argument lines',

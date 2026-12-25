@@ -37,10 +37,11 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 
 /**
  Most the shim's fastest turn may take of the plain module's fastest turn. The bound is one and a half times the
- highest ratio measured on unchanged code on a rented Google Cloud machine on 2026-12-25, named beside the value after
- that run.
+ highest ratio measured on unchanged code, rounded up to a half: five Google Cloud runs on 2026-12-25 on an
+ n4-standard-2 (2 vCPUs, 8 GiB) measured 3.44 to 3.72, the shim's fastest turn 452 to 461 ms against the plain
+ module's 124 to 132 ms.
  */
-const MOST_TIMES_CONTROL = 10;
+const MOST_TIMES_CONTROL = 6;
 
 /**
  Fresh loads one turn makes, chosen so a turn takes many milliseconds of processor time, well above the millisecond

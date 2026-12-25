@@ -25,9 +25,10 @@ import { resolutionFrom, } from '../dist/final/node/testing.mjs';
 
 /**
  Time ratio per doubling that separates the two growths. The bound is one and a half times the highest ratio measured
- on unchanged code on a rented Google Cloud machine on 2026-12-25, named beside the value after that run.
+ on unchanged code, rounded up to a half: five Google Cloud runs on 2026-12-25 on an n4-standard-2 (2 vCPUs, 8 GiB)
+ measured 2.50 to 3.24.
  */
-const MAX_GROWTH_PER_DOUBLING = 10;
+const MAX_GROWTH_PER_DOUBLING = 5;
 
 /**
  Lines of reason the smaller timed answer carries.

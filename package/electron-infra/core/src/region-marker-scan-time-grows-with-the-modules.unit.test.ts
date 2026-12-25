@@ -29,10 +29,17 @@ import {
 //region Bound
 
 /**
- Time ratio per doubling that separates the two growths. The bound is one and a half times the highest ratio measured
- on unchanged code on a rented Google Cloud machine on 2026-12-25, named beside the value after that run.
+ Time ratio per doubling that separates the two growths for the module listing. The bound is one and a half times the
+ highest ratio measured on unchanged code, rounded up to a half: five Google Cloud runs on 2026-12-25 on an
+ n4-standard-2 (2 vCPUs, 8 GiB) measured 1.87 to 2.09.
  */
-const MAX_GROWTH_PER_DOUBLING = 10;
+const LISTING_MAX_GROWTH_PER_DOUBLING = 3.5;
+
+/**
+ Time ratio per doubling that separates the two growths for one module's text. The bound is one and a half times the
+ highest ratio measured on unchanged code, rounded up to a half: the same five Google Cloud runs measured 1.65 to 2.74.
+ */
+const LONG_MODULE_MAX_GROWTH_PER_DOUBLING = 4.5;
 
 /**
  Modules the smaller timed listing holds.
@@ -172,7 +179,7 @@ await describe({
             expect(found.at(-1,),).toBe(modulePathOf(modules.length - 1,),);
           },
           size: MODULE_COUNT,
-          maxRatio: MAX_GROWTH_PER_DOUBLING,
+          maxRatio: LISTING_MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
           shape: 'modules in the listing',
@@ -222,7 +229,7 @@ await describe({
             expect(found,).toEqual(['long.ts',],);
           },
           size: LONG_MODULE_LINE_COUNT,
-          maxRatio: MAX_GROWTH_PER_DOUBLING,
+          maxRatio: LONG_MODULE_MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
           shape: 'lines of one module',
