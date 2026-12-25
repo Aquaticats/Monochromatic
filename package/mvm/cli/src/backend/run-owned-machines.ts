@@ -243,7 +243,7 @@ export async function sweepEndedRunMachines({
    Records written on this computer and not another.
    */
   const onThisComputer = await runOwnedRecordsHere({
-    computer: identity.computer,
+    computer: identity.computer ?? '',
     kind,
     records,
   },);
@@ -359,7 +359,7 @@ export async function workOnEndedRunMachines({
    Records that name a run-owned machine of this provider on this computer.
    */
   const onThisComputer = await runOwnedRecordsHere({
-    computer: identity.computer,
+    computer: identity.computer ?? '',
     kind,
     records,
   },);
