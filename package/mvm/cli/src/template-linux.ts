@@ -134,7 +134,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   /**
    Finished archives and their checksums carried by the seed ISO.
    */
-  let compiledDelivery: readonly { readonly bytes: Uint8Array; readonly guestName: string; readonly isoName: string }[] = [];
+  const compiledDelivery: { readonly bytes: Uint8Array; readonly guestName: string; readonly isoName: string }[] = [];
   if (isDevToolsImage(spec,)) {
     /**
      Which image the fallback or lock selects for this bake.
