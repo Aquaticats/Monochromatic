@@ -655,6 +655,7 @@ await describe({
             expect(allJobs(),).toStrictEqual([
               'browser-tests',
               'closure-rust',
+              'container-tests',
               'fs-id-macos',
               'fs-id-windows',
               'heavy-linux',

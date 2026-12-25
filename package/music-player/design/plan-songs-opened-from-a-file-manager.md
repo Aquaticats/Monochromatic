@@ -6,7 +6,10 @@ Not approved and not final.
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
 Steps 1 and 2 are built (see "What happens today"),
-and step 4's Linux hand-over is built without `DBusActivatable`,
+and Android's steps 8 and 9
+(**Written by Claude**,
+not approved);
+step 4's Linux hand-over is built without `DBusActivatable`,
 a service file or install lines;
 the others are not.
 
@@ -24,8 +27,9 @@ the others are not.
 - macOS and Windows rest on their documents and on the sources of `winit` 0.30.13 and Slint 1.19.1.
   Nothing was run on macOS;
   what was run on Windows is under "Ways for Windows to know the player".
-- Android rests on its documents and on the source of Android's own Files app.
-  No phone or emulator was run.
+- Android rests on its documents,
+  on the source of Android's own Files app and on the emulator trial under "Android".
+  No phone was run.
 - What the desktop player does today is covered by its tests.
 
 ## What happens today
@@ -41,6 +45,10 @@ for every desktop system alike.
   by the rule of [`common-folder`](../../common-folder/core-rust/README.md).
 - [`controller_visit.rs`](../desktop-app/src/controller_visit.rs) opens that folder as a visit,
   or selects the song where the folder is open already.
+  The named song is loaded before the walk starts and sounds at once,
+  and the list keeps it current without loading it again when it arrives
+  (**Written by Claude**,
+  open to a veto).
 - Songs on different drives open the first one's folder,
   and the others are left out,
   until step 3.
@@ -52,8 +60,11 @@ for every desktop system alike.
   a second opening of that folder takes over its song.
   A song that the walk has not found yet,
   named while another song is current,
-  is passed over;
-  step 4 meets this case.
+  is loaded at once like a visit's song;
+  Next,
+  Previous and the end of the song wait for the walk's list
+  (**Written by Claude**,
+  open to a veto).
 - On Linux the first start that finds `identity::app_id()` free on the session bus takes the name,
   and a later start with songs hands them to the running player over
   `org.freedesktop.Application.Open`
@@ -402,16 +413,79 @@ Built as (**Written by Claude**):
   and code finds a folder's tracks by the prefix `<tree>/document/`
   (`MusicFolderMeasuring.folderOf` and `stillToWrite`).
 
-To be tried on an emulator,
-and on the phone with its cloud app,
-before steps 9 and 10:
-the action,
-address,
-type and grant that the phone's Files app and a cloud app send for one and several songs;
-whether "Files by Google" sends media-library or file-provider addresses;
-whether `takePersistableUriPermission` is refused;
-the service's grant after the activity is gone;
-providers that call a song `application/octet-stream`.
+Tried on an emulator on 2026-12-24
+(Android 37.2 image with Google Play,
+headful;
+Android's own Files app,
+a probe app that only logged what it got,
+and the test documents provider with opaque ids):
+
+- One song:
+  `ACTION_VIEW` with the document address as data,
+  the type,
+  and flags that grant reading and writing.
+- Several:
+  `ACTION_SEND_MULTIPLE`,
+  read grant only,
+  `EXTRA_STREAM` and clip data with the same addresses in the order they were selected.
+  Songs of one type are sent as `audio/*`;
+  one song of unknown type among them makes the type `*/*`.
+- Addresses:
+  `content://com.android.externalstorage.documents/document/primary%3AMusic%2F…` from storage folders,
+  `content://com.android.providers.media.documents/document/audio%3A48` from the "Audio" root,
+  and the provider's own with an opaque id from the second provider.
+- `takePersistableUriPermission` was refused for every one of them,
+  so no grant outlives the run.
+- A service started with the addresses as clip data and `FLAG_GRANT_READ_URI_PERMISSION`
+  read them 8 and 30 seconds later,
+  also after the task was removed.
+  Without that grant (the control) the read was refused with `SecurityException` once the task was gone.
+- A document under a kept tree of the same provider answers a query and `findDocumentPath`;
+  one outside the tree is refused by both.
+  The test provider answers the query and throws `UnsupportedOperationException` for `findDocumentPath`.
+- A media library address becomes a document under a kept tree with `MediaStore.getDocumentUri`,
+  also without the media permission;
+  a media documents address needs `getMediaUri` first.
+  `getDocumentUri` on a document address throws.
+- Android's storage provider calls `.wave` `application/octet-stream` and `.mp4` `video/mp4`;
+  the other extensions the player lists are told as audio.
+
+Seen with the built player on a second emulator
+(2026-12-25):
+
+- Songs listed alone have to lie in one folder.
+  Loose files sit on letter pages
+  and playing stays on a page,
+  so of two shared songs the second never started until they were given one folder,
+  "Opened songs".
+- A rescan of the chosen folder during a visit replaced the opened songs,
+  so a rescan lists the visited folder.
+- With the app swiped away,
+  the second of two lent songs started.
+
+Still to be looked at on the phone:
+what Google's Files app ("Files by Google") and a cloud app send for one and several songs
+(media library or file provider addresses,
+type,
+grant),
+and whether a cloud provider answers `findDocumentPath`.
+
+Built from this (**Written by Claude**):
+
+- The player is offered for `audio/*` and the `application/` types of Ogg and FLAC,
+  and for `application/octet-stream` views only where the address ends like a song
+  (`.wave`,
+  `.flac`,
+  `.opus`).
+  It is not offered for `video/mp4`.
+  A share of type `*/*` offers it all the same,
+  because Android matches that type against any filter with a type;
+  what is no song in it is left out.
+- A song plays from its address under the kept tree before its folder is listed.
+  The folder comes from `findDocumentPath`;
+  where a provider has none,
+  the tree's folders are listed until the songs are found.
+- A visit keeps only the volume and the playback mode in the session.
 
 ## The virtual folder
 
@@ -538,7 +612,11 @@ Everything that works on the queue needs no change.
 
 Measured on 2026-12-25 on a rented guest with 7 processors and 16 GB,
 release build without link-time optimization,
-one run of each.
+one run of each,
+before the named song was loaded before the walk started
+(**Written by Claude**,
+open to a veto);
+the first-visit song times below are what that change removed from the wait.
 The home folder is invented:
 303,520 files in some 30,500 folders,
 most of them small files in hidden folders and projects,
@@ -575,20 +653,31 @@ so measuring a real library takes far longer than here.
 - The hidden `.monochromatic-music-player` folder written into the home folder holds 380 KB after the quit.
 - The quit takes under 0.1 s.
 
-Suggested,
-and not built (**Written by Claude**),
-best first:
+Built (**Written by Claude**,
+open to a veto):
 
 1. Load the named song as soon as its folder is opened,
    without waiting for the walk.
    The path has answered already.
    This takes the 280 s away from what the person waits for,
    here and in every large folder visited for the first time.
-2. For the home folder or a drive's root opened from outside,
+   On a rented four-processor guest on 2026-12-25,
+   the test `a_named_song_is_loaded_within_the_press_bar_while_the_walk_is_held`
+   loaded the named song in 4.8 ms while the walk was held by its gate
+   (debug test build,
+   not the imitated hard disk above;
+   **Written by Claude**,
+   open to a veto).
+
+Suggested,
+and not built (**Written by Claude**),
+best first:
+
+1. For the home folder or a drive's root opened from outside,
    leave hidden folders out of the walk and the watcher,
    unless a named song lies in one.
    How much of the 280 s and of the watches that saves depends on the home folder and was not measured.
-3. Leave the record folder as it is:
+2. Leave the record folder as it is:
    it is small,
    and it is why the second visit is fast.
 
@@ -989,6 +1078,7 @@ Each is one run.
    Desktop:
    several paths,
    the common folder,
+   the named song loaded before the walk starts,
    "Auto-play on select" for `OpenPath`,
    no second read of the open folder,
    the person's own folder and place kept in the session
@@ -1062,7 +1152,8 @@ Each is one run.
    on an emulator,
    headful;
    its captured intents become the test fixtures.
-9. Android:
+9. Android,
+   built 2026-12-25:
    the three intent filters,
    `singleTask`,
    the service's grant,

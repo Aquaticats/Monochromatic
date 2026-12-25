@@ -15,7 +15,10 @@ import { join, } from 'node:path';
 import { DATA_DIR, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import { maskBeamText, runBeam, } from '../beam/runner.ts';
+import {
+  maskBeamText,
+  runBeam,
+} from '../beam/runner.ts';
 import {
   NO_CONTAINER_ROUTE_RECORD,
   readContainerRouteRecord,
