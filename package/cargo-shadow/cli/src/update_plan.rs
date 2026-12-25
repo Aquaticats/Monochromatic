@@ -276,7 +276,7 @@ pub fn plan_update(arguments: &[OsString]) -> Result<Planned, String> {
             || word == "-C"
             || (word.starts_with("-m") && word.len() > 2)
         {
-            // The workspace these select is found before the plan runs (`options.rs`, `shadow_step.rs`), and each cargo call
+            // The workspace these select is found before the plan runs (`options.rs`, `shadow_step_preparation.rs`), and each cargo call
             // runs inside it, so the option itself is dropped.
         } else if FORWARDED_VALUE_OPTIONS.contains(&word) {
             forward.extend([word.to_string(), value.clone()]);
