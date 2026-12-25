@@ -245,6 +245,69 @@ fn probe_join_after_channel_recv_timeout() {
     trace("probe4:after-join");
 }
 
+/// Temporary probe:
+/// a thread woken by unpark,
+/// then joined,
+/// with thread handle state.
+#[cfg(windows)]
+#[test]
+fn probe_join_after_park() {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::Threading::{
+        GetExitCodeThread,
+        WaitForSingleObject,
+    };
+    trace("probe5:start");
+    let handle = std::thread::spawn(|| {
+        std::thread::park();
+        trace("probe5:after-park");
+    });
+    std::thread::sleep(Duration::from_millis(100));
+    handle.thread().unpark();
+    std::thread::sleep(Duration::from_millis(300));
+    let raw = handle.as_raw_handle();
+    let wait = unsafe { WaitForSingleObject(HANDLE(raw.0), 0) };
+    let mut code: u32 = 0;
+    let ok = unsafe { GetExitCodeThread(HANDLE(raw.0), &mut code) };
+    eprintln!("[trace] probe5 wait0={wait:?} exit_ok={ok:?} exit_code={code}");
+    trace("probe5:before-join");
+    let _ = handle.join();
+    trace("probe5:after-join");
+}
+
+/// Temporary probe:
+/// a thread woken from channel recv,
+/// then joined,
+/// with thread handle state.
+#[cfg(windows)]
+#[test]
+fn probe_join_after_channel_recv_handle_state() {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::Threading::{
+        GetExitCodeThread,
+        WaitForSingleObject,
+    };
+    trace("probe6:start");
+    let (sender, receiver) = std::sync::mpsc::channel::<u8>();
+    let handle = std::thread::spawn(move || {
+        let _ = receiver.recv();
+        trace("probe6:after-recv");
+    });
+    std::thread::sleep(Duration::from_millis(100));
+    let _ = sender.send(1);
+    std::thread::sleep(Duration::from_millis(300));
+    let raw = handle.as_raw_handle();
+    let wait = unsafe { WaitForSingleObject(HANDLE(raw.0), 0) };
+    let mut code: u32 = 0;
+    let ok = unsafe { GetExitCodeThread(HANDLE(raw.0), &mut code) };
+    eprintln!("[trace] probe6 wait0={wait:?} exit_ok={ok:?} exit_code={code}");
+    trace("probe6:before-join");
+    let _ = handle.join();
+    trace("probe6:after-join");
+}
+
 /// What:
 /// `library` builds `batches` batches of `per_batch` tracks named `Artist/Trk NNNN.flac`,
 /// with a track named plainly `Trk` placed in batch index `best_in`.
