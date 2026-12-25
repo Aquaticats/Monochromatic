@@ -4476,7 +4476,8 @@ what a task runs after not followed,
 an unrun task not reported,
 a wrapper taken for a task,
 the job running what a crate's `test` runs,
-and the browser job's task not read.
+the browser job's task not read,
+and the plan's reading of the root `BUILD` leaving a package's other test tasks out.
 
 #### BUILD files Pants cannot read
 
