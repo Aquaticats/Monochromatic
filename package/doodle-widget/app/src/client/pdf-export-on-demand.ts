@@ -33,7 +33,7 @@ function readPdfWriterSource(): string {
   /**
    Script element carrying the inert PDF writer source.
    */
-  const element = document.getElementById(PDF_EXPORTER_SOURCE_ELEMENT_ID,);
+  const element = document.querySelector<HTMLScriptElement>(`#${PDF_EXPORTER_SOURCE_ELEMENT_ID}`,);
   if (!(element instanceof HTMLScriptElement))
     throw new Error(`the page has no script element with id ${PDF_EXPORTER_SOURCE_ELEMENT_ID}`,);
   /**
@@ -67,6 +67,21 @@ function isJsPdfModule(value: unknown,): value is JsPdfModule {
 }
 
 /**
+ Revokes one blob URL when the using scope ends.
+
+ @param url - blob URL to revoke
+
+ @returns disposable revoking the URL
+ */
+function revokeObjectUrlAtScopeEnd(url: string,): Disposable {
+  return {
+    [Symbol.dispose](): void {
+      URL.revokeObjectURL(url,);
+    },
+  };
+}
+
+/**
  Imports one blob URL as a module and checks that it exports the PDF writer, revoking the URL afterwards.
 
  @param url - blob URL holding the bundled PDF writer source
@@ -76,18 +91,17 @@ function isJsPdfModule(value: unknown,): value is JsPdfModule {
  @throws Error when the loaded module does not export `jsPDF`
  */
 async function importCheckedPdfWriter(url: string,): Promise<JsPdfModule> {
-  try {
-    /**
-     Value the blob module resolved to.
-     */
-    const loaded: unknown = await import(url,);
-    if (!isJsPdfModule(loaded,))
-      throw new Error('the loaded PDF writer module does not export jsPDF',);
-    return loaded;
-  }
-  finally {
-    URL.revokeObjectURL(url,);
-  }
+  /**
+   Disposable that revokes the blob URL when this import scope ends.
+   */
+  using revokeUrlAtScopeEnd = revokeObjectUrlAtScopeEnd(url,);
+  /**
+   Value the blob module resolved to.
+   */
+  const loaded: unknown = await import(url,);
+  if (!isJsPdfModule(loaded,))
+    throw new Error('the loaded PDF writer module does not export jsPDF',);
+  return loaded;
 }
 
 /**

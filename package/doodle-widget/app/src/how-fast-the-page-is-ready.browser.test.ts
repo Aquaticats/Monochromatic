@@ -73,10 +73,10 @@ const TEST_TIMEOUT_MS = 300_000;
 /**
  Most the page's processor time may be of an empty page's, as a multiple.
 
- One and a half times the highest measured ratio, rounded up to a half: 1.5 times 5.91 is 8.865, rounded up to 9.
+ One and a half times the highest measured ratio, rounded up to a half: 1.5 times 5.93 is 8.895, rounded up to 9.
  Measured 2026-12-25 on Google Cloud c3-standard-4 (4 vCPUs, 16 GiB): five runs of five turns each in Chromium only,
- ratios 5.91, 5.74, 5.73, 5.71 and 5.68; rounds from 5.20 to 6.22; fastest turns 85.7 to 87.3 ms against 14.8 to
- 15.2 ms. Before the PDF writer loaded on first export, ratios were 7.06, 7.03, 7.09, 7.11 and 6.95, fastest turns
+ ratios 5.81, 5.77, 5.77, 5.77 and 5.93; rounds from 5.27 to 6.04; fastest turns 85.3 to 86.3 ms against 14.5 to
+ 14.9 ms. Before the PDF writer loaded on first export, ratios were 7.06, 7.03, 7.09, 7.11 and 6.95, fastest turns
  104.2 to 106.1 ms against 14.7 to 15.2 ms, on the same machine type and zone.
  */
 const MOST_TIMES = 9;

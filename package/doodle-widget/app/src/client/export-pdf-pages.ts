@@ -7,6 +7,8 @@
  SVG linework, matching the on-screen layer order.
  */
 
+import type { jsPDF, } from 'jspdf';
+
 import { renderPageCanvas, } from './export-pdf-page.ts';
 import {
   TEXT_COLOR_RGB,
@@ -23,7 +25,11 @@ import { snapshotAllPages, } from './pages.ts';
 /**
  Constructor of the PDF writer document the export builds.
  */
-export type JsPdfConstructor = typeof import('jspdf').jsPDF;
+export type JsPdfConstructor = new (options: {
+  readonly orientation: 'l' | 'p';
+  readonly unit: 'pt';
+  readonly format: [number, number];
+},) => jsPDF;
 
 //endregion Types
 
