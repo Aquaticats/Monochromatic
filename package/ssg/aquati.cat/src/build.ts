@@ -72,12 +72,6 @@ const CONTENT_DIR = 'src/content';
 
 //region Build orchestration: loads content, processes MDX, generates pages and assets
 
-// Planted processor cost: 600 ms before the build does any work, to show the start bound fails red.
-const plantedCostEnd = performance.now() + 600;
-while (performance.now() < plantedCostEnd) {
-  // Wait for processor time to pass the planted end.
-}
-
 l.info('starting',);
 
 /**
