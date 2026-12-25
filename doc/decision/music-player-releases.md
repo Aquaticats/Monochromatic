@@ -453,8 +453,8 @@ with `<version>` filled in:
   A warm run was not measured,
   because no entry exists to restore.
   If a later decision adds one,
-  the key must start with `music-player-alpine-release-` and
-  `.github/workflows/cache-prune.yml` needs a matching `FAMILIES` pattern,
+  the key must start with `music-player-alpine-release-`,
+  and `package/monorepo-task/core-exec/src/cache-prune-rules.ts` needs a matching `FAMILIES` pattern,
   because the Alpine guard's pattern
   (`music-player-alpine-<arch>-rustc_`) does not match that prefix.
 - The Windows GNU job caches no cargo registry or target directory,
