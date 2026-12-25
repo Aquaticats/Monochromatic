@@ -271,17 +271,16 @@ fn putting_a_file_back_keeps_its_permissions_and_a_failed_swap_leaves_it_whole()
         sync_file: &ok_sync,
         sync_dir: &ok_sync,
     };
-    let outcome: ReplaceOutcome = replace_with_seams(
+    let outcome: std::io::Result<ReplaceOutcome> = replace_with_seams(
         &seam_path,
         "cargo = 1\n",
         "old = 1\n",
         &KeepAs::in_directory(&kept_dir(root.path()), ".manifest.displaced"),
         &seams,
-    )
-    .expect("the failed swap is reported, not a half write");
+    );
     assert!(
-        matches!(outcome, ReplaceOutcome::LeftAlone),
-        "a failed swap answered {outcome:?}"
+        outcome.is_err(),
+        "a failed swap was not reported: {outcome:?}"
     );
     assert_eq!(
         fs::read_to_string(&seam_path).expect("read"),
