@@ -14,7 +14,7 @@ code fences,
 or the title.
 
 RLM:
-Limit rules to 50 words and 200 Unicode grapheme clusters each.
+Limit rules to 200 Unicode grapheme clusters each.
 Count internal spaces and newlines.
 Skip the leading code and colon,
 indentation and Markdown link destinations.
