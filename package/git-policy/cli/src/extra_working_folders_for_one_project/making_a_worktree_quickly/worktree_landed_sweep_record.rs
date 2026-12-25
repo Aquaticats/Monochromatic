@@ -23,6 +23,7 @@
 //! const read = readLandedSweepRecord(commonDir, item.id());
 //! ```
 
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_progress::LANDED_SWEEP_RECORD_DIRECTORY;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
     WorkItem,
@@ -45,9 +46,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The folder in the common Git directory that holds one sweep record per id.
-pub(crate) const LANDED_SWEEP_RECORD_DIRECTORY: &str = "monochromatic-git-policy-cli/landed-sweeps";
 
 /// The record format version this build writes and reads.
 const VERSION: u64 = 1;

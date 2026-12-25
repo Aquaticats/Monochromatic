@@ -447,7 +447,11 @@ fn recover(
         Ok(mut item) if item.id() == id || item.id_before_the_branch() == id => {
             item.tries += 1;
             let rewritten: PathBuf = recovering.join(format!("{owned_name}{TEMPORARY_SUFFIX}"));
-            let destination: &str = if item.tries >= max_tries {
+            let allowed: u32 = match item.kind {
+                WorkKind::LandedSweep => crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_progress::most_tries_for_a_sweep(item.git_dir.as_path(), item.id().as_str(), max_tries),
+                _ => max_tries,
+            };
+            let destination: &str = if item.tries >= allowed {
                 FAILED
             } else {
                 PENDING

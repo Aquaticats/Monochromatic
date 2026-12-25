@@ -98,6 +98,8 @@
 //!   the service's own run of one landed sweep and the notices it records.
 //! - `service_work_unreachable_repository_plans.rs`:     
 //!   the plans of a repository that is gone or cannot be reached.
+//! - `landed_sweep_one_per_repository.rs`:
+//!   the right of one landed sweep to run for a repository while its thread is alive.
 //! - `service_work_worktree_upkeep.rs`:
 //!   the worktree work a landed commit leaves:
 //!   trash,
@@ -180,6 +182,9 @@ pub mod service_work_git_handlers;
 /// the records that hold it back,
 /// and the words each answer comes to.
 pub mod service_work_pushes;
+
+/// The right of one landed sweep to run for a repository while its thread is alive.
+pub(crate) mod landed_sweep_one_per_repository;
 
 /// The worktree work a landed commit leaves:
 /// trash,

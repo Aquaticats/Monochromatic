@@ -1,4 +1,10 @@
 {
+  "native/the_background_commit_helper/after_commit_work_of_the_service/landed_sweep_one_per_repository.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "landed_sweep_one_per_repository",
+    "why": "It holds the right of one landed sweep to run for a repository while its thread is alive."
+  },
   "native/the_background_commit_helper/after_commit_work_of_the_service/service_sweeping_lock_holder_records_beside_it.rs": {
     "crate": "cli",
     "folder": "after_commit_work_of_the_service",

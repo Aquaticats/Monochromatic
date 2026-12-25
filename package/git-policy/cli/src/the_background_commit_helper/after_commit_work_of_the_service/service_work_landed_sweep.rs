@@ -34,6 +34,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     record_removed_worktree,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::sweep_landed_worktrees_for_record;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::{
     LandedPlace,
     LandedSweep,
@@ -251,6 +252,21 @@ pub(crate) fn handle_landed_sweep(
     item: &WorkItem,
     proc_root: &Path,
 ) -> Verdict {
+    return handle_landed_sweep_with_control(given, item, proc_root, &LandedSweepControl::none());
+}
+
+/// What:
+///  The same sweep with the stop request and stand-in its caller gives.
+/// Why:
+///  The service sets the stop when it stops waiting,
+///  and a control's stand-in makes one look slow.
+///
+pub(crate) fn handle_landed_sweep_with_control(
+    given: Option<&GitContext>,
+    item: &WorkItem,
+    proc_root: &Path,
+    control: &LandedSweepControl,
+) -> Verdict {
     // What: the sight of every program, or the verdict that leaves the record for a service that has it.
     // Why:  the sweep removes worktrees by this service's own judgement.
     //
@@ -263,7 +279,7 @@ pub(crate) fn handle_landed_sweep(
         Ok(found) => found,
         Err(why) => return Verdict::LeftForAServiceThatSees(why),
     };
-    return handle_landed_sweep_by_sight(given, item, &sight);
+    return handle_landed_sweep_by_sight_with_control(given, item, &sight, control);
 }
 
 /// What:
@@ -279,6 +295,26 @@ pub(crate) fn handle_landed_sweep_by_sight(
     given: Option<&GitContext>,
     item: &WorkItem,
     sight: &SightOfEveryProgram,
+) -> Verdict {
+    return handle_landed_sweep_by_sight_with_control(
+        given,
+        item,
+        sight,
+        &LandedSweepControl::none(),
+    );
+}
+
+/// What:
+///  The sweep of a service that has the sight of every program,
+///  paced by `control`.
+/// Why:
+///  The service stops the thread at its next worktree when it stops waiting.
+///
+pub(crate) fn handle_landed_sweep_by_sight_with_control(
+    given: Option<&GitContext>,
+    item: &WorkItem,
+    sight: &SightOfEveryProgram,
+    control: &LandedSweepControl,
 ) -> Verdict {
     let common_dir: &Path = item.git_dir.as_path();
     let record: crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord =
@@ -310,7 +346,9 @@ pub(crate) fn handle_landed_sweep_by_sight(
         git_dir: common_dir,
         told: &no_wake,
     };
-    let sweep: LandedSweep = sweep_landed_worktrees_for_record(&place, &record);
+    let sweep_id: String = item.id();
+    let sweep: LandedSweep =
+        sweep_landed_worktrees_for_record(&place, &record, control, Some(sweep_id.as_str()));
     // A table lost in the middle of the sweep makes "kept" no answer: only what was removed is told.
     let lost: Option<String> = sight.lost();
     record_notices(common_dir, &sweep, lost.is_none());
