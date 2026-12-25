@@ -513,14 +513,6 @@ impl Keeper {
             reported_refusal: false,
             reported_tracking_failure: false,
         };
-        // What:     `keeper.split_mappings();` splits candidate mappings larger than one tracked chunk.
-        // Why:      The first scan reads the areas this split created.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // keeper.splitMappings();
-        // ```
-        keeper.split_mappings();
         // `keeper.clear_references();` clears accessed bits before the first window.
         keeper.clear_references();
         return keeper;
@@ -676,6 +668,15 @@ impl Keeper {
         // const started = performance.now();
         // ```
         let started = Instant::now();
+        // What:     `self.split_mappings();` splits the current candidate mappings page by page while no
+        //           window draws, so the kernel reports each page's accessed bit separately.
+        // Why:      A split mapping changes fault-around while a window opens, so it is done only after closing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.splitMappings();
+        // ```
+        self.split_mappings();
         // What:     `let touched = match tracking_pages::scan_touched_pages(&self.files) { Ok(touched) => touched,
         //           Err(error) => { self.report_tracking_failure(Err(error)); return; } };` scans or logs and
         //           leaves.
@@ -950,14 +951,6 @@ impl Keeper {
                 "picker server: {PAGES_NOT_ALL_KEPT} (locked {locked_bytes} of {needed_bytes} bytes): {reason}"
             ));
         }
-        // What:     `self.split_mappings();` splits the current candidate mappings page by page.
-        // Why:      The next window's touches are then reported per page.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.splitMappings();
-        // ```
-        self.split_mappings();
         // `self.clear_references_for_next_window();` clears accessed bits for the next window before the log line.
         self.clear_references_for_next_window();
         // What:     `let locked_bytes = self.locked.len() as u64 * page_size_bytes;` and
