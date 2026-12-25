@@ -148,6 +148,9 @@ and the opt-out of each:
   written directly after `add` or `move`.
 - `forced-push`:
   `--no-enforce-forced-push`.
+- `shallow-fetch`:
+  `--no-enforce-shallow-fetch`,
+  written directly after `fetch` or `pull`.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -318,7 +321,8 @@ The optional policies (`markdown/autofix`,
 `security/forbidden-strings`,
 `name-description`,
 `worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
-A no-config invocation therefore runs the built-ins only.
+A no-config invocation therefore runs the built-ins only,
+`shallow-fetch` among them.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
 `mono/catalog-specifiers` links the `monochromatic-catalog-specifier` crate the same way
@@ -17062,7 +17066,7 @@ on the commit path:
   The record of every saved merge keeps the ref that was typed.
   When the branch has only moved forward,
   the first command of that worktree that finds the index free and no merge open
-  works the merge of that ref out again before recovery reads the records,
+  works the merge out again before recovery reads the records,
   with the saved commit's message and the steps of a first merge
   (built files,
   the word-level second pass,
@@ -17072,13 +17076,37 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
+  A merge saved behind another program's held index lock is made again from the commit that was typed,
+  the second parent of the saved merge,
+  also when the typed branch has moved,
+  was deleted or was made anew;
+  the line names that commit and says when the branch has moved on since.
+  A merge saved beside an open merge is made again from the typed ref as it then points.
+  The pass holds the worktree's install mark so one pass runs at a time,
+  lists and reads the records under that mark,
+  and never writes back a record that is gone.
   A held index or an open merge leaves the record waiting,
   and so does a branch that moves again between that step and recovery.
+  A conflict with what the target now holds,
+  uncommitted changes to a file the merge writes,
+  and a Git process that does not start
+  leave the record for the next command to try again,
+  with one line saying that the saved merge still waits,
+  what it waits for,
+  the `git merge <commit>` that lands the saved commit by hand,
+  and the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
+  Every command that moves or publishes a branch says that line at each run;
+  other commands say it once beside the record for each cause.
+  Deleting the side ref with its expected value drops the record and its marker at the next command,
+  and a merge made by hand that lands the saved commit drops them silently at the next command.
+  If the hand merge conflicts,
+  the saved waiting line stays out of the person's way while that conflict is open,
+  and after the resolution commit the next command drops the record and side ref silently.
+  A help request moves nothing,
+  says no waiting line and answers at once.
   Where it cannot be made again
-  (a conflict,
-  a typed ref that is gone or would only fast-forward,
+  (a typed ref that is gone or would only fast-forward,
   a branch that no longer holds the commit the merge was saved on,
-  uncommitted changes to a file it writes,
   captured edits in the save,
   a signed or unreadable saved commit,
   or a refusing tree check) the command says which merge did not land and why,
@@ -22434,6 +22462,41 @@ a refusal by Git's own dry run adds nothing and Git's real refusal reaches the c
 The policy does not reach `/usr/bin/git` or the commit service's own push.
 An executable that predates the policy refuses a configuration that lists it,
 as for any unknown policy ID.
+
+### The shallow-fetch policy
+
+`shallow-fetch` refuses,
+at `pre-forward`,
+a `git fetch` or `git pull` with `--depth`,
+`--shallow-since`,
+`--shallow-exclude`,
+`--deepen` or `--update-shallow` in a repository that is not shallow and has a linked worktree
+(`src/running_every_check_in_order/the_built_in_policies/policy_shallow_fetch.rs`).
+It runs without being listed and accepts no options.
+The words are read with Git's own option tables
+(`src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_fetch.rs`),
+so attached and separate values,
+unambiguous beginnings of a long option,
+`--no-` forms and aliases are judged as Git judges them.
+Git 2.56.1 has no setting that asks for a depth.
+`--unshallow`,
+a repository that is shallow already,
+and one without linked worktrees pass.
+The finding code is `cuts-shared-history`,
+and its message names the options found,
+the shared Git directory,
+the ways on and `--no-enforce-shallow-fetch`.
+Where the repository location cannot be read,
+the command runs with one notice.
+
+While the shared Git directory holds `shallow`,
+the commit service's upkeep starts no `git maintenance`,
+because what the cut history does not reach could be dropped,
+and logs that once per service.
+A refusal that comes from the object reader standing down names `shallow`,
+grafts,
+replaced objects or an unreadable `packed-refs`,
+whichever applies (issue 7298).
 
 ## Whole-sequence fixing
 

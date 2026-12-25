@@ -284,6 +284,18 @@ fn git_is_wrapper(git: &std::path::Path) -> bool {
 /// process.exitCode = await runService(options)
 /// ```
 pub fn run(arguments: &[String]) -> i32 {
+    // Every Git the service starts (landing, index, push, upkeep) runs with hooks off, as the wrapper's own starts do: a hook
+    //  named by a repository's configuration is the person's, run by their own Git, never by the service.
+    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
+    // The runtime is built by the first need (the warm below, or the acceptor): the cap comes before it.
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(SERVICE_WORKER_CAP);
+    // The blocking jobs of the service are held to the same cap: one service runs per worktree, so the pool is bounded as its workers
+    //  are. A budget that is already made is not resized, so the call comes before the service's first job.
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(SERVICE_WORKER_CAP);
+    // A signal that ends the service (the manager stops a unit with `SIGTERM`) leaves one line with the signal and the uptime.
+    crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::last_words_when_a_signal_ends_the_service::install();
+    // The push messages this process writes name the remedies that reach the service, not a terminal's variable.
+    crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_deadline_advice::mark_service_process();
     // What: The log file this service was started to write, when the wrapper passed one.
     // Why:  the service's standard output and standard error are that file, opened for appending, and every round moves it
     //       aside when it reaches the bound every other log of the wrapper keeps.
@@ -306,18 +318,6 @@ pub fn run(arguments: &[String]) -> i32 {
             .as_str(),
         );
     }
-    // Every Git the service starts (landing, index, push, upkeep) runs with hooks off, as the wrapper's own starts do: a hook
-    //  named by a repository's configuration is the person's, run by their own Git, never by the service.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::activate();
-    // The runtime is built by the first need (the warm below, or the acceptor): the cap comes before it.
-    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(SERVICE_WORKER_CAP);
-    // The blocking jobs of the service are held to the same cap: one service runs per worktree, so the pool is bounded as its workers
-    //  are. A budget that is already made is not resized, so the call comes before the service's first job.
-    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(SERVICE_WORKER_CAP);
-    // A signal that ends the service (the manager stops a unit with `SIGTERM`) leaves one line with the signal and the uptime.
-    crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::last_words_when_a_signal_ends_the_service::install();
-    // The push messages this process writes name the remedies that reach the service, not a terminal's variable.
-    crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_deadline_advice::mark_service_process();
     let address: Bind = match (option(arguments, "--abstract"), option(arguments, "--path")) {
         (Some(name), _) => Bind::Abstract(name),
         (None, Some(path)) => Bind::Path(PathBuf::from(path)),

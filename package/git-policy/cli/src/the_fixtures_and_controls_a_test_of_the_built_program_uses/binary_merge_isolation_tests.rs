@@ -367,6 +367,7 @@ fn saved_merge_record(
         side_ref: Some(String::from("refs/cli-git/kept/1")),
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     write_merge_intent(repo.join(".git").as_path(), &intent).expect("the merge record");
@@ -2467,6 +2468,7 @@ fn a_live_merges_record_is_left_alone() {
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record: PathBuf = git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::write_merge_intent(

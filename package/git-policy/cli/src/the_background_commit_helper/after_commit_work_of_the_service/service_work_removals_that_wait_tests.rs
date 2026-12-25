@@ -1003,9 +1003,15 @@ fn a_waiting_sweep_is_named_once_however_often_the_lane_looks() {
             assert!(look_again.is_some(), "every look asks for the next one");
         }
     });
+    // The journal's line ends with the moment it was written, which differs from run to run.
     let said: Vec<&str> = entries
         .iter()
-        .map(|entry| return entry.message.as_str())
+        .map(|entry| {
+            return entry
+                .message
+                .split_once(" at_ms=")
+                .map_or(entry.message.as_str(), |(words, _at)| return words);
+        })
         .collect();
     assert_eq!(
         said,

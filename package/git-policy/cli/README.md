@@ -211,6 +211,7 @@ run the real Git unchanged.
   a deletion,
   a tag or a dry run passes.
   The rule does not look at deletions.
+  `shallow-fetch` refuses a `git fetch` or `git pull` that would make a repository with linked worktrees shallow.
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
   (`close`,
@@ -1030,6 +1031,9 @@ run the real Git unchanged.
   a pointer text in place of the content,
   a changed file) sends the path to Git
   (the SPEC's ZFS add section lists the conditions).
+  A run whose environment sets `GIT_LFS_SKIP_SMUDGE` therefore leaves none:
+  every large file goes to Git,
+  which writes the pointer text that setting asks for.
   When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
   the add settles only the clone and origin snapshot it made and recorded,
   resets the record at the same slot,
@@ -3873,6 +3877,7 @@ and each kind names what a person ends it with:
   because the force that passes the refusal takes the folder with the registration;
 - the proof cannot be made at all,
   because the index or the object store has a layout the reader does not know,
+  the repository is shallow (the sentence names `.git/shallow` and `git fetch --unshallow`),
   or a replace ref or a graft moves the commit:
   the sentence says the removal could not prove the worktree clean and gives that reason,
   with `git -C <slot> status` as what a person reads next;
@@ -5977,6 +5982,8 @@ A wrapper-only option is removed before Git sees the arguments and applies to th
   `--overwrite-ignore` is the spelling that gets past it.
 - `--no-enforce-worktree-branch` skips `branch-worktree-only`.
 - `--no-enforce-bulk-add` skips `add-explicit`.
+- `--no-enforce-shallow-fetch` skips `shallow-fetch`,
+   written directly after `fetch` or `pull`.
 - `--no-worktree-copy` lets Git make an ordinary directory and skips the copy of ignored files.
   Put it before Git's worktree options,
   as in `git worktree add --no-worktree-copy --detach ../topic HEAD`.
@@ -7844,12 +7851,19 @@ when it is not.
 The wrapper keeps the ref that was typed with every merge it saves.
 When the branch the merge was to land on has only moved forward since the save,
 the first command in that worktree that finds the index free and no merge open
-makes the merge again from that ref as it then points,
+makes the merge again,
 with the saved commit's message,
 through the steps of a first merge:
 built files,
 the word-level second pass,
 the version rises and the checks of the paths it writes.
+A merge saved behind another program's held index lock is made again from the commit that was typed,
+the second parent of the saved merge,
+even when the branch that was typed has moved on,
+was deleted or was made anew;
+the line names that commit and says when the branch has moved on since.
+A merge saved beside an open merge is made again from the ref that was typed as it then points,
+so it may merge a commit newer than the one the person asked for.
 It then lands it,
 owes its push once,
 sweeps the worktrees whose branches it landed,
@@ -7857,19 +7871,49 @@ and says that the merge was made again.
 Until such a command,
 a held index or an open merge leaves the record waiting.
 
+The pass takes the worktree's install mark so one pass runs at a time,
+and it lists and reads the records under that mark.
+A record that is gone is never written back.
+
 A branch that already holds the typed ref gets no second merge,
 and the record ends as it did before.
 
 The merge is not made again when:
 
-- it conflicts with what the branch now holds;
 - the typed ref is gone,
   or would only fast-forward,
   or the branch no longer holds the commit the merge was saved on;
-- there are uncommitted changes to files it writes,
-  or the save itself holds captured uncommitted edits;
+- the save itself holds captured uncommitted edits;
 - the saved commit is signed or cannot be read,
   or a check of a first merge refuses its tree.
+
+Three causes leave the record rather than ending it:
+a conflict with what the target now holds,
+uncommitted changes to files the merge writes in the target worktree,
+and a Git process that does not start.
+The next command tries the merge again,
+and one line on standard error says that the saved merge still waits,
+names what it waits for,
+gives the `git merge <commit>` that lands the saved commit by hand,
+and gives the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
+Every command that moves or publishes a branch (`commit`,
+`merge`,
+`pull` and `push`)
+says that line at each run;
+other commands say it once beside the record for each cause.
+Deleting the side ref with its expected value drops the record and its wait marker at the next command,
+and a merge made by hand that lands the saved commit drops them silently at the next command.
+If the hand merge conflicts,
+the saved waiting line does not appear while that conflict is open;
+after the person resolves and commits it,
+the next command drops the record and side ref silently.
+A help request (`merge --help`,
+`merge -h`,
+`help merge`,
+and the same for `commit`,
+`pull` and `push`)
+moves nothing,
+says no waiting line and answers at once.
 
 The command that tried says which merge did not land,
 why,
@@ -8818,7 +8862,7 @@ a wrong type or an unknown policy id is a configuration failure that exits `2` b
 ### Policies
 
 The wrapper ships these policies and no others.
-The first five run at their default severity without being listed.
+The first five and `shallow-fetch` run at their default severity without being listed.
 The remaining policies run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
 and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
@@ -9013,6 +9057,34 @@ and a configuration that does not name a policy behaves exactly as it did before
   The policy does not reach `/usr/bin/git` or the commit service's own push;
    it is off unless a repository lists it (issue 7009,
    `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
+- `shallow-fetch`:
+   default `error`,
+   no options,
+   and on without being listed.
+  In a repository that is not shallow and has a linked worktree,
+   refuses at `pre-forward` a `git fetch` or `git pull` with `--depth`,
+   `--shallow-since`,
+   `--shallow-exclude`,
+   `--deepen` or `--update-shallow`,
+   attached or separate,
+   shortened as far as Git takes it (`--dep=1`),
+   also through an alias.
+  Such a fetch writes `shallow` into the Git directory all worktrees share,
+   which cuts the history for every one of them.
+  Leave the option out,
+   or fetch in a clone or a scratch repository;
+   `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
+  A repository that is shallow already (a CI runner) passes,
+   as do one without linked worktrees,
+   `--unshallow`,
+   and an option its `--no-` form takes back.
+  Git 2.56.1 has no setting that asks a fetch for a depth.
+  The finding code is `cuts-shared-history`.
+  It does not reach `/usr/bin/git` or `git fetch-pack`.
+  While a repository is shallow the commit service starts no maintenance there,
+   logs that once,
+   and every refusal of the object reader names `.git/shallow` and `git fetch --unshallow`
+   (issue 7298).
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine in-process on a guarded thread

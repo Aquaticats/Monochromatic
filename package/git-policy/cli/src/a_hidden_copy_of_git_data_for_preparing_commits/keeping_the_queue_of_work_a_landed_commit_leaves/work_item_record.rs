@@ -19,6 +19,7 @@
 
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::{
     WORKTREE_REMOVAL_REFERENCE,
@@ -328,8 +329,13 @@ impl WorkItem {
         // What: an answer the last try gave, when there is one to keep in the record.
         // Why:  a failed record names why it failed here so the record itself answers after its worktree is gone.
         // In TS: `if (lastFailure !== undefined) fields.lastFailure = lastFailure;`
+        // Every reason passes here on its way to the disk, so this is where the password of an address in it is hidden:
+        //  Git repeats the words of a remote as they came, and a remote may name an address with its credentials.
         if let Some(reason) = last_failure {
-            fields.insert(String::from(LAST_FAILURE_FIELD), Value::from(reason));
+            fields.insert(
+                String::from(LAST_FAILURE_FIELD),
+                Value::from(mask_url_secrets_text(reason)),
+            );
         }
         // What: the moment the failure was recorded, when the record is a failed one.
         // Why:  a reader of failed records judges how lately one failed from the record itself.
@@ -341,7 +347,10 @@ impl WorkItem {
         // Why:  a relink that fetched missing metadata once says so and names the package after its worktree is gone.
         // In TS: `if (note !== undefined) fields.note = note;`
         if let Some(said) = note {
-            fields.insert(String::from(NOTE_FIELD), Value::from(said));
+            fields.insert(
+                String::from(NOTE_FIELD),
+                Value::from(mask_url_secrets_text(said)),
+            );
         }
         return format!("{}\n", Value::Object(fields));
     }

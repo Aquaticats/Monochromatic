@@ -31,6 +31,7 @@ fn first_record() -> MergeIntent {
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
 }

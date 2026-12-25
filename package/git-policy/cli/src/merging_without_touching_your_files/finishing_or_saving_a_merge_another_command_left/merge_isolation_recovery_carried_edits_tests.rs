@@ -227,6 +227,7 @@ fn a_saved_merge_over_the_persons_kept_edits_is_installed_and_carries_them() {
         side_ref: Some(String::from(side_ref)),
         carried: Some(capture),
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record: PathBuf = write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
@@ -319,6 +320,7 @@ fn a_saved_merge_whose_paths_hold_edits_newer_than_its_capture_settles_and_names
         side_ref: Some(String::from(side_ref)),
         carried: Some(capture),
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record: PathBuf = write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");
@@ -511,6 +513,7 @@ fn settling_a_saved_merge_keeps_a_ref_that_names_the_merge() {
         side_ref: Some(String::from(side_ref)),
         carried: Some(capture),
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record = write_merge_intent(world.git_dir.as_path(), &intent).expect("the record");

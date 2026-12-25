@@ -362,6 +362,7 @@ pub(crate) fn park_a_conflict(
         side_ref: Some(side_ref.clone()),
         carried: None,
         typed_ref: Some(typed_ref.clone()),
+        saved_behind_index_lock: false,
         conflict_paths: Some(conflict_paths.to_vec()),
     };
     let old_records = match list_merge_intents(common_dir) {
