@@ -366,40 +366,27 @@ pub(super) fn require_that_the_service_keeps_the_written_clone(
     throw_away_the_kept_clone(fixture, clone.as_str());
 }
 
-/// How often a removal is run before the control gives up on it.
-const REMOVAL_ATTEMPTS: usize = 5;
-
-/// Remove the worktree a second attempt made,
+/// Clear the worktree a second attempt made,
 /// whose clone has a name of its own,
-/// and clear the slot.
-/// A pass of the harness's handler that runs beside the removal can hold a file of the clone while the removal
-/// scans for holders;
-/// the removal then cancels itself and says to run it again.
+/// with the commands of ZFS rather than the wrapper's removal:
+/// the removal is not what these controls test,
+/// and a pass of the harness's handler beside it cancels it on a slow guest,
+/// which leaves state every later arm meets.
 pub(super) fn remove_the_new_worktree(
     fixture: &Fixture,
     name: &str,
 ) {
+    let record: BindingRecord = fixture.binding(name).expect("the new worktree's binding");
     let slot: PathBuf = fixture.slot(name);
-    let mut said: String = String::new();
-    for _attempt in 0..REMOVAL_ATTEMPTS {
-        let removed: Output = run_naming_every_clone(
-            fixture,
-            &[
-                "worktree",
-                "remove",
-                "--force",
-                "--",
-                slot.to_str().expect("a text path"),
-            ],
-        );
-        if removed.status.success() {
-            fixture.clear_the_slot(name);
-            return;
-        }
-        said = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
-        assert!(said.contains("cancelled itself"), "{said}");
+    if fixture.mounted_at(slot.as_path()) {
+        let mut unmount: Command = Command::new("/usr/bin/umount");
+        unmount.arg(slot.as_path());
+        let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+            .expect("the unmount answers");
+        assert!(unmounted.status.success(), "the new clone unmounts");
     }
-    panic!("the worktree of a clone with a name of its own is not removed: {said}");
+    fixture.zfs_ok(&["destroy", "-r", record.clone_dataset.as_str()]);
+    fixture.clear_the_slot(name);
 }
 
 /// Throw away a clone the service kept,
