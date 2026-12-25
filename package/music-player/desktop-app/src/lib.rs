@@ -84,11 +84,6 @@ pub mod identity;
 /// Makes the player known to Windows' notifications before its first one.
 mod windows_notification_registration;
 
-/// Tells Windows which program this is,
-/// so its media controls carry its name.
-#[cfg(windows)]
-pub mod windows_process_identity;
-
 /// What:
 ///      `pub mod queue;` the play-queue model module.
 /// Why:

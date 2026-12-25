@@ -735,8 +735,6 @@ fn main() -> Result<()> {
         music_player::console_attach::log_console_attach(&console_attach);
         music_player::console_color::log_console_colors(&console_colors);
         music_player::startup_failure_win32::install_panic_message_box();
-        // Before any window: Windows names the media controls by the process's id.
-        music_player::windows_process_identity::name_this_process();
     }
     // What:     `let cli = Cli::parse();`. Read and validate the command-line
     //           arguments FIRST, before any backend, window, or GPU setup.
