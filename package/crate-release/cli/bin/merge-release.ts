@@ -24,12 +24,14 @@ import {
 import { CrateReleaseError } from '../src/error.ts';
 import { readPackageVersion } from '../src/package-version.ts';
 import { branchOfRef } from '../src/release-branch-names.ts';
-import {
-  mergeRelease,
-  parseJobResults,
-} from '../src/release-merge.ts';
+import { parseJobResults } from '../src/release-job-results.ts';
+import { mergeRelease } from '../src/release-merge.ts';
 import { defaultBranchVariable } from '../src/release-run-guard-step.ts';
-import { spawnProgram } from '../src/run-program.ts';
+import {
+  type ProgramCall,
+  type ProgramResult,
+  spawnProgram,
+} from '../src/run-program.ts';
 
 /**
  The repository root: the workflow runs the program in the workspace root.
@@ -70,6 +72,20 @@ async function readText(path: string): Promise<string> {
 }
 
 /**
+ Run one program call and capture its output.
+
+ @param call - program, arguments and working directory
+
+ @returns the exit status and the captured text
+ */
+async function run(call: ProgramCall): Promise<ProgramResult> {
+  return await spawnProgram({
+    ...call,
+    capture: true,
+  });
+}
+
+/**
  Merge as the environment of this step says.
 
  @returns the exit status
@@ -93,13 +109,17 @@ async function execute(): Promise<number> {
     name: crate,
   });
   /**
-   The version the published commit holds.
+   The crate's manifest in the checkout.
    */
-  const version = readPackageVersion(await readText(resolve(
+  const manifest = resolve(
     root,
     entry.crateDirectory,
     manifestFileName,
-  )));
+  );
+  /**
+   The version the published commit holds.
+   */
+  const version = readPackageVersion(await readText(manifest));
   if (!version.found)
     throw new CrateReleaseError(version.reason);
   /**
@@ -109,24 +129,21 @@ async function execute(): Promise<number> {
   if (!branch.found)
     throw new CrateReleaseError(branch.reason);
   return await mergeRelease({
-    root,
-    repo: needed(repositoryVariable),
-    branch: branch.value,
-    releaseCommit: needed(releaseCommitVariable),
-    rehearsal: process.env[dryRunVariable] === 'true',
-    crate,
-    version: version.value,
-    hasGithubRelease: entry.publishSettings
-      .githubRelease
-      !== undefined,
-    defaultBranch: needed(defaultBranchVariable),
-    needs: parseJobResults(needed('NEEDS')),
-    run: async function run(call) {
-      return await spawnProgram({
-        ...call,
-        capture: true,
-      });
+    merge: {
+      root,
+      repo: needed(repositoryVariable),
+      branch: branch.value,
+      releaseCommit: needed(releaseCommitVariable),
+      rehearsal: process.env[dryRunVariable] === 'true',
+      crate,
+      version: version.value,
+      hasGithubRelease: entry.publishSettings
+        .githubRelease
+        !== undefined,
+      defaultBranch: needed(defaultBranchVariable),
+      needs: parseJobResults(needed('NEEDS')),
     },
+    run,
     print: console.log,
   });
 }

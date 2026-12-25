@@ -30,7 +30,9 @@ export type ReleasedVersion = {
 /**
  Name of the branch a real release publishes from.
 
- @param released - crate and the version being released
+ @param crate - crate being released
+
+ @param version - version being released
 
  @returns `release/<crate>-<version>`
 
@@ -49,7 +51,9 @@ export function releaseBranchName({
 /**
  Name of the branch of a dry run, which nothing publishes from for real.
 
- @param released - crate and the version the dry run rehearses
+ @param crate - crate the dry run rehearses
+
+ @param version - version the dry run rehearses
 
  @returns `release/dry-run-<crate>-<version>`
 
@@ -68,7 +72,9 @@ export function rehearsalBranchName({
 /**
  Name of the throwaway branch a dry run merges its bump into, in place of the default branch.
 
- @param released - crate and the version the dry run rehearses
+ @param crate - crate the dry run rehearses
+
+ @param version - version the dry run rehearses
 
  @returns `release/dry-run-target-<crate>-<version>`
 

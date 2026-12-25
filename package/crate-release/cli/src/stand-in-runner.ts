@@ -167,7 +167,7 @@ export function standInRunner(rules: readonly StandInRule[]): StandInRunner {
   const used = new Map<StandInRule, number>();
   return {
     calls,
-    run: async function run(call: ProgramCall): Promise<ProgramResult> {
+    run: function run(call: ProgramCall): Promise<ProgramResult> {
       /**
        The call as one line.
        */
@@ -198,11 +198,12 @@ export function standInRunner(rules: readonly StandInRule[]): StandInRunner {
       const answer = rule.answers[Math.min(
         turn,
         rule.answers
-          .length - 1,
+          .length
+          - 1,
       )];
       if (answer === undefined)
         throw new Error(`The stand-in rule ${rule.when} has no answers.`);
-      return answer;
+      return Promise.resolve(answer);
     },
   };
 }

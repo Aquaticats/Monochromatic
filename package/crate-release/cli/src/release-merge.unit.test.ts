@@ -6,12 +6,12 @@ import {
 
 import { failureExitCode } from './constants.ts';
 import captured from './fixture/gh-answers-about-release-branches.json' with { type: 'json' };
+import { CrateReleaseError } from './error.ts';
 import {
   type JobResults,
-  mergeRelease,
   parseJobResults,
-} from './release-merge.ts';
-import { CrateReleaseError } from './error.ts';
+} from './release-job-results.ts';
+import { mergeRelease } from './release-merge.ts';
 import {
   answered,
   refAt,
@@ -119,16 +119,18 @@ async function merge(over: Run = {}): Promise<{
   ]);
   const lines: string[] = [];
   const status = await mergeRelease({
-    root: '/work',
-    repo: 'o/r',
-    branch: over.branch ?? 'release/crate-a-0.1.1',
-    releaseCommit: bump,
-    rehearsal: over.rehearsal ?? false,
-    crate: 'crate-a',
-    version: over.version ?? '0.1.1',
-    hasGithubRelease: true,
-    defaultBranch: 'main',
-    needs: over.needs ?? passed,
+    merge: {
+      root: '/work',
+      repo: 'o/r',
+      branch: over.branch ?? 'release/crate-a-0.1.1',
+      releaseCommit: bump,
+      rehearsal: over.rehearsal ?? false,
+      crate: 'crate-a',
+      version: over.version ?? '0.1.1',
+      hasGithubRelease: true,
+      defaultBranch: 'main',
+      needs: over.needs ?? passed,
+    },
     run: stand.run,
     print: function record(line) {
       lines.push(line);
@@ -418,12 +420,13 @@ await describe({
         it({
           name: 'reads the result of each job',
           fn: async () => {
-            expect(parseJobResults(JSON.stringify({
+            const context = JSON.stringify({
               detect: {
                 result: 'success',
                 outputs: { releases: '[]' },
               },
-            }))).toEqual({ detect: { result: 'success' } });
+            });
+            expect(parseJobResults(context)).toEqual({ detect: { result: 'success' } });
           },
         }),
         ...['', 'not json', '[]', '{"detect":{}}'].map(function refused(text) {

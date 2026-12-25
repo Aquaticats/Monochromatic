@@ -20,9 +20,9 @@ import {
 } from '../src/constants.ts';
 import { loadCrateRegistry } from '../src/crate-registry.ts';
 import { parsePrepareArguments } from '../src/prepare-options.ts';
+import { prepareReleaseBranches } from '../src/release-branches-prepare.ts';
 import {
   assertReleasable,
-  prepareReleaseBranches,
   readGeneration,
 } from '../src/release-guard.ts';
 import { findRepositoryRoot } from '../src/repository-root.ts';
@@ -104,15 +104,19 @@ async function execute(argv: readonly string[]): Promise<number> {
       return registry;
     },
   });
+  /**
+   The file that says which generation of the release steps the dispatched ref holds.
+   */
+  const generationFile = resolve(
+    options.subject
+      .root,
+    releaseGenerationFile,
+  );
   await assertReleasable({
     subject: options.subject,
     commit: options.commit,
     branch: options.branch,
-    generation: readGeneration(await readUtf8(resolve(
-      options.subject
-        .root,
-      releaseGenerationFile,
-    ))),
+    generation: readGeneration(await readUtf8(generationFile)),
     run,
   });
   /**

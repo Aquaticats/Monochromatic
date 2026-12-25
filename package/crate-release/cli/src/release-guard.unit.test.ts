@@ -5,9 +5,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { CrateReleaseError } from './error.ts';
+import { prepareReleaseBranches } from './release-branches-prepare.ts';
 import {
   assertReleasable,
-  prepareReleaseBranches,
   type ReleaseSubject,
 } from './release-guard.ts';
 import {
@@ -95,7 +95,7 @@ async function releasable({
   over = {},
 }: {
   readonly rules?: readonly StandInRule[];
-  readonly over?: Partial<ReleaseSubject>;
+  readonly over?: { readonly version?: string };
 } = {}): Promise<readonly string[]> {
   const stand = standInRunner([
     ...rules,

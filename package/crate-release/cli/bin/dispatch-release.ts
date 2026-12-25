@@ -104,12 +104,17 @@ async function readAtCommit({
   readonly path: string;
 }): Promise<string> {
   /**
-   The path as Git names it, relative to the repository with forward slashes.
+   The path relative to the repository, as this platform writes it.
    */
-  const named = relative(
+  const inRepository = relative(
     root,
     path,
-  ).split(sep)
+  );
+  /**
+   The path as Git names it, with forward slashes.
+   */
+  const named = inRepository
+    .split(sep)
     .join(posix.sep);
   /**
    How `git show` ended.
@@ -179,12 +184,16 @@ async function execute(argv: readonly string[]): Promise<number> {
       return registry;
     },
   });
+  /**
+   The file that says which generation of the release steps this checkout holds.
+   */
+  const generationFile = resolve(
+    findRoot(),
+    releaseGenerationFile,
+  );
   return await dispatchRelease({
     options,
-    generation: readGeneration(await readUtf8(resolve(
-      findRoot(),
-      releaseGenerationFile,
-    ))),
+    generation: readGeneration(await readUtf8(generationFile)),
     run,
     runGate: runStreaming,
     // The release job refuses this too, on a runner; refusing it here costs no workflow run.

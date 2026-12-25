@@ -119,7 +119,8 @@ await describe({
         it({
           name: 'reads the status, whatever else the answer holds',
           fn: async () => {
-            expect(parseBranchComparison(JSON.stringify({ status: comparisonStatuses.ahead, files: [{ filename: 'a' }] }))).toEqual({
+            const body = JSON.stringify({ status: comparisonStatuses.ahead, files: [{ filename: 'a' }] });
+            expect(parseBranchComparison(body)).toEqual({
               found: true,
               value: { status: comparisonStatuses.ahead },
             });

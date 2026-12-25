@@ -16,7 +16,6 @@ import {
   failureExitCode,
   ghProgram,
   publishJobNames,
-  requiredJobName,
 } from './constants.ts';
 import { goesToCratesIo } from './crates-io-version-label.ts';
 import { CrateReleaseError } from './error.ts';
@@ -24,6 +23,10 @@ import {
   isRecord,
   parseJson,
 } from './json-value.ts';
+import {
+  type JobResults,
+  unpassedJobs,
+} from './release-job-results.ts';
 import { releaseTag } from './publish-legs.ts';
 import { parseCratesIoCheck } from './publish-results.ts';
 import {
@@ -39,43 +42,6 @@ import {
   tagExists,
 } from './release-refs.ts';
 import { buildCratesIoArguments } from './service-arguments.ts';
-
-/**
- How each job the merge waits for ended, by job name.
- */
-export type JobResults = Readonly<Record<string, { readonly result: string }>>;
-
-/**
- Read the `needs` context a workflow step passes as JSON.
-
- @param text - the context as `toJSON(needs)` wrote it
-
- @returns the result of each job
-
- @throws CrateReleaseError when the text is not that context, because a job nobody read would count as passed
-
- @example
- ```ts
- parseJobResults('{"detect":{"result":"success"}}');
- ```
- */
-export function parseJobResults(text: string): JobResults {
-  /**
-   Parsed context.
-   */
-  const answer = parseJson(text);
-  if ((!answer.found) || (!isRecord(answer.value)))
-    throw new CrateReleaseError(`The job results are not the needs context as JSON: ${JSON.stringify(text)}.`);
-  return Object.fromEntries(Object.entries(answer.value)
-    .map(function resultOf([job, ended]): readonly [string, { readonly result: string }] {
-      if ((!isRecord(ended)) || ((typeof ended.result) !== 'string'))
-        throw new CrateReleaseError(`The job results name no result of the job ${job}.`);
-      return [
-        job,
-        { result: ended.result as string },
-      ];
-    }));
-}
 
 /**
  What the merge of one publish run is told.
@@ -113,34 +79,6 @@ export type ReleaseMerge = {
    */
   readonly needs: JobResults;
 };
-
-/**
- Why the run has not published, empty when every job it planned passed.
-
- @param needs - how the jobs ended
-
- @returns one line per job that failed or was cancelled, and one when the detect job did not pass
-
- @example
- ```ts
- unpassedJobs({ detect: { result: 'success' } });
- ```
- */
-function unpassedJobs(needs: JobResults): readonly string[] {
-  /**
-   Jobs that ended without passing.
-   */
-  const failed = Object.entries(needs)
-    .filter(function didNotPass([, { result }]) {
-      return (result === 'failure') || (result === 'cancelled');
-    })
-    .map(function lineOf([job, { result }]) {
-      return `${job} ended ${result}`;
-    });
-  return (failed.length === 0) && (needs[requiredJobName]?.result !== 'success')
-    ? [`${requiredJobName} did not pass`]
-    : failed;
-}
 
 /**
  Refuse to merge a version that is not out: not listed by crates.io where it goes there, or without its release tag.
@@ -403,20 +341,21 @@ async function rehearseMerge({
 
  @param print - prints one line
 
- @param releaseMerge - the run's facts
+ @param merge - the run's facts
 
  @returns zero when the default branch holds the bump or nothing was to be merged, the failure status otherwise
 
  @example
  ```ts
- process.exitCode = await mergeRelease({ ...facts, run, print: console.log });
+ process.exitCode = await mergeRelease({ merge, run, print: console.log });
  ```
  */
 export async function mergeRelease({
+  merge,
   run,
   print,
-  ...releaseMerge
-}: ReleaseMerge & {
+}: {
+  readonly merge: ReleaseMerge;
   readonly run: RefRunner;
   readonly print: (line: string) => void;
 }): Promise<number> {
@@ -424,40 +363,46 @@ export async function mergeRelease({
    The repository the calls go to.
    */
   const access: RepositoryAccess = {
-    root: releaseMerge.root,
-    repo: releaseMerge.repo,
+    root: merge.root,
+    repo: merge.repo,
     run,
   };
   /**
    Why the run did not pass.
    */
-  const unpassed = unpassedJobs(releaseMerge.needs);
+  const unpassed = unpassedJobs(merge.needs);
   /**
    Whether any publish job of the run ran and passed.
    */
   const published = publishJobNames.some(function ran(job) {
-    return releaseMerge.needs[job]?.result === 'success';
+    /**
+     How the job ended, absent when the run had no such job.
+     */
+    const ended = merge.needs[job];
+    return ended
+      ?.result
+      === 'success';
   });
   if ((unpassed.length === 0) && (!published)) {
-    print(`::error::No publish job ran, so ${releaseMerge.crate} ${releaseMerge.version} is not published and nothing is merged.`);
+    print(`::error::No publish job ran, so ${merge.crate} ${merge.version} is not published and nothing is merged.`);
     return failureExitCode;
   }
-  if (releaseMerge.rehearsal)
+  if (merge.rehearsal)
     return await rehearseMerge({
-      merge: releaseMerge,
+      merge,
       access,
       unpassed,
       print,
     });
   if (unpassed.length > 0) {
     print(
-      `::notice::Nothing is merged: ${unpassed.join(', ')}. ${releaseMerge.branch} is kept: run the failed jobs again, or release the version anew from a corrected commit.`,
+      `::notice::Nothing is merged: ${unpassed.join(', ')}. ${merge.branch} is kept: run the failed jobs again, or release the version anew from a corrected commit.`,
     );
     return 0;
   }
   try {
     await assertPublished({
-      merge: releaseMerge,
+      merge,
       access,
     });
   }
@@ -468,20 +413,20 @@ export async function mergeRelease({
     return failureExitCode;
   }
   if (!(await mergeInto({
-    merge: releaseMerge,
+    merge,
     access,
-    base: releaseMerge.defaultBranch,
+    base: merge.defaultBranch,
     print,
   }))) {
     print(
-      `::error::${releaseMerge.crate} ${releaseMerge.version} is published, and ${releaseMerge.defaultBranch} does not hold its version bump. Merge it by hand: git fetch origin, then on ${releaseMerge.defaultBranch}: git merge origin/${releaseMerge.branch}; a conflict can only be in version lines and lock files (keep the newer version, then run cargo update --workspace beside each conflicted Cargo.lock), commit and push. The push publishes nothing, because the version is released. Then delete the branch ${releaseMerge.branch}.`,
+      `::error::${merge.crate} ${merge.version} is published, and ${merge.defaultBranch} does not hold its version bump. Merge it by hand: git fetch origin, then on ${merge.defaultBranch}: git merge origin/${merge.branch}; a conflict can only be in version lines and lock files (keep the newer version, then run cargo update --workspace beside each conflicted Cargo.lock), commit and push. The push publishes nothing, because the version is released. Then delete the branch ${merge.branch}.`,
     );
     return failureExitCode;
   }
   await deleteBranchAt({
     access,
-    branch: releaseMerge.branch,
-    commit: releaseMerge.releaseCommit,
+    branch: merge.branch,
+    commit: merge.releaseCommit,
     print,
   });
   return 0;

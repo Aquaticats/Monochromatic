@@ -413,7 +413,7 @@ function groupExpressionParts({ expression }: { readonly expression: string }): 
   if (!selects)
     throw unreadable;
   // The run that does not switch waits in one literal group, or in a group of its own crate as the switched one does.
-  const isFormatted = literal.startsWith(formatOpen) && literal.endsWith(formatClose) && (literal.indexOf(argument) !== (-1));
+  const isFormatted = literal.startsWith(formatOpen) && literal.endsWith(formatClose) && literal.includes(argument);
   const isQuoted = literal.startsWith(quote) && literal.endsWith(quote);
   if ((!isQuoted) && (!isFormatted))
     throw unreadable;

@@ -111,16 +111,18 @@ async function guard(over: Run = {}): Promise<{
   ]);
   const lines: string[] = [];
   await verifyReleaseRun({
-    root: '/work',
-    repo: 'o/r',
-    ref: over.ref ?? releaseRef,
-    headCommit: bump,
-    releaseCommit: over.releaseCommit ?? bump,
-    rehearsal: over.rehearsal ?? false,
-    crate: over.crate ?? 'crate-a',
-    entry,
-    readVersion: async () => over.version ?? '0.1.1',
-    defaultBranch: 'main',
+    releaseRun: {
+      root: '/work',
+      repo: 'o/r',
+      ref: over.ref ?? releaseRef,
+      headCommit: bump,
+      releaseCommit: over.releaseCommit ?? bump,
+      rehearsal: over.rehearsal ?? false,
+      crate: over.crate ?? 'crate-a',
+      entry,
+      readVersion: async () => over.version ?? '0.1.1',
+      defaultBranch: 'main',
+    },
     run: stand.run,
     print: function record(line) {
       lines.push(line);

@@ -79,6 +79,44 @@ async function runGuardProgram(call: ProgramCall): Promise<ProgramResult> {
 }
 
 /**
+ Read the version the manifest of a crate holds in the checkout.
+
+ @param root - absolute path of the repository root
+
+ @param crateDirectory - repository-relative directory of the crate
+
+ @returns the version
+
+ @throws CrateReleaseError when the manifest holds none
+ */
+async function readVersionIn({
+  root,
+  crateDirectory,
+}: {
+  readonly root: string;
+  readonly crateDirectory: string;
+}): Promise<string> {
+  /**
+   Path of the manifest.
+   */
+  const manifest = resolve(
+    root,
+    crateDirectory,
+    manifestFileName,
+  );
+  /**
+   The version it holds.
+   */
+  const version = readPackageVersion(await readFile(
+    manifest,
+    'utf8',
+  ));
+  if (!version.found)
+    throw new CrateReleaseError(version.reason);
+  return version.value;
+}
+
+/**
  Run the publish guard on what the workflow step's environment says about this run.
 
  A run that names no release commit and is on no release branch, such as a push, asks nothing.
@@ -120,31 +158,23 @@ export async function verifyReleaseRunFromEnvironment({
    */
   const entry = registry.get(crate);
   await verifyReleaseRun({
-    root,
-    repo: needed(repositoryVariable),
-    ref,
-    headCommit: needed(headCommitVariable),
-    releaseCommit,
-    rehearsal: environment(dryRunVariable) === 'true',
-    crate,
-    entry,
-    readVersion: async function readVersion(): Promise<string> {
-      /**
-       The manifest of the crate in the checkout.
-       */
-      const version = readPackageVersion(await readFile(
-        resolve(
+    releaseRun: {
+      root,
+      repo: needed(repositoryVariable),
+      ref,
+      headCommit: needed(headCommitVariable),
+      releaseCommit,
+      rehearsal: environment(dryRunVariable) === 'true',
+      crate,
+      ...(entry === undefined ? {} : { entry }),
+      readVersion: async function readVersion(): Promise<string> {
+        return await readVersionIn({
           root,
-          entry?.crateDirectory ?? '',
-          manifestFileName,
-        ),
-        'utf8',
-      ));
-      if (!version.found)
-        throw new CrateReleaseError(version.reason);
-      return version.value;
+          crateDirectory: entry?.crateDirectory ?? '',
+        });
+      },
+      defaultBranch: needed(defaultBranchVariable),
     },
-    defaultBranch: needed(defaultBranchVariable),
     run: runGuardProgram,
     print: console.log,
   });

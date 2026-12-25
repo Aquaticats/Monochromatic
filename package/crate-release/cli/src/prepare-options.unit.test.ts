@@ -70,6 +70,23 @@ function parse(argv: readonly string[]) {
 }
 
 /**
+ Run a parse that must throw and hand back what it threw.
+
+ @param argv - arguments after the script path
+
+ @returns the thrown value
+ */
+function thrownBy(argv: readonly string[]): unknown {
+  try {
+    parse(argv);
+  }
+  catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+/**
  Expect a parse to be refused with a message that holds a text.
 
  @param argv - arguments after the script path
@@ -83,13 +100,7 @@ function expectRefusal({
   readonly argv: readonly string[];
   readonly mention: string;
 }): void {
-  let caught: unknown;
-  try {
-    parse(argv);
-  }
-  catch (error) {
-    caught = error;
-  }
+  const caught = thrownBy(argv);
   expect(caught).toBeInstanceOf(CrateReleaseError);
   expect((caught as Error).message).toContain(mention);
 }

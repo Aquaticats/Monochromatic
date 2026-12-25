@@ -32,7 +32,11 @@ import {
   missingValue,
 } from './lookup.ts';
 import { readBranchCommit, } from './release-refs.ts';
-import { spawnProgram, } from './run-program.ts';
+import {
+  type ProgramCall,
+  type ProgramResult,
+  spawnProgram,
+} from './run-program.ts';
 
 /**
  Environment variable that names the event the run was started by.
@@ -326,6 +330,20 @@ export async function releaseTagExists({
 }
 
 /**
+ Run one program call and capture its output, as the reference lookups need it.
+
+ @param call - program, arguments and working directory
+
+ @returns the exit status and the captured text
+ */
+async function runCaptured(call: ProgramCall,): Promise<ProgramResult> {
+  return await spawnProgram({
+    ...call,
+    capture: true,
+  },);
+}
+
+/**
  Build the readers and index query for one repository root.
 
  @param root - repository root every path is read below
@@ -406,12 +424,7 @@ export function createDetectionEffects({
         access: {
           root,
           repo: environment(repositoryVariable,),
-          run: async function run(call,) {
-            return await spawnProgram({
-              ...call,
-              capture: true,
-            },);
-          },
+          run: runCaptured,
         },
         branch,
       },);

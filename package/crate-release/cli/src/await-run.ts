@@ -24,8 +24,8 @@ import {
 import type { DispatchedRun } from './run-results.ts';
 import {
   buildDispatchedRunListArguments,
-  buildManifestContentsArguments,
 } from './service-arguments.ts';
+import { buildManifestContentsArguments } from './contents-arguments.ts';
 import {
   checkPublishedRun,
   failureReason,

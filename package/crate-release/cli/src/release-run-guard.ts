@@ -63,11 +63,11 @@ export type ReleaseRun = {
   /**
    The crate's paths a bump writes, absent when the registry lists no such crate.
    */
-  readonly entry: {
+  readonly entry?: {
     readonly crateDirectory: string;
     readonly pinFiles: readonly string[];
     readonly lockDirectories: readonly string[];
-  } | undefined;
+  };
   /**
    Reads the version the crate's manifest holds in the checkout.
    */
@@ -176,7 +176,7 @@ async function assertOnlyTheBump({
   run,
 }: {
   readonly releaseRun: ReleaseRun;
-  readonly entry: NonNullable<ReleaseRun['entry']>;
+  readonly entry: Required<ReleaseRun>['entry'];
   readonly run: RefRunner;
 }): Promise<void> {
   /**
@@ -223,14 +223,15 @@ async function assertOnlyTheBump({
 
  @example
  ```ts
- await verifyReleaseRun({ ...releaseRun, run, print: console.log });
+ await verifyReleaseRun({ releaseRun, run, print: console.log });
  ```
  */
 export async function verifyReleaseRun({
+  releaseRun,
   run,
   print,
-  ...releaseRun
-}: ReleaseRun & {
+}: {
+  readonly releaseRun: ReleaseRun;
   readonly run: RefRunner;
   readonly print: (line: string) => void;
 }): Promise<void> {

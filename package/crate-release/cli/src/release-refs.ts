@@ -379,14 +379,19 @@ export async function listBranches({
   if ((!answer.found) || (!Array.isArray(answer.value)))
     throw new CrateReleaseError(`The listing of the branches that start with ${prefix} is no list.`);
   return (answer.value as readonly unknown[]).flatMap(function branchOf(entry): BranchAt[] {
-    if ((!isRecord(entry)) || ((typeof entry.ref) !== 'string') || (!isRecord(entry.object))
-      || ((typeof entry.object
-        .sha) !== 'string'))
+    if ((!isRecord(entry))
+      || ((typeof entry.ref) !== 'string')
+      || (!isRecord(entry.object)))
+      return [];
+    /**
+     The commit the branch points to.
+     */
+    const { sha } = entry.object;
+    if ((typeof sha) !== 'string')
       return [];
     return [{
       branch: (entry.ref as string).slice(branchRefPrefix.length),
-      commit: entry.object
-        .sha as string,
+      commit: sha as string,
     }];
   });
 }

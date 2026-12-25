@@ -14,7 +14,6 @@ import {
   buildCratesIoArguments,
   buildDispatchedRunListArguments,
   buildGraphqlInputArguments,
-  buildManifestContentsArguments,
   buildReleaseAssetsArguments,
   buildReleaseDispatchArguments,
   buildRunListArguments,
@@ -23,6 +22,7 @@ import {
   buildRunViewArguments,
   cratesIoUrl,
 } from './service-arguments.ts';
+import { buildManifestContentsArguments } from './contents-arguments.ts';
 
 /**
  Run a builder that must throw and return what it threw.

@@ -4,10 +4,10 @@
 
  - the commit is on the branch the release is dispatched on;
  - it carries the release steps of the current generation, because the publish workflow runs as that commit holds it;
- - the version is not released already, on crates.io or as a GitHub release;
- - the branch the release publishes from starts at that commit.
+ - the version is not released already, on crates.io or as a GitHub release.
 
- The dispatch command asks before it starts the workflow, and the workflow asks again on the runner.
+ The dispatch command asks before it starts the workflow, and the workflow asks again on the runner. The branch the
+ release publishes from is made by `release-branches-prepare.ts`.
 
  @module
  */
@@ -16,11 +16,8 @@ import {
   curlProgram,
   defaultCurlMaxTimeSeconds,
   defaultUserAgent,
-  defaultWorkflow,
   ghProgram,
   releaseGenerationFile,
-  runStatusCompleted,
-  unfinishedRunLimit,
 } from './constants.ts';
 import { goesToCratesIo } from './crates-io-version-label.ts';
 import { CrateReleaseError } from './error.ts';
@@ -31,26 +28,13 @@ import {
 import { releaseTag } from './publish-legs.ts';
 import { parseCratesIoCheck } from './publish-results.ts';
 import {
-  rehearsalBranchName,
-  rehearsalTargetBranchName,
-  releaseBranchName,
-  versionOfReleaseBranch,
-} from './release-branch-names.ts';
-import {
-  createBranch,
-  deleteBranch,
   holdsCommit,
-  listBranches,
-  readBranchCommit,
   type RefRunner,
   type RepositoryAccess,
   tagExists,
 } from './release-refs.ts';
-import {
-  buildBranchRunsArguments,
-  buildCratesIoArguments,
-  buildFileContentsArguments,
-} from './service-arguments.ts';
+import { buildFileContentsArguments } from './contents-arguments.ts';
+import { buildCratesIoArguments } from './service-arguments.ts';
 
 /**
  The version being released and where it is released from.
@@ -173,11 +157,13 @@ export function readGeneration(text: string): number {
    Parsed file.
    */
   const answer = parseJson(text);
-  return answer.found && isRecord(answer.value) && ((typeof answer.value
-    .generation) === 'number')
-    ? answer.value
-      .generation as number
-    : 0;
+  if ((!answer.found) || (!isRecord(answer.value)))
+    return 0;
+  /**
+   The generation the file names.
+   */
+  const { generation } = answer.value;
+  return (typeof generation) === 'number' ? generation as number : 0;
 }
 
 /**
@@ -300,245 +286,4 @@ export async function assertReleasable({
     subject,
     access,
   });
-}
-
-/**
- Name the other release branches of the crate that the branch does not hold, which a person has still to merge or
- delete. They stop nothing: the version being released has its own branch.
-
- @param subject - crate, version and repository
-
- @param access - repository, directory and runner
-
- @param headCommit - commit of the branch the release is dispatched on
-
- @param print - prints one line
- */
-async function noteBranchesTheHeadLacks({
-  subject,
-  access,
-  headCommit,
-  print,
-}: {
-  readonly subject: ReleaseSubject;
-  readonly access: RepositoryAccess;
-  readonly headCommit: string;
-  readonly print: (line: string) => void;
-}): Promise<void> {
-  /**
-   The release branches of this crate for other versions.
-   */
-  const others = (await listBranches({
-    access,
-    prefix: releaseBranchName({
-      crate: subject.crate,
-      version: '',
-    }),
-  })).filter(function isOtherVersion({ branch }) {
-    /**
-     The version the branch is for.
-     */
-    const version = versionOfReleaseBranch({
-      branch,
-      crate: subject.crate,
-    });
-    return version.found && (version.value !== subject.version);
-  });
-  await Promise.all(others.map(async function noteIfLacking({
-    branch,
-    commit,
-  }) {
-    if (!(await holdsCommit({
-      access,
-      commit,
-      head: headCommit,
-    })))
-      print(
-        `::warning::${branch} is not merged: it holds a release whose version the default branch may lack. Merge it if that release was published, delete it if it was not.`,
-      );
-  }));
-}
-
-/**
- Make a branch start at a commit.
-
- A branch that is there elsewhere is what an earlier attempt at the same version left. The version is not released (the
- caller asked), so nothing was published from it, and it is made anew; unless a publish run on it has not ended yet,
- which could still publish from it.
-
- @param access - repository, directory and runner
-
- @param branch - branch to make
-
- @param commit - commit it has to start at
-
- @param print - prints one line
-
- @throws CrateReleaseError when a publish run on the branch has not ended, or the branch cannot be made
- */
-async function ensureBranchAt({
-  access,
-  branch,
-  commit,
-  print,
-}: {
-  readonly access: RepositoryAccess;
-  readonly branch: string;
-  readonly commit: string;
-  readonly print: (line: string) => void;
-}): Promise<void> {
-  /**
-   Where the branch points now, when it exists.
-   */
-  const existing = await readBranchCommit({
-    access,
-    branch,
-  });
-  if (existing.found) {
-    if (existing.value === commit) {
-      print(`${branch} is at ${commit} already`);
-      return;
-    }
-    await assertNoUnfinishedPublish({
-      access,
-      branch,
-    });
-    print(
-      `${branch} was left at ${existing.value} by an earlier attempt that released nothing; making it anew at ${commit}`,
-    );
-    await deleteBranch({
-      access,
-      branch,
-    });
-  }
-  await createBranch({
-    access,
-    branch,
-    commit,
-  });
-  print(`${branch} starts at ${commit}`);
-}
-
-/**
- Refuse to move a branch that a publish run may still publish from.
-
- @param access - repository, directory and runner
-
- @param branch - branch that is about to be made anew
-
- @throws CrateReleaseError when a run on the branch has not ended, or the runs cannot be listed
- */
-async function assertNoUnfinishedPublish({
-  access,
-  branch,
-}: {
-  readonly access: RepositoryAccess;
-  readonly branch: string;
-}): Promise<void> {
-  /**
-   How the listing ended.
-   */
-  const result = await access.run({
-    program: ghProgram,
-    args: buildBranchRunsArguments({
-      workflow: defaultWorkflow,
-      branch,
-      limit: unfinishedRunLimit,
-      repo: access.repo,
-    }),
-    cwd: access.root,
-  });
-  /**
-   The listed runs.
-   */
-  const answer = parseJson(result.stdout);
-  if ((result.status !== 0) || (!answer.found)
-    || (!Array.isArray(answer.value)))
-    throw new CrateReleaseError(
-      `The ${defaultWorkflow} runs of ${branch} could not be listed, so whether one of them still publishes from it is unknown: ${result.stderr
-        .trim()}`,
-    );
-  /**
-   The first run that has not ended.
-   */
-  const unfinished = (answer.value as readonly unknown[]).find(function hasNotEnded(run) {
-    return (!isRecord(run)) || (run.status !== runStatusCompleted);
-  });
-  if (unfinished !== undefined)
-    throw new CrateReleaseError(
-      `${branch} exists and ${defaultWorkflow} run ${String(isRecord(unfinished) ? unfinished.databaseId : '?')} on it has not ended, so it could still publish. Wait for it to end or cancel it, then release again.`,
-    );
-}
-
-/**
- Make the branch a release publishes from, at the named commit, and for a dry run also the branch it merges into.
-
- @param subject - crate, version and repository
-
- @param commit - full object name of the commit named for the release
-
- @param headCommit - commit of the branch the release is dispatched on, which a dry run's merge goes into a copy of
-
- @param rehearsal - whether the run is a dry run, which gets branches of its own that nothing publishes from
-
- @param run - runs a program call and reports its status and output
-
- @param print - prints one line
-
- @returns the branch the release publishes from
-
- @throws CrateReleaseError when a branch cannot be made
-
- @example
- ```ts
- await prepareReleaseBranches({ subject, commit, headCommit, rehearsal: false, run, print: console.log });
- ```
- */
-export async function prepareReleaseBranches({
-  subject,
-  commit,
-  headCommit,
-  rehearsal,
-  run,
-  print,
-}: {
-  readonly subject: ReleaseSubject;
-  readonly commit: string;
-  readonly headCommit: string;
-  readonly rehearsal: boolean;
-  readonly run: RefRunner;
-  readonly print: (line: string) => void;
-}): Promise<string> {
-  /**
-   The repository the branches are made in.
-   */
-  const access: RepositoryAccess = {
-    root: subject.root,
-    repo: subject.repo,
-    run,
-  };
-  await noteBranchesTheHeadLacks({
-    subject,
-    access,
-    headCommit,
-    print,
-  });
-  /**
-   The branch the release publishes from.
-   */
-  const branch = rehearsal ? rehearsalBranchName(subject) : releaseBranchName(subject);
-  await ensureBranchAt({
-    access,
-    branch,
-    commit,
-    print,
-  });
-  if (rehearsal)
-    await ensureBranchAt({
-      access,
-      branch: rehearsalTargetBranchName(subject),
-      commit: headCommit,
-      print,
-    });
-  return branch;
 }

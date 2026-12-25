@@ -236,6 +236,11 @@ export const releaseCommitOutput = 'release_commit';
 export const releaseBranchOutput = 'release_branch';
 
 /**
+ Placeholder pair that `gh api` replaces with the owner and name of the repository of its working directory.
+ */
+export const workingDirectoryRepository = '{owner}/{repo}';
+
+/**
  How a comparison of two commits stands, as the compare endpoint names it; only a head that is ahead of the base, or the
  base itself, holds the base.
  */
