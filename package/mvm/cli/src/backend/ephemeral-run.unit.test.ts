@@ -40,6 +40,7 @@ import spawn, {
 import {
   ephemeralRun,
   isAbsentPathError,
+  PROVIDER_RECORDS_DIR_ENV,
   type EphemeralOps,
   type ExecResult,
 } from '../../dist/final/node/index.mjs';
@@ -47,6 +48,11 @@ import {
   it,
   LAST_RESORT_MS,
 } from '../fixture.test-limits.ts';
+
+process.env[PROVIDER_RECORDS_DIR_ENV] = await mkdtemp(join(
+  scratchRoot(),
+  'mvm-ephemeral-run-records-',
+),);
 
 //region Stand-in operations
 
