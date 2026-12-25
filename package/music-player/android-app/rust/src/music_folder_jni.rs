@@ -238,19 +238,10 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMus
         files: *gathered,
         ended_without_error: ended,
     };
-    // What:     `match` takes the time since the Unix epoch, or zero when the clock is before it.
-    // Why:      The look's day number is the number of whole days since the epoch.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const now = Date.now();
-    // const day = Math.floor(Math.max(now, 0) / 86_400_000);
-    // ```
-    let duration = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
-        Ok(duration) => duration,
-        Err(_) => std::time::Duration::ZERO,
-    };
-    let day: u32 = (duration.as_secs() / 86_400) as u32;
+    let day: u32 = (std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| return duration.as_secs() / 86_400)
+        .unwrap_or(0)) as u32;
     held.send_look(look, day);
 }
 

@@ -145,19 +145,8 @@ fn open_files_under(roots: &[PathBuf]) -> Vec<RawFd> {
     let mut found = Vec::new();
     // `flatten` passes over entries that could not be read.
     for entry in entries.flatten() {
-        // What:     `let ... else` leaves this entry when its name is not text; `parse` then reads the number.
-        // Why:      `/proc/self/fd` names each open file by its number.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const text = entry.name; if (!text) continue;
-        // const number = Number.parseInt(text); if (Number.isNaN(number)) continue;
-        // ```
-        let name = entry.file_name();
-        let Some(text) = name.to_str() else {
-            continue;
-        };
-        let Ok(number) = text.parse::<RawFd>() else {
+        // The entry's name is the number as text.
+        let Some(number) = entry.file_name().to_str().and_then(|name| return name.parse::<RawFd>().ok()) else {
             continue;
         };
         if lies_under(number, roots) {
@@ -172,23 +161,7 @@ pub(crate) fn lies_under(
     number: RawFd,
     roots: &[PathBuf],
 ) -> bool {
-    // What:     `let ... else` leaves when the file has no target path; the loops then ask each root.
-    // Why:      A closed file has no target, so its number lies under none of the roots.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const target = targetOf(number); if (!target) return false;
-    // return roots.some((root) => isOnVolume(target, root));
-    // ```
-    let Some(target) = target_of(number) else {
-        return false;
-    };
-    for root in roots {
-        if is_on_volume(&target, root) {
-            return true;
-        }
-    }
-    return false;
+    return target_of(number).is_some_and(|target| return roots.iter().any(|root| return is_on_volume(&target, root)));
 }
 
 /// Whether `target` is a file of the volume mounted at `root`.
@@ -212,23 +185,9 @@ pub(crate) fn is_on_volume(
     let Some(name) = root.file_name() else {
         return false;
     };
-    if root.parent() != Some(Path::new("/storage")) || !target.starts_with("/mnt") {
-        return false;
-    }
-    // What:     `for` visits each part of the path and answers true when one is the volume's name.
-    // Why:      The system's `/mnt/user/0/<name>` path holds the same volume name as `/storage/<name>`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const part of pathParts(target)) if (part === name) return true;
-    // return false;
-    // ```
-    for part in target.components() {
-        if part.as_os_str() == name {
-            return true;
-        }
-    }
-    return false;
+    return root.parent() == Some(Path::new("/storage"))
+        && target.starts_with("/mnt")
+        && target.components().any(|part| return part.as_os_str() == name);
 }
 
 /// The path the system gives for the file open under `number`;

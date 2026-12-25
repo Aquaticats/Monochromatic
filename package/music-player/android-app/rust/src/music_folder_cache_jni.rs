@@ -52,21 +52,17 @@ use crate::music_folder_cache_jni_store::{
     ProviderExecutor,
     SyncMappedFile,
 };
-/// Import the library worker that owns the shared library on its own thread,
-/// and the trait that builds the two folders.
+/// Import the library worker that owns the shared library on its own thread.
 use crate::music_folder_library_worker::{
     Folders,
     Located,
     MusicFolderLibraryWorker,
-    OpensFolders,
 };
 /// Import the owners Kotlin names by number.
 use crate::music_folder_owners_by_handle::{
     register,
     release,
 };
-/// Import the trait that answers a track's path below the opened folder.
-use crate::music_folder_library_requests::OpenedPathOf;
 
 /// Folder operations that run every Kotlin call on one dedicated provider thread.
 struct JniFolderOps {
@@ -104,81 +100,11 @@ impl JniFolderOps {
     }
 }
 
-/// What:
-///     `fn list_on_provider(store) -> io::Result<Vec<CacheFileEntry>>` lists the cache files on the provider thread.
-/// Why:
-///     The job captures nothing,
-///     so `on_provider` takes this named function's path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const listOnProvider = (store: JniKotlinStore): CacheFileEntry[] => store.list();
-/// ```
-fn list_on_provider(store: Arc<JniKotlinStore>) -> io::Result<Vec<CacheFileEntry>> {
-    return store.list();
-}
-
-/// What:
-///     `fn writer_number_on_provider(store) -> io::Result<u64>` reads the held writer number.
-/// Why:
-///     The job captures nothing,
-///     so `on_provider` takes this named function's path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const writerNumberOnProvider = (store: JniKotlinStore): bigint => store.writerNumberCall(false);
-/// ```
-fn writer_number_on_provider(store: Arc<JniKotlinStore>) -> io::Result<u64> {
-    return store.writer_number_call(false);
-}
-
-/// What:
-///     `fn new_writer_number_on_provider(store) -> io::Result<u64>` makes and persists a new writer number.
-/// Why:
-///     The job captures nothing,
-///     so `on_provider` takes this named function's path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const newWriterNumberOnProvider = (store: JniKotlinStore): bigint => store.writerNumberCall(true);
-/// ```
-fn new_writer_number_on_provider(store: Arc<JniKotlinStore>) -> io::Result<u64> {
-    return store.writer_number_call(true);
-}
-
-/// What:
-///     `fn folder_key_on_provider(store) -> io::Result<String>` reads the key naming the cache folder.
-/// Why:
-///     The job captures nothing,
-///     so `on_provider` takes this named function's path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const folderKeyOnProvider = (store: JniKotlinStore): string => store.folderKey();
-/// ```
-fn folder_key_on_provider(store: Arc<JniKotlinStore>) -> io::Result<String> {
-    return store.folder_key();
-}
-
-/// What:
-///     `fn opened_prefix_on_provider(store) -> io::Result<String>` reads the opened folder's path below the cache root.
-/// Why:
-///     The job captures nothing,
-///     so `on_provider` takes this named function's path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const openedPrefixOnProvider = (store: JniKotlinStore): string => store.openedPrefix();
-/// ```
-fn opened_prefix_on_provider(store: Arc<JniKotlinStore>) -> io::Result<String> {
-    return store.opened_prefix();
-}
-
 /// Methods of this implementation.
 impl FolderOps for JniFolderOps {
     /// List files through Kotlin on the provider thread.
     fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
-        return self.on_provider(list_on_provider);
+        return self.on_provider(|store| return store.list());
     }
 
     /// Open a fresh read handle through Kotlin on the provider thread.
@@ -250,12 +176,12 @@ impl FolderOps for JniFolderOps {
 
     /// Read the writer number through Kotlin on the provider thread.
     fn writer_number(&self) -> io::Result<u64> {
-        return self.on_provider(writer_number_on_provider);
+        return self.on_provider(|store| return store.writer_number_call(false));
     }
 
     /// Take a new writer number through Kotlin on the provider thread.
     fn take_new_writer_number(&self) -> io::Result<u64> {
-        return self.on_provider(new_writer_number_on_provider);
+        return self.on_provider(|store| return store.writer_number_call(true));
     }
 }
 
@@ -265,78 +191,31 @@ struct CreateMusicFolderBody<'a, 'local> {
     store: &'a JObject<'local>,
 }
 
-/// Builds the Android cache and app folders through the JNI bridge.
-struct JniFolders {
-    /// Folder operations that ask Kotlin on the provider thread.
-    ops: Arc<JniFolderOps>,
-}
-
-/// What:
-///     `impl OpensFolders for JniFolders` makes the bridge usable by `Located::folders`.
-/// Why:
-///     The worker builds the two folders only after the folder's claim is held,
-///     so the writer number read here is the one the earlier owner left.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class JniFolders implements OpensFolders { ... }
-/// ```
-impl OpensFolders for JniFolders {
-    /// Read the writer number,
-    /// then build both folders over the bridge.
-    fn open_folders(self: Box<Self>) -> io::Result<Folders> {
-        let writer_number: u64 = self.ops.writer_number()?;
-        let cache_ops: Arc<dyn FolderOps> = Arc::clone(&self.ops) as Arc<dyn FolderOps>;
-        let app_ops: Arc<dyn FolderOps> = self.ops as Arc<dyn FolderOps>;
-        let folders: Folders = (
-            Box::new(AndroidCacheFolder::new(cache_ops)) as Box<dyn CacheFolder>,
-            Box::new(AndroidAppFolder::new(app_ops, writer_number)) as Box<dyn AppFolder>,
-        );
-        return Ok(folders);
-    }
-}
-
-/// Answers a track's path below the opened folder by asking Kotlin on the provider thread.
-struct JniOpenedPathOf {
-    /// Folder operations that ask Kotlin on the provider thread.
-    ops: Arc<JniFolderOps>,
-}
-
-/// What:
-///     `impl OpenedPathOf for JniOpenedPathOf` makes the bridge usable by `Located::opened_path_of`.
-/// Why:
-///     Only Kotlin knows which track addresses lie below the opened folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class JniOpenedPathOf implements OpenedPathOf { ... }
-/// ```
-impl OpenedPathOf for JniOpenedPathOf {
-    /// Ask Kotlin for the path and hand back its bytes,
-    /// or nothing when the track lies outside.
-    fn opened_path_of(&self, track_uri: &str) -> Option<Vec<u8>> {
-        let own_uri: String = track_uri.to_owned();
-        let answer = self.ops.on_provider(move |store| return store.opened_path_of_track_uri(&own_uri));
-        // A call that failed was logged where it failed.
-        return answer.ok()?.map(String::into_bytes);
-    }
-}
-
 /// Find the folder for one owner;
 /// runs on the owner's thread because it asks the provider.
 fn locate(ops: Arc<JniFolderOps>) -> io::Result<Located> {
-    let folder_key: String = ops.on_provider(folder_key_on_provider)?;
-    let opened_prefix: Vec<u8> = ops.on_provider(opened_prefix_on_provider)?.into_bytes();
+    let folder_key: String = ops.on_provider(|store| return store.folder_key())?;
+    let opened_prefix: Vec<u8> = ops.on_provider(|store| return store.opened_prefix())?.into_bytes();
     let folder_ops: Arc<JniFolderOps> = Arc::clone(&ops);
     return Ok(Located {
         folder_key,
         opened_prefix,
-        folders: Box::new(JniFolders {
-            ops: folder_ops,
+        folders: Box::new(move || {
+            let writer_number: u64 = folder_ops.writer_number()?;
+            let cache_ops: Arc<dyn FolderOps> = Arc::clone(&folder_ops) as Arc<dyn FolderOps>;
+            let app_ops: Arc<dyn FolderOps> = folder_ops as Arc<dyn FolderOps>;
+            let folders: Folders = (
+                Box::new(AndroidCacheFolder::new(cache_ops)) as Box<dyn CacheFolder>,
+                Box::new(AndroidAppFolder::new(app_ops, writer_number)) as Box<dyn AppFolder>,
+            );
+            return Ok(folders);
         }),
         clock: Box::new(std::time::Instant::now),
-        opened_path_of: Box::new(JniOpenedPathOf {
-            ops,
+        opened_path_of: Box::new(move |track_uri| {
+            let own_uri: String = track_uri.to_owned();
+            let answer = ops.on_provider(move |store| return store.opened_path_of_track_uri(&own_uri));
+            // A call that failed was logged where it failed.
+            return answer.ok()?.map(String::into_bytes);
         }),
     });
 }

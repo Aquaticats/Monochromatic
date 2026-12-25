@@ -166,18 +166,7 @@ impl FakeSpeaker {
         &self,
         samples: usize,
     ) -> Option<Vec<f32>> {
-        // What:     `match` reads the lost flag when an output is open, or treats no flag as not lost.
-        // Why:      A lost output cannot give a block.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.lostFlag()?.value) return undefined;
-        // ```
-        let lost: bool = match self.lost_flag() {
-            Some(lost) => lost.load(Ordering::Acquire),
-            None => false,
-        };
-        if lost {
+        if self.lost_flag().is_some_and(|lost| return lost.load(Ordering::Acquire)) {
             return None;
         }
         let mut render = self.render_slot();
