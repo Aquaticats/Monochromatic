@@ -63,7 +63,7 @@ function bundle(config: string,): Step {
 /**
  The script of this package that one step runs, with the Node that runs this one.
 
- @param script - script, from the package folder
+ @param path - script, from the package folder
 
  @returns the step
  */

@@ -24,7 +24,11 @@ async function stageElectronCounterApp(): Promise<void> {
   await stageElectronApp({
     packageRoot: process.cwd(),
     // `dist/app`, or `app` in the folder a whole-app build collects in.
-    appOutDir: join(process.cwd(), ELECTRON_BUILD_FOLDER, 'app',),
+    appOutDir: join(
+      process.cwd(),
+      ELECTRON_BUILD_FOLDER,
+      'app',
+    ),
     staticAssets: [
       'index.html',
       'styles.css',

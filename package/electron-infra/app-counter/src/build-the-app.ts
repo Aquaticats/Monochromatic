@@ -65,16 +65,30 @@ function compile({
 await buildAppBesideDist({
   // `distribution` is made by the distribute task, not here: a build removes the one an earlier build's app was packaged
   // into, as it always has.
-  ownedFolders: ['app', 'tools', 'distribution',],
+  ownedFolders: [
+    'app',
+    'tools',
+    'distribution',
+  ],
   steps: function inOrder(folder: string,): readonly BuildStep[] {
     return [
       bundle('rolldown.main.config.ts',),
-      compile({ project: 'tsconfig.build.json', outDir: join(folder, 'app',), },),
+      compile({
+        project: 'tsconfig.build.json',
+        outDir: join(
+          folder,
+          'app',
+        ),
+      },),
       bundle('rolldown.tools.config.ts',),
       // The tool the steps above built assembles the app folder.
       {
         command: process.execPath,
-        args: [join(folder, 'tools', 'build-stage.mjs',),],
+        args: [join(
+          folder,
+          'tools',
+          'build-stage.mjs',
+        ),],
       },
     ];
   },

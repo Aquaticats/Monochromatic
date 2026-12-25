@@ -17,6 +17,11 @@ import {
 } from 'node:path';
 
 import type { PantsTarget, } from './pants-build-file-targets-fixture.ts';
+import {
+  foldersAWholeAppBuildReplaces,
+  SCRIPT_FOLDERS,
+  WHOLE_APP_BUILD,
+} from './what-a-build-script-writes-fixture.ts';
 
 //region What a step writes
 
@@ -52,48 +57,6 @@ const NOT_GENERATED = [
   '/bundle/**',
 ] as const;
 
-/**
- What a build step's script writes, where it is less than its package's whole `dist`. A script is named by its first
- argument; an inline script by its target's address. A build step this does not name is taken to write all of `dist`, so a
- new kind of build step is over-reported and never missed.
- */
-const SCRIPT_FOLDERS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
-  [
-    // The whole-site build of `package/ssg/aquati.cat`: its bundles, and the pages and assets around them.
-    'src/build/build-the-site.ts',
-    [
-      'dist',
-      'dist/client',
-      'dist/final/node',
-    ],
-  ],
-  [
-    'bin/build-rust-library.ts',
-    ['dist/native',],
-  ],
-  [
-    'dist/tools/build-stage.mjs',
-    ['dist/app',],
-  ],
-  // Builds a container image and writes no file of the checkout.
-  [
-    'src/build-image.ts',
-    [],
-  ],
-  [
-    'package/done/variant-postcss:build.css',
-    ['dist/css',],
-  ],
-  [
-    'package/done/variant-postcss:_build.js_step_0',
-    ['dist/css',],
-  ],
-],);
-
-/**
- Script by which an Electron app package builds its whole app beside `dist/`, naming the folders it replaces.
- */
-const WHOLE_APP_BUILD = 'src/build-the-app.ts';
 
 /**
  Words of which an inline script holds at least one if it writes, or starts a program that does.
@@ -158,6 +121,32 @@ function quotedAfter({
 }
 
 /**
+ The folder a configuration joins to the one a whole build collects in, however the call is laid out.
+
+ @param config - configuration's text
+
+ @returns the folder's name, or nothing when it joins none
+ */
+function folderInTheCollectedOne(config: string,): string {
+  /**
+   The arguments of each `join` call that start with the collected folder.
+   */
+  const arguments_ = config.split('join(',)
+    .map(function withoutLeadingSpace(part,) {
+      return part.trimStart();
+    },)
+    .find(function joinsTheCollectedFolder(part,) {
+      return part.startsWith('ELECTRON_BUILD_FOLDER,',);
+    },);
+  if (arguments_ === undefined) return '';
+  /**
+   The text between the next pair of quotes.
+   */
+  const [, folder = '',] = arguments_.split('\'',);
+  return folder;
+}
+
+/**
  Folder a Rolldown configuration writes, from its own `outputDir` or `dir`, else from the shared configuration it
  re-exports.
 
@@ -190,10 +179,7 @@ function rolldownFolderOf({
   /**
    Folder it names inside the folder a whole build collects in, which is `dist/` for a step run by itself.
    */
-  const collected = quotedAfter({
-    text: config,
-    openings: ['join(ELECTRON_BUILD_FOLDER, \'',],
-  },);
+  const collected = folderInTheCollectedOne(config,);
   if (collected !== '') return `dist/${collected}`;
   /**
    The shared configuration it re-exports.
@@ -411,26 +397,10 @@ export async function writtenBy({
   }
   if (UNLISTABLE_WRITERS.has(target.runnable,)) return [];
   if (target.args[0] === WHOLE_APP_BUILD) {
-    /**
-     The script's text from the list of folders the build replaces on.
-     */
-    const owned = (await textOf(WHOLE_APP_BUILD,)).split('ownedFolders: [',)[1];
-    if (owned === undefined) throw new Error(`${inPackage(WHOLE_APP_BUILD,)} does not list the folders it replaces`,);
-    return owned.slice(
-      0,
-      owned.indexOf(']',),
-    )
-      .split(',',)
-      .map(function unquoted(quoted,) {
-        return quoted.trim()
-          .slice(
-            1,
-            -1,
-          );
-      },)
-      .filter(function isNamed(folder,) {
-        return folder !== '';
-      },)
+    return foldersAWholeAppBuildReplaces({
+      text: await textOf(WHOLE_APP_BUILD,),
+      path: inPackage(WHOLE_APP_BUILD,),
+    },)
       .map(function folderGlob(folder,) {
         return `${inPackage(`dist/${folder}`,)}/**`;
       },);

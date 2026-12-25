@@ -34,7 +34,10 @@ const toolConfig: RolldownOptions = defineConfig({
   transform: { target: 'node22', },
   external: runtimeExternals({ packageNames: EXTERNAL_TOOLING_PACKAGES, }),
   output: {
-    dir: join(ELECTRON_BUILD_FOLDER, 'tools',),
+    dir: join(
+      ELECTRON_BUILD_FOLDER,
+      'tools',
+    ),
     format: 'es',
     entryFileNames: '[name].mjs',
     chunkFileNames: '[name]-[hash].mjs',

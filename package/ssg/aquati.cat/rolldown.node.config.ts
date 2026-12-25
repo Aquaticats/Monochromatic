@@ -42,7 +42,10 @@ const ICON_CODEPOINTS_SOURCE = join(
  */
 const config: NodeFlavorConfig = nodeConfig({
   // `dist/final/node`, or the same place in the folder a whole-site build collects in.
-  outputDir: join(SITE_BUILD_FOLDER, 'final/node',),
+  outputDir: join(
+    SITE_BUILD_FOLDER,
+    'final/node',
+  ),
   extraPlugins: [copiedAssetsPlugin({
     files: [{
       source: ICON_CODEPOINTS_SOURCE,

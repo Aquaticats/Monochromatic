@@ -63,18 +63,39 @@ function compile({
 }
 
 await buildAppBesideDist({
-  ownedFolders: ['app', 'main', 'preload', 'tools',],
+  ownedFolders: [
+    'app',
+    'main',
+    'preload',
+    'tools',
+  ],
   steps: function inOrder(folder: string,): readonly BuildStep[] {
     return [
       bundle('rolldown.main.config.ts',),
       bundle('rolldown.preload.config.ts',),
-      compile({ project: 'tsconfig.build.json', outDir: join(folder, 'app',), },),
-      compile({ project: 'tsconfig.main.json', outDir: join(folder, 'main',), },),
+      compile({
+        project: 'tsconfig.build.json',
+        outDir: join(
+          folder,
+          'app',
+        ),
+      },),
+      compile({
+        project: 'tsconfig.main.json',
+        outDir: join(
+          folder,
+          'main',
+        ),
+      },),
       bundle('rolldown.tools.config.ts',),
       // The tool the steps above built assembles the app folder.
       {
         command: process.execPath,
-        args: [join(folder, 'tools', 'build-stage.mjs',),],
+        args: [join(
+          folder,
+          'tools',
+          'build-stage.mjs',
+        ),],
       },
     ];
   },

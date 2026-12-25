@@ -25,7 +25,10 @@ const mainProcessConfig: RolldownOptions = defineConfig({
     /^electron(?:\/|$)/u,
   ],
   output: {
-    dir: join(ELECTRON_BUILD_FOLDER, 'app',),
+    dir: join(
+      ELECTRON_BUILD_FOLDER,
+      'app',
+    ),
     format: 'es',
     entryFileNames: '[name].mjs',
     chunkFileNames: '[name]-[hash].mjs',

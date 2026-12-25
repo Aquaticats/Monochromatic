@@ -85,6 +85,9 @@ async function runStep({
     child,
     'exit',
   );
+  /**
+   Its exit code, `null` when a signal ended it, and that signal.
+   */
   const [code, signal,] = ending;
   if (code !== 0) throw new BuildStepFailedError({
     step,

@@ -199,7 +199,8 @@ await describe({
               ),
               writeFile(
                 join(folder, 'main.config.ts',),
-                "export default { output: { dir: join(ELECTRON_BUILD_FOLDER, 'app',), }, };",
+                // As the formatter lays the call out, after the import that names the same folder.
+                "import { ELECTRON_BUILD_FOLDER, } from 'x';\nexport default { output: { dir: join(\n  ELECTRON_BUILD_FOLDER,\n  'app',\n), }, };",
               ),
             ],);
             /**

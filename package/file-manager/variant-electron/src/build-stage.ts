@@ -25,10 +25,16 @@ async function stageFileManagerApp(): Promise<void> {
   /**
    `dist/`, or the folder a whole-app build collects in.
    */
-  const built = join(process.cwd(), ELECTRON_BUILD_FOLDER,);
+  const built = join(
+    process.cwd(),
+    ELECTRON_BUILD_FOLDER,
+  );
   await stageElectronApp({
     packageRoot: process.cwd(),
-    appOutDir: join(built, 'app',),
+    appOutDir: join(
+      built,
+      'app',
+    ),
     staticAssets: [
       'index.html',
       'styles.css',

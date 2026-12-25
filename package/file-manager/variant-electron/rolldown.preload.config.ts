@@ -30,7 +30,10 @@ const preloadConfig: RolldownOptions = defineConfig({
   output: {
     // Own subdir per bundling config, so a config-level clean can never
     // delete a sibling config's output; build:stage assembles dist/app.
-    dir: join(ELECTRON_BUILD_FOLDER, 'preload',),
+    dir: join(
+      ELECTRON_BUILD_FOLDER,
+      'preload',
+    ),
     format: 'cjs',
     entryFileNames: '[name].cjs',
     // Never cleaned here: the whole-app build writes into a new folder and removes what it did not make

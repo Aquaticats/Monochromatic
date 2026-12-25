@@ -27,7 +27,10 @@ const mainProcessConfig: RolldownOptions = defineConfig({
   transform: { target: 'node22', },
   external: runtimeExternals({ packageNames: [ELECTRON_PACKAGE,], }),
   output: {
-    dir: join(ELECTRON_BUILD_FOLDER, 'app',),
+    dir: join(
+      ELECTRON_BUILD_FOLDER,
+      'app',
+    ),
     format: 'es',
     entryFileNames: '[name].mjs',
     chunkFileNames: '[name]-[hash].mjs',

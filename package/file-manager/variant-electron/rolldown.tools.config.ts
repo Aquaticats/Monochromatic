@@ -28,7 +28,10 @@ const toolConfig: RolldownOptions = defineConfig({
     /^electron(?:\/|$)/u,
   ],
   output: {
-    dir: join(ELECTRON_BUILD_FOLDER, 'tools',),
+    dir: join(
+      ELECTRON_BUILD_FOLDER,
+      'tools',
+    ),
     format: 'es',
     entryFileNames: '[name].mjs',
     chunkFileNames: '[name]-[hash].mjs',
