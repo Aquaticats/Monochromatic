@@ -67,6 +67,17 @@ const CPU_DESCRIPTION_MARKER = ' Instance Core running in ';
 const RAM_DESCRIPTION_MARKER = ' Instance Ram running in ';
 
 /**
+ Resource groups whose rows price what mvm rents by the hour. Google files the processors and the memory of N1
+ under a group of their own, `N1Standard` (read from the catalog on 2026-12-25).
+ */
+const PRICED_RESOURCE_GROUPS: ReadonlySet<string> = new Set([
+  'CPU',
+  'GPU',
+  'N1Standard',
+  'RAM',
+],);
+
+/**
  Words a family text may end with that are no part of the family's name: the processor's maker or kind, and
  `Predefined`, which only the rows of N1 carry (`N1 Predefined Instance Core running in Americas`, read from
  the catalog on 2026-12-25).
@@ -425,8 +436,7 @@ export function gcloudPriceEntriesFromSkus(
     const {category} = sku;
     if (category.resourceFamily !== 'Compute')
       continue;
-    if ((category.resourceGroup !== 'CPU') && (category.resourceGroup !== 'GPU')
-      && (category.resourceGroup !== 'RAM'))
+    if (((typeof category.resourceGroup) !== 'string') || (!PRICED_RESOURCE_GROUPS.has(category.resourceGroup,)))
       continue;
     if ((typeof category.usageType) !== 'string')
       continue;
