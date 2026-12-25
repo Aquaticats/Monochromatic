@@ -1,7 +1,4 @@
 {
-  "package/advisor/dsh-plugin": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
   "package/advisor/pi-plugin": {
     "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
   },
@@ -33,10 +30,16 @@
     }
   },
   "package/agent-harness-shared/neuralwatt-listing": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "covered-by": {
+      "package": "package/dsh-plugin/neuralwatt",
+      "reason": "its cost is the caller's: the speed test of package/dsh-plugin/neuralwatt loads the built plugin whose activation runs through it."
+    }
   },
   "package/agent-harness-shared/qwen-token-plan-individual-listing": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "covered-by": {
+      "package": "package/dsh-plugin/qwen-token-plan-individual",
+      "reason": "its cost is the caller's: the speed test of package/dsh-plugin/qwen-token-plan-individual loads the built plugin whose activation runs through it."
+    }
   },
   "package/agent-harness-shared/shell-command-analyzer": {
     "covered-by": {
@@ -241,12 +244,6 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
-  },
-  "package/dsh-plugin/neuralwatt": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
-  },
-  "package/dsh-plugin/qwen-token-plan-individual": {
-    "test-still-to-be-written": "a hook or on-call process; its speed test is still to be written."
   },
   "package/electron-infra/app-counter": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
