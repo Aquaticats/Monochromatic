@@ -100,8 +100,11 @@ const MAX_LAUNCHER_HOPS: usize = 8;
 /// What:
 /// `pub fn running_image_identity() -> Option<(u64, u64)>` is the device and inode of the executable image this process runs.
 /// Why:
-/// `/proc/self/exe` opened as a file names the open image even when its installed path was replaced or removed;
-/// `None` where it cannot be opened,
+/// A look through `/proc/self/exe` reaches the running image even when its installed path was replaced or removed,
+/// and needs no right to read it;
+/// the image is never opened,
+/// since every `cargo` command would pay for that.
+/// `None` where the link cannot be followed,
 /// in which case only the pathname-based skips apply.
 ///
 /// In TS you'd write (pseudocode):
@@ -111,8 +114,14 @@ const MAX_LAUNCHER_HOPS: usize = 8;
 pub fn running_image_identity() -> Option<(u64, u64)> {
     /// The device and inode numbers that identify an executable whatever its name.
     use std::os::unix::fs::MetadataExt;
-    let image: fs::File = fs::File::open("/proc/self/exe").ok()?;
-    let found: fs::Metadata = image.metadata().ok()?;
+    // What:     `fs::metadata` asks for a path's size, kind, device and inode, following links.
+    // Why:      `/proc/self/exe` is a link the kernel follows to the running image itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = statSync('/proc/self/exe');
+    // ```
+    let found: fs::Metadata = fs::metadata("/proc/self/exe").ok()?;
     return Some((found.dev(), found.ino()));
 }
 
