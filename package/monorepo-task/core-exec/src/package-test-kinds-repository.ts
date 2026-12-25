@@ -12,6 +12,8 @@ import {
   packageNamesOf,
   type PackageNames,
 } from './package-test-kinds-imports.ts';
+import type { KotlinFacts, } from './package-test-kinds-kotlin.ts';
+import { kotlinFactsFromTree, } from './package-test-kinds-kotlin-facts.ts';
 import {
   cargoManifestOf,
   nodeManifestOf,
@@ -105,6 +107,10 @@ export type Repository = {
    The facts of every Rust source under a package.
    */
   readonly rust: ReadonlyMap<string, RustFacts>;
+  /**
+   The facts of every Kotlin test file under a package.
+   */
+  readonly kotlin: ReadonlyMap<string, KotlinFacts>;
   /**
    The facts of every TypeScript test file and of the sources they import.
    */
@@ -339,6 +345,13 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
         : [];
     },),);
   /**
+   The facts of every Kotlin test file.
+   */
+  const kotlin = await kotlinFactsFromTree({
+    tree,
+    testFiles,
+  },);
+  /**
    Every target that runs something.
    */
   const targets = [...texts,].filter(function isTaskFile([path,]: readonly [
@@ -383,6 +396,7 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
           },);
       },),),
     rust,
+    kotlin,
     scripts: await scriptFactsFrom({
       tree,
       roots: [

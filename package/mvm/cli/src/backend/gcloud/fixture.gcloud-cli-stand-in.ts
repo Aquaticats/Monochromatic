@@ -90,6 +90,25 @@ type StandInInstance = {
   readonly image?: string;
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
+  readonly accelerators?: readonly StandInAccelerator[];
+};
+
+/**
+ One graphics card attached to an instance, as the listing record carries it.
+ */
+type StandInAccelerator = {
+  readonly acceleratorType: string;
+  readonly acceleratorCount?: number;
+};
+
+/**
+ One graphics-card quota as the stand-in holds it: the accelerator type whose
+ cards the project holds at most `limit` at a time, in one region.
+ */
+type StandInGraphicsCardQuota = {
+  readonly acceleratorType: string;
+  readonly limit: number;
+  readonly region: string;
 };
 
 /**
@@ -231,6 +250,7 @@ type StandInWorld = {
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
+  readonly acceleratorTypes?: readonly string[];
   readonly diskCreateFails?: string;
   /**
    Zones that have no room for a new disk.
@@ -256,6 +276,7 @@ type StandInWorld = {
    */
   readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
+  readonly graphicsCardQuotas?: readonly StandInGraphicsCardQuota[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
@@ -651,6 +672,15 @@ function listInstances({
           ],
           ...((instance.terminationTimestamp === undefined) ? {} : {
             resourceStatus: { scheduling: { terminationTimestamp: instance.terminationTimestamp, }, },
+          }),
+          ...((instance.accelerators === undefined) ? {} : {
+            guestAccelerators: instance.accelerators
+              .map(function oneAccelerator(accelerator,) {
+                return {
+                  acceleratorCount: accelerator.acceleratorCount ?? 1,
+                  acceleratorType: `${API_BASE}/${project}/zones/${instance.zone}/acceleratorTypes/${accelerator.acceleratorType}`,
+                };
+              },),
           }),
           selfLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
           status: instance.status ?? 'RUNNING',
@@ -1792,6 +1822,7 @@ async function createInstance({
     zone: string;
     labels?: Record<string, string>;
     terminationTimestamp?: string;
+    accelerators?: readonly StandInAccelerator[];
   } = {
     ...endOf(argv,),
     disks: [],
@@ -1906,6 +1937,120 @@ async function createInstance({
     fail('(gcloud.compute.instances.create) Could not fetch resource: - code: ZONE_RESOURCE_POOL_EXHAUSTED',);
     return;
   }
+  /**
+   Graphics card the create asks to attach, when any.
+   */
+  const acceleratorWord = flagValue({
+    argv,
+    name: 'accelerator',
+  },);
+  /**
+   Card type that option names, or empty text when it names none.
+   */
+  const askedCardType = acceleratorWord
+    .split(',',)
+    .find(function isType(part,) {
+      return part.startsWith('type=',);
+    },)
+    ?.slice('type='.length,)
+    ?? '';
+  if ((acceleratorWord !== '') && (world.acceleratorTypes !== undefined)
+    && (!world.acceleratorTypes
+      .includes(askedCardType,))) {
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - Accelerator type is not found in the zone`,);
+    return;
+  }
+  /**
+   Accelerator records this instance carries, from its `--accelerator=` word.
+   */
+  const accelerators: StandInAccelerator[] = (function readAccelerator(): StandInAccelerator[] {
+    if (acceleratorWord === '')
+      return [];
+    /**
+     Accelerator type name the word asks for.
+     */
+    const type = acceleratorWord.split(',',)
+      .find(function isType(part,) {
+        return part.startsWith('type=',);
+      },)
+      ?.slice('type='.length,)
+      ?? '';
+    /**
+     Number of cards the word asks for.
+     */
+    const count = Number(acceleratorWord.split(',',)
+      .find(function isCount(part,) {
+        return part.startsWith('count=',);
+      },)
+      ?.slice('count='.length,)
+      ?? '1',);
+    return (type === '') ? [] : [{
+      acceleratorCount: count,
+      acceleratorType: type,
+    },];
+  })();
+  /**
+   Cards of this accelerator type already attached to running instances in the
+   same region.
+   */
+  const cardsInRegion = (world.instances ?? [])
+    .filter(function sameRegion(instance,) {
+      return (regionOfZone(instance.zone,) === regionOfZone(zone,))
+        && (instance.status !== 'TERMINATED');
+    },)
+    .flatMap(function cardsOf(instance,) {
+      return instance.accelerators ?? [];
+    },)
+    .filter(function sameType(accelerator,) {
+      return accelerator.acceleratorType
+        === accelerators[0]
+          ?.acceleratorType;
+    },)
+    .reduce(
+    function total(
+      sum,
+      accelerator,
+    ) {
+      return sum + (accelerator.acceleratorCount ?? 1);
+    },
+    0,
+    );
+  /**
+   Graphics-card quota for this card type and region, when the world holds one.
+   */
+  const cardQuota = (world.graphicsCardQuotas ?? [])
+    .find(function sameCard(quota,) {
+      return (quota.acceleratorType
+        === accelerators[0]
+          ?.acceleratorType)
+        && (quota.region === regionOfZone(zone,));
+    },);
+  if ((cardQuota !== undefined) && ((cardsInRegion + (accelerators[0]
+    ?.acceleratorCount
+    ?? 0)) > cardQuota.limit)) {
+    // A refusal shaped after the family quota refusal captured on 2026-12-23; this
+    // graphics-card quota refusal is a stand-in and no claim about real Google
+    // Cloud words rests on it.
+    /**
+     Upper-case card token the quota metric carries.
+     */
+    const token = (accelerators[0]
+      ?.acceleratorType
+      ?? '')
+      .replace(
+      'nvidia-',
+      '',
+      )
+      .replaceAll(
+      '-',
+      '_',
+      )
+      .toUpperCase();
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - Quota '${token}_GPUS' exceeded. Limit: ${String(cardQuota.limit,)}.0 in region ${regionOfZone(zone,)}`,);
+    return;
+  }
+  if (accelerators.length > 0)
+    newInstance.accelerators = accelerators;
   newInstance.disks = [(attachedDiskName === '') ? name : attachedDiskName,];
   if ((attachedDiskName !== '')
     && ((world.attachedDiskNames ?? []).includes(attachedDiskName,))) {

@@ -5,9 +5,16 @@
  @module
  */
 
-import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import { byHourlyPrice, } from '../offer-order.ts';
+import {
+  gcloudGraphicsCardHourUsd,
+  type GcloudPriceListRead,
+} from '../price-lists/gcloud-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
+import {
+  graphicsCardForMachineType,
+  GRAPHICS_CARDS_PER_MACHINE,
+} from './machine-types-with-nested-virtualization.ts';
 import {
   bootDiskTypeForMachineType,
   NO_PRICE_ROW,
@@ -73,6 +80,24 @@ export type GcloudCandidate = {
    Facts about the price list this candidate's row names.
    */
   readonly priceList: GcloudPriceListInfo;
+  /**
+   Accelerator type the machine type attaches when the job needs a graphics
+   card, absent for a job that needs none.
+   */
+  readonly graphicsCardType?: string;
+  /**
+   Cards one machine carries when the job needs a graphics card.
+   */
+  readonly graphicsCardCount?: number;
+  /**
+   Spot hourly rate of one attached card, when one is attached and priced.
+   */
+  readonly graphicsCardSpotUsdPerHour?: number;
+  /**
+   Spot hourly rate of the machine and any attached card together, absent when
+   either part is unpriced.
+   */
+  readonly totalSpotUsdPerHour?: number;
 };
 
 /**
@@ -88,9 +113,11 @@ export type GcloudCandidate = {
  ```
  */
 export function candidateOf({
+  graphicsCard = false,
   prices,
   type,
 }: {
+  readonly graphicsCard?: boolean;
   readonly prices: GcloudPriceListRead;
   readonly type: GcloudMachineType;
 },): GcloudCandidate {
@@ -104,11 +131,53 @@ export function candidateOf({
     region: type.region,
     vcpus: type.vcpus,
   },);
+  /**
+   Accelerator type this machine type attaches when a card is needed, or empty
+   text when none is needed.
+   */
+  const cardType = graphicsCard ? graphicsCardForMachineType(type.name,) : '';
+  /**
+   Spot rate of one card, when one is attached and priced.
+   */
+  const cardSpot = (cardType === '')
+    ? NO_PRICE_RATE
+    : gcloudGraphicsCardHourUsd({
+      accelerator: cardType,
+      prices,
+      region: type.region,
+      usage: 'Preemptible',
+    },);
+  /**
+   Spot rate of the machine alone, or the no-rate sentinel when unpriced.
+   */
+  const machineSpot = (priceRow === NO_PRICE_ROW) ? NO_PRICE_RATE : priceRow.spotUsdPerHour ?? NO_PRICE_RATE;
+  /**
+   Spot rate of the machine and card together, absent when either part is
+   unpriced.
+   */
+  const machineUnpriced = (machineSpot === NO_PRICE_RATE);
+  /**
+   Whether a needed card has no spot rate in the price list.
+   */
+  const cardUnpriced = (cardType !== '') && (cardSpot === NO_PRICE_RATE);
+  /**
+   Spot rate of the machine and needed card together, or absent when either is
+   unpriced.
+   */
+  const totalSpot = (machineUnpriced || cardUnpriced)
+    ? undefined
+    : machineSpot + ((cardSpot === NO_PRICE_RATE) ? 0 : cardSpot * GRAPHICS_CARDS_PER_MACHINE);
   return {
     machineType: type.name,
     memoryGiB: type.memoryGiB,
     priceList: gcloudPriceListInfoOf(prices,),
     ...((priceRow === NO_PRICE_ROW) ? {} : { priceRow, }),
+    ...((cardType === '') ? {} : {
+      graphicsCardCount: GRAPHICS_CARDS_PER_MACHINE,
+      graphicsCardType: cardType,
+      ...((cardSpot === NO_PRICE_RATE) ? {} : { graphicsCardSpotUsdPerHour: cardSpot, }),
+    }),
+    ...((totalSpot === undefined) ? {} : { totalSpotUsdPerHour: totalSpot, }),
     region: type.region,
     vcpus: type.vcpus,
     zone: type.zone,
@@ -137,6 +206,8 @@ function typeThenZone(candidate: GcloudCandidate,): readonly string[] {
  @returns USD per hour, or {@link NO_PRICE_RATE}
  */
 function spotRate(candidate: GcloudCandidate,): number | typeof NO_PRICE_RATE {
+  if (candidate.graphicsCardType !== undefined)
+    return candidate.totalSpotUsdPerHour ?? NO_PRICE_RATE;
   return candidate.priceRow
     ?.spotUsdPerHour
     ?? NO_PRICE_RATE;
@@ -219,11 +290,13 @@ export function typesByZone(types: readonly GcloudMachineType[],): Map<string, G
  ```
  */
 export function namedCandidate({
+  graphicsCard = false,
   grouped,
   named,
   prices,
   zones,
 }: {
+  readonly graphicsCard?: boolean;
   readonly grouped: ReadonlyMap<string, readonly GcloudMachineType[]>;
   readonly named: string;
   readonly prices: GcloudPriceListRead;
@@ -237,6 +310,7 @@ export function namedCandidate({
     for (const type of offered) {
       if (type.name === named) {
         return candidateOf({
+          graphicsCard,
           prices,
           type,
         },);

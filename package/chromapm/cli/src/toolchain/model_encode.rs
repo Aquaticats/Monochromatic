@@ -84,6 +84,9 @@ fn options_value(options: &Options) -> Value {
         }
         map.insert("binAliases".to_string(), Value::Object(alias_map));
     }
+    if let Some(program) = &options.deb_program {
+        map.insert("debProgram".to_string(), Value::String(program.clone()));
+    }
     if let Some(bootstrap) = &options.bootstrap {
         let mut boot: Map<String, Value> = Map::new();
         if let Some(tool) = &bootstrap.requires_tool {
