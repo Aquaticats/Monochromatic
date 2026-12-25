@@ -1,0 +1,269 @@
+//! What:
+//!  The line a worktree hears when a saved merge of its branch was not made again:
+//!  written by the command that tried,
+//!  read by the next command in the worktree that has that branch checked out.
+//! Why:
+//!  The person whose branch it is took the saved merge for done,
+//!  and the command that tried may be another session's
+//!  (issue 7290).
+//!  A notice is a file of its own in the Git directory every worktree shares,
+//!  so the worktree may be made after the notice was written.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! leaveNotice(commonDir, id, { source, target, line }); tellNotices(git, worktreeRoot, commonDir, out);
+//! ```
+
+/// What:
+///  Run one Git command and read its answer.
+/// Why:
+///  Which branch a worktree has and whether it landed are Git's to say.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGit } from './transaction_git';
+/// ```
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+/// What:
+///  Where Git is,
+///  what one command of it is given and what it answered.
+/// Why:
+///  These are the arguments and the result of `run_git`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GitContext, GitOutput, GitRequest } from './request_and_reply';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitOutput,
+    GitRequest,
+};
+/// What:
+///  `Write` is the trait of anything bytes can be written to.
+/// Why:
+///  The notices go to the command's standard error,
+///  or to a test's buffer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Write = { write(bytes: Uint8Array): void };
+/// ```
+use std::io::Write;
+/// What:
+///  `Path` is a borrowed filesystem path and `PathBuf` an owned one.
+/// Why:
+///  A notice is a file under the shared Git directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+///  The folder of the notices,
+///  under the shared Git directory.
+/// Why:
+///  Every worktree of the repository reads the same one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NOTICES = 'monochromatic-git-policy-cli/unmade-merge-notices';
+/// ```
+const NOTICE_DIRECTORY: &str = "monochromatic-git-policy-cli/unmade-merge-notices";
+
+/// What:
+///  One merge that did not land:
+///  the branch that was merged,
+///  the branch it was to land on,
+///  and the line that says why.
+/// Why:
+///  The two names decide who hears the line and whether it is still true.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UnmadeMerge = { source: string; target: string; line: string };
+/// ```
+pub(crate) struct UnmadeMerge<'a> {
+    /// The merged branch as a full ref name.
+    pub(crate) source: &'a str,
+    /// The branch it was to land on,
+    /// as a full ref name.
+    pub(crate) target: &'a str,
+    /// The whole line,
+    /// ending in a line break.
+    pub(crate) line: &'a str,
+}
+
+/// What:
+///  Keep one notice for the worktree of the merged branch.
+/// Why:
+///  A second try of the same record replaces its notice,
+///  so one merge is named once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leaveNotice(commonDir: string, id: string, merge: UnmadeMerge): void;
+/// ```
+pub(crate) fn leave_the_notice(
+    common_dir: &Path,
+    id: &str,
+    merge: &UnmadeMerge<'_>,
+) -> std::io::Result<()> {
+    // What: `join` appends to a path and `?` hands a failure to the caller.
+    // Why:  the folder is made the first time a notice is left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directory = path.join(commonDir, NOTICES); mkdirSync(directory, { recursive: true });
+    // ```
+    let directory: PathBuf = common_dir.join(NOTICE_DIRECTORY);
+    std::fs::create_dir_all(directory.as_path())?;
+    // What: `format!` builds an owned `String`: the two ref names on a line each, then the line to print.
+    // Why:  a ref name holds no line break, so the first two lines read back exactly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(path.join(directory, id), `${source}\n${target}\n${line}`);
+    // ```
+    let text: String = format!("{}\n{}\n{}", merge.source, merge.target, merge.line);
+    return std::fs::write(directory.join(id), text.as_bytes());
+}
+
+/// What:
+///  Print,
+///  once,
+///  the notices meant for the branch this worktree has checked out.
+/// Why:
+///  A notice whose branch has reached its target since is no longer true and goes unsaid.
+///  A notice that cannot be read or removed stays for a later command and stops nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tellNotices(git: GitContext, worktreeRoot: string, commonDir: string, out: Write): void;
+/// ```
+pub(crate) fn tell_the_notices<W: Write + ?Sized>(
+    context: &GitContext,
+    worktree_root: &Path,
+    common_dir: &Path,
+    out: &mut W,
+) {
+    // What: `let Ok(..) = .. else` binds the listing or leaves the function when there is none.
+    // Why:  a repository with no notice pays one failed look and starts no Git command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!existsSync(directory)) return;
+    // ```
+    let Ok(listing) = std::fs::read_dir(common_dir.join(NOTICE_DIRECTORY)) else {
+        return;
+    };
+    // What: `Option<String>` is the branch, or nothing until the first notice asks for it.
+    // Why:  an empty folder starts no Git command either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let checkedOut: string | undefined;
+    // ```
+    let mut checked_out: Option<String> = None;
+    // What: `flatten` skips entries the listing could not read.
+    // Why:  such an entry stays for a later command.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const entry of readdirSync(directory)) {
+    // ```
+    for entry in listing.flatten() {
+        // What: the file's text, or `continue` to the next entry when it cannot be read.
+        // Why:  another command may have just said and removed it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const text = tryRead(entry); if (text === undefined) continue;
+        // ```
+        let Ok(text) = std::fs::read_to_string(entry.path()) else {
+            continue;
+        };
+        // What: `splitn(3, '\n')` cuts at the first two line breaks only; `next` takes one part.
+        // Why:  the third part is the line, line break included.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [source, target, line] = splitThree(text);
+        // ```
+        let mut parts = text.splitn(3, '\n');
+        let (Some(source), Some(target), Some(line)) = (parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        // What: `get_or_insert_with` fills the empty `Option` once and hands back what it holds.
+        // Why:  the branch is asked for once however many notices wait.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // checkedOut ??= currentBranch(worktreeRoot);
+        // ```
+        let here: &String = checked_out.get_or_insert_with(|| {
+            return answer(context, worktree_root, &["symbolic-ref", "--quiet", "HEAD"])
+                .map(|found| return String::from_utf8_lossy(&found.stdout).trim().to_owned())
+                .unwrap_or_default();
+        });
+        if here.as_str() != source {
+            continue;
+        }
+        // What: `is_some` is whether `merge-base` answered with status 0: the branch is in its target.
+        // Why:  a merge made by hand since is not missing any more.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const landed = git(['merge-base', '--is-ancestor', source, target]).succeeded;
+        // ```
+        let landed: bool = answer(
+            context,
+            worktree_root,
+            &["merge-base", "--is-ancestor", source, target],
+        )
+        .is_some();
+        // What: `remove_file` first, and the line only when this command is the one that removed it.
+        // Why:  two commands reading one notice say it once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (tryUnlink(entry) && !landed) out.write(line);
+        // ```
+        if std::fs::remove_file(entry.path()).is_ok() && !landed {
+            let _noted = out.write_all(line.as_bytes());
+        }
+    }
+}
+
+/// What:
+///  One Git command run in the worktree,
+///  or nothing unless it ended with status 0.
+/// Why:
+///  Both reads here treat any failure as "no".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answer(context, root, args): GitOutput | undefined;
+/// ```
+fn answer(
+    context: &GitContext,
+    worktree_root: &Path,
+    arguments: &[&str],
+) -> Option<GitOutput> {
+    // What: `.ok()?` turns a failed start into `None` and leaves the function.
+    // Why:  no answer is no reason to stop a command over a notice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = tryRunGit(context, root, args); return found?.succeeded ? found : undefined;
+    // ```
+    let found: GitOutput =
+        run_git(context, &GitRequest::new(worktree_root, arguments)).ok()?;
+    return found.succeeded().then_some(found);
+}

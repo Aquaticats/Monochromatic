@@ -35,6 +35,9 @@
 //!   and the report the command ends with.
 //! - `merge_isolation_round_stop_beside_staged_files.rs`:
 //!   the ending of a round whose conflict stops in the worktree beside staged files.
+//! - `saved_merges_made_again_on_a_moved_target.rs`:
+//!   a saved merge whose target moved,
+//!   made again before recovery reads its record.
 //! - `merge_isolation_round_writes.rs`:
 //!   what one round of an isolated merge writes of its merge,
 //!   once the paths it changes are judged:
@@ -74,6 +77,10 @@ pub mod merge_isolation_round_stop_beside_staged_files;
 /// What one round of an isolated merge writes of its merge,
 /// once the paths it changes are judged.
 pub mod merge_isolation_round_writes;
+
+/// A saved merge whose target moved,
+/// made again before recovery reads its record.
+pub mod saved_merges_made_again_on_a_moved_target;
 
 /// The checks that run on a merge tree after the version rises rewrite it.
 pub mod merge_isolation_round_tree_checks_after_the_rises;

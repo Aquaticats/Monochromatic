@@ -29,6 +29,7 @@ use super::commit::{
     git_text,
     remove_settled,
     run_commit,
+    wrapped_commit,
 };
 /// What:
 ///  The repository whose `main` and `feature` diverged,
@@ -55,15 +56,40 @@ use super::merge_isolation::{
 /// ```
 use crate::support_fixture_directories::fixture;
 /// What:
-///  The type of that fixture.
+///  The type of that fixture,
+///  and a commit service of its own.
 /// Why:
-///  The helpers here take it.
+///  The helpers here take the fixture,
+///  and a push and a sweep need the service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Fixture } from './support_fixture_service';
+/// import type { Fixture, FixtureService } from './support_fixture_service';
 /// ```
-use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+/// What:
+///  Start the commit service of a fixture.
+/// Why:
+///  The push and the sweep are its work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startFixtureService } from './support_fixture_service_start';
+/// ```
+use crate::support_fixture_service_start::start_fixture_service;
+/// What:
+///  Wait until the service has no queued work left.
+/// Why:
+///  A push and a sweep end after the command that queued them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { settleServiceWork } from './support_observation_waiting_for_the_after_commit_work';
+/// ```
+use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 /// What:
 ///  What a command answered:
 ///  its status and its two streams.
@@ -72,9 +98,12 @@ use crate::support_fixture_service::Fixture;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Observed } from './support_observation';
+/// import { observe, type Observed } from './support_observation';
 /// ```
-use crate::support_observation::Observed;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 /// What:
 ///  The real Git on a fixture repository.
 /// Why:
@@ -422,5 +451,106 @@ fn a_saved_merge_whose_target_moved_waits_while_the_lock_is_held() {
     release_held_lock(repo.as_path());
     let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_landed_on(&fixture, repo.as_path(), between.as_str(), text.as_str());
+    remove_settled(&fixture);
+}
+
+/// The merge made again is pushed once,
+/// and the sweep of landed worktrees runs for it.
+#[test]
+fn a_saved_merge_made_again_is_pushed_once_and_swept_after() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-push");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let remote: PathBuf = fixture.root.join("remote.git");
+    let remote_text: &str = remote.to_str().expect("a UTF-8 fixture path");
+    git(
+        &fixture,
+        fixture.root.as_path(),
+        &["init", "--quiet", "--bare", "--initial-branch=main", remote_text],
+    );
+    git(&fixture, repo.as_path(), &["remote", "add", "origin", remote_text]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    let other: PathBuf = fixture.root.join("feature-worktree");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", other.to_str().expect("a UTF-8 fixture path"), "feature"],
+    );
+    let service: FixtureService = start_fixture_service(&fixture);
+    service.serve(&fixture, repo.join(".git").as_path());
+    let run = |arguments: &[&str]| -> String {
+        let mut command = wrapped_commit(&fixture, repo.as_path(), arguments);
+        command.env("XDG_RUNTIME_DIR", &service.runtime);
+        let observed: Observed = observe(&mut command, b"");
+        let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+        assert_eq!(observed.code, Some(0), "{arguments:?} exits 0: {text}");
+        return text;
+    };
+    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    run(&["merge", "--no-ff", "--no-edit", "feature"]);
+    settle_service_work(repo.as_path());
+    release_held_lock(repo.as_path());
+    let moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = run(&["status", "--porcelain=v1"]);
+    settle_service_work(repo.as_path());
+    assert_landed_on(&fixture, repo.as_path(), moved.as_str(), text.as_str());
+    assert_eq!(
+        answer(&fixture, remote.as_path(), &["rev-parse", "main"]),
+        answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
+        "the remote holds the merge: {text}"
+    );
+    let work: PathBuf = repo.join(".git/monochromatic-git-policy-cli/work");
+    let pushes: usize = ["pending", "claimed", "recovering", "done", "failed"]
+        .iter()
+        .map(|state| {
+            return std::fs::read_dir(work.join(state)).map_or(0, |listing| {
+                return listing
+                    .flatten()
+                    .filter(|entry| return entry.file_name().to_string_lossy().starts_with("push-"))
+                    .count();
+            });
+        })
+        .sum();
+    assert_eq!(pushes, 1, "one push record stands: {text}");
+    let sweeps: usize = std::fs::read_dir(work.join("done")).map_or(0, |listing| {
+        return listing
+            .flatten()
+            .filter(|entry| return entry.file_name().to_string_lossy().starts_with("landed-sweep-"))
+            .count();
+    });
+    assert_eq!(sweeps, 1, "the sweep of landed worktrees ran: {text}");
+    remove_settled(&fixture);
+}
+
+/// Edits captured with the save are kept,
+/// and the branch's worktree hears that it did not land.
+#[test]
+fn a_saved_merge_that_captured_edits_is_named_when_its_target_moved() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-captured");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let other: PathBuf = fixture.root.join("feature-worktree");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", other.to_str().expect("a UTF-8 fixture path"), "feature"],
+    );
+    std::fs::write(repo.join("g.txt"), b"g.txt base\nmine\n").expect("the person's edit");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(answer(&fixture, repo.as_path(), &["rev-parse", "main"]), moved);
+    assert_eq!(
+        std::fs::read_to_string(repo.join("g.txt")).expect("g.txt"),
+        "g.txt base\nmine\n",
+        "{text}"
+    );
+    let there: String = said(&fixture, other.as_path(), &["status", "--porcelain=v1"]);
+    assert!(there.contains("saved over uncommitted changes"), "{there}");
     remove_settled(&fixture);
 }

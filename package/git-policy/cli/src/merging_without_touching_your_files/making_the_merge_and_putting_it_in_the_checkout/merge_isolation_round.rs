@@ -80,6 +80,11 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 /// Recovery of the merges a dead process left,
 /// before this merge reads the checkout.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_before_the_merge::recover_dead_merges;
+/// Making a saved merge again on a target that moved.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::{
+    WhereTheSavedMergesAre,
+    make_saved_merges_again,
+};
 /// The wait for another merge that is installing in this worktree.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::wait_for_an_install_before_the_round;
 /// What one round writes of its merge once its paths are judged.
@@ -171,6 +176,31 @@ pub(crate) fn attempt_round(
         ),
         _ => return Err(Bail::Forward(None)),
     };
+    // What: a saved merge whose target moved is made again before recovery reads its record.
+    // Why:  recovery in this command would otherwise end that record for the moved target (issue 7290).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // makeSavedMergesAgain({ git, root, gitDir, commonDir, repository, environment, writeCorrections }, process.stderr);
+    // ```
+    let _made_again: bool = make_saved_merges_again(
+        &WhereTheSavedMergesAre {
+            git: &GitContext {
+                real_git: input.real_git.to_path_buf(),
+                overlay: input.overlay.to_vec(),
+                global_prefix: Vec::new(),
+                common_dir: Some(common_dir.to_path_buf()),
+                step_record: CurrentStepRecord::nothing(),
+            },
+            root,
+            git_dir,
+            common_dir,
+            repository: crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_identity(input.identity).as_slice(),
+            environment: input.environment,
+            write_corrections: input.write_corrections,
+        },
+        &mut std::io::stderr(),
+    );
     recover_dead_merges(input, git_dir, root)?;
     wait_for_an_install_before_the_round(git_dir)?;
     let session: Session = Session {
