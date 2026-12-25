@@ -72,9 +72,6 @@ With a writer:
 - `perf/monorepo-task-core-exec-the-tests-fetch-the-history-of-main-alone`:
   its job fetches 3,351 branches first,
   in a step of 76 to 110 s.
-- `perf/push-checks-no-job-downloads-files-its-checks-never-read`:
-  every job downloads 930 MB,
-  38 to 73 s each time.
 - `fix/multi-the-last-three-downloads-try-again-after-a-lost-connection`.
 - the fuzz runs no job starts,
   every night
@@ -147,6 +144,8 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Pushes that arrive meanwhile wait,
   and only the newest of them gets a run:
   193 of the newest 200 runs were replaced that way without starting.
+  Smaller checkouts were measured and dropped
+  ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
 - **A lock file can be written without anyone asking for the age or the publisher of a crate**,
   on this computer:
   an agent's shell finds `/usr/bin/cargo` before our shadow of it,
