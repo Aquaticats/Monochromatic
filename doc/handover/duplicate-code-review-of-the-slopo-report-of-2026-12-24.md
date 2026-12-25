@@ -160,7 +160,11 @@ pants --no-pantsd export-codegen //:slopo.analyze
     in the order the decision gives.
     The Rust crate has channels and a critical urgency,
     and `package/desktop-notification/core` posts from TypeScript.
-    Next the crate creates a channel by itself.
+    Two writers are at work:
+    `feat/desktop-notification-a-program-creates-its-channel` (the crate creates a channel by itself)
+    and `fix/desktop-notification-text-with-markup-characters` (`<` and `&` in a text).
+    A third writes the troubleshooting page on `kwriteconfig6 --notify`,
+    which the decision and the CPU watcher's runbook link to.
 
 The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
 and it was removed from the `web` profile.
