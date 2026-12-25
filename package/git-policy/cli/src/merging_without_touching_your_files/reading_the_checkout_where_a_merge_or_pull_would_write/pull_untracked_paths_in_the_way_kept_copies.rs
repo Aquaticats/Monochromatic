@@ -20,7 +20,7 @@
 //! ```
 
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::data_folder_for_reading;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
 use std::path::{
     Path,
     PathBuf,
@@ -120,63 +120,13 @@ fn make_the_copy_folder(in_the_copy: &Path) -> Result<(), String> {
 fn copy_plain_file(
     from: &Path,
     to: &Path,
-    metadata: &std::fs::Metadata,
 ) -> Result<(), String> {
-    let mut source: std::fs::File = match open_plain_file(from) {
-        Ok(opened) => opened,
-        Err(error) => {
-            return Err(format!(
-                "the wrapper could not open {}: {error}",
-                from.display()
-            ));
-        }
-    };
-    let mut destination: std::fs::File = match std::fs::File::create(to) {
-        Ok(made) => made,
-        Err(error) => {
-            return Err(format!(
-                "its copy at {} could not be made: {error}",
-                to.display()
-            ));
-        }
-    };
-    if let Err(error) = std::io::copy(&mut source, &mut destination) {
+    if let Err(error) = copy_file_bytes_by_reading_and_writing(from, to) {
         return Err(format!(
             "its copy at {} could not be written: {error}",
             to.display()
         ));
     }
-    return copy_the_mode(metadata, to);
-}
-
-/// What:
-///  Give the copy the permission bits the original holds.
-/// Why:
-///   An entry a person runs is its bytes and its mode,
-///  so a copy that is not executable would not be the file they had.
-#[cfg(unix)]
-fn copy_the_mode(
-    metadata: &std::fs::Metadata,
-    to: &Path,
-) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt as _;
-    let mode: u32 = metadata.permissions().mode() & 0o777;
-    if let Err(error) = std::fs::set_permissions(to, std::fs::Permissions::from_mode(mode)) {
-        return Err(format!(
-            "the mode of its copy at {} could not be set: {error}",
-            to.display()
-        ));
-    }
-    return Ok(());
-}
-
-/// The same on a platform whose permissions are not Unix bits:
-///  the copy keeps what `std::fs::File::create` gave it.
-#[cfg(not(unix))]
-fn copy_the_mode(
-    _metadata: &std::fs::Metadata,
-    _to: &Path,
-) -> Result<(), String> {
     return Ok(());
 }
 
@@ -216,7 +166,7 @@ pub(crate) fn keep_one(
         return copy_symbolic_link(in_the_worktree, in_the_copy);
     }
     if kind.is_file() {
-        return copy_plain_file(in_the_worktree, in_the_copy, &metadata);
+        return copy_plain_file(in_the_worktree, in_the_copy);
     }
     return Err(String::from(
         "it is neither a plain file nor a symbolic link",

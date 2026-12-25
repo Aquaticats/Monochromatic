@@ -66,6 +66,8 @@ made with the advisor on 2026-11-10 and open to the owner's veto:
   and this machine sets no `core.fsync` (read 2026-11-10).
   A plain `git commit` here therefore makes no sync,
   and the wrapper's answer to a commit waits on no sync of its own.
+Copies on the commit and landing paths read and write the bytes instead of asking the kernel to clone the file,
+  so a commit waits for no write round of the pool.
 - Where the wrapper moves,
   replaces or deletes a person's uncommitted bytes and native Git has no matching operation
   (the merge carry,

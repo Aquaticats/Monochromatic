@@ -304,3 +304,93 @@ fn the_non_blocking_open_answers_a_pipe_and_a_directory_at_once() {
     );
     remove(parent.as_path());
 }
+
+/// A copy reads every byte of its source across its chunks,
+///  keeps the source's permission bits,
+///  and gives a missing source's own error.
+#[test]
+fn a_plain_copy_keeps_the_bytes_and_mode_and_refuses_a_missing_source() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let parent: PathBuf = fixture("plain-file-copy");
+    let source: PathBuf = parent.join("index");
+    let destination: PathBuf = parent.join("copy");
+    let bytes: Vec<u8> = (0..(COPY_CHUNK_BYTES * 2 + 17))
+        .map(|index| return (index % 251) as u8)
+        .collect();
+    std::fs::write(source.as_path(), bytes.as_slice()).expect("source");
+    std::fs::set_permissions(source.as_path(), std::fs::Permissions::from_mode(0o751))
+        .expect("source mode");
+    assert_eq!(
+        copy_file_bytes_by_reading_and_writing(source.as_path(), destination.as_path())
+            .expect("copy"),
+        bytes.len() as u64
+    );
+    assert_eq!(
+        std::fs::read(destination.as_path()).expect("copy bytes"),
+        bytes
+    );
+    let mode: u32 = std::fs::metadata(destination.as_path())
+        .expect("copy metadata")
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(mode, 0o751, "the copy keeps the source's mode");
+    let missing: PathBuf = parent.join("absent");
+    let refused: PathBuf = parent.join("refused-copy");
+    let error = copy_file_bytes_by_reading_and_writing(missing.as_path(), refused.as_path())
+        .expect_err("missing source");
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    assert!(
+        !refused.exists(),
+        "a missing source makes no destination"
+    );
+    remove(parent.as_path());
+}
+
+/// A copy keeps reading until the source ends,
+///  so bytes appended after the first read are copied as well.
+#[test]
+fn a_source_that_grows_while_it_is_copied_has_its_new_bytes_copied() {
+    use std::io::Read as _;
+    struct GrowingSource {
+        file: std::fs::File,
+        path: PathBuf,
+        grew: bool,
+    }
+    impl Read for GrowingSource {
+        fn read(
+            &mut self,
+            buffer: &mut [u8],
+        ) -> std::io::Result<usize> {
+            let count: usize = self.file.read(buffer)?;
+            if !self.grew {
+                self.grew = true;
+                let mut appended: std::fs::OpenOptions = std::fs::OpenOptions::new();
+                let mut append: std::fs::File = appended.append(true).open(self.path.as_path())?;
+                use std::io::Write as _;
+                append.write_all(b"grew after the first read\n")?;
+            }
+            return Ok(count);
+        }
+    }
+    let parent: PathBuf = fixture("plain-file-copy-grow");
+    let source: PathBuf = parent.join("source");
+    let destination: PathBuf = parent.join("destination");
+    std::fs::write(source.as_path(), b"first part\n").expect("source");
+    let mut reader = GrowingSource {
+        file: std::fs::File::open(source.as_path()).expect("open source"),
+        path: source.clone(),
+        grew: false,
+    };
+    let mut output: std::fs::File = std::fs::File::create(destination.as_path()).expect("copy");
+    let copied: u64 = copy_reader_bytes(&mut reader, &mut output).expect("copy");
+    assert_eq!(
+        copied,
+        (b"first part\n".len() + b"grew after the first read\n".len()) as u64
+    );
+    assert_eq!(
+        std::fs::read(destination.as_path()).expect("copy bytes"),
+        b"first part\ngrew after the first read\n"
+    );
+    remove(parent.as_path());
+}

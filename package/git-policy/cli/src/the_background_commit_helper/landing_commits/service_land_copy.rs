@@ -49,6 +49,8 @@ use std::path::{
     PathBuf,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+// Copies bytes by reading and writing so no block clone waits for a write round.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing;
 
 /// The start of the name of a private copy's directory;
 /// a random identifier follows it.
@@ -354,24 +356,16 @@ impl PrivateCopy {
         )
         .map_err(storage_failure_of)?;
         match std::fs::File::open(live) {
-            Ok(mut source) => {
+            Ok(source) => {
                 let live_metadata: std::fs::Metadata =
                     source.metadata().map_err(storage_failure_of)?;
-                let live_permissions: std::fs::Permissions = live_metadata.permissions();
                 copy.live_times = Some((
                     live_metadata.accessed().map_err(storage_failure_of)?,
                     live_metadata.modified().map_err(storage_failure_of)?,
                 ));
-                let mut made: std::fs::File = std::fs::OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .mode(0o600)
-                    .open(copy.path.as_path())
-                    .map_err(storage_failure_of)?;
-                std::io::copy(&mut source, &mut made).map_err(storage_failure_of)?;
                 // No flush here: every writer of the copy replaces it by rename, and the copy that is installed is flushed by the
                 //  release of the lock, after its last writer (`service_index_hold.rs`).
-                std::fs::set_permissions(copy.path.as_path(), live_permissions)
+                let _copied = copy_file_bytes_by_reading_and_writing(live, copy.path.as_path())
                     .map_err(storage_failure_of)?;
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}

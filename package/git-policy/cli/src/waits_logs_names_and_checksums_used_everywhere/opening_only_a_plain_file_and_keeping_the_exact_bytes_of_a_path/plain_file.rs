@@ -633,6 +633,73 @@ pub(crate) fn take_reads() -> Vec<std::path::PathBuf> {
     });
 }
 
+/// How many bytes one read of a plain copy takes:
+/// the brief for the ZFS pool work of 2026-12-25 says an index is a few megabytes,
+/// so a copy reads it in large pieces and keeps memory bounded.
+const COPY_CHUNK_BYTES: usize = 1 << 20;
+
+/// What:
+///  Copies every byte of `source` into `destination` by reading and writing them,
+///  never by asking the kernel to copy or clone the file,
+///  and gives the copy the source's permission bits.
+///  The answer is the number of bytes written.
+/// Why:
+///  `std::io::copy` between two files and `std::fs::copy` use `copy_file_range` on Linux,
+///  which ZFS answers with a block clone,
+///  and with `zfs_bclone_wait_dirty` set a source written in a write round that has not synced yet
+///  makes the call wait for that round:
+///  the live index is such a source whenever a commit just wrote it,
+///  and four commits waited for one 323.8 s write round on 2026-12-25.
+///  Reading and writing the bytes takes no block clone and waits for no write round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copied = copyFileBytesByReadingAndWriting(sourcePath, destinationPath); // throws on failure
+/// ```
+pub fn copy_file_bytes_by_reading_and_writing(
+    source: &Path,
+    destination: &Path,
+) -> std::io::Result<u64> {
+    let mut input: std::fs::File = open_plain_file(source)?;
+    let metadata: std::fs::Metadata = input.metadata()?;
+    let mut output: std::fs::File = opened_for_writing(destination)?;
+    let copied: u64 = copy_reader_bytes(&mut input, &mut output)?;
+    output.set_permissions(metadata.permissions())?;
+    return Ok(copied);
+}
+
+/// What:
+///  Reads `reader` in pieces until it answers end of file,
+///  writing every byte to `writer` and returning the count written.
+/// Why:
+///  The loop asks the reader for more bytes until the source itself ends,
+///  so a source that grows while it is copied has its new bytes copied too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let total = 0; for (;;) { const n = reader.read(buffer); if (n === 0) break; writer.write(buffer.subarray(0, n)); total += n; } return total;
+/// ```
+fn copy_reader_bytes(
+    reader: &mut dyn std::io::Read,
+    writer: &mut dyn std::io::Write,
+) -> std::io::Result<u64> {
+    use std::io::Read as _;
+    use std::io::Write as _;
+    let mut buffer = vec![0_u8; COPY_CHUNK_BYTES];
+    let mut copied: u64 = 0;
+    loop {
+        let read: usize = match reader.read(buffer.as_mut_slice()) {
+            Ok(0) => break,
+            Ok(count) => count,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        };
+        writer.write_all(&buffer[..read])?;
+        copied += read as u64;
+    }
+    return Ok(copied);
+}
+
 /// Plain-file controls stay out of the release executable.
 #[cfg(test)]
 #[path = "plain_file_tests.rs"]
