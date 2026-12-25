@@ -695,10 +695,22 @@ fn a_waiting_saved_merge_is_said_again_at_every_move_and_publish() {
     let second: String = say_each(false);
     let moved_one: String = say_each(true);
     let moved_two: String = say_each(true);
-    assert!(first.contains("still waits"), "the first command says it: {first}");
-    assert!(!second.contains("still waits"), "another command does not repeat it: {second}");
-    assert!(moved_one.contains("still waits"), "a moving command says it: {moved_one}");
-    assert!(moved_two.contains("still waits"), "the next moving command says it again: {moved_two}");
+    assert!(
+        first.contains("still waits"),
+        "the first command says it: {first}"
+    );
+    assert!(
+        !second.contains("still waits"),
+        "another command does not repeat it: {second}"
+    );
+    assert!(
+        moved_one.contains("still waits"),
+        "a moving command says it: {moved_one}"
+    );
+    assert!(
+        moved_two.contains("still waits"),
+        "the next moving command says it again: {moved_two}"
+    );
     assert!(record.exists(), "the record stays");
     remove(world.parent.as_path());
 }

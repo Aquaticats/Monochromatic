@@ -182,7 +182,7 @@ fn save_behind_a_held_lock(
     fixture: &Fixture,
     repo: &Path,
 ) -> String {
-    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
+    super::support_git_processes_of_a_repository::hold_index_lock(repo);
     let text: String = said(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
     assert_eq!(records_of(repo).len(), 1, "the merge is saved: {text}");
     return text;
@@ -198,7 +198,7 @@ fn save_behind_a_held_lock(
 /// unlinkSync('.git/index.lock');
 /// ```
 fn release_held_lock(repo: &Path) {
-    std::fs::remove_file(repo.join(".git/index.lock")).expect("the held lock goes");
+    super::support_git_processes_of_a_repository::release_index_lock(repo);
 }
 
 /// What:
@@ -327,14 +327,16 @@ fn a_saved_merge_lands_on_top_of_two_commits_and_says_it_finished_it() {
     let repo: PathBuf = diverged(&fixture, "repo");
     let _first: String = save_behind_a_held_lock(&fixture, repo.as_path());
     release_held_lock(repo.as_path());
-    let _one: String =
-        commit_of_another_session(&fixture, repo.as_path(), "one.txt", "one\n");
-    let two: String =
-        commit_of_another_session(&fixture, repo.as_path(), "two.txt", "two\n");
+    let _one: String = commit_of_another_session(&fixture, repo.as_path(), "one.txt", "one\n");
+    let two: String = commit_of_another_session(&fixture, repo.as_path(), "two.txt", "two\n");
     let feature: String = answer(&fixture, repo.as_path(), &["rev-parse", "feature"]);
     let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(
-        answer(&fixture, repo.as_path(), &["log", "-1", "--format=%P", "main"]),
+        answer(
+            &fixture,
+            repo.as_path(),
+            &["log", "-1", "--format=%P", "main"]
+        ),
         format!("{two} {feature}"),
         "the merge lands on top of both commits: {text}"
     );
@@ -360,14 +362,13 @@ fn a_saved_merge_whose_target_moved_waits_for_a_second_lock_and_says_so() {
     let repo: PathBuf = diverged(&fixture, "repo");
     save_behind_a_held_lock(&fixture, repo.as_path());
     release_held_lock(repo.as_path());
-    let _one: String =
-        commit_of_another_session(&fixture, repo.as_path(), "one.txt", "one\n");
-    let two: String =
-        commit_of_another_session(&fixture, repo.as_path(), "two.txt", "two\n");
-    std::fs::write(repo.join(".git/index.lock"), b"another program").expect("a second lock");
+    let _one: String = commit_of_another_session(&fixture, repo.as_path(), "one.txt", "one\n");
+    let two: String = commit_of_another_session(&fixture, repo.as_path(), "two.txt", "two\n");
+    super::support_git_processes_of_a_repository::hold_index_lock(repo.as_path());
     let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert!(
-        waiting.contains("waits for the index lock") && waiting.contains("A command run once that lock is free"),
+        waiting.contains("waits for the index lock")
+            && waiting.contains("A command run once that lock is free"),
         "the command says the saved merge waits and how to finish it: {waiting}"
     );
     assert_eq!(
@@ -384,11 +385,19 @@ fn a_saved_merge_whose_target_moved_waits_for_a_second_lock_and_says_so() {
     let landed: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let feature: String = answer(&fixture, repo.as_path(), &["rev-parse", "feature"]);
     assert_eq!(
-        answer(&fixture, repo.as_path(), &["log", "-1", "--format=%P", "main"]),
+        answer(
+            &fixture,
+            repo.as_path(),
+            &["log", "-1", "--format=%P", "main"]
+        ),
         format!("{two} {feature}"),
         "the merge lands once the lock is free: {landed}"
     );
-    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{landed}");
+    assert_eq!(
+        records_of(repo.as_path()),
+        Vec::<PathBuf>::new(),
+        "{landed}"
+    );
     remove_settled(&fixture);
 }
 
@@ -499,7 +508,11 @@ fn a_saved_merge_the_person_made_by_hand_is_not_made_again() {
         "the saved merge counts as done and its ref goes: {text}"
     );
     assert_eq!(
-        answer(&fixture, repo.as_path(), &["rev-list", "--merges", "--count", "main"]),
+        answer(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--merges", "--count", "main"]
+        ),
         "1",
         "no second merge is made: {text}"
     );
@@ -564,13 +577,21 @@ fn a_saved_merge_over_an_edit_waits_and_is_made_again_after_the_edit_goes() {
         !text.contains("was not made again"),
         "the saved merge is not ended for good: {text}"
     );
-    assert_eq!(records_of(repo.as_path()).len(), 1, "the record stays: {text}");
+    assert_eq!(
+        records_of(repo.as_path()).len(),
+        1,
+        "the record stays: {text}"
+    );
     let again: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert!(
         !again.contains("still waits"),
         "the wait line is not repeated by every command: {again}"
     );
-    assert_eq!(records_of(repo.as_path()).len(), 1, "the record still waits: {again}");
+    assert_eq!(
+        records_of(repo.as_path()).len(),
+        1,
+        "the record still waits: {again}"
+    );
     git(&fixture, repo.as_path(), &["checkout", "--", "g.txt"]);
     let landed: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_landed_on(&fixture, repo.as_path(), moved.as_str(), landed.as_str());
@@ -594,7 +615,11 @@ fn a_saved_merge_behind_a_lock_uses_the_typed_commit_after_the_branch_moved_on()
     let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
     let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(
-        answer(&fixture, repo.as_path(), &["log", "-1", "--format=%P", "main"]),
+        answer(
+            &fixture,
+            repo.as_path(),
+            &["log", "-1", "--format=%P", "main"]
+        ),
         format!("{moved} {typed_at_save}"),
         "the merge lands the commit that was typed, not the branch's newer commit: {text}"
     );
@@ -603,7 +628,8 @@ fn a_saved_merge_behind_a_lock_uses_the_typed_commit_after_the_branch_moved_on()
         "the line names the typed commit: {text}"
     );
     assert!(
-        text.contains("has moved on since the merge was typed") && text.contains(typed_now.as_str()),
+        text.contains("has moved on since the merge was typed")
+            && text.contains(typed_now.as_str()),
         "the line says the branch moved on since: {text}"
     );
     assert!(
@@ -623,12 +649,20 @@ fn a_saved_merge_behind_a_lock_uses_the_typed_commit_after_the_branch_was_delete
     let repo: PathBuf = diverged(&fixture, "repo");
     let typed_at_save: String = answer(&fixture, repo.as_path(), &["rev-parse", "feature"]);
     save_behind_a_held_lock(&fixture, repo.as_path());
-    git(&fixture, repo.as_path(), &["branch", "--delete", "--force", "feature"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["branch", "--delete", "--force", "feature"],
+    );
     release_held_lock(repo.as_path());
     let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
     let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(
-        answer(&fixture, repo.as_path(), &["log", "-1", "--format=%P", "main"]),
+        answer(
+            &fixture,
+            repo.as_path(),
+            &["log", "-1", "--format=%P", "main"]
+        ),
         format!("{moved} {typed_at_save}"),
         "the merge lands the commit that was typed: {text}"
     );
@@ -726,7 +760,7 @@ fn a_saved_merge_made_again_is_pushed_once_and_swept_after() {
         assert_eq!(observed.code, Some(0), "{arguments:?} exits 0: {text}");
         return text;
     };
-    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
+    super::support_git_processes_of_a_repository::hold_index_lock(repo);
     run(&["merge", "--no-ff", "--no-edit", "feature"]);
     settle_service_work(repo.as_path());
     release_held_lock(repo.as_path());

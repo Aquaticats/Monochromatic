@@ -97,7 +97,13 @@ pub(super) fn rewrite_the_record(
         if error.kind() == std::io::ErrorKind::NotFound {
             let _dropped = answer(
                 session,
-                &["update-ref", "-d", "--no-deref", side_ref.as_str(), merged.as_str()],
+                &[
+                    "update-ref",
+                    "-d",
+                    "--no-deref",
+                    side_ref.as_str(),
+                    merged.as_str(),
+                ],
             );
             return Attempt::Leave;
         }
@@ -222,12 +228,14 @@ pub(super) fn tell_that_it_waits<W: Write + ?Sized>(
     }
     let line: String = waiting_saved_merge_line(intent, why);
     let _noted = out.write_all(line.as_bytes());
-    if !already_said
-        && let Err(error) = std::fs::write(marker.as_path(), why.as_bytes())
-    {
+    if !already_said && let Err(error) = std::fs::write(marker.as_path(), why.as_bytes()) {
         debug(
             "savedMergeMadeAgain",
-            format!("the wait marker {} could not be written: {error}", marker.display()).as_str(),
+            format!(
+                "the wait marker {} could not be written: {error}",
+                marker.display()
+            )
+            .as_str(),
         );
     }
 }

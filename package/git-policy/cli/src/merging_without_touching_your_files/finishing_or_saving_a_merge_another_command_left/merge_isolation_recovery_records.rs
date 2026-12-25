@@ -417,7 +417,11 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         if liveness == OwnerLiveness::Dead && waiting_marker(record.as_path()).exists() {
             debug(
                 "recoverInterruptedMerges",
-                format!("the record {} still waits, so it is left for the next command", record.display()).as_str(),
+                format!(
+                    "the record {} still waits, so it is left for the next command",
+                    record.display()
+                )
+                .as_str(),
             );
             continue;
         }

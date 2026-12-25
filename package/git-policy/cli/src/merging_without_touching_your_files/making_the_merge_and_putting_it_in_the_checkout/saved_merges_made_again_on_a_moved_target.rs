@@ -438,7 +438,13 @@ fn try_again_reading<W: Write + ?Sized>(
         // so no second merge is made and both its record and its side ref go.
         match answer(
             session,
-            &["update-ref", "-d", "--no-deref", side_ref, intent.new_oid.as_str()],
+            &[
+                "update-ref",
+                "-d",
+                "--no-deref",
+                side_ref,
+                intent.new_oid.as_str(),
+            ],
         )? {
             Some(_) => {}
             None => return Ok(Attempt::Leave),
@@ -446,7 +452,11 @@ fn try_again_reading<W: Write + ?Sized>(
         if let Err(error) = remove_merge_intent(record) {
             debug(
                 "savedMergeMadeAgain",
-                format!("the record {} could not be removed: {error}", record.display()).as_str(),
+                format!(
+                    "the record {} could not be removed: {error}",
+                    record.display()
+                )
+                .as_str(),
             );
             return Ok(Attempt::Leave);
         }

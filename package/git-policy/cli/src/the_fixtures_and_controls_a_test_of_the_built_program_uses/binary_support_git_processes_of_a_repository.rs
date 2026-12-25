@@ -432,3 +432,82 @@ pub fn settle_git_processes_of_repository(repository: &Path) {
         std::thread::sleep(A_GIT_IS_LOOKED_FOR_EVERY);
     }
 }
+
+/// What:
+///  A child shell that has the repository's `index.lock` open,
+///  keyed by the worktree it belongs to.
+/// Why:
+///  The wrapper removes an empty lock no process holds,
+///  so a held lock must be open in a live process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holders = new Map<string, ChildProcess>();
+/// ```
+static INDEX_LOCK_HOLDERS: std::sync::OnceLock<
+    std::sync::Mutex<std::collections::HashMap<PathBuf, std::process::Child>>,
+> = std::sync::OnceLock::new();
+
+/// What:
+///  Start a child that opens `index.lock` and keeps it open until it ends,
+///  and wait until the file stands.
+/// Why:
+///  The lock must be held by a live process and exist before a wrapped command starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdIndexLock(repo) { spawn('/bin/sh', ['-c', 'exec 3>>"$1"; read line', 'holder', lock], { stdin: 'pipe' }); await exists(lock); }
+/// ```
+pub fn hold_index_lock(repo: &Path) {
+    let lock: PathBuf = repo.join(".git/index.lock");
+    let holders =
+        INDEX_LOCK_HOLDERS.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let mut child: std::process::Child = std::process::Command::new("/bin/sh")
+        .arg("-c")
+        .arg("exec 3>>\"$1\"; read line")
+        .arg("holder")
+        .arg(lock.as_os_str())
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .expect("the lock holder starts");
+    // Wait for the shell to open the lock before any command reads the repository.
+
+    let began: Instant = Instant::now();
+    while !lock.exists() {
+        assert!(
+            began.elapsed() < A_GIT_AT_WORK_IS_REPORTED_AFTER,
+            "the lock holder did not create {}",
+            lock.display()
+        );
+        std::thread::sleep(A_GIT_IS_LOOKED_FOR_EVERY);
+    }
+    let previous: Option<std::process::Child> = holders
+        .lock()
+        .expect("the holders lock")
+        .insert(repo.to_path_buf(), child);
+    assert!(previous.is_none(), "one holder for {}", repo.display());
+}
+
+/// What:
+///  End the lock holder of one worktree and remove the lock.
+/// Why:
+///  The other program ends,
+///  and the next command may take the lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// releaseIndexLock(repo) { holders.get(repo)?.kill(); unlink(lock); }
+/// ```
+pub fn release_index_lock(repo: &Path) {
+    let lock: PathBuf = repo.join(".git/index.lock");
+    let holders =
+        INDEX_LOCK_HOLDERS.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let mut child: std::process::Child = holders
+        .lock()
+        .expect("the holders lock")
+        .remove(repo)
+        .expect("a lock holder for this worktree");
+    let _killed = child.kill();
+    let _waited = child.wait();
+    std::fs::remove_file(lock.as_path()).expect("the held lock goes");
+}

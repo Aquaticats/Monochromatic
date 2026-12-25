@@ -264,8 +264,8 @@ fn a_gone_record_is_not_written_again() {
     let git_dir: PathBuf = root.join("git-dir");
     std::fs::create_dir_all(git_dir.as_path()).expect("the git directory");
     let gone: MergeIntent = intent(None, Some("refs/heads/main"));
-    let error: std::io::Error = replace_merge_intent(git_dir.as_path(), &gone)
-        .expect_err("writing a gone record fails");
+    let error: std::io::Error =
+        replace_merge_intent(git_dir.as_path(), &gone).expect_err("writing a gone record fails");
     assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
     assert!(
         !intent_path(git_dir.as_path(), gone.owner.transaction_id.as_str()).exists(),

@@ -116,7 +116,9 @@ pub(super) fn commit_the_merge(
     intent: &MergeIntent,
     ends: (&str, &str, &str),
 ) -> Result<(String, String), AgainStop> {
-    let lookups: GitLookups<'_> = GitLookups { session };
+    let lookups: GitLookups<'_> = GitLookups {
+        session,
+    };
     let (head, tip, typed): (&str, &str, &str) = ends;
     // What: `map_err` turns the start failure into the reason text; `?` returns it.
     // Why:  the saved commit is where the message and the signature are.

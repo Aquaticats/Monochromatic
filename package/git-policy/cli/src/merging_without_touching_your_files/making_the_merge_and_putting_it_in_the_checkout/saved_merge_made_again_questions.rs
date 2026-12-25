@@ -147,9 +147,11 @@ pub(super) fn answer(
     // ```ts
     // const output = session.run(args); if (!output.succeeded) return undefined;
     // ```
-    let output: GitOutput = session
-        .run(arguments)
-        .map_err(|why| return GitStartFailure { why })?;
+    let output: GitOutput = session.run(arguments).map_err(|why| {
+        return GitStartFailure {
+            why,
+        };
+    })?;
     if !output.succeeded() {
         return Ok(None);
     }
