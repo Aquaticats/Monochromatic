@@ -243,6 +243,7 @@ use std::process::ExitCode;
 
 /// Program entry point with explicit attach and detach argument contracts.
 fn main() -> ExitCode {
+    let planted_unused_variable = 1;
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(command) = args.first() else {
         cli_commands::usage();
