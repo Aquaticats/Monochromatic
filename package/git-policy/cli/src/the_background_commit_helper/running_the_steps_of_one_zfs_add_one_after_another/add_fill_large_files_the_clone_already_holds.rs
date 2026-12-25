@@ -9,10 +9,9 @@
 //!  and every doubt sends it to Git:
 //!  - the settings let Git LFS write content
 //!    (`add_fill_large_files_settings_that_leave_them_alone.rs`);
-//!  - its entry in the private index names a regular file whose blob is a pointer written the plain way;
+//!  - its entry in the private index names a blob that is a pointer written the plain way;
 //!  - the new worktree's attributes give it `filter=lfs` and no other conversion;
-//!  - the file is a regular file,
-//!    as long as the pointer says,
+//!  - the file is as long as the pointer says,
 //!    with the entry's executable bit,
 //!    and its stat data is exactly the entry's;
 //!  - its content is proven.
@@ -198,18 +197,15 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 /// ```
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_no_further_than_a_short_object::ShortObject;
 /// What:
-///     The kind of an object and the hexadecimal text of some bytes.
+///     The hexadecimal text of some bytes.
 /// Why:
 ///     A pointer names its content in hexadecimal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ObjectKind, toHex } from '../../reading_what_git_saved_on_disk/reading_saved_commits_and_files/object_shapes_and_zlib.ts';
+/// import { toHex } from '../../reading_what_git_saved_on_disk/reading_saved_commits_and_files/object_shapes_and_zlib.ts';
 /// ```
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
-    ObjectKind,
-    to_hex,
-};
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::to_hex;
 /// What:
 ///     The parser of a pointer written exactly as git-lfs writes one,
 ///     and the size from which a blob is never a pointer.
@@ -309,9 +305,6 @@ const TAG: &str = "addFillLargeFiles";
 /// the one permission Git records.
 const EXECUTE_BIT: u32 = 0o100;
 
-/// The two modes of a regular file in an index.
-const REGULAR_MODES: &[u32] = &[0o100_644, 0o100_755];
-
 /// What:
 ///     Where the fill works.
 ///     `'a` says the value borrows its paths and lives no longer than they do.
@@ -384,7 +377,7 @@ enum Proof {
 }
 
 /// What:
-///     The index entries of the given paths that name a regular file whose blob is a plain pointer.
+///     The index entries of the given paths whose blob is a plain pointer.
 ///     `&'e [Recorded]` lends the entries;
 ///     the answer borrows from them.
 /// Why:
@@ -403,9 +396,9 @@ fn pointer_entries<'e>(
     // Why:  the entry holds the stat data and the pointer names the content.
     let mut found: Vec<(&'e Recorded, PlainPointer)> = Vec::new();
     for entry in entries {
-        // What: `.as_slice()` lends a list as a plain run of bytes; `&entry.mode` lends the number to `contains`.
-        // Why:  a link and a submodule are never pointers to write.
-        if !wanted.contains(entry.path.as_slice()) || !REGULAR_MODES.contains(&entry.mode) {
+        // What: `.as_slice()` lends a list as a plain run of bytes.
+        // Why:  only a path the conversion write was about to take is judged.
+        if !wanted.contains(entry.path.as_slice()) {
             continue;
         }
         // What: `let Some(ShortObject::Whole(object)) = .. else` takes the whole object or goes on to the next entry.
@@ -422,9 +415,6 @@ fn pointer_entries<'e>(
         else {
             continue;
         };
-        if object.kind != ObjectKind::Blob {
-            continue;
-        }
         // What: `if let Some(pointer)` runs only for a plain pointer; `.push` appends.
         // Why:  any other spelling goes to Git.
         if let Some(pointer) = plain_pointer(object.bytes.as_slice()) {
@@ -472,10 +462,9 @@ fn proof_of_the_file(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!found.isFile() || found.size !== pointer.size || runs !== !!(entry.mode & 0o100) || !matchesStoredExactly(found, entry.stored)) return undefined;
+    // if (found.size !== pointer.size || runs !== !!(entry.mode & 0o100) || !matchesStoredExactly(found, entry.stored)) return undefined;
     // ```
-    if !found.is_file()
-        || found.len() != pointer.size
+    if found.len() != pointer.size
         || runs != (entry.mode & EXECUTE_BIT != 0)
         || !matches_stored_exactly(&fields_of(&found), &entry.stored)
     {

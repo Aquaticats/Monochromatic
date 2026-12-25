@@ -266,6 +266,42 @@ fn a_pointer_text_where_the_content_belongs_goes_to_git() {
     remove(root.as_path());
 }
 
+/// Make the index of `repo` name other content for the long file than the file holds,
+/// while its stat data stays the file's own,
+/// and answer that other content.
+/// Both contents are tracked,
+/// so Git can write either.
+fn index_names_other_content(
+    repo: &std::path::Path,
+    length: usize,
+) -> Vec<u8> {
+    let other: Vec<u8> = vec![b'c'; length];
+    tracked(repo, "other.bin", other.as_slice());
+    commit(repo);
+    std::fs::write(
+        repo.join(".git").join("other-pointer"),
+        git_here(repo, &["cat-file", "blob", "HEAD:other.bin"]),
+    )
+    .expect("the other pointer");
+    // `--renormalize` runs the clean filter on the unchanged file again, which here names the other content.
+    // Git runs no clean command while `filter.lfs.process` is set, so that key is taken out for this one `add`.
+    git_here(repo, &["config", "--unset", "filter.lfs.process"]);
+    git_here(
+        repo,
+        &[
+            "config",
+            "filter.lfs.clean",
+            "cat >/dev/null; cat .git/other-pointer",
+        ],
+    );
+    git_here(repo, &["add", "--renormalize", LONG]);
+    for (key, value) in STOCK_SETTINGS {
+        git_here(repo, &["config", key, value]);
+    }
+    git_here(repo, &["commit", "--quiet", "--message=other"]);
+    return other;
+}
+
 /// An index whose pointer names other content of the same length:
 /// a file that is read is found to hold the wrong content,
 /// and Git writes the content the index names.
@@ -275,30 +311,7 @@ fn a_file_read_and_found_to_hold_other_content_goes_to_git() {
     let Some(repo) = large_file_source(root.as_path()) else {
         return;
     };
-    let other: Vec<u8> = vec![b'c'; long_content().len()];
-    tracked(repo.as_path(), "other.bin", other.as_slice());
-    commit(repo.as_path());
-    std::fs::write(
-        repo.join(".git").join("other-pointer"),
-        git_here(repo.as_path(), &["cat-file", "blob", "HEAD:other.bin"]),
-    )
-    .expect("the other pointer");
-    // `--renormalize` runs the clean filter on the unchanged file again, which here names the other content.
-    // Git runs no clean command while `filter.lfs.process` is set, so that key is taken out for this one `add`.
-    git_here(repo.as_path(), &["config", "--unset", "filter.lfs.process"]);
-    git_here(
-        repo.as_path(),
-        &[
-            "config",
-            "filter.lfs.clean",
-            "cat >/dev/null; cat .git/other-pointer",
-        ],
-    );
-    git_here(repo.as_path(), &["add", "--renormalize", LONG]);
-    for (key, value) in STOCK_SETTINGS {
-        git_here(repo.as_path(), &["config", key, value]);
-    }
-    git_here(repo.as_path(), &["commit", "--quiet", "--message=other"]);
+    let other: Vec<u8> = index_names_other_content(repo.as_path(), long_content().len());
     let source: SnapshotSource = source_of(repo.as_path());
     assert_eq!(bytes(repo.as_path(), LONG), long_content());
     assert_eq!(
@@ -308,6 +321,24 @@ fn a_file_read_and_found_to_hold_other_content_goes_to_git() {
             &git_context(),
             NOTHING_IS_PROVEN_UNREAD
         ),
+        1
+    );
+    assert_eq!(bytes(repo.as_path(), LONG), other);
+    remove(root.as_path());
+}
+
+/// A file that is not as long as its pointer says goes to Git,
+/// also where its stat data would leave it unread.
+#[test]
+fn a_file_of_another_length_than_its_pointer_says_goes_to_git() {
+    let root: PathBuf = fixture("large-files-wrong-length");
+    let Some(repo) = large_file_source(root.as_path()) else {
+        return;
+    };
+    let other: Vec<u8> = index_names_other_content(repo.as_path(), long_content().len() + 1);
+    let source: SnapshotSource = source_of(repo.as_path());
+    assert_eq!(
+        written(repo.as_path(), &source, &git_context(), EVERY_TIME_PROVES),
         1
     );
     assert_eq!(bytes(repo.as_path(), LONG), other);
