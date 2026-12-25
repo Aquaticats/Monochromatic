@@ -5851,3 +5851,77 @@ one button for the four modes,
 list and controls that scroll as one,
 controls beside the list,
 and the row of these one after another.
+
+### D163. Undo by keyboard works while its message is there (2026-12-24T20:02:24-05:00)
+
+The owner,
+on bringing a deleted track back with the keyboard:
+"Ctrl+Z only while the message is there."
+
+So Ctrl+Z,
+on the Mac ⌘Z,
+does what the button `Undo` in the message does,
+on the desktop and on Android with a keyboard.
+Once the message is gone it does nothing,
+and nothing is remembered longer than the message shows.
+
+### D164. The desktop pauses when the headphones are pulled out (2026-12-24T20:02:24-05:00)
+
+The owner,
+between pausing and going on through the speakers:
+"Pause".
+
+It is what the phone does.
+Music never starts to come out loud because a plug or a radio link was lost.
+
+### D165. Files that are only in the cloud are measured like all others (2026-12-24T20:02:24-05:00)
+
+OneDrive,
+iCloud and Google Drive list files that are not on the computer until something reads them.
+Measuring all of them downloads the whole library.
+The owner,
+asked whether to measure only those already there:
+"We talked about this,
+measure all anyway."
+
+So the background measuring makes no exception for them,
+as the owner had said before
+("Everything,
+in the bg").
+
+### D166. In a narrow window "Open folder" becomes an icon button (2026-12-24T20:02:24-05:00)
+
+The owner,
+on a folder name that is cut beside the button:
+"the button becomes an icon button in this case."
+
+This widens D139.
+There the label went only when the name then fitted whole;
+now it goes whenever the name is cut and gets more room without it.
+Tooltip,
+spoken name and the 48 px target stay as D139 has them,
+on the desktop and on Android.
+
+### D167. Two lines are laid out as well as limits allow (2026-12-24T20:02:24-05:00)
+
+Asked to choose between lines of equal length and letters that are never spaced out,
+the owner took neither:
+"we are using a pretext-like algorithm to layout the text as good as it can be within limits."
+
+So breaks and spacing are weighed together,
+as the sections of 2026-12-18 under D136 began it
+("bounded changes to letter and word spacing",
+the break before the spacing).
+Equal length is wanted and not forced:
+where it would take more spacing than the limit,
+the lines stay unequal.
+
+### D168. The Flatpak may ask the system about drives (2026-12-24T20:02:24-05:00)
+
+The owner,
+on letting the Flatpak talk to UDisks so that it lets go of a drive that is ejected:
+"yes".
+
+The package names that one permission,
+and what for,
+beside those of D153.
