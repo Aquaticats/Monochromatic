@@ -224,7 +224,7 @@ A wider search is running.
 
 ### One shape for Alpine, macOS and Windows
 
-Written by Claude on 2026-12-25,
+Written by Claude on 2026-12-24,
 not decided.
 
 A service that holds the key,
@@ -335,7 +335,7 @@ and not decided.
 
 ### One trial of everything together
 
-Built and run by Claude on 2026-12-25,
+Built and run by Claude on 2026-12-24,
 in containers with CachyOS and Alpine.
 Nothing here is decided.
 A service holds the key,
@@ -391,13 +391,104 @@ What it does not show:
   and the service was started by hand.
 - An app that asks can still have code planted in it through its environment,
   as an earlier trial showed.
-  `secret run` clears the environment first,
-  so it is the stronger way of the two.
+  `secret run` clears the environment first.
+  Claude called it the stronger way for that reason;
+  using it showed that this breaks ordinary settings,
+  and that a listed tool can be made to give its secret away regardless.
 - macOS and Windows were not part of it.
+
+### Using it for everyday tasks
+
+Done by Claude on 2026-12-24 with real `tofu`,
+`hcloud`,
+`gh` and `node`,
+made-up keys,
+and no network.
+Nothing here is decided.
+
+**A list of apps does not protect a secret that a listed tool gives away.**
+An unlisted program was refused when it asked `secret`.
+Then it used the listed tools as anyone would,
+and had every key:
+
+- `gh auth token` prints the token.
+- `hcloud` sends its token to whatever address `HCLOUD_ENDPOINT` names.
+- `tofu` shows a variable that a folder of the thief's own declares as an output.
+
+Clearing the environment stopped only `hcloud`.
+So Claude's earlier statement that only listed apps got secrets
+holds for the small stand-in programs of those trials,
+not for real tools.
+
+**What using real values was like**,
+with a link named after each tool so that it is typed as usual:
+
+- The tools and an own Node.js command worked.
+- With the environment cleared,
+  `hcloud` ignored the address set in the shell and turned to the real service,
+  and `TF_LOG` did nothing.
+  Keeping the person's settings and dropping only those that load code fixed both.
+- A tool called by its full path,
+  or from a task with a `PATH` of its own,
+  got no secret and no message.
+- With the service away,
+  `tofu version` failed although it needs no secret.
+- Own Node.js code that asks with an app password is seen as `node`.
+  Another Node.js program with the copied password got the key.
+- A plugin in a running program saw a replaced secret only when it asked again.
+
+**What using stand-ins was like**,
+with a stand-in in the environment of every program:
+
+- All of those tasks worked as typed,
+  by full path,
+  in a server started by an agent,
+  and in a running program after its secret was replaced.
+- The same thief got only stand-ins.
+  It could still use a service through the go-between.
+- With the go-between away,
+  every secure connection of that shell failed,
+  also to sites without a secret.
+- `tofu` was tried without a provider,
+  since that needs the network.
+
+**The Bazel model removes most of that weak spot.**
+[Bazel](https://bazel.build/run/client-server) starts its server when a client finds none,
+stops it after a time without use,
+and replaces it when the version differs.
+systemd did the same for the go-between:
+it started at the first connection,
+stopped when idle,
+came back as the new version after its file was replaced,
+came back after being killed,
+and served five requests that arrived together while it was stopped.
+In Bazel the client starts the server.
+Here the system has to,
+since a program of the owner's may not read the key.
+Alpine has no systemd,
+but its `inetd` did all of the same there,
+from the package `busybox-extras`.
+macOS and Windows have such starters too,
+by their documentation;
+they were not tried.
+
+**What stand-ins cannot cover.**
+Of the secrets that active code uses,
+read in that code on 2026-12-24,
+nearly all are sent in a header,
+which the go-between replaces.
+IPinfo's token is sent in the web address:
+the first go-between left the stand-in there and the pretend service refused it,
+and it worked once the go-between replaced it there too.
+OVH's application secret signs requests and is never sent,
+and its consumer key is part of what is signed,
+so that program needs the real values.
+Secrets that only paused code or no code uses were judged by their names.
+That is where an app password still has a job.
 
 ### There is no approve step
 
-The owner asked on 2026-12-25 what "approving rule changes" meant,
+The owner asked on 2026-12-24 what "approving rule changes" meant,
 since the rules have no approval workflow.
 They do not:
 it was one of Claude's three options for how the rules change,

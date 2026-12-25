@@ -1,0 +1,38 @@
+degraded
+v26.15.1
+hcloud 1.72.1-dev
+# before anyone asks
+   service: inactive
+# first use
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [2702 ms]
+   service: active
+# used again, three times
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [340 ms]
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [136 ms]
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [154 ms]
+# left alone for five seconds
+   service: inactive
+# used again
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [1165 ms]
+   service: active
+# a new version is installed
+   service: inactive
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [292 ms]
+# it is killed while idle
+   service: failed
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [432 ms]
+# five uses at once, from a stop
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [339 ms]
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [354 ms]
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [363 ms]
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [368 ms]
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE   [372 ms]
+# what the service wrote
+started, version 1
+stopped: nobody asked for a while
+started, version 1
+stopped: a new version is there
+started, version 2
+started, version 2
+started, version 2
+stopped 0

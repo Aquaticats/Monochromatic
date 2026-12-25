@@ -82,10 +82,10 @@ impl Drives for Played {
         return format!("{:?}", drives.mounts).into_bytes()
     }
 
-    fn mounts(&self) -> Vec<PathBuf> {
+    fn mounts(&self) -> Vec<monochromatic_mounted_volumes::a_mounted_volume::MountedVolume> {
         let mut drives = self.0.lock().expect("the drives");
         drives.listings += 1;
-        return drives.mounts.iter().map(|(point, _, _)| return point.clone()).collect()
+        return drives.mounts.iter().map(|(point, _, _)| return crate::drive_of_the_folder::mounted_at(point)).collect()
     }
 
     fn mounted_with(&self, identity: &str) -> Vec<PathBuf> {
