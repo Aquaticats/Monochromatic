@@ -116,9 +116,14 @@ object KeystoreNotices {
         postEvent(KeystoreNoticeEvent.LaunchFolderReopened)
     }
 
-    /** Reports that the launch's reopened folder listed its first album. */
-    fun firstAlbumListed() {
-        postEvent(KeystoreNoticeEvent.FirstAlbumListed)
+    /** Reports that the launch's last track, whose name is kept sealed, did not come back. */
+    fun lastTrackStayedSealed() {
+        postEvent(KeystoreNoticeEvent.LastTrackStayedSealed)
+    }
+
+    /** Reports the folder now listed, `null` for the library with no chosen folder. */
+    fun folderListed(folder: String?) {
+        handler.post { adopt(controller.folderListed(folder)) }
     }
 
     /** Reports the state of the rows currently on screen. */

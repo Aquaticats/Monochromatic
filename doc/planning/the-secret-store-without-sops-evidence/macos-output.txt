@@ -1,0 +1,7 @@
+27.2.1
+arm64
+service sees: /web-search
+reading the memory of an app it started: refused
+drwxr-xr-x  5 root  wheel  160 Nov 28 18:07 /usr/local/bin
+/usr/bin/sudo
+exit 1
