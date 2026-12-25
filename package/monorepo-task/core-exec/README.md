@@ -2327,14 +2327,15 @@ What the lists leave out:
 
 On 2026-12-24 the newest 100 push runs of `main` held one finished run,
 and a plan of the older design found no record for any check (run 51690219096).
-Replayed the same evening against the same runs,
-the store that lists finished runs found a record for 34 of 41 checks.
+Replayed at 2026-12-24T21:12:00-05:00 in a depth-one clone of `main`,
+with finished runs up to 51699631507,
+this store found a record for 36 of 43 checks with 22 requests.
 The seven without one were the four macOS and Windows checks,
 which no push records,
-two checks no finished run had held yet,
-and one whose last pass was older than the runs read
-and had been carried by no run since,
-because each found nothing.
+the package tests and Rust lint checks,
+which no finished run had held yet,
+and the Oxlint check,
+whose marker changed after the newest finished run.
 
 ### How the lint step reaches the linter
 
