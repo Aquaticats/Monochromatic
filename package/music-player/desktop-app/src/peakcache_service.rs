@@ -105,13 +105,11 @@ pub(crate) struct CacheReadStats {
     #[cfg(test)]
     pub(super) fn spawn(
         root: Option<PathBuf>,
-        cleanup_legacy: bool,
         test_secret: Option<[u8; 32]>,
         memory_limit_mb: Option<usize>,
     ) -> (ReadSender, WriteSender, GainsOfTracksReader) {
         return spawn_with_events(
             root,
-            cleanup_legacy,
             test_secret.map(KeystoreAnswer::Opened),
             crate::peakcache_events::noop_keystore_notice_sink(),
             memory_limit_mb,
@@ -129,7 +127,6 @@ pub(crate) struct CacheReadStats {
 #[allow(clippy::needless_pass_by_value)]
 pub(super) fn spawn_with_events(
     root: Option<PathBuf>,
-    cleanup_legacy: bool,
     test_answer: Option<KeystoreAnswer>,
     events: crate::peakcache_events::KeystoreNoticeSink,
     memory_limit_mb: Option<usize>,
@@ -140,7 +137,6 @@ pub(super) fn spawn_with_events(
     };
     return spawn_with_keystore_source(
         root,
-        cleanup_legacy,
         source,
         is_test,
         RetryClock::production(),
@@ -160,7 +156,6 @@ pub(super) fn spawn_with_events(
 #[allow(clippy::needless_pass_by_value)]
 pub(super) fn spawn_with_keystore_source(
     root: Option<PathBuf>,
-    cleanup_legacy: bool,
     source: KeystoreSource,
     is_test: bool,
     clock: RetryClock,
@@ -202,7 +197,6 @@ pub(super) fn spawn_with_keystore_source(
         thread::spawn(move || {
             run::run(
                 root,
-                cleanup_legacy,
                 source,
                 is_test,
                 clock,

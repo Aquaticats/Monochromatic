@@ -36,10 +36,28 @@ export {
   RUN_RECORDS_FOLDER_NAME,
   RUN_RECORDS_KEPT_PER_JOB,
   RUN_RECORD_VERSION,
+  readRunRecordsForJob,
   runRecordsDir,
   saveRunRecord,
   type RunRecord,
 } from './run-record-store.ts';
+export {
+  chooseSizeForJobFromRunRecords,
+} from './recorded-size-choice.ts';
+export {
+  MINIMUM_CHOSEN_VCPUS,
+  MEMORY_AFTER_KILL_FACTOR,
+  MEMORY_HEADROOM_SHARE,
+  NEARLY_EQUAL_COST_SHARE,
+  chooseSizeFromRunRecords,
+  isUsableRunRecord,
+  medianOf,
+  type SizeChoiceReason,
+} from './size-choice-from-run-records.ts';
+export type {
+  ProviderSize,
+  RunSizeChoice,
+} from './run-size-choice-types.ts';
 export {
   LARGER_SIZE_AVERAGE_SHARE,
   SMALLER_SIZE_HIGHEST_SHARE,

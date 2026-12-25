@@ -5,6 +5,7 @@
  @module
  */
 
+import type { AwsOffer, } from '../aws/sizes-candidates.ts';
 import type { BeamTier, } from '../beam/config.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
 import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
@@ -47,6 +48,46 @@ export function beamOfferArgs({
 }
 
 //endregion Beam virtual machine
+
+//region AWS virtual machine
+
+/**
+ Builds Amazon's create arguments for one priced virtual-machine offer, pinning
+ its region, type and market so the create asks for the offer that was priced.
+
+ @param args - base virtual create request
+
+ @param offer - AWS offer chosen from the provider listing
+
+ @returns AWS create arguments pinned to the offer's region, type and market
+
+ @example
+ ```ts
+ const args = awsOfferArgs({ args: { name: 'dev-01' }, offer });
+ ```
+ */
+export function awsOfferArgs({
+  args,
+  offer,
+}: {
+  readonly args: VirtualCreateRequest;
+  readonly offer: AwsOffer;
+},): VirtualCreateRequest {
+  return {
+    awsMarket: offer.market,
+    ...((args.forOneCommand === undefined) ? {} : { forOneCommand: args.forOneCommand, }),
+    ...((args.image === undefined) ? {} : { image: args.image, }),
+    location: offer.region,
+    name: args.name,
+    ...((args.needs === undefined) ? {} : { needs: args.needs, }),
+    ...((args.network === undefined) ? {} : { network: args.network, }),
+    ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
+    ...((args.screen === undefined) ? {} : { screen: args.screen, }),
+    serverType: offer.name,
+  };
+}
+
+//endregion AWS virtual machine
 
 //region Beam container sandbox
 

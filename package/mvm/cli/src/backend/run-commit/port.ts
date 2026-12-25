@@ -70,6 +70,10 @@ export type RunCommitCreateRequest = {
    Google Cloud provisioning model an offer pinned.
    */
   readonly provisioningModel?: 'SPOT' | 'STANDARD';
+  /**
+   AWS market pinned by an offer, when the virtual provider chose one.
+   */
+  readonly awsMarket?: 'on-demand' | 'spot';
 };
 
 /**
@@ -115,6 +119,18 @@ export type RunCommitPort = {
    Providers that omit it keep the one-script flow.
    */
   readonly templateBeforeCommand?: boolean;
+  /**
+   Whether a run saves its state only over a template that stood before it.
+   The run then saves none before the command either, and does not take a save
+   that was left out for a template that stands.
+   */
+  readonly keepsNoNewTemplate?: boolean;
+  /**
+   Whether a machine made from the worktree template restores a snapshot of a
+   running machine without booting, so its temporary folder is not emptied by
+   boot and this run must give the command a fresh folder instead.
+   */
+  readonly templateIsSnapshotOfRunningMachine?: boolean;
   /**
    Whether createTemplate stages the template and destroyMachine publishes it
    only when templateSaved is true; a staged template never becomes visible

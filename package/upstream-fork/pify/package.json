@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fork of pify (by Sindre Sorhus, MIT) rewritten to TypeScript: promisify callback-style functions and modules.",
   "type": "module",
-  "version": "0.0.15",
+  "version": "0.0.16",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {

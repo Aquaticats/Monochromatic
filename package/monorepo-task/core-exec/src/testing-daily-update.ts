@@ -148,6 +148,7 @@ export {
   guestLineOf,
   type ProgramRequest,
   PUSH_WAIT,
+  RENTING_PLACES,
   writeDueGradleChecksums,
 } from './daily-update-gradle-checksums.ts';
 export {

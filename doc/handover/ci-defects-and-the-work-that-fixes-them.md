@@ -43,46 +43,69 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T11:26-05:00.
+as of 2026-12-25T14:40-05:00.
 
 With a writer:
 
-- `build/multi-a-test-task-builds-what-its-tests-read`:
-  112 of 140 packages whose unit tests read their own built files do not build them first,
-  so outside CI a test can judge an older build and be green or red for it.
-- `refactor/cargo-shadow-cli-two-files-under-the-length-limit`
-  and `refactor/file-enforcer-core-rust-the-shell-path-kind-under-the-length-limit`.
-- `fix/test-harness-core-expect-the-growth-check-measures-again-before-it-fails`:
-  the TypeScript sibling of the Rust growth check.
 - `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
   growth tests for four lint plugins,
   which found four rules that read the whole file again for every statement.
   Three are mended;
   `no-arrow-function` on nested arrows stays a known red.
-  The tests are being changed to time Oxlint itself instead of a copy of its lookups.
-- speed tests for the forked libraries and thirteen small ones.
+  They time Oxlint itself now,
+  and both old defects turn them red;
+  a writer clears what Oxlint finds in the four packages
+  and why it hung on `test-support`.
+- `test/multi-the-time-of-each-small-library-grows-with-its-work`:
+  growth tests for eight small libraries and three mends;
+  they went over their bound when they ran beside each other;
+  a writer makes them hold on GitHub with the check that measures a second time.
+- speed tests for five commands in Rust and for fifteen more in TypeScript,
+  three writers.
+- `test/multi-the-time-of-the-linter-and-the-scanner-engine-grows-with-the-file`:
+  both grow with the input in all five shapes measured;
+  lands when run 51837392154 is green.
+- `fix/monorepo-task-core-exec-a-hung-lint-ends-with-its-own-package`:
+  the Oxlint check gave a package's linter no limit,
+  so one that hung took the job and the other packages' results with it
+  (28 minutes in run 51832382215).
+  It gets 300 s and the same end as the test tasks.
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
-- `perf/monorepo-task-core-exec-the-two-slowest-test-files-no-longer-hold-up-the-suite`:
-  one file takes 218 of the 250 seconds of the suite of `core-exec`.
-- `perf/monorepo-task-core-exec-the-tests-fetch-the-history-of-main-alone`:
-  its job fetches 3,351 branches first,
-  in a step of 76 to 110 s.
-- `fix/multi-the-last-three-downloads-try-again-after-a-lost-connection`.
 - the fuzz runs no job starts,
   every night
   (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`):
-  the check stands and was shown green and red;
-  the whole set is being measured.
-- `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
-  eight tests of `cargo-shadow/cli` run nowhere in CI,
-  and the check that leaves them out is green.
-  They need the `io` controller and a place inside the account's own control groups,
-  which a step of a workflow does not have.
-  The branch starts the suite as a service of the runner's user manager:
-  all 1,745 tests ran and passed (run 51808816372).
-  The code that only printed the diagnosis is being taken out before it lands.
+  in its first whole run (51808412880) 25 of the 28 tasks that ended were green.
+  The fuzzing found nothing;
+  the campaign over `deepmerge-ts` has no end and took its machine for three hours
+  (a writer gives it a run that ends:
+  `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`);
+  three tasks are red for themselves:
+  the scanner's run deletes files Pants lists
+  (mended on `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`,
+  whose proof waits for this check on `main`),
+  the Git wrapper's instrumented build is killed for memory (told to its session),
+  and a planted control of our linter looked for a line that had moved
+  (mended on the branch;
+  green in run 51826051347).
+
+Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
+in 125 packages,
+and a guard names the next one that does not.
+Run 51833298502 tested all of them with it:
+only `mvm/cli` is red,
+for causes it had before.
+The package tests check built each of them twice after that,
+2.9 s of each package and 19% of its time;
+`perf/monorepo-task-core-exec-a-package-that-builds-before-its-tests-is-built-once` ends that,
+and lets runs started by hand on one branch work at the same time.
+
+Since 2026-12-25T14:28-05:00 the limit of a check ends a task with everything it started
+(before,
+it killed Pants alone and the task ran on),
+and all 1,745 tests of `cargo-shadow/cli` run in CI.
+A container that a stopped task started still runs until its job ends.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
@@ -126,7 +149,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     the exceptions wait for the owner);
   - findings of the repository's linter in Rust files,
     most of them files over 300 lines of code:
-    those of `cargo-shadow` and `file-enforcer` have a writer here,
+    those of `cargo-shadow` and `file-enforcer` are mended on `main` since 2026-12-25T13:23-05:00,
     those of `chromapm` and the Git wrapper are with the session that owns them,
     those of the music player and of `opened-files` are mended on `main` since 2026-12-25T12:01-05:00;
   - the tests of `mvm/cli`,
@@ -142,6 +165,11 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Pushes that arrive meanwhile wait,
   and only the newest of them gets a run:
   193 of the newest 200 runs were replaced that way without starting.
+  Since 2026-12-25T13:35-05:00 the suite of `core-exec` no longer waits for one file
+  (144 s became 16,
+  107 became 45),
+  and its job fetches no history,
+  which took 76 to 110 s and which no test read any more.
   Smaller checkouts were measured and dropped
   ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
 - **A lock file can be written without anyone asking for the age or the publisher of a crate**,
@@ -247,7 +275,7 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **137 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **107 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
@@ -259,6 +287,17 @@ so each gap is confirmed before a test is written.
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **Two commands start slowly for a known reason**,
+  found by the start-time tests of 2026-12-25:
+  `dependency-catalog/cli-cube` bundles its page's program with Rolldown on every run
+  (17 to 24 times the processor time of an empty Node program),
+  which belongs in its build;
+  and `llm/token-count` loads the whole Anthropic library
+  (10 to 12 times),
+  which every count needs,
+  so loading it later would only make `--help` faster.
+  Neither is being changed:
+  each costs under a second of a command a person starts now and then.
 - **Four packages that read text have no growth or fuzz test**:
   `css/cli`,
   `done/variant-postcss`,

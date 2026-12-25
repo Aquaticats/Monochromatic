@@ -917,6 +917,7 @@ await describe({
             return probe;
           },
           providers: {
+            aws: dummyBackend(),
             beam: beamBackend,
             'beam-container': dummyBackend(),
             gcloud: dummyBackend(),

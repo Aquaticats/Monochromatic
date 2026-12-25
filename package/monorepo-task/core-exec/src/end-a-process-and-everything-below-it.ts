@@ -22,6 +22,12 @@ import { promisify, } from 'node:util';
 export const HAS_GROUPS: boolean = process.platform !== 'win32';
 
 /**
+ How long a program's output may stay open after the program and its group are gone. Nothing is left to write then, so it
+ ends at once unless a process outside the group holds it, and this wait is what keeps that process from holding the run.
+ */
+export const HELD_OUTPUT_MILLISECONDS = 10_000;
+
+/**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
  The generic `promisify(execFile)` form trips `strict-void-return`;
  see `doc/troubleshooting/oxlint-promisify-void-return.md`.
@@ -174,12 +180,12 @@ async function descendantsOf(root: number,): Promise<readonly number[]> {
 }
 
 /**
- Ends a test file's process and everything it started.
+ Ends a program's process and everything it started, such as a test file's or a task's.
 
  The group is stopped before the processes are listed, so that none of it starts another between the listing and the
  end.
 
- @param pid - the file's process number, which is also its group's
+ @param pid - the program's process number, which is also its group's
 
  @example
  ```ts
