@@ -25,7 +25,6 @@ import {
   runCli,
 } from '../../fixture.cli-harness.ts';
 import {
-  beamCalls,
   beamEnv,
   prepareBeamWorld,
   readBeamWorld,
@@ -198,8 +197,8 @@ async function createAt(steps: readonly Step[],) {
       return build.text;
     },),
     results,
-    started: (await beamCalls({ state, },)).flatMap(function imageOf(call,) {
-      return call.includes('--image-id',) ? [call[call.indexOf('--image-id',) + 1],] : [];
+    started: ((await readBeamWorld({ state, },)).containerAsks ?? []).map(function imageOf(ask,) {
+      return ask.image_id;
     },),
     records: await Promise.all(
       (await readdir(askFolder,)).map(async function recordOf(number,) {

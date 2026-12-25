@@ -159,23 +159,38 @@ const METADATA_ENTRY_SEPARATOR = '|||';
 
  @param guestName - the name the guest calls itself, as every other provider's guest does
 
- @returns the cloud-init text
+ @returns the lines of the cloud-init text
 
  @example
  ```ts
  guestNameSetup('mvm-dev-01');
  ```
  */
-function guestNameSetup(guestName: string,): string {
+function guestNameSetup(guestName: string,): readonly string[] {
   return [
     '#cloud-config',
     'preserve_hostname: false',
     'prefer_fqdn_over_hostname: false',
     'create_hostname_file: true',
     `hostname: ${guestName}`,
-    '',
-  ].join('\n',);
+  ];
 }
+
+/**
+ The setup lines that let the account mvm logs in as open `/dev/kvm`.
+
+ Ubuntu gives the device to root and the group `kvm` with mode 0660 and puts its
+ login account in no such group (seen on 2026-12-25 on Google's Ubuntu 24.04). A
+ udev rule is used in place of a group, because it holds from the first login on
+ and also when the device appears later.
+ */
+const OPEN_KVM_SETUP: readonly string[] = [
+  'bootcmd:',
+  '  - |',
+  '    echo \'KERNEL=="kvm", MODE="0666"\' > /etc/udev/rules.d/99-mvm-kvm.rules',
+  '    udevadm control --reload',
+  '    udevadm trigger --name-match=kvm || true',
+];
 
 /**
  The metadata flag carrying the host's public key for the fixed guest account, and the guest's own name where the
@@ -186,6 +201,8 @@ function guestNameSetup(guestName: string,): string {
  @param guestName - the name the guest is to call itself, or omitted for the one the network hands it
 
  @param account - account the key is for, the image's default user
+
+ @param openKvm - whether the guest's login account is to open `/dev/kvm`; only a guest that is named gets a setup
 
  @returns the `--metadata=` argument
 
@@ -200,10 +217,12 @@ function guestNameSetup(guestName: string,): string {
 export function gcloudMetadataArg({
   account = GCLOUD_GUEST_ACCOUNT,
   guestName,
+  openKvm = false,
   publicKey,
 }: {
   readonly account?: string;
   readonly guestName?: string;
+  readonly openKvm?: boolean;
   readonly publicKey: string;
 },): string {
   if (!metadataKeyIsSafe(publicKey,)) {
@@ -220,7 +239,13 @@ export function gcloudMetadataArg({
   return `--metadata=^${METADATA_ENTRY_SEPARATOR}^${
     [
       key,
-      `user-data=${guestNameSetup(guestName,)}`,
+      `user-data=${
+        [
+          ...guestNameSetup(guestName,),
+          ...(openKvm ? OPEN_KVM_SETUP : []),
+          '',
+        ].join('\n',)
+      }`,
     ].join(METADATA_ENTRY_SEPARATOR,)
   }`;
 }
@@ -299,7 +324,7 @@ export function gcloudNetworkArgs(route: GcloudNetworkRoute,): readonly string[]
 /**
  The machine-type flags one create passes: `--machine-type` for a predefined or
  named type, or the custom dimensions plus `--custom-extensions` when the ratio
- needs it.
+ needs it, and `--enable-nested-virtualization` for a job that needs KVM.
 
  @param attempt - the attempt being made
 
@@ -311,8 +336,18 @@ export function gcloudNetworkArgs(route: GcloudNetworkRoute,): readonly string[]
  ```
  */
 export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly string[] {
-  if (attempt.custom === undefined)
-    return [`--machine-type=${attempt.machineType}`,];
+  /**
+   Asks for a guest that can start virtual machines of its own. Google Cloud
+   takes this flag for a machine type without the feature too and makes a machine
+   without `/dev/kvm`, so the plan holds only types that have it.
+   */
+  const nested = (attempt.nestedVirtualization === true) ? ['--enable-nested-virtualization',] : [];
+  if (attempt.custom === undefined) {
+    return [
+      `--machine-type=${attempt.machineType}`,
+      ...nested,
+    ];
+  }
   /**
    Custom dimensions the create asks for.
    */
@@ -322,6 +357,7 @@ export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly s
     `--custom-memory=${String(custom.memoryGiB,)}GB`,
     `--custom-vm-type=${custom.vmType}`,
     ...((customNeedsExtensions(custom,)) ? ['--custom-extensions',] : []),
+    ...nested,
   ];
 }
 
@@ -458,6 +494,7 @@ export function gcloudCreateArgs({
     gcloudMetadataArg({
       ...(labelListNamesCachyos(labels,) ? { account: GCLOUD_CACHYOS_GUEST_ACCOUNT, } : {}),
       guestName: fullName,
+      openKvm: attempt.nestedVirtualization === true,
       publicKey,
     },),
     ...((deleteAfter === undefined)

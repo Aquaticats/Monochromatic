@@ -54,6 +54,7 @@ import {
   storedImageLabels,
   STORED_IMAGE_LIFETIME_MS,
   waitForBakeMachineHalt,
+  withVirtualizationTools,
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
@@ -2164,7 +2165,10 @@ await describe({
             zone: 'northamerica-northeast1-a',
           },);
           expect(outcome,).toMatchObject({
-            digest: (await devToolsRecipeOf({ root: expected, },)).digest,
+            digest: withVirtualizationTools({
+              recipe: await devToolsRecipeOf({ root: expected, },),
+              system: 'ubuntu',
+            },).digest,
             state: 'baked',
           },);
         },

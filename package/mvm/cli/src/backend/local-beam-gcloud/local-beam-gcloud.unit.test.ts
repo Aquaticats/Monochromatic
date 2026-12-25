@@ -570,11 +570,13 @@ async function buildWorld({
       return [{
         custom: false,
         machineType: 'n4-highcpu-4',
+        memoryGiB: 8,
         model: 'SPOT',
         priceReadOn: FIXTURE_PRICE_READ_ON,
         priceStatus: 'current',
         priceUsdPerHour: 0.05,
         region: 'stand-in-region',
+        vcpus: 4,
         zone: 'stand-in-zone-a',
       },];
     },
@@ -1208,17 +1210,21 @@ await describe({
       },
     },),
     it({
-      name: 'makes a container here past the line when every container offer is full',
+      name: 'makes a container here past the line when every cloud offer of either kind is full',
       fn: async () => {
         await using world = await buildWorld({ containerToolchain: usableContainerToolchain(), probe: thresholdProbe(), },);
         world.beamContainer.scenario.createError = new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },);
         world.gcloudRun.scenario.createError = new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },);
+        world.beam.scenario.createError = new BeamCreateFailureError({ kind: 'capacity', message: 'full', },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({ kind: 'capacity', message: 'full', },);
         /**
          What the create answered.
          */
         const made = await world.backend.create({ name: 'dev-01', },);
         expect(made.provider,).toBe('podman',);
         expect(world.beamContainer.calls.create.length,).toBeGreaterThan(0,);
+        expect(world.beam.calls.create.length,).toBeGreaterThan(0,);
+        expect(world.gcloud.calls.create.length,).toBeGreaterThan(0,);
         expect(world.podman.calls.create.length,).toBe(1,);
       },
     },),
@@ -2073,12 +2079,14 @@ function offerFromPrices({
   return {
     custom: false,
     machineType: 'n4-highcpu-4',
+    memoryGiB: 8,
     model: 'SPOT',
     ...((priceUsdPerHour === undefined) ? {} : { priceUsdPerHour, }),
     ...((prices.readOn === undefined) ? {} : { priceReadOn: prices.readOn, }),
     ...((prices.reason === undefined) ? {} : { priceReason: prices.reason, }),
     priceStatus: prices.status,
     region: 'northamerica-northeast1',
+    vcpus: 4,
     zone: 'northamerica-northeast1-a',
   };
 }
