@@ -11,6 +11,7 @@
 //! A start puts its own environment's token into the dictionary it sends,
 //! and a holder reads the token out of one it receives,
 //! preferring `activation-token` and falling back to `desktop-startup-id`.
+//! The start also sends `start-playing` when it asks the folder to play at once.
 
 /// Imports the key-value map type.
 /// What:
@@ -101,6 +102,18 @@ const XDG_TOKEN_VARIABLE: &str = "XDG_ACTIVATION_TOKEN";
 const STARTUP_ID_VARIABLE: &str = "DESKTOP_STARTUP_ID";
 
 /// What:
+///     `START_PLAYING` is the platform-data key for a start's `--start-playing` flag.
+/// Why:
+///     The desktop-entry specification lets platform data carry keys of the caller's own,
+///     and this one carries the flag to the running player.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const START_PLAYING = 'start-playing';
+/// ```
+pub(crate) const START_PLAYING: &str = "start-playing";
+
+/// What:
 ///     `string_value` reads one platform-data entry as text.
 ///     `'a` is a lifetime:
 ///     the returned text borrows from `platform`.
@@ -182,26 +195,66 @@ pub(crate) fn token_of(platform: &HashMap<String, OwnedVariant>) -> Option<Strin
 }
 
 /// What:
+///     `start_playing_of` reads the `start-playing` flag out of a received `platform_data` dictionary.
+/// Why:
+///     The running player plays the opened folder at once when the later start asked for it;
+///     an absent key or another type means no request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startPlayingOf(platform: Map<string, unknown>): boolean {
+///   return platform.get(START_PLAYING) === true;
+/// }
+/// ```
+pub(crate) fn start_playing_of(platform: &HashMap<String, OwnedVariant>) -> bool {
+    // What:     `platform.get(START_PLAYING)` borrows the entry if the key is present;
+    //           `Some(variant)` or `None` is matched in one step because a missing key means false.
+    //           `&**variant` reaches the `Variant` inside the owned wrapper.
+    // Why:      Most calls carry no flag and need no entry in the dictionary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const value = platform.get(START_PLAYING);
+    // ```
+    // What:     `match` takes the true out of a boolean variant and treats every other value as false.
+    // Why:      A caller cannot make the player start playing with a value of another type.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value?.kind === 'boolean' && value.value === true;
+    // ```
+    return match platform.get(START_PLAYING) {
+        Some(variant) => match &**variant {
+            Variant::Bool(flag) => *flag,
+            _ => false,
+        },
+        None => false,
+    };
+}
+
+/// What:
 ///     `from_environment` builds the `platform_data` dictionary a start sends,
-///     with the token this process was given under each key it has.
+///     with the token this process was given under each key it has
+///     and `start-playing` when `start_playing` is true.
 /// Why:
 ///     The file manager puts the token in the environment of the process it starts;
 ///     the running holder then reads it from the call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function fromEnvironment(): Map<string, Variant> {
+/// function fromEnvironment(startPlaying: boolean): Map<string, Variant> {
 ///   const data = new Map<string, Variant>();
 ///   const token = process.env.XDG_ACTIVATION_TOKEN;
 ///   if (token) data.set(ACTIVATION_TOKEN, token);
 ///   const startup = process.env.DESKTOP_STARTUP_ID;
 ///   if (startup) data.set(DESKTOP_STARTUP_ID, startup);
+///   if (startPlaying) data.set(START_PLAYING, true);
 ///   return data;
 /// }
 /// ```
-pub(crate) fn from_environment() -> HashMap<&'static str, Variant<'static>> {
-    // What:     `HashMap<&'static str, Variant<'static>>` holds at most two entries;
-    //           the keys are the specification's names and the values own their text.
+pub(crate) fn from_environment(start_playing: bool) -> HashMap<&'static str, Variant<'static>> {
+    // What:     `HashMap<&'static str, Variant<'static>>` holds at most three entries;
+    //           the keys are the specification's names and the values own their text or flag.
     // Why:      The dictionary outlives the environment reads and is serialized into the call.
     //
     // In TS you'd write (pseudocode):
@@ -228,6 +281,16 @@ pub(crate) fn from_environment() -> HashMap<&'static str, Variant<'static>> {
         && !startup.is_empty()
     {
         data.insert(DESKTOP_STARTUP_ID, Variant::from(startup));
+    }
+    // What:     `if start_playing` adds the flag only when it is true.
+    // Why:      An absent key means false to the holder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (startPlaying) data.set(START_PLAYING, true);
+    // ```
+    if start_playing {
+        data.insert(START_PLAYING, Variant::from(true));
     }
     // What:     `data` is the built dictionary.
     // Why:      The caller puts it in the `Open` call's body.

@@ -6,23 +6,26 @@
  @module
  */
 
-import {
-  registerHooks,
-  type LoadFnOutput,
-} from 'node:module';
+import { registerHooks, } from 'node:module';
+
+/**
+ What this hook is handed beside the URL and passes on unread.
+ */
+type UnreadLoadContext = {
+  readonly conditions: readonly string[];
+};
 
 registerHooks({
-  load: function load(
-    url: string,
-    _context: object,
-    nextLoad: (url: string,) => LoadFnOutput,
-  ): LoadFnOutput {
+  load(
+    url,
+    _context: UnreadLoadContext,
+    nextLoad,
+  ) {
     if (url.startsWith('file:',)) {
       process.stderr
-        .write(
-        `MVM-LOADED-MODULE ${url}\n`,
-        );
+        .write(`MVM-LOADED-MODULE ${url}\n`,);
     }
+    // Node hands the next hook this call's own context when none is named.
     return nextLoad(url,);
   },
 },);

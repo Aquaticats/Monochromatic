@@ -1,13 +1,11 @@
 /**
  Collecting every offer that fits a job and handing them to the rule that orders
- them by what they are worth (`offers-worth-their-price.ts`), naming the fallback
- when a provider's price list is stale or unreadable.
+ them, cheapest first (`offers-worth-their-price.ts`), naming the fallback when a
+ provider's price list is stale or unreadable.
 
- A job that declares no need is offered containers and whole machines: a
- container that costs no more than the same company's machine is tried first, and
- a machine takes the job before a dearer container does. A job that declares a
- need only a virtual machine meets is offered virtual machines alone, and only
- those of the providers whose machines meet that need.
+ A job that declares no need is offered containers and whole machines. A job that
+ declares a need only a virtual machine meets is offered virtual machines alone,
+ and only those of the providers whose machines meet that need.
 
  This workstation is not one of these cloud offers: it is tried first while the
  `LXO` probe admits it and costs nothing by the hour. Unpriced offers follow
@@ -88,8 +86,8 @@ function priceListFallbackNote({
 //region Plan
 
 /**
- Collects every offer this job may run on, orders them by what they are worth,
- and names the fallback notes of the price lists they were read from.
+ Collects every offer this job may run on, orders them cheapest first, and names
+ the fallback notes of the price lists they were read from.
 
  @param args - base virtual create request
 
@@ -158,20 +156,6 @@ export function planCloudOffers({
    */
   const typeNamed = (args.serverType ?? '') !== '';
   /**
-   Beam's machines of the size, which show what the size costs there also when
-   they cannot run this job.
-   */
-  const beamMachines = beamMachineOffers({
-    args,
-    beamPrices,
-  },);
-  /**
-   Whether Beam's machines can run it.
-   */
-  const beamMachinesWillDo = (!placeNamed)
-    && (!typeNamed)
-    && (!exclusions.has('beam',));
-  /**
    Containers and machines of every provider, containers first where prices tie
    or are unknown, and Beam before Google Cloud.
    */
@@ -184,7 +168,14 @@ export function planCloudOffers({
         beamPrices,
       },)
       : []),
-    ...(beamMachinesWillDo ? beamMachines : []),
+    ...(((!placeNamed)
+      && (!typeNamed)
+      && (!exclusions.has('beam',)))
+      ? beamMachineOffers({
+        args,
+        beamPrices,
+      },)
+      : []),
     ...awsMachineOffers({
       args,
       offers: awsOffers,
@@ -234,10 +225,7 @@ export function planCloudOffers({
     ].filter(function nonEmpty(note,) {
       return note !== '';
     },),
-    ...offersWorthTheirPrice({
-      offers: collected,
-      pricedOnly: beamMachinesWillDo ? [] : beamMachines,
-    },),
+    ...offersWorthTheirPrice({ offers: collected, },),
   };
 }
 
