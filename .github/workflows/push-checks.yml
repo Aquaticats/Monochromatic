@@ -1095,8 +1095,11 @@ jobs:
           fetch-depth: 1
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
+      # The git wrapper's container gate mounts this toolchain for its Clippy step.
       - name: Install the pinned Rust toolchain
         uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: clippy
       - name: Say which repository tools this leg's tasks need
         id: needs
         env:
