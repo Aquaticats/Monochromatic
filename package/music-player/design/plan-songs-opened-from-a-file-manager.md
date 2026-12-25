@@ -138,8 +138,7 @@ Built as (**Written by Claude**):
   and a quit can take a while on a slow drive (D158).
   It gives the name up as the first thing of the quit,
   so a new start does not hand its songs to a player that will not play them.
-  `a_second_start_while_the_first_still_ends_works_and_undoes_nothing`
-  stays true and gets a companion for this.
+  `a_second_start_while_the_first_still_ends_works_and_undoes_nothing` stays true and gets a companion for this.
 - Removing the two files takes a native registration away;
   uninstalling the Flatpak removes its export.
 - Whether a start **without** songs also goes to the running player is under "Open for the owner".
