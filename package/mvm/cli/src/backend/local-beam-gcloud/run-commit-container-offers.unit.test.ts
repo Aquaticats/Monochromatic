@@ -224,6 +224,36 @@ function standIns(): Readonly<Record<StandInKind, StandIn>> {
 //region World
 
 /**
+ The default ports that run through the stand-in providers. Those of Beam's and
+ Google Cloud's machines start the real `beam` and `gcloud`, so no case has them.
+
+ @param providers - every provider's stand-in
+
+ @returns the ports of this workstation and of Beam's containers
+
+ @example
+ ```ts
+ const ports = portsOfStandIns(standIns());
+ ```
+ */
+function portsOfStandIns(providers: Readonly<Record<StandInKind, StandIn>>,): ReadonlyMap<ProviderName, RunCommitPort> {
+  return new Map([...defaultRunCommitPorts({
+    beam: providers.beam
+      .backend,
+    'beam-container': providers['beam-container'].backend,
+    gcloud: providers.gcloud
+      .backend,
+    'gcloud-run': providers['gcloud-run'].backend,
+    libvirt: providers.libvirt
+      .backend,
+    podman: providers.podman
+      .backend,
+  },),].filter(function staysHere([place,],) {
+    return (place !== 'beam') && (place !== 'gcloud');
+  },),);
+}
+
+/**
  A share above the `LXO` threshold, in percent.
  */
 const OVER_PERCENT = LXO_THRESHOLD_PERCENT + 1;
@@ -454,7 +484,7 @@ async function buildWorld({
       return fixtureGcloudPriceListRead();
     },
     records,
-    ...(runCommitPorts === undefined ? {} : { runCommitPorts, }),
+    runCommitPorts: runCommitPorts ?? portsOfStandIns(providers,),
     toolchain: async function vmToolchain(): Promise<LocalToolchainCheck> {
       return USABLE_VM_TOOLCHAIN;
     },
@@ -867,12 +897,10 @@ await describe({
         await using sandbox = await createSandbox({},);
         const fixture = await gitFixture({ sandbox, },);
         await using world = await buildWorld({ probe: OVER_THRESHOLD, },);
-        for (const kind of ['beam', 'beam-container', 'gcloud',] as const) {
-          world.providers[kind].createError = new ContainerRouteFailureError({
-            kind: 'capacity',
-            message: 'no spare capacity',
-          },);
-        }
+        world.providers['beam-container'].createError = new ContainerRouteFailureError({
+          kind: 'capacity',
+          message: 'no spare capacity',
+        },);
         const previous = process.cwd();
         using _cwd = {
           [Symbol.dispose](): void {
@@ -883,8 +911,6 @@ await describe({
         const outcome = await world.backend.runCommit?.({ prefix: 'rq', words: ['true',], },);
         expect(outcome?.exitCode,).toBe(0,);
         expect(world.providers['beam-container'].creates,).toHaveLength(1,);
-        expect(world.providers.beam.creates,).toHaveLength(1,);
-        expect(world.providers.gcloud.creates,).toHaveLength(1,);
         expect(world.providers.podman.creates,).toHaveLength(1,);
       },
     },),
