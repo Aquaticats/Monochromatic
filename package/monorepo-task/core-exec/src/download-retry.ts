@@ -56,7 +56,9 @@ export type CurlRetryOptions = {
 /**
  The flags that set only the retry count and delay.
 
- @param options - Test overrides for the count and delay
+ @param retryCount - How many retries to pass
+
+ @param retryDelaySeconds - Seconds between retries to pass
 
  @returns `--retry`, its count, `--retry-delay` and its seconds
 
@@ -146,7 +148,10 @@ export type FetchDownloadOptions = {
   /**
    The fetch to call, `globalThis.fetch` by default.
    */
-  readonly fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
+  readonly fetchImpl?: (
+    url: string,
+    init?: RequestInit,
+  ) => Promise<Response>;
 };
 
 /**
@@ -154,7 +159,15 @@ export type FetchDownloadOptions = {
 
  An HTTP answer such as a 404 resolves and is returned at once; only a rejected request is tried again.
 
- @param options - Address, request options and test overrides
+ @param url - Address to request
+
+ @param init - Request options for every attempt, or a factory that builds them fresh for each attempt
+
+ @param retryCount - How many retries to attempt
+
+ @param retryDelayMilliseconds - Milliseconds to wait between attempts
+
+ @param fetchImpl - The fetch to call
 
  @returns The last fetch's response
 
@@ -174,7 +187,6 @@ export async function fetchDownloadWithRetries(
     fetchImpl = fetch,
   }: FetchDownloadOptions,
 ): Promise<Response> {
-  let lastFailure: unknown;
   for (let attempt = 0; attempt <= retryCount; attempt += 1) {
     try {
       // A retry starts a fresh request, and callers may pass a factory to renew an abort timeout.
@@ -185,15 +197,14 @@ export async function fetchDownloadWithRetries(
       );
     }
     catch (error) {
-      lastFailure = error;
       if (attempt === retryCount)
-        break;
+        throw error;
       // A failed attempt waits before the next one, timed by a test with a short wait handed in.
       // oxlint-disable-next-line eslint/no-await-in-loop -- attempts run one after another by definition.
       await wait(retryDelayMilliseconds,);
     }
   }
-  throw lastFailure;
+  throw new Error('fetchDownloadWithRetries ran past its attempts',);
 }
 
 //endregion A fetch download

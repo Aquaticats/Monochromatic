@@ -9,7 +9,10 @@
  @module
  */
 
-import { createHash, randomInt, } from 'node:crypto';
+import {
+  createHash,
+  randomInt,
+} from 'node:crypto';
 import {
   readFile,
   rm,
@@ -55,6 +58,44 @@ const BASE_FLAGS = [
 //region Mirror list
 
 /**
+ Reads a text file and removes it afterwards.
+
+ @param path - File to read and remove
+
+ @returns Its whole text
+
+ @throws The read failure, after removing the file when it existed
+
+ @example
+ ```ts
+ const text = await readAndRemoveText('/work/mirrors.txt',);
+ ```
+ */
+async function readAndRemoveText(path: string,): Promise<string> {
+  try {
+    /**
+     The file's whole text.
+     */
+    const text = await readFile(
+      path,
+      'utf8',
+    );
+    await rm(
+      path,
+      { force: true, },
+    );
+    return text;
+  }
+  catch (error) {
+    await rm(
+      path,
+      { force: true, },
+    );
+    throw error;
+  }
+}
+
+/**
  Reads the makers' community mirror list, empty when the list cannot be fetched.
 
  @param path - File that receives the downloaded list
@@ -83,22 +124,20 @@ async function communityMirrors(path: string,): Promise<readonly string[]> {
     discardStderr: true,
   },);
   if (answer.status !== 0) {
-    await rm(path, { force: true, },);
+    await rm(
+      path,
+      { force: true, },
+    );
     return [];
   }
-  try {
-    return (await readFile(path, 'utf8',))
-      .split('\n',)
-      .map(function trimmed(line: string,) {
-        return line.trim();
-      },)
-      .filter(function isHttpsMirror(line: string,) {
-        return line.startsWith('https://',);
-      },);
-  }
-  finally {
-    await rm(path, { force: true, },);
-  }
+  return (await readAndRemoveText(path,))
+    .split('\n',)
+    .map(function trimmed(line: string,) {
+      return line.trim();
+    },)
+    .filter(function isHttpsMirror(line: string,) {
+      return line.startsWith('https://',);
+    },);
 }
 
 /**
@@ -124,9 +163,12 @@ function shuffledMirrors(mirrors: readonly string[],): readonly string[] {
      */
     const swap = randomInt(index + 1,);
     /**
-     The two addresses being exchanged.
+     The address currently at this position.
      */
     const current = copy[index];
+    /**
+     The address at the swap position.
+     */
     const other = copy[swap];
     if ((current === undefined) || (other === undefined))
       continue;
@@ -167,6 +209,8 @@ async function sha256OfFile(path: string,): Promise<string> {
 
  @param sha256 - The SHA-256 the lock records, which a mirror's answer must match
 
+ @throws {@link StepExitError} With the failing download's status when the lock's address cannot be fetched
+
  @example
  ```ts
  await downloadZigArchive({ url, output, sha256, },);
@@ -184,7 +228,10 @@ export async function downloadZigArchive(
   },
 ): Promise<void> {
   if (!url.startsWith(ZIG_DOWNLOAD_PREFIX,)) {
-    await download({ url, output, },);
+    await download({
+      url,
+      output,
+    },);
     return;
   }
   /**
@@ -201,7 +248,13 @@ export async function downloadZigArchive(
      */
     let base = mirror;
     while (base.endsWith('/',))
-      base = base.slice(0, -1,);
+      base = base.slice(
+        0,
+        -1,
+      );
+    /**
+     The address requested from this mirror.
+     */
     const address = `${base}/${name}${SOURCE_QUERY}`;
     // The mirror list tries one mirror after another until one serves the locked bytes.
     // oxlint-disable-next-line eslint/no-await-in-loop -- the mirrors are tried in order until one succeeds.

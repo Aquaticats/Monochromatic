@@ -21,13 +21,12 @@ import {
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { downloadLockedToolArchive, } from './locked-tool-archive-download.ts';
 import { unzipProgram, } from './repo-tools-setup-without-tar.ts';
 import {
   checkSha256,
-  download,
   fetchReleaseArchive,
 } from './repo-tools-setup-release-archive.ts';
-import { downloadZigArchive, } from './zig-community-mirror-download.ts';
 
 //region The names a runner platform has
 
@@ -388,19 +387,12 @@ export async function fetchLockedArchive(
       return url.endsWith(extension,);
     },) ?? '.tar.gz'}`,
   );
-  if (tool === 'zig') {
-    await downloadZigArchive({
-      url,
-      output: archive,
-      sha256: sum,
-    },);
-  }
-  else {
-    await download({
-      url,
-      output: archive,
-    },);
-  }
+  await downloadLockedToolArchive({
+    tool,
+    url,
+    output: archive,
+    sha256: sum,
+  },);
   await checkSha256({
     lines: [`${sum}  ${archive}`,],
     cwd: process.cwd(),

@@ -181,6 +181,8 @@ async function loopbackServerAnswering(
  const port = portOf(server.address(),);
  ```
  */
+// Node's `Server.address()` returns `string | AddressInfo | null`; the null form is mirrored only to narrow it here.
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors node:net Server.address()'s return type.
 function portOf(address: AddressInfo | string | null,): number {
   if ((address === null) || ((typeof address) === 'string'))
     throw new Error('the loopback server has no port',);
@@ -551,7 +553,7 @@ fs.writeFileSync(output, ${JSON.stringify(BODY_TEXT)});
         const runner = join(directory.path, 'run-download.mts',);
         await writeFile(
           runner,
-          `import { download, } from ${JSON.stringify(new URL('./repo-tools-setup-release-archive.ts', import.meta.url,).href)};\nawait download({ url: 'https://example.invalid/archive.tgz', output: ${JSON.stringify(output,)} },);\n`,
+          `import { download, } from ${JSON.stringify(new URL('repo-tools-setup-release-archive.ts', import.meta.url,).href)};\nawait download({ url: 'https://example.invalid/archive.tgz', output: ${JSON.stringify(output,)} },);\n`,
         );
         const result = await collect({
           command: [process.execPath, runner,],
@@ -563,7 +565,11 @@ fs.writeFileSync(output, ${JSON.stringify(BODY_TEXT)});
         },);
         expect(result.stderr,).toBe('',);
         expect(result.status,).toBe(0,);
-        expect(JSON.parse(await readFile(record, 'utf8',),) as readonly string[],).toEqual([
+        /**
+         Arguments the stand-in curl recorded.
+         */
+        const recorded = JSON.parse(await readFile(record, 'utf8',),) as readonly string[];
+        expect(recorded,).toEqual([
           '--fail',
           '--silent',
           '--show-error',

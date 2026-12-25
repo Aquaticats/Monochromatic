@@ -99,19 +99,22 @@ await describe({
       fn: async function everyCurlCallRetries() {
         const names = (await readdir(import.meta.dirname,))
           .filter(function isProgram(name,) {
-            return name.endsWith('.ts',) && !isTestFile(name,);
+            return name.endsWith('.ts',) && (!isTestFile(name,));
           },);
         /**
-         Every offending call site in the package's source files.
+         Each source file's name with its offending call sites.
          */
-        const offenders: string[] = [];
-        for (const name of names) {
+        const found = await Promise.all(names.map(async function readProgram(name,) {
           const text = await readFile(
             join(import.meta.dirname, name,),
             'utf8',
           );
-          offenders.push(...offendersIn({ name, text, },),);
-        }
+          return offendersIn({ name, text, },);
+        },),);
+        /**
+         Every offending call site in the package's source files.
+         */
+        const offenders = found.flat();
         expect(offenders,).toEqual([],);
       },
     },),
