@@ -471,6 +471,30 @@ await describe({
           },
         }),
         it({
+          name: 'merges into a default branch that changed another part of the crate manifest meanwhile, and keeps both changes',
+          fn: async () => {
+            const dependencies = '\n[dependencies]\nlater = "1"\n';
+            await using at = await repository({
+              path: 'Cargo.toml',
+              text: `${manifest('0.1.0')}${dependencies}`,
+            });
+            const { merged, bodies } = await merge({ at });
+            expect(merged).toBe(true);
+            expect(bodies[0]).toEqual({
+              base_tree: await git({
+                root: at.root,
+                args: ['rev-parse', `${at.mainHead}^{tree}`],
+              }),
+              tree: [{
+                path: 'Cargo.toml',
+                mode: '100644',
+                type: 'blob',
+                content: `${manifest('0.1.1')}${dependencies}`,
+              }],
+            });
+          },
+        }),
+        it({
           name: 'writes each request to a file of the scratch directory, because a lockfile is too long for an argument',
           fn: async () => {
             await using at = await repository(elsewhere);

@@ -126,6 +126,7 @@ async function execute(argv: readonly string[]): Promise<number> {
     subject: options.subject,
     commit: options.commit,
     run,
+    print: console.log,
   });
   /**
    The branch the release publishes from.

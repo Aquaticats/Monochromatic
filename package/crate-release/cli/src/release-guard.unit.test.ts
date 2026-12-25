@@ -574,11 +574,16 @@ await describe({
                 answers: [succeeded()],
               },
             ]);
+            const lines: string[] = [];
             await assertTagCanBeMade({
               subject,
               commit: named,
               run: stand.run,
+              print: function record(line) {
+                lines.push(line);
+              },
             });
+            expect(lines.join('\n')).toContain('the release tag can be made');
             expect(stand.calls).toEqual([
               'gh api repos/o/r/git/refs/heads/release/tag-check-crate-a-0.1.1 --method=DELETE',
               `gh api repos/o/r/git/refs --method=POST --raw-field=ref=refs/heads/release/tag-check-crate-a-0.1.1 --raw-field=sha=${named}`,
@@ -597,6 +602,9 @@ await describe({
               },
               commit: named,
               run: stand.run,
+              print: function ignore() {
+                throw new Error('nothing is asked, so nothing is printed');
+              },
             });
             expect(stand.calls).toEqual([]);
           },
@@ -624,6 +632,9 @@ await describe({
                 subject,
                 commit: named,
                 run: stand.run,
+                print: function ignore() {
+                  throw new Error('a refused reference prints no success');
+                },
               });
             }
             catch (error) {

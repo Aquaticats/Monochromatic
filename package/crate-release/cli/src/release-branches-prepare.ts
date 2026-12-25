@@ -291,21 +291,25 @@ export async function prepareReleaseBranches({
 
  @param run - runs a program call with the job's token
 
+ @param print - prints one line
+
  @throws CrateReleaseError when GitHub refuses the reference
 
  @example
  ```ts
- await assertTagCanBeMade({ subject, commit, run });
+ await assertTagCanBeMade({ subject, commit, run, print: console.log });
  ```
  */
 export async function assertTagCanBeMade({
   subject,
   commit,
   run,
+  print,
 }: {
   readonly subject: ReleaseSubject;
   readonly commit: string;
   readonly run: RefRunner;
+  readonly print: (line: string) => void;
 }): Promise<void> {
   if (!subject.hasGithubRelease)
     return;
@@ -345,4 +349,5 @@ export async function assertTagCanBeMade({
     access,
     branch,
   });
+  print(`GitHub lets this job make a reference at ${commit}, so the release tag can be made (${branch} was made and removed)`);
 }
