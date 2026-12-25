@@ -107,8 +107,9 @@ fn a_repository_crate_install_passes_no_url_and_leaves_resolution_to_binstall() 
 }
 
 #[test]
-fn a_third_party_crate_install_keeps_binstalls_default_strategies() {
-    let rig = Rig::new();
+fn a_third_party_crate_install_keeps_binstalls_default_strategies_when_told_to_compile() {
+    let mut rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
     install_tool(&rig.context(), &rig.tool(THIRD_PARTY)).expect("installed");
     let calls = binstall_calls(&rig);
     assert!(
@@ -121,8 +122,9 @@ fn a_third_party_crate_install_keeps_binstalls_default_strategies() {
 }
 
 #[test]
-fn a_third_party_crate_install_keeps_the_compile_fallback() {
-    let rig = Rig::new();
+fn a_third_party_crate_install_keeps_the_compile_fallback_when_told_to_compile() {
+    let mut rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
     install_tool(&rig.context(), &rig.tool(THIRD_PARTY)).expect("installed");
     let root = version_directory(
         &rig.scope.toolchain_root,

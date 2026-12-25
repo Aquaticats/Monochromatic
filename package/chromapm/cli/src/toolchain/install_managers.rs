@@ -20,6 +20,8 @@ use std::fs;
 /// Imports `PathBuf` from `std::path`.
 use std::path::PathBuf;
 
+/// Imports the answer of an installer that could only build.
+use super::compiling_on_this_computer::would_compile;
 /// Imports `Context` from `super::context`.
 use super::context::Context;
 /// Imports `ToolchainError` from `super::error`.
@@ -28,6 +30,7 @@ use super::error::ToolchainError;
 use super::install_support::{
     artifact_for_host,
     download_verified,
+    failed_step,
     run_checked,
 };
 /// Imports `go_bin_dir_of` from `super::layout`.
@@ -40,8 +43,11 @@ use super::observe::{
     package_name,
     satisfies_lock,
 };
-/// Imports `RunRequest` from `super::runner`.
-use super::runner::RunRequest;
+/// Imports the request a program is started with and the answer it gives.
+use super::runner::{
+    RunOutcome,
+    RunRequest,
+};
 
 /// The directories added to the search for the prerequisite tool (`pnpm`,
 /// `uv`,
@@ -164,6 +170,27 @@ pub fn install_pnpm(
 }
 
 /// What:
+/// Whether uv's words say it stopped because `--no-build` forbade building from source.
+/// uv 0.14.0 prints `Wheels are required for \`<package>\` because building from source is disabled for all packages
+/// (i.e., with \`--no-build\`)`,
+/// and leaves the installed version in place.
+/// `&str` is a borrowed text;
+/// `split_whitespace` with `collect` and `join` makes every run of spaces and line ends one space.
+/// Why:
+/// A wrapped line must still match,
+/// and any other failure of uv stays a failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const uvRefusedToBuild = (stderr: string): boolean =>
+///   stderr.split(/\s+/).join(' ').includes('building from source is disabled');
+/// ```
+fn uv_refused_to_build(stderr: &str) -> bool {
+    let words: Vec<&str> = stderr.split_whitespace().collect();
+    return words.join(" ").contains("building from source is disabled");
+}
+
+/// What:
 /// `uv tool install --force` of a verified wheel (when the plan marks the tool a wheel bootstrap) or of
 ///           `<package>==<locked version>`,
 /// and then the same `uv tool list` reading that `list` uses.
@@ -194,9 +221,33 @@ pub fn install_uv(
     } else {
         format!("{}=={}", package_name(tool), tool.version)
     };
-    let request: RunRequest =
-        ctx.request(&uv_text, &["tool", "install", "--force", &what_to_install]);
-    run_checked(ctx, &request, "uv tool install", &tool.declaration.id)?;
+    // What: the arguments as a growable list, with `--no-build` in it unless this run may compile.
+    // Why: uv builds a source distribution when a version has no wheel, which can start a C or Rust compiler.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const args = ['tool', 'install', '--force', ...(mayCompile ? [] : ['--no-build']), whatToInstall];
+    // ```
+    let may_compile: bool = ctx.scope.compile_on_this_computer;
+    let mut args: Vec<&str> = vec!["tool", "install", "--force"];
+    if !may_compile {
+        args.push("--no-build");
+    }
+    args.push(&what_to_install);
+    let request: RunRequest = ctx.request(&uv_text, &args);
+    let outcome: RunOutcome = ctx.run(&request);
+    if !outcome.succeeded() {
+        if !may_compile && uv_refused_to_build(&outcome.stderr) {
+            return Err(would_compile(vec![
+                "uv found no prebuilt wheel for it, and no compiler was started".to_string(),
+            ]));
+        }
+        return Err(failed_step(
+            "uv tool install",
+            &tool.declaration.id,
+            &outcome,
+        ));
+    }
     return read_back_installed_uv_tool(ctx, tool);
 }
 
@@ -259,6 +310,18 @@ pub fn install_go_install(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
+    // What: an early return before the version's directory is made.
+    // Why: `go install` compiles whatever it installs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!ctx.scope.compileOnThisComputer) throw wouldCompile([...]);
+    // ```
+    if !ctx.scope.compile_on_this_computer {
+        return Err(would_compile(vec![
+            "the go-install route builds every tool from source, and no compiler was started".to_string(),
+        ]));
+    }
     let go: PathBuf = prerequisite(ctx, "go")?;
     let gobin: PathBuf = go_bin_dir_of(
         &ctx.scope.toolchain_root,

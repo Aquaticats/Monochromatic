@@ -595,6 +595,12 @@ pub mod the_folder_names;
 /// so all three happen under the one lock on them.
 pub mod links_and_launchers;
 
+/// No compiler starts on this computer unless the run was told to:
+/// the option,
+/// the answer of an installer that could only build,
+/// and what is reported for such a tool.
+pub mod compiling_on_this_computer;
+
 /// The failure of a repository crate whose `cargo binstall` found no usable release archive.
 pub mod binstall_no_archive;
 
@@ -621,6 +627,11 @@ mod taking_an_entry_aside_tests;
 /// which crates may fall back to compiling.
 #[cfg(test)]
 mod install_cargo_tests;
+
+/// The unit tests of the rule that no compiler starts unless the run was told to,
+/// and of what is reported for a tool that stays behind.
+#[cfg(all(test, unix))]
+mod compiling_on_this_computer_tests;
 
 /// The unit tests of the newest-only layout for archive-route tools this repository publishes.
 #[cfg(test)]

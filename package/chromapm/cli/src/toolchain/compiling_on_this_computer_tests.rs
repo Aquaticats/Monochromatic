@@ -1,0 +1,328 @@
+//! Unit tests of the rule that no compiler starts on this computer unless the run was told to,
+//! for each of the four ways an install could start one,
+//! and of what a person reads about a tool that stays behind.
+
+use std::fs;
+use std::path::PathBuf;
+
+use super::archive_staging::COMPLETE_MARKER;
+use super::cargo_installs::version_directory;
+use super::fakes::{
+    Rig,
+    write_executable,
+};
+use super::fakes_cargo::{
+    fake_binstall,
+    fake_git_build,
+    finish_install,
+};
+use super::layout::{
+    go_bin_dir_of,
+    tool_install_dir,
+};
+use super::model::{
+    Request,
+    Route,
+};
+use super::sync::{
+    SyncReport,
+    sync_tools,
+};
+use super::sync_report_text::format_sync_report;
+
+/// The tool whose install would compile;
+/// the sample lock pins it at `LOCKED`.
+const BEHIND: &str = "cargo:fd-find";
+/// The version the sample lock pins.
+const LOCKED: &str = "1.2.3";
+/// The version already on the disk.
+const OLD: &str = "1.0.0";
+/// A second tool of the same lock,
+/// which has a prebuilt archive.
+const WITH_AN_ARCHIVE: &str = "cargo:other";
+/// The option every line about such a tool names.
+const OPTION: &str = "--compile-on-this-computer";
+
+/// What uv 0.14.0 printed on standard error for `uv tool install --force --no-build` of a version that had a source
+/// distribution and no wheel,
+/// captured on this repository's workstation with a local index;
+/// the package name is the
+/// capture's own.
+/// `uv tool list` still named the installed version afterwards.
+const UV_REFUSES_TO_BUILD: &str = "error: No solution found when resolving dependencies\n  cause: Because probetool==2.0.0 has no usable wheels and you require probetool==2.0.0, we can conclude that your requirements are unsatisfiable.\n\nhint: Wheels are required for `probetool` because building from source is disabled for all packages (i.e., with `--no-build`)\n";
+
+/// A stand-in for what cargo-binstall prints when it finds no archive and compiling is off:
+/// the reason line is made up,
+/// and the last line is the text `binstall_no_archive` reads.
+const NO_ARCHIVE: &str = " WARN resolve: When resolving fd-find bin fd is not found\nERROR Fatal error:\n  \u{d7} Fallback to cargo-install is disabled\n";
+
+/// A rig whose lock holds the tool that would compile,
+/// on `route`,
+/// beside one that has an archive.
+fn two_tools(route: Route) -> Rig {
+    let mut rig: Rig = Rig::new();
+    rig.lock
+        .tools
+        .retain(|tool| return tool.declaration.id == BEHIND);
+    let mut other = rig.lock.tools[0].clone();
+    other.declaration.id = WITH_AN_ARCHIVE.to_string();
+    other.declaration.package_id = Some("other".to_string());
+    other.declaration.bins = vec!["other".to_string()];
+    let tool = &mut rig.lock.tools[0];
+    tool.declaration.route = route;
+    if route == Route::CargoGit {
+        tool.declaration.request =
+            Request::parse("git:https://git.example/repo@ref:abc123").expect("parses");
+    }
+    if route == Route::GoInstall {
+        tool.declaration.package_id = Some("example.com/tool/cmd".to_string());
+    }
+    rig.lock.tools.push(other);
+    let root: PathBuf = version_directory(&rig.scope.toolchain_root, "other", LOCKED);
+    rig.runner.on(
+        &format!("cargo binstall --no-confirm --root {}", root.display()),
+        fake_binstall(&["other"]),
+    );
+    return rig;
+}
+
+/// Adds a `go` that is already installed,
+/// which the `go-install` route needs once it may build.
+fn with_go(rig: &mut Rig) {
+    let mut go = rig.lock.tools[1].clone();
+    go.declaration.id = "go".to_string();
+    go.declaration.route = Route::Archive;
+    go.declaration.bins = vec!["go".to_string()];
+    rig.lock.tools.push(go);
+    rig.install_binary("go", "go");
+}
+
+/// The lines the rig's runner received that start a build.
+fn builds_started(rig: &Rig) -> Vec<String> {
+    return rig
+        .runner
+        .lines()
+        .into_iter()
+        .filter(|line| {
+            return line.starts_with("cargo install") || line.contains("go install ");
+        })
+        .collect();
+}
+
+/// The old version stays linked,
+/// the other tool is installed,
+/// and the one line names the tool and the option.
+fn assert_stayed_behind(
+    rig: &Rig,
+    report: &SyncReport,
+    old_program: &PathBuf,
+) {
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(report.installed, vec![WITH_AN_ARCHIVE.to_string()], "{report:?}");
+    assert!(old_program.is_file(), "the installed version stays");
+    assert_eq!(
+        fs::read_link(rig.scope.exposure_dir.join("fd")).expect("fd is linked"),
+        *old_program,
+        "the link reaches the version that is installed"
+    );
+    let text: String = format_sync_report(report);
+    assert!(
+        text.contains(&format!(
+            "chromapm install: {BEHIND} stayed behind at {OLD} (the lock pins {LOCKED}): "
+        )),
+        "{text}"
+    );
+    assert!(text.contains(&format!("chromapm install {OPTION}")), "{text}");
+    assert!(report.missing_bins.is_empty(), "{report:?}");
+}
+
+/// An older `go-install` copy,
+/// as the route leaves it.
+fn old_go_copy(rig: &Rig) -> PathBuf {
+    let program: PathBuf = go_bin_dir_of(&rig.scope.toolchain_root, BEHIND, OLD)
+        .expect("a plain directory name")
+        .join("fd");
+    write_executable(&program);
+    return program;
+}
+
+#[test]
+fn a_go_tool_stays_at_its_installed_version_and_no_compiler_starts() {
+    let mut rig: Rig = two_tools(Route::GoInstall);
+    with_go(&mut rig);
+    let old: PathBuf = old_go_copy(&rig);
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(builds_started(&rig), Vec::<String>::new());
+    assert_stayed_behind(&rig, &report, &old);
+    assert!(
+        !tool_install_dir(&rig.scope.toolchain_root, BEHIND, LOCKED)
+            .expect("a plain directory name")
+            .exists(),
+        "nothing is made for the version that was not built"
+    );
+}
+
+#[test]
+fn a_go_tool_is_built_when_the_run_was_told_to_compile() {
+    let mut rig: Rig = two_tools(Route::GoInstall);
+    with_go(&mut rig);
+    old_go_copy(&rig);
+    rig.scope.compile_on_this_computer = true;
+    sync_tools(&rig.context(), None);
+    assert_eq!(builds_started(&rig).len(), 1, "{:?}", rig.runner.lines());
+}
+
+/// A finished `cargo-git` build of an older revision.
+fn old_git_copy(rig: &Rig) -> PathBuf {
+    let directory: PathBuf = tool_install_dir(&rig.scope.toolchain_root, BEHIND, OLD)
+        .expect("a plain directory name");
+    finish_install(&directory, "fd-find", OLD, &["fd"]);
+    fs::write(directory.join(COMPLETE_MARKER), format!("{BEHIND} {OLD}\n"))
+        .expect("write the marker a finished build carries");
+    return directory.join("bin").join("fd");
+}
+
+#[test]
+fn a_git_tool_stays_at_its_installed_version_and_no_compiler_starts() {
+    let rig: Rig = two_tools(Route::CargoGit);
+    let old: PathBuf = old_git_copy(&rig);
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(builds_started(&rig), Vec::<String>::new());
+    assert_stayed_behind(&rig, &report, &old);
+}
+
+#[test]
+fn a_git_tool_is_built_when_the_run_was_told_to_compile() {
+    let mut rig: Rig = two_tools(Route::CargoGit);
+    old_git_copy(&rig);
+    rig.scope.compile_on_this_computer = true;
+    rig.runner
+        .on("cargo install --git", fake_git_build(&["fd"]));
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert!(report.installed.contains(&BEHIND.to_string()), "{report:?}");
+    assert!(report.stayed_behind.is_empty(), "{report:?}");
+}
+
+/// A finished older `cargo-binstall` copy of `fd-find`,
+/// and cargo-binstall finding no archive for the locked one.
+fn old_crate_copy_and_no_archive(rig: &Rig) -> PathBuf {
+    let directory: PathBuf = version_directory(&rig.scope.toolchain_root, "fd-find", OLD);
+    finish_install(&directory, "fd-find", OLD, &["fd"]);
+    let locked: PathBuf = version_directory(&rig.scope.toolchain_root, "fd-find", LOCKED);
+    rig.runner.answer_streams(
+        &format!("cargo binstall --no-confirm --root {}", locked.display()),
+        "",
+        NO_ARCHIVE,
+        94,
+    );
+    return directory.join("bin").join("fd");
+}
+
+#[test]
+fn a_crate_with_no_archive_stays_at_its_installed_version_with_the_compile_fallback_off() {
+    let rig: Rig = two_tools(Route::CargoBinstall);
+    let old: PathBuf = old_crate_copy_and_no_archive(&rig);
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    let lines: Vec<String> = rig.runner.lines();
+    for line in lines
+        .iter()
+        .filter(|line| return line.starts_with("cargo binstall"))
+    {
+        assert!(line.contains("--disable-strategies compile "), "{line}");
+    }
+    assert_stayed_behind(&rig, &report, &old);
+    assert!(
+        format_sync_report(&report)
+            .contains("chromapm install: WARN resolve: When resolving fd-find bin fd is not found"),
+        "cargo-binstall's own reason follows: {report:?}"
+    );
+}
+
+#[test]
+fn a_crate_with_no_archive_keeps_binstalls_compile_fallback_when_the_run_was_told_to_compile() {
+    let mut rig: Rig = two_tools(Route::CargoBinstall);
+    rig.scope.compile_on_this_computer = true;
+    sync_tools(&rig.context(), None);
+    let lines: Vec<String> = rig.runner.lines();
+    assert!(
+        lines.iter().any(|line| return line.starts_with("cargo binstall")),
+        "{lines:?}"
+    );
+    assert!(
+        !lines.iter().any(|line| return line.contains("--disable-strategies")),
+        "{lines:?}"
+    );
+}
+
+#[test]
+fn a_tool_with_no_installed_version_that_would_compile_is_a_failed_install() {
+    let rig: Rig = two_tools(Route::CargoGit);
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(builds_started(&rig), Vec::<String>::new());
+    assert!(report.stayed_behind.is_empty(), "{report:?}");
+    assert_eq!(report.installed, vec![WITH_AN_ARCHIVE.to_string()], "{report:?}");
+    assert_eq!(report.failed.len(), 1, "{report:?}");
+    assert_eq!(report.failed[0].0, BEHIND);
+    assert!(
+        report.failed[0].1.contains("was not installed") && report.failed[0].1.contains(OPTION),
+        "{report:?}"
+    );
+    assert_eq!(report.not_installed.len(), 1, "{report:?}");
+}
+
+/// The uv rows of the sample lock,
+/// with uv installed and slopo listed at `OLD`.
+fn slopo_installed_at_an_older_version() -> Rig {
+    let mut rig: Rig = Rig::new();
+    rig.lock.tools.retain(|tool| {
+        return tool.declaration.id == "uv" || tool.declaration.id == "pipx:slopo";
+    });
+    rig.install_binary("uv", "uv");
+    rig.install_binary("uv", "uvx");
+    rig.runner
+        .answer("uv tool list", &format!("slopo v{OLD}\n- slopo\n"), 0);
+    return rig;
+}
+
+#[test]
+fn a_python_tool_with_no_wheel_stays_at_its_installed_version_and_nothing_is_built() {
+    let rig: Rig = slopo_installed_at_an_older_version();
+    rig.runner
+        .answer_streams("uv tool install", "", UV_REFUSES_TO_BUILD, 1);
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert!(
+        rig.runner
+            .lines()
+            .contains(&"uv tool install --force --no-build slopo==1.2.3".to_string()),
+        "{:?}",
+        rig.runner.lines()
+    );
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert!(
+        format_sync_report(&report).contains("pipx:slopo stayed behind at 1.0.0"),
+        "{report:?}"
+    );
+}
+
+#[test]
+fn a_python_tool_uv_fails_for_another_reason_is_a_failed_install() {
+    let rig: Rig = slopo_installed_at_an_older_version();
+    rig.runner.fail("uv tool install", "No solution found");
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert!(report.stayed_behind.is_empty(), "{report:?}");
+    assert_eq!(report.failed.len(), 1, "{report:?}");
+}
+
+#[test]
+fn a_python_tool_may_be_built_when_the_run_was_told_to_compile() {
+    let mut rig: Rig = slopo_installed_at_an_older_version();
+    rig.scope.compile_on_this_computer = true;
+    sync_tools(&rig.context(), None);
+    assert!(
+        rig.runner
+            .lines()
+            .contains(&"uv tool install --force slopo==1.2.3".to_string()),
+        "{:?}",
+        rig.runner.lines()
+    );
+}

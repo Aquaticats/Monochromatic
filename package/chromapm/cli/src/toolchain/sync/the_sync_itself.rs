@@ -32,8 +32,15 @@ use super::super::cargo_installs::{
     older_lock_warnings,
     point_current_at_newest_of,
 };
+/// Imports what stays and what is said for a tool whose install would compile.
+use super::super::compiling_on_this_computer::{
+    report_a_tool_that_was_not_built,
+    the_version_that_stays,
+};
 /// Imports the bundle of seams the installers receive.
 use super::super::context::Context;
+/// Imports the kind of failure that marks an install that would compile.
+use super::super::error::ErrorKind;
 /// Imports the postinstall commands that follow the locked phase.
 use super::super::exposure::run_postinstall_commands;
 /// Imports `install_tool` from `super::super::install`.
@@ -178,6 +185,15 @@ pub fn sync_tools(
             entries.push(tool);
         }
     }
+    // What: copies of locked rows with the version set to the installed one, for tools this run did not build.
+    //  `Vec<LockedTool>` owns its rows, where `entries` only borrows them.
+    // Why: the link folder is filled from a row's version, so a tool that stays behind is linked at the version it has.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stayingRows: LockedTool[] = [];
+    // ```
+    let mut staying_rows: Vec<LockedTool> = Vec::new();
     for tool in &entries {
         // What:
         // the step of a `rustup-components` row, which is the parts step and nothing else.
@@ -229,6 +245,15 @@ pub fn sync_tools(
                 continue;
             }
         };
+        // What: how many warnings there are before this tool may add one; `usize` is the type of a list's length.
+        // Why: the warning that follows says the install will replace a version, which is untrue for an install
+        //  that turns out to need a compiler, so that arm cuts the list back to this length.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const warningsBefore = report.warnings.length;
+        // ```
+        let warnings_before_this_tool: usize = report.warnings.len();
         // A cargo-binstall install lives in a version directory of its own, so nothing shared is replaced;
         // a repository-published tool is never replaced by an older one (it keeps the newest and warns instead).
         if tool.declaration.route != Route::CargoBinstall
@@ -316,6 +341,26 @@ pub fn sync_tools(
                     ));
                 }
             }
+            // What: a `match` arm with a condition, TS's `if (error.kind === 'would-compile')`.
+            // Why: an install that was not tried for want of a compile is no failure while a version stays.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (error.kind === 'would-compile') { keepTheInstalledVersion(); continue; }
+            // ```
+            Err(error) if error.kind == ErrorKind::WouldCompile => {
+                // `truncate` drops every item past that length, like `array.length = n`.
+                report.warnings.truncate(warnings_before_this_tool);
+                let stays: Option<String> = the_version_that_stays(ctx, tool, &observed);
+                report_a_tool_that_was_not_built(ctx, tool, stays.as_deref(), &error, &mut report);
+                // `if let Some` runs only when there is a version.
+                if let Some(version) = stays {
+                    // `(*tool).clone()` copies the borrowed row so its version can change.
+                    let mut row: LockedTool = (*tool).clone();
+                    row.version = version;
+                    staying_rows.push(row);
+                }
+            }
             Err(error) => {
                 // The tool failed, so both causes are one failure a person reads: the recovery's own message says what
                 // disk holds, and the install's says why the version did not come back.
@@ -336,6 +381,23 @@ pub fn sync_tools(
             }
         }
     }
+    // What: the same list of rows, with each staying row in place of its locked one.
+    //  `iter().find` answers "maybe the row with this id", and `unwrap_or` keeps the locked row otherwise.
+    // Why: every step from here on works on what is installed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // entries = entries.map((tool) => stayingRows.find((row) => row.id === tool.id) ?? tool);
+    // ```
+    let entries: Vec<&LockedTool> = entries
+        .into_iter()
+        .map(|tool| {
+            return staying_rows
+                .iter()
+                .find(|row| return row.declaration.id == tool.declaration.id)
+                .unwrap_or(tool);
+        })
+        .collect();
     // What: the manager installs the lock no longer asks for,
     //  which retire before the farm is rebuilt because the rebuild removes the links they are read from.
     // Why: a full sync only: `update`'s partial sync installs a few prerequisites and decides nothing about the rest.

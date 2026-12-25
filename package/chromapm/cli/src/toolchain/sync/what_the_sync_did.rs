@@ -62,6 +62,12 @@ pub struct SyncReport {
     /// each of which it found gone afterwards,
     /// with what went with one when a finished copy did and whether that copy was a second one.
     pub recovered: Vec<String>,
+    /// The lines about each tool this run did not build while an installed version of it stays:
+    /// one sentence naming the tool,
+    /// that version and why,
+    /// then the downloader's own reasons.
+    /// Such a tool is not in `failed`.
+    pub stayed_behind: Vec<String>,
     /// Tool id and failure text.
     pub failed: Vec<(String, String)>,
     /// The tools whose own install did not finish,
