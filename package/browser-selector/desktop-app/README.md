@@ -235,9 +235,15 @@ for a machine under its real load.
 Both need `kwin_wayland`,
 `dbus-daemon`,
 `fc-cache` and `strace`,
-and a kernel with scheduler statistics
+a kernel with scheduler statistics
 (`/proc/<process>/task/<thread>/schedstat`;
-gVisor has none).
+gVisor has none),
+and a KWin that can draw:
+KWin 6 needs a graphics render node or `/dev/udmabuf`.
+`test.link-timing` needs KWin 6 or later,
+because KWin 5 gives every new window the keyboard
+and so cannot tell whether the picker used its permission;
+on a KWin 5 it fails saying so.
 
 A link is timed from just before the client's process is started
 until KWin has drawn the window's first picture into its output,

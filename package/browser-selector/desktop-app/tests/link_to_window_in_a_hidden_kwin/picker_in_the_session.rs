@@ -402,7 +402,8 @@ impl PickerSession {
             }
             assert!(
                 began.elapsed() < STEP_LIMIT,
-                "the holding window was not shown with the keyboard within {STEP_LIMIT:?}: {window:?}; its messages \
+                "the holding window was not shown with the keyboard within {STEP_LIMIT:?} (KWin 6 draws with OpenGL \
+                 only, and draws nothing on a machine with no /dev/dri and no /dev/udmabuf): {window:?}; its messages \
                  end:\n{}\nKWin wrote:\n{}",
                 last_of(&written_since(&log, 0), MESSAGES_SHOWN),
                 self.kwin.log()

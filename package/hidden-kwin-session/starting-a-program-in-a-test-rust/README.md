@@ -83,6 +83,16 @@ and `/proc/<process>/task/<thread>/schedstat`.
 A session stops the test naming what is missing;
 it never skips.
 
+KWin 6 draws with OpenGL only.
+On a machine without a graphics device it needs `/dev/udmabuf` to draw in software;
+without that or a `/dev/dri` render node it manages windows and never draws one,
+so no frame callback is answered
+(seen with KWin 6.8.4 in a CachyOS container on a Linux 6.18 machine that has neither).
+gVisor has no `schedstat` files at all.
+KWin 5 gives every new window the keyboard,
+whatever permission it was given,
+and refuses permissions while another window has the keyboard.
+
 ## Testing
 
 ```sh
