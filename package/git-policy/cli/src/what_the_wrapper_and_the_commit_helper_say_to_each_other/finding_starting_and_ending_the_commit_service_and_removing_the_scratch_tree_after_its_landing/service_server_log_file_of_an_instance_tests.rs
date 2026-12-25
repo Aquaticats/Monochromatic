@@ -69,8 +69,8 @@ fn the_file_is_named_after_the_instance() {
 ///  a pipe drained by a thread of the same process lost the lines it had read but not yet written when the process aborted.
 #[test]
 fn a_service_that_aborts_leaves_its_last_line_in_the_log() {
-    if let Some(target) = std::env::var_os(LOG_CHILD) {
-        let target: std::path::PathBuf = std::path::PathBuf::from(target);
+    if let Some(given) = std::env::var_os(LOG_CHILD) {
+        let target: std::path::PathBuf = std::path::PathBuf::from(given);
         keep_standard_streams_in_the_capped_log(target.as_path()).expect("the log opens");
         println!("the last line before the abort");
         std::io::Write::flush(&mut std::io::stdout()).expect("the line reaches the file");
@@ -109,8 +109,8 @@ fn a_service_that_aborts_leaves_its_last_line_in_the_log() {
 fn a_full_service_log_moves_aside_and_the_next_line_lands_in_the_new_file() {
     use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::ROTATE_AT_BYTES;
     use std::io::Write;
-    if let Some(target) = std::env::var_os(LOG_CHILD) {
-        let target: std::path::PathBuf = std::path::PathBuf::from(target);
+    if let Some(given) = std::env::var_os(LOG_CHILD) {
+        let target: std::path::PathBuf = std::path::PathBuf::from(given);
         keep_standard_streams_in_the_capped_log(target.as_path()).expect("the log opens");
         let fill: Vec<u8> = vec![b'x'; ROTATE_AT_BYTES as usize];
         std::io::stdout()
