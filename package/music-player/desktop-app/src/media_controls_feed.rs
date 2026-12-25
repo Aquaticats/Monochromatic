@@ -520,7 +520,8 @@ fn what_the_deck_shows(
 /// const folderTheSystemShows = (path: string) => deckFolderLabel(path, openedFolderName ?? "");
 /// ```
 fn folder_the_system_shows(track_name: &str) -> String {
-    let opened: String = read_state(|state| return state.source_root_name.clone().unwrap_or_default());
+    let opened: String =
+        read_state(|state| return state.source_root_name.clone().unwrap_or_default());
     return deck_folder_label(track_name, &opened);
 }
 
