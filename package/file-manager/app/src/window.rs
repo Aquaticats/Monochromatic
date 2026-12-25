@@ -67,8 +67,7 @@ pub(crate) fn build_window(app: &Application) -> (ApplicationWindow, StripContro
         .child(&controller.widget())
         .build();
     crate::dnd::install_drop_target(&window);
-    // PROOF ONLY, taken out in the next commit: the window is never presented, so a window test must go red.
-    // window.present();
+    window.present();
     tracing::info!(path = %start.display(), "presented top-level window");
     return (window, controller);
 }
