@@ -200,7 +200,7 @@ export const NO_OPTION_QUOTA_REFUSAL: unique symbol = Symbol('NO_OPTION_QUOTA_RE
 
  @returns the quoted metric, or empty text when none was quoted
  */
-function quotedQuotaMetricIn(text: string,): string {
+export function quotedQuotaMetricIn(text: string,): string {
   /**
    Lower-cased text, used only to find the marker.
    */
@@ -304,6 +304,29 @@ function regionNamedInQuotaRefusal(text: string,): string {
 }
 
 /**
+ Whether a quota refusal names the graphics-card quota, such as
+ `NVIDIA_T4_GPUS`. A card quota belongs to the whole project in its region, so
+ no other machine type or model is offered and the create waits instead.
+
+ @param answer - what the failed command answered
+
+ @returns whether the refusal is for graphics cards
+
+ @example
+ ```ts
+ isGraphicsCardQuotaRefusal({ status: 1, stderr: "Quota 'NVIDIA_T4_GPUS' exceeded. Limit: 1.0 in region us-central1", stdout: '', timedOut: false }); // true
+ ```
+ */
+export function isGraphicsCardQuotaRefusal(answer: GcloudAnswer,): boolean {
+  /**
+   Quota metric the refusal quoted, lower-cased.
+   */
+  const metric = quotedQuotaMetricIn(`${answer.stderr}${answer.stdout}`,)
+    .toLowerCase();
+  return metric.includes('gpu',) || metric.includes('accelerator',);
+}
+
+/**
  Reads the family-and-region quota a failed create refused, or answers
  {@link NO_OPTION_QUOTA_REFUSAL} for a project-wide quota such as
  `CPUS_ALL_REGIONS` or a failure that names no quota metric.
@@ -342,6 +365,8 @@ export function optionQuotaRefusalOf(answer: GcloudAnswer,): GcloudRegionQuotaRe
    */
   const lowerMetric = metric.toLowerCase();
   if (lowerMetric.includes('all_regions',))
+    return NO_OPTION_QUOTA_REFUSAL;
+  if (lowerMetric.includes('gpu',) || lowerMetric.includes('accelerator',))
     return NO_OPTION_QUOTA_REFUSAL;
   return {
     metric,

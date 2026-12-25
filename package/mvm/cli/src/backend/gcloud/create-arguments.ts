@@ -342,9 +342,16 @@ export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly s
    without `/dev/kvm`, so the plan holds only types that have it.
    */
   const nested = (attempt.nestedVirtualization === true) ? ['--enable-nested-virtualization',] : [];
+  /**
+   The graphics card the machine attaches, when the job needs one.
+   */
+  const accelerator = (attempt.graphicsCard === undefined)
+    ? []
+    : [`--accelerator=type=${attempt.graphicsCard.type},count=${String(attempt.graphicsCard.count,)}`,];
   if (attempt.custom === undefined) {
     return [
       `--machine-type=${attempt.machineType}`,
+      ...accelerator,
       ...nested,
     ];
   }
@@ -357,6 +364,7 @@ export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly s
     `--custom-memory=${String(custom.memoryGiB,)}GB`,
     `--custom-vm-type=${custom.vmType}`,
     ...((customNeedsExtensions(custom,)) ? ['--custom-extensions',] : []),
+    ...accelerator,
     ...nested,
   ];
 }

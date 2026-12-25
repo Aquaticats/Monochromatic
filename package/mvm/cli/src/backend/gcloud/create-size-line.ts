@@ -110,11 +110,34 @@ function gcloudPriceClause({
    Clause naming the price list and its read date or fallback.
    */
   const listClause = gcloudPriceListClause(attempt.priceList,);
+  /**
+   The machine and card clauses together, saying what an hour costs.
+   */
+  const cardClause = (function graphicsCardPrice(): string {
+    const card = attempt.graphicsCard;
+    if (card === undefined)
+      return '';
+    const cardUsd = (model === 'SPOT') ? card.spotUsdPerHour : card.standardUsdPerHour;
+    const machineUsd = (model === 'SPOT')
+      ? attempt.priceRow
+        ?.spotUsdPerHour
+      : attempt.priceRow
+        ?.standardUsdPerHour;
+    const modelWord = (model === 'SPOT') ? 'spot' : 'standard';
+    if (cardUsd === undefined) {
+      return ` plus ${String(card.count,)} ${card.type} graphics card${(card.count === 1) ? '' : 's'} whose ${modelWord} price is not in the ${listClause}`;
+    }
+    const cardTotal = cardUsd * card.count;
+    const totalClause = (machineUsd === undefined)
+      ? ''
+      : `, ${String(machineUsd + cardTotal,)} USD per hour for the machine and card together`;
+    return ` plus ${String(card.count,)} ${card.type} graphics card${(card.count === 1) ? '' : 's'} at ${String(cardUsd,)} USD per hour each (${modelWord}), ${String(cardTotal,)} USD per hour for the card${totalClause}`;
+  })();
   if (attempt.custom !== undefined) {
-    return `custom machine types carry a ${String(GCLOUD_CUSTOM_MACHINE_PREMIUM * 100,)}% premium over the predefined on-demand rate for the family (published custom-machine formula read on 2026-12-19); ${listClause} carries no custom hourly figure, and its read date is named there, excluding tax`;
+    return `custom machine types carry a ${String(GCLOUD_CUSTOM_MACHINE_PREMIUM * 100,)}% premium over the predefined on-demand rate for the family (published custom-machine formula read on 2026-12-19); ${listClause} carries no custom hourly figure, and its read date is named there, excluding tax${cardClause}`;
   }
   if (attempt.priceRow === undefined) {
-    return `the price was not read for this machine type in ${attempt.region} in the ${listClause}, excluding tax`;
+    return `the price was not read for this machine type in ${attempt.region} in the ${listClause}, excluding tax${cardClause}`;
   }
   /**
    Stale-list clause, empty when the row came from a current list.
@@ -130,20 +153,20 @@ function gcloudPriceClause({
     if (attempt.priceRow
       .spotUsdPerHour
       === undefined) {
-      return `the spot price is not in the ${listClause}, excluding tax`;
+      return `the spot price is not in the ${listClause}, excluding tax${cardClause}`;
     }
     return `${String(attempt.priceRow
       .spotUsdPerHour,)} USD per hour at the spot rate read on ${attempt.priceRow
-        .readOn} from the ${listClause}${staleClause}, excluding tax`;
+        .readOn} from the ${listClause}${staleClause}${cardClause}, excluding tax`;
   }
   if (attempt.priceRow
     .standardUsdPerHour
     === undefined) {
-    return `the standard price is not in the ${listClause}, excluding tax`;
+    return `the standard price is not in the ${listClause}, excluding tax${cardClause}`;
   }
   return `${String(attempt.priceRow
     .standardUsdPerHour,)} USD per hour at the standard rate read on ${attempt.priceRow
-      .readOn} from the ${listClause}${staleClause}, excluding tax`;
+      .readOn} from the ${listClause}${staleClause}${cardClause}, excluding tax`;
 }
 
 /**
