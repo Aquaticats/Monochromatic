@@ -3,23 +3,33 @@
 On this workstation,
 `sudo` asks for a touch of the registered Nitrokey FIDO2,
 or for the account's password.
-One answer counts for the whole account until `sudo` has gone unused for 5 minutes,
-in every terminal and for programs without one.
+One answer counts only for the terminal it was given in,
+until `sudo` has gone unused there for 5 minutes.
+For a program without a terminal,
+it counts only for commands started by the same shell or script.
 
 The owner asked on 2026-12-25:
 "sudo to require a password or a touch of a plugged in passkey every few minutes."
 **Written by Claude**:
-the window shared by all terminals,
-its 5 minutes,
+the 5 minutes,
 the touch being asked before the password,
 and the exemption for the hardware watcher.
+Asked who may use an approval,
+the owner chose "Per terminal" the same day,
+over asking every time and over one approval shared by the whole account,
+which Claude had set first.
+Sharing was dropped because any program running as the account could become root on a touch given for something else;
+[MITRE advises against it](https://attack.mitre.org/techniques/T1548/003/).
 
 ## What a session or script meets
 
-- `sudo --non-interactive` fails with `sudo: a password is required` unless someone answered recently.
+- `sudo --non-interactive` fails with `sudo: a password is required` unless the same terminal,
+shell or script was answered recently.
 - Plain `sudo` makes the key blink and waits for a touch,
   also without a terminal.
-  Tell the owner what is asking before running it.
+  Tell the owner what is asking before running it,
+  and put work that needs several `sudo` commands in one script,
+  so that one touch covers it.
 - With the key plugged in and not touched,
   the wait lasted 32 seconds in the one run measured;
   then `sudo` asks for the password,
@@ -63,9 +73,9 @@ so an update leaves its own version beside it as `/etc/pam.d/sudo.pacnew`.
 ```text
 # /etc/sudoers.d/20-ask-for-a-key-touch-or-the-password
 # sudo asks for a touch of the registered security key, or the password (/etc/pam.d/sudo).
-# One answer counts for the whole account, in every terminal and for programs that have none,
-# until sudo has gone unused for 5 minutes.
-Defaults timestamp_type=global
+# One answer counts only for the terminal it was given in, until sudo has gone unused there for 5 minutes.
+# Without a terminal it counts only for commands started by the same shell or script.
+Defaults timestamp_type=tty
 Defaults timestamp_timeout=5
 
 # hardware-error-watch.service reads the kernel's messages about once a minute with nobody there to answer.
@@ -134,12 +144,13 @@ a touch,
 the password with no key registered,
 a touch after the switch,
 an untouched request without a terminal,
-and the watcher's command after the switch.
+the watcher's command after the switch,
+one touch covering a second command of the same script,
+and another shell being refused before and after that touch.
 
 In a container,
 with a stand-in for the touch:
-one answer covers another session,
-the watcher's command does not renew the window,
+the watcher's command does not renew the 5 minutes,
 ordinary use does,
 and three wrong passwords still lock the account.
 

@@ -410,9 +410,6 @@
       "reason": "its cost is the caller's: the speed test of package/oxlint-plugin/prefer-readonly-parameter-type runs through it."
     }
   },
-  "package/page-weight/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/parallel-work-within-a-budget/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",
