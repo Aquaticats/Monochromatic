@@ -103,6 +103,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'rust-lint',
   'rust-tests',
   'container-tests',
+  'fuzz',
   'windows-firewall-tests',
 ]);
 /**
@@ -1181,7 +1182,7 @@ await describe({
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
                 if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
                   || (check.id === 'browser-tests') || (check.id === 'rust-lint') || (check.id === 'rust-tests')
-                  || (check.id === 'container-tests')
+                  || (check.id === 'container-tests') || (check.id === 'fuzz')
                   || (check.id === 'windows-firewall-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green

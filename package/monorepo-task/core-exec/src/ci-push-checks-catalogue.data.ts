@@ -707,6 +707,31 @@ const CONTAINER_TEST_CHECKS: readonly PushCheck[] = [
 
 //endregion The container tests check
 
+//region The fuzz check
+
+/**
+ The fuzz and smoke tasks of the `.fuzz` packages, found from the packages' own `BUILD` files and run at night.
+
+ Its tasks are selected one by one (`ci-push-checks-fuzz-check.ts`), so its `reads` names every package folder; it runs
+ in its own job, which the plan splits into shards. No push starts it, so its record is the daily runs'.
+ */
+const FUZZ_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'fuzz',
+    title: 'run the fuzz and smoke tasks that read something changed since their last pass',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'fuzz',
+    marker: `${MARKER_MASTHEAD}-fuzz-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+  },
+];
+
+//endregion The fuzz check
+
 //region The heavy checks on Linux
 
 /**
@@ -1167,6 +1192,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...BROWSER_TEST_CHECKS,
   ...RUST_TEST_CHECKS,
   ...CONTAINER_TEST_CHECKS,
+  ...FUZZ_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,

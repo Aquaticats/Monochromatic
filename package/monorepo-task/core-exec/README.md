@@ -3606,6 +3606,84 @@ gh workflow run push-checks.yml --ref <branch> --field checks=container-tests \
   --field packages='package/search-shadow/cli //package/ide/app:test.cli'
 ```
 
+### The fuzz check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-25,
+no review by another vendor has read it.
+
+`fuzz` runs the fuzz and smoke tasks of the `.fuzz` packages,
+and the controls that plant a fault to show that a campaign would find it.
+Until 2026-12-25 no job ran them,
+but for two short runs beside the push checks.
+It runs at night and in a manual run that names it,
+never for a push or a request.
+
+#### Which tasks it runs
+
+The plan reads every `BUILD` file of a `.fuzz` package
+and takes the tasks named `fuzz`,
+`smoke` or `test.planted`,
+and what those names begin.
+So a new package is fuzzed from the next night on.
+`ci-push-checks-fuzz.data.ts` holds what the `BUILD` files cannot say:
+the tasks a hosted runner cannot run,
+each with its reason,
+and the tools and crates a package's tasks need first.
+
+#### What a night selects
+
+As for the container tests:
+each task that reads something changed since its last pass,
+and each that was red.
+A night with no change runs nothing.
+
+#### Its machines
+
+`ci-push-checks-fuzz-task-times.data.ts` holds the time each task took,
+and the plan fills machines from it so that each works for about 45 minutes;
+at most four work at once,
+because the account's other runs wait for the same ones.
+The tasks of one package stay together,
+since they share what it builds.
+The first whole run took one machine more than an hour and a half
+for the two tasks of the Git wrapper alone.
+
+#### Starting it by hand
+
+Everything,
+one package,
+or one task:
+
+```sh
+# run from anywhere
+gh workflow run push-checks.yml --ref <branch> --field checks=fuzz
+gh workflow run push-checks.yml --ref <branch> --field checks=fuzz --field packages='package/upstream-fork/conf.fuzz'
+gh workflow run push-checks.yml --ref <branch> --field checks=fuzz --field packages='//package/upstream-fork/conf.fuzz:fuzz'
+```
+
+#### When a task is red
+
+The job's log and its summary name the task,
+and for a property of a TypeScript package the seed,
+the path and the smallest input that fails.
+Handing `{ seed, path, endOnFailure: true }` to that property in its test runs the same input again.
+A campaign of `cargo fuzz` prints the file it wrote under `artifacts/`;
+`cargo fuzz run <target> <file>` runs it again.
+A red task is run again the next night whether anything changed or not.
+
+What the first whole run showed (51808412880):
+no property and no campaign failed.
+Three tasks were red for themselves,
+which nobody had seen because no job ran them:
+the scanner's smoke run deleted files of its corpus that Pants lists,
+the Git wrapper's instrumented build was ended for memory,
+and a planted control of the repository's linter looked for a line that had moved.
+A fourth had no end:
+the campaign over `deepmerge-ts` runs until someone stops it,
+so the night leaves it out until it has a task that ends.
+
 ### The closure rule check
 
 Status:
