@@ -226,10 +226,6 @@ The command `music-player --licenses` prints the same notices.
 
 Select **Permissions** to see what the player may access in the right pane while keeping the settings list in view.
 
-![The Permissions page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/a7198fa5206531bbe2d383d30135c5da3b205c6dea4167c2794507cb4ed710db/package/music-player/asset/readme/desktop-permissions-two-pane-light.avif)
-
-![The Permissions page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/e5c29f6908e30bcabfa705514f3933480f9add75ed930cd0062f53b60c7157c2/package/music-player/asset/readme/desktop-permissions-two-pane-dark.avif)
-
 ![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/a9ff0859a8f551084c57228058fef4492e950d6045c40ed59faba0b74c3e427d/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
 
 ![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/4b2d9f1b5f34b2aef427b7f0c3e22febb5fb2e416627b360776d9c655647adc1/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)

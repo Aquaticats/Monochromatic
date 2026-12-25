@@ -211,7 +211,6 @@ export const VIEWS = [
   'mode-shuffle-all',
   'editor',
   'template-none',
-  'permissions',
   'round-button',
   'deck-open',
 ] as const;
@@ -321,7 +320,6 @@ export const STATE_CONDITIONS = [
   'search-open',
   'settings-shown',
   'licenses-shown',
-  'permissions-shown',
   'text-size-shown',
   'memory-number-focused',
   'memory-chosen',
@@ -482,21 +480,6 @@ function isTextSizeState(candidate: UiState,): boolean {
   return candidate.route === 'TextSize';
 }
 
-/**
- Tells whether the Permissions page is up.
-
- @param candidate - one `ui_state` line of the app
-
- @returns whether the Permissions page is the route
-
- @example
- ```ts
- isPermissionsState(sampleState({ route: 'Permissions', },),); // true
- ```
- */
-function isPermissionsState(candidate: UiState,): boolean {
-  return candidate.route === 'Permissions';
-}
 
 /**
  Tells whether the Memory page is up with its number holding the keyboard.
@@ -628,7 +611,6 @@ const STATE_TESTS: Readonly<Record<StateCondition, (candidate: UiState) => boole
   'search-open': isSearchState,
   'settings-shown': isSettingsState,
   'licenses-shown': isLicensesState,
-  'permissions-shown': isPermissionsState,
   'text-size-shown': isTextSizeState,
   'memory-number-focused': isMemoryNumberFocused,
   'memory-chosen': isMemoryChosen,

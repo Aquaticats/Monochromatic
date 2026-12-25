@@ -3092,51 +3092,6 @@ and it always measures the lossless setting as its fallback.
   The two captures crop to the media card the app feeds,
   which is the part of them the app draws.
 
-### `desktop-permissions-two-pane-light.avif`
-
-- View:
-  permissions-two
-- Window shape:
-  pane,
-  3036 by 2400 pixels
-- Colour scheme:
-  light
-- Accent:
-  #4E5E8B (the gallery default),
-  place 1 of the accent row
-- README width:
-  1012 CSS px,
-  the README column,
-  which the image fills without a width attribute
-- PNG capture:
-  `desktop-permissions-two-pane-light.png`,
-  229036 bytes
-- AVIF:
-  52622 bytes,
-  SSIMULACRA 2 85.44962600 at `q60 s6 444 ssim`
-
-### `desktop-permissions-two-pane-dark.avif`
-
-- View:
-  permissions-two
-- Window shape:
-  pane,
-  3036 by 2400 pixels
-- Colour scheme:
-  dark
-- Accent:
-  #4E5E8B (the gallery default),
-  place 1 of the accent row
-- README width:
-  1012 CSS px,
-  the README column,
-  which the image fills without a width attribute
-- PNG capture:
-  `desktop-permissions-two-pane-dark.png`,
-  232850 bytes
-- AVIF:
-  56502 bytes,
-  SSIMULACRA 2 87.02421546 at `q60 s6 420 iq`
 
 ### `desktop-round-button-short-light.avif`
 

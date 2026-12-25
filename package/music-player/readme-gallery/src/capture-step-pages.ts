@@ -243,51 +243,6 @@ export function settingsAndLicensesSteps(): readonly CaptureStep[] {
       does: 'waitForState',
       condition: 'player-shown',
     },
-    // Permissions is the row above Licenses in the About group.
-    {
-      does: 'chord',
-      ...SETTINGS_CHORD,
-    },
-    {
-      does: 'waitForState',
-      condition: 'settings-shown',
-    },
-    {
-      does: 'wait',
-      ms: SETTINGS_SETTLE_MS,
-    },
-    {
-      does: 'tap',
-      key: 'end',
-    },
-    {
-      does: 'tap',
-      key: 'up',
-    },
-    {
-      does: 'tap',
-      key: 'enter',
-    },
-    {
-      does: 'waitForState',
-      condition: 'permissions-shown',
-    },
-    {
-      does: 'wait',
-      ms: SETTINGS_SETTLE_MS,
-    },
-    {
-      does: 'shot',
-      view: 'permissions',
-    },
-    {
-      does: 'tap',
-      key: 'escape',
-    },
-    {
-      does: 'waitForState',
-      condition: 'player-shown',
-    },
     {
       does: 'chord',
       ...SETTINGS_CHORD,
