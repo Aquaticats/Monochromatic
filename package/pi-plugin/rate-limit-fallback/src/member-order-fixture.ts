@@ -41,9 +41,10 @@ function targetOf({
 }
 
 /**
- Members both pools ask, each by its place in the one record of them.
+ Members both pools ask, each by its place in the one record of them. The first, `openference-free`, is left out:
+ the stand-in registry does not hold it, and the pools skip an unregistered member.
  */
-const [FIRST, SECOND, THIRD, FOURTH,] = WRITER_AND_REVIEWER_MODELS;
+const [, FIRST, SECOND, THIRD, FOURTH,] = WRITER_AND_REVIEWER_MODELS;
 
 /**
  Writer members as the stand-in registry returns them, in the order of

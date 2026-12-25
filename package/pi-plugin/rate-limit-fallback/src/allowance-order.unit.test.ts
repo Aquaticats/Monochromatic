@@ -123,13 +123,13 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'asks Synthetic first while its weekly balance is full enough to lose the next tick',
+      name: 'asks Synthetic first from 98% of its weekly balance',
       fn: async function syntheticFull() {
         const lossAt = Date.now() + HOUR_MS;
         const result = await firstAskedBy({
           '/v2/quotas': function synthetic() {
             return syntheticWeeklyWindow({
-              percentRemaining: SYNTHETIC_NEAR_FULL_PERCENT,
+              percentRemaining: 98,
               nextRegenPercent: SYNTHETIC_NEXT_TICK_PERCENT,
               nextRegenAt: new Date(lossAt,).toISOString(),
             },);
@@ -147,13 +147,13 @@ await describe({
       },
     },),
     it({
-      name: 'keeps today\'s order while Synthetic is below the line that would lose its next tick',
+      name: 'keeps today\'s order while Synthetic is below 98%',
       fn: async function syntheticBelow() {
         const lossAt = Date.now() + HOUR_MS;
         const result = await firstAskedBy({
           '/v2/quotas': function synthetic() {
             return syntheticWeeklyWindow({
-              percentRemaining: SYNTHETIC_BELOW_FULL_PERCENT,
+              percentRemaining: 97.99,
               nextRegenPercent: SYNTHETIC_NEXT_TICK_PERCENT,
               nextRegenAt: new Date(lossAt,).toISOString(),
             },);

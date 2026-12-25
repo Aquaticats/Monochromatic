@@ -44,9 +44,10 @@ use std::io::{
 };
 
 /// What:
-/// Import two additions that exist only on Unix-like systems.
+/// Import three additions that exist only on Unix-like systems.
 /// `OpenOptionsExt` sets who may read a file from the moment it exists,
-/// and `PermissionsExt` makes such permissions out of a number.
+/// `PermissionsExt` makes such permissions out of a number,
+/// and `fchown` gives an open file to another group.
 /// Why:
 /// A file that is made first and protected afterwards could be read in between.
 ///
@@ -57,6 +58,7 @@ use std::io::{
 use std::os::unix::fs::{
     OpenOptionsExt,
     PermissionsExt,
+    fchown,
 };
 
 /// What:
@@ -84,9 +86,29 @@ use std::path::Path;
 const ONLY_THE_OWNER: u32 = 0o600;
 
 /// What:
+/// Who may use a file in the end.
+/// Why:
+/// The group is set before the mode,
+/// because changing the group takes some marks of a mode away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Access = { mode: number; group?: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Access {
+    /// Who may read,
+    /// write and start it.
+    pub mode: u32,
+    /// The group it belongs to,
+    /// or `None` for the one that Linux gives it.
+    pub group: Option<u32>,
+}
+
+/// What:
 /// Writes `contents` to `temporary`,
 /// then gives that file the name `path`.
-/// `mode` says who may read it in the end.
+/// `access` says who may use it in the end.
 /// Both have to be in the same folder.
 /// Why:
 /// Giving a file a new name happens at once,
@@ -94,15 +116,15 @@ const ONLY_THE_OWNER: u32 = 0o600;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function writeInOneStep({ path, temporary, contents, mode }): Promise<void>
+/// async function writeInOneStep({ path, temporary, contents, access }): Promise<void>
 /// ```
 pub fn write_in_one_step(
     path: &Path,
     temporary: &Path,
     contents: &[u8],
-    mode: u32,
+    access: Access,
 ) -> io::Result<()> {
-    let written: io::Result<()> = write_and_rename(path, temporary, contents, mode);
+    let written: io::Result<()> = write_and_rename(path, temporary, contents, access);
     // What:
     // `if let Err(problem) = written` runs only after a failure.
     // Why:
@@ -139,13 +161,13 @@ pub fn write_in_one_step(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function writeAndRename({ path, temporary, contents, mode }): Promise<void>
+/// async function writeAndRename({ path, temporary, contents, access }): Promise<void>
 /// ```
 fn write_and_rename(
     path: &Path,
     temporary: &Path,
     contents: &[u8],
-    mode: u32,
+    access: Access,
 ) -> io::Result<()> {
     // What:
     // `create_new` fails when the file is already there,
@@ -163,7 +185,10 @@ fn write_and_rename(
         .mode(ONLY_THE_OWNER)
         .open(temporary)?;
     file.write_all(contents)?;
-    file.set_permissions(fs::Permissions::from_mode(mode))?;
+    if access.group.is_some() {
+        fchown(&file, None, access.group)?;
+    }
+    file.set_permissions(fs::Permissions::from_mode(access.mode))?;
     // What:
     // `sync_all` waits until the disk has the contents.
     // Why:

@@ -146,6 +146,7 @@ internal fun rowsOfFileList(
     }
     /** Columns being filled. */
     val rows = PackedTracksBuilder()
+    rows.knowsUnit(unit)
     for ((uri, path) in pairs.sortedWith { left, right -> compareByCodePoint(left.second, right.second) }) {
         /** What the file holds of this path. */
         val held: FileFacts? = facts[path]

@@ -12,10 +12,6 @@ Never name one provider:
 and goes to the next when one is full.
 A run that named Beam waited 16 minutes for room on 2026-12-24 while Google Cloud was free,
 because `--backend beam` waits without an end.
-Until [issue 7297](https://github.com/Aquaticats/Monochromatic/issues/7297) is mended,
-its `run-commit` ends at the first provider that refuses for its quota
-and says so instead of asking the next:
-then ask the other one by name with `--quota-wait-seconds 0`.
 `--needs-vm own-kernel` belongs to it:
 without it the job goes into a container,
 which keeps no prepared state.

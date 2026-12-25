@@ -341,6 +341,8 @@ and what those links point at decides which code answers a call:
 - [System Monitor crashes with its applications table shown](kde-system-monitor-crashes-while-its-applications-table-is-shown.md)
   traces two uses of freed memory in libksysguard,
   the pages that stay clear of them and a patch.
+- [Saved System Monitor presets are greyed out as unsupported](kde-system-monitor-widget-presets-are-called-unsupported-and-lose-their-chart-options.md),
+  and widgets made from a preset start with default chart options
 
 ### [Bash and CLI](bash.md)
 

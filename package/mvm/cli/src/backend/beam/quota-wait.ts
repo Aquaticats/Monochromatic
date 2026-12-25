@@ -6,6 +6,7 @@
  @module
  */
 
+import { QUOTA_WAIT_WAY_OUT, } from '../quota-wait-way-out.ts';
 import {
   accountQuotaRefusalText,
   discardFailedCreate,
@@ -105,7 +106,7 @@ export type AccountQuotaWaitState = {
 
  @param tier - tier the create keeps retrying
 
- @returns the line naming the account's processors, the request's and how the wait ends
+ @returns the line naming the account's processors, the request's, how the wait ends and the backend that need not wait
 
  @example
  ```ts
@@ -131,7 +132,7 @@ export function accountQuotaWaitStartLine({
     : `${String(deadlineSeconds,)} seconds pass`;
   return `waiting for room on Beam for ${fullName} on the ${tier} tier: the account holds ${
     String(BEAM_ACCOUNT_VCPU_QUOTA,)
-  } vCPUs and this request needs ${String(requestVcpus,)} vCPUs; retrying until Beam accepts it or ${until}`;
+  } vCPUs and this request needs ${String(requestVcpus,)} vCPUs; retrying until Beam accepts it or ${until}; ${QUOTA_WAIT_WAY_OUT}`;
 }
 
 /**

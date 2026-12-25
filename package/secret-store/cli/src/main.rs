@@ -10,10 +10,16 @@
 //! ```
 
 /// What:
-/// Ends the program with a failure until the commands exist.
+/// Does what was typed and ends with its exit code.
 /// Why:
-/// A program that does nothing must not look as if it had worked.
+/// Scripts look at that code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exit(runCli(process.argv));
+/// ```
 fn main() {
-    eprintln!("secret: no command is built yet");
-    std::process::exit(1);
+    let arguments: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    let code: i32 = secret_store::doing_what_is_asked::command_line::run_cli(arguments);
+    std::process::exit(code);
 }

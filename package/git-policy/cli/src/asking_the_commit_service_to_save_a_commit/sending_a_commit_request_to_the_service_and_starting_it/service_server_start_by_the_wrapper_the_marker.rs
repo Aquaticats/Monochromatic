@@ -42,14 +42,6 @@ use std::path::{
 };
 
 /// What:
-///  How many detached starts one command makes when the service it started ends before it greets.
-/// Why:
-///   A second service killed in the same command is a state a third start does not change,
-///  and a loop that started one for ever would be a command that never ends;
-///  two cover a service killed while the replacement started,
-///  which is what a service manager's restart used to do.
-pub(super) const STARTS_PER_COMMAND: usize = 2;
-/// What:
 ///  The right of one command to start one worktree's service,
 ///  held as a file only the kernel can publish once,
 ///  whole.

@@ -98,7 +98,7 @@ pub unsafe extern "C" fn fmqt_forward_log(
                 format_args!("qt fatal [{category}] {message}\n"),
             );
             let _ = std::io::Write::flush(&mut stderr);
-        },
+        }
         _ => tracing::error!(target: "qt", category, "{message}"),
     }
 }

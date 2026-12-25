@@ -82,6 +82,40 @@ pub enum LoadError {
         /// 1-based source line of the colliding redeclaration.
         line: usize,
     },
+    /// What:
+    ///     A tail-format section whose body of several significant lines holds a `/PATTERN/FLAGS` line.
+    ///     The body would be joined into one verbatim pattern.
+    /// Why:
+    ///     Such a body is a rule appended without a header of its own,
+    ///     and the joined pattern switches both it and the rule above it off.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type SharedSectionPatternLine = { headerLine: number; line: number };
+    /// ```
+    SharedSectionPatternLine {
+        /// 1-based source line of the header of the section.
+        header_line: usize,
+        /// 1-based source line of the first `/PATTERN/FLAGS` line in the body;
+        ///  carries no rule text.
+        line: usize,
+    },
+    /// What:
+    ///     A one-line `/PATTERN/` holding a space that no escape,
+    ///     character class or set operator accounts for.
+    /// Why:
+    ///     The engine is always verbose,
+    ///     so it skips the space and the rule matches something other than what was written.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type PlainSpace = { line: number };
+    /// ```
+    PlainSpace {
+        /// 1-based source line of the pattern;
+        ///  carries no rule text.
+        line: usize,
+    },
 }
 
 /// Renders a `LoadError` as a redacted,
@@ -133,6 +167,23 @@ impl fmt::Display for LoadError {
                 return write!(
                     f,
                     "line {line}: duplicate section name first declared at line {first_line}",
+                );
+            }
+            LoadError::SharedSectionPatternLine {
+                header_line,
+                line,
+            } => {
+                return write!(
+                    f,
+                    "line {line}: a '/PATTERN/FLAGS' line is not alone in the section opened at line {header_line}, so the whole body would be one pattern; give each rule its own '==> name <==' header, or, inside a pattern of several lines, write a leading '/' as '[/]'",
+                );
+            }
+            LoadError::PlainSpace {
+                line,
+            } => {
+                return write!(
+                    f,
+                    "line {line}: a plain space in a '/PATTERN/' is skipped, because the engine is always verbose; write '[ ]' or '\\ ' to match a space, or remove it",
                 );
             }
         }
