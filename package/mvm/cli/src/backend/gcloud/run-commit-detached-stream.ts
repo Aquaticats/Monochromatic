@@ -200,6 +200,51 @@ export async function streamDetachedGcloudCommand({
     brokeOff: false,
     stoodAgain: false,
   };
+  /**
+   Ends the stream when no connection carried a record for the bounded time,
+   writing the give-up sentence and answering its status, or answers undefined.
+
+   @returns status to end with, or undefined to keep trying
+   */
+  function giveUpWithoutRecord(): number | undefined {
+    /**
+     Milliseconds since a connection the guest runner answered on last stood (or
+     since this call started).
+     */
+    const withoutRecordMs = Date.now() - state.lastStoodAt;
+    if (withoutRecordMs < giveUpMs)
+      return undefined;
+    /**
+     SSH's last words, masked for the project id.
+     */
+    const maskedWords = (state.lastSshWords === '')
+      ? ''
+      : maskGcloudText({
+        project: target.project
+          .id,
+        text: state.lastSshWords,
+      },);
+    if (!state.sawAnyRecord) {
+      process.stderr
+        .write(`${noRecordSentence({
+        fullName,
+        giveUpMs,
+        sshWords: maskedWords,
+      })}\n`,);
+      stdoutMasker.end(process.stdout,);
+      stderrMasker.end(process.stderr,);
+      return RUN_COMMIT_NO_RECORD_EXIT_STATUS;
+    }
+    process.stderr
+      .write(`${connectionLostSentence({
+      fullName,
+      giveUpMs,
+      sshWords: maskedWords,
+    })}\n`,);
+    stdoutMasker.end(process.stdout,);
+    stderrMasker.end(process.stderr,);
+    return RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS;
+  }
   for (;;) {
     if (wasAborted(signal,))
       break;
@@ -231,6 +276,12 @@ export async function streamDetachedGcloudCommand({
         if (error instanceof GcloudNoAnswerError) {
           process.stderr
             .write(`mvm: ${error.message}; the connection to ${fullName} keeps trying\n`,);
+          /**
+           Status the bounded give-up ended with, when no record came for its time.
+           */
+          const gaveUp = giveUpWithoutRecord();
+          if (gaveUp !== undefined)
+            return gaveUp;
           state.reconnectDelayMs = RECONNECT_DELAY_MS;
           // oxlint-disable-next-line no-await-in-loop -- pause before the next reconnect attempt
           await wait(RECONNECT_DELAY_MS,);
@@ -317,42 +368,11 @@ export async function streamDetachedGcloudCommand({
     if (state.attemptAnswered)
       state.lastStoodAt = Date.now();
     /**
-     Milliseconds since a connection the guest runner answered on last stood (or
-     since this call started).
+     Status the bounded give-up ended with, when no record came for its time.
      */
-    const withoutRecordMs = Date.now() - state.lastStoodAt;
-    if (withoutRecordMs >= giveUpMs) {
-      /**
-       SSH's last words, masked for the project id.
-       */
-      const maskedWords = (state.lastSshWords === '')
-        ? ''
-        : maskGcloudText({
-          project: target.project
-            .id,
-          text: state.lastSshWords,
-        },);
-      if (!state.sawAnyRecord) {
-        process.stderr
-          .write(`${noRecordSentence({
-          fullName,
-          giveUpMs,
-          sshWords: maskedWords,
-        })}\n`,);
-        stdoutMasker.end(process.stdout,);
-        stderrMasker.end(process.stderr,);
-        return RUN_COMMIT_NO_RECORD_EXIT_STATUS;
-      }
-      process.stderr
-        .write(`${connectionLostSentence({
-        fullName,
-        giveUpMs,
-        sshWords: maskedWords,
-      })}\n`,);
-      stdoutMasker.end(process.stdout,);
-      stderrMasker.end(process.stderr,);
-      return RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS;
-    }
+    const gaveUp = giveUpWithoutRecord();
+    if (gaveUp !== undefined)
+      return gaveUp;
     if (!told.brokeOff) {
       process.stderr
         .write(`mvm: connection to ${fullName} broke off; reconnecting\n`,);

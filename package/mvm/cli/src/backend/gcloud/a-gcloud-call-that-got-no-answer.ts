@@ -239,6 +239,8 @@ export async function askGcloudUntilItAnswers<Answer,>({
    */
   let last: unknown;
   for (let attempt = 0; ; attempt += 1) {
+    if ((attempt > 0) && (Date.now() >= deadline))
+      break;
     try {
       // oxlint-disable-next-line no-await-in-loop -- one try of the call at a time, so a late answer is awaited before the next
       return await ask();
