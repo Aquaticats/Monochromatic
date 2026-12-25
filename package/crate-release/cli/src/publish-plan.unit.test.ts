@@ -390,6 +390,59 @@ await describe({
           },
         }),
         it({
+          name: 'tests every crate it publishes, in a rehearsal too, except those the registry names untested',
+          fn: async () => {
+            for (const dryRun of [false, true]) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- one plan at a time keeps a failure's run named.
+              const plan = await planOf({
+                publishing: everyCrate,
+                dryRun,
+              });
+              /**
+               Every crate with a publish job, in any stage.
+               */
+              const published = plan.publishStages
+                .flat()
+                .map(function crateOf(leg) {
+                  return leg.crate;
+                })
+                .toSorted();
+              /**
+               The crates of those the registry names untested.
+               */
+              const untested = published.filter(function isNamedUntested(crate) {
+                return registry.get(crate)?.publishSettings.notTestedBecause !== '';
+              });
+              expect(plan.tests
+                .map(function crateOf(leg) {
+                  return leg.crate;
+                })
+                .toSorted()).toEqual(published.filter(function isTested(crate) {
+                  return !untested.includes(crate);
+                }));
+              // The wrapper is the only one today, and the jobs that publish it hear why from their matrix entry.
+              expect(untested).toEqual(['monochromatic-git-policy-cli']);
+              for (const leg of plan.publishStages.flat())
+                expect(leg.notTestedBecause).toBe(registry.get(leg.crate)?.publishSettings.notTestedBecause);
+              for (const leg of plan.releases)
+                expect(leg.notTestedBecause).toBe(registry.get(leg.crate)?.publishSettings.notTestedBecause);
+            }
+          },
+        }),
+        it({
+          name: 'gives a test job the folder of its crate and the packages its publish compile needs',
+          fn: async () => {
+            const plan = await planOf({ publishing: { 'monochromatic-nested-wayland-session': '0.1.0-alpha.1' } });
+            // An alpha goes to GitHub releases alone, and is tested before it gets there.
+            expect(plan.tests).toEqual([{
+              crate: 'monochromatic-nested-wayland-session',
+              version: '0.1.0-alpha.1',
+              directory: 'package/nested-wayland-session/cli',
+              systemPackages: registry.get('monochromatic-nested-wayland-session')?.publishSettings.systemPackages,
+            }]);
+          },
+        }),
+        it({
           name: 'makes every release but those of forbidden-strings and monochromatic-lint wait for its publish job',
           fn: async () => {
             const plan = await planOf({ publishing: everyCrate });

@@ -299,6 +299,99 @@ await describe({
 
     //endregion One detect job for the whole registry
 
+    //region The test gate
+
+    describe({
+      name: 'the test gate',
+      children: [
+        it({
+          name: 'keeps every job that publishes or releases running when another crate\'s tests failed, and after its own',
+          fn: async () => {
+            const publishing = jobs.filter(function publishes(job) {
+              const text = stepText(job.lines);
+              return text.includes('./.github/actions/cargo-publish-crate') || text.includes('crate-github-release-step.ts create');
+            });
+            // The control: the three publish jobs and the release job.
+            expect(publishing.length).toBe(4);
+            for (const job of publishing) {
+              expect(needsOf(job)).toContain('test-crate');
+              // Without this a job that needs test-crate is skipped whole when one entry of its matrix failed.
+              expect(job.lines.find(function isCondition(line) {
+                return line.startsWith('    if:');
+              })).toContain('!cancelled()');
+            }
+          },
+        }),
+        it({
+          name: 'gives the test jobs no publishing credential, and ends none of them for another\'s failure',
+          fn: async () => {
+            const tests = stepText(jobs.find(function isTestJob(job) {
+              return job.id === 'test-crate';
+            })?.lines ?? []);
+            expect(tests).toContain('fail-fast: false');
+            expect(tests).toContain('    permissions:\n      contents: read\n    steps:');
+            expect(tests.includes('id-token')).toBe(false);
+            expect(tests.includes('crates-io-auth')).toBe(false);
+          },
+        }),
+        it({
+          name: 'refuses before any step of the publish action that attests or uploads, and nothing runs past the refusal',
+          fn: async () => {
+            const steps = stepBlocks(publishActionLines);
+            const refusesAt = steps.findIndex(function isRefusal(step) {
+              return stepText(step)
+                .includes('crate-publish-step.ts require-tested');
+            });
+            expect(refusesAt).toBeGreaterThan(-1);
+            const first = steps.findIndex(function touchesCratesIo(step) {
+              return cratesIOMarkers.some(function appearsInStep(marker) {
+                return stepText(step)
+                  .includes(marker);
+              });
+            });
+            expect(first).toBeGreaterThan(refusesAt);
+            // A step of a composite action runs after a failed one only where its condition says so.
+            for (const step of steps.slice(refusesAt)) {
+              const condition = stepValue({
+                step,
+                key: 'if',
+              });
+              if (condition.includes('always()') || condition.includes('failure()'))
+                expect(stepText(step)).toContain('crate-publish-step.ts report-cache');
+              expect(stepValue({
+                step,
+                key: 'continue-on-error',
+              })).toBe('');
+            }
+          },
+        }),
+        it({
+          name: 'refuses in the release job before the step that creates the release',
+          fn: async () => {
+            const steps = stepBlocks(jobs.find(function isRelease(job) {
+              return job.id === 'create-release';
+            })?.lines ?? []);
+            const [refusesAt, createsAt] = ['refuse-unready', 'crate-github-release-step.ts create']
+              .map(function positionOf(words) {
+                return steps.findIndex(function holds(step) {
+                  return stepText(step)
+                    .includes(words);
+                });
+              });
+            expect(refusesAt).toBeGreaterThan(-1);
+            expect(createsAt).toBeGreaterThan(refusesAt ?? 0);
+            for (const step of steps)
+              expect(stepValue({
+                step,
+                key: 'if',
+              }).includes('always()')).toBe(false);
+          },
+        }),
+      ],
+    }),
+
+    //endregion The test gate
+
     //region The crates.io label gate
 
     describe({
