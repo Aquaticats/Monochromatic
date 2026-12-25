@@ -47,8 +47,6 @@ as of 2026-12-24T21:45-05:00.
 
 With a writer:
 
-- `fix/multi-four-crates-pass-their-tests-on-a-github-machine`:
-  the crates that are red there.
 - `feat/monorepo-task-core-exec-push-checks-start-the-window-programs`:
   a job for the `test.wayland` tasks.
 - `fix/hardware-error-watch-its-deadline-test-holds-on-a-busy-machine`:
@@ -136,22 +134,20 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `mvm/cli` in `main`'s run 51712529308 and the others in runs of their branches
   (51707350633,
   51714066850 and 51718245011).
-- **Two tests fail now and then on GitHub**,
-  each in work:
-  `kernel-buffer.unit.test.ts` of `hardware-error/watch` (run 51718966390)
-  and the validation tests of `codex-plugin/bash-limit` (runs 51689012866 and 51718966390),
-  the second mended on a branch.
-- **One Rust crate is red on GitHub without a mend**:
-  `git-policy/cli.bench`,
-  whose test copies with `cp --reflink=always` on a file system that cannot;
-  the wrapper's session has it on its list.
-  `async-prompt/cli`,
-  `search-shadow/cli` and `nested-wayland-session/cli` are mended on a branch
-  whose run on GitHub has not ended (51723623954).
-  `ide/app`,
-  `trash-and-put-back/core-rust` and `wg/cli-quicker-exempt` passed in runs 51715573653 and 51719161868
-  and are on `main`.
-  `music-player/desktop-app` passed in run 51722348891 and is on `main`.
+- **A test of `hardware-error/watch` fails now and then on GitHub**
+  (`kernel-buffer.unit.test.ts`,
+  run 51718966390).
+  In work.
+- **No finished run on `main` has shown every Rust crate green yet.**
+  Ten were red when the push checks first tested them on 2026-12-24.
+  Each has passed on GitHub since,
+  in runs of their branches
+  (51715573653,
+  51719161868,
+  51722348891,
+  51723623954 and 51725832442).
+  The mend of `git-policy/cli.bench` is landing by the wrapper's session,
+  the others are on `main`.
 - **Two crates are unformatted and show red**:
   `async-prompt/cli` (92 files) and `git-policy/cli.bench`,
   found by the Rust lint job that is on `main` since 2026-12-24.

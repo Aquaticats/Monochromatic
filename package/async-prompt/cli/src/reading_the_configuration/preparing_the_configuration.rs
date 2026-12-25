@@ -136,7 +136,6 @@ use crate::reading_the_configuration::compiling_a_rewrite::{
 /// ```
 use crate::reading_the_configuration::shipped_default::SHIPPED_DEFAULT_NAME;
 
-
 /// What:
 /// Turns one written switch list into entries with the `!` taken off.
 /// Why:

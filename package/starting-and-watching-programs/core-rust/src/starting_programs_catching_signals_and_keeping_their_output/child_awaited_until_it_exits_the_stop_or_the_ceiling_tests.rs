@@ -677,6 +677,9 @@ fn a_step_the_kernel_holds_past_its_ceiling_lands_when_it_ends() {
         .arg("-c")
         .arg("sleep 0.6; exit 0")
         .stdin(Stdio::null());
+    // The clock starts before the step does: the step's own sleep starts with the spawn, so a clock started after it
+    // measured less than the step lasted whenever this thread was late between the two lines.
+    let began: Instant = Instant::now();
     let step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
         .expect("a step that ends by itself");
     let number: i32 = i32::try_from(step.id()).expect("a process number");
@@ -685,7 +688,6 @@ fn a_step_the_kernel_holds_past_its_ceiling_lands_when_it_ends() {
         while_the_kernel_holds_it: Duration::from_secs(30),
     };
     let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
-    let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
         monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(
@@ -869,6 +871,9 @@ fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
         .arg("-c")
         .arg("sleep 0.6; exit 0")
         .stdin(Stdio::null());
+    // The clock starts before the step does: the step's own sleep starts with the spawn, so a clock started after it
+    // measured less than the step lasted whenever this thread was late between the two lines.
+    let began: Instant = Instant::now();
     let step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
         .expect("a step that ends by itself");
     let number: i32 = i32::try_from(step.id()).expect("a process number");
@@ -877,7 +882,6 @@ fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
         while_the_kernel_holds_it: Duration::from_secs(30),
     };
     let held: ALookWhoseFirstLookFails = ALookWhoseFirstLookFails::then_holding(number, "git");
-    let began: Instant = Instant::now();
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
         monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(

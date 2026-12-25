@@ -102,7 +102,7 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     ("fdfind", &["--version", "-V"], &["--help", "-h"]),
     ("bfs", &["--version", "-version"], &["--help", "-help"]),
     ("tree", &["--version"], &["--help"]),
-    ("du", &["--version"], &["--help"]),
+    ("du", &["--version", "-V"], &["--help"]),
     ("ncdu", &["--version", "-V"], &["--help", "-h", "-?"]),
     ("tokei", &["--version", "-V"], &["--help", "-h"]),
     ("cloc", &["--version"], &["--help"]),
@@ -165,6 +165,10 @@ fn each_tool_recognizes_exactly_its_own_lone_version_and_help_flags() {
 /// `du -h` and `tree -h` are human-readable sizes,
 /// `grep -h` and `ack -h` are no-filename,
 /// `find -V` is an error.
+/// `du -V` is not in this list:
+/// uutils `du`,
+/// Ubuntu 26.04's,
+/// prints its version for it.
 #[test]
 fn short_flags_with_another_meaning_are_not_requests() {
     assert_eq!(announcement_for("du", &texts(&["-h"])), None);
@@ -174,7 +178,6 @@ fn short_flags_with_another_meaning_are_not_requests() {
     assert_eq!(announcement_for("ugrep", &texts(&["-h"])), None);
     assert_eq!(announcement_for("cloc", &texts(&["-h"])), None);
     assert_eq!(announcement_for("find", &texts(&["-V"])), None);
-    assert_eq!(announcement_for("du", &texts(&["-V"])), None);
 }
 
 /// Only a lone flag counts:
