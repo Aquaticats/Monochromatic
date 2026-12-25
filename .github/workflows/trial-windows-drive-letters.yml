@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -48,7 +49,23 @@ jobs:
         key: trial-windows-drive-letters-v1-${{ runner.os }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
         restore-keys: |
           trial-windows-drive-letters-v1-${{ runner.os }}-
+    - name: Fetch the binaries already built for this source
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      continue-on-error: true
+      with:
+        name: trial-binaries
+        path: ${{ runner.temp }}
+        run-id: 51835144836
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+    - name: Check whether the binaries are already there
+      id: binaries
+      shell: pwsh
+      run: |
+        $present = (Test-Path "$env:RUNNER_TEMP\bin-out\music-player-after.exe") -and (Test-Path "$env:RUNNER_TEMP\bin-out\music-player-before.exe")
+        "present=$present" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+        "binaries present=$present $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
     - name: Install the Rust toolchain pinned in chromapm.lock.json
+      if: ${{ steps.binaries.outputs.present != 'true' }}
       shell: pwsh
       run: |
         New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\bin-out" | Out-Null
@@ -57,6 +74,7 @@ jobs:
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         "toolchain done $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
     - name: Build the desktop binary with the fix
+      if: ${{ steps.binaries.outputs.present != 'true' }}
       shell: pwsh
       run: |
         "build after start $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
@@ -67,6 +85,7 @@ jobs:
         Copy-Item package/music-player/desktop-app/target/x86_64-pc-windows-msvc/release/music-player.exe "$env:RUNNER_TEMP\bin-out\music-player-after.exe"
         Get-FileHash "$env:RUNNER_TEMP\bin-out\music-player-after.exe" | Out-File "$env:RUNNER_TEMP\bin-out\after-hash.txt" -Encoding utf8
     - name: Build the desktop binary before the fix
+      if: ${{ steps.binaries.outputs.present != 'true' }}
       shell: pwsh
       run: |
         "build before start $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
@@ -80,7 +99,7 @@ jobs:
         Get-FileHash "$env:RUNNER_TEMP\bin-out\music-player-before.exe" | Out-File "$env:RUNNER_TEMP\bin-out\before-hash.txt" -Encoding utf8
         "build before end code=$code $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
     - name: Save the build cache
-      if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      if: ${{ steps.cache.outputs.cache-hit != 'true' && steps.binaries.outputs.present != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |

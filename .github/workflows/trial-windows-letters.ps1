@@ -117,7 +117,7 @@ function Attach-Disk([string]$path, [char]$letter) {
   if (-not $part) { $part = $disk | Get-Partition -ErrorAction SilentlyContinue | Select-Object -First 1 }
   Must ($null -ne $part -and $part.PartitionNumber -gt 0) "no partition on $path"
   if ($part.DriveLetter -ne $letter) {
-    Set-Partition -DiskNumber $disk.Number -PartitionNumber $part.PartitionNumber -NewDriveLetter $letter -Confirm:$false -ErrorAction Stop | Out-Null
+    Set-Partition -DiskNumber $disk.Number -PartitionNumber $part.PartitionNumber -NewDriveLetter $letter -ErrorAction Stop | Out-Null
     Start-Sleep -Seconds 1
   }
   $now = (Get-Partition -DiskNumber $disk.Number -PartitionNumber $part.PartitionNumber).DriveLetter
@@ -137,9 +137,9 @@ function Make-Disk([string]$path, [char]$letter) {
   Start-Sleep -Seconds 2
   $disk = Get-DiskImage -ImagePath $path -ErrorAction Stop | Get-Disk -ErrorAction Stop
   Must ($null -ne $disk) "no disk after mount $path"
-  Initialize-Disk -Number $disk.Number -PartitionStyle MBR -Confirm:$false -ErrorAction Stop | Out-Null
-  $part = New-Partition -DiskNumber $disk.Number -UseMaximumSize -AssignDriveLetter -Confirm:$false -ErrorAction Stop
-  Format-Volume -Partition $part -FileSystem NTFS -NewFileSystemLabel 'DriveTrial' -Confirm:$false -ErrorAction Stop | Out-Null
+  Initialize-Disk -Number $disk.Number -PartitionStyle MBR -ErrorAction Stop | Out-Null
+  $part = New-Partition -DiskNumber $disk.Number -UseMaximumSize -AssignDriveLetter -ErrorAction Stop
+  Format-Volume -Partition $part -FileSystem NTFS -NewFileSystemLabel 'DriveTrial' -ErrorAction Stop | Out-Null
   Start-Sleep -Seconds 2
   $part = Get-Partition -DiskNumber $disk.Number -PartitionNumber $part.PartitionNumber -ErrorAction Stop
   if ($part.DriveLetter -ne $letter) {
