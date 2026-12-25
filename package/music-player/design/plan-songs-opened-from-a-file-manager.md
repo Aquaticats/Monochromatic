@@ -11,7 +11,10 @@ and Android's steps 8 and 9
 not approved);
 step 4's Linux hand-over is built without `DBusActivatable`,
 a service file or install lines;
-the others are not.
+step 6's macOS document types and delegate method are built
+(**Written by Claude**,
+not approved),
+and the rest is not.
 
 ## What it rests on
 
@@ -25,7 +28,10 @@ the others are not.
   Nautilus,
   Dolphin and a KDE launcher were not run.
 - macOS and Windows rest on their documents and on the sources of `winit` 0.30.13 and Slint 1.19.1.
-  Nothing was run on macOS;
+  On macOS the system's CoreTypes and `UniformTypeIdentifiers` were read from small command-line
+  programs (macOS 27.2.1),
+  Clippy and the tests of `opened-files` and the touched desktop files ran headless,
+  and Finder was not run;
   what was run on Windows is under "Ways for Windows to know the player".
 - Android rests on its documents,
   on the source of Android's own Files app and on the emulator trial under "Android".
@@ -79,13 +85,20 @@ for every desktop system alike.
   takes each handed-over open as `Command::OpenNamed` with its own saved playback mode
   and Auto-play on select setting,
   and logs the activation token without using it yet.
-  On macOS and Windows each launch is still a player of its own.
+  On Windows each launch is still a player of its own.
+  On macOS the player declares the audio document types and folders in
+  [`Info.plist`](../desktop-app/macos/Info.plist)
+  and receives Finder's open URLs through an added method on winit's delegate class
+  (**Written by Claude**,
+  see "macOS" below);
+  nothing was shown in Finder on the Mac yet.
 - The desktop entries
   ([native](../desktop-app/share/applications/monochromatic.music-player.desktop),
   [Flatpak](../desktop-app/flatpak/dev.monochromatic.musicplayer.desktop)) say `Exec=music-player %F`.
   The Flatpak build installs its entry;
   the native one is copied by the person.
-  [`Info.plist`](../desktop-app/macos/Info.plist) declares no document types,
+  [`Info.plist`](../desktop-app/macos/Info.plist) declares the audio document types and folders
+  with `LSHandlerRank` `Alternate`,
   and nothing registers the player on Windows as an opener.
 
 How a visit is kept (**Written by Claude**,
@@ -428,14 +441,48 @@ From the documents and the sources:
   Slint offers no way in:
   [slint issue 12976](https://github.com/slint-ui/slint/issues/12976) is open.
 
-Built as (**Written by Claude**):
+Built as (**Written by Claude**,
+not approved):
 add `application:openURLs:` to the class `WinitApplicationDelegate` with `class_addMethod`
 after Slint has made its event loop and before it runs,
 and set the delegate again.
 Another project describes the same way and says it has
 [not run it on a Mac](https://github.com/jessolmstead/greycard/blob/main/docs/notes/148-the-finders-open.md).
-The method stores the paths and wakes the engine,
+The method stores the paths in the same `DeliveryState` as on Linux
+and hands them on through the same `Holder::deliver_to`,
 so it works before the window stands and after.
+The method reads each `NSURL`'s path bytes with `fileSystemRepresentation`,
+keeping spaces,
+letters outside ASCII and non-UTF-8 names
+(`package/opened-files/core-rust/src/macos.rs`,
+Written by Claude).
+When `WinitApplicationDelegate` or the app's delegate is not there under that name,
+one warning line is logged and the player starts as today;
+the macOS tests cover that and the added method headless.
+
+Built document types (**Written by Claude**,
+not approved):
+`Info.plist` lists one audio document type with the UTIs macOS declares itself in CoreTypes
+(`org.xiph.flac`,
+`com.microsoft.waveform-audio`,
+`public.mp3`,
+`org.xiph.ogg-audio`,
+`com.apple.m4a-audio`,
+`com.apple.protected-mpeg-4-audio-b`,
+`public.mpeg-4-audio`,
+`public.mpeg-4`,
+`public.aac-audio`,
+`public.aiff-audio`,
+`public.aifc-audio`)
+and one folder document type (`public.folder`),
+both `Viewer` with `LSHandlerRank` `Alternate`.
+macOS 27.2.1 was read with `UniformTypeIdentifiers` from a command-line program:
+it maps `.flac` to `org.xiph.flac`,
+and `.ogg`,
+`.oga` and `.opus` to `org.xiph.ogg-audio`,
+so none of those three needs an imported type declared by the bundle.
+A test in `src/playback_tests.rs` compares the plist's types with `AUDIO_EXTENSIONS`.
+
 The way not taken first is a handler for the Apple event `odoc`,
 registered when `NSApplicationWillFinishLaunchingNotification` comes;
 it replaces AppKit's own handler,
@@ -1284,11 +1331,23 @@ Each is one run.
    cold activation.
    **A person:**
    the same in a real GNOME and Plasma session.
-6. macOS:
+6. **Partly built** (Written by Claude,
+   not approved):
+   macOS:
    document types in `Info.plist`,
    the added method.
+   Built:
+   the plist's Alternate audio and folder types,
+   the method added to `WinitApplicationDelegate` after Slint's event loop exists and before
+   it runs,
+   paths from file URL bytes,
+   the same `DeliveryState` and `deliver_to` as Linux,
+   one log line and a normal start when the class or delegate is absent,
+   and headless tests for the added method and the plist's extensions.
+   Not built:
+   anything only the running signed bundle can show.
    Check:
-   build and tests on CI.
+   Clippy and the tests of `opened-files` and the touched desktop files on the Mac.
    **The Mac:**
    the list under "macOS".
 7. Windows:

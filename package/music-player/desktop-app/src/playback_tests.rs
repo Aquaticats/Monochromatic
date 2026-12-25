@@ -310,14 +310,14 @@ fn declared_content_types(plist: &str) -> Vec<String> {
         // Why:      Each UTI is one `<string>` line in the array.
         if let Some(inner) = trimmed
             .strip_prefix("<string>")
-            .and_then(|rest| rest.strip_suffix("</string>"))
+            .and_then(|rest| return rest.strip_suffix("</string>"))
         {
             types.push(inner.to_string());
         }
     }
-    // What:     `types` is the tail expression and returns the collected UTIs.
+    // What:     `return types;` hands back the collected UTIs.
     // Why:      The caller compares them with the code's extensions.
-    types
+    return types;
 }
 
 // What:     `#[test]` marks the next function as a test case.
@@ -361,7 +361,7 @@ fn macos_document_types_cover_exactly_the_players_audio_extensions() {
     // What:     `assert!(types.iter().any(|name| name == "public.folder"), ...)` checks folders are declared.
     // Why:      Finder offers the player for folders dropped on the Dock icon or Open With.
     assert!(
-        types.iter().any(|name| name == "public.folder"),
+        types.iter().any(|name| return name == "public.folder"),
         "macos/Info.plist must declare public.folder"
     );
     // What:     `declared_extensions` collects the extensions the macOS system tags give the declared UTIs,
@@ -376,7 +376,7 @@ fn macos_document_types_cover_exactly_the_players_audio_extensions() {
         // Why:      Every declared audio UTI must be one macOS itself declares.
         match MACOS_SYSTEM_EXTENSIONS_BY_TYPE
             .iter()
-            .find(|(known, _extensions)| *known == name)
+            .find(|(known, _extensions)| return *known == name)
         {
             Some((_name, extensions)) => {
                 for extension in *extensions {
