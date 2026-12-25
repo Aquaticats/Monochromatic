@@ -1,7 +1,7 @@
 /**
- Controls for the order offers are tried in: a container is preferred while it
- costs no more than the machine it replaces, and a dearer one is never taken
- before that machine.
+ Controls for the order offers are tried in: the cheapest first, a container
+ before a machine of the same price, and never a container dearer than the machine
+ that has room whenever it does.
 
  The companies, sizes and prices are invented; no provider is asked anything.
 
@@ -72,17 +72,17 @@ await describe({
   name: offersWorthTheirPrice.name,
   children: [
     it({
-      name: 'tries a container before the machine of the same company that costs the same, and before a cheaper machine of another',
+      name: 'tries a cheaper machine of another company before a container, and a container before a machine that costs the same',
       fn: async () => {
-        const { offers, preferredContainers, } = offersWorthTheirPrice({
+        const { leftOut, offers, } = offersWorthTheirPrice({
           offers: [
             offerOf({ kind: 'virtual-machine', name: 'machine', priceUsdPerHour: 2, },),
             offerOf({ company: 'Other', kind: 'virtual-machine', name: 'cheaper elsewhere', priceUsdPerHour: 1, },),
             offerOf({ kind: 'container', name: 'container', priceUsdPerHour: 2, },),
           ],
         },);
-        expect(namesOf(offers,),).toEqual(['container', 'cheaper elsewhere', 'machine',],);
-        expect(namesOf(preferredContainers,),).toEqual(['container',],);
+        expect(namesOf(offers,),).toEqual(['cheaper elsewhere', 'container', 'machine',],);
+        expect(leftOut,).toEqual([],);
       },
     },),
     it({
@@ -115,7 +115,7 @@ await describe({
       },
     },),
     it({
-      name: 'does not measure a container against a machine that is too small to take its place',
+      name: 'leaves no container out for a cheaper machine that is too small to take its place',
       fn: async () => {
         const { leftOut, offers, } = offersWorthTheirPrice({
           offers: [
@@ -123,35 +123,21 @@ await describe({
             offerOf({ kind: 'virtual-machine', name: 'small machine', priceUsdPerHour: 1, },),
           ],
         },);
-        expect(namesOf(offers,),).toEqual(['large container', 'small machine',],);
+        expect(namesOf(offers,),).toEqual(['small machine', 'large container',],);
         expect(leftOut,).toEqual([],);
       },
     },),
     it({
-      name: 'measures a container of a company without machines against the cheapest machine of any',
+      name: 'leaves no container out for a cheaper machine of another company, and tries it at the place of its price',
       fn: async () => {
-        const { offers, } = offersWorthTheirPrice({
-          offers: [
-            offerOf({ company: 'No Machines', kind: 'container', name: 'dear container', priceUsdPerHour: 3, },),
-            offerOf({ kind: 'virtual-machine', name: 'machine', priceUsdPerHour: 2, },),
-          ],
-        },);
-        expect(namesOf(offers,),).toEqual(['machine', 'dear container',],);
-      },
-    },),
-    it({
-      name: 'prefers a container over a cheaper machine elsewhere when its own company asks as much for a machine that cannot run the job',
-      fn: async () => {
-        const own = offerOf({ kind: 'virtual-machine', name: 'cannot boot the image', priceUsdPerHour: 2, },);
         const { leftOut, offers, } = offersWorthTheirPrice({
           offers: [
-            offerOf({ kind: 'container', name: 'container', priceUsdPerHour: 2, },),
-            offerOf({ kind: 'container', name: 'dear container', priceUsdPerHour: 3, },),
-            offerOf({ company: 'Other', kind: 'virtual-machine', name: 'cheaper elsewhere', priceUsdPerHour: 1, },),
+            offerOf({ kind: 'container', name: 'container', priceUsdPerHour: 3, },),
+            offerOf({ company: 'Other', kind: 'virtual-machine', name: 'dearer elsewhere', priceUsdPerHour: 4, },),
+            offerOf({ company: 'Other', kind: 'virtual-machine', name: 'cheaper elsewhere', priceUsdPerHour: 2, },),
           ],
-          pricedOnly: [own,],
         },);
-        expect(namesOf(offers,),).toEqual(['container', 'cheaper elsewhere', 'dear container',],);
+        expect(namesOf(offers,),).toEqual(['cheaper elsewhere', 'container', 'dearer elsewhere',],);
         expect(leftOut,).toEqual([],);
       },
     },),

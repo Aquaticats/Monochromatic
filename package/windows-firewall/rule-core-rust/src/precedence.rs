@@ -16,17 +16,20 @@
 //! ```
 
 /// What:
-///     `crate::answer_replacement::is_hidden_by_ending` says whether an active answer with an end
-///     hides a lasting answer for the same thing.
+///     `crate::answer_replacement::{ active_ending_rules, is_hidden_by_active_ending }` collect the active answers with an end
+///     and say whether one of them hides a lasting answer for the same thing.
 /// Why:
 ///     Only the deciding answer for one thing has to reach Windows rules,
 ///     so no conflict appears between an ending answer and the lasting one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isHiddenByEnding } from './answer_replacement.ts';
+/// import { activeEndingRules, isHiddenByActiveEnding } from './answer_replacement.ts';
 /// ```
-use crate::answer_replacement::is_hidden_by_ending;
+use crate::answer_replacement::{
+    active_ending_rules,
+    is_hidden_by_active_ending,
+};
 /// What:
 ///     `crate::rule::{ Rule, Target }` are the stored rule and its target cases.
 /// Why:
@@ -139,12 +142,14 @@ pub fn answers_for_program<'a>(
     let mut answers: Vec<&'a Rule> = Vec::new();
     let mut folder_rules: Vec<&'a Rule> = Vec::new();
     let mut has_unlimited_program_rule: bool = false;
+    // The active rules with an end are found once, so each lasting rule does not scan the whole list again.
+    let active_endings: Vec<&Rule> = active_ending_rules(rules, now_unix_seconds, current_boot_id);
     for rule in rules {
         if !rule.is_active(now_unix_seconds, current_boot_id) {
             continue;
         }
         // An active answer with an end hides the lasting answer for the same thing.
-        if is_hidden_by_ending(rules, rule, now_unix_seconds, current_boot_id) {
+        if is_hidden_by_active_ending(active_endings.as_slice(), rule) {
             continue;
         }
         // `match` on a borrow of the target reads its fields without moving them out of storage.

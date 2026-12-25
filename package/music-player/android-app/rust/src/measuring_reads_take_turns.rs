@@ -1,8 +1,9 @@
-//! The order in which the charging job's measuring reads are served:
+//! The order in which the measuring reads of both jobs are served:
 //! what is heard goes first,
 //! and behind it one measuring read asks the drive at a time.
 //!
-//! The charging job measures with as many threads as the phone has cores.
+//! The charging job measures with as many threads as the phone has cores,
+//! and the visible service with half that at least two.
 //! A drive that answers one read after another
 //! (a slow card,
 //! a provider of a cloud folder) would otherwise hold the playing song's next piece behind one read of every thread.
@@ -11,7 +12,8 @@
 //! The desktop player has the same sign (`what_is_heard_goes_first.rs`).
 //!
 //! Only threads that said so take turns ([`give_way_on_this_thread`]):
-//! the foreground service's measuring and the playing song read as before.
+//! the measuring threads of both jobs say so,
+//! and the playing song reads as before.
 //!
 //! This holds a lock,
 //! and needs one:
@@ -196,7 +198,8 @@ impl Drop for Turn {
 }
 
 // What:     `thread_local!` makes a variable with one value per thread; `Cell` is a box whose value can be swapped.
-// Why:      the charging job's threads say once that they give way, and nothing between them and the reads changes.
+// Why:      a measuring thread of either job says once that it gives way, and nothing between it and its reads
+//           changes.
 //
 // In TS you'd write (pseudocode):
 // ```ts

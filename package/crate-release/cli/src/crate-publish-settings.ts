@@ -9,7 +9,6 @@
  @module
  */
 
-import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 import { usesOnly, } from '@monochromatic-dev/shell-argument-core/ts/character-set.ts';
 
 import {
@@ -20,6 +19,7 @@ import {
   smokeKinds,
   systemPackageCharacters,
 } from './constants.ts';
+import { isRecord, } from './json-value.ts';
 import {
   type Fields,
   flag,
