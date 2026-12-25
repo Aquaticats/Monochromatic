@@ -331,12 +331,13 @@ so each gap is confirmed before a test is written.
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
-- **`music-player/desktop-e2e`,
-  `music-player/readme-gallery` and `windows-desktop-video` load the modules of every subcommand at each start**
+- **Three commands load modules at each start that they do not use**
   (15 to 23 times an empty Node program,
   by their tests of 2026-12-25).
-  The first two are with the music player's session;
-  the third gets faster when `mvm` loads only the backend a command uses.
+  `music-player/desktop-e2e` and `music-player/readme-gallery` load those of every subcommand,
+  which is with the music player's session;
+  `terminal-recording/windows-desktop-video` loads every backend of `mvm`,
+  which ends when `mvm` loads only the one a command uses.
 - **Two commands start slowly for a known reason**,
   found by the start-time tests of 2026-12-25:
   `dependency-catalog/cli-cube` bundles its page's program with Rolldown on every run
