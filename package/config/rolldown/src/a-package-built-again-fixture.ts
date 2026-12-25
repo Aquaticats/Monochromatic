@@ -28,7 +28,10 @@ import {
 /**
  This package's folder, whose built configs the fixtures import.
  */
-const PACKAGE_ROOT = join(import.meta.dirname, '..',);
+const PACKAGE_ROOT = join(
+  import.meta.dirname,
+  '..',
+);
 
 /**
  The bundler's own built entry point.
@@ -38,7 +41,12 @@ const ROLLDOWN_ENTRY = fileURLToPath(import.meta.resolve('rolldown',),);
 /**
  The command a package's build task runs.
  */
-const ROLLDOWN_COMMAND = join(dirname(ROLLDOWN_ENTRY,), '..', 'bin', 'cli.mjs',);
+const ROLLDOWN_COMMAND = join(
+  dirname(ROLLDOWN_ENTRY,),
+  '..',
+  'bin',
+  'cli.mjs',
+);
 
 /**
  Longest one build of a two-module fixture may take before it is stopped.
@@ -87,7 +95,7 @@ export const FLAVORS: readonly Flavor[] = [
   },
   {
     name: 'Node',
-    importsConfig: function importsNodeConfig(moduleUrl: string,) {
+    importsConfig: function importsNodeConfig(moduleUrl: string,): string {
       return `import { nodeConfig } from '${moduleUrl}';\nconst config = nodeConfig();`;
     },
     builtModule: 'dist/final/node/index.node.mjs',
@@ -126,6 +134,11 @@ export const pausing = {
  @param flavor - flavor
 
  @param build - text that tells one build's output from another's
+
+ @example
+ ```ts
+ await writeSources({ root, flavor, build: 'first build' });
+ ```
  */
 export async function writeSources({
   root,
@@ -136,26 +149,60 @@ export async function writeSources({
   readonly flavor: Flavor;
   readonly build: string;
 },): Promise<void> {
-  await mkdir(join(root, 'src',), { recursive: true, },);
+  await mkdir(
+    join(
+      root,
+      'src',
+    ),
+    { recursive: true, },
+  );
   await Promise.all([
-    writeFile(join(root, 'package.json',), '{ "name": "fixture", "type": "module" }\n',),
-    writeFile(join(root, 'pausing.mjs',), PAUSING_PLUGIN,),
     writeFile(
-      join(root, 'rolldown.config.mjs',),
-      `${flavor.importsConfig(pathToFileURL(join(PACKAGE_ROOT, flavor.builtModule,),).href,)}
+      join(
+        root,
+        'package.json',
+      ),
+      '{ "name": "fixture", "type": "module" }\n',
+    ),
+    writeFile(
+      join(
+        root,
+        'pausing.mjs',
+      ),
+      PAUSING_PLUGIN,
+    ),
+    writeFile(
+      join(
+        root,
+        'rolldown.config.mjs',
+      ),
+      `${flavor.importsConfig(pathToFileURL(join(
+        PACKAGE_ROOT,
+        flavor.builtModule,
+      ),)
+        .href,)}
 import { pausing } from './pausing.mjs';
 export default { ...config, plugins: [...config.plugins, pausing] };
 `,
     ),
     writeFile(
-      join(root, flavor.entry,),
+      join(
+        root,
+        flavor.entry,
+      ),
       `export const marker: string = '${build}';
 export async function load(): Promise<unknown> {
   return await import('./lazy.ts');
 }
 `,
     ),
-    writeFile(join(root, 'src/lazy.ts',), `export const lazy: string = '${build}';\n`,),
+    writeFile(
+      join(
+        root,
+        'src/lazy.ts',
+      ),
+      `export const lazy: string = '${build}';\n`,
+    ),
   ],);
 }
 
@@ -165,6 +212,11 @@ export async function load(): Promise<unknown> {
  @param folder - folder
 
  @returns texts by name
+
+ @example
+ ```ts
+ const last = await filesOf(join(root, 'dist/client'));
+ ```
  */
 export async function filesOf(folder: string,): Promise<ReadonlyMap<string, string>> {
   /**
@@ -178,7 +230,13 @@ export async function filesOf(folder: string,): Promise<ReadonlyMap<string, stri
     .map(async function withText(name: string,) {
       return [
         name,
-        await readFile(join(folder, name,), 'utf8',),
+        await readFile(
+          join(
+            folder,
+            name,
+          ),
+          'utf8',
+        ),
       ] as const;
     },),);
   return new Map(texts,);
@@ -207,10 +265,15 @@ export type RunningBuild = {
  @param atStop - what to do at each hook the build stops at, before it goes on
 
  @returns the running build
+
+ @example
+ ```ts
+ const code = await startBuild({ root }).ended;
+ ```
  */
 export function startBuild({
   root,
-  atStop = async function goOnAtOnce(): Promise<void> {},
+  atStop,
 }: {
   readonly root: string;
   readonly atStop?: (hook: string,) => Promise<void>;
@@ -220,20 +283,34 @@ export function startBuild({
    */
   const build = spawn(
     process.execPath,
-    [ROLLDOWN_COMMAND, '--configLoader', 'native', '--config', 'rolldown.config.mjs',],
+    [
+      ROLLDOWN_COMMAND,
+      '--configLoader',
+      'native',
+      '--config',
+      'rolldown.config.mjs',
+    ],
     {
       cwd: root,
-      stdio: ['ignore', 'ignore', 'inherit', 'ipc',],
+      stdio: [
+        'ignore',
+        'ignore',
+        'inherit',
+        'ipc',
+      ],
       timeout: BUILD_DEADLINE_MILLISECONDS,
     },
   );
-  build.on('message', function atHook(hook: unknown,): void {
-    if ((typeof hook) !== 'string') return;
-    void (async function actThenContinue(): Promise<void> {
-      await atStop(hook,);
-      build.send('continue',);
-    })();
-  },);
+  build.on(
+    'message',
+    function atHook(hook: unknown,): void {
+      if ((typeof hook) !== 'string') return;
+      void (async function actThenContinue(): Promise<void> {
+        await atStop?.(hook,);
+        build.send('continue',);
+      })();
+    },
+  );
   /**
    Wait for the process to end.
 
@@ -243,7 +320,13 @@ export function startBuild({
     /**
      What the process's end reported: its exit code first.
      */
-    const exit: readonly unknown[] = await once(build, 'exit',);
+    const exit: readonly unknown[] = await once(
+      build,
+      'exit',
+    );
+    /**
+     The exit code, `null` for a killed process.
+     */
     const [code,] = exit;
     return code;
   }
@@ -261,12 +344,18 @@ export function startBuild({
  @param root - fixture package
 
  @throws Error when the build fails
+
+ @example
+ ```ts
+ await buildOnce(root);
+ ```
  */
 export async function buildOnce(root: string,): Promise<void> {
   /**
    How it ended.
    */
-  const code = await startBuild({ root, },).ended;
+  const code = await startBuild({ root, },)
+    .ended;
   if (code !== 0) throw new Error(`the fixture's build ended with ${String(code,)}`,);
 }
 
@@ -289,6 +378,13 @@ export type HeldBuild = RunningBuild & {
  @param hook - hook it waits at; at the others it goes on at once
 
  @returns the held build
+
+ @example
+ ```ts
+ const first = startHeldBuild({ root, hook: 'writeBundle' });
+ await first.reached;
+ first.release();
+ ```
  */
 export function startHeldBuild({
   root,

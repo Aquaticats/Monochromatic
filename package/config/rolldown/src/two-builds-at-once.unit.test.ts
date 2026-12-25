@@ -9,6 +9,7 @@
  */
 
 import {
+  mkdir,
   mkdtempDisposable,
   readdir,
   writeFile,
@@ -123,7 +124,11 @@ await describe({
                */
               const built = await filesOf(output,);
               await Promise.all(Array.from({ length: STALE_FILES_PLANTED, }, async function plant(_unused, index,) {
+                // Each file in the output folder itself and one in a folder of its own, so the two builds also
+                // meet on a folder one of them has just removed.
                 await writeFile(join(output, `earlier-${String(index,)}.txt`,), '',);
+                await mkdir(join(output, 'earlier', String(index,),), { recursive: true, },);
+                await writeFile(join(output, 'earlier', String(index,), 'chunk.txt',), '',);
               },),);
               /**
                Both builds, waiting with their files staged.
@@ -136,9 +141,11 @@ await describe({
                 await build.reached;
               },),);
               for (const build of both) build.release();
-              expect(await Promise.all(both.map(async function awaitEnded(build,) {
-                return await build.ended;
-              },),),).toStrictEqual([SUCCEEDED, SUCCEEDED,],);
+              expect(
+                await Promise.all(both.map(async function awaitEnded(build,) {
+                  return await build.ended;
+                },),),
+              ).toStrictEqual([SUCCEEDED, SUCCEEDED,],);
               expect(await filesOf(output,),).toStrictEqual(built,);
               expect(await stagingLeftBeside(output,),).toStrictEqual([],);
             },

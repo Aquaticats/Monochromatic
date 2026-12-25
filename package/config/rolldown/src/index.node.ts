@@ -1,9 +1,4 @@
 import {
-  basename,
-  extname,
-} from 'node:path';
-
-import {
   defineConfig,
   type OutputOptions,
   type Plugin,
@@ -49,7 +44,6 @@ export {
 export {
   ATOMIC_OUTPUT_DIRECTORY_PLUGIN_NAME,
   atomicOutputDirectoryPlugin,
-  stagingDirectoryFor,
 } from './atomic-output-dir.ts';
 export {
   binShebangPlugin,
@@ -425,42 +419,6 @@ const _default_1: RolldownOptions = nodeConfig();
 export default _default_1;
 
 /**
- Name of the folder one per-entry config stages its files in inside the shared staging
- directory.
-
- The entry's file name without its extension is the name of the chunk that entry emits, so two
- configs fold to one folder exactly when they emit one output file and were already replacing
- each other's bundle. Naming the folder this way keeps rolldown's own watch message readable,
- which reads `√ Rebuilt dist/final/.node.building/index/index.mjs in ...`.
-
- @param entry - Source input path one config builds
-
- @returns Directory name of this config's staged files
-
- @example
- ```ts
- stagingFolderFor({ entry: './src/index.ts' });
- // 'index'
- ```
- */
-function stagingFolderFor({ entry, }: {
-  readonly entry: string;
-},): string {
-  /**
-   Entry's file name, which the emitted chunk is named after.
-   */
-  const fileName = basename(entry,);
-  /**
-   Suffix the chunk name drops.
-   */
-  const extension = extname(fileName,);
-  return extension === '' ? fileName : fileName.slice(
-    0,
-    -extension.length,
-  );
-}
-
-/**
  Build each input as its own single-input bundle.
  
  A single build with multiple inputs hoists code shared between those
@@ -475,12 +433,11 @@ function stagingFolderFor({ entry, }: {
  clean is per-config and not watch-safe: any config cleaning the shared
  `dist/final/node` would delete sibling outputs.
  
- What a config writes goes into a staging folder of its own inside the output directory's
- sibling staging directory, and each emitted file is renamed into place
- ({@link atomicOutputDirectoryPlugin}), so every path under the output directory resolves to
- one whole file at every instant of a build: the previous build's, or this one's. A folder per
- config is what keeps that rename safe when configs share the directory: a config that staged
- into a sibling's folder would clear and rename that sibling's files.
+ What a config writes goes into a staging directory of its own beside the output directory,
+ and each emitted file is renamed into place ({@link atomicOutputDirectoryPlugin}), so every
+ path under the output directory resolves to one whole file at every instant of a build: the
+ previous build's, or this one's. A directory per config is what keeps that rename safe when
+ configs share the output directory: each clears and moves only what it staged.
  
  Nothing here removes a file an earlier build emitted and no config emits any more, so a stale
  bundle stays in the output directory until something deletes it. No task of this
@@ -511,8 +468,7 @@ export function perEntryNodeConfig(
 ): RolldownOptions[] {
   return defineConfig(entries.map(function toSingleEntryConfig(entry: string,): RolldownOptions {
     /**
-     This config's output, staged in a folder of its own inside the staging directory it shares with
-     every other config writing `outputDir`.
+     This config's output, staged in a directory of its own: a config moves only what it staged.
      */
     const placed = outputRenamedIntoPlace({
       // Every config of this list writes the same output directory, so a removal of what
@@ -522,7 +478,6 @@ export function perEntryNodeConfig(
         dir: outputDir,
         cleanDir: false,
       },
-      stagingFolder: stagingFolderFor({ entry, },),
     },);
     return {
       ...baseOptions,

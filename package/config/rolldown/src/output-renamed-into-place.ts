@@ -7,10 +7,8 @@
 
 import { resolve, } from 'node:path';
 
-import {
-  atomicOutputDirectoryPlugin,
-  stagingDirectoryFor,
-} from './atomic-output-dir.ts';
+import { atomicOutputDirectoryPlugin, } from './atomic-output-dir.ts';
+import { stagingDirectoryFor, } from './staging-directory-of-one-build.ts';
 
 import type {
   OutputOptions,
@@ -20,14 +18,12 @@ import type {
 /**
  Have a build put its files in place by renaming them there.
 
- The one wiring every flavor shares: the bundler writes into a staging directory beside the output directory with its own
- cleaning off, and {@link atomicOutputDirectoryPlugin} moves each file into place. The `cleanDir` the config asked for
- decides only whether the files this build did not make are removed once the new ones are there.
+ The one wiring every flavor shares: the bundler writes into a staging directory of this build's own beside the output
+ directory with its own cleaning off, and {@link atomicOutputDirectoryPlugin} moves each file into place. The
+ `cleanDir` the config asked for decides only whether the files this build did not make are removed once the new ones
+ are there.
 
  @param output - output options as the config means them, `dir` naming the directory the files belong in
-
- @param stagingFolder - folder of its own inside the staging directory, for a build that shares its output directory with
- sibling configs
 
  @returns output options to hand the bundler, and the plugin to add to its plugins
 
@@ -37,12 +33,8 @@ import type {
  defineConfig({ input: ['./src/client.ts',], plugins: [placed.plugin,], output: placed.output, },);
  ```
  */
-export function outputRenamedIntoPlace({
-  output,
-  stagingFolder,
-}: {
+export function outputRenamedIntoPlace({ output, }: {
   readonly output: OutputOptions & { readonly dir: string; };
-  readonly stagingFolder?: string;
 },): {
   readonly output: OutputOptions;
   readonly plugin: Plugin;
@@ -54,20 +46,18 @@ export function outputRenamedIntoPlace({
    */
   const finalDirectory = resolve(output.dir,);
   /**
-   What names the staging folder, to the plugin and to the staging directory alike.
+   Directory the bundler writes this build's files into.
    */
-  const staged = {
-    finalDirectory,
-    ...stagingFolder === undefined ? {} : { stagingFolder, },
-  };
+  const stagingDirectory = stagingDirectoryFor({ finalDirectory, },);
   return {
     output: {
       ...output,
-      dir: stagingDirectoryFor(staged,),
+      dir: stagingDirectory,
       cleanDir: false,
     },
     plugin: atomicOutputDirectoryPlugin({
-      ...staged,
+      finalDirectory,
+      stagingDirectory,
       removeStaleFiles: output.cleanDir === true,
     },),
   };

@@ -13,7 +13,7 @@
  A file written in place also shows a reader its first bytes before its last ones.
 
  This plugin takes the cleaning away from the bundler and does the replacement itself:
- the build writes into a staging directory beside the output directory,
+ each build writes into a staging directory of its own beside the output directory,
  and one rename per file moves each into place, so the name a reader opens always resolves
  to one whole file,
  either the previous build's or this build's.
@@ -30,84 +30,28 @@ import {
   rename,
   rm,
   rmdir,
-  unlink,
 } from 'node:fs/promises';
 import {
-  basename,
   dirname,
   join,
 } from 'node:path';
 
-import { isDirectoryStagedInOrGone, } from './is-directory-staged-in-or-gone.ts';
+import { isDirectoryStillUsedOrGone, } from './is-directory-still-used-or-gone.ts';
+import { removeStagingOfEndedBuilds, } from './staging-directory-of-one-build.ts';
 
 import type {
   NormalizedOutputOptions,
   Plugin,
 } from 'rolldown';
 
-//region The staging directory
+//region The plugin's name
 
 /**
  Name this plugin carries, which a test or a consumer names when it looks for the plugin.
  */
 export const ATOMIC_OUTPUT_DIRECTORY_PLUGIN_NAME = 'monochromatic:atomic-output-directory';
 
-/**
- Words appended to the output directory's own name to name the staging directory.
-
- The staging directory is the output directory's sibling, because a rename only replaces a
- name without a moment of absence inside one filesystem, and a sibling always shares one.
- */
-const STAGING_DIRECTORY_SUFFIX = '.building';
-
-/**
- The directory a build writes into before its files are renamed into the output directory.
-
- The name is derived from the output directory alone, so a build that ended before its write
- phase leaves a directory the next build of the same package clears (`buildStart`),
- and no such directory accumulates. A build whose output directory another config of the same
- build writes too takes a folder of its own inside it, named by `stagingFolder`, so a config
- never clears or renames a file another config staged.
-
- @param finalDirectory - Directory the build's files are reachable at when it settles
-
- @param stagingFolder - Folder this build stages into inside the shared staging directory, for
- a build that shares its output directory with sibling configs; absent for a build that owns
- the output directory alone
-
- @returns Sibling staging directory, hidden by its leading dot
-
- @example
- ```ts
- stagingDirectoryFor({ finalDirectory: '/repo/package/x/dist/final/node' });
- // '/repo/package/x/dist/final/.node.building'
- stagingDirectoryFor({ finalDirectory: '/repo/package/x/dist/final/node', stagingFolder: 'src-index' });
- // '/repo/package/x/dist/final/.node.building/src-index'
- ```
- */
-export function stagingDirectoryFor({
-  finalDirectory,
-  stagingFolder,
-}: {
-  readonly finalDirectory: string;
-  readonly stagingFolder?: string;
-},): string {
-  /**
-   The output directory's sibling, which every build of that directory stages inside.
-   */
-  const sharedStagingDirectory = join(
-    dirname(finalDirectory,),
-    `.${basename(finalDirectory,)}${STAGING_DIRECTORY_SUFFIX}`,
-  );
-  if (stagingFolder === undefined)
-    return sharedStagingDirectory;
-  return join(
-    sharedStagingDirectory,
-    stagingFolder,
-  );
-}
-
-//endregion The staging directory
+//endregion The plugin's name
 
 //region The emitted bundle
 
@@ -378,10 +322,14 @@ async function removeFilesThisBuildDidNotEmit({
       return !keptFileNames.has(fileName,);
     },);
   await Promise.all(staleFileNames.map(async function removeStaleFile(fileName,): Promise<void> {
-    await unlink(join(
-      finalDirectory,
-      fileName,
-    ),);
+    // `force`: a second build of this output directory running at the same time may have removed it already.
+    await rm(
+      join(
+        finalDirectory,
+        fileName,
+      ),
+      { force: true, },
+    );
   },),);
   /**
    Directories grouped by path depth, so a directory is attempted after its children.
@@ -441,7 +389,7 @@ async function removeFilesThisBuildDidNotEmit({
       }
       catch (error) {
         // A directory this build still emits into, or one a reader removed meanwhile, stays.
-        if (!isDirectoryStagedInOrGone({ error, },))
+        if (!isDirectoryStillUsedOrGone({ error, },))
           throw error;
       }
     },),);
@@ -459,53 +407,43 @@ async function removeFilesThisBuildDidNotEmit({
  Rolldown plugin that writes nothing over an existing output file and deletes nothing before it
  has the file to put there.
 
- The build's `output.dir` points at {@link stagingDirectoryFor}; this plugin renames each
- emitted file into the output directory in `writeBundle`, so every path the directory holds
- resolves to one whole file at every instant of a build.
+ The build's `output.dir` points at a directory of its own (`staging-directory-of-one-build.ts`); this plugin renames each
+ emitted file from there into the output directory in `writeBundle`, so every path the directory holds resolves to
+ one whole file at every instant of a build.
 
  @param finalDirectory - Directory the build's files must be reachable at when it settles
 
+ @param stagingDirectory - Directory the bundler writes this build's files into
+
  @param removeStaleFiles - Whether files this build did not emit are removed afterwards, which a
  consumer asked for by leaving the output directory cleaning on
-
- @param stagingFolder - Folder this build stages into inside the shared staging directory, for a
- build that shares its output directory with sibling configs; absent for a build that owns the
- output directory alone
 
  @returns Rolldown plugin staging the build's output and renaming it into place
 
  @example
  ```ts
- plugins: [atomicOutputDirectoryPlugin({ finalDirectory: '/repo/package/x/dist/final/node', removeStaleFiles: true })];
+ const finalDirectory = '/repo/package/x/dist/final/node';
+ plugins: [atomicOutputDirectoryPlugin({
+   finalDirectory,
+   stagingDirectory: stagingDirectoryFor({ finalDirectory }),
+   removeStaleFiles: true,
+ })];
  ```
  */
 export function atomicOutputDirectoryPlugin({
   finalDirectory,
+  stagingDirectory,
   removeStaleFiles,
-  stagingFolder,
 }: {
   readonly finalDirectory: string;
+  readonly stagingDirectory: string;
   readonly removeStaleFiles: boolean;
-  readonly stagingFolder?: string;
 },): Plugin {
-  /**
-   Directory every build of this output directory stages inside: the output directory's sibling.
-   */
-  const sharedStagingDirectory = stagingDirectoryFor({ finalDirectory, },);
-  /**
-   Directory the bundler writes this build's files into.
-   */
-  const stagingDirectory = stagingFolder === undefined
-    ? sharedStagingDirectory
-    : stagingDirectoryFor({
-      finalDirectory,
-      stagingFolder,
-    },);
   return {
     name: ATOMIC_OUTPUT_DIRECTORY_PLUGIN_NAME,
 
     /**
-     Clear what an earlier build left staged and make the staging directory again.
+     Make this build's staging directory, empty, and remove those of builds that ended without moving theirs.
      */
     async buildStart(): Promise<void> {
       await rm(
@@ -519,6 +457,7 @@ export function atomicOutputDirectoryPlugin({
         stagingDirectory,
         { recursive: true, },
       );
+      await removeStagingOfEndedBuilds({ finalDirectory, },);
     },
 
     writeBundle: {
@@ -560,21 +499,6 @@ export function atomicOutputDirectoryPlugin({
             recursive: true,
           },
         );
-        // A build that stages in a folder of its own leaves the shared staging directory behind
-        // empty when it is the last config of the build to settle. Removing it here keeps the
-        // build's end state the one a single-config build has, and the removal is a `rmdir` so
-        // that a sibling config still staging inside it keeps it: its own `writeBundle` takes
-        // that config's folder away when it settles.
-        try {
-          await rmdir(sharedStagingDirectory,);
-        }
-        catch (error) {
-          // A sibling config still staging inside the shared directory keeps it, and one that
-          // removed it first leaves nothing to take away: both leave this build succeeding.
-          if (!isDirectoryStagedInOrGone({ error, },)) {
-            throw error;
-          }
-        }
       },
     },
   };
