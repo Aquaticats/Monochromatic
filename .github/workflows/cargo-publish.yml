@@ -24,6 +24,7 @@ on:
         - monochromatic-dependency-catalog
         - monochromatic-browserslist
         - monochromatic-xml-edit
+        - monochromatic-podman-lean
         - monochromatic-search-shadow
         - monochromatic-nested-wayland-session
         - forbidden-regex
@@ -57,6 +58,7 @@ on:
     - 'package/dependency-catalog/core-native/Cargo.toml'
     - 'package/browserslist/core-rust/Cargo.toml'
     - 'package/xml-edit/core-rust/Cargo.toml'
+    - 'package/podman/lean/Cargo.toml'
     - 'package/search-shadow/cli/Cargo.toml'
     - 'package/nested-wayland-session/cli/Cargo.toml'
     - 'package/forbidden-strings/core/Cargo.toml'
