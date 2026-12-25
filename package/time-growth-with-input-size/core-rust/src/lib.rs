@@ -176,21 +176,28 @@ const UNCOUNTED_ROUNDS: usize = 2;
 const SIZING_ROUNDS: usize = 3;
 
 /// What:
-///     `Duration::from_millis(1)` is one millisecond.
+///     `Duration::from_micros(250)` is 250 millionths of a second.
 ///     `::` reaches a function that belongs to the type itself,
 ///     like a static method.
 /// Why:
-///     The smaller input is grown until one run takes this long,
-///     so that an interruption of some microseconds moves the figure by a few parts in a hundred at most.
+///     The smaller input is grown until one run takes this long.
+///     The clock counts in billionths of a second,
+///     so this is long enough for the odd interruption to matter little,
+///     and short enough to keep the inputs inside the processor's nearer memory:
+///     with a millisecond,
+///     parsing one element with thousands of attributes took up to 7.9 times as long
+///     for four times the attributes (2026-12-24,
+///     optimised build),
+///     and with this up to 5.3 times.
 ///     The same test then holds in a build with optimisations,
 ///     which runs many times faster,
 ///     and in one without.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SHORTEST_TRUSTED_TIME = 1; // milliseconds
+/// const SHORTEST_TRUSTED_TIME = 0.25; // milliseconds
 /// ```
-const SHORTEST_TRUSTED_TIME: Duration = Duration::from_millis(1);
+const SHORTEST_TRUSTED_TIME: Duration = Duration::from_micros(250);
 
 /// What:
 ///     `u32` is a whole number from zero to about four thousand million,

@@ -33,7 +33,7 @@ and the work to time.
 
 - The first size is doubled,
   at most six times,
-  until the quickest of three runs takes a millisecond.
+  until the quickest of three runs takes 250 microseconds.
   Work that never does fails the test,
   so an input the function gives up on early cannot pass.
 - The larger input is four times the smaller.
@@ -83,17 +83,29 @@ and holds no item that `assert_time_grows_linearly` does not reach.
 
 ## Measured
 
-Ten runs of this package's tests on 2026-12-24,
-on a computer of 30 threads at a load average of 67 to 90,
-in a build without optimisations:
+Runs on 2026-12-24 on a computer of 30 threads at a load average between 60 and 90.
+How many times as long the larger input took,
+for four times the input:
 
-- one pass,
-  each value put into a set:
-  4.14 to 4.50
-- sorting:
-  4.18 to 5.10
-- each value searched for in a list of all seen before:
-  15.42 to 17.21
+- this package's tests,
+  ten runs,
+  without optimisations:
+  - one pass,
+    each value put into a set:
+    4.16 to 4.55
+  - sorting:
+    4.39 to 5.12
+  - each value searched for in a list of all seen before:
+    15.31 to 18.70
+- XML parsing and editing tests of `package/xml-edit/core-rust`,
+  twelve runs,
+  optimised:
+  3.50 to 6.46
+- the same XML tests with 1 millisecond in place of 250 microseconds,
+  twelve runs:
+  3.84 to 7.94
+
+The limit of eight stands above the highest one-pass figure and below the lowest pairwise one.
 
 ## Test
 
