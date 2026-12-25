@@ -230,20 +230,15 @@ suspend fun <T> sweepTracksInParallel(
                     //           is drained OR the coroutine is cancelled.
                     // Why:      Promptly abandon work when the service/worker stops.
                     while (isActive) {
-                        // Asked before each song: somebody else may want the turn, or the list may be done.
-                        if (givesUp() || cursor.get() >= limit) {
-                            break
-                        }
-                        // What:     `delay` suspends this worker without holding its thread; `continue` asks again.
-                        // Why:      a worker whose seat is closed waits, and opens again while the run goes on.
+                        // What:     the inner `while` suspends this worker with `delay` for as long as its seat is closed.
+                        // Why:      it opens again while the run goes on; a worker left waiting ends with the list.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // if (!seatOpen(worker)) { await sleep(SEAT_LOOK_MS); continue; }
+                        // while (!seatOpen(worker) && !givesUp() && cursor < limit) await sleep(SEAT_LOOK_MS);
                         // ```
-                        if (!seatOpen(worker)) {
+                        while (!seatOpen(worker) && !givesUp() && cursor.get() < limit) {
                             delay(SEAT_LOOK_MS)
-                            continue
                         }
                         // What:     `pauseGate?.awaitResumed()` suspends here while the user has paused the sweep.
                         // Why:      D84 reads Pause as a temporary pause: no new claim while paused, so a paused
@@ -255,7 +250,7 @@ suspend fun <T> sweepTracksInParallel(
                         }
                         pauseGate?.awaitResumed()
                         /** This worker's freshly claimed index, or past-the-end when drained. */
-                        val index: Int = cursor.getAndIncrement()
+                        val index: Int = if (givesUp()) limit else cursor.getAndIncrement()
                         if (index >= limit) {
                             break
                         }

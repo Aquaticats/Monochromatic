@@ -21,6 +21,10 @@
 //! It is held only to look at them,
 //! never while the drive is read.
 
+// Android before API 29 has no thread-local storage of its own, and clippy built for it reports a `const`
+// initializer as one that could be `const`.
+#![allow(clippy::missing_const_for_thread_local, reason = "the initializer already is const")]
+
 /// The package that reads a file ahead;
 /// its `Drive` is a file read at a place.
 use monochromatic_file_read_ahead::{

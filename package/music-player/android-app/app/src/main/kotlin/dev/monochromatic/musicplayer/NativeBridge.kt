@@ -97,6 +97,7 @@ object NativeBridge {
     // ```ts
     // declare function nativeGiveWayOnThisThread(): void;
     // ```
+    /** Has every file the calling thread opens to measure read in turns, behind the playing song. */
     external fun nativeGiveWayOnThisThread()
 
     /** Measures an open file without touching any cache. */

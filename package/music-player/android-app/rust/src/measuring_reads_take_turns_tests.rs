@@ -341,10 +341,13 @@ fn probe_cost_of_several_readers_on_a_drive_that_pays_for_jumping() {
                                 std::thread::sleep(Duration::from_millis(3));
                                 continue;
                             }
-                            let mut last = line.lock().unwrap();
+                            let mut last = line.lock().expect("the drive");
                             let cost = if *last == file { 3 } else { 3 + jump_ms };
                             *last = file;
                             std::thread::sleep(Duration::from_millis(cost));
+                            drop(last);
+                            // The reader decodes what it got before it asks again.
+                            std::thread::sleep(Duration::from_millis(1));
                         }
                     });
                 }

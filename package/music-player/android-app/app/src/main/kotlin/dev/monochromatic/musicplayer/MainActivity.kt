@@ -1282,6 +1282,7 @@ class MainActivity : ComponentActivity() {
     // ```ts
     // window.onfocus = () => playerInFront.resumed(); window.onblur = () => playerInFront.paused();
     // ```
+    /** The screen came to the front. */
     override fun onResume() {
         super.onResume()
         PlayerInFront.resumed(this)

@@ -154,9 +154,9 @@ pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
 /// `<F: Drive + MediaSource + 'static>` is any type that can be both read ahead and decoded and borrows nothing.
 fn measuring_from<F: Drive + MediaSource + 'static>(
     file: F,
-    length: Option<usize>,
+    size: Option<usize>,
 ) -> Box<dyn MediaSource> {
-    let Some(length) = length else {
+    let Some(length) = size else {
         return Box::new(file);
     };
     let room = room_bytes();

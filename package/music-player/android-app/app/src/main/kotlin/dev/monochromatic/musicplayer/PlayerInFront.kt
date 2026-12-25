@@ -112,6 +112,7 @@ internal object PlayerInFront {
         // ```ts
         // if (shown === null) return false;
         // ```
+        /** The player's screen. */
         val activity: Activity = shown ?: return false
         return onTop && !activity.isInMultiWindowMode
     }
@@ -134,6 +135,7 @@ internal fun severalMayMeasure(context: Context): Boolean {
     // ```ts
     // const power = context.getSystemService(PowerManager);
     // ```
+    /** Whether the device is awake for a person. */
     val awake: Boolean = context.getSystemService(PowerManager::class.java).isInteractive
     /** Whether the lock screen is up. */
     val locked: Boolean = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
