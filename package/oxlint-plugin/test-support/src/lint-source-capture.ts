@@ -259,6 +259,16 @@ const captureState: { current: CapturedLintSourceData | null; } = {
 };
 
 /**
+ Reads the capture holder through a helper, so TypeScript's flow analysis does
+ not keep the null assigned before the synchronous parse callback runs.
+
+ @returns capture left by the last parser visitor, or null when none ran
+ */
+function currentCapture(): CapturedLintSourceData | null {
+  return captureState.current;
+}
+
+/**
  Capture rule whose Program visitor copies the parse before Oxlint resets it.
  */
 const CAPTURE_RULE: CreateRule = {
@@ -410,7 +420,7 @@ export function captureLintSource({
       invalid: [],
     },
   );
-  const data: CapturedLintSourceData | null = captureState.current;
+  const data = currentCapture();
   if (data === null)
     throw new Error(`Oxlint parser captured no Program for ${filename}`,);
   captureState.current = null;
