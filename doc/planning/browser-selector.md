@@ -288,22 +288,29 @@ All runs used hidden sessions while other work loaded the machine.
 
 ### Limits and unknowns
 
-- **The budget does not hold on the owner's computer yet.**
-  On 2026-12-25T06:17-05:00,
-  in a hidden KWin and with `some avg10` of `/proc/pressure/io` at 47,
-  15 links to a waiting server were shown after 27.7 ms at the median and 99.1 ms at the slowest.
+- **The budget holds on the owner's computer for a server in use,
+  measured in a hidden KWin.**
+  On 2026-12-25 between 08:55 and 08:58 -05:00,
+  with `some avg10` of `/proc/pressure/io` between 29 and 44,
+  60 links to a waiting server were shown after 4.7 ms at the median.
+  59 of them took less than 20 ms.
+  One took 52.7 ms:
+  it was the first link of its hidden KWin,
+  and KWin worked 45.6 ms of that.
   Client,
-  server and KWin worked 7.1 ms of that,
-  and waited 0.3 ms for a processor.
-  From the creation of the window to the shown frame it took 4 ms at the median.
-  The rest,
-  23.9 ms at the median and 95.4 ms at the slowest,
-  passed before the window was created.
-  In that time the server reads the list of browsers and profiles from disk again for each link:
-  every browser's desktop entry twice,
-  Firefox's profile lists and databases,
-  and Helium's settings.
-  On a rented machine with an idle disk the same links took about 3 ms.
+  server and KWin worked about 5 ms for a link at the median.
+  The link that starts the server took between 71 and 256 ms.
+  Before the browser list was kept in memory,
+  the median here was 27.7 and 34.7 ms in two sets of 15 links,
+  with the server reading the list from the busy disk for each.
+  Those sets,
+  and 30 links of the new version with 7.1 and 6.5 ms at the median and 129.4 ms at the slowest,
+  had the server's log on the disk too,
+  which a desktop has in memory.
+- Not measured yet on the owner's computer:
+  a link in the desktop's own KWin,
+  and a link after hours without one,
+  when the server's memory was taken.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
 - An idle server does not stay in memory on this machine by itself,
   except the client's file its server now locks.
