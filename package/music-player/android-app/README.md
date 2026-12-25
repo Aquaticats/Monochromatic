@@ -2360,8 +2360,7 @@ The visible sweep in `PeakSweepService` measures with `max(2, cores / 2)` thread
 also reading behind the playing song's;
 one place makes both jobs' threads (`MeasuringSweepThreads.kt`).
 What decides the number of threads decides their priority too,
-asked before each song:
-`severalMayMeasure` sets a measuring thread's priority from its own answer wherever it is asked,
+asked before each song on the thread that measures it (`takeMeasuringSeat`):
 several threads measure at nice 9
 (`SEVERAL_MEASURE_PRIORITY`,
 one step above `THREAD_PRIORITY_BACKGROUND` 10),
@@ -2370,8 +2369,7 @@ On the owner's Pixel 6 the lowest priority was kept on the four small cores:
 130.9 songs a minute at default priority with 4 threads,
 55.5 at the lowest with 4,
 96.7 at the lowest with 8;
-nice 9 on the phone was not measured yet;
-the session that started this work measures it on the owner's Pixel 6.
+nice 9 on the phone was not measured yet.
 Both jobs measure with one thread while Android reports thermal status `THERMAL_STATUS_MODERATE` or above,
 and with the count that the phone state allows otherwise (`severalMayMeasure` in `PlayerInFront.kt`;
 Android before 10 reports no thermal status).

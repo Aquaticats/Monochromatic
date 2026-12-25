@@ -63,7 +63,6 @@ import android.os.Build
 // // The browser's nearest thing is `document.visibilityState`.
 // ```
 import android.os.PowerManager
-import android.os.Process
 
 // What:     `object` is a class with exactly one instance, named by the class itself.
 // Why:      the activity writes and the worker reads, in one process, with no handle to pass between them.
@@ -129,10 +128,8 @@ internal object PlayerInFront {
 }
 
 /**
- * Whether either measuring job may measure with several threads now, and the priority of a measuring thread from
- * the same answer: a [MeasuringSweepThread] is set to nice [SEVERAL_MEASURE_PRIORITY] (9) when this answers true
- * and to `Process.THREAD_PRIORITY_LOWEST` when it answers false. Both jobs ask it before each song, where they decide
- * the number of threads and again on the thread that measures.
+ * Whether either measuring job may measure with several threads now. Asked before each song: for the number of
+ * threads, and by [takeMeasuringSeat] for the priority of the thread that measures.
  *
  * A phone at Android's thermal status `THERMAL_STATUS_MODERATE` or above measures with one thread, whatever else the
  * phone is doing; Android before 10 reports no thermal status and is not held back by heat.
@@ -171,12 +168,6 @@ internal fun severalMayMeasure(context: Context): Boolean {
     val locked: Boolean = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
     /** Screens this app can see. */
     val screens: Int = context.getSystemService(DisplayManager::class.java).displays.size
-    /** Whether several threads may measure now: not hot, and nobody uses the phone or only the player is in front. */
-    val several: Boolean = !hot && (!awake || locked || (screens == 1 && PlayerInFront.alone()))
-    if (Thread.currentThread() is MeasuringSweepThread) {
-        Process.setThreadPriority(
-            if (several) SEVERAL_MEASURE_PRIORITY else Process.THREAD_PRIORITY_LOWEST,
-        )
-    }
-    return several
+    // Not hot, and nobody uses the phone or only the player is in front.
+    return !hot && (!awake || locked || (screens == 1 && PlayerInFront.alone()))
 }

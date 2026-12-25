@@ -293,18 +293,17 @@ asking its size),
 which several threads now make side by side.
 
 Both jobs' threads ask for their turns
-(`letMeasuringReadsGiveWay` in `MeasuringSweepThreads.kt`),
+(`takeMeasuringSeat` in `MeasuringSweepThreads.kt`),
 so the visible service's reads wait behind the playing song and one another as the charging job's do.
 
 ### The threads' priority
 
 One maker (`measuringSweepDispatcher` in `MeasuringSweepThreads.kt`) makes every measuring thread of either job.
-What decides the number of threads decides their priority too,
-asked in the same place before each song:
-`severalMayMeasure` (`PlayerInFront.kt`) sets a `MeasuringSweepThread`'s priority from its own answer whenever it is
-asked,
-and both jobs ask it at the seat before each song and again on the thread that measures
-(`warmTrackBlocking` in `PeakMeasurer.kt` and `MusicFolderMeasuring.measure`):
+What decides the number of threads decides their priority too:
+`severalMayMeasure` (`PlayerInFront.kt`) is asked before each song for the number,
+and again by `takeMeasuringSeat` on the thread that then measures the song,
+for its priority
+(from `warmTrackBlocking` in `PeakMeasurer.kt` and `MusicFolderMeasuring.measure`):
 
 - Several threads may measure (`severalMayMeasure`):
   nice 9,

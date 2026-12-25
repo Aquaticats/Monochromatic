@@ -1,5 +1,5 @@
 // The threads both measuring jobs read music on (the charging job and the visible analysis service): one place makes
-// each of them, all at the lowest priority, and each asks that its reads take turns behind the playing song.
+// them, and before each song one call gives the thread its priority and lets its reads wait behind the playing song.
 
 // What:     `package` places these beside the jobs that use them.
 // Why:      they share the package's internal names.
@@ -11,14 +11,22 @@
 package dev.monochromatic.musicplayer
 
 // What:     `Process` is Android's call for a thread's Linux priority.
-// Why:      each measuring thread lowers itself to the lowest priority, so the playing song and the screen go first on
-//           the processor.
+// Why:      a measuring thread stands behind the playing song and the screen on the processor.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { setPriority } from "node:os";
 // ```
 import android.os.Process
+
+// What:     `Context` is the handle to Android's services and this app's files.
+// Why:      whether several threads may measure is asked of the screen, the lock and the phone's heat.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Global: `document.visibilityState` needs no handle.
+// ```
+import android.content.Context
 
 // What:     `Executors` makes pools of threads.
 // Why:      each job needs a pool of its own, made in the one place a measuring thread is made.
@@ -70,7 +78,7 @@ internal const val SEVERAL_MEASURE_PRIORITY: Int = 9
 // ```
 /**
  * A thread of either measuring job, which runs `work`. It starts at `THREAD_PRIORITY_LOWEST`; before each song
- * `severalMayMeasure` (`PlayerInFront.kt`) sets its priority from whether several threads may measure.
+ * [takeMeasuringSeat] sets its priority anew.
  */
 internal class MeasuringSweepThread(private val work: Runnable, name: String) : Thread(name) {
     /** Starts at the lowest priority and does the pool's work. */
@@ -94,12 +102,19 @@ internal val chargingSweepDispatcher: CoroutineDispatcher =
     measuringSweepDispatcher(CHARGING_SWEEP_WORKERS, "peak-sweep-charging")
 
 /**
- * Called on a measuring thread before the native library reads a music file.
- * On a thread of either measuring job it has that thread's reads take turns behind the playing song
- * (`measuring_reads_take_turns.rs`); every other thread reads as before.
+ * Called before the native library reads a song, on the thread that will read it.
+ *
+ * On a thread of either measuring job it sets the thread's priority, nice [SEVERAL_MEASURE_PRIORITY] while several
+ * threads may measure and the lowest while one does, and has the thread's reads take turns behind the playing song
+ * (`measuring_reads_take_turns.rs`). It is asked before each song, because somebody may have picked the phone up since
+ * the last one, and on this thread, because a coroutine may go on on another thread of its pool.
+ * Every other thread keeps its priority and reads as before.
  */
-internal fun letMeasuringReadsGiveWay() {
+internal fun takeMeasuringSeat(context: Context) {
     if (Thread.currentThread() is MeasuringSweepThread) {
+        Process.setThreadPriority(
+            if (severalMayMeasure(context)) SEVERAL_MEASURE_PRIORITY else Process.THREAD_PRIORITY_LOWEST,
+        )
         PrivateCacheCalls.giveWayOnThisThread()
     }
 }
