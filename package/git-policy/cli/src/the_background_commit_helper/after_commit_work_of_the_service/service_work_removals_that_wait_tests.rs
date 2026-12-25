@@ -634,11 +634,11 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
             wake.notify_all();
         }
         let finished = loop {
-            let event = events_receiver
+            let next_event = events_receiver
                 .recv_timeout(Duration::from_secs(60))
                 .expect("the second call finishes after the running sweep ends");
-            if event.starts_with("second:") {
-                break event;
+            if next_event.starts_with("second:") {
+                break next_event;
             }
         };
         assert!(
