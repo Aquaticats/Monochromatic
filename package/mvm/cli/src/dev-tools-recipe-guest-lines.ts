@@ -95,49 +95,65 @@ export function machineTracesRemovalLinesOf({
 
  @param system - system whose package list the marker names
 
+ @param componentValues - manifest values of components whose install lines carry a digest, by manifest key
+
  @returns shell lines
 
  @example
  ```ts
- manifestLinesOf({ pins, system: 'ubuntu' });
+ manifestLinesOf({ componentValues: {}, pins, system: 'ubuntu' });
  ```
  */
 export function manifestLinesOf({
+  componentValues = {},
   pins,
   system = 'ubuntu',
 }: {
+  readonly componentValues?: Readonly<Record<string, string>>;
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
 },): readonly string[] {
+  /**
+   Manifest value of one component: its recorded value when the recipe gave
+   one, else its release or package list, which an older image names without
+   install-line digest and so installs that component once again.
+   */
+  function valueOf(key: string, release: string,): string {
+    /**
+     Value the recipe recorded for this component, when it recorded one.
+     */
+    const recorded = componentValues[key];
+    return (recorded === undefined) ? `${key}=${release}` : `${key}=${recorded}`;
+  }
   return [
     '{',
     String.raw`  printf '%s\n' 'digest=${DEV_TOOLS_DIGEST_PLACEHOLDER}'`,
-    String.raw`  printf '%s\n' ${quotedWord(`node=${pins.node
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`pnpm=${pins.pnpm
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`pants=${pins.pants
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`monochromatic-lint=${pins.linter
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`cargo-nextest=${pins.nextest
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`cargo-shadow=${pins.cargoShadow
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`rust=${pins.rust
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`rustup-init=${pins.rustupInit
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`podman=${pins.podman
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`git=${pins.git
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`git-lfs=${pins.gitLfs
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`openssh=${pins.openssh
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`packages=${devToolsPackagesOf(system,)
-      .join(' ',)}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('node', pins.node
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('pnpm', pins.pnpm
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('pants', pins.pants
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('monochromatic-lint', pins.linter
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('cargo-nextest', pins.nextest
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('cargo-shadow', pins.cargoShadow
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('rust', pins.rust
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('rustup-init', pins.rustupInit
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('podman', pins.podman
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('git', pins.git
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('git-lfs', pins.gitLfs
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('openssh', pins.openssh
+      .release,),)}`,
+    String.raw`  printf '%s\n' ${quotedWord(valueOf('packages', devToolsPackagesOf(system,)
+      .join(' ',),),)}`,
     `} > ${DEV_TOOLS_MANIFEST_PATH}`,
     `chmod 0644 ${DEV_TOOLS_MANIFEST_PATH}`,
   ];

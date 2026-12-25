@@ -274,6 +274,59 @@ await describe({
       },
     },),
     it({
+      name: 'makes /usr/bin/git the recipe Git on Ubuntu with a local diversion and leaves CachyOS alone',
+      fn: async () => {
+        /**
+         Folder holding the fixed fixture lock.
+         */
+        const root = await rootWithFixedLock();
+        /**
+         Ubuntu recipe, whose link to the recipe Git must stand at /usr/bin/git.
+         */
+        const ubuntu = await devToolsRecipeOf({ root, },);
+        /**
+         CachyOS recipe, whose pacman Git already is at least the pinned release.
+         */
+        const cachyos = await devToolsRecipeOf({ root, system: 'cachyos', },);
+        /**
+         Ubuntu script lines.
+         */
+        const lines = ubuntu.script.split('\n',);
+        /**
+         Line that checks whether a local diversion already exists.
+         */
+        const check = lines.indexOf(
+          'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" != LOCAL; then',
+        );
+        expect(check,).toBeGreaterThan(-1,);
+        expect(lines.slice(check, check + 4,),).toEqual([
+          'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" != LOCAL; then',
+          '  dpkg-divert --local --rename --add /usr/bin/git',
+          'fi',
+          'link_tool /opt/mvm-dev-tools/git/bin/git /usr/bin/git',
+        ],);
+        expect(lines.indexOf('link_tool() {',),).toBeLessThan(check,);
+        /**
+         First line of the cleanup that restores Ubuntu's own Git.
+         */
+        const cleanup = lines.indexOf(
+          'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" = LOCAL; then',
+        );
+        expect(cleanup,).toBeGreaterThan(-1,);
+        expect(cleanup,).toBeLessThan(check,);
+        // The link goes before the diversion, whatever it points at: dpkg-divert puts nothing back over another file.
+        expect(lines.slice(cleanup, cleanup + 4,),).toEqual([
+          'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" = LOCAL; then',
+          '  if test -L /usr/bin/git; then rm --force /usr/bin/git; fi',
+          '  dpkg-divert --local --rename --remove /usr/bin/git',
+          'fi',
+        ],);
+        expect(ubuntu.script,).toContain('link_tool /opt/mvm-dev-tools/git/bin/git /usr/local/bin/git',);
+        expect(cachyos.script,).not.toContain('dpkg-divert',);
+        expect(cachyos.script,).not.toContain('/usr/bin/git',);
+      },
+    },),
+    it({
       name: 'never refreshes and installs a CachyOS package without upgrading the whole system',
       fn: async () => {
         /**
@@ -390,21 +443,21 @@ await describe({
          */
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
         for (const line of [
-          `node=${pins.node.release}`,
-          `pnpm=${pins.pnpm.release}`,
-          `pants=${pins.pants.release}`,
-          `monochromatic-lint=${pins.linter.release}`,
-          `cargo-nextest=${pins.nextest.release}`,
-          `cargo-shadow=${pins.cargoShadow.release}`,
-          `rust=${pins.rust.release}`,
-          `rustup-init=${pins.rustupInit.release}`,
-          `podman=${pins.podman.release}`,
-          `git=${pins.git.release}`,
-          `git-lfs=${pins.gitLfs.release}`,
-          `openssh=${pins.openssh.release}`,
-          `packages=${DEV_TOOLS_PACKAGES.join(' ',)}`,
+          `node=${pins.node.release}:`,
+          `pnpm=${pins.pnpm.release}:`,
+          `pants=${pins.pants.release}:`,
+          `monochromatic-lint=${pins.linter.release}:`,
+          `cargo-nextest=${pins.nextest.release}:`,
+          `cargo-shadow=${pins.cargoShadow.release}:`,
+          `rust=${pins.rust.release}:`,
+          `rustup-init=${pins.rustupInit.release}:`,
+          `podman=${pins.podman.release}:`,
+          `git=${pins.git.release}:`,
+          `git-lfs=${pins.gitLfs.release}:`,
+          `openssh=${pins.openssh.release}:`,
+          `packages=${DEV_TOOLS_PACKAGES.join(' ',)}:`,
         ]) {
-          expect(script,).toContain(`'${line}'`,);
+          expect(script,).toContain(`'${line}`,);
         }
         expect(script,).toContain(`'digest=${digest}'`,);
         for (const tool of ['node', 'npm', 'npx', 'pnpm', 'pants', 'monochromatic-lint', 'cargo-nextest', 'git', 'git-lfs', 'rustup',]) {
@@ -428,22 +481,56 @@ await describe({
         expect(script,).toContain('dev_tools_has() {',);
         expect(script,).toContain('grep --fixed-strings --quiet --line-regexp -- "$1=$2"',);
         for (const guard of [
-          `if ! dev_tools_has 'packages' '${DEV_TOOLS_PACKAGES.join(' ',)}'; then`,
-          `if ! dev_tools_has 'node' '${pins.node.release}'; then`,
-          `if ! dev_tools_has 'pnpm' '${pins.pnpm.release}'; then`,
-          `if ! dev_tools_has 'pants' '${pins.pants.release}'; then`,
-          `if ! dev_tools_has 'monochromatic-lint' '${pins.linter.release}'; then`,
-          `if ! dev_tools_has 'cargo-nextest' '${pins.nextest.release}'; then`,
-          `if ! dev_tools_has 'cargo-shadow' '${pins.cargoShadow.release}'; then`,
-          `if ! dev_tools_has 'podman' '${pins.podman.release}'; then`,
-          `if ! dev_tools_has 'git' '${pins.git.release}'; then`,
-          `if ! dev_tools_has 'git-lfs' '${pins.gitLfs.release}'; then`,
-          `if ! dev_tools_has 'openssh' '${pins.openssh.release}'; then`,
-          `if ! { dev_tools_has 'rust' '${pins.rust.release}' && dev_tools_has 'rustup-init' '${pins.rustupInit.release}'; }; then`,
+          `dev_tools_has 'packages' '${DEV_TOOLS_PACKAGES.join(' ',)}:`,
+          `dev_tools_has 'node' '${pins.node.release}:`,
+          `dev_tools_has 'pnpm' '${pins.pnpm.release}:`,
+          `dev_tools_has 'pants' '${pins.pants.release}:`,
+          `dev_tools_has 'monochromatic-lint' '${pins.linter.release}:`,
+          `dev_tools_has 'cargo-nextest' '${pins.nextest.release}:`,
+          `dev_tools_has 'cargo-shadow' '${pins.cargoShadow.release}:`,
+          `dev_tools_has 'podman' '${pins.podman.release}:`,
+          `dev_tools_has 'git' '${pins.git.release}:`,
+          `dev_tools_has 'git-lfs' '${pins.gitLfs.release}:`,
+          `dev_tools_has 'openssh' '${pins.openssh.release}:`,
+          `dev_tools_has 'rust' '${pins.rust.release}:`,
+          `dev_tools_has 'rustup-init' '${pins.rustupInit.release}:`,
         ]) {
           expect(script,).toContain(guard,);
         }
         expect(script,).not.toContain('rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm',);
+      },
+    },),
+    it({
+      name: 'installs a component again when its release stands but its install lines changed',
+      fn: async () => {
+        /**
+         Recipe that builds Git from source.
+         */
+        const source = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Recipe with the same Git release but finished archive install lines.
+         */
+        const compiled = await devToolsRecipeOf({
+          compiledPrograms: { git: { sha256: 'a'.repeat(64,), }, },
+          root: REPO_ROOT,
+        },);
+        /**
+         Pins the Git release comes from.
+         */
+        const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
+        /**
+         Git guard line of one recipe script.
+         */
+        function gitGuardOf(script: string,): string {
+          return script.split('\n',)
+            .find(function isGitGuard(line,) {
+              return line.startsWith(`if ! dev_tools_has 'git' '${pins.git.release}:`,);
+            },)
+            ?? '';
+        }
+        expect(gitGuardOf(source.script,),).not.toBe('',);
+        expect(gitGuardOf(compiled.script,),).not.toBe('',);
+        expect(gitGuardOf(compiled.script,),).not.toBe(gitGuardOf(source.script,),);
       },
     },),
     it({

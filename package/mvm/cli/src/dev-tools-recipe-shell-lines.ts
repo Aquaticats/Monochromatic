@@ -10,6 +10,8 @@
  @module
  */
 
+import { createHash, } from 'node:crypto';
+
 import {
   DEV_TOOLS_BIN_DIR,
   DEV_TOOLS_DIGEST_PLACEHOLDER,
@@ -45,6 +47,8 @@ import {
   opensshBuildLinesOf,
   quotedWord,
   rustLinesOf,
+  systemGitCleanupLinesOf,
+  systemGitPathLinesOf,
 } from './dev-tools-recipe-tool-lines.ts';
 import {
   guestAccountLinesOf,
@@ -195,13 +199,39 @@ export function devToolsRecipeTemplateOf({
    */
   const compiledOpenssh = (opensshCompiled === undefined) ? {} : { compiledSha256: opensshCompiled.sha256, };
   /**
-   One component's install block, skipped when the manifest already names the
-   same release, so a machine from an image whose lock differs in one tool
-   installs only that tool.
+   Manifest value of each component: its release or package list and a digest
+   of the lines that install it, so a changed way of installing the same
+   release installs that component again.
+   */
+  const componentValues: Record<string, string> = {};
+  /**
+   Digest of one component's own install lines and removals.
+
+   @param body - shell lines that install the component
+
+   @param remove - folders or links that go before reinstalling it
+
+   @returns short hexadecimal digest
+   */
+  function componentDigestOf({
+    body,
+    remove,
+  }: {
+    readonly body: readonly string[];
+    readonly remove: readonly string[];
+  },): string {
+    return createHash('sha256',)
+      .update(JSON.stringify({ body, remove, },),)
+      .digest('hex',)
+      .slice(0, 16,);
+  }
+  /**
+   One component's install block, skipped only when the manifest already holds
+   both its release and the digest of its install lines.
 
    @param marker - manifest key the component is recorded under
 
-   @param value - manifest value of the release this recipe installs
+   @param value - release or package list this recipe installs
 
    @param remove - folders or links that go before reinstalling the component
 
@@ -220,8 +250,13 @@ export function devToolsRecipeTemplateOf({
     readonly remove: readonly string[];
     readonly value: string;
   },): readonly string[] {
+    /**
+     Manifest value of this component, naming its release and install lines.
+     */
+    const counted = `${value}:${componentDigestOf({ body, remove, },)}`;
+    componentValues[marker] = counted;
     return [
-      `if ! dev_tools_has ${quotedWord(marker,)} ${quotedWord(value,)}; then`,
+      `if ! dev_tools_has ${quotedWord(marker,)} ${quotedWord(counted,)}; then`,
       ...remove.map(function removeLine(path,) {
         return `  rm --recursive --force ${path}`;
       },),
@@ -245,6 +280,15 @@ export function devToolsRecipeTemplateOf({
     'dev_tools_has() {',
     `  test -f ${DEV_TOOLS_MANIFEST_PATH} || return 1`,
     `  grep --fixed-strings --quiet --line-regexp -- "$1=$2" ${DEV_TOOLS_MANIFEST_PATH}`,
+    '}',
+    'link_tool() {',
+    '  target="$1"',
+    '  link="$2"',
+    '  if test -L "$link" && test "$(readlink "$link")" = "$target"; then',
+    '    return 0',
+    '  fi',
+    '  mkdir --parents "$(dirname "$link")"',
+    '  ln --force --symbolic "$target" "$link"',
     '}',
     `mkdir --parents ${DEV_TOOLS_ROOT}`,
     ...componentLinesOf({
@@ -357,10 +401,14 @@ export function devToolsRecipeTemplateOf({
         .release,
     },),
     ...componentLinesOf({
-      body: gitBuildLinesOf({
-        ...compiledGit,
-        pins,
-      },),
+      body: [
+        ...systemGitCleanupLinesOf(system,),
+        ...gitBuildLinesOf({
+          ...compiledGit,
+          pins,
+        },),
+        ...systemGitPathLinesOf(system,),
+      ],
       marker: 'git',
       remove: [DEV_TOOLS_GIT_PREFIX,],
       value: pins.git
@@ -383,12 +431,38 @@ export function devToolsRecipeTemplateOf({
       value: pins.openssh
         .release,
     },),
-    `if ! { dev_tools_has ${quotedWord('rust',)} ${quotedWord(pins.rust
-      .release,)} && dev_tools_has ${quotedWord('rustup-init',)} ${quotedWord(pins.rustupInit
-      .release,)}; }; then`,
-    `  rm --recursive --force ${DEV_TOOLS_RUSTUP_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}`,
-    ...rustLinesOf(pins,),
-    'fi',
+    ...(function rustComponentLinesOf(): readonly string[] {
+      /**
+       Lines that install rustup and the locked Rust toolchain.
+       */
+      const body = rustLinesOf(pins,);
+      /**
+       Folders the installer replaces.
+       */
+      const remove = [DEV_TOOLS_RUSTUP_HOME, DEV_TOOLS_RUSTUP_CARGO_HOME,];
+      /**
+       Digest of rustup and Rust together, since one list installs both.
+       */
+      const digest = componentDigestOf({ body, remove, },);
+      /**
+       Manifest values naming both releases and their install lines.
+       */
+      const rustValue = `${pins.rust.release}:${digest}`;
+      /**
+       Manifest value of rustup-init.
+       */
+      const rustupInitValue = `${pins.rustupInit.release}:${digest}`;
+      componentValues.rust = rustValue;
+      componentValues['rustup-init'] = rustupInitValue;
+      return [
+        `if ! { dev_tools_has ${quotedWord('rust',)} ${quotedWord(rustValue,)} && dev_tools_has ${quotedWord('rustup-init',)} ${quotedWord(rustupInitValue,)}; }; then`,
+        ...remove.map(function removeLine(path,) {
+          return `  rm --recursive --force ${path}`;
+        },),
+        ...body,
+        'fi',
+      ];
+    })(),
     `mkdir --parents ${DEV_TOOLS_BIN_DIR}`,
     `printf '%s\\n' '#!/bin/sh' 'export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}' 'exec ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup "$@"' > ${DEV_TOOLS_BIN_DIR}/rustup`,
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
@@ -397,6 +471,7 @@ export function devToolsRecipeTemplateOf({
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     ...devToolsPackageCleanLinesOf(system,),
     ...manifestLinesOf({
+      componentValues,
       pins,
       system,
     },),

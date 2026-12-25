@@ -6,6 +6,8 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import {
   memoryGiBArgument,
@@ -25,6 +27,7 @@ import {
 } from './config.ts';
 import {
   type GcloudBootImageChoice,
+  type GcloudStoredImageListing,
   gcloudBootImageOf,
   lookUpGcloudStoredImages,
 } from './dev-tools-image-choice.ts';
@@ -148,7 +151,19 @@ export async function resolveGcloudRunCommitSetup({
     nowMs,
     project,
     rl,
-  },);
+  },)
+    .catch(function listingRejected(error: unknown,): GcloudStoredImageListing {
+      /**
+       Masked reason the listing rejected, which still leaves a reader when a
+       kept template disk stands and this promise is never awaited.
+       */
+      const reason = caughtValueText(error,);
+      rl.debug(`the Google Cloud stored dev-tools image listing failed: ${reason}`,);
+      return {
+        ok: false,
+        reason,
+      };
+    },);
   /**
    The host's public key, read before any machine is made.
    */
