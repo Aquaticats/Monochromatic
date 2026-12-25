@@ -93,12 +93,12 @@ function beamOutputTooLargeMessage({
    */
   const named = ((command === undefined) || (command.trim() === ''))
     ? 'the command'
-    : `\`${command}\``;
+    : `the command \`${command}\``;
   /**
    What the answer did arrive with, masked and cut to its two ends when long.
    */
   const arrived = maskBeamText(`${answer.stderr}${answer.stdout}`.trim(),);
-  return `the command ${named} at Beam printed output larger than Beam passes on, so its output and exit status were lost; write its output to a file in the guest and bring that back with \`mvm pull\` or \`--pull\` of \`mvm run-commit\`${
+  return `${named} at Beam printed output larger than Beam passes on, so its output and exit status were lost; write its output to a file in the guest and bring that back with \`mvm pull\` or \`--pull\` of \`mvm run-commit\`${
     (arrived === '') ? '' : `; what arrived: ${arrived}`
   }`;
 }
