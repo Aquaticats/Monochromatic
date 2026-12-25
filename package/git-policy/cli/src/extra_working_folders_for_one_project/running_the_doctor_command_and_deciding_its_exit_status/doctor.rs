@@ -670,7 +670,7 @@ impl DoctorRead {
             counted,
         };
         // The fsmonitor line that says it is off as decided needs nobody.
-        let fsmonitor: String = match counted {
+        let fsmonitor_said: String = match counted {
             Some(list) if fsmonitor.contains(OFF_AS_DECIDED) => {
                 list.borrow_mut()
                     .push(String::from("doctor: fsmonitor: off as decided"));
@@ -684,7 +684,7 @@ impl DoctorRead {
         let notes: String = format!(
             "{}{}{}",
             render_notes(&findings),
-            fsmonitor,
+            fsmonitor_said,
             (sections.owed_index_records)(&viewpoint)
         );
         // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
