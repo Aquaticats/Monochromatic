@@ -304,8 +304,8 @@ impl Controller {
         self.wait_for_a_folder(name, then, move || {
             #[cfg(test)]
             {
-                if let Some(how) = how.as_ref() {
-                    return crate::named_paths::look_with(&paths, &how.mount_points, &how.ask, how.wait);
+                if let Some(lent) = how.as_ref() {
+                    return crate::named_paths::look_with(&paths, &lent.mount_points, &lent.ask, lent.wait);
                 }
             }
             return crate::named_paths::look_at_named_paths(&paths);

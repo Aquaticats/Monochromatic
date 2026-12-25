@@ -14,6 +14,7 @@ use crate::named_paths::{
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use crate::session::Session;
+use crate::sweep_report::SweepReport;
 use std::path::{
     Path,
     PathBuf,
@@ -37,12 +38,13 @@ struct Rig {
     tree: TempTree,
     controller: Controller,
     updates: Arc<Mutex<Vec<Update>>>,
+    reports: Arc<Mutex<Vec<SweepReport>>>,
 }
 
 fn controller_with(
     tree: &TempTree,
     cache: CacheHandle,
-) -> (Controller, Arc<Mutex<Vec<Update>>>) {
+) -> (Controller, Arc<Mutex<Vec<Update>>>, Arc<Mutex<Vec<SweepReport>>>) {
     let updates: Arc<Mutex<Vec<Update>>> = Arc::default();
     let sink = Arc::clone(&updates);
     let mut controller = Controller::new(
@@ -50,9 +52,22 @@ fn controller_with(
         None,
         cache,
     );
+    let reports: Arc<Mutex<Vec<SweepReport>>> = Arc::default();
+    let report_sink = Arc::clone(&reports);
+    controller.sweep_sink = Arc::new(move |report| return report_sink.lock().expect("reports").push(report));
     controller.music_folder_test_paths = Some((tree.path("app"), tree.path("home")));
     controller.folder_questions.answers_are_polled_in_a_test = true;
-    return (controller, updates);
+    return (controller, updates, reports);
+}
+
+fn drain_reports(
+    controller: &mut Controller,
+    reports: &Arc<Mutex<Vec<SweepReport>>>,
+) {
+    let arrived: Vec<SweepReport> = std::mem::take(&mut *reports.lock().expect("reports"));
+    for report in arrived {
+        controller.handle_command(Command::SweepReport(report));
+    }
 }
 
 fn put_song(
@@ -71,11 +86,12 @@ impl Rig {
         put_song(&tree.path("two"), "b.flac");
         put_song(&tree.path("two"), "c.flac");
         std::fs::create_dir_all(tree.path("home")).expect("home");
-        let (controller, updates) = controller_with(&tree, CacheHandle::open_degraded());
+        let (controller, updates, reports) = controller_with(&tree, CacheHandle::open_degraded());
         return Rig {
             tree,
             controller,
             updates,
+            reports,
         };
     }
 
@@ -107,6 +123,7 @@ impl Rig {
     }
 
     fn turn(&mut self) {
+        drain_reports(&mut self.controller, &self.reports);
         self.controller.poll_folder_presence();
         self.controller.poll_folder_wait();
         self.controller.poll_music_folder_events();
@@ -445,7 +462,7 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
                 .push(Update::KeystoreEvent(event));
         }),
     );
-    let (mut first, _updates) = controller_with(&tree, cache);
+    let (mut first, _first_updates, first_reports) = controller_with(&tree, cache);
     let song_a: PathBuf = tree.path("one/a.flac");
     let song_b: PathBuf = tree.path("two/b.flac");
     first.named_paths_how = Some(HowToLook {
@@ -469,6 +486,7 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
             Instant::now() < deadline,
             "the private cache did not take the levels"
         );
+        drain_reports(&mut first, &first_reports);
         first.poll_folder_wait();
         first.poll_music_folder_events();
         first.poll_restore_events();
@@ -507,7 +525,7 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
         truepeak_core::KeystoreAnswer::Opened([0xA5_u8; 32]),
         crate::peakcache_events::keystore_notice_sink_from(|_event| {}),
     );
-    let (mut second, _updates) = controller_with(&tree, cache_second);
+    let (mut second, _second_updates, second_reports) = controller_with(&tree, cache_second);
     put_song(&tree.path("one"), "d.flac");
     second.named_paths_how = Some(HowToLook {
         mount_points: vec![tree.path("one"), tree.path("two")],
@@ -521,12 +539,13 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
         auto_play: false,
         playback_mode: PlaybackMode::InOrder,
     });
-    let deadline = Instant::now() + PROMPT;
+    let second_deadline = Instant::now() + PROMPT;
     while !(second.queue.len() == 2 && second.peaks.get_path(&song_a).is_some()) {
         assert!(
-            Instant::now() < deadline,
+            Instant::now() < second_deadline,
             "the saved level was not found under another list"
         );
+        drain_reports(&mut second, &second_reports);
         second.poll_folder_wait();
         second.poll_music_folder_events();
         second.poll_restore_events();
@@ -560,7 +579,7 @@ fn the_next_ordinary_start_shows_the_chosen_folder_at_its_place_after_opened_son
         ..Session::default()
     };
     stored.save().expect("the session is written");
-    let (mut visitor, _updates) = controller_with(&rig.tree, CacheHandle::open_degraded());
+    let (mut visitor, _visitor_updates, visitor_reports) = controller_with(&rig.tree, CacheHandle::open_degraded());
     visitor.named_paths_how = Some(HowToLook {
         mount_points: vec![rig.tree.path("one"), rig.tree.path("two")],
         ask: Arc::new(crate::named_paths::kind_of) as Ask,
@@ -578,6 +597,7 @@ fn the_next_ordinary_start_shows_the_chosen_folder_at_its_place_after_opened_son
         && visitor.queue.current_path() == Some(&rig.tree.path("two/b.flac")))
     {
         assert!(Instant::now() < deadline, "the opened songs did not arrive");
+        drain_reports(&mut visitor, &visitor_reports);
         visitor.poll_folder_wait();
         visitor.poll_music_folder_events();
         visitor.poll_restore_events();

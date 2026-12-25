@@ -206,7 +206,11 @@ fn a_drive_that_does_not_answer_does_not_hold_back_the_others() {
     let looked = look_with(&paths, &mounts, &ask, Duration::from_millis(100));
     assert_eq!(
         looked,
-        found(tree.path("live"), Some(tree.path("live/b.flac")))
+        Looked::OpenedSongs {
+            songs: vec![tree.path("dead/a.flac"), tree.path("live/b.flac")],
+            select: Some(tree.path("live/b.flac")),
+        },
+        "the silent drive's song stays while the answering one is selected"
     );
 }
 
