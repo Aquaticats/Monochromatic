@@ -13,6 +13,7 @@ import {
   spawn as startProcess,
   type ChildProcess,
 } from 'node:child_process';
+import { once, } from 'node:events';
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
@@ -32,6 +33,7 @@ import {
   createSandbox,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
+import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
 import {
   filesIn,
   standInMachines,
@@ -533,8 +535,11 @@ await describe({
         expect(await seenOrEnded(started, made,),).toBe('started',);
         if (started.child.pid === undefined)
           throw new Error('the run never started',);
+        // The run's own process only, as a person's `kill -9` ends it: the supervisor it
+        // started sees its parent gone and ends the ssh group within its watch interval,
+        // where a group SIGKILL leaves that group running and holding the pipes open.
         process.kill(
-          -started.child.pid,
+          started.child.pid,
           'SIGKILL',
         );
         await started.ended;
@@ -567,6 +572,69 @@ await describe({
         const destroyed = await made.mvm(['destroy', shortName,],);
         expect(destroyed.exitCode,).toBe(0,);
         expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'a later aws command ends the machine a killed run-commit left and the next one says so once',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        const started = await startRunCommit(
+          made,
+          [
+            'run-commit',
+            '--location',
+            'us-east-1',
+            '--',
+            'sleep 300',
+          ],
+        );
+        expect(await seenOrEnded(started, made,),).toBe('started',);
+        if (started.child.pid === undefined)
+          throw new Error('the run never started',);
+        process.kill(
+          -started.child.pid,
+          'SIGKILL',
+        );
+        await started.ended;
+        /**
+         The machine the killed run left running.
+         */
+        const running = await runningMachinesOf(made,);
+        expect(running,).toHaveLength(1,);
+        /**
+         Full name of that machine.
+         */
+        const fullName = running[0] ?? '';
+        /**
+         Short name of that machine, without the mvm- prefix.
+         */
+        const shortName = fullName.startsWith('mvm-',)
+          ? fullName.slice('mvm-'.length,)
+          : fullName;
+        /**
+         Command whose detached sweep ends the machine.
+         */
+        const first = await made.mvm(['list',],);
+        expect(first.exitCode,).toBe(0,);
+        await until({
+          holds: async () => (await runningMachinesOf(made,)).length === 0,
+          what: 'the detached sweep to end the machine',
+        },);
+        /**
+         Command that prints the line the worker left.
+         */
+        const printed = await made.mvm(['list',],);
+        expect(printed.exitCode,).toBe(0,);
+        expect(printed.stderr,).toContain(`ended mvm-${shortName} on the aws backend, which a run that ended left behind`,);
+        /**
+         Command after the line was printed once.
+         */
+        const later = await made.mvm(['list',],);
+        expect(later.stderr,).not.toContain(`ended mvm-${shortName}`,);
       },
     },),
 
@@ -706,6 +774,61 @@ await describe({
           expect(out,).toContain(`failure kind: ${expected} recoverable: true`,);
         },
       },);
+    },),
+
+    it({
+      name: 'reports a create a signal interrupted as interrupted, which no other provider is asked for, and ends its machine',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: { held: 'ec2 create-fleet', }, },),
+        },);
+        /**
+         Child asking the port for a machine whose answer is kept back.
+         */
+        const child = startProcess(
+          process.execPath,
+          [
+            join(
+              import.meta.dirname,
+              'fixture.aws-run-commit-refusal-child.ts',
+            ),
+          ],
+          {
+            env: checkedSandboxEnvironment({
+              env: made.env,
+              home: made.sandbox.home,
+            },),
+            stdio: [
+              'ignore',
+              'pipe',
+              'pipe',
+            ],
+          },
+        );
+        /**
+         Standard output of the child.
+         */
+        const said: string[] = [];
+        child.stdout
+          ?.on('data', function onData(chunk: Buffer,) {
+            said.push(chunk.toString('utf8',),);
+          },);
+        const closed = once(
+          child,
+          'close',
+        );
+        await until({
+          holds: async () => (await runningMachinesOf(made,)).length === 1,
+          what: 'Amazon to make the machine',
+        },);
+        child.kill('SIGINT',);
+        await releaseStandIns(made.state,);
+        await closed;
+        expect(said.join('',),).toContain('failure kind: interrupted recoverable: false',);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
     },),
 
     //endregion Refusal kinds

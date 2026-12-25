@@ -12,10 +12,6 @@ use std::{
         Path,
         PathBuf,
     },
-    sync::atomic::{
-        AtomicU64,
-        Ordering,
-    },
 };
 
 /// Imports GLib's INI reader for Firefox's profile and compatibility files.
@@ -29,6 +25,20 @@ use rusqlite::{
     Connection,
     OpenFlags,
 };
+
+/// The copy a database is read from.
+/// What:
+///     `copied_database` copies a database and its log into the login's runtime folder
+///     and answers `None` when that fails.
+/// Why:
+///     Opening the original would let SQLite write beside it,
+///     in a folder the server watches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { copiedDatabase } from './temporary_copy_of_a_profile_database.ts';
+/// ```
+use crate::temporary_copy_of_a_profile_database::copied_database;
 
 /// What:
 /// The role of a folder the browser list is read from.
@@ -53,76 +63,6 @@ pub enum SourceFolder {
     Profile,
     /// Helium's root folder.
     HeliumRoot,
-}
-
-/// What:
-/// A counter that names each copy of a Firefox profile database.
-/// Why:
-/// Two readings of one folder at a time must not write the same temporary file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let reads = 0;
-/// ```
-static READS: AtomicU64 = AtomicU64::new(0);
-
-/// What:
-/// A temporary copy of a Firefox profile database while it is read.
-/// Why:
-/// SQLite in WAL mode creates or changes its `-shm` and `-wal` files even when opened read-only;
-/// reading a copy keeps the watched folder free of the server's own writes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CopiedDatabase = { path: string };
-/// ```
-struct CopiedDatabase {
-    /// Where the copy stands.
-    path: PathBuf,
-}
-
-/// Removes the copy and the side files SQLite may write beside it.
-impl Drop for CopiedDatabase {
-    fn drop(&mut self) {
-        // `let _ =` discards the answer; the folder may already be gone.
-        let _ = fs::remove_file(&self.path);
-        for ending in ["-wal", "-shm", "-journal"] {
-            let mut side = self.path.as_os_str().to_os_string();
-            side.push(ending);
-            let _ = fs::remove_file(PathBuf::from(side));
-        }
-    }
-}
-
-/// What:
-/// Copies `original` and its WAL log when there is one into a temporary file.
-/// Why:
-/// The copy is opened instead of the original so that SQLite's own writes touch no watched folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function copiedDatabase(original: string): CopiedDatabase | undefined;
-/// ```
-fn copied_database(original: &Path) -> Option<CopiedDatabase> {
-    // `user_runtime_dir` is GLib's answer for the login's runtime folder, from `XDG_RUNTIME_DIR`.
-    let base = gio::glib::user_runtime_dir().join("monochromatic-browser-selector-reads");
-    fs::create_dir_all(&base).ok()?;
-    // `fetch_add` reserves one number for this copy.
-    let number = READS.fetch_add(1, Ordering::Relaxed);
-    let path = base.join(format!("{}-{number}.sqlite", std::process::id()));
-    let copied = CopiedDatabase {
-        path: path.clone(),
-    };
-    fs::copy(original, &path).ok()?;
-    let mut source_wal = original.as_os_str().to_os_string();
-    source_wal.push("-wal");
-    let source_wal_path = PathBuf::from(source_wal);
-    if source_wal_path.is_file() {
-        let mut target_wal = path.as_os_str().to_os_string();
-        target_wal.push("-wal");
-        fs::copy(&source_wal_path, PathBuf::from(target_wal)).ok()?;
-    }
-    return Some(copied);
 }
 
 /// What:

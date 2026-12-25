@@ -175,11 +175,13 @@ async function prepareAlpinePackage(fixture: Awaited<ReturnType<typeof createSte
    */
   const app = join(fixture.checkout, 'package/music-player/desktop-app',);
   await mkdir(join(app, 'share/applications',), { recursive: true, },);
+  await mkdir(join(app, 'share/dbus-1/services',), { recursive: true, },);
   await mkdir(join(app, 'asset',), { recursive: true, },);
   await mkdir(join(fixture.checkout, 'notices',), { recursive: true, },);
   await mkdir(join(fixture.runnerTemp, 'target/release',), { recursive: true, },);
   await writeFile(join(fixture.runnerTemp, 'target/release/music-player',), 'binary\n',);
   await writeFile(join(app, 'share/applications/monochromatic.music-player.desktop',), 'desktop\n',);
+  await writeFile(join(app, 'share/dbus-1/services/monochromatic.music-player.service',), 'service\n',);
   await writeFile(join(app, 'asset/icon.svg',), '<svg/>\n',);
   await writeFile(join(fixture.checkout, 'LICENSE',), 'license\n',);
   await writeFile(join(fixture.checkout, 'notices/notices.txt',), 'notices\n',);
@@ -196,11 +198,13 @@ async function prepareDesktopPackage(fixture: Awaited<ReturnType<typeof createSt
    */
   const app = join(fixture.checkout, 'package/music-player/desktop-app',);
   await mkdir(join(app, 'share/applications',), { recursive: true, },);
+  await mkdir(join(app, 'share/dbus-1/services',), { recursive: true, },);
   await mkdir(join(app, 'asset',), { recursive: true, },);
   await mkdir(join(app, 'target/x86_64-unknown-linux-gnu/release',), { recursive: true, },);
   await mkdir(join(fixture.checkout, 'notices',), { recursive: true, },);
   await writeFile(join(app, 'target/x86_64-unknown-linux-gnu/release/music-player',), 'binary\n',);
   await writeFile(join(app, 'share/applications/monochromatic.music-player.desktop',), 'desktop\n',);
+  await writeFile(join(app, 'share/dbus-1/services/monochromatic.music-player.service',), 'service\n',);
   await writeFile(join(app, 'asset/icon.svg',), '<svg/>\n',);
   await writeFile(join(fixture.checkout, 'LICENSE',), 'license\n',);
   await writeFile(join(fixture.checkout, 'notices/music-player-1.2.3-desktop-third-party-licenses.txt',), 'notices\n',);

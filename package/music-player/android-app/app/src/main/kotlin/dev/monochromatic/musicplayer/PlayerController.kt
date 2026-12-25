@@ -623,6 +623,8 @@ class PlayerController(private val engine: AudioEngine) {
      * ```
      */
     fun volumeLeaving(folder: String) {
+        // The next track's file is let go before any file of the volume is closed.
+        engine.volumeLeaving(folder)
         /** The track the engine holds; `?: return` leaves when there is none. */
         val uri: String = loadedUri ?: return
         // A track on its way from the leaving volume says nothing about the one that plays from elsewhere.
@@ -3638,6 +3640,15 @@ class PlayerController(private val engine: AudioEngine) {
     // ```ts
     // private refresh(followCurrent: boolean = false): void { ... }
     // ```
+    /** Tells the engine which track follows the playing one, or that none does. */
+    private fun prepareNextAhead() {
+        /** Load-order index of the track that can start next, or null when none can. */
+        val nextIndex: Int? = queue.peekWorthReadingAhead()
+        /** Address of that track, or null when none can. */
+        val nextUri: String? = nextIndex?.let { index -> uris.getOrNull(index) }
+        engine.prepareNext(if (loadedUri == null) null else nextUri)
+    }
+
     /**
      * Defines refresh behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
@@ -3832,6 +3843,7 @@ class PlayerController(private val engine: AudioEngine) {
             loading = isLoading,
             libraryUnavailable = libraryUnavailable,
         )
+        prepareNextAhead()
         // What:     `onStateChanged?.invoke()` SAFE-CALLs `.invoke()` on the nullable
         //           function field `onStateChanged`: if a callback is attached, call it (a
         //           function value is invoked with `.invoke()` or `()`); if null, do nothing.

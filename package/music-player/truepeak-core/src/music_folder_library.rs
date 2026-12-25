@@ -351,12 +351,29 @@ impl MusicFolderLibrary {
             rewrite_due: self.facts.rewrite_is_due(),
         };
         let earlier: bool = self.earlier_write_worked;
+        // What:     `levels` is how many levels waited, `bytes` how many the write adds, `millis` its duration.
+        // Why:      one log line for every facts write of both apps says how long a write took.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const levels = this.pendingFacts.length; const started = performance.now();
+        // ```
+        let levels: usize = self.pending_facts.len();
+        let bytes: u64 = self::bytes_of_a_write::planned_bytes(&plan, &self.facts_slot);
+        let started: std::time::Instant = std::time::Instant::now();
         let outcome = perform_write(
             self.folder.as_ref(),
             self.app.as_mut(),
             &mut self.facts_slot,
             &plan,
             earlier,
+        );
+        tracing::info!(
+            levels,
+            bytes,
+            millis = started.elapsed().as_millis() as u64,
+            refused = outcome.is_err(),
+            "the music folder's facts write ended"
         );
         // The plan borrows the facts, which the success case below replaces.
         drop(plan);

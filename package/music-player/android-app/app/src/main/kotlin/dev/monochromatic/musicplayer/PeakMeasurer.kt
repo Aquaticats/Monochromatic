@@ -41,26 +41,6 @@ import android.net.Uri
 // ```
 import android.os.ParcelFileDescriptor
 
-// What:     `import android.os.Process` brings in Android's `Process` class, whose
-//           `setThreadPriority` / `THREAD_PRIORITY_LOWEST` set the calling thread's niceness.
-// Why:      The sweep thread sets itself to the lowest priority so it yields to playback.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // No equivalent — JS has no per-thread scheduling priority.
-// ```
-import android.os.Process
-
-// What:     `import java.util.concurrent.Executors` brings in the JDK `Executors` factory;
-//           `newSingleThreadExecutor(threadFactory)` builds a one-worker-thread executor.
-// Why:      The sweep needs a single dedicated low-priority worker thread.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // No equivalent — mentally a single dedicated worker.
-// ```
-import java.util.concurrent.Executors
-
 // What:     `import kotlinx.coroutines.CoroutineDispatcher` brings in the type naming which
 //           thread(s) a coroutine runs on.
 // Why:      `sweepDecodeDispatcher`'s declared type is `CoroutineDispatcher`.
@@ -70,16 +50,6 @@ import java.util.concurrent.Executors
 // // No equivalent — JS is single-threaded.
 // ```
 import kotlinx.coroutines.CoroutineDispatcher
-
-// What:     `import kotlinx.coroutines.asCoroutineDispatcher` brings in the EXTENSION that adapts
-//           a JDK `Executor` into a coroutine `CoroutineDispatcher`.
-// Why:      We build a single-thread executor, then `.asCoroutineDispatcher()` it for coroutines.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // No equivalent — wrap a worker for the async scheduler.
-// ```
-import kotlinx.coroutines.asCoroutineDispatcher
 
 // What:     `import kotlinx.coroutines.withContext` brings in `withContext(dispatcher) { ... }`,
 //           which runs the block ON that dispatcher's thread and SUSPENDS until it finishes,
@@ -101,89 +71,23 @@ import kotlinx.coroutines.withContext
 // track NATIVELY with symphonia/libopus via `NativeBridge.nativeWarmTrack`, matching the
 // production playback engine's decoder stack.
 //
-// It owns `sweepDecodeDispatcher`: ONE low-priority (nice 19) daemon thread the sweep decodes
-// on, so its CPU-heavy native true-peak pass yields to playback and the UI under contention.
-// `THREAD_PRIORITY_LOWEST` runs full speed when idle (the overnight charging window the sweep
-// targets) and almost fully yields whenever a foreground thread wants the CPU. One thread
-// suffices because the sweep measures one track at a time; a daemon never holds the process
-// open.
+// Its dispatchers are made by `measuringSweepDispatcher` (`MeasuringSweepThreads.kt`), the one
+// place a measuring thread is made: `sweepDecodeDispatcher` is one daemon thread at
+// `THREAD_PRIORITY_LOWEST`, and `foregroundSweepDispatcher` is `FOREGROUND_SWEEP_WORKERS` of them.
+// The priority of a measuring thread changes before each song (`takeMeasuringSeat`): nice 9 while
+// several may measure, `THREAD_PRIORITY_LOWEST` while one does.
 //
 // `warmTrack` (the sweep entry point) routes onto `sweepDecodeDispatcher` by default;
 // `warmTrackBlocking` does the actual open-and-warm on whatever thread calls it, so
 // the dispatcher choice lives with each caller (the foreground sweep passes
 // `foregroundSweepDispatcher`).
 
-// What:     `private val sweepDecodeDispatcher: CoroutineDispatcher = Executors.newSingleThreadExecutor { ...
-//           }.asCoroutineDispatcher()`
-//           declares a FILE-PRIVATE, top-level read-only property of type `CoroutineDispatcher`,
-//           built by making a one-thread executor (with a custom thread factory) and adapting it
-//           into a coroutine dispatcher. The pieces are commented line by line below.
-// Why:      Provide the single low-priority worker thread the sweep decodes on.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // const sweepDecodeDispatcher = asDispatcher(makeSingleLowPriorityWorker("peak-sweep-decode"));
-// ```
 /**
- * Defines sweep decode dispatcher value for this music-player component; the TypeScript-oriented notes above
- * explain its source and use.
+ * One low-priority daemon thread, named `peak-sweep-decode`, for a measuring caller that passes no dispatcher of
+ * its own; made by [measuringSweepDispatcher] as every measuring thread is.
  */
 internal val sweepDecodeDispatcher: CoroutineDispatcher =
-    // What:     `Executors.newSingleThreadExecutor { runnable -> ... }` calls the factory with a
-    //           THREAD FACTORY passed as a TRAILING LAMBDA (SAM conversion: `ThreadFactory` is a
-    //           single-method interface). The lambda's parameter `runnable` is the work to wrap;
-    //           the lambda must build and return a `Thread` that runs it.
-    // Why:      The one worker thread must be low-priority and a daemon, so we supply a custom
-    //           factory instead of the default.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // makeSingleThreadExecutor((runnable) => { /* build & return a low-priority daemon thread */ });
-    // ```
-    Executors.newSingleThreadExecutor { runnable ->
-        // What:     `Thread( { ... }, "peak-sweep-decode" ).apply { isDaemon = true }` constructs a
-        //           `Thread` from a `Runnable` (the lambda first arg, SAM-converted) and a NAME, then
-        //           `.apply { isDaemon = true }` marks it a daemon and returns it.
-        // Why:      Build the worker: lower its priority, then run the task; the name aids debugging;
-        //           daemon means it does not keep the process alive.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const t = new Thread(() => { /* setThreadPriority(LOWEST); runnable.run(); */ }, "peak-sweep-decode");
-        // t.isDaemon = true;
-        // return t;
-        // ```
-        Thread(
-            // What:     `{ ... }` is the thread's RUNNABLE body (SAM lambda passed as the `Thread`
-            //           constructor's first argument); it runs ON the new thread when started.
-            // Why:      Define the worker's work: drop priority, then run the task.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // () => { /* setThreadPriority(LOWEST); runnable.run(); */ }
-            // ```
-            {
-                // What:     `Process.setThreadPriority(Process.THREAD_PRIORITY_LOWEST)` lowers THIS
-                //           thread's scheduling priority to the platform minimum (nice 19).
-                // Why:      So the CPU-heavy native decode yields to playback and the UI.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // // No equivalent — JS has no per-thread priority.
-                // ```
-                Process.setThreadPriority(Process.THREAD_PRIORITY_LOWEST)
-                // What:     `runnable.run()` runs the executor's task on this thread via its `run()`.
-                // Why:      After lowering priority, actually perform the queued work.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // runnable.run();
-                // ```
-                runnable.run()
-            },
-            "peak-sweep-decode",
-        ).apply { isDaemon = true }
-    }.asCoroutineDispatcher()
+    measuringSweepDispatcher(workers = 1, name = "peak-sweep-decode")
 
 /**
  * Worker count for the user-initiated foreground sweep: half the logical cores, at least two. On a
@@ -194,21 +98,12 @@ internal val sweepDecodeDispatcher: CoroutineDispatcher =
 internal val FOREGROUND_SWEEP_WORKERS: Int = maxOf(2, Runtime.getRuntime().availableProcessors() / 2)
 
 /**
- * Multi-threaded decode dispatcher for the foreground initial sweep: [FOREGROUND_SWEEP_WORKERS]
- * daemon threads at [Process.THREAD_PRIORITY_DEFAULT], so the first full index claims the big cores
- * and finishes in one continuous session. Contrast [sweepDecodeDispatcher], the single nice-19
- * thread the background upkeep worker uses to yield to playback.
+ * Multi-threaded decode dispatcher for the visible sweep: [FOREGROUND_SWEEP_WORKERS] daemon threads named
+ * `peak-sweep-fg`, made by [measuringSweepDispatcher] like the charging job's threads. Their priority is set before
+ * each song by [takeMeasuringSeat], and their reads take turns behind the playing song.
  */
 internal val foregroundSweepDispatcher: CoroutineDispatcher =
-    Executors.newFixedThreadPool(FOREGROUND_SWEEP_WORKERS) { runnable ->
-        Thread(
-            {
-                Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT)
-                runnable.run()
-            },
-            "peak-sweep-fg",
-        ).apply { isDaemon = true }
-    }.asCoroutineDispatcher()
+    measuringSweepDispatcher(workers = FOREGROUND_SWEEP_WORKERS, name = "peak-sweep-fg")
 
 // What:     `suspend fun warmTrack(context: Context, uri: Uri, fingerprint: Long, dispatcher:
 //           CoroutineDispatcher = sweepDecodeDispatcher): Float = withContext(dispatcher) {
@@ -229,8 +124,8 @@ internal val foregroundSweepDispatcher: CoroutineDispatcher =
 // ```
 /**
  * Routes the blocking native warming call onto [dispatcher] (default [sweepDecodeDispatcher], the
- * single low-priority thread the background upkeep worker uses). The foreground initial sweep passes
- * [foregroundSweepDispatcher] for parallel default-priority decode. Returns the resolved gain (the
+ * single low-priority thread the background upkeep worker uses). The visible sweep passes
+ * [foregroundSweepDispatcher] for parallel lowest-priority decode. Returns the resolved gain (the
  * native side full-scans to an exact decision and caches it, skipping already-exact tracks).
  */
 suspend fun warmTrack(
@@ -245,6 +140,7 @@ suspend fun warmTrack(
  * Warms one track natively (full-scan exact + encrypted cache) and returns its gain.
  */
 internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprint.CacheMeta): Float {
+    takeMeasuringSeat(context)
     /** Read-only descriptor of the track, given to the native warm call and closed after it returns. */
     val descriptor: ParcelFileDescriptor = LimitedProviderCalls.call(
         uri = uri.toString(),
@@ -253,8 +149,6 @@ internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprin
         ?: throw FileNotReached("could not open $uri for true-peak warm")
     /** Gain resolved by the native warm call for this track. */
     val gain = descriptor.use {
-        // On a thread of the charging job the native reads take turns behind the playing song.
-        letChargingReadsGiveWay()
         PrivateCacheCalls.warm(context, it.fd, meta)
     }
     TruePeakGain.noteCacheAccess(context)
