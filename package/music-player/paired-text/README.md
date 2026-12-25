@@ -1,7 +1,9 @@
 # Paired text
 
-This Rust library fits two names around a separator in one or two lines.
-The desktop and Android music players supply the metrics of the fonts they draw.
+This Rust library fits two names around a separator in one or two lines,
+and breaks a headline into lines of about equal length.
+The desktop and Android music players supply the metrics of the fonts they draw;
+only the desktop player breaks headlines with it.
 The library owns word boundaries,
 width sharing,
 middle cuts and positions in physical pixels.
@@ -34,6 +36,27 @@ ligatures and font fallback.
 A pair that still overflows can keep the start and end of each name with an ellipsis between them.
 Try trading an interior folder word for a longer version name only if its ending recovers at least as many graphemes.
 A shorter line can stop before the edge when filling the available space would stretch its letters too far.
+
+## Breaking a headline evenly
+
+Implement [`LineMeasure`](src/even_line_break.rs) for the renderer:
+the width of a piece of text drawn on one line,
+trailing spaces included.
+Pass one written line,
+without newlines,
+and the room in the same unit to `break_evenly_or_leave_unchanged`.
+It returns the text with newlines between the lines.
+It uses no more lines than filling each line as far as it goes,
+ends as few lines as it can with a word of one or two letters,
+then makes the longest line as short as it can.
+Text that fits one line,
+or holds a word wider than the room,
+comes back unchanged,
+so the renderer's own wrapping decides.
+Words are what single spaces separate.
+The work grows with the square of the word count,
+so it suits headlines,
+not long passages.
 
 ## Checks
 

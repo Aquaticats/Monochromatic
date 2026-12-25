@@ -124,6 +124,15 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
   and so does every other script.
   Where AppArmor or SELinux is switched on,
   `labels` can name the label of the right one.
+- An app gets its label only when it is started by its own path.
+  `python3 /opt/apps/nightly.py` starts Python,
+  which has no label.
+- With AppArmor a label counts only while its profile is enforced.
+  A program that AppArmor merely watches can do anything,
+  so it is treated as one without a label.
+  The profile of the app needs the line `/usr/local/bin/secret Ux,`.
+- With SELinux the whole label is compared,
+  such as `unconfined_u:unconfined_r:nightly_backup_t:s0(-s0:c0[.]c1023)?`.
 
 ## When a program does not work
 

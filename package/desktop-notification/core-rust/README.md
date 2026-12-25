@@ -574,6 +574,31 @@ One program still posts by itself.
   It also sets a time in milliseconds (ten minutes),
   which `Lifetime` does not offer.
 
+## Releases
+
+Only alphas are released,
+never to crates.io:
+the manifest says `publish = false`.
+
+The crate is in the release registry (`package/crate-release/cli/releasable-crates.json`),
+so the release command moves its version,
+with the exact pin and the lockfile of every crate that names it:
+
+```sh
+# from the repository root; starts the release workflow, which commits the new version and pins to main
+pants --no-pantsd run //package/desktop-notification/core-rust:release -- 0.1.0 0.1.0-alpha.1 "first alpha"
+```
+
+The release pipeline makes a GitHub release only for a crate that ships a program.
+An alpha of this one is therefore its version commit on `main` and nothing else:
+no tag,
+no release page and no file to download.
+A program of this repository takes the crate by its path,
+also in its own alpha releases.
+
+A crate that starts to name this one is added to `pinFiles` and `lockDirs` of the registry entry;
+a unit test of `package/crate-release/cli` names what is missing.
+
 ## Checks
 
 ```sh
