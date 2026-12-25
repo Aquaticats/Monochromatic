@@ -895,6 +895,10 @@ then on the cheapest offer:
 a virtual machine,
 or Beam's container sandbox from Beam's default Ubuntu image,
 neither of which keeps a new template of such a job.
+A command that needs the repository's build tools gets no Beam container,
+because its Ubuntu 22.04 is too old for the pinned `cargo`
+([what was seen](doc/what-a-beam-container-run-commit-starts-from.md#a-build-that-needs-the-pinned-tools));
+Beam's virtual machine costs the same.
 Google Cloud Run jobs have no run-commit port because a job has no standing
 filesystem between executions and refuses file push and pull,
 so the chain logs that reason and passes Cloud Run offers over.
