@@ -41,7 +41,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Songs in the measured library: four count-triggered writes at the shared limit. */
+/** Songs in the measured library: three count-triggered writes at the shared limit. */
 private const val SONGS: Int = 131_072
 
 /** Levels measured first, below the shared limit, to count what one waiting level holds. */
@@ -53,11 +53,15 @@ private const val CHUNK: Int = 2_048
 /** Rows one write answer may carry, as the native side cuts long answers. */
 private const val ANSWER_ROWS: Int = 512
 
-/** Bytes a million-song measured facts file takes, so the time rule waits 36 minutes. */
-private const val MILLION_SONG_FILE_BYTES: Long = 271_000_000L
+/**
+ * Levels this stand-in file lets wait before it writes.
+ * The app's shared core in `truepeak-core` decides this with `WRITE_AFTER_WAITING_LEVELS` (32,768);
+ * this file counts its own levels so the heap case can test the owner's release of what was written.
+ */
+private const val WRITE_AFTER_LEVELS: Int = 32_768
 
-/** Bytes one measured record of the file takes, as the cloud-drive plan measured it. */
-private const val BYTES_OF_A_LEVEL: Long = 271L
+/** Bytes one waiting level held in the two maps on 2026-12-25 (378), with room for another JVM. */
+private const val MOST_BYTES_A_WAITING_LEVEL: Long = 400L
 
 /** Milliseconds the stand-in file takes to answer the first run of a write, so its answer comes late. */
 private const val ANSWER_LATE_MS: Long = 20L
@@ -99,8 +103,8 @@ private fun modifiedOf(song: Int): Long = 1_700_000_000_000L + song
 private class LateAnswer(val answer: MusicFolderAnswer?, val delayMs: Long)
 
 /**
- * A folder's file that keeps counters only, never the levels themselves, and asks the shared core when a write is
- * due. It hands the answer back in runs of [ANSWER_ROWS] rows like the native side does, late by
+ * A folder's file that keeps counters only, never the levels themselves, and writes after [WRITE_AFTER_LEVELS]
+ * levels wait. It hands the answer back in runs of [ANSWER_ROWS] rows like the native side does, late by
  * [ANSWER_LATE_MS] on a write.
  */
 private class FilingFolder(private val folder: String) : MusicFolderFacade {
@@ -110,17 +114,11 @@ private class FilingFolder(private val folder: String) : MusicFolderFacade {
     /** Levels waiting for the next write. */
     private var waitingLevels: Int = 0
 
-    /** Bytes those levels add to the file. */
-    private var waitingBytes: Long = 0L
-
     /** Levels already put into the file by writes. */
     private var writtenLevels: Int = 0
 
     /** Writes the fake file has accepted and queued an answer for. */
     val writesQueued: AtomicInteger = AtomicInteger(0)
-
-    /** Bytes of the file as it stands before the waiting levels. */
-    private var fileBytes: Long = MILLION_SONG_FILE_BYTES
 
     override fun start() {
         answers.put(LateAnswer(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList()), 0L))
@@ -144,24 +142,16 @@ private class FilingFolder(private val folder: String) : MusicFolderFacade {
     override fun recordMeasured(level: MusicFolderMeasuredLevel) {
         /** Levels waiting if this one joins them. */
         val next: Int = waitingLevels + 1
-        /** Bytes of the file if this write is made now. */
-        val nextBytes: Long = fileBytes + waitingBytes + BYTES_OF_A_LEVEL
-        // The time rule's wait at a million-song file is 2168 seconds, so with `since = 0` only the count can ask.
-        /** Whether the shared core says a write is due. */
-        val due: Boolean = NativeBridge.nativeWriteIsDue(nextBytes, 0L, false, next.toLong())
-        if (!due) {
+        if (next <= WRITE_AFTER_LEVELS) {
             waitingLevels = next
-            waitingBytes += BYTES_OF_A_LEVEL
             return
         }
         /** First song of this write. */
         val from: Int = writtenLevels
         /** Songs this write puts into the file. */
         val total: Int = next
-        fileBytes = nextBytes
         writtenLevels += total
         waitingLevels = 0
-        waitingBytes = 0
         /** First row of the next answer run. */
         var offset = 0
         while (offset < total) {
@@ -329,7 +319,10 @@ class WaitingLevelsHeapTest {
         /** Bytes one waiting level held in those two maps and its address text. */
         val bytesALevel: Long = (waiting - empty) / SAMPLE_LEVELS
         assertEquals("no write was due below the limit", 0, file.writesQueued.get())
-        assertTrue("one waiting level took $bytesALevel bytes", bytesALevel > 0L)
+        assertTrue(
+            "one waiting level took $bytesALevel bytes (378 measured, ceiling $MOST_BYTES_A_WAITING_LEVEL)",
+            bytesALevel <= MOST_BYTES_A_WAITING_LEVEL,
+        )
 
         /** Most bytes over [empty] seen while measuring. */
         var peak: Long = waiting - empty
@@ -357,6 +350,6 @@ class WaitingLevelsHeapTest {
             "the written levels stayed in memory: after $after, empty $empty, sample ${waiting - empty}",
             after - empty <= 4L * (waiting - empty),
         )
-        assertTrue("writes were made by the count", file.writesQueued.get() >= 2)
+        assertEquals("three writes of the count limit", 3, file.writesQueued.get())
     }
 }

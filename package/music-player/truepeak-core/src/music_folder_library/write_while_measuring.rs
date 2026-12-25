@@ -213,3 +213,8 @@ impl MusicFolderLibrary {
 #[cfg(test)]
 #[path = "write_while_measuring_tests.rs"]
 mod tests;
+
+/// What one facts write of waiting levels costs on a million-song file.
+#[cfg(test)]
+#[path = "waiting_levels_write_tests.rs"]
+mod waiting_levels_write_tests;
