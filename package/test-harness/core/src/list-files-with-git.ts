@@ -18,13 +18,17 @@
    what a check wants that should fail before the file is added.
 
  Neither holds an ignored file, a file deleted from the working folder, or one a
- sparse checkout left out.
+ sparse checkout left out. That is looked up here, a path at a time, and not
+ asked of Git: with `--deleted` and a pathspec that excludes, Git stats every
+ file of its index before it matches any, 40,247 stats for 317 `BUILD` files
+ below `package/` on 2026-12-25.
 
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { execFile, } from 'node:child_process';
-import { existsSync, } from 'node:fs';
+import { lstatSync, } from 'node:fs';
 import { join, } from 'node:path';
 import { promisify, } from 'node:util';
 
@@ -54,22 +58,9 @@ const VARIABLES_THAT_REDIRECT_GIT: readonly string[] = [
 ];
 
 /**
- Status tag `git ls-files -t --deleted` puts before a path that is in the index
- and not in the working folder.
+ Logger of the listings.
  */
-const TAG_OF_A_DELETED_FILE = 'R';
-
-/**
- Status tag before a path the index marks as not to be looked for in the
- working folder, as a sparse checkout marks what it leaves out. Such a path may
- still be there, so it is looked for.
- */
-const TAG_OF_A_SKIPPED_FILE = 'S';
-
-/**
- Characters of a record before its path: the tag and the space after it.
- */
-const TAG_AND_SPACE = 2;
+const loggerForListing = tagged({ tag: 'files Git lists', },);
 
 /**
  Runs Git and waits for what it prints.
@@ -93,6 +84,53 @@ function environmentOfTheListing(): NodeJS.ProcessEnv {
         return !VARIABLES_THAT_REDIRECT_GIT.includes(name,);
       },),
   );
+}
+
+/**
+ Whether a caught value is a file system error with a code.
+
+ @param error - Caught value
+
+ @returns Whether it has one
+
+ @example
+ ```ts
+ isNodeError(error,);
+ ```
+ */
+function isNodeError(error: unknown,): error is NodeJS.ErrnoException {
+  return Error.isError(error,) && ('code' in error);
+}
+
+/**
+ Whether the working folder holds something at a path Git listed. A link counts
+ as itself, so a tracked link that leads nowhere is held.
+
+ @param path - Absolute path
+
+ @returns Whether something is there
+
+ @throws Error when the path cannot be looked up for another reason
+
+ @example
+ ```ts
+ isInWorkingFolder('/repo/package/a/b/BUILD',);
+ ```
+ */
+function isInWorkingFolder(path: string,): boolean {
+  try {
+    return lstatSync(
+      path,
+      { throwIfNoEntry: false, },
+    ) !== undefined;
+  }
+  catch (error) {
+    // A folder on the way to the path is a file now.
+    if (!(isNodeError(error,) && (error.code === 'ENOTDIR')))
+      throw error;
+    loggerForListing.debug(`Git lists ${path}, and nothing is there: ${error.message}`,);
+    return false;
+  }
 }
 
 /**
@@ -128,7 +166,7 @@ export async function listFilesWithGit({
   readonly pathspecs?: readonly string[];
 },): Promise<readonly string[]> {
   /**
-   One record to a path: its tag, a space, the path, and a null character.
+   One path, and a null character after it.
    */
   const { stdout, } = await run(
     'git',
@@ -137,9 +175,7 @@ export async function listFilesWithGit({
       repositoryRoot,
       'ls-files',
       '-z',
-      '-t',
       '--cached',
-      '--deleted',
       ...((filesAskedFor === 'tracked-and-new') ? [
         '--others',
         '--exclude-standard',
@@ -153,53 +189,15 @@ export async function listFilesWithGit({
       maxBuffer: LONGEST_LISTING,
     },
   );
-  /**
-   Records of the listing, without the empty text after the last one.
-   */
-  const records = stdout.split('\0',)
-    .filter(function holdsAPath(record,): boolean {
-      return record !== '';
-    },);
-  /**
-   Paths Git names that the working folder does not hold.
-   */
-  const absent = new Set(
-    records
-      .filter(function isAbsent(record,): boolean {
-        /**
-         Status tag of the record.
-         */
-        const tag = record.charAt(0,);
-        return (tag === TAG_OF_A_DELETED_FILE)
-          || ((tag === TAG_OF_A_SKIPPED_FILE) && (!existsSync(join(
-            repositoryRoot,
-            pathOfRecord(record,),
-          ),)));
-      },)
-      .map(pathOfRecord,),
-  );
   // A path with several stages of a merge is named once for each.
-  return [...new Set(records.map(pathOfRecord,),),]
-    .filter(function isPresent(path,): boolean {
-      return !absent.has(path,);
+  return [...new Set(stdout.split('\0',),),]
+    .filter(function isHeld(path,): boolean {
+      return (path !== '') && isInWorkingFolder(join(
+        repositoryRoot,
+        path,
+      ),);
     },)
     .toSorted();
-}
-
-/**
- Path of one record of the listing.
-
- @param record - Tag, space and path
-
- @returns The path
-
- @example
- ```ts
- pathOfRecord('H package/a/b/BUILD',); // 'package/a/b/BUILD'
- ```
- */
-function pathOfRecord(record: string,): string {
-  return record.slice(TAG_AND_SPACE,);
 }
 
 //endregion Listing

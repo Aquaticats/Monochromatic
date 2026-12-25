@@ -172,23 +172,39 @@ const PRESENT: readonly string[] = [
 ];
 
 /**
- Folders one listing of the fixture lists, outside Git's own, relative to it.
+ What one listing did to the files of the fixture outside Git's own.
+ */
+type ListingWork = {
+  /**
+   Folders it listed, relative to the fixture, sorted.
+   */
+  readonly listed: readonly string[];
+
+  /**
+   Files it looked up, relative to the fixture, sorted.
+   */
+  readonly lookedUp: readonly string[];
+};
+
+/**
+ Counts one listing of the fixture's TypeScript files, all but the sparse one, in
+ a process of its own.
 
  @param folder - fixture's folder
 
  @param filesAskedFor - which files the listing asks for
 
- @returns Listed folders, sorted
+ @returns What it listed and what it looked up
  */
-async function foldersListed({
+async function workOfAListing({
   folder,
   filesAskedFor,
 }: {
   readonly folder: string;
   readonly filesAskedFor: 'tracked' | 'tracked-and-new';
-},): Promise<readonly string[]> {
+},): Promise<ListingWork> {
   /**
-   What one listing in a process of its own touched.
+   What the process touched.
    */
   const run = await countDiskWork({
     command: process.execPath,
@@ -196,28 +212,48 @@ async function foldersListed({
       '--input-type=module',
       '--eval',
       `import { listFilesWithGit } from ${JSON.stringify(BUILT,)};
-      await listFilesWithGit({ repositoryRoot: ${JSON.stringify(folder,)}, filesAskedFor: ${JSON.stringify(filesAskedFor,)}, pathspecs: [':(glob)package/**/*.ts'] });`,
+      await listFilesWithGit({ repositoryRoot: ${JSON.stringify(folder,)}, filesAskedFor: ${JSON.stringify(filesAskedFor,)}, pathspecs: [':(glob)package/**/*.ts', ':(exclude,glob)**/sparse.ts'] });`,
     ],
     env: environment,
     cwd: folder,
     folders: [folder,],
   },);
-  return [...run.paths,]
-    .filter(function isListed([, work,],): boolean {
-      return work.listings > 0;
+  /**
+   Each touched path relative to the fixture, without Git's own folder.
+   */
+  const touched = [...run.paths,]
+    .map(function inFixture([path, work,],) {
+      return {
+        path: relative(
+          folder,
+          path,
+        )
+          .split(sep,)
+          .join('/',),
+        work,
+      };
     },)
-    .map(function inFixture([path,],): string {
-      return relative(
-        folder,
-        path,
-      )
-        .split(sep,)
-        .join('/',);
-    },)
-    .filter(function isOutsideGit(path,): boolean {
+    .filter(function isOutsideGit({ path, },): boolean {
       return (path !== '.git') && (!path.startsWith('.git/',));
-    },)
-    .toSorted();
+    },);
+  return {
+    listed: touched
+      .filter(function isListed({ work, },): boolean {
+        return work.listings > 0;
+      },)
+      .map(function pathOf({ path, },): string {
+        return path;
+      },)
+      .toSorted(),
+    lookedUp: touched
+      .filter(function isLookedUp({ work, },): boolean {
+        return work.stats > 0;
+      },)
+      .map(function pathOf({ path, },): string {
+        return path;
+      },)
+      .toSorted(),
+  };
 }
 
 //endregion Fixtures
@@ -281,23 +317,39 @@ await describe({
     },),
 
     it({
-      name: 'lists no folder for tracked files, and no ignored folder for new ones',
+      name: 'lists no folder for tracked files and looks up only the files it answers about',
       fn: async () => {
         await using fixture = await fixtureRepository();
-        expect(await foldersListed({
+        /**
+         Work of asking for tracked files.
+         */
+        const work = await workOfAListing({
           folder: fixture.path,
           filesAskedFor: 'tracked',
-        },),).toEqual([],);
+        },);
+        expect(work.listed,).toEqual([],);
+        // The count sees lookups at all, so the empty answers here say something.
+        expect(work.lookedUp,).toContain('package/a/b/src/tracked.ts',);
+        // Git asked with `--deleted` and a pathspec that excludes would look up every file of its index.
+        expect(work.lookedUp,).not.toContain('package/a/b/BUILD',);
+      },
+    },),
+
+    it({
+      name: 'lists no ignored folder when it asks for new files too',
+      fn: async () => {
+        await using fixture = await fixtureRepository();
         /**
-         Folders asking for new files lists: the ones it does not ignore.
+         Work of asking for new files too.
          */
-        const listed = await foldersListed({
+        const work = await workOfAListing({
           folder: fixture.path,
           filesAskedFor: 'tracked-and-new',
         },);
-        expect(listed.filter((path,) => path.startsWith('package/a/b/dist',)),).toEqual([],);
-        // The count sees listings at all, so the empty answers above say something.
-        expect(listed,).toContain('package/a/b/src',);
+        expect(work.listed.filter(function isIgnored(path,): boolean {
+          return path.startsWith('package/a/b/dist',);
+        },),).toEqual([],);
+        expect(work.listed,).toContain('package/a/b/src',);
       },
     },),
   ],
