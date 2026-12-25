@@ -628,6 +628,12 @@ mod pull_isolation;
 #[path = "binary_merge_never_fails_tests.rs"]
 mod merge_never_fails;
 
+/// An `index.lock` that stands before a command begins:
+/// removed when nothing holds it,
+/// left alone otherwise.
+#[path = "binary_dead_index_lock_tests.rs"]
+mod dead_index_lock;
+
 /// The lines a merge prints about a path it kept whole,
 /// and the commands in them,
 /// run as the person's shell reads them.

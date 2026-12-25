@@ -128,26 +128,8 @@ fn kill_case(point: &str) -> Result<(), String> {
                 "{label}: the lock must be without its marker, as plain Git leaves one: {left:?}"
             ));
         }
-        // A wrapped `git add` meets the lock as Git does, and nothing of the wrapper removes it.
-        std::fs::write(repo.join("b.txt"), "b\n").map_err(|error| {
-            return format!("{label}: {error}");
-        })?;
-        let added = run_unsettled(&fixture, repo.as_path(), &["add", "b.txt"]);
-        if added.code == Some(0)
-            || !String::from_utf8_lossy(added.stderr.as_slice()).contains("index.lock")
-        {
-            return Err(format!(
-                "{label}: `git add` must be refused by the lock as Git refuses it, exit {:?}: {}",
-                added.code,
-                String::from_utf8_lossy(added.stderr.as_slice())
-            ));
-        }
-        if !matches!(std::fs::read(&lock), Ok(still) if still.is_empty()) {
-            return Err(format!(
-                "{label}: nothing but the person may remove a lock without its marker"
-            ));
-        }
-        // A commit through a new service meets the lock too. The service that made it is dead, nothing holds it and it is empty,
+        // A wrapped `git add` would remove this lock itself (`binary_dead_index_lock_tests.rs`), so none runs here.
+        // A commit through a new service meets the lock. The service that made it is dead, nothing holds it and it is empty,
         //  so the owner's answer applies (2026-11-07, "Service removes it"): the new service removes it and the commit lands.
         let landed: Output = run_watched(
             &fixture,
@@ -166,10 +148,6 @@ fn kill_case(point: &str) -> Result<(), String> {
             ));
         }
         end_the_pressure(&fixture);
-        // The file the refused `git add` left untracked is the control's own, not the person's.
-        std::fs::remove_file(repo.join("b.txt")).map_err(|error| {
-            return format!("{label}: {error}");
-        })?;
     }
     let verdict: Result<(), String> = recovers_after_service_death(
         &fixture,
