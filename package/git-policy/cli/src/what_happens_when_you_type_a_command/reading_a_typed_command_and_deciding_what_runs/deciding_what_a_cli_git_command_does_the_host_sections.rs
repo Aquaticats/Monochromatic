@@ -18,6 +18,7 @@
 /// The checkout a report is asked about,
 ///  which a control hands in as a value of its own.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::failed_work_lines;
 /// The box the route section's counted lines are written into.
 use std::cell::RefCell;
 /// A borrowed path,
@@ -162,6 +163,24 @@ pub fn host_owed_index_records_section(viewpoint: &CheckoutViewpoint<'_>) -> Str
         crate::the_background_commit_helper::landing_commits::owed_index_record_report::owed_index_record_lines(viewpoint.git_dir),
         crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::waiting_saved_merge_lines(viewpoint.git_dir)
     );
+}
+
+/// What:
+///  The doctor's lines about failed work records:
+///  one line for each kind with how many failed lately and the most frequent reason.
+/// Why:
+///   The work queue's `failed` folder is written by the service and read by no drain;
+///   a person asking what is failing reads one line per kind rather than every record.
+///   The report changes nothing of those records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostFailedWorkSection(viewpoint: CheckoutViewpoint): string {
+///   return failedWorkLines(viewpoint.gitDir, new Date());
+/// }
+/// ```
+pub(crate) fn host_failed_work_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return failed_work_lines(viewpoint.git_dir, std::time::SystemTime::now());
 }
 
 /// What:

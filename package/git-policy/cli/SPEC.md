@@ -976,6 +976,13 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   `doctor` writes no lock and removes no registration,
   and these lines leave its exit status unchanged.
   A directory that does not exist holds no hooks.
+- Failed work records that failed lately are summarized on standard error,
+  one line for each kind,
+  with the count and the reason that repeated most,
+  and no record is listed one by one or changed.
+  A record counts as lately while it is younger than `A_FINISHED_RECORD_IS_READ`,
+  the time a finished record is kept.
+  The exit status never depends on it.
 - Registered worktrees outside the repository's `worktree-place` place are named in a section of its own on standard error,
   one line for each,
   with the place and the move and remove commands,
@@ -4846,6 +4853,18 @@ and a record that is not a record at all,
 which no release can ever read,
 is settled in `failed`
 (`record_of_a_later_release` in `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/work_item.rs`).
+Every record in `failed` carries `lastFailure` and `failedAt`,
+the last words of the failure and the moment it failed,
+including a record whose tries ran out or whose repository was refused.
+Each drain removes a failed record whose worktree or,
+for a removal,
+whose target path is proven gone,
+at once,
+and otherwise removes it once it is older than `A_FINISHED_RECORD_IS_READ`,
+the same time a finished record is kept;
+a whole-worktree removal an earlier release refused,
+which a person's command can still queue again,
+stays until that time as well.
 A retry examines names beginning with the published job kind `subvolume-delete-` in `failed`.
 It reads times only for these candidates,
 keeps oldest first with names breaking ties,
@@ -6701,6 +6720,34 @@ and every step reads the state a kill at the step before it leaves:
   as the snapshot rung's fence does,
   and each path it leaves to Git is zeroed in `index.pending`,
   and written by one `git checkout-index --force -u -z --stdin` using that index,
+  except a large file (Git LFS) the clone already holds as that checkout would write it,
+  which is neither zeroed nor written.
+  Such a file is left only where all of these hold,
+  and every doubt sends it to Git:
+  - `GIT_LFS_SKIP_SMUDGE` is not set;
+  - the new worktree's configuration has `filter.lfs.clean`,
+    and each of `filter.lfs.process` and `filter.lfs.smudge` that it has,
+    as `git lfs install` writes them,
+    with at least one of the two,
+    and sets neither `lfs.fetchinclude` nor `lfs.fetchexclude`;
+  - neither the work tree's `.lfsconfig` nor the index's holds the word `include` or `fetchexclude`,
+    in any case of letters;
+  - its entry in `index.pending` names a blob that is exactly the three lines of a pointer git-lfs writes;
+  - the new worktree's attributes give the path `filter=lfs`,
+    no `ident`,
+    no `working-tree-encoding` and no line-ending rule that may add a carriage return;
+  - the file is as long as the pointer says,
+    has the entry's executable bit,
+    and its stat data is exactly the entry's;
+  - its content is proven:
+    a file at least 1,024 bytes long whose recorded times are a clock tick or more older than the source's index
+    is not read,
+    and any other file is read and its SHA-256 must be the pointer's.
+
+  A file taken on its stat data alone is not hashed,
+  so where the source's index recorded a pointer that did not name the file's content,
+  the content stays,
+  and Git's status calls it clean in the source and in the new worktree alike.
   so the path holds the destination's own conversion of its blob.
   The zeroing is what makes Git write a path whose entry still matches,
   the names travel NUL-terminated,

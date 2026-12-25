@@ -260,6 +260,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                         git_dir,
                         &slice,
                         still_pending.as_slice(),
+                        "still pending",
                     );
                     look_again = Some(LOOK_AGAIN_AFTER_DEFERRING);
                 }

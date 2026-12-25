@@ -549,6 +549,7 @@ fn the_attribute_triples_of_git_become_the_rules_of_one_path() {
             crlf: TextAttribute::Set,
             eol: EolAttribute::Crlf,
             filter: true,
+            large_file_filter: true,
             ident: true,
             encoding: true
         }
@@ -558,6 +559,7 @@ fn the_attribute_triples_of_git_become_the_rules_of_one_path() {
         crlf: TextAttribute::Input,
         eol: EolAttribute::Crlf,
         filter: true,
+        large_file_filter: true,
         ident: true,
         encoding: true,
     };
@@ -574,6 +576,7 @@ fn the_attribute_triples_of_git_become_the_rules_of_one_path() {
             crlf: TextAttribute::Unset,
             eol: EolAttribute::Unspecified,
             filter: false,
+            large_file_filter: false,
             ident: false,
             encoding: false
         }

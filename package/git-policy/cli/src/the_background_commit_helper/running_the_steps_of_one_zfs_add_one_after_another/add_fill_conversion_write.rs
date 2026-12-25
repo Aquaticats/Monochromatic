@@ -17,6 +17,9 @@
 //!  Only Git can answer what a conversion makes of a blob,
 //!  so the write is one `git checkout-index --force -u -z --stdin`,
 //!  naming the fence's paths.
+//!  A large file (Git LFS) the clone already holds as that checkout would write it is left out of the run
+//!  (`add_fill_large_files_the_clone_already_holds.rs`),
+//!  because writing it again only runs its bytes through the filter.
 //!  Each name travels NUL-terminated,
 //!  because a name may hold a space,
 //!  a quote or a newline,
@@ -31,11 +34,36 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const written = writeTheConversionPaths(source, context, { adminPath, cloneRoot }, hashLength); // throws the reason Git could not write them
+//! const written = writeTheConversionPaths(source, context, { adminPath, cloneRoot }, { hashLength, sourceIndexMtime }); // throws the reason Git could not write them
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_index::PENDING_INDEX_NAME;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// What:
+///     `note` adds one named fact to the timing record of the add being made.
+/// Why:
+///     A real add then says how many large files it left and how many of them it read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { note } from '../../waits_logs_names_and_checksums_used_everywhere/.../add_timing_steps.ts';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
+/// What:
+///     The step that takes the large files the clone already holds out of the paths Git writes,
+///     and the places it looks in.
+/// Why:
+///     Only what is not already right goes to Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Decided, WhereTheFillWorks, leaveTheLargeFilesTheCloneHolds } from './add_fill_large_files_the_clone_already_holds.ts';
+/// ```
+use super::add_fill_large_files_the_clone_already_holds::{
+    Decided,
+    WhereTheFillWorks,
+    leave_the_large_files_the_clone_holds,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::{
     Fence,
@@ -84,13 +112,42 @@ pub(super) fn write_the_conversion_paths(
     source: &SnapshotSource,
     context: &GitContext,
     (admin_path, clone_root): (&Path, &Path),
-    hash_length: usize,
+    (hash_length, source_index_mtime): (usize, (i64, u32)),
 ) -> Result<usize, String> {
     let read: AttributeFence = fence_the_attributes_however_many_convert(source, context)?;
     let Fence {
-        git_writes,
+        git_writes: fenced,
         carried: _carried,
     }: Fence = decide_the_paths(source, context, read)?;
+    if fenced.is_empty() {
+        return Ok(0);
+    }
+    // What: `WhereTheFillWorks { .. }` builds the value from named fields; `&source.common_dir` lends the path.
+    // Why:  the step judges each large file where the new worktree stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const places = { adminPath, cloneRoot, commonDir: source.commonDir, hashLength, sourceIndexMtime };
+    // ```
+    let places: WhereTheFillWorks<'_> = WhereTheFillWorks {
+        admin_path,
+        clone_root,
+        common_dir: &source.common_dir,
+        hash_length,
+        source_index_mtime,
+    };
+    let Decided {
+        git_writes,
+        left_unread,
+        left_after_hashing,
+    }: Decided = leave_the_large_files_the_clone_holds(context, &places, fenced);
+    // What: `&left_unread.to_string()` turns the count into an owned text and lends it.
+    // Why:  the record holds texts.
+    note("largeFilesLeftUnread", &left_unread.to_string());
+    note(
+        "largeFilesLeftAfterHashing",
+        &left_after_hashing.to_string(),
+    );
     if git_writes.is_empty() {
         return Ok(0);
     }
