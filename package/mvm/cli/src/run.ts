@@ -51,6 +51,7 @@ export function run(
   {
     from,
     image,
+    measure,
     memoryGiB,
     network,
     screen,
@@ -59,6 +60,7 @@ export function run(
   }: {
     readonly from?: string;
     readonly image?: string;
+    readonly measure?: boolean;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly screen?: ScreenMode;
@@ -69,6 +71,7 @@ export function run(
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
     ...((image === undefined) ? {} : { image, }),
+    ...((measure === undefined) ? {} : { measure, }),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
     ...((screen === undefined) ? {} : { screen, }),
