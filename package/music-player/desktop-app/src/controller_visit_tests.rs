@@ -99,8 +99,12 @@ impl Rig {
 
     fn choose(&mut self, folder: &str) {
         let root = self.tree.path(folder);
+        let inside = root.clone();
         self.controller.handle_command(Command::OpenRoot { root, select: None, play: false });
-        self.turn_until("the folder was not listed", |controller| return !controller.queue.is_empty());
+        // A list may be there already, of the folder shown until now.
+        self.turn_until("the folder was not listed", |controller| {
+            return controller.queue.shared_tracks().first().is_some_and(|track| return track.starts_with(&inside));
+        });
     }
 
     fn lists_read(&self) -> usize {
