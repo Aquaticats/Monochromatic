@@ -478,21 +478,20 @@ pub(crate) fn existing_removal_of_this_worktree(
     if !folder_stands
         && item.branch_ref == WORKTREE_REMOVAL_REFERENCE
         && item.oid.len() == SHA256_HEX_LENGTH
+        && let Ok(listing) = std::fs::read_dir(state_directory(work_dir, DONE))
     {
-        if let Ok(listing) = std::fs::read_dir(state_directory(work_dir, DONE)) {
-            for entry in listing.flatten() {
-                let name = entry.file_name();
-                let Some(text) = name.to_str() else {
-                    continue;
-                };
-                if !text.starts_with(prefix.as_str()) {
-                    continue;
-                }
-                if let Some(found) = removal_record_at(entry.path().as_path())
-                    && same_worktree_removal(&found, item)
-                {
-                    return Some(found);
-                }
+        for entry in listing.flatten() {
+            let name = entry.file_name();
+            let Some(text) = name.to_str() else {
+                continue;
+            };
+            if !text.starts_with(prefix.as_str()) {
+                continue;
+            }
+            if let Some(found) = removal_record_at(entry.path().as_path())
+                && same_worktree_removal(&found, item)
+            {
+                return Some(found);
             }
         }
     }

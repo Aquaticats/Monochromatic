@@ -1471,7 +1471,6 @@ fn many_hand_overs_while_a_removal_waits_leave_one_record() {
 fn a_hand_over_reads_only_records_whose_name_matches_its_worktree_identity() {
     let linked: Linked = a_repository_with_a_linked_worktree("hand-over-reads-matching-names");
     let common: PathBuf = linked.common.clone();
-    let work: PathBuf = work_of(common.as_path());
     for index in 0..300 {
         let item = WorkItem {
             kind: WorkKind::SubvolumeDelete,
@@ -1673,7 +1672,7 @@ fn a_clone_removal_is_recorded_once_and_a_later_clone_gets_its_own_record() {
     later_binding.registration_identity =
         Some(FolderIdentity::of_folder(&one.registration).expect("registration"));
     later_binding.clone_guid =
-        DatasetGuid::parse("4821193048571903103").expect("another clone guid");
+        Some(DatasetGuid::parse("4821193048571903103").expect("another clone guid"));
     let later_item = worktree_removal_item(
         common.as_path(),
         one.slot.as_path(),
