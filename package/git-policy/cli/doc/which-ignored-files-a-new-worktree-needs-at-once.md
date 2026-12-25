@@ -7,14 +7,22 @@ read the source of `package/git-policy/cli` and of
 `package/fix-packages-after-copying-a-folder/core-rust` on `main`,
 read the repository's own records and the add timing log,
 and took cheap directory and file readings in the main checkout.
-No build,
-no test run,
-no throwaway repository and no write was made.
+Changed in commit `80e24b59825`:
+on the Git checkout and reflink routes a directory named `target` beside a `Cargo.toml` is no longer copied,
+a `target` folder with no Cargo manifest beside it and a `target` symlink are still copied,
+and an absent in-tree build directory is filled from the source by the commit service instead of the add copying it.
+The filling of build folders below `~/.cargo/build` is unchanged.
+The new unit and executable controls were written but not run on a rented machine in this run:
+the gcloud machine timed out during SSH banner exchange after its first offline check failed for want of a fetched registry,
+so no result and no red-without-the-repair run is claimed.
+A unit and a binary control for this route are in
+`worktree_copy_prune_tests.rs` and `binary_package_repair_tests.rs`.
 Open:
+the throwaway-repository probe on a rented machine was not run;
+the Windows and macOS targets were not checked;
 no grouping of ignored files into "at once" and "later" is built yet;
 the items missing for a background service are listed in Answer 4;
 the owner's decision of 2026-12-24 keeps the filling of build folders and filtering it.
-This page answers issue 7309's question and changes no code.
 
 ## Answer 1: the routes of an add, what brings ignored files, and what the person waits for
 
@@ -257,10 +265,18 @@ including `debug`,
   `package_repair_cargo_build_state_plan.rs:115`).
 - Where the copy is made:
   the same three routes as installed dependencies.
-  `worktree_copy_prune.rs:357` leaves out `incremental` and `zig-global-cache` under a target
-  and `target/verification` (`CACHE_NAMES` at `:53`,
-  `TARGET_CACHE_NAMES` at `:57`,
-  `RUN_RECORD_NAMES` at `:92`).
+  `worktree_copy_prune.rs` leaves out `incremental` and `zig-global-cache` under a target
+  and `target/verification`.
+  On the Git checkout and reflink routes,
+  `Prune::CopyMainCheckout` and `Prune::CopyIgnored` also leave out a directory named `target` beside a `Cargo.toml`
+  (`skips_cargo_build_folder`);
+  the ZFS clone still carries its `target`,
+  and a `target` folder with no `Cargo.toml` beside it or a `target` symlink is still copied.
+  Otherwise the package repair moves a copied in-tree `target` aside (`BuildStatePlan::MovedAside`) and the service fills it back,
+  or with Cargo's build directory outside the worktree the source's build folder fills it (`BuildStatePlan::FillFromTheSource`).
+  Since the copy no longer carries `target`,
+  the repair plans `FillFromTheSource` for an absent in-tree build directory too,
+  so the service still reuses dependency builds.
 
 ### Host Cargo build directories below `~/.cargo/build`
 
