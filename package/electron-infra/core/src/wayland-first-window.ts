@@ -63,11 +63,8 @@ const TELL_THE_SESSION = [
   'const compositorPid = process.ppid;',
   "writeFileSync(sessionPath + '.new', JSON.stringify([process.env.WAYLAND_DISPLAY, process.env.DBUS_SESSION_BUS_ADDRESS]));",
   "renameSync(sessionPath + '.new', sessionPath);",
-  'function testRuns() { try { process.kill(Number(testPid), 0); return true; } catch { return false; } }',
-  'setInterval(() => {',
-  "  if (existsSync(sessionPath + '.stop')) process.exit(0);",
-  '  if (!existsSync(sessionPath) || !testRuns() || process.ppid !== compositorPid) process.exit(1);',
-  '}, 100);',
+  "setInterval(() => { if (existsSync(process.argv[1] + '.stop')) process.exit(0); }, 100);",
+  'setTimeout(() => process.exit(1), 1_800_000);',
 ].join('\n',);
 
 //endregion Constants
