@@ -10,7 +10,6 @@
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -35,6 +34,7 @@ import {
   reactosUnattendedAnswers,
   shellLineCommand,
 } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  Line ending every text a ReactOS guest reads is written with.

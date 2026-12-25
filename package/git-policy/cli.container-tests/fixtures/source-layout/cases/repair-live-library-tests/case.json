@@ -11,6 +11,7 @@
       "names": [
         "package_repair_cargo_concurrent_tests",
         "package_repair_prewarm_entry_tests",
+        "package_repair_prewarm_job_what_the_clone_leaves_out_tests",
         "package_repair_relink_words_tests",
         "package_repair_report_tests",
         "package_repair_toolchain_copy_removal_tests",
@@ -19,7 +20,7 @@
         "quoting_bytes_for_a_shell_command_tests"
       ],
       "programPaths": [],
-      "testFiles": 8
+      "testFiles": 9
     }
   }
 }

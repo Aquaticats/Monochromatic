@@ -126,7 +126,9 @@ fn resolve_path_site(
             file: info.manifest.path.clone(),
             location: site.location(),
             problem: format!("path {} points at the crate itself", quote(&site.path)),
-            remedy: "point `path` at another first-party crate under package/, or remove the dependency".to_string(),
+            remedy:
+                "point `path` at another first-party crate under package/, or remove the dependency"
+                    .to_string(),
         });
         return;
     }

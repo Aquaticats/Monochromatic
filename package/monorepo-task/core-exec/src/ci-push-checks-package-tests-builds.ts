@@ -7,6 +7,10 @@
  */
 
 import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
+import type {
+  OxlintProgramAnswer,
+  OxlintTaskRunner,
+} from './ci-push-checks-oxlint-program.ts';
 
 //region What a package needs built
 
@@ -37,6 +41,70 @@ export type PackageNeedsReader = (request: {
 }) => Promise<PackageNeeds>;
 
 //endregion What a package needs built
+
+//region Building once a run
+
+/**
+ A builder that builds each folder once however many packages ask for it.
+
+ @param runBuild - builds one package
+
+ @param cwd - the checkout root
+
+ @returns the builder, which answers a repeated request with the first one's result
+
+ @example
+ ```ts
+ await buildingOnce({ runBuild: runBuildTask, cwd })({ folder: 'package/a/core' });
+ ```
+ */
+export function buildingOnce({
+  runBuild,
+  cwd,
+}: {
+  readonly runBuild: OxlintTaskRunner;
+  readonly cwd: string;
+},): (request: {
+  readonly folder: string;
+  readonly useFullBuild?: boolean;
+}) => Promise<OxlintProgramAnswer> {
+  /**
+   Build results of this run, by folder and kind of build.
+   */
+  const builds = new Map<string, Promise<OxlintProgramAnswer>>();
+  return function buildOnce({
+    folder,
+    useFullBuild,
+  }: {
+    readonly folder: string;
+    readonly useFullBuild?: boolean;
+  },): Promise<OxlintProgramAnswer> {
+    /**
+     What names this build among the run's builds.
+     */
+    const key = `${folder} ${String(useFullBuild,)}`;
+    /**
+     The build an earlier package already asked for.
+     */
+    const held = builds.get(key,);
+    if (held !== undefined) return held;
+    /**
+     This build. The whole build is asked for only when the caller said which kind it wants.
+     */
+    const built = runBuild({
+      folder,
+      cwd,
+      ...(useFullBuild === undefined ? {} : { useFullBuild, }),
+    },);
+    builds.set(
+      key,
+      built,
+    );
+    return built;
+  };
+}
+
+//endregion Building once a run
 
 //region The package's own build
 

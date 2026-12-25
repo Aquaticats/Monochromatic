@@ -307,8 +307,8 @@ fn the_wait_a_question_ended_is_the_clock_it_was_given() {
 #[test]
 fn a_wait_past_the_notice_inside_the_deadline_is_named_and_then_answered() {
     let deadline = super::THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS;
-    let request: RunRequest = RunRequest::new("sh", &["-c", "sleep 0.25; echo answered"])
-        .with_deadline(deadline);
+    let request: RunRequest =
+        RunRequest::new("sh", &["-c", "sleep 0.25; echo answered"]).with_deadline(deadline);
     let child: std::process::Child = start_a_shell("sleep 0.25; echo answered");
     let (said, say) = the_lines_said();
     let answer = wait_for_the_program(

@@ -8,6 +8,12 @@ import {
 } from 'h3';
 
 /**
+ Which built folder each URL prefix of the harness server reads from. A file of its own, because the push checks read it
+ to find what a browser test's pages load, and build that before the tests run.
+ */
+import harnessRoutes from './harness-routes.json' with { type: 'json', };
+
+/**
  Map file extensions to MIME types for browser test assets.
  */
 const mimeTypes: Record<string, string> = {
@@ -41,62 +47,16 @@ app.all(
       );
     }
 
-    if (pathname.startsWith('/dist/module-test/',)) {
-      /**
-       Browser acceptance imports only this package's built fixture assets.
-       */
-      const contentType = mimeTypes[extname(pathname,)] ?? 'application/octet-stream';
-      return new Response(
-        await readFile(`package/test-harness/core/dist/${pathname.slice('/dist/module-test/'.length,)}`,),
-        { headers: { 'content-type': contentType, }, },
-      );
-    }
-
-    if (pathname.startsWith('/dist/module-logger.fuzz/',)) {
-      /**
-       Resolved MIME type for the requested sidecar asset; falls back to a safe binary type.
-       */
-      const contentType = mimeTypes[extname(pathname,)]
-        ?? 'application/octet-stream';
-      return new Response(
-        await readFile(
-          `package/logger/core.fuzz/dist/${pathname.slice('/dist/module-logger.fuzz/'.length,)}`,
-        ),
-        {
-          headers: { 'content-type': contentType, },
-        },
-      );
-    }
-
-    if (pathname.startsWith('/dist/module-fs-path/',)) {
-      /**
-       Resolved MIME type for the requested fs-path asset; falls back to a safe binary type.
-       */
-      const contentType = mimeTypes[extname(pathname,)]
-        ?? 'application/octet-stream';
-      return new Response(
-        await readFile(
-          `package/fs-path/core/dist/${pathname.slice('/dist/module-fs-path/'.length,)}`,
-        ),
-        {
-          headers: { 'content-type': contentType, },
-        },
-      );
-    }
-
-    if (pathname.startsWith('/dist/module-logger/',)) {
+    for (const [prefix, folder,] of Object.entries(harnessRoutes,)) {
+      if (!pathname.startsWith(prefix,)) continue;
       /**
        Resolved MIME type for the requested asset; falls back to a safe binary type.
        */
-      const contentType = mimeTypes[extname(pathname,)]
-        ?? 'application/octet-stream';
+      const contentType = mimeTypes[extname(pathname,)] ?? 'application/octet-stream';
       return new Response(
-        await readFile(
-          `package/logger/core/dist/${pathname.slice('/dist/module-logger/'.length,)}`,
-        ),
-        {
-          headers: { 'content-type': contentType, },
-        },
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the first route that matches answers the request.
+        await readFile(`${folder}${pathname.slice(prefix.length,)}`,),
+        { headers: { 'content-type': contentType, }, },
       );
     }
 

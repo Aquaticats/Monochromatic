@@ -113,11 +113,13 @@ fn toml_manifest_is_read_as_toml() {
     );
 }
 
-/// `BUILD` is a separate Helix language on the TOML grammar.
+/// `mise.toml` is a separate Helix language on the TOML grammar.
+/// The editor opens other people's projects,
+/// which may hold one.
 #[test]
 fn mise_configuration_is_read_as_miseconfig() {
     assert_reads_as(
-        "/project/package/BUILD",
+        "/project/package/mise.toml",
         "[vars]\nimage = \"ide\"\n",
         "miseconfig",
         "type",

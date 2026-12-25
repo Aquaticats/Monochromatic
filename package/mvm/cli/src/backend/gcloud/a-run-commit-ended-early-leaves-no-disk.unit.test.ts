@@ -19,7 +19,6 @@ import spawn from 'nano-spawn';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -44,16 +43,8 @@ import {
   readGcloudWorld,
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
-
-/**
- Longest one case may take; above the slowest measured case.
- */
-const CASE_TIMEOUT_MS = 120_000;
-
-/**
- How long the stand-in holds a command so a signal lands while it runs.
- */
-const HOLD_MS = 2_000;
+import { it, } from '../../fixture.test-limits.ts';
+import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
 
 /**
  Signals sent one after another, more than a command is run again for.
@@ -126,7 +117,6 @@ const STEPS: readonly {
     step: 'its disk is created',
     world: {
       holdAfter: 'compute disks create',
-      holdAfterMs: HOLD_MS,
     },
   },
   {
@@ -140,7 +130,6 @@ const STEPS: readonly {
     step: 'its machine is created',
     world: {
       holdAfter: 'compute instances create',
-      holdAfterMs: HOLD_MS,
     },
   },
   {
@@ -148,14 +137,12 @@ const STEPS: readonly {
     step: 'its command runs',
     world: {
       holdAfter: 'IOWeight',
-      holdAfterMs: HOLD_MS,
     },
   },
   {
     reached: 'compute disks update',
     step: 'it saves its disk and the label is not on it yet',
     world: {
-      holdAfterMs: HOLD_MS,
       holdBefore: 'compute disks update',
     },
   },
@@ -225,6 +212,8 @@ async function endAt({
     },);
   }
   await end(run,);
+  // Only now may a held command answer: every signal of the case has been sent.
+  await releaseStandIns(prepared.state,);
   /**
    How the run ended.
    */
@@ -268,7 +257,6 @@ await describe({
             expect(left.code,).not.toBe(0,);
             expect(left.stderr,).toContain(`received ${signal}`,);
           },
-          timeout: CASE_TIMEOUT_MS,
         },);
       },);
     },),
@@ -305,7 +293,6 @@ await describe({
           expect(left.machines,).toBe(0,);
           expect(left.stderr,).toContain('received SIGINT again: still removing what this run made',);
         },
-        timeout: CASE_TIMEOUT_MS,
       },);
     },),
     ...STEPS.map(function goneReaderCase({
@@ -334,7 +321,6 @@ await describe({
           expect(left.disks,).toEqual([],);
           expect(left.machines,).toBe(0,);
         },
-        timeout: CASE_TIMEOUT_MS,
       },);
     },),
     it({
@@ -350,7 +336,6 @@ await describe({
           reached: 'IOWeight',
           world: {
             holdAfter: 'IOWeight',
-            holdAfterMs: HOLD_MS,
           },
         },);
         expect(left.calls
@@ -358,7 +343,6 @@ await describe({
             return line.startsWith('compute instances delete',);
           },),).toContain('--delete-disks=all',);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'waits for a disk create under way rather than letting the signal end it',
@@ -372,7 +356,6 @@ await describe({
           },
           reached: 'compute disks create',
           world: {
-            holdAfterMs: HOLD_MS,
             holdBefore: 'compute disks create',
           },
         },);
@@ -383,7 +366,6 @@ await describe({
           },),).toBe(true,);
         expect(left.disks,).toEqual([],);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'lets a save under way finish before it decides whether the disk is the template',
@@ -398,14 +380,12 @@ await describe({
           },
           reached: 'compute disks update',
           world: {
-            holdAfterMs: HOLD_MS,
             holdBefore: 'compute disks update',
           },
         },);
         expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
         expect(left.machines,).toBe(0,);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'keeps its removal running through signal after signal',
@@ -435,14 +415,12 @@ await describe({
           reached: 'IOWeight',
           world: {
             holdAfter: 'IOWeight',
-            holdAfterMs: HOLD_MS,
             holdBefore: 'compute instances delete',
           },
         },);
         expect(left.disks,).toEqual([],);
         expect(left.machines,).toBe(0,);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'runs a removal again when a signal ended it as it started',
@@ -457,14 +435,12 @@ await describe({
           reached: 'IOWeight',
           world: {
             holdAfter: 'IOWeight',
-            holdAfterMs: HOLD_MS,
             signalledOnce: 'compute instances delete',
           },
         },);
         expect(left.disks,).toEqual([],);
         expect(left.machines,).toBe(0,);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'says so, and names both commands, when it cannot remove what it made',
@@ -481,7 +457,6 @@ await describe({
           world: {
             deleteFails: 'refused by the stand-in',
             holdAfter: 'compute instances create',
-            holdAfterMs: HOLD_MS,
           },
         },);
         expect(left.code,).not.toBe(0,);
@@ -491,7 +466,6 @@ await describe({
         expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
         expect(left.machines,).toBe(1,);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'ends an interrupted create with a kind no chain of providers goes on from',
@@ -534,7 +508,6 @@ await describe({
         expect((await creating).stdout,).toContain('failure kind: interrupted',);
         expect(await disksOf(prepared.state,),).toEqual([],);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     ...(['compute instances create', 'IOWeight',] as const).map(function keptDiskCase(reached,) {
       return it({
@@ -561,13 +534,11 @@ await describe({
                 },
               ],
               holdAfter: reached,
-              holdAfterMs: HOLD_MS,
             },
           },);
           expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
           expect(left.machines,).toBe(0,);
         },
-        timeout: CASE_TIMEOUT_MS,
       },);
     },),
     it({
@@ -584,14 +555,12 @@ await describe({
           reached: 'compute disks update',
           world: {
             holdAfter: 'compute disks update',
-            holdAfterMs: HOLD_MS,
           },
         },);
         expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
         expect(left.machines,).toBe(0,);
         expect(left.stderr,).toContain('already saved as the worktree\'s template',);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'takes over the disk a killed run of the name left, and is not refused',
@@ -649,7 +618,6 @@ await describe({
         expect(next.stderr,).toContain(`removing the disk ${DISK} in ${ENDED_RUN_ZONE}`,);
         expect(await disksOf(prepared.state,),).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'names every other unused disk with its removal command and removes none, nor a used disk or a template',
@@ -738,7 +706,6 @@ await describe({
           `not-mvm ${ENDED_RUN_ZONE}`,
         ].toSorted(),);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'refuses by naming the disk when another disk of the name stands in every zone it could use',
@@ -771,7 +738,6 @@ await describe({
         expect(result.stderr,).toContain(`a disk named ${DISK} stands in every zone this run could use`,);
         expect(await disksOf(prepared.state,),).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'lets remove-template remove a killed run\'s disk, but not one of a run that still works',
@@ -830,7 +796,6 @@ await describe({
         expect(removed.exitCode,).toBe(0,);
         expect(await disksOf(prepared.state,),).toEqual([],);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
   ],
 },);

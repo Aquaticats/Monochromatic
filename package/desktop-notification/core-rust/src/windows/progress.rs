@@ -679,6 +679,7 @@ impl ProgressNotification {
                 title: self.look.title.clone(),
                 body: message.clone(),
                 urgency: Urgency::Normal,
+                channel: None,
                 sound: Sound::Allowed,
                 lifetime: Lifetime::UntilWithdrawn,
                 buttons: Vec::new(),

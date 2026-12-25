@@ -54,6 +54,10 @@ export function planOutputs({
       }),
   ];
   return [
+    [
+      planOutputFields.tests,
+      JSON.stringify(plan.tests),
+    ],
     ...plan.publishStages
       .map(function stageOutput(
         legs,
@@ -65,12 +69,20 @@ export function planOutputs({
         ];
       }),
     [
+      planOutputFields.alphaPublishes,
+      JSON.stringify(plan.alphaPublishes),
+    ],
+    [
       planOutputFields.builds,
       JSON.stringify(plan.builds),
     ],
     [
       planOutputFields.releases,
       JSON.stringify(plan.releases),
+    ],
+    [
+      planOutputFields.alphaReleases,
+      JSON.stringify(plan.alphaReleases),
     ],
     [
       planOutputFields.speedChecks,
@@ -101,6 +113,10 @@ export function planOutputs({
  */
 export function emptyPlanOutputs({ errors }: { readonly errors: readonly string[]; }): readonly OutputPair[] {
   return [
+    [
+      planOutputFields.tests,
+      '[]',
+    ],
     ...Array.from(
       { length: publishStageCount },
       function emptyStage(
@@ -114,11 +130,19 @@ export function emptyPlanOutputs({ errors }: { readonly errors: readonly string[
       },
     ),
     [
+      planOutputFields.alphaPublishes,
+      '[]',
+    ],
+    [
       planOutputFields.builds,
       '[]',
     ],
     [
       planOutputFields.releases,
+      '[]',
+    ],
+    [
+      planOutputFields.alphaReleases,
       '[]',
     ],
     [

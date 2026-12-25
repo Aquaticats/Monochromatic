@@ -24,10 +24,12 @@ import {
   checkTask,
   FAILING_LINE_LIMIT,
   failingLinesOf,
+  librarySiteNoticesOf,
   refusalLineOf,
   REFUSED_DOWNLOAD_RECORD,
   refusedDownloadsOf,
   summaryLinesOf,
+  switchedOffLineOf,
   watchedRun,
   type AndroidAppTask,
   type CapturedRun,
@@ -49,6 +51,33 @@ const REFUSED_LINES: readonly string[] = [
  The address Maven Central refused.
  */
 const REFUSED_ADDRESS = 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.4.21/kotlin-gradle-plugins-bom-2.4.21.pom';
+
+/**
+ What the script that switches between the two library sites printed for a download the other site served, captured from
+ a run of its own test against stand-in sites on 2026-12-24 (`package/gradle/switch-library-sites`).
+ */
+const SERVED_ELSEWHERE = 'library sites: http://127.0.0.1:34217/ did not serve test/standin/settings-impl/1.0/settings-impl-1.0.pom (429 from server: Too Many Requests); http://127.0.0.1:46763/ served it';
+
+/**
+ What the same script printed for a file neither stand-in site had, captured in the same way.
+ */
+const NEITHER_HAS = 'library sites: neither site has test/standin/nothing/1.0/nothing-1.0.pom: http://127.0.0.1:37765/ does not have it; http://127.0.0.1:36357/ does not have it';
+
+/**
+ What it printed for a library the first site did not have and the second refused, captured in the same way.
+ */
+const NOT_SERVED = 'library sites: not served: test/standin/newer/1.0/newer-1.0.pom: http://127.0.0.1:37765/ does not have it; http://127.0.0.1:36357/ did not serve it (429 from server: Too Many Requests)';
+
+/**
+ What Gradle then said, captured in the same way.
+ */
+const NOT_FOUND = '   > Could not find test.standin:newer:1.0.';
+
+/**
+ What the script printed under Gradle 9.9.3 while it looked for Gradle's types with the wrong class loader, captured on
+ 2026-12-24.
+ */
+const SWITCHED_OFF = 'library sites: switching is off: Gradle 9.9.3 is not built the way this file expects (java.lang.ClassNotFoundException: org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransportFactory). Downloads go to the repositories the build declares.';
 
 /**
  A Kotlin compile error.
@@ -176,6 +205,72 @@ await describe({
           name: 'finds none in the output of a failing compile',
           fn: async () => {
             expect(refusedDownloadsOf([KOTLIN_ERROR, 'BUILD FAILED in 1m 27s',],),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'what the switch between two library sites printed',
+      children: [
+        it({
+          name: 'is one notice naming the record, for a download another site served and for one nobody served',
+          fn: async () => {
+            /**
+             The annotations of a run that printed both, the first line twice over as Pants prints it.
+             */
+            const notices = librarySiteNoticesOf({
+              name: '//package/a:test',
+              lines: [SERVED_ELSEWHERE, SERVED_ELSEWHERE, NOT_SERVED,],
+            },);
+            expect(notices,).toHaveLength(1,);
+            for (const part of ['::notice ', '//package/a:test', 'served it', '(2 such line(s)', REFUSED_DOWNLOAD_RECORD,])
+              expect(notices[0],).toContain(part,);
+          },
+        },),
+        it({
+          name: 'is no notice for a file neither site has, nor for output without the script',
+          fn: async () => {
+            expect(librarySiteNoticesOf({
+              name: '//package/a:test',
+              lines: [NEITHER_HAS, 'BUILD SUCCESSFUL in 1s',],
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a download nobody served as refused only when Gradle ended for a library it did not get',
+          fn: async () => {
+            expect(refusedDownloadsOf([NOT_SERVED, KOTLIN_ERROR,],),).toStrictEqual([],);
+            expect(refusedDownloadsOf([NOT_SERVED, NOT_FOUND,],),).toStrictEqual([NOT_SERVED.slice('library sites: not served: '.length,),],);
+            expect(refusedDownloadsOf([SERVED_ELSEWHERE, NOT_FOUND,],),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'says when the switch is off, whatever a task runner printed before the words',
+          fn: async () => {
+            expect(switchedOffLineOf([`22:00:00.00 [INFO] ${SWITCHED_OFF}`,],),).toBe(SWITCHED_OFF,);
+            expect(switchedOffLineOf([SERVED_ELSEWHERE, NOT_SERVED,],),).toBe('',);
+          },
+        },),
+        it({
+          name: 'leaves a task passing with a notice when a download was served elsewhere',
+          fn: async () => {
+            /**
+             A task that worked and printed the switch's line.
+             */
+            const result = await resultOf({ status: 0, lines: [SERVED_ELSEWHERE,], found: true, testsFailed: false, },);
+            expect(result.verdict,).toBe('passed',);
+            expect(result.notices,).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'fails a task that worked while the switch was off',
+          fn: async () => {
+            /**
+             A task that worked and printed that nothing switches.
+             */
+            const result = await resultOf({ status: 0, lines: [SWITCHED_OFF,], found: true, testsFailed: false, },);
+            expect(result.verdict,).toBe('failed',);
+            expect(result.failing,).toContain(SWITCHED_OFF,);
           },
         },),
       ],
