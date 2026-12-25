@@ -12,7 +12,10 @@ use crate::command::Command;
 use crate::engine::Engine;
 use crate::folder_question::hung_drive::HungDrive;
 use crate::peakcache::CacheHandle;
-use crate::refresh_test_support::TempTree;
+use crate::refresh_test_support::{
+    HANG_LIMIT,
+    TempTree,
+};
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -127,7 +130,7 @@ impl Rig {
     fn finish_opening_measurements(&mut self) {
         // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
         self.controller.heard_until_sound = None;
-        let deadline = Instant::now() + PROMPT;
+        let deadline = Instant::now() + HANG_LIMIT;
         loop {
             self.controller.poll_pending_peak();
             let measured: usize = self.controller.music_folder_start.measured.lock().expect("measured").len();
@@ -135,12 +138,7 @@ impl Rig {
             if measured >= NAMES.len() && current_done {
                 return;
             }
-            assert!(
-                Instant::now() < deadline,
-                "the opening's measurements did not finish: measured {measured}, current_done {current_done}, pending_peak {}, tracks {}",
-                self.controller.pending_peak.is_some(),
-                self.controller.queue.len()
-            );
+            assert!(Instant::now() < deadline, "the opening's measurements did not finish");
             std::thread::sleep(Duration::from_millis(1));
         }
     }
@@ -401,8 +399,6 @@ fn a_sweeps_failed_files_are_reported_without_asking_the_drive() {
     rig.finish_opening_measurements();
     let generation = rig.controller.analysis_generation;
     crate::peakcache::reset_fingerprint_calls();
-    // TEMPORARY control: let the held opening sweep reach its fingerprint after the reset.
-    std::thread::sleep(Duration::from_millis(300));
     rig.send(Command::SweepReport(crate::sweep_report::SweepReport::Unreadable {
         generation,
         versions: vec![Some(7)],

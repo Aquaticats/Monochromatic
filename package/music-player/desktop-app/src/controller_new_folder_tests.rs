@@ -194,10 +194,8 @@ fn cache_files(hidden: &Path, holding: &str) -> usize {
 impl Rig {
     /// Wait until the worker has done everything it was asked so far,
     /// its opening among that.
-    /// The wait is for a real disk write,
-    /// so only a hang ends it;
-    /// the controller is not polled,
-    /// so a sweep whose answer starts one does not run meanwhile.
+    /// The wait is for a real disk write and the events that came with it,
+    /// so only a hang ends it.
     fn worker_done(&mut self) {
         let (reached_in, reached) = std::sync::mpsc::channel();
         self.controller
@@ -210,7 +208,7 @@ impl Rig {
         let deadline = Instant::now() + HANG_LIMIT;
         while reached.try_recv().is_err() {
             assert!(Instant::now() < deadline, "the worker did not get through");
-            std::thread::sleep(Duration::from_millis(1));
+            turn(&mut self.controller);
         }
     }
 
@@ -282,9 +280,10 @@ fn a_place_and_levels_that_come_before_the_cache_are_written_once_it_is_there() 
     assert!(!rig.hidden().exists(), "the cache is not there yet");
     gate.release();
     let hidden: PathBuf = rig.hidden();
-    // Wait for the queued writes, then ask for the level to be written and wait for that too.
-    // The drop below waits for the worker a bounded time only and detaches it on a slow disk;
-    // the next opening then holds another writer number and reads none of this one's files.
+    // Wait for the queued writes, then ask for the level to be written and wait for that too,
+    // as a quit would before it lets go of the worker. A bare drop detaches a worker whose
+    // write is not done in its bounded wait, and the next opening then takes another writer
+    // number and reads none of this number's files until a take-over or a new measure.
     rig.worker_done();
     rig.controller
         .music_folder_start

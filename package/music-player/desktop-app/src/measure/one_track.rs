@@ -45,8 +45,6 @@ pub(super) fn measure_one(
     let refused_before: u64 = crate::files_on_the_drive::refusals();
     // Looking at the file is a request to the drive too.
     turn.wait_to_read();
-    // TEMPORARY control: hold every swept track before its fingerprint, to force the counter race.
-    std::thread::sleep(std::time::Duration::from_millis(100));
     // What:     `let Some(..) = .. else` takes the value out or leaves early.
     // Why:      A file without a fingerprint cannot be cached, so there is nothing to store.
     let Some((key, stamp)) = shared.sweeps.drive.stamp(path) else {
