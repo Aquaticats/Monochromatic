@@ -111,6 +111,19 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// A value that can be written through a shared reference.
+/// What:
+///     `RefCell` holds a value and lends it to change even through a shared reference.
+///     Its sibling `Cell` moves values in and out instead of lending them.
+/// Why:
+///     `wait_without_a_session` takes a closure that cannot change what it captures,
+///     and the wait fills the list of helpers it found.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a mutable array in an outer scope.
+/// ```
+use std::cell::RefCell;
 /// A started program.
 /// What:
 ///     `Child` is the handle of a program this test started.
@@ -1028,21 +1041,23 @@ fn helper_processes(server_pid: i32) -> Vec<i32> {
 /// function waitForHelpers(serverPid: number): number[];
 /// ```
 fn wait_for_helpers(server_pid: i32) -> Vec<i32> {
-    // `let mut helpers: Vec<i32> = Vec::new();` holds the found helpers.
-    let mut helpers: Vec<i32> = Vec::new();
+    // `let helpers: RefCell<Vec<i32>> = RefCell::new(Vec::new());` holds the found helpers.
+    let helpers: RefCell<Vec<i32>> = RefCell::new(Vec::new());
     // What:     `wait_without_a_session(what, closure)` repeats the closure until it answers true, with a limit;
-    //           the closure stores the helpers it found and answers whether any exist.
-    // Why:      The keeper spawns helpers on its own thread a moment after the window closed.
+    //           the closure borrows the list to change it with `.borrow_mut()`, stores the helpers it found and
+    //           answers whether any exist.
+    // Why:      The keeper spawns helpers on its own thread a moment after the window closed, and the wait's
+    //           closure cannot capture a mutable binding.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // waitUntil(() => (helpers = helperProcesses(serverPid)).length > 0);
     // ```
     wait_without_a_session("the server to start a helper", || {
-        helpers = helper_processes(server_pid);
-        return !helpers.is_empty();
+        *helpers.borrow_mut() = helper_processes(server_pid);
+        return !helpers.borrow().is_empty();
     });
-    return helpers;
+    return helpers.into_inner();
 }
 
 /// What:

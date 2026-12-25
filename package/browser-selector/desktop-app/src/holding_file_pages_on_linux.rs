@@ -90,6 +90,17 @@ use std::fs::File;
 /// // Built in, so there is nothing to import: `Error`.
 /// ```
 use std::io;
+/// The device and inode of a file on Unix.
+/// What:
+///     `MetadataExt` adds `dev` and `ino` to file metadata.
+/// Why:
+///     The helper compares the opened file's device and inode with the server's mapping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::MetadataExt;
 /// The method that flushes a stream.
 /// What:
 ///     `Write` is the standard trait with `flush` and `write_all`.

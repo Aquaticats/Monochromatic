@@ -54,5 +54,5 @@ mod running_client;
 /// ```ts
 /// import './server_pages_in_memory_on_linux.ts';
 /// ```
-#[path = "../server_pages_in_memory_on_linux.rs"]
+#[path = "server_pages_in_memory_on_linux.rs"]
 mod server_pages_in_memory;

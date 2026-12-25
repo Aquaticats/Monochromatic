@@ -62,23 +62,94 @@ so that a later link does not pay for starting Slint and loading fonts.
 The design and the owner's decisions are under "Startup budget for issue 6449"
 in [the browser selector plan](../../../doc/planning/browser-selector.md).
 
-The server keeps the client's program file in memory while it runs.
-It maps the file beside its own (`monochromatic-browser-selector`),
-read-only and shared,
-and locks the mapping for the server's life.
-The release client is 920,984 bytes,
-and the server logs `picker server: keeping the client file in memory (921600 bytes locked)`:
-921,600 bytes are the file's pages rounded up to 4,096-byte pages.
-That takes less than 1 MiB of the 8 MiB a program may lock,
-leaving the rest for the server's own pages in a later change.
-The loader,
-the C library and libgcc_s are not locked:
-every program on the desktop maps them.
-When an install replaces the client's file,
-the server releases the old mapping and takes the new file over
-without a failed request.
-When the system refuses the lock,
-the server runs as before and writes one line about it in its log.
+The server keeps the pages its next window needs in memory while it waits,
+by two ways that each fit their own process's lock limit:
+
+- **The server locks its own private pages.**
+  After the last window closes it locks every present page that `/proc/self/pagemap` marks as anonymous or
+  privately written:
+  the heap,
+  the stacks,
+  and the written pages of its program file and of its libraries.
+  On the measured machine these came to 1,816 kB after the first window,
+  and they fit in what is left of the server's 8 MiB lock limit after the client's file.
+- **A helper holds file pages.**
+  The server starts small helper programs of its own,
+  `monochromatic-browser-selector-file-pages-holder`,
+  beside the client and the server.
+  After each closed window the server tells a helper over a pipe which parts of which files to lock
+  by device,
+  inode,
+  path,
+  offset and length.
+  The helper opens the file,
+  checks that device and inode match the server's mapping,
+  maps the range read-only and shared,
+  and locks it with plain `mlock`.
+  It answers with the bytes it holds or why it holds less.
+  Each helper holds up to its process's `RLIMIT_MEMLOCK` (8 MiB on the measured machine),
+  and the server starts at most eight helpers (64 MiB in total).
+  The order is the program file first,
+  then fonts and caches,
+  then other files,
+  and libraries last.
+  Only present file pages in mappings that are not writable are asked for:
+  never shared memory,
+  the window's picture buffer or a memfd.
+  The client's 921,600 bytes are left out because the server already locks them.
+- **The client's program file.**
+  The server maps the file beside its own (`monochromatic-browser-selector`),
+  read-only and shared,
+  and locks the mapping for the server's life.
+  The release client is 920,984 bytes,
+  and the server logs `picker server: keeping the client file in memory (921600 bytes locked)`:
+  921,600 bytes are the file's pages rounded up to 4,096-byte pages.
+  The loader,
+  the C library and libgcc_s are not locked:
+  every program on the desktop maps them.
+  When an install replaces the client's file,
+  the server releases the old mapping and takes the new file over
+  without a failed request.
+
+After the first window the measured server held 22,260 kB:
+12,480 kB of its program file,
+7,140 kB of libraries,
+1,816 kB of private memory,
+492 kB of font files and 344 kB of caches.
+Its file pages other than the client's came to about 20.4 MB in about 160 ranges,
+so three helpers of 8 MiB hold them;
+the cap of eight helpers leaves room for another computer's more fonts.
+The private memory and the helpers' file pages together took the next window,
+after its memory was
+reclaimed until nothing more went,
+from 383 major faults to none on the measured machine.
+
+The helper sleeps in a read on its pipe,
+whose writing end only the server holds,
+so it ends when the server ends,
+however the server ends.
+It starts no thread,
+sets no timer,
+and inherits no other file:
+its open files are its two pipes and
+`/dev/null`,
+not the listening socket and not the Wayland connection.
+Its program links as few libraries as it can.
+The server finds its own program file through `/proc/<server>/exe`,
+and a library replaced on disk since the server mapped it is left out and named in its log.
+
+After each closed window the server looks again on a thread of its own,
+starts a helper or tells one only when file pages came that none holds,
+and writes a summary line:
+`picker server: keeping the pages a window needs in memory (N private bytes locked, M new file bytes held, T file bytes held by H helpers, X ms)`.
+The pass runs off the event loop,
+so a link arriving meanwhile is answered without waiting for it;
+the log line states the pass's time.
+When the system refuses a lock or allows fewer pages or helpers than the window needs,
+or the helper program is missing,
+the server holds what it may,
+runs on,
+and writes one line about it in its log.
 
 The socket is an abstract Unix socket named from `XDG_RUNTIME_DIR`,
 so each login has its own server and nothing is left behind when a server dies.
@@ -146,7 +217,9 @@ Installation uses `update-desktop-database` from `desktop-file-utils`.
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:install
 ```
 
-The install task copies the server program and then the client to `~/.local/bin`,
+The install task copies the helper program,
+then the server program,
+and then the client to `~/.local/bin`,
 each replaced in one step,
 and registers `monochromatic.browser-selector.desktop` under the XDG applications directory.
 An ordinary path needs no quoting or escaping in a desktop entry's `Exec` value,
@@ -217,7 +290,12 @@ each behind a module name that names no system:
   the color scheme (`color_scheme_from_the_desktop_portal_on_linux.rs`;
   following later changes is Slint's own on Linux),
   the permission to take the focus (`focus_permission_through_winit_on_linux.rs`),
-  and the client's file kept in memory (`client_file_kept_in_memory_on_linux.rs`).
+  the client's file kept in memory (`client_file_kept_in_memory_on_linux.rs`),
+  the server's private pages (`server_private_pages_on_linux.rs`),
+  the helper program (`file_pages_holder.rs` and `holding_file_pages_on_linux.rs`),
+  the file pages it holds (`held_file_pages_on_linux.rs`),
+  the mappings and present pages they read (`mapped_pages_on_linux.rs`),
+  and the keeper thread after each closed window (`server_pages_kept_in_memory_on_linux.rs`).
 
 The message format and the request fields are the same everywhere:
 a request names the desktop session it came from and the permission to take the focus,
@@ -229,13 +307,26 @@ and both may be empty on a system that has none.
 # From the repository root.
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.memory-taken
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.link-timing
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:measure.link-timing
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:lint
 ```
 
 `test` runs the unit tests and the tests of what the programs do without a window,
-among them that the built client names no library beyond the C library's own.
+among them that the built client names no library beyond the C library's own,
+and that the helper alone leaves out a wrong inode and a missing file,
+holds less when its lock is
+refused,
+and ends when its pipe closes.
+`test.memory-taken` runs the real server and its helpers in a control group of their own,
+reclaims the group's memory until nothing more goes,
+and judges the major page faults of the next
+window against a bound set from the measurement (0,
+with the remainder named in the test);
+it needs root,
+active swap and a writable cgroup2 memory controller,
+and fails naming which is missing.
 `test.wayland` builds the repository's nested compositor and runs both programs inside it,
 headless,
 each test with a home,
@@ -341,7 +432,7 @@ are not waits for a processor.
 
 Choose replacement defaults in KDE System Settings,
 then remove the installed files,
-both programs among them.
+all three programs among them.
 
 ```sh
 # From the repository root.

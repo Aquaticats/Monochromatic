@@ -225,7 +225,7 @@ impl PrivatePages {
         // const presentSet = new Set(present); this.lockedAddresses = new Set([...this.lockedAddresses].filter((a) => presentSet.has(a)));
         // ```
         self.locked_addresses
-            .retain(|address| present.binary_search(address).is_ok());
+            .retain(|address| return present.binary_search(address).is_ok());
         // What:     `present.retain(|address| !self.locked_addresses.contains(address))` leaves only the
         //           present pages not already locked.
         // Why:      Only new pages need a lock call.
@@ -487,7 +487,7 @@ fn read_locked_bytes() -> u64 {
         let number = rest
             .split_whitespace()
             .next()
-            .and_then(|text| return text.parse::<u64>().ok())
+            .and_then(|field_text| return field_text.parse::<u64>().ok())
             .unwrap_or(0);
         // `number * 1024` converts kilobytes to bytes.
         return number * 1024;

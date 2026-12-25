@@ -968,7 +968,7 @@ impl HeldFilePages {
                 // `let not_held = match held_intervals { Some(intervals) => subtract_intervals(intervals, start, end), None => vec![(start, end)] };`
                 // gives the parts of this run helpers do not hold yet.
                 let not_held = match held_intervals {
-                    Some(intervals) => subtract_intervals(intervals, start, end),
+                    Some(file_intervals) => subtract_intervals(file_intervals, start, end),
                     None => vec![(start, end)],
                 };
                 // `for (part_start, part_end) in not_held` visits each unheld part.

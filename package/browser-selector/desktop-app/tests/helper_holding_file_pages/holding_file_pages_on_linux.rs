@@ -395,7 +395,7 @@ fn a_file_with_another_inode_is_left_out() {
 #[test]
 fn a_missing_file_is_left_out() {
     // Makes a folder and names a file in it that was never written.
-    let (folder, file) = fixture_file("helper-missing-file", 0);
+    let (folder, _existing) = fixture_file("helper-missing-file", 0);
     let missing = folder.join("not-there.bin");
     // What:     `if missing.exists() { panic!() }` checks the path is absent; `PathBuf::from(&missing)`
     //           keeps the path's type.
@@ -424,7 +424,6 @@ fn a_missing_file_is_left_out() {
     drop(helper.stdin);
     assert!(wait_for_end(helper).success());
     let _ = std::fs::remove_dir_all(&folder);
-    let _ = file;
 }
 
 /// What:
