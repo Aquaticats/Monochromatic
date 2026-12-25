@@ -857,6 +857,34 @@ The workflow's own daily run on GitHub checks every package and writes no record
 so the update does not read it.
 A manual run of one check is not read either.
 
+### Gradle library checksum files
+
+Writing a build's file of library checksums builds the project,
+both of them about ten minutes here by the account of the session that added the step.
+The update writes them on a rented machine instead
+(`package/monorepo-task/core-exec/src/daily-update-gradle-checksums.ts`):
+
+- `write-library-checksums --list-moved` names the builds whose declarations moved.
+  It reads and hashes files and starts nothing.
+  A night with none rents nothing.
+- The commit is waited for on `origin`'s `main`,
+  because a rented machine takes only a pushed commit.
+- The commit is checked out again under `.cache`,
+  because a rented machine takes only a checkout with nothing uncommitted.
+- `mvm --backend beam run-commit` writes the files there and brings them back.
+  The files are placed only when every one came back.
+
+On 2026-12-25 a Beam machine of 8 vCPUs and 16 GiB with nothing prepared wrote both builds' files
+in 494 seconds from the call to its end,
+byte for byte the committed files,
+at a published 0.072 USD an hour.
+When Beam has no room within thirty minutes,
+or the run fails,
+the group fails,
+the owner is told,
+and the next night tries again.
+The `--backend gcloud` is not tried after it.
+
 ### What else in the update can compile here
 
 Read from the commands of `src/daily-update-plan.ts` and what they start,

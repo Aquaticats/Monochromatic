@@ -622,8 +622,20 @@ idle;
 
 One group writes the Gradle builds' files of library checksums
 ([the program](../../gradle/write-library-checksums/README.md)).
-It does nothing on a night when each build's library declarations are those its file names a digest of;
-otherwise it builds that build again and commits only its file.
+It does nothing on a night when each build's library declarations are those its file names a digest of.
+Otherwise,
+because writing a file builds its project,
+`src/write-gradle-checksums-on-a-rented-machine.ts` builds it on a rented machine,
+with `mvm --backend beam run-commit`,
+in a second checkout of the pushed commit under `.cache`,
+brings the written files back and commits only them.
+On 2026-12-25 a Beam machine of 8 vCPUs and 16 GiB,
+with nothing prepared,
+wrote both builds' files in 494 seconds,
+the same bytes as the committed ones,
+at a published rate of 0.072 USD an hour.
+It waits up to ten minutes for the commit to be pushed,
+and up to thirty for room on Beam.
 It runs before the dependency locks,
 and a failure in it lands nothing and holds back no other group.
 A library whose content changed under the same version is such a failure.

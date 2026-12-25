@@ -142,6 +142,15 @@ export {
 } from './daily-update-github-report.ts';
 export { RUNS_READ_LIMIT, } from './ci-push-checks-records.ts';
 export {
+  CHECKSUM_WRITER,
+  type DueBuild,
+  dueBuildsIn,
+  guestLineOf,
+  type ProgramRequest,
+  PUSH_WAIT,
+  writeDueGradleChecksums,
+} from './daily-update-gradle-checksums.ts';
+export {
   runUpdateWithChecks,
   type UpdateWithChecksResult,
 } from './daily-update-check-phase.ts';

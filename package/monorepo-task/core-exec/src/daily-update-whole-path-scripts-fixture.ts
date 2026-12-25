@@ -359,10 +359,6 @@ export const PANTS_FIXTURE_TARGETS: readonly {
     command: 'node steps/write-sandbox-deps.ts',
   },
   {
-    address: '//package/gradle/write-library-checksums:write.moved',
-    command: 'node -e 0',
-  },
-  {
     address: 'package/a/broken-crate:lint.clippy',
     command: 'node ../../../steps/clippy.ts E0433',
     workdir: 'package/a/broken-crate',
@@ -412,3 +408,9 @@ export const PANTS_FIXTURE: string = `${
  The stand-in direct Node fetch entry the update runs with the changed package directories.
  */
 export const FETCH_RUST_DEPENDENCIES_STAND_IN: string = 'process.exit(0);\n';
+
+/**
+ Stands in for the step that writes the Gradle checksum files: the fixture repository holds no Gradle build.
+ */
+export const GRADLE_CHECKSUMS_STAND_IN: string =
+  'console.log(\'No Gradle build declares other libraries than its checksum file was written from.\');\n';

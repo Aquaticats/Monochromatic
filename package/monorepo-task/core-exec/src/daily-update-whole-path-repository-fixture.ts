@@ -27,6 +27,7 @@ import {
   crateManifest,
   FAKE_LAUNCHER,
   FETCH_RUST_DEPENDENCIES_STAND_IN,
+  GRADLE_CHECKSUMS_STAND_IN,
   MOVE_SCRIPT,
   PANTS_FIXTURE,
   PNPM_LOCK,
@@ -201,6 +202,17 @@ export async function layOutRepository({
         'fetch-rust-dependencies-that-are-missing.ts',
       ),
       content: FETCH_RUST_DEPENDENCIES_STAND_IN,
+    },),
+    put({
+      path: join(
+        root,
+        'package',
+        'monorepo-task',
+        'core-exec',
+        'src',
+        'write-gradle-checksums-on-a-rented-machine.ts',
+      ),
+      content: GRADLE_CHECKSUMS_STAND_IN,
     },),
     put({
       path: join(
