@@ -424,6 +424,7 @@ fn a_git_directory_not_seen_whole_keeps_every_record() {
     let slice: Slice = sweep.slice(8);
     assert_eq!(slice.removed, 0);
     assert!(slice.ended && record.exists());
+    drop(sweep);
     assert_eq!(sweep_whole(common, 8).0, 1);
     remove(root.as_path());
 }
