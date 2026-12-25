@@ -2210,6 +2210,19 @@ The declared inputs are not complete:
 they were written by a generator that was removed and are kept by hand since.
 A test that reads a file no entry names is started for that file only by the daily run.
 
+#### What counts as a pass
+
+A package passes when its test task ends with status 0 and Pants ran a target.
+The check reads no `[PASS]` line:
+a test file whose top `describe` has the empty name prints nothing when it passes,
+by the harness's design
+(`package/test-harness/core/src/describe.ts`).
+So a pass does not show that a test case ran inside each file.
+The discovery program names each file it ran
+and fails a package with no unit test file,
+except a package `unit_test_exempt_packages.json` names,
+which passes having run nothing and says so in a warning line.
+
 #### The record
 
 The record step's name carries `state=0` or `state=<count>:<folder>,...`,
