@@ -102,8 +102,14 @@ With a writer:
   `crate-release/cli`,
   `test-container/core` and one program of `terminal/app` still download once.
 - `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
-  GitHub's runner gives its user no `io` controller,
-  so eight tests of `cargo-shadow/cli` run nowhere in CI.
+  eight tests of `cargo-shadow/cli` run nowhere in CI.
+  One lacked the `io` controller,
+  which GitHub's runner does not give its user;
+  it runs and passes since the branch asks for it (run 51799019550).
+  The other seven may not move a process into their scope there;
+  why,
+  and how they can,
+  is with a second writer.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
