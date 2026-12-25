@@ -51,6 +51,11 @@ export type OptionOfATool = {
 //region The tables
 
 /**
+ The systemd release both option tables were read from. An installed tool older than this may not know an option of theirs.
+ */
+export const SYSTEMD_RELEASE_OF_THE_OPTION_TABLES = 262;
+
+/**
  The options the `systemctl` of systemd 262 reads, in the order of no importance (a call is matched against all of them).
 
  `-.' ARG` is the tool's own hint form for a unit name that begins with a dash (`OPTION_SHORT_FLAGS(OPTION_OPTIONAL_ARG, '.', "ARG")`),
