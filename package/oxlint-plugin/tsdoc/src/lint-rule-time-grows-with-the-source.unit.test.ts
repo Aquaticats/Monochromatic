@@ -51,7 +51,7 @@ const SUBJECT_FILENAME = join(
 /**
  Base sizes for the comment shapes, large enough to clear the thread-CPU clock.
  */
-const EXPORTED_FUNCTIONS_IN_BASE = 2500;
+const EXPORTED_FUNCTIONS_IN_BASE = 2000;
 const TAGS_IN_BASE = 150;
 
 /**

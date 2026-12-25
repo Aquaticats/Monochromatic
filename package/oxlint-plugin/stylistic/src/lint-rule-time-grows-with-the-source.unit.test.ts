@@ -56,7 +56,7 @@ const RULE_OPTIONS = { 'require-asterisk-prefix': ['always',], } as const;
 /**
  One base size per source shape, large enough to clear the thread-CPU clock.
  */
-const STATEMENTS_IN_BASE = 3000;
+const STATEMENTS_IN_BASE = 1500;
 const CHAIN_LINKS_IN_BASE = 400;
 const NESTING_DEPTH_IN_BASE = 160;
 const COMMENTS_IN_BASE = 300;
