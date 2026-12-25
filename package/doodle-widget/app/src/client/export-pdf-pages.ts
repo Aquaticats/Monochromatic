@@ -28,7 +28,10 @@ import { snapshotAllPages, } from './pages.ts';
 export type JsPdfConstructor = new (options: {
   readonly orientation: 'l' | 'p';
   readonly unit: 'pt';
-  readonly format: [number, number];
+  readonly format: [
+    number,
+    number,
+  ];
 },) => jsPDF;
 
 //endregion Types
