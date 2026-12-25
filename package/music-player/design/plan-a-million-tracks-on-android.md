@@ -821,10 +821,12 @@ a million come from the test provider in
 **100,000 songs hold.**
 Nothing was killed or refused memory.
 
-**A million songs do not.**
-The list comes up,
-and the app runs out of memory within a minute of it,
-in each run.
+**A million songs do not,
+still.**
+With all four mends on `859b787d760` the first start at 1,000,000 holds longer,
+but measuring at 256 MB runs out of memory in `SafTreeSource.scanDirectory`
+inside `CursorWrapper.moveToNext`,
+as the table below says.
 
 ### What fails at a million, and what holds the memory
 
@@ -994,7 +996,57 @@ letter jumped to          0.4                  0.4-0.5              0.4
 native while in use       17-20                33-214               600-700, 2,000 in a walk
 ```
 
-A million at 256 MB:
+### With all four mends, 2026-12-25
+
+Measured on 2026-12-25 by Claude,
+unapproved,
+on rented emulator gp-android (API 37.2,
+x86_64,
+12 GiB guest,
+6 cores,
+rooted),
+not on a phone,
+with the release build of commit `859b787d760`
+(main and the fourth mend)
+and `dalvik.vm.heapgrowthlimit` 256m read back.
+All sizes are invented songs from the test provider,
+no files on storage.
+One cold run at 1,000,000 was made;
+100 and 100,000 were not run before the hour ended,
+and the repeated run,
+the kept-list restart,
+the rescan,
+one added song and another folder at 1,000,000 were not reached.
+
+```text
+# package/music-player/design/plan-a-million-tracks-on-android.md
+step                      1,000,000 (256 MB, all four mends)
+first start: Java         157 / 204 (after collection / highest)
+  native                  2,215
+  first song / whole      6.9 / 248.8
+  kept list               not written within 4 min 13 s
+  late frames             60 of 79 (76 %), p99 1,550 ms
+measuring begun: Java     232 / 255 at 4 min 13 s
+  death                   OutOfMemoryError at 256 MB, ~3 min 47 s after it began
+```
+
+What holds the memory at the near limit:
+no heap dump was taken before the process died,
+so the holders at 1,000,000 are not shown by this run.
+The crash stack names `SafTreeSource.scanDirectory` in the measuring service's second walk of the folder,
+as the process already held the 157 MB list.
+
+Mended on 2026-12-25 (**Written by Claude**):
+the foreground service picks its list through the one shared choice in `ListToMeasure.kt`,
+measuring the list the app already holds and walking only when the app holds none;
+its workers follow D173,
+with worker 0 always working and the rest while `severalMayMeasure` allows several.
+A held list counts as whole only when a stored whole look confirms it at the folder's mark,
+so a held list from the last start records no mark and registers no views;
+a background run keeps a null index listing null instead of answering the held rows.
+The trial at a million in the running app is repeated by a later run.
+
+A million at 256 MB (before the four mends):
 the first song showed after 0.4 to 2.9 s,
 the list was whole after 60 to 67 s,
 and `OutOfMemoryError` ("growth limit 268435456") followed within half a minute.

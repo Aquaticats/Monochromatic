@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T14:30-05:00.
+as of 2026-12-25T14:40-05:00.
 
 With a writer:
 
@@ -52,14 +52,24 @@ With a writer:
   which found four rules that read the whole file again for every statement.
   Three are mended;
   `no-arrow-function` on nested arrows stays a known red.
-  The tests are being changed to time Oxlint itself instead of a copy of its lookups.
+  They time Oxlint itself now,
+  and both old defects turn them red;
+  a writer clears what Oxlint finds in the four packages
+  and why it hung on `test-support`.
 - `test/multi-the-time-of-each-small-library-grows-with-its-work`:
   growth tests for eight small libraries and three mends;
   they went over their bound when they ran beside each other;
   a writer makes them hold on GitHub with the check that measures a second time.
-- speed tests for five commands in Rust,
-  our own linter and the engine of the scanner,
-  each group with a writer.
+- speed tests for five commands in Rust and for fifteen more in TypeScript,
+  three writers.
+- `test/multi-the-time-of-the-linter-and-the-scanner-engine-grows-with-the-file`:
+  both grow with the input in all five shapes measured;
+  lands when run 51837392154 is green.
+- `fix/monorepo-task-core-exec-a-hung-lint-ends-with-its-own-package`:
+  the Oxlint check gave a package's linter no limit,
+  so one that hung took the job and the other packages' results with it
+  (28 minutes in run 51832382215).
+  It gets 300 s and the same end as the test tasks.
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
@@ -72,9 +82,13 @@ With a writer:
   (a writer gives it a run that ends:
   `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`);
   three tasks are red for themselves:
-  the scanner's run deletes files Pants lists (with a writer),
+  the scanner's run deletes files Pants lists
+  (mended on `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`,
+  whose proof waits for this check on `main`),
   the Git wrapper's instrumented build is killed for memory (told to its session),
-  and a planted control of our linter looks for a line that has moved.
+  and a planted control of our linter looked for a line that had moved
+  (mended on the branch;
+  green in run 51826051347).
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
