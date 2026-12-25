@@ -50,6 +50,7 @@ import {
   offerPriceLine,
 } from './create-offer-lines.ts';
 import {
+  isCapacityKind,
   movesToNextOffer,
   providerWords,
   type OfferFailureKind,
@@ -186,6 +187,11 @@ export async function createOverChain({
    */
   const refusals: string[] = [];
   /**
+   Those of them that are not about room, such as a bad configuration, which the
+   person is told of even when the job then runs on this workstation.
+   */
+  const notAboutRoom: string[] = [];
+  /**
    Runs the local step of the needed kind.
 
    @param whateverTheLoad - whether no other place took the job
@@ -282,7 +288,12 @@ export async function createOverChain({
         },);
       }
       catch (error: unknown) {
-        refusals.push(`Google Cloud offer listing failed: ${caughtValueText(error,)}`,);
+        /**
+         What the listing refused with.
+         */
+        const failure = `Google Cloud offer listing failed: ${caughtValueText(error,)}`;
+        refusals.push(failure,);
+        notAboutRoom.push(failure,);
         return [];
       }
     })();
@@ -301,7 +312,12 @@ export async function createOverChain({
         },);
       }
       catch (error: unknown) {
-        refusals.push(`Cloud Run offer listing failed: ${caughtValueText(error,)}`,);
+        /**
+         What the listing refused with.
+         */
+        const failure = `Cloud Run offer listing failed: ${caughtValueText(error,)}`;
+        refusals.push(failure,);
+        notAboutRoom.push(failure,);
         return [];
       }
     })()
@@ -418,6 +434,8 @@ export async function createOverChain({
       );
     }
     refusals.push(`${providerWords(provider,)} ${offer.description}: ${reason}`,);
+    if ((!isCapacityKind(failureKind,)) && (failureKind !== 'shared-size'))
+      notAboutRoom.push(`${providerWords(provider,)} ${offer.description}: ${reason}`,);
     if ((provider === 'beam') || (provider === 'beam-container'))
       kinds.beam
         .push(failureKind,);
@@ -426,7 +444,7 @@ export async function createOverChain({
         .push(failureKind,);
     if (!movesToNextOffer(failureKind,)) {
       if (local.passedOverForLoad) {
-        rl.info(`${offer.description} was refused (${failureKind}); no dearer machine is asked`,);
+        rl.info(`${offer.description} was refused (${failureKind}): ${reason}; no dearer machine is asked`,);
         break;
       }
       throw new Error(
@@ -454,8 +472,27 @@ export async function createOverChain({
       }
     })()
     : local;
-  if (last.kind === 'made')
-    return madeHere(last.made,);
+  if (last.kind === 'made') {
+    /**
+     The machine made here after every other place.
+     */
+    const here = madeHere(last.made,);
+    if (notAboutRoom.length === 0)
+      return here;
+    /**
+     The line telling the person what to look at.
+     */
+    const told = `mvm: a cloud refused for a reason that is not room: ${notAboutRoom.join('; ',)}`;
+    rl.info(told,);
+    return {
+      ...here,
+      notes: [
+        ...(here.notes
+          ?? []),
+        told,
+      ],
+    };
+  }
   /**
    Whether every cloud offer refused for capacity or full quota while this
    workstation also had no room.
