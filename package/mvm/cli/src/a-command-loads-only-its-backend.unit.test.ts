@@ -98,7 +98,7 @@ const MODULE_RECORDER = join(
 const BACKEND_SOURCE_URL_PREFIX = pathToFileURL(join(
   import.meta.dirname,
   'backend',
-,) + '/',)
+) + '/',)
   .href;
 
 /**
