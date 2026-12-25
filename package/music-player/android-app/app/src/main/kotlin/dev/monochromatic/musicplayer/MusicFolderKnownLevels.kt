@@ -189,7 +189,7 @@ internal class MusicFolderKnownLevels(
      * What the library's answers said so far about tracks the app's list does not hold, by track address: the
      * opening's answer, changed by each later one. An address is here or in [current]'s columns, never both.
      */
-    private var reported: PackedKnownLevels = PackedKnownLevels()
+    private var reported: MutableMap<String, KnownTrack> = HashMap()
 
     // What:     `LevelsOfPackedList?` is such an object or `null`.
     // Why:      none until the app has a list, as in a process that only measures.
@@ -217,7 +217,7 @@ internal class MusicFolderKnownLevels(
     private var switches: Int = 0
 
     /** Levels measured here that no report has shown yet. */
-    private var local: PackedKnownLevels = PackedKnownLevels()
+    private val local: MutableMap<String, KnownTrack> = HashMap()
 
     /** Rows that asked before the file was read, to be read again once it is. */
     private val askedEarly: MutableSet<String> = HashSet()
@@ -252,7 +252,7 @@ internal class MusicFolderKnownLevels(
             looksAnswered = 0
             switches += 1
             // A new map instead of emptying the old one, which would go through the whole library.
-            reported = PackedKnownLevels()
+            reported = HashMap()
             former = null
             // What:     `?.` calls only when there is something left of it, as in TS.
             // Why:      a list of another folder goes; the same folder opened again, or the first one followed,
@@ -269,7 +269,7 @@ internal class MusicFolderKnownLevels(
             } else {
                 current?.list?.forgetAllKnown()
             }
-            local = PackedKnownLevels()
+            local.clear()
             askedEarly.clear()
             if (previous != null) {
                 atAnswer.remove(previous)
@@ -378,7 +378,7 @@ internal class MusicFolderKnownLevels(
             }
             // The opening's answer is the whole of what the file holds, so nothing from before it stays.
             if (first && !inRows) {
-                reported.clear()
+                reported = HashMap()
                 current?.list?.forgetAllKnown()
                 former?.list?.forgetAllKnown()
             }
@@ -407,6 +407,13 @@ internal class MusicFolderKnownLevels(
         synchronized(lock) {
             if (!wanted(opened, ticket)) {
                 return
+            }
+            if (inRows) {
+                for ((uri, track) in tracks) {
+                    if (track.gain != null) {
+                        local.remove(uri)
+                    }
+                }
             }
             if (!last) {
                 // The addresses asked about early wait for the last run, which may be the one that holds them.
@@ -547,11 +554,11 @@ internal class MusicFolderKnownLevels(
             (uri != null && trackLocked(uri)?.gain != null)
 
     /** The facts of [uri]; called with [lock] held. */
-    private fun trackLocked(uri: String): KnownTrack? = local.get(uri) ?: fromFile(uri)
+    private fun trackLocked(uri: String): KnownTrack? = local[uri] ?: fromFile(uri)
 
     /** What the file's answers said about [uri]; called with [lock] held. */
     private fun fromFile(uri: String): KnownTrack? =
-        inColumns(current, uri) ?: inColumns(former, uri) ?: reported.get(uri)
+        inColumns(current, uri) ?: inColumns(former, uri) ?: reported[uri]
 
     // What:     `levels?.let { ... }` runs the block only when there is a list; `it` is that list.
     // Why:      the facts in its columns, or null when it does not hold the address.
@@ -600,7 +607,7 @@ internal class MusicFolderKnownLevels(
         } else if (track.isEmpty) {
             reported.remove(uri)
         } else {
-            reported.set(uri, track)
+            reported[uri] = track
         }
     }
 
@@ -735,7 +742,7 @@ internal class MusicFolderKnownLevels(
         older.list.setKnown(position, null)
         // `!!` says "not null here": a position of 0 or more came from that list.
         if (at < 0) {
-            reported.set(uri, track)
+            reported[uri] = track
         } else {
             levels!!.list.setKnown(at, track)
         }
@@ -746,9 +753,9 @@ internal class MusicFolderKnownLevels(
      * block both hold, whose values were never in the map.
      */
     private fun moveFromMap(levels: LevelsOfPackedList, older: PackedTracks?, listedOlder: BitSet, ticket: Int) {
-        /** Whether the map held anything before. */
-        val before: Boolean = synchronized(lock) { !reported.isEmpty }
-        if (!before) {
+        /** Entries in the map before, to see whether most left. */
+        val before: Int = synchronized(lock) { reported.size }
+        if (before == 0) {
             return
         }
         /** The new list. */
@@ -769,14 +776,19 @@ internal class MusicFolderKnownLevels(
                     /** The row's address. */
                     val uri: String = list.uriAt(position)
                     /** What the map holds about it; nothing for most rows of a later list. */
-                    val track: KnownTrack? = reported.get(uri)
+                    val track: KnownTrack? = reported.remove(uri)
                     if (track != null) {
-                        reported.remove(uri)
                         list.setKnown(position, track)
                     }
                 }
             }
             from += APPLIED_AT_ONCE
+        }
+        synchronized(lock) {
+            // A map keeps its size after entries leave, so a much emptied one is made anew.
+            if (reported.size < before / 2) {
+                reported = HashMap(reported)
+            }
         }
     }
 
@@ -792,7 +804,7 @@ internal class MusicFolderKnownLevels(
 
     /** Notes a level measured here, so that it is known before its write. */
     fun measured(uri: String, track: KnownTrack) {
-        synchronized(lock) { local.set(uri, track) }
+        synchronized(lock) { local[uri] = track }
     }
 
     /** Where [asked]'s levels belong; a folder the owner has not opened yet is still asking. */
