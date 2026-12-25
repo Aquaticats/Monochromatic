@@ -22,6 +22,8 @@
 //!
 //! - `lines_reporting_a_failure.rs`:
 //!   the lines of a log that report a failure.
+//! - `evidence_of_a_failed_test.rs`:
+//!   what a failed test leaves for a person.
 //! - `folders_a_test_gets.rs`:
 //!   the folders of one test.
 //! - `program_in_a_headless_compositor.rs`:
@@ -50,6 +52,8 @@
 /// import * as foldersATestGets from './folders_a_test_gets.ts';
 /// ```
 mod folders_a_test_gets;
+/// What a failed test leaves for a person.
+mod evidence_of_a_failed_test;
 /// The lines of a log that report a failure.
 mod lines_reporting_a_failure;
 /// The program in its compositor.

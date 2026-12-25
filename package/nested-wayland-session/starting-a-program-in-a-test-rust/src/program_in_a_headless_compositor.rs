@@ -17,6 +17,20 @@
 /// import type { TestFolder } from './folders_a_test_gets.ts';
 /// ```
 use crate::folders_a_test_gets::TestFolder;
+/// What a failed test keeps,
+/// from the file beside this one.
+/// What:
+///     `keep_the_logs` copies a session's two logs out of the test's folder,
+///     which is removed when the test ends.
+/// Why:
+///     A failed test leaves them for a person,
+///     and the picture goes beside them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { keepTheLogs } from './evidence_of_a_failed_test.ts';
+/// ```
+use crate::evidence_of_a_failed_test::keep_the_logs;
 /// The type of a value in the environment.
 /// What:
 ///     `OsStr` is text as the operating system holds it,
@@ -685,6 +699,64 @@ impl Session {
 }
 
 /// What:
+///     A second `impl Session` block,
+///     which adds one more step to the record.
+///     `&mut self` is `this`,
+///     lent to change.
+/// Why:
+///     Only the session can ask its compositor for a picture,
+///     and only while the compositor runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// private keepEvidence(): void
+/// ```
+impl Session {
+    /// Keeps what a person needs to see why a test failed:
+    /// both logs,
+    /// and a picture of the window when the compositor still runs to make one.
+    fn keep_evidence(&mut self) {
+        // What:     `let Some(x) = ... else { return; };` takes the value out of "a value or nothing" and
+        //           leaves the function when there is nothing. `&self.folder` lends the test's folder.
+        // Why:      Without a folder there is nowhere to put a picture either.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const evidence = keepTheLogs(this.folder); if (evidence === undefined) return;
+        // ```
+        let Some(evidence) = keep_the_logs(&self.folder) else {
+            return;
+        };
+        // `.is_some()` asks whether the compositor has ended; one that has can make no picture.
+        if self.ended().is_some() {
+            return;
+        }
+        // `.join` names the picture inside the evidence folder.
+        let picture: PathBuf = evidence.join("window.png");
+        // What:     `format!` builds text from a template; `{}` takes the next argument, `.display()` is the
+        //           printable form of a path and `&` lends the text.
+        // Why:      `screenshot <path>` is the compositor's command for a picture of its screen.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = this.ask(`screenshot ${picture}`);
+        // ```
+        let answer: String = self.ask(&format!("screenshot {}", picture.display()));
+        // What:     `eprintln!` prints a line on standard error; `{answer}` puts the variable of that name in.
+        // Why:      The output of a failed test says where its picture is, or why there is none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.error(`the picture of the window: ${picture} (${answer})`);
+        // ```
+        eprintln!(
+            "the picture of the window: {} ({answer})",
+            picture.display()
+        );
+    }
+}
+
+/// What:
 ///     A test that failed leaves a running compositor behind;
 ///     this ends it when the record goes out of scope.
 /// Why:
@@ -698,6 +770,17 @@ impl Drop for Session {
     /// Asks the compositor to close the program and leave,
     /// and kills it when it does not.
     fn drop(&mut self) {
+        // What:     `std::thread::panicking()` answers whether this value is dropped because a failed
+        //           assertion is unwinding the test.
+        // Why:      What a person needs to see why is taken first, while the compositor still runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (testIsFailing) this.keepEvidence();
+        // ```
+        if std::thread::panicking() {
+            self.keep_evidence();
+        }
         // The usual case: it already ended.
         if self.ended().is_some() {
             return;
