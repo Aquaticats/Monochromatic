@@ -486,10 +486,7 @@ fn the_compile_option_leaves_no_compiler_variable_pointing_at_a_refusal() {
     rig.scope.compile_on_this_computer = true;
     install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect("installed");
     let calls = rig.runner.calls();
-    let env = calls[0]
-        .env
-        .as_ref()
-        .expect("an explicit environment");
+    let env = calls[0].env.as_ref().expect("an explicit environment");
     assert!(
         env.get("CC").is_none(),
         "CC is left alone: {:?}",
