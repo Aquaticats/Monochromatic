@@ -25,6 +25,11 @@ const IDENTIFIER_CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklm
 const WHITESPACE_CHARACTERS = ' \t\n\r';
 
 /**
+ Answer of `indexOf` and its kin when the searched text is absent.
+ */
+const INDEX_NOT_FOUND = -1;
+
+/**
  Whether a character can continue a JavaScript identifier.
 
  @param character - character to read, empty at the start of the text
@@ -86,7 +91,7 @@ async function hostModuleSpecifiers(): Promise<ReadonlySet<string>> {
    Where the declaration starts.
    */
   const assignmentStart = source.indexOf(assignment,);
-  if (assignmentStart < 0)
+  if (assignmentStart === INDEX_NOT_FOUND)
     throw new Error(`no VIRTUAL_MODULES object in ${virtualModulesUrl.href}`,);
   /**
    Where the map's body starts.
@@ -99,7 +104,7 @@ async function hostModuleSpecifiers(): Promise<ReadonlySet<string>> {
     '\n};',
     bodyStart,
   );
-  if (bodyEnd < 0)
+  if (bodyEnd === INDEX_NOT_FOUND)
     throw new Error(`unterminated VIRTUAL_MODULES object in ${virtualModulesUrl.href}`,);
   /**
    Lines of the map's body.
@@ -123,7 +128,7 @@ async function hostModuleSpecifiers(): Promise<ReadonlySet<string>> {
      Where the key ends.
      */
     const colon = trimmed.indexOf(':',);
-    if (colon < 0)
+    if (colon === INDEX_NOT_FOUND)
       continue;
     /**
      Key text before the colon.
@@ -137,8 +142,8 @@ async function hostModuleSpecifiers(): Promise<ReadonlySet<string>> {
      */
     let key = keyText.trim();
     if (
-        (key.startsWith('"',) && key.endsWith('"',))
-        || (key.startsWith("'",) && key.endsWith("'",))
+      (key.startsWith('"',) && key.endsWith('"',))
+      || (key.startsWith("'",) && key.endsWith("'",))
     ) {
       /**
        Key text without its surrounding quotes.
@@ -168,7 +173,7 @@ async function extensionSourceOf(builtExtensionUrl: string,): Promise<string> {
      Where the data URL's payload starts.
      */
     const comma = builtExtensionUrl.indexOf(',',);
-    if (comma < 0)
+    if (comma === INDEX_NOT_FOUND)
       throw new Error(`the extension data URL has no payload: ${builtExtensionUrl}`,);
     return decodeURIComponent(builtExtensionUrl.slice(comma + 1,),);
   }
@@ -201,22 +206,18 @@ function importSpecifiersIn(source: string,): string[] {
       index,
     );
     /**
-     Whether the `import` keyword starts here.
+     Clause keyword that starts at this index, or empty when none does.
      */
-    const importHere = !fromHere && source.startsWith(
-      'import',
-      index,
-    );
-    if (!fromHere && !importHere)
+    const keyword = fromHere
+      ? 'from'
+      : (source.startsWith('import', index,) ? 'import' : '');
+    if (keyword === '')
       continue;
     /**
-     Clause keyword that starts at this index.
+     Character before the keyword.
      */
-    const keyword = fromHere ? 'from' : 'import';
-    if (
-      isIdentifierCharacter(source.charAt(index - 1,),)
-      || (source.charAt(index - 1,) === '.')
-    )
+    const beforeCharacter = source.charAt(index - 1,);
+    if (isIdentifierCharacter(beforeCharacter,) || (beforeCharacter === '.'))
       continue;
     /**
      Index to read the specifier from.
@@ -246,7 +247,7 @@ function importSpecifiersIn(source: string,): string[] {
       quote,
       cursor + 1,
     );
-    if (end < 0)
+    if (end === INDEX_NOT_FOUND)
       continue;
     /**
      Specifier the clause names.

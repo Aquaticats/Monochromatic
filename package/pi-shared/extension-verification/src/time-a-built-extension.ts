@@ -37,6 +37,11 @@ import { hostModulesImportedBy, } from './host-modules-a-built-plugin-imports.ts
 const MICROSECONDS_PER_MILLISECOND = 1_000;
 
 /**
+ Numbers the timed child's last line holds after its prefix: host module microseconds and whole-run microseconds.
+ */
+const CPU_REPORT_NUMBERS = 2;
+
+/**
  What Node runs: load the extension, hand it a Pi that records its handlers, and call one of them.
 
  It is the source of a module run from the command line, so that nothing is compiled for it
@@ -257,7 +262,7 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
     /**
      Everything the timed child wrote.
      */
-    const outputText = run.outputText;
+    const { outputText, } = run;
     /**
      Everything the timed child wrote, without surrounding whitespace.
      */
@@ -284,8 +289,8 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
     /**
      Numbers after the prefix: host module microseconds and whole-run microseconds.
      */
-    const [hostText, totalText, ...extra] = numbersText.split(' ',);
-    if ((hostText === undefined) || (totalText === undefined) || (extra.length > 0))
+    const numbers = numbersText.split(' ',);
+    if (numbers.length !== CPU_REPORT_NUMBERS)
       throw new NoProcessorTimeError(
         url,
         outputText,
@@ -293,12 +298,17 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
     /**
      Microseconds loading the host modules took.
      */
-    const hostCpuMicroseconds = Number(hostText,);
+    const hostCpuMicroseconds = Number(numbers[0],);
     /**
      Microseconds the whole run took.
      */
-    const totalCpuMicroseconds = Number(totalText,);
-    if ((!Number.isFinite(hostCpuMicroseconds,)) || (!Number.isFinite(totalCpuMicroseconds,)))
+    const totalCpuMicroseconds = Number(numbers[1],);
+    if (!Number.isFinite(hostCpuMicroseconds,))
+      throw new NoProcessorTimeError(
+        url,
+        outputText,
+      );
+    if (!Number.isFinite(totalCpuMicroseconds,))
       throw new NoProcessorTimeError(
         url,
         outputText,
