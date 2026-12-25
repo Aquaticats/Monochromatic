@@ -128,3 +128,28 @@ fn debug_is_derived_and_holds_no_free_text_field() {
     let debugged = format!("{err:?}");
     assert_eq!(debugged, "Compile { index: 0, reason: EmptyMatchable }");
 }
+
+#[test]
+fn shared_section_pattern_line_names_both_lines_and_how_to_write_it() {
+    let rendered = LoadError::SharedSectionPatternLine {
+        header_line: 3,
+        line: 5,
+    }
+    .to_string();
+    assert_eq!(
+        rendered,
+        "line 5: a '/PATTERN/FLAGS' line is not alone in the section opened at line 3, so the whole body would be one pattern; give each rule its own '==> name <==' header, or, inside a pattern of several lines, write a leading '/' as '[/]'",
+    );
+}
+
+#[test]
+fn plain_space_names_the_line_and_how_to_write_a_space() {
+    let rendered = LoadError::PlainSpace {
+        line: 6,
+    }
+    .to_string();
+    assert_eq!(
+        rendered,
+        "line 6: a plain space in a '/PATTERN/' is skipped, because the engine is always verbose; write '[ ]' or '\\ ' to match a space, or remove it",
+    );
+}

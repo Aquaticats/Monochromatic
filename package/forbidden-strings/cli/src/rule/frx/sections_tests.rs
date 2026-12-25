@@ -275,3 +275,98 @@ fn detect_tail_format_selects_the_right_path_both_directions() {
     assert!(!detect_tail_format("==> Bad-Name <==\nbody\n"));
     assert!(!detect_tail_format(""));
 }
+
+// The shape met in `forbidden-strings.append.txt`:
+// a word appended under a one-line rule without a header of its own,
+// which joined both into one pattern that matched neither.
+#[test]
+fn a_slashed_line_sharing_a_section_body_fails_closed() {
+    let err = parse_sections("==> qqq-re <==\n/alpha[0-9]/\nqqq-bare-word\n")
+        .expect_err("a slashed line with a word under it");
+    assert_eq!(
+        err,
+        LoadError::SharedSectionPatternLine {
+            header_line: 1,
+            line: 2
+        }
+    );
+}
+
+// The error names the first slashed line of the body by its own source line,
+// behind comments, blank lines and other rules,
+// and the header of the section that holds it.
+#[test]
+fn a_slashed_line_anywhere_in_a_shared_body_is_named_by_its_own_line() {
+    let text = concat!(
+        "==> qqq-first <==\n",
+        "abc\n",
+        "==> qqq-second <==\n",
+        "# a note\n",
+        "bare-word\n",
+        "\n",
+        "  /alpha/\n",
+        "/beta/\n",
+    );
+    let err = parse_sections(text).expect_err("slashed lines under a word");
+    assert_eq!(
+        err,
+        LoadError::SharedSectionPatternLine {
+            header_line: 3,
+            line: 7
+        }
+    );
+}
+
+// The flag run does not change the shape of the line,
+// so a letter the loader rejects elsewhere does not let the line be read past here.
+#[test]
+fn a_slashed_line_in_a_shared_body_is_refused_whatever_its_flags_are() {
+    for flags in ["", "m", "x", "mx", "i"] {
+        // `format!` builds the fixture with the flags of this turn after the closing slash
+        let text = format!("==> qqq-flags <==\nbare-word\n/alpha/{flags}\n");
+        let err = parse_sections(&text).expect_err("slashed line under a word");
+        assert_eq!(
+            err,
+            LoadError::SharedSectionPatternLine {
+                header_line: 1,
+                line: 3
+            },
+            "flags {flags:?}"
+        );
+    }
+}
+
+// What a wanted verbatim pattern may still hold:
+// comment lines that show a slashed rule,
+// a leading slash written as `[/]` or `\/`,
+// a leading slash with no second one,
+// a line whose last slash is followed by more than letters,
+// and a trailing slash.
+#[test]
+fn lines_that_only_resemble_a_slashed_rule_stay_in_a_verbatim_body() {
+    let text = concat!(
+        "==> qqq-verbatim <==\n",
+        "# /commented/\n",
+        "[/]usr\n",
+        "\\/opt\n",
+        "/srv\n",
+        "/x/[0-9]\n",
+        "end/\n",
+    );
+    let rules = parse_sections(text).expect("a verbatim body with slashes");
+    let set = RegexSet::new(std::slice::from_ref(&rules[0].pattern)).expect("compile verbatim");
+    assert!(
+        set.is_match(b"see /usr/opt/srv/x/7end/ here"),
+        "{}",
+        rules[0].pattern
+    );
+}
+
+// Comments do not count as lines of the body,
+// so one slashed line among comments that look like rules stays a one-line rule.
+#[test]
+fn a_slashed_line_among_comments_stays_a_one_line_rule() {
+    let rules = parse_sections("==> qqq-one <==\n# /was/\n  # /and-was/\n/alpha/\n")
+        .expect("one rule among comments");
+    assert_eq!(rules[0].pattern, "alpha");
+}
