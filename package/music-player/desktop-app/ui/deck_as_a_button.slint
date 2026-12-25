@@ -65,6 +65,14 @@ export component DeckAsAButton inherits Rectangle {
     // True while any of the card travels or is open.
     out property <bool> away: root.travel > 0;
 
+    // Keeps the segment that ends `bottom` down the deck in view, where the card is too low for the whole group of
+    // `group` height: Slint scrolls a focused group to its top, and the arrows move the selection inside it.
+    public function show-segment(bottom: length, group: length) {
+        if (bottom > 0px && group > root.card-h) {
+            flick.content-y = max(root.card-h - holder.preferred-height, min(0px, root.card-h - bottom));
+        }
+    }
+
     // Gives the keyboard to the button.
     public function focus-button() {
         button-stop.focus();

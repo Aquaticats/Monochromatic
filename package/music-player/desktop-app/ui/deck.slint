@@ -349,6 +349,11 @@ export component TransportDeck inherits Rectangle {
     changed focus-tick => {
         play-stop.focus();
     }
+    // Where the selected mode's segment ends while the keyboard is on the mode control, else zero, and how high the
+    // control is: a card too low for the whole control scrolls that segment into view (D162).
+    out property <length> keyboard-mode-bottom: !mode-stop.has-focus ? 0px : root.mode-y + root.seg-h
+        + (root.mode == 0 ? seg-0.y : root.mode == 1 ? seg-1.y : root.mode == 2 ? seg-2.y : seg-3.y);
+    out property <length> mode-control-height: root.mode-h;
 
     // Multiplier for every font size; 2.0 reproduces the 200 percent text capture.
     in property <float> text-scale: 1.0;

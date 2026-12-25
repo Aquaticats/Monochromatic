@@ -358,10 +358,20 @@ fn a_card_taller_than_the_window_brings_every_control_into_view() {
     press(&app, x + width / 2.0, y + height / 2.0);
     advance(SETTLED_MS);
     // Each control the keyboard goes to scrolls into the window.
-    for (stop, control) in [("next", "Next"), ("mode-group", "Shuffle all folders"), ("previous", "Previous"), ("play", "Play")] {
+    // The mode control is higher than this card, so it shows the segment that is selected, which the arrows move.
+    for (stop, mode, control) in [
+        ("next", 1, "Next"),
+        ("mode-group", 3, "Shuffle all folders"),
+        ("mode-group", 0, "Repeat track"),
+        ("mode-group", 2, "Shuffle "),
+        ("mode-group", 1, "Play in order"),
+        ("previous", 1, "Previous"),
+        ("play", 1, "Play"),
+    ] {
         while focus_label(&app) != stop {
             tap(&app, "Tab");
         }
+        app.set_playback_mode(mode);
         advance(SETTLED_MS);
         let (_, top, _, tall) = box_of(&named(&app, control).into_iter().next().unwrap_or_else(|| panic!("{control} is drawn")));
         assert!(top >= -0.5 && top + tall <= 240.5, "{control}: {top} {tall}");
@@ -380,6 +390,7 @@ fn the_open_deck_leaves_the_top_row_uncovered_where_it_would_fill_the_window() {
     let (app, _host) = app_at((360.0, 360.0));
     open(&app);
     // The keyboard goes round the five stops, and each control scrolls into the card.
+    // Here the whole mode control fits the card, so every segment of it shows at once.
     for (stop, control) in [
         ("next", "Next"),
         ("mode-group", "Repeat track"),

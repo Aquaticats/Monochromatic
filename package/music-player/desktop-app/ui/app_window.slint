@@ -860,6 +860,9 @@ export component AppWindow inherits Window {
         }
 
         card-deck := TransportDeck {
+            changed keyboard-mode-bottom => {
+                deck-button.show-segment(self.keyboard-mode-bottom, self.mode-control-height);
+            }
             title: root.deck-title;
             folder: root.deck-folder;
             subtitle: root.deck-subtitle;
