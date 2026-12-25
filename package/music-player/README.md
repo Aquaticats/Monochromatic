@@ -150,9 +150,9 @@ Holding `Ctrl` for 300 ms badges every control that a `Ctrl` chord triggers:
 and `Left` and `Right` on previous and next.
 The ring on the playing row shows keyboard focus.
 
-![The key hint badges while Ctrl is held, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/2770832e21ceb97611469af3fcb584d9e3084094899c3ab3e60b1fc70da9f462/package/music-player/asset/readme/desktop-hints-two-pane-light.avif)
+![The key hint badges while Ctrl is held, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/1179eaece827b473119c5dbe3adb9325a2a8493c552258f6f8972daf48ad8e8f/package/music-player/asset/readme/desktop-hints-two-pane-light.avif)
 
-![The key hint badges while Ctrl is held, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/b3eb757e3a1d0ebff76ac24bf127579ec13f632f446124acd4837cef4826db3c/package/music-player/asset/readme/desktop-hints-two-pane-dark.avif)
+![The key hint badges while Ctrl is held, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/dcf1cb025a930accb31c9600a760cce26627d251ef6818a074ed74e6a57d9c57/package/music-player/asset/readme/desktop-hints-two-pane-dark.avif)
 
 #### Search over the track list
 
@@ -186,10 +186,13 @@ Under Appearance you can invert the theme or open **Text size** to adjust pane t
 group heading letters,
 folder names and track titles.
 Under Memory you can open **Memory for track levels** to choose how much memory the app may use for saved track levels.
+Under About,
+**Permissions** opens the page that says what the player may access,
+and **Licenses** shows the third-party notices.
 
-![Settings with the Track rows template and the Memory group, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/8ca22efd1a2ee25dc5c3364b47941d09a5f0f2e4c8b0d6a53a0fd977f5d8e6f0/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
+![Settings with the Track rows template, the Memory group and the Permissions row, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/5ddf159e5ca580673411c8542c3246d51cce97a6c146ac9bae2dc5faf649113c/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
 
-![Settings with the Track rows template and the Memory group, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/2586ecff903bd69b879594b4a9871d152d5966bc4c86794239f45db0176fd0f4/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
+![Settings with the Track rows template, the Memory group and the Permissions row, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/b502c58b807f6b9d062b59f4fc27f4d593d13c93d020f2893135d8b4dd3cf3ed/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
 
 Open **Text size** to adjust each size separately or reset all four to their defaults.
 In a wide window the four rows and Reset appear beside the settings list with the Text size row selected;
@@ -198,9 +201,9 @@ Each row has a minus button,
 a number you can type in pixels between the buttons,
 and a plus button.
 
-![The Text size page beside the settings list in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/1f98885b85d51540aea0695163c71226130ca27e96cc099724b82e926c40782f/package/music-player/asset/readme/desktop-text-size-two-pane-light.avif)
+![The Text size page beside the settings list in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/56201e176d7dadcd07574cfc97c577a09db19da85d1cd3da3037693bd84ffa78/package/music-player/asset/readme/desktop-text-size-two-pane-light.avif)
 
-![The Text size page beside the settings list in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/39d6bba89a33cbf6859d4b5dade1969aa4779569497922acf602550086473176/package/music-player/asset/readme/desktop-text-size-two-pane-dark.avif)
+![The Text size page beside the settings list in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/fd0326975fa25446f80440abb5fa606dbc7c9f434ea293f38d3158c81746f692/package/music-player/asset/readme/desktop-text-size-two-pane-dark.avif)
 
 Open **Memory for track levels** to set the memory the app may use for saved track levels.
 In a wide window the number stepper and **Reset to Automatic** appear beside the settings list
@@ -209,16 +212,16 @@ in a narrow window they fill the page and Back returns to the list.
 Automatic is the default,
 and choosing a size makes **Reset to Automatic** active.
 
-![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/526dd796ae5f790446427ba9a9f130642d4bc7503f62c36d16904b3ed8fc6547/package/music-player/asset/readme/desktop-memory-two-pane-light.avif)
+![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/71755033c0ed772ed0674db3f332d20442d3e1bdcf277d1fd41aa085aac26016/package/music-player/asset/readme/desktop-memory-two-pane-light.avif)
 
-![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/9743db7e8fb6376e8517e0e8a092b24600bc8730aa1ba1c1e72cfa2269943da3/package/music-player/asset/readme/desktop-memory-two-pane-dark.avif)
+![The Memory for track levels page with a chosen 128 MB limit and Reset to Automatic active in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/c14cc700750c1e25a751822aec04c90ee5d4649ace89ae5d4ab34866be28ec0c/package/music-player/asset/readme/desktop-memory-two-pane-dark.avif)
 
 Select **Licenses** to read the notices in the right pane while keeping the settings list in view.
 The command `music-player --licenses` prints the same notices.
 
-![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/a68bada58a516d1a597a3c0dd7317d52c13a2eeb25b3196d6c3fef3bcdaee779/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
+![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/6e969660b774041662402cdeb3d1cab80c1db4f6dcac7daec5e9e6cac0eebef2/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
 
-![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/69f7d68cd744ba66594c7284c967216b125f08879e0d1c57292d976e5681173f/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
+![The Licenses page in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/ab96fb4c90b20bac69a50dcdc021db5f09654380bf2d6ea9f375e88fc3faee6b/package/music-player/asset/readme/desktop-licenses-two-pane-dark.avif)
 
 A window too narrow for two panes opens a template as a page of its own,
 with the same preview,
@@ -230,11 +233,11 @@ template field and field list.
 
 A folder without playable audio says so,
 names the folder it read,
-and offers Open a folder and Settings.
+and offers Open a folder.
 
-![The empty library state in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/ffa18ad844733471a0824b94d2de28d95e8d7b9964adea37b91c5a4cd765c8a5/package/music-player/asset/readme/desktop-empty-two-pane-light.avif)
+![The empty library state in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/32a6c72c8ce70c68e3fad7c38ef19fc12cf69eb30b1807eb12a27a2e2c4015f0/package/music-player/asset/readme/desktop-empty-two-pane-light.avif)
 
-![The empty library state in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/517eb2670477ad9e79aba1d37fc7c3aade35bb338d336092654a53915fc3f140/package/music-player/asset/readme/desktop-empty-two-pane-dark.avif)
+![The empty library state in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/67b12ac4b298faecba28eb046cb048dc6eeae8eb4c463185a0df40bd4edcbeba/package/music-player/asset/readme/desktop-empty-two-pane-dark.avif)
 
 #### A narrow window
 
@@ -317,9 +320,9 @@ while its title,
 file name,
 extension and path keep their values.
 
-![The Track rows editor over loose files, light appearance](https://monochromatic-lfs.aquaticat.workers.dev/ea0d30afa741286d208648c8a5481e551046763ec386de44d2bef4ae4bc5926e/package/music-player/asset/readme/desktop-template-none-two-pane-light.avif)
+![The Track rows editor over loose files, light appearance](https://monochromatic-lfs.aquaticat.workers.dev/9a6b1819cf21c7df0c0a2672a3b18b67347b68cfeb46f7fd22e588194a19db8f/package/music-player/asset/readme/desktop-template-none-two-pane-light.avif)
 
-![The Track rows editor over loose files, dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/86864d85fc2134b34cdf8b72d6677bfe0fc8ba9045dbc6ddd06628150d417588/package/music-player/asset/readme/desktop-template-none-two-pane-dark.avif)
+![The Track rows editor over loose files, dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/098ab8858789a7561a1b6cb7c0f4d0adc9e9413f85731cfe71a969df90ce6895/package/music-player/asset/readme/desktop-template-none-two-pane-dark.avif)
 
 ### The Android app
 
