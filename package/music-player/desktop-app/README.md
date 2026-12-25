@@ -404,6 +404,16 @@ and `music-player` takes any number of songs and folders there.
   with the song selected.
 - Several open the deepest folder that holds them all,
   with the first song selected.
+- The named song is loaded at once and plays or waits paused as chosen below,
+  while the folder's list is still being read.
+  When the list arrives the same song stays current,
+  the sound does not stop and the position does not jump,
+  and the row is marked on the page where the song is.
+  A song that vanished or cannot be decoded is answered as a pressed row is.
+- While the list is not there yet,
+  Next,
+  Previous and the end of the song wait for it,
+  as they do for a row pressed while the walk still runs.
 - Whether the selected song plays follows "Auto-play on select" in Settings,
   as when you pick a song in the list.
   `--start-playing` plays it in any case.

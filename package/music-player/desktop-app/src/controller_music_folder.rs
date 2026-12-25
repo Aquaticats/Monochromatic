@@ -208,6 +208,9 @@ pub(crate) enum PendingOpenKind {
         play: bool,
         /// Session place that may be newer for the same track.
         place: SessionPlace,
+        /// Whether a song named from outside is loaded before the walk starts,
+        /// as a visit does (D171).
+        load_at_once: bool,
     },
 }
 
@@ -502,6 +505,9 @@ mod wake;
 /// The cached list installation methods.
 #[path = "controller_music_folder_install.rs"]
 mod install;
+/// Showing a cached folder open's list before any walk.
+#[path = "controller_install_a_kept_open_list.rs"]
+mod kept_open_list;
 
 /// Unit tests of the cached start,
 /// the one look,

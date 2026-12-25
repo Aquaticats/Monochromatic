@@ -9,6 +9,7 @@ use crate::command::{
     Update,
 };
 use crate::controller::Controller;
+use crate::folder_question::hung_drive::HungDrive;
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use crate::session::Session;
@@ -31,6 +32,13 @@ const PROMPT: Duration = Duration::from_secs(20);
 const LEVEL: f32 = 0.25;
 /// The place stored for the chosen folder.
 const PLACE: f64 = 41.0;
+/// A place inside the tone fixture,
+/// chosen from the places `decode_seek_tests` proves decodable.
+const POSITION: f64 = 0.05;
+/// The bar a press's turn is held to at a million rows walked,
+/// from `a_press_costs_the_same_however_many_rows_the_walk_has_shown` in
+/// `controller_press_during_the_walk_tests`.
+const PRESS_BAR: Duration = Duration::from_millis(500);
 
 struct Rig {
     tree: TempTree,
@@ -162,6 +170,54 @@ impl Rig {
             .iter()
             .filter(|update| return matches!(update, Update::Queue(_)))
             .count();
+    }
+
+    /// Turn the engine loop once,
+    /// including the look at the open folder's presence.
+    fn turn(&mut self) {
+        self.controller.poll_folder_presence();
+        self.controller.poll_folder_wait();
+        self.controller.poll_music_folder_events();
+        self.controller.poll_restore_events();
+    }
+
+    /// Turn until `done` holds,
+    /// the folder's presence among the answers polled.
+    fn turn_until_with_the_folder_here(&mut self, what: &str, done: impl Fn(&Rig) -> bool) {
+        let deadline = Instant::now() + PROMPT;
+        while !done(self) {
+            assert!(Instant::now() < deadline, "{what}");
+            self.turn();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    /// Wait until the name answered and the song is current and loaded.
+    fn wait_for_the_named_song(&mut self, song: &str) {
+        let wanted = self.tree.path(song);
+        self.turn_until("the named song was not loaded", |controller| {
+            return controller.folder_wait.is_none()
+                && controller.queue.current_path() == Some(&wanted)
+                && controller.source.is_some();
+        });
+    }
+
+    /// Wait until the whole list of the folder has arrived with `song` current.
+    fn wait_for_the_list_with(&mut self, song: &str, tracks: usize) {
+        let wanted = self.tree.path(song);
+        self.turn_until("the open folder's list did not arrive", |controller| {
+            return controller.folder_questions.is_idle()
+                && controller.queue.len() == tracks
+                && controller.queue.current_path() == Some(&wanted);
+        });
+    }
+
+    /// Whether `wanted` arrived as a chosen unplayable song.
+    fn told_tap_unplayable(&self, wanted: &Path) -> bool {
+        let seen = self.updates.lock().expect("sink");
+        return seen
+            .iter()
+            .any(|update| return matches!(update, Update::TapUnplayable(path) if path.as_path() == wanted));
     }
 }
 
@@ -420,6 +476,122 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
         !Session::load().visited_since_the_place,
         "a place saved since ends it"
     );
+}
+
+#[test]
+fn a_named_song_plays_while_the_walk_is_held() {
+    let mut rig = Rig::new("visit-at-once");
+    let gate = HungDrive::hang(&rig.tree.path("music"));
+    rig.name(&["music/b.flac"], false, true);
+    rig.wait_for_the_named_song("music/b.flac");
+    assert!(rig.controller.playing, "Auto-play on select plays it before the walk ends");
+    assert_eq!(rig.controller.source_root, Some(rig.tree.path("music")));
+    assert_eq!(rig.controller.queue.len(), 1, "the walk has not listed the folder");
+    drop(gate);
+    rig.wait_for_the_list_with("music/b.flac", 3);
+    assert_eq!(rig.controller.shown_row(), Some(1), "the row is marked");
+    quit(rig.controller);
+}
+
+#[test]
+fn the_sound_and_the_position_go_on_when_the_list_arrives() {
+    let mut rig = Rig::new("visit-list-arrives");
+    let gate = HungDrive::hang(&rig.tree.path("music"));
+    rig.name(&["music/b.flac"], false, true);
+    rig.wait_for_the_named_song("music/b.flac");
+    let loaded: u64 = rig.controller.peak_generation;
+    rig.controller.seek(POSITION);
+    let place: f64 = rig.controller.audible_secs();
+    assert!((place - POSITION).abs() < 1e-6, "the position was sought: {place}");
+    drop(gate);
+    rig.wait_for_the_list_with("music/b.flac", 3);
+    assert!(rig.controller.playing, "the sound did not stop");
+    assert!(rig.controller.source.is_some(), "the song is still loaded");
+    assert_eq!(rig.controller.peak_generation, loaded, "nothing was loaded a second time");
+    assert!((rig.controller.audible_secs() - place).abs() < 1e-6, "the position did not jump");
+    assert_eq!(rig.controller.shown_row(), Some(1), "the song is still the marked row");
+    quit(rig.controller);
+}
+
+#[test]
+fn auto_play_off_selects_the_named_song_and_keeps_it_silent_while_the_walk_is_held() {
+    let mut rig = Rig::new("visit-silent-at-once");
+    let gate = HungDrive::hang(&rig.tree.path("music"));
+    rig.name(&["music/b.flac"], false, false);
+    rig.wait_for_the_named_song("music/b.flac");
+    assert!(!rig.controller.playing, "Auto-play on select is off");
+    drop(gate);
+    rig.wait_for_the_list_with("music/b.flac", 3);
+    assert!(!rig.controller.playing, "the list does not start it");
+    assert!(rig.controller.source.is_some(), "it stays selected and loaded");
+    assert_eq!(rig.controller.shown_row(), Some(1));
+    quit(rig.controller);
+}
+
+#[test]
+fn next_waits_for_the_list_and_goes_to_the_next_song() {
+    let mut rig = Rig::new("visit-next-early");
+    let gate = HungDrive::hang(&rig.tree.path("music"));
+    rig.name(&["music/a.flac"], false, true);
+    rig.wait_for_the_named_song("music/a.flac");
+    let wanted: PathBuf = rig.tree.path("music/a.flac");
+    rig.controller.handle_command(Command::Next);
+    assert_eq!(rig.controller.queue.current_path(), Some(&wanted), "Next waits for the list");
+    assert!(rig.controller.playing, "the song goes on while it waits");
+    drop(gate);
+    rig.wait_for_the_list_with("music/b.flac", 3);
+    assert!(rig.controller.playing, "Next answered once the list was there");
+    assert_eq!(rig.controller.shown_row(), Some(1));
+    quit(rig.controller);
+}
+
+#[test]
+fn a_named_song_that_cannot_be_decoded_is_answered_as_a_pressed_row_is() {
+    let mut rig = Rig::new("visit-broken-song");
+    std::fs::write(rig.tree.path("music/b.flac"), b"no sound in here").expect("the song is spoilt");
+    let gate = HungDrive::hang(&rig.tree.path("music"));
+    let wanted: PathBuf = rig.tree.path("music/b.flac");
+    rig.name(&["music/b.flac"], false, true);
+    rig.turn_until("the broken song did not keep its row", |controller| {
+        return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&wanted);
+    });
+    assert!(rig.controller.source.is_none());
+    assert!(!rig.controller.playing);
+    rig.turn_until_with_the_folder_here("the broken song was not answered", |seen| {
+        return seen.told_tap_unplayable(&wanted);
+    });
+    drop(gate);
+    rig.wait_for_the_list_with("music/b.flac", 3);
+    assert!(rig.controller.source.is_none(), "nothing else is loaded in its place");
+    assert!(!rig.controller.playing);
+    quit(rig.controller);
+}
+
+#[test]
+fn a_named_song_is_loaded_within_the_press_bar_while_the_walk_is_held() {
+    let mut rig = Rig::new("visit-load-time");
+    let gate = HungDrive::hang(&rig.tree.path("music"));
+    let wanted: PathBuf = rig.tree.path("music/a.flac");
+    let started = Instant::now();
+    rig.name(&["music/a.flac"], false, true);
+    let deadline = Instant::now() + PROMPT;
+    while !(rig.controller.folder_wait.is_none()
+        && rig.controller.queue.current_path() == Some(&wanted)
+        && rig.controller.source.is_some())
+    {
+        assert!(Instant::now() < deadline, "the named song was not loaded");
+        rig.turn();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let took: Duration = started.elapsed();
+    println!("NAMED SONG loaded in {:?}", took);
+    assert!(
+        took < PRESS_BAR,
+        "the named song waited {took:?} for a walk that was held, longer than the press bar {PRESS_BAR:?}"
+    );
+    drop(gate);
+    rig.wait_for_the_list_with("music/a.flac", 3);
+    quit(rig.controller);
 }
 
 #[test]

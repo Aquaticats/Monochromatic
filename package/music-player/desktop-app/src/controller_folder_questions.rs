@@ -115,6 +115,9 @@ pub(crate) struct FolderQuestions {
     /// The row pressed among them,
     /// which the list that arrives keeps.
     pub(crate) pressed: Option<PathBuf>,
+    /// Whether the pressed song was among the rows the walk had shown.
+    /// False for a visit's song loaded before any row named it.
+    pub(crate) pressed_in_walked_rows: bool,
     /// The list of the rows shown at a press,
     /// while it is being made.
     pub(crate) press_list: Option<ListOfThePress>,
@@ -167,6 +170,7 @@ impl Controller {
         }
         self.folder_questions.waiting = None;
         self.folder_questions.pressed = None;
+        self.folder_questions.pressed_in_walked_rows = false;
         self.folder_questions.sealed_ask = None;
         self.take_the_walked_rows_back();
         self.forget_walked_rows();
@@ -281,9 +285,29 @@ impl Controller {
     /// A batch sent for waiting can be empty,
     /// when the rows are all here and only not listed.
     pub(crate) fn take_walked_batch(&mut self, first_index: usize, names: Vec<String>, paths: Vec<PathBuf>, walk_waits: bool) {
+        // A visit's song that the walk has now shown gets the list of the rows shown at its press.
+        let mut landing: Option<usize> = None;
+        if !self.folder_questions.pressed_in_walked_rows
+            && !paths.is_empty()
+            && let Some(song) = self.folder_questions.pressed.as_ref()
+            && let Some(root) = self.source_root.as_ref()
+            && self
+                .folder_questions
+                .press_list
+                .as_ref()
+                .is_some_and(crate::controller_press_during_the_walk::ListOfThePress::waits_for_the_walk)
+            && let Ok(offset) = crate::walk_order::locate(&paths, root, song)
+        {
+            landing = Some(first_index + offset);
+        }
         if !paths.is_empty() {
             self.note_walked_rows(first_index, paths);
             self.emit(Update::ScanBatch { first_index, names });
+        }
+        if let Some(row) = landing {
+            self.folder_questions.pressed_in_walked_rows = true;
+            let root: Option<PathBuf> = self.source_root.clone();
+            self.make_the_list_of_the_press(row, root);
         }
         if walk_waits {
             self.owe_the_list_the_walked_rows();
@@ -303,42 +327,6 @@ impl Controller {
         // A list still being named for those rows is dropped with its receiving end.
         // A list that had already arrived is freed with that end, so both go to another thread.
         crate::prepared_track_list::free_elsewhere(std::mem::take(&mut self.folder_questions.list_of_the_walk));
-    }
-
-    /// Install a plain open's list around the track pressed while it was walked,
-    /// without loading it again.
-    fn keep_the_press_in_the_list(&mut self, list: PreparedList, look: Option<(Vec<ObservedFile>, Gaps)>) {
-        let Some(root) = self.source_root.clone() else {
-            return;
-        };
-        if let Some((observed, gaps)) = look {
-            self.submit_plain_look(&root, observed, gaps);
-        }
-        // What was saved for this folder gives way to what the person pressed.
-        self.music_folder_start.first_restore = None;
-        self.music_folder_start.place_awaiting_the_walk = None;
-        // The queue's current track, which Next may have moved on from the pressed one.
-        let kept: Option<PathBuf> = self.queue.current_path().cloned();
-        let held: Held = self.take_what_was_held();
-        self.queue.set_display_root(Some(root));
-        self.queue.install(list);
-        let found: Option<usize> = match kept {
-            Some(path) => self.queue.position_of_path(&path),
-            None => None,
-        };
-        match found {
-            Some(index) => {
-                self.queue.restore_index_preserving_page(index);
-            }
-            None => {
-                self.queue.clear_selection();
-                self.unload_track();
-            }
-        }
-        self.emit_source_root();
-        self.emit_reconciled();
-        self.start_queue_measurement();
-        self.answer_what_was_held(held);
     }
 
     /// Apply every answer that has arrived.
@@ -464,3 +452,7 @@ mod tests;
 #[cfg(test)]
 #[path = "controller_press_during_the_walk_tests.rs"]
 mod press_tests;
+
+/// Installing the walked list around the song pressed before the walk ended.
+#[path = "controller_keep_the_pressed_song_in_the_list.rs"]
+mod keep_the_pressed_song;

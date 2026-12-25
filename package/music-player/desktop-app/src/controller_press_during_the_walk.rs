@@ -14,18 +14,22 @@
 //! the end of the track and what the window says about its page wait for the list,
 //! which is the only thing that can answer them.
 
-/// Import the owned file path type.
+/// Import the owned and borrowed file path types.
 /// What:
 ///     `PathBuf` is the standard library's owned file path.
 ///     `&Path` is its borrowed sibling.
 /// Why:
-///     The pressed row's folder and file are kept after the press returns.
+///     The pressed row's folder and file are kept after the press returns,
+///     and a visit names its song by a borrowed path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: a path is a string.
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the atomically counted shared pointer.
 /// What:
 ///     `Arc<T>` gives one value several owners on several threads;
@@ -110,17 +114,29 @@ pub(crate) struct Held {
 /// A press whose list is still being made.
 pub(crate) struct ListOfThePress {
     /// The pressed row,
-    /// which is its place in the list to come.
-    row: usize,
+    /// which is its place in the list to come;
+    /// `None` for a visit's song the walk has not shown,
+    /// whose list is the walk's own.
+    row: Option<usize>,
     /// The folder the rows are of.
     root: Option<PathBuf>,
     /// The one-file list that stands in;
     /// the list to come takes its place and no other's.
     stand_in: Arc<Vec<PathBuf>>,
-    /// Where the list arrives.
-    ready: Receiver<PreparedList>,
+    /// Where the list arrives;
+    /// `None` when only the walk's own list answers.
+    ready: Option<Receiver<PreparedList>>,
     /// What the window asked meanwhile that only the list can answer.
     held: Held,
+}
+
+/// What a press waits for.
+impl ListOfThePress {
+    /// Whether this press waits for the walk's own list,
+    /// as a visit's song does when the walk has not shown it yet.
+    pub(crate) fn waits_for_the_walk(&self) -> bool {
+        return self.ready.is_none();
+    }
 }
 
 /// The controller's methods for a press during a walk.
@@ -144,6 +160,34 @@ impl Controller {
         let Some(path) = self.folder_questions.rows.get(row).cloned() else {
             return false;
         };
+        return self.press_a_song_at_once(path, Some(row));
+    }
+
+    /// Load a song a visit named before the walk has shown it:
+    /// the one-file stand-in becomes current,
+    /// and Next,
+    /// Previous and the track's end wait for the walk's own list.
+    /// With `play`,
+    /// it starts as a press's Play does.
+    pub(crate) fn press_the_song_while_the_list_comes(
+        &mut self,
+        path: &Path,
+        play: bool,
+    ) {
+        if !self.press_a_song_at_once(path.to_path_buf(), None) {
+            return;
+        }
+        if play && self.waiting_failures.chosen.is_none() {
+            self.set_playing(self.source.is_some());
+        }
+    }
+
+    /// Choose a song by its path as the current one,
+    /// with a one-file stand-in list,
+    /// and hold what only the walk's list can answer.
+    /// `in_walked_rows` is its row among the rows the walk showed,
+    /// or `None` for a song the walk has not shown yet.
+    fn press_a_song_at_once(&mut self, path: PathBuf, in_walked_rows: Option<usize>) -> bool {
         // What:     `Option<PathBuf>` is "a path or nothing"; `.clone()` copies it.
         // Why:      The folder is named again to the thread that makes the list.
         //
@@ -162,8 +206,26 @@ impl Controller {
         // ```
         self.queue.set_tracks(vec![path.clone()]);
         self.queue.play_index(0);
-        self.folder_questions.pressed = Some(path);
-        self.make_the_list_of_the_press(row, root);
+        self.folder_questions.pressed = Some(path.clone());
+        self.folder_questions.pressed_in_walked_rows = in_walked_rows.is_some();
+        match in_walked_rows {
+            Some(row) => self.make_the_list_of_the_press(row, root),
+            None => {
+                // A second press keeps what the window said about its page; the moves made before it are passed by.
+                let held: Held = match self.folder_questions.press_list.take() {
+                    Some(before) => Held { moves: Vec::new(), ended: false, ..before.held },
+                    None => Held::default(),
+                };
+                // The walk's own list answers this song, so no second list is made.
+                self.folder_questions.press_list = Some(ListOfThePress {
+                    row: None,
+                    root,
+                    stand_in: self.queue.shared_tracks(),
+                    ready: None,
+                    held,
+                });
+            }
+        }
         let loaded: bool = self.load_selected();
         // The restart's page and its walk keep the pressed row from here on.
         if let Some(run) = self.restore_run.as_mut() {
@@ -180,7 +242,7 @@ impl Controller {
     }
 
     /// Make the list of the rows shown so far on a thread of its own.
-    fn make_the_list_of_the_press(&mut self, row: usize, root: Option<PathBuf>) {
+    pub(crate) fn make_the_list_of_the_press(&mut self, row: usize, root: Option<PathBuf>) {
         // Copies a pointer for each batch.
         let rows = self.folder_questions.rows.clone();
         // What:     `mpsc::channel` makes a sending end and a receiving end; `::<PreparedList>` names what travels through.
@@ -228,10 +290,10 @@ impl Controller {
             None => Held::default(),
         };
         self.folder_questions.press_list = Some(ListOfThePress {
-            row,
+            row: Some(row),
             root,
             stand_in: self.queue.shared_tracks(),
-            ready,
+            ready: Some(ready),
             held,
         });
     }
@@ -283,9 +345,13 @@ impl Controller {
         if self.folder_questions.list_of_the_walk.listed && self.folder_questions.pressed.is_none() {
             return None;
         }
+        // A visit's song loaded before the walk showed it has no row on the window's walked list yet.
+        if self.folder_questions.pressed.is_some() && !self.folder_questions.pressed_in_walked_rows {
+            return None;
+        }
         let current: usize = self.queue.current_index()?;
         return match self.waiting_press() {
-            Some(press) => Some(press.row),
+            Some(press) => press.row,
             None => Some(current),
         };
     }
@@ -327,6 +393,10 @@ impl Controller {
         let Some(press) = self.folder_questions.press_list.as_ref() else {
             return false;
         };
+        // A visit's named song waits for the walk's own list.
+        let Some(ready) = press.ready.as_ref() else {
+            return false;
+        };
         // What:     `.try_recv()` reads without waiting: `Ok` with the list, `Err(Empty)` for not yet, `Err(Disconnected)` when the sender is gone.
         // Why:      The controller's thread also feeds the sound, so it never waits.
         //
@@ -334,7 +404,7 @@ impl Controller {
         // ```ts
         // const list = receiveMessageOnPort(port)?.message;
         // ```
-        let list: PreparedList = match press.ready.try_recv() {
+        let list: PreparedList = match ready.try_recv() {
             Ok(list) => list,
             Err(TryRecvError::Empty) => return false,
             Err(TryRecvError::Disconnected) => {
@@ -356,8 +426,14 @@ impl Controller {
         let Some(made) = self.folder_questions.press_list.take() else {
             return false;
         };
+        let Some(row) = made.row else {
+            crate::prepared_track_list::free_elsewhere(list);
+            tracing::error!("the list of a press arrived with no row");
+            self.ask_next_folder_question();
+            return false;
+        };
         self.queue.install(list);
-        self.queue.restore_index_preserving_page(made.row);
+        self.queue.restore_index_preserving_page(row);
         self.answer_what_was_held(made.held);
         return true;
     }

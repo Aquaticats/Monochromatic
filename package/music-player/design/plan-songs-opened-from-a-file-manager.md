@@ -39,6 +39,10 @@ for every desktop system alike.
   by the rule of [`common-folder`](../../common-folder/core-rust/README.md).
 - [`controller_visit.rs`](../desktop-app/src/controller_visit.rs) opens that folder as a visit,
   or selects the song where the folder is open already.
+  The named song is loaded before the walk starts and sounds at once,
+  and the list keeps it current without loading it again when it arrives
+  (**Written by Claude**,
+  open to a veto).
 - Songs on different drives open the first one's folder,
   and the others are left out,
   until step 3.
@@ -50,8 +54,11 @@ for every desktop system alike.
   a second opening of that folder takes over its song.
   A song that the walk has not found yet,
   named while another song is current,
-  is passed over;
-  step 4 meets this case.
+  is loaded at once like a visit's song;
+  Next,
+  Previous and the end of the song wait for the walk's list
+  (**Written by Claude**,
+  open to a veto).
 - No second copy is looked for:
   each launch is a player of its own.
 - The desktop entries
@@ -523,7 +530,11 @@ Everything that works on the queue needs no change.
 
 Measured on 2026-12-25 on a rented guest with 7 processors and 16 GB,
 release build without link-time optimization,
-one run of each.
+one run of each,
+before the named song was loaded before the walk started
+(**Written by Claude**,
+open to a veto);
+the first-visit song times below are what that change removed from the wait.
 The home folder is invented:
 303,520 files in some 30,500 folders,
 most of them small files in hidden folders and projects,
@@ -560,20 +571,24 @@ so measuring a real library takes far longer than here.
 - The hidden `.monochromatic-music-player` folder written into the home folder holds 380 KB after the quit.
 - The quit takes under 0.1 s.
 
-Suggested,
-and not built (**Written by Claude**),
-best first:
+Built (**Written by Claude**,
+open to a veto):
 
 1. Load the named song as soon as its folder is opened,
    without waiting for the walk.
    The path has answered already.
    This takes the 280 s away from what the person waits for,
    here and in every large folder visited for the first time.
-2. For the home folder or a drive's root opened from outside,
+
+Suggested,
+and not built (**Written by Claude**),
+best first:
+
+1. For the home folder or a drive's root opened from outside,
    leave hidden folders out of the walk and the watcher,
    unless a named song lies in one.
    How much of the 280 s and of the watches that saves depends on the home folder and was not measured.
-3. Leave the record folder as it is:
+2. Leave the record folder as it is:
    it is small,
    and it is why the second visit is fast.
 
@@ -974,6 +989,7 @@ Each is one run.
    Desktop:
    several paths,
    the common folder,
+   the named song loaded before the walk starts,
    "Auto-play on select" for `OpenPath`,
    no second read of the open folder,
    the person's own folder and place kept in the session
