@@ -119,7 +119,7 @@ pub(super) enum Attempt {
 /// ```ts
 /// type AgainStop = { kind: 'wait'; why: string } | { kind: 'not'; why: string };
 /// ```
-pub(super) enum AgainStop {
+pub(crate) enum AgainStop {
     /// The merge waits for this cause to go away.
     Wait(String),
     /// The merge cannot be made again for this reason.

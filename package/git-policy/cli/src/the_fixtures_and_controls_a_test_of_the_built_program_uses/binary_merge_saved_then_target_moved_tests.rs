@@ -586,11 +586,11 @@ fn a_saved_merge_behind_a_lock_uses_the_typed_commit_after_the_branch_moved_on()
     let repo: PathBuf = diverged(&fixture, "repo");
     let typed_at_save: String = answer(&fixture, repo.as_path(), &["rev-parse", "feature"]);
     save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
     git(&fixture, repo.as_path(), &["switch", "--quiet", "feature"]);
     let typed_now: String =
         commit_of_another_session(&fixture, repo.as_path(), "later.txt", "later\n");
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
-    release_held_lock(repo.as_path());
     let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
     let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert_eq!(

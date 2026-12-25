@@ -665,7 +665,7 @@ fn a_waiting_saved_merge_is_said_again_at_every_move_and_publish() {
     let _concluded: String = a_conclusion_on(&world, "f.txt");
     let at = place(&world);
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
-    let mut say_each = |each: bool| -> String {
+    let say_each = |each: bool| -> String {
         let mut said: Vec<u8> = Vec::new();
         let _made: bool = make_saved_merges_again(
             &WhereTheSavedMergesAre {
