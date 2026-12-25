@@ -30,6 +30,8 @@ use std::ffi::{
 };
 use std::fs::File;
 use std::os::fd::AsRawFd;
+use std::os::unix::ffi::OsStrExt as _;
+use std::path::Path;
 /// The identity of a filesystem object:
 /// device,
 /// inode and,
@@ -126,6 +128,28 @@ fn identity_statx(
 /// The identity of an open file or directory.
 pub fn identity_of(file: &File) -> std::io::Result<ObjectId> {
     return identity_statx(file, None);
+}
+
+/// The identity of the entry at `path`,
+/// without following a link.
+/// Why:
+/// a record naming a path must carry the birth time where the filesystem reports one.
+pub fn identity_of_path(path: &Path) -> std::io::Result<ObjectId> {
+    let c_path: CString = CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidInput, "a path holds no NUL byte"))?;
+    // SAFETY: an all-zero `statx` is a valid value for the call to fill.
+    let mut found: libc::statx = unsafe { std::mem::zeroed() };
+    // SAFETY: `c_path` outlives the call and `found` is a live `statx`.
+    checked(unsafe {
+        libc::statx(
+            libc::AT_FDCWD,
+            c_path.as_ptr(),
+            libc::AT_SYMLINK_NOFOLLOW,
+            libc::STATX_BASIC_STATS | libc::STATX_BTIME,
+            &mut found,
+        )
+    })?;
+    return Ok(id_of_statx(&found));
 }
 
 /// The identity of the entry `name` in `dir`,
