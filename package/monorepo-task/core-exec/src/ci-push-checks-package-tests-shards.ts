@@ -21,12 +21,14 @@ import {
 //region The measured shard sizing
 
 /**
- The wall time one shard aims for.
+ The wall time one shard aims for: about what the longest measured package, `package/mvm/cli`, takes by itself, so more
+ shards would not end a run sooner and each would bill its own setup.
  */
-export const PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS: number = 600_000;
+export const PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
 
 /**
- The time one shard spends before its first package starts.
+ The time one shard spends before its first package starts: between 74 s and 104 s in the legs of runs 51682254846 and
+ 51688631828 that installed no locked tool.
  */
 export const PACKAGE_TESTS_SETUP_MILLISECONDS: number = 100_000;
 

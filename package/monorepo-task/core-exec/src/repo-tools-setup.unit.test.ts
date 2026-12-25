@@ -672,7 +672,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, nextest, caddy, pagefind, agent-browser, uv, zig, zizmor, age, sops.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, cargo-dylint, dylint-link, nextest, caddy, pagefind, agent-browser, uv, zig, zizmor, age, sops, bun, dprint.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -1183,6 +1183,44 @@ await describe({
     },),
 
     //endregion age and sops, which the encrypted-file tests start
+    it({
+      name: 'installs bun from its zip file, taking the program out of the folder it is published in',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        /**
+         The archive as bun publishes it: a zip file holding one folder.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'bun-linux-x64.zip',
+          top: 'bun-linux-x64',
+          members: { 'bun': releaseProgramSource(), },
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              bun: {
+                version: '1.5.0',
+                bins: ['bun', 'bunx',],
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/bun-linux-x64.zip', sha256: archive.sha256, },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/bun-linux-x64.zip', status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'bun', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('bun 1.2.3-fake\n',);
+        expect(
+          await readdir(join(fixture.runnerTemp, 'repo-tools-bin',),),
+        ).toEqual(['bun',],);
+        expectNoSecret(run,);
+      },
+    },),
 
     //region Zig, whose archive holds its program beside lib
 

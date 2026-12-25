@@ -8,7 +8,6 @@
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
  - `history`: the repository's whole history and a local `main` branch
  - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
- - `locked:<id>`: another tool of `chromapm.lock.json`, installed with `chromapm`
  - `rust:<component>`: the locked Rust toolchain with that component
  - `apt:<package>`: an Ubuntu package
  - `task:<address>`: a Pants task run before the package's tests
@@ -31,7 +30,7 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/monorepo-task/core-exec',
     needs: [
       'history',
-      'locked:dprint',
+      'tool:dprint',
       'rust:rustfmt',
       'task://package/forbidden-strings/cli:build',
       'task://package/terminal-recording/recorder:build',
@@ -70,7 +69,7 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/runtime-error/bun',
-    needs: ['locked:bun',],
+    needs: ['tool:bun',],
     reason: 'its test target runs bun',
   },
   {
@@ -85,6 +84,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/wg/cli-quicker',
     needs: ['task://package/logger/core:build',],
     reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees',
+  },
+  {
+    folder: 'package/typeface/aquaticat',
+    needs: ['tool:uv',],
+    reason: 'its build target runs uv to build the fonts its tests convert',
   },
   {
     folder: 'package/vmsync/cli',

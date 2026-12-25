@@ -1,0 +1,82 @@
+=== Alpine Linux v3.25
+--- both ways
+# an app password looks like: secret_app_9706dc93..._bb5b70
+
+# secret starts a tool, with its arguments and input
+$ echo hello | secret run old-tool plan
+old-tool plan: HCLOUD_TOKEN ends in 11d2, EXA_API_KEY is not given, input: hello
+
+# an app asks for itself
+$ web-search
+web-search: works (key ends in 3a91)
+
+# both, where no new rights are allowed
+$ echo hi | setpriv --nnp secret run old-tool plan; setpriv --nnp web-search
+old-tool plan: HCLOUD_TOKEN ends in 11d2, EXA_API_KEY is not given, input: hi
+web-search: works (key ends in 3a91)
+--- by hand
+
+# you read one, as an app would
+$ secret show EXA_API_KEY
+secret: only you as the administrator can do this by hand
+
+# you read one, confirmed
+$ sudo secret show EXA_API_KEY
+exa-REAL-7f3a91
+
+# you replace one while an app runs
+web-search: works (key ends in 3a91)
+Saved EXA_API_KEY.
+web-search: works (key ends in 88aa)
+--- not listed means blocked
+
+# an app that is not listed
+$ secret run thief
+secret: blocked: no entry with "give": "environment" lists /usr/local/bin/thief
+
+# a copied app password, through secret
+$ secret get EXA_API_KEY < ~/.config/web-search.password
+secret: blocked: a program it cannot see
+
+# a copied app password, straight to the service
+$ thief
+thief got: no this app password may not be used by /usr/local/bin/thief
+
+# a program claims to be secret starting old-tool
+$ thief direct
+thief got: no only secret itself may start apps, not /usr/local/bin/thief
+
+# reading or changing the store
+$ cat /home/you/.config/secret/key; echo x >> /home/you/.config/secret/rules.jsonc
+cat: can't open '/home/you/.config/secret/key': Permission denied
+sh: line 0: can't create /home/you/.config/secret/rules.jsonc: Permission denied
+
+# code planted through the environment of a started tool
+$ echo | BASH_ENV=/box/planted.sh ENV=/box/planted.sh secret run old-tool plan
+old-tool plan: HCLOUD_TOKEN ends in 11d2, EXA_API_KEY is not given, input: 
+--- what the rules cover now
+
+# anyone may look, names only
+$ secret check
+servers  (secret starts these apps)
+  /usr/local/bin/old-tool
+  ~/tools/deep/two   (your other programs could replace this file)
+  ~/tools/one   (your other programs could replace this file)
+  opens: HCLOUD_TOKEN
+search  (these apps ask)
+  /usr/local/bin/web-search
+  opens: EXA_API_KEY, LINKUP_API_KEY
+
+--- speed
+40 asks: middle 5.8 ms, slowest 54.7 ms
+--- when things break
+
+# a mistake in the rules
+$ web-search
+secret: blocked: the rules file has a mistake, so nothing is given out: "web-search" must begin with / or ~/
+
+# the service is not running
+$ web-search; secret run old-tool plan; echo "exit $?"
+secret: blocked: the service cannot be reached, so no secret is given
+secret: blocked: the service cannot be reached, so no secret is given
+exit 1

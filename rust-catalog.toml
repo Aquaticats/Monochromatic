@@ -110,6 +110,7 @@ opus = ">=0.4"
 paranoid-android = ">=0.2.2"
 parley = ">=0.14.0"
 pipewire = ">=0.10.1"
+playwire = ">=2.2.0"
 portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18bf459561e3681f016365273d3e281" }
 quick-xml = ">=0.43.0"
 rayon = ">=1.12.0"

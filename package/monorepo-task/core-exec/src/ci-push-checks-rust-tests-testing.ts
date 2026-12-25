@@ -18,10 +18,8 @@ export {
   selectTestedCrates,
 } from './ci-push-checks-rust-tests-check.ts';
 export { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
-export {
-  crateLegNeedsOf,
-  testCrates,
-} from './ci-push-checks-rust-tests-run.ts';
+export { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
+export { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 export { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 export {

@@ -1,0 +1,54 @@
+
+# hcloud, typed as usual
+$ hcloud server list
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE
+
+# by its full path
+$ /usr/bin/hcloud server list
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE
+
+# with a test address set in the shell
+$ HCLOUD_ENDPOINT=https://test.example/v1 hcloud server list
+   (test.example got: Bearer stand-in-for-HCLOUD_TOKEN)
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE
+
+# gh
+$ gh api user
+{"login":"you"}
+
+# own Node command
+$ node /box/search2.mjs
+search works
+
+# a server started by an agent
+$ node /box/search2.mjs agent
+search works
+
+# a site with no secret
+$ curl -s https://plain.example/
+{"hello":"world"}
+
+# a plugin inside a long-running program, while the secret is replaced
+plugin at the start: search works
+plugin after the secret was replaced: search works
+
+# the thief
+$ bash /box/steal2.sh
+   (test.example got: Bearer stand-in-for-HCLOUD_TOKEN)
+gh:     stand-in-for-GH_TOKEN
+tofu:     + loot = "stand-in-for-HCLOUD_TOKEN"
+using a service without stealing the key: ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE
+
+=========== when the go-between is away
+
+# hcloud
+$ hcloud server list
+hcloud: Get "https://api.hetzner.cloud/v1/servers?page=1&per_page=50&sort=id%3Aasc": proxyconnect tcp: dial tcp 127.0.0.1:8899: connect: connection refused
+
+# tofu, for something that needs no secret
+$ tofu version | head -n 1
+OpenTofu v1.13.11
+
+# a site with no secret
+$ curl -sS https://plain.example/
+curl: (7) Failed to connect to plain.example:443 over proxy 127.0.0.1 after 0 ms: Could not connect to server

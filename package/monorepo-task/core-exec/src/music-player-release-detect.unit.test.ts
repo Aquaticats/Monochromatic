@@ -103,7 +103,7 @@ function manifestText(version: string,): string {
 /**
  Runs the detect step with the workflow's environment.
 
- @param options - The manifests to write, the event, and what the stand-in `git` answers
+ @param options - The manifests to write, the event, what the stand-in `git` answers, and the options of the step's Node
 
  @returns What the step left behind
 
@@ -124,6 +124,7 @@ async function runDetect(
     ref = MAIN_REF,
     inputDryRun = '',
     answers = {},
+    nodeOptions = '',
   }: {
     readonly after?: string;
     readonly android?: string;
@@ -135,6 +136,7 @@ async function runDetect(
     readonly ref?: string;
     readonly inputDryRun?: string;
     readonly answers?: GitAnswers;
+    readonly nodeOptions?: string;
   } = {},
 ): Promise<ReleaseStepRun> {
   await using fixture = await createReleaseStepFixture();
@@ -156,9 +158,16 @@ async function runDetect(
       REF: ref,
       INPUT_DRY_RUN: inputDryRun,
       REPO_URL: REPOSITORY_URL,
+      NODE_OPTIONS: nodeOptions,
     },
   },);
 }
+
+/**
+ Node options that take `Error.isError` away before the step program loads. The detect job runs on the runner's own
+ Node, and Node 22 has no such function, whatever the Node that runs this test has.
+ */
+const WITHOUT_ERROR_IS_ERROR = '--import=data:text/javascript,delete%20Error.isError';
 
 //endregion The program under test and the fixtures
 
@@ -301,6 +310,15 @@ await describe({
             expect(run.status,).toBe(1,);
             expect(run.stdout,).toContain(`${CHANGELOG_FOLDER}/${AFTER_VERSION}.md does not exist`,);
             expect(run.outputs,).toEqual({},);
+          },
+        },),
+        it({
+          name: 'says why a real release is refused on a Node without Error.isError, as a runner\'s Node 22 is',
+          fn: async function refusesOnNodeWithoutIsError() {
+            const run = await runDetect({ writeChangelog: false, nodeOptions: WITHOUT_ERROR_IS_ERROR, },);
+            expect(run.stderr,).not.toContain('TypeError',);
+            expect(run.status,).toBe(1,);
+            expect(run.stdout,).toContain(`${CHANGELOG_FOLDER}/${AFTER_VERSION}.md does not exist`,);
           },
         },),
         it({

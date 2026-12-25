@@ -9,13 +9,6 @@
  */
 
 export {
-  addressOf,
-  closureInputsOf,
-  targetsIn,
-  type BuildTarget,
-  type TargetAddress,
-} from './ci-push-checks-build-targets.ts';
-export {
   summaryLinesOf,
   testPackages,
   type PackageTestOutcome,
@@ -68,6 +61,13 @@ export {
   type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
+export {
+  addressOf,
+  closureInputsOf,
+  targetsIn,
+  type BuildTarget,
+  type TargetAddress,
+} from './ci-push-checks-build-targets.ts';
 export {
   ownBuildsOf,
   type OwnBuildTarget,

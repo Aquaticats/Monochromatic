@@ -244,6 +244,52 @@ await describe({
           },
         },),
         it({
+          name: 'fetches the other crates a crate names before its tests, and runs no test when one of those fetches fails',
+          fn: async () => {
+            /**
+             What was asked of the stand-ins, in order.
+             */
+            const asked: string[] = [];
+            /**
+             What became of a crate that names two others, the second of which cannot be fetched.
+             */
+            const outcomes = await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              needs: [
+                {
+                  folder: 'package/a/core-rust',
+                  needs: [
+                    'crates:package/b/core-rust',
+                    'crates:package/c/core-rust',
+                  ],
+                  reason: 'fixture',
+                },
+              ],
+              fetch: async function fetch({ folder, },) {
+                asked.push(`fetch ${folder}`,);
+                return {
+                  status: folder === 'package/c/core-rust' ? 101 : 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function never() {
+                throw new Error('a crate whose tests miss dependencies was tested',);
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(asked,).toEqual([
+              'fetch package/a/core-rust',
+              'fetch package/b/core-rust',
+              'fetch package/c/core-rust',
+            ],);
+            expect(outcomes[0]?.reason,)
+              .toBe('the locked dependencies of package/c/core-rust could not be fetched: cargo ended with exit status 101',);
+          },
+        },),
+        it({
           name: 'is red for each crate whose earlier task failed, runs that task once and runs no test of them',
           fn: async () => {
             /**
@@ -341,6 +387,7 @@ await describe({
                   needs: [
                     'tool:zig',
                     'apt:libwayland-dev',
+                    'crates:package/a/core-rust',
                   ],
                   reason: 'fixture',
                 },

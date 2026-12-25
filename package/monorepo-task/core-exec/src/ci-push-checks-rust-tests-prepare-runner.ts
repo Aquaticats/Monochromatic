@@ -19,7 +19,7 @@
 import { userInfo, } from 'node:os';
 
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
-import { crateLegNeedsOf, } from './ci-push-checks-rust-tests-run.ts';
+import { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
 import { publishUserManagerEnvironment, } from './ci-push-checks-user-manager.ts';
 import {
