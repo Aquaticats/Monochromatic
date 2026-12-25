@@ -35,11 +35,11 @@
 /// its member headers,
 /// and the one `data.tar` member a package must hold.
 mod the_ar_members_of_a_deb;
-/// The check on the path a `data.tar` member names and the target of a link member.
-mod the_members_of_a_data_tar;
 /// The decompressed bytes of a package's `data.tar`,
 /// read either through `flate2` or from `xz`'s standard output.
 mod the_data_tar_stream_of_a_deb;
+/// The check on the path a `data.tar` member names and the target of a link member.
+mod the_members_of_a_data_tar;
 /// The read of the tar stream that validates every member and returns the one named program.
 mod the_program_inside_a_data_tar;
 /// The write of the one named program into the version directory,

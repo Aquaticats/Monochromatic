@@ -64,7 +64,7 @@ use serde_json::{
 /// ```ts
 /// function aFreshOperationName(): string
 /// ```
-pub(super) fn a_fresh_operation_name() -> String {
+pub(crate) fn a_fresh_operation_name() -> String {
     let mut bytes: [u8; 16] = [0u8; 16];
     if let Ok(mut file) = fs::File::open("/dev/urandom")
         && file.read_exact(&mut bytes).is_ok()
@@ -92,7 +92,7 @@ pub(super) fn a_fresh_operation_name() -> String {
 /// ```ts
 /// function makeTheUvBackup(ctx, name, realEnv, entrypoints): Path
 /// ```
-pub(super) fn make_the_uv_backup(
+pub(crate) fn make_the_uv_backup(
     ctx: &Context,
     name: &str,
     real_tool_root: &Path,

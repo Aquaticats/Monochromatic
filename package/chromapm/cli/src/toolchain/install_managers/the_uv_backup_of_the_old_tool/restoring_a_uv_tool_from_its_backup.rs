@@ -284,7 +284,7 @@ pub(super) fn restore_entrypoint(
 /// ```ts
 /// export function restoreAUvBackup(realEnv, backupRoot, hadEnv, entrypoints): void
 /// ```
-pub(super) fn restore_a_uv_backup(
+pub(crate) fn restore_a_uv_backup(
     real_environment: &Path,
     backup_root: &Path,
     had_environment: bool,
@@ -309,7 +309,7 @@ pub(super) fn restore_a_uv_backup(
 /// ```ts
 /// function entrypointsInto(binDir, environment): [Path, Path][]
 /// ```
-pub(super) fn entrypoints_into(
+pub(crate) fn entrypoints_into(
     bin_dir: &Path,
     environment: &Path,
 ) -> Vec<(PathBuf, PathBuf)> {

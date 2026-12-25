@@ -118,6 +118,6 @@ pub(super) fn remove_a_path(path: &Path) -> Result<(), ToolchainError> {
 /// ```ts
 /// function removeQuietly(path): void
 /// ```
-pub(super) fn remove_quietly(path: &Path) {
+pub(crate) fn remove_quietly(path: &Path) {
     let _ = fs::remove_dir_all(path);
 }

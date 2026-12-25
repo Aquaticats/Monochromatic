@@ -34,15 +34,15 @@ use super::the_ar_members_of_a_deb::{
     ArMember,
     the_data_member,
 };
-/// Imports `parse_data_tar` from `super::the_program_inside_a_data_tar`,
-/// the read that returns the named program's bytes.
-use super::the_program_inside_a_data_tar::parse_data_tar;
 /// Imports `DataStream` and `open_data_stream` from `super::the_data_tar_stream_of_a_deb`,
 /// the readable stream of the `data.tar` member.
 use super::the_data_tar_stream_of_a_deb::{
     DataStream,
     open_data_stream,
 };
+/// Imports `parse_data_tar` from `super::the_program_inside_a_data_tar`,
+/// the read that returns the named program's bytes.
+use super::the_program_inside_a_data_tar::parse_data_tar;
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
