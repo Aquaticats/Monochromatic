@@ -1321,3 +1321,62 @@ fn a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing() {
     );
     remove_settled(&fixture);
 }
+
+/// How long the shared runtime's workers are held:
+/// twice the wait a start is given,
+/// which is the longest a commit
+/// waited for a quiet service before this control.
+const WORKERS_HELD: Duration = Duration::from_secs(START_WAIT.as_secs() * 2);
+
+/// What:
+///  A commit whose service has every worker of its shared runtime held for longer than any wait of the client lands,
+///  ends with status 0,
+///  and says while it waits that it waits.
+/// Why:
+///  A service whose disk work is held back is alive,
+///  and a commit that ended on its silence landed nothing (issue 7306).
+///  The service's beats come from a thread the held workers do not include.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdWorkers(20_000); const ran = await observe(wrappedCommit(...)); expect(ran.code).toBe(0); expect(took).toBeGreaterThan(20_000);
+/// ```
+#[test]
+fn a_commit_whose_service_is_slow_for_longer_than_any_wait_lands_and_says_that_it_waits() {
+    let fixture: Fixture = fixture("service-workers-held");
+    let repo: PathBuf = staged_repository(&fixture, "repo", 1);
+    let before: String = head_of(&fixture, repo.as_path());
+    give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::HELD_WORKERS_VARIABLE,
+        WORKERS_HELD.as_millis().to_string().as_str(),
+    );
+    let _runtime: PathBuf = service_runtime(&fixture).expect("the fixture serves its worktree");
+    let arguments: Vec<String> = commit_arguments(&fixture, "repo");
+    let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    let mut command: Command = wrapped_commit(&fixture, repo.as_path(), borrowed.as_slice());
+    command.env(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
+        "2",
+    );
+    let began: Instant = Instant::now();
+    let ran: Observed = observe(&mut command, b"");
+    let took: Duration = began.elapsed();
+    let words: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
+    assert_eq!(ran.code, Some(0), "the slow commit ends well: {words}");
+    assert_ne!(
+        head_of(&fixture, repo.as_path()),
+        before,
+        "the commit landed: {words}"
+    );
+    assert!(took >= WORKERS_HELD, "the workers were held: {took:?}");
+    assert!(
+        words.matches("Still waiting for the commit service").count() >= 2,
+        "the wait is said again and again: {words}"
+    );
+    assert!(
+        !words.contains("sent nothing") && !words.contains("said nothing"),
+        "the service beat all along: {words}"
+    );
+    remove_settled(&fixture);
+}
