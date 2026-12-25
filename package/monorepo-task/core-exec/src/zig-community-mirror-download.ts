@@ -256,8 +256,10 @@ export async function downloadZigArchive(
      The address requested from this mirror.
      */
     const address = `${base}/${name}${SOURCE_QUERY}`;
-    // The mirror list tries one mirror after another until one serves the locked bytes.
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the mirrors are tried in order until one succeeds.
+    /* oxlint-disable eslint/no-await-in-loop -- the mirrors are tried in order until one succeeds. */
+    /**
+     How this mirror's request ended.
+     */
     const attempt = await runProgram({
       file: 'curl',
       args: [
@@ -270,6 +272,7 @@ export async function downloadZigArchive(
       cwd: process.cwd(),
       discardStderr: true,
     },);
+    /* oxlint-enable eslint/no-await-in-loop */
     if (attempt.status !== 0)
       continue;
     // A mirror is accepted only when its bytes match the lock's SHA-256.
