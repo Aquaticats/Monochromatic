@@ -34,6 +34,33 @@ Run one with `pants --no-pantsd export-codegen <target>`.
 `build.postprocess` and `build.search` expect a prior `pants --no-pantsd export-codegen //package/ssg/aquati.cat:build.site`;
 `build` runs the full pipeline.
 
+## What a publish tests before it releases
+
+Unapproved and non-final.
+
+The `build` job of `.github/workflows/site-publish.yml` runs every test this package declares,
+and the `release` job,
+the first step that cannot be undone,
+starts only when all of them passed:
+
+- `test.caddy-block`,
+  the checked-in Caddy block serving the built tree;
+- `test.sweep.control`,
+  which shows the sweep fails on planted defects and passes a clean page;
+- the sweep,
+  over every page of the built tree;
+- every `*.unit.test.ts` file,
+  which is what `test.unit` runs,
+  the one file of `test.cloudfront-function` among them.
+
+The unit files run after the site build,
+where it left `dist/`,
+so a file that reads a built file reads the one that ships
+(the client bundle under its hashed name).
+The workflow starts them with the program `test.unit` runs
+rather than the target,
+which would first build `dist/client/` again and take the hashed bundle out of the tree.
+
 ## Content authoring
 
 Add `.mdx` files under `src/content/{lang}/` with YAML frontmatter:
@@ -505,8 +532,8 @@ No other name the workflow sets needs a `pants.tasks` declaration:
   which exports `AWS_REGION` and `AWS_DEFAULT_REGION`,
   both declared on `publish:aws`.
 - `INPUT_COMMIT` is set only on the workflow's stamp step,
-  an inline node step
-  no task runs and no task reads.
+  which runs a program of `package/monorepo-task/core-exec`
+  that no task runs.
 
 The workflow calls a generated target with no runtime words as
 `pants --no-pantsd export-codegen //package/ssg/aquati.cat:<target>`
