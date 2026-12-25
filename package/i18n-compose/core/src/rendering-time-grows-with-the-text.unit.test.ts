@@ -58,6 +58,15 @@ const MAX_GROWTH_PER_DOUBLING = 3;
  */
 const ADVERBIALS_PER_LEVEL = 8;
 
+/**
+ Renders timed per round on one subject text. One render of the base text is
+ below the clock floor, while one multi-megabyte string per round would make
+ the collector's large-object work the measured shape instead of rendering.
+ Repeating the same render is independent of size and keeps each string in the
+ ordinary heap.
+ */
+const RENDERS_PER_TIMED_RUN = 32;
+
 //endregion Bound
 
 /**
@@ -209,7 +218,10 @@ await describe({
             /**
              Rendered sentence holding the long subject text.
              */
-            const rendered = i18n.sentence('en', sentenceWithSubjectText(text,),);
+            let rendered = '';
+            for (let render = 0; render < RENDERS_PER_TIMED_RUN; render += 1) {
+              rendered = i18n.sentence('en', sentenceWithSubjectText(text,),);
+            }
             expect(rendered.length,).toBeGreaterThan(text.length,);
           },
           size: 100_000,
