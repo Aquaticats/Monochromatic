@@ -999,6 +999,19 @@ impl Keeper {
         // ```
         let locked_bytes = self.locked.len() as u64 * page_size_bytes;
         let needed_bytes = choice.needed_pages as u64 * page_size_bytes;
+        let mut program_pages = 0_u64;
+        let mut anonymous_pages = 0_u64;
+        let mut other_pages = 0_u64;
+        for page in self.remembered.values() {
+            match page.base_priority {
+                0 => program_pages += 1,
+                1 => anonymous_pages += 1,
+                _ => other_pages += 1,
+            }
+        }
+        let program_bytes = program_pages * page_size_bytes;
+        let anonymous_bytes = anonymous_pages * page_size_bytes;
+        let other_bytes = other_pages * page_size_bytes;
         // What:     `write_line(&format!(...))` writes the success line with the elapsed milliseconds.
         // Why:      The test waits for this line, and the log says how long the pass took.
         //
@@ -1007,7 +1020,7 @@ impl Keeper {
         // writeLine(`picker server: ${KEEPING_THE_PAGES} (${lockedBytes} bytes locked, ${neededBytes} bytes needed, ${elapsed} ms)`);
         // ```
         write_line(&format!(
-            "picker server: {KEEPING_THE_PAGES} ({locked_bytes} bytes locked, {needed_bytes} bytes needed, {} ms)",
+            "picker server: {KEEPING_THE_PAGES} ({locked_bytes} bytes locked, {needed_bytes} bytes needed: {program_bytes} program, {anonymous_bytes} anonymous, {other_bytes} other, {} ms)",
             started.elapsed().as_millis()
         ));
     }
