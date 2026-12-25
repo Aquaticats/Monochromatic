@@ -111,15 +111,23 @@ const { recordingService, } = process.platform === 'linux'
 //region Command lines as the units and the watcher hold them
 
 /**
- The command of a unit, with the two specifiers systemd fills in.
+ The value of one setting of a unit file.
 
  @param unitFile - file name under `systemd/`
 
- @returns the `ExecStart=` line for a shell, `%h` as the home folder and `%i` as the sync unit
+ @param key - setting with its `=`, such as `ExecStart=`
 
- @throws Error when the file has no `ExecStart=` line
+ @returns what follows the key on its line
+
+ @throws Error when the file has no such line
  */
-async function unitCommand(unitFile: string,): Promise<string> {
+async function unitSetting({
+  unitFile,
+  key,
+}: Readonly<{
+  unitFile: string;
+  key: string;
+}>,): Promise<string> {
   /**
    Text of the unit file.
    */
@@ -132,30 +140,48 @@ async function unitCommand(unitFile: string,): Promise<string> {
     'utf8',
   );
   /**
-   Start of the line that holds the command.
-   */
-  const key = 'ExecStart=';
-  /**
-   The line that holds the command.
+   The line that holds the setting.
    */
   const line = unit.split('\n',)
-    .find(function holdsTheCommand(each,) {
+    .find(function holdsTheSetting(each,) {
       return each.startsWith(key,);
     },);
   if (line === undefined) throw new Error(`${unitFile} has no ${key} line`,);
-  return line.slice(key.length,)
-    .replaceAll(
-      '%h',
-      '"$HOME"',
-    )
-    .replaceAll(
-      '%i',
-      SYNC_UNIT,
-    );
+  return line.slice(key.length,);
 }
 
 /**
- The command of one of the watcher's hooks that runs the entry.
+ The command of a unit, with the two specifiers systemd fills in.
+
+ @param unitFile - file name under `systemd/`
+
+ @returns the `ExecStart=` line for a shell, `%h` as the home folder and `%i` as the sync unit
+ */
+async function unitCommand(unitFile: string,): Promise<string> {
+  /**
+   The command as the unit holds it.
+   */
+  const command = await unitSetting({
+    unitFile,
+    key: 'ExecStart=',
+  },);
+  /**
+   The command with the home folder a shell fills in.
+   */
+  const inHome = command.replaceAll(
+    '%h',
+    '"$HOME"',
+  );
+  return inHome.replaceAll(
+    '%i',
+    SYNC_UNIT,
+  );
+}
+
+/**
+ The command of one of the watcher's hooks that runs the entry. Each such hook starts the entry on one line of
+ the config and passes its arguments on the next; what stands before the entry on its line, as `||`, is left
+ out, so nothing else of the hook runs.
 
  @param trigger - value the hook passes as `--trigger=`
 
@@ -176,17 +202,29 @@ async function hookCommand(trigger: string,): Promise<string> {
     'utf8',
   );
   /**
-   Every run of the entry in the config: the line that starts it, and the line with its arguments.
+   Its lines without their indentation.
    */
-  const runs = [...config.matchAll(/(\/usr\/bin\/env node [^\n]*alert\.ts")\s*\n\s*([^\n]*--trigger=[a-z-]+)/gu,),];
+  const lines = config.split('\n',)
+    .map(function unindented(line,) {
+      return line.trim();
+    },);
   /**
-   The run with the wanted trigger.
+   Position of the line with the arguments, -1 when no hook passes the trigger.
    */
-  const found = runs.find(function passesTheTrigger(each,) {
-    return each[2]?.endsWith(`--trigger=${trigger}`,) === true;
+  const argumentsAt = lines.findIndex(function passesTheTrigger(line,) {
+    return line.endsWith(`--trigger=${trigger}`,);
   },);
-  if (found === undefined) throw new Error(`no hook runs the entry with --trigger=${trigger}`,);
-  return `${String(found[1],)} ${String(found[2],)}`;
+  /**
+   The line before it, which starts the entry.
+   */
+  const starting = lines[argumentsAt - 1] ?? '';
+  /**
+   Where the entry's command begins on that line, -1 when it does not.
+   */
+  const commandAt = starting.indexOf('/usr/bin/env node ',);
+  if ((argumentsAt < 1) || (commandAt < 0))
+    throw new Error(`no hook runs the entry with --trigger=${trigger}`,);
+  return `${starting.slice(commandAt,)} ${String(lines[argumentsAt],)}`;
 }
 
 /**
@@ -194,30 +232,22 @@ async function hookCommand(trigger: string,): Promise<string> {
 
  @returns the unit's `TimeoutStartSec=` in milliseconds
 
- @throws Error when the unit sets none
+ @throws Error when the unit does not set it in whole seconds
  */
 async function unitTimeoutMs(): Promise<number> {
   /**
-   Text of the unit file.
-   */
-  const unit = await readFile(
-    join(
-      PACKAGE_FOLDER,
-      'systemd',
-      FAILURE_UNIT_FILE,
-    ),
-    'utf8',
-  );
-  /**
    Seconds the unit's line names.
    */
-  const seconds = /^TimeoutStartSec=(\d+)$/mu.exec(unit,)?.[1];
-  if (seconds === undefined) throw new Error(`${FAILURE_UNIT_FILE} sets no TimeoutStartSec= in seconds`,);
+  const seconds = Number(await unitSetting({
+    unitFile: FAILURE_UNIT_FILE,
+    key: 'TimeoutStartSec=',
+  },),);
+  if (!Number.isInteger(seconds,)) throw new Error(`${FAILURE_UNIT_FILE} sets no TimeoutStartSec= in seconds`,);
   /**
    Milliseconds in one second.
    */
   const msPerSecond = 1_000;
-  return Number(seconds,) * msPerSecond;
+  return seconds * msPerSecond;
 }
 
 //endregion Command lines as the units and the watcher hold them
@@ -282,7 +312,7 @@ async function layOutPerson(person: string,): Promise<void> {
 
  @param monitor - what systemd tells a handler about the run it handles
 
- @returns the exit status and what the entry wrote to standard error
+ @returns how the command ended, as `exit 0` or the name of a signal, and what it wrote to standard error
  */
 async function runEntry({
   command,
@@ -294,7 +324,7 @@ async function runEntry({
   person: string;
   address: string;
   monitor?: Readonly<Record<string, string>>;
-}>,): Promise<{ readonly status: number | null; readonly errorOutput: string; }> {
+}>,): Promise<{ readonly ending: string; readonly errorOutput: string; }> {
   /**
    This process's environment.
    */
@@ -360,7 +390,7 @@ async function runEntry({
     ),
   ],);
   return {
-    status: child.exitCode,
+    ending: child.signalCode ?? `exit ${String(child.exitCode,)}`,
     errorOutput,
   };
 }
@@ -457,7 +487,7 @@ await describe({
           hookFailed,
           watcherStarted,
         ]) {
-          expect(ran,).toMatchObject({ status: 0, },);
+          expect(ran,).toMatchObject({ ending: 'exit 0', },);
         }
         /**
          Every call the service recorded.
@@ -494,11 +524,15 @@ await describe({
           person,
           channel: 'monochromatic-file-sync-recovered',
         },),).toContain('\nName=File sync recovered\n',);
-        // The desktop's switches are written only for a channel that starts without a pop-up.
-        expect(await readdir(join(
+        /**
+         The person's config folder, where the desktop's switches would be.
+         */
+        const configFiles = await readdir(join(
           person,
           'config',
-        ),),).not.toContain('plasmanotifyrc',);
+        ),);
+        // A switch is written only for a channel that starts without a pop-up.
+        expect(configFiles,).not.toContain('plasmanotifyrc',);
       },
     },),
     it({
@@ -521,7 +555,7 @@ await describe({
           address: NO_BUS,
           monitor: FAILED_RUN,
         },);
-        expect(ran,).toMatchObject({ status: 1, },);
+        expect(ran,).toMatchObject({ ending: 'exit 1', },);
         expect(ran.errorOutput,).toContain(
           `${SYNC_UNIT}: the alert was not shown, so the streak is unchanged: no-service:`,
         );
@@ -570,7 +604,7 @@ await describe({
           monitor: FAILED_RUN,
         },);
         expect(performance.now() - startedAt,).toBeLessThan(unitMs - JOURNAL_TIMEOUT_MS,);
-        expect(ran,).toMatchObject({ status: 1, },);
+        expect(ran,).toMatchObject({ ending: 'exit 1', },);
         expect(ran.errorOutput,).toContain('no-answer:',);
       },
     },),

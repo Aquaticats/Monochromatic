@@ -87,12 +87,12 @@ await describe({
           body: 'disk full',
           urgency: 'critical',
           stays: true,
-          channel: {
-            name: 'monochromatic-file-sync-failed',
-            title: 'File sync failed',
-            icon: 'dialog-error',
-            startsWithoutPopUp: false,
-          },
+        },);
+        expect(posted[0]?.channel,).toMatchObject({
+          name: 'monochromatic-file-sync-failed',
+          title: 'File sync failed',
+          icon: 'dialog-error',
+          startsWithoutPopUp: false,
         },);
       },
     },),
@@ -116,12 +116,12 @@ await describe({
           body: 'The run finished.',
           urgency: 'normal',
           stays: false,
-          channel: {
-            name: 'monochromatic-file-sync-recovered',
-            title: 'File sync recovered',
-            icon: 'dialog-information',
-            startsWithoutPopUp: false,
-          },
+        },);
+        expect(posted[0]?.channel,).toMatchObject({
+          name: 'monochromatic-file-sync-recovered',
+          title: 'File sync recovered',
+          icon: 'dialog-information',
+          startsWithoutPopUp: false,
         },);
       },
     },),
@@ -129,12 +129,16 @@ await describe({
       name: 'reports why the desktop did not take a notice, with the package\'s reason',
       fn: async function reportsARefusal() {
         /**
-         What the sender reported.
+         What the package throws when no desktop is there.
          */
-        const outcome = await notificationSender(failingPoster(new DesktopNotificationError({
+        const refusal = new DesktopNotificationError({
           reason: 'no-service',
           words: 'no notification service',
-        },),),)(FAILURE_NOTICE,);
+        },);
+        /**
+         What the sender reported.
+         */
+        const outcome = await notificationSender(failingPoster(refusal,),)(FAILURE_NOTICE,);
         expect(outcome,).toEqual({
           sent: false,
           problem: 'no-service: the desktop notification was not shown: no notification service',
@@ -145,9 +149,13 @@ await describe({
       name: 'reports any other error of a post instead of letting it end the entry',
       fn: async function reportsAnyOtherError() {
         /**
+         An error the package does not document.
+         */
+        const defect = new TypeError('a defect',);
+        /**
          What the sender reported.
          */
-        const outcome = await notificationSender(failingPoster(new TypeError('a defect',),),)(FAILURE_NOTICE,);
+        const outcome = await notificationSender(failingPoster(defect,),)(FAILURE_NOTICE,);
         expect(outcome,).toEqual({
           sent: false,
           problem: 'TypeError: a defect',

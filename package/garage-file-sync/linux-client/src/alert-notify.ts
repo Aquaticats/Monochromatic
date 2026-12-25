@@ -24,6 +24,11 @@ import type { Notification, } from './alert-message.ts';
 const APP_NAME = 'Garage sync';
 
 /**
+ What sets one kind of notice apart from the other.
+ */
+type NoticeSettings = Pick<PostNotificationOptions, 'appIcon' | 'channel' | 'stays' | 'urgency'>;
+
+/**
  How each kind of notice asks for attention, and the channel it belongs to.
 
  A failure is critical, with the error icon, so it stays on screen until dismissed; a recovery is normal, with
@@ -55,9 +60,7 @@ const NOTICE_SETTINGS = {
       startsWithoutPopUp: false,
     },
   },
-} as const satisfies Readonly<
-  Record<Notification['kind'], Pick<PostNotificationOptions, 'appIcon' | 'channel' | 'stays' | 'urgency'>>
->;
+} as const satisfies Readonly<Record<Notification['kind'], NoticeSettings>>;
 
 /**
  What one attempt to show a notice produced.
