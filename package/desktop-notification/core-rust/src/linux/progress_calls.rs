@@ -46,6 +46,9 @@ use crate::linux::poster::{
 };
 /// Imports the question whether an app listens for that click.
 use crate::what_every_system_shares::body_clicks;
+/// Imports what is remembered of the server of one connection,
+/// which also gives a body the form that server has to get.
+use crate::linux::what_the_server_can_do::ServerAnswer;
 /// Imports the two bus objects and the builders of what is sent to them.
 use crate::linux::progress_messages::{
     CAPABILITY_SUSPENDABLE,
@@ -168,11 +171,14 @@ impl JobView {
 impl FdoNotification {
     /// What:
     /// `notify` posts or replaces the notification and keeps the id the service returns.
+    /// The view's text is the body,
+    /// in the form `server` says it has to be.
     /// Why:
     /// the first call passes id 0 and gets a new id;
     /// every later call passes it back and the service replaces the notification in place.
     fn notify(
         proxy: &Proxy<'static>,
+        server: &mut ServerAnswer,
         replaces_id: u32,
         look: &ProgressLook,
         view: &ProgressView,
@@ -183,6 +189,8 @@ impl FdoNotification {
             actions.extend([ACTION_OF_THE_BODY, WORDS_FOR_THE_BODY]);
         }
         let hints = notification_hints(&look.identity, view);
+        // The text is plain; a server that reads markup has to get it encoded.
+        let body = server.body_to_send(proxy, &view.text);
         return step(proxy.call(
             "Notify",
             &(
@@ -190,7 +198,7 @@ impl FdoNotification {
                 replaces_id,
                 look.identity.app_icon.as_str(),
                 look.title.as_str(),
-                view.text.as_str(),
+                body.as_str(),
                 actions,
                 hints,
                 0_i32,
@@ -202,10 +210,11 @@ impl FdoNotification {
     /// `open` posts the first notification.
     /// Why:
     /// it records the id and the owner for the later replacements and the signal checks.
-    pub fn open(
+    pub(crate) fn open(
         connection: &Connection,
         look: &ProgressLook,
         view: &ProgressView,
+        server: &mut ServerAnswer,
     ) -> zbus::Result<FdoNotification> {
         let proxy = step(Proxy::new(
             connection,
@@ -213,7 +222,7 @@ impl FdoNotification {
             NOTIFICATIONS_PATH,
             NOTIFICATIONS_INTERFACE,
         ))?;
-        let id = FdoNotification::notify(&proxy, 0, look, view)?;
+        let id = FdoNotification::notify(&proxy, server, 0, look, view)?;
         let owner = owner_of(connection, NOTIFICATIONS_NAME)?;
         tracing::info!(id, owner = %owner, "progress notification posted");
         return Ok(FdoNotification {
@@ -229,12 +238,13 @@ impl FdoNotification {
     /// `update` replaces the notification with `view`.
     /// Why:
     /// the returned id is kept in case a server answers with a different one.
-    pub fn update(
+    pub(crate) fn update(
         &mut self,
         look: &ProgressLook,
         view: &ProgressView,
+        server: &mut ServerAnswer,
     ) -> zbus::Result<()> {
-        let answered = FdoNotification::notify(&self.proxy, self.id, look, view)?;
+        let answered = FdoNotification::notify(&self.proxy, server, self.id, look, view)?;
         if answered != self.id {
             // `Some(..)`: here is one. The person may have dismissed it while this call was under way.
             self.former = Some(self.id);

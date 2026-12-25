@@ -40,6 +40,38 @@
       ]
     },
     {
+      "tool": "du",
+      "carrier": "host",
+      "measuredIn": "uutils du, which Ubuntu 26.04 ships as du: coreutils 0.10.0 from crates.io with the feature `du`, bound over /usr/bin/du in a private mount namespace on this workstation, measured 2026-12-24 with the spec's du run alone",
+      "program": "/usr/bin/du",
+      "shadowProgram": "<shadow-bin>/du",
+      "versionLine": "du (uutils coreutils) 0.10.0",
+      "cappedCommand": "du <forest>",
+      "cappedBytes": 8388608,
+      "cappedExitStatus": 124,
+      "wholeAnswerBytes": 13192956,
+      "options": [
+        {
+          "writtenInTheRow": "-d/--max-depth=N",
+          "measuredArguments": [
+            "--max-depth=2",
+            "<forest>"
+          ],
+          "bytes": 2296,
+          "theRowQualifiesIt": null
+        },
+        {
+          "writtenInTheRow": "-s/--summarize",
+          "measuredArguments": [
+            "--summarize",
+            "<forest>"
+          ],
+          "bytes": 106,
+          "theRowQualifiesIt": null
+        }
+      ]
+    },
+    {
       "tool": "tree",
       "carrier": "container",
       "measuredIn": "the container (tree 2.3.2)",

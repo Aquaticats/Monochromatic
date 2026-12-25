@@ -453,7 +453,8 @@ fn region_environment_variable_overrides_or_hides_the_file_region() {
     write_active_config(folder.path(), "default");
     let mut overridden: GoogleCloudEnvironment = environment_for(folder.path());
     overridden.cloudsdk_compute_region = Some(String::from("env-region"));
-    let overridden_result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&overridden);
+    let overridden_result: GoogleCloudAccountAndRegion =
+        google_cloud_fixtures::resolve(&overridden);
     assert_eq!(overridden_result.region.as_deref(), Some("env-region"));
     let mut hidden: GoogleCloudEnvironment = environment_for(folder.path());
     hidden.cloudsdk_compute_region = Some(String::new());
@@ -500,7 +501,8 @@ fn only_the_set_property_is_reported() {
     );
     write_active_config(account_folder.path(), "default");
     let account_environment: GoogleCloudEnvironment = environment_for(account_folder.path());
-    let account_result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&account_environment);
+    let account_result: GoogleCloudAccountAndRegion =
+        google_cloud_fixtures::resolve(&account_environment);
     assert_eq!(account_result.account.as_deref(), Some("only@example.com"));
     assert_eq!(account_result.region, None);
     let region_folder = google_cloud_fixtures::scratch("region_only_configuration");
@@ -511,7 +513,8 @@ fn only_the_set_property_is_reported() {
     );
     write_active_config(region_folder.path(), "default");
     let region_environment: GoogleCloudEnvironment = environment_for(region_folder.path());
-    let region_result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&region_environment);
+    let region_result: GoogleCloudAccountAndRegion =
+        google_cloud_fixtures::resolve(&region_environment);
     assert_eq!(region_result.account, None);
     assert_eq!(region_result.region.as_deref(), Some("only-region"));
 }

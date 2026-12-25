@@ -363,10 +363,64 @@ fn the_tool_process_of(
 fn stop(process: u32) {
     // What: `libc::kill(process as i32, libc::SIGKILL)` asks the kernel to end that process; `process as i32` reads
     // the unsigned number as the signed one the call takes.
-    // Why: the test's stand-in is `sleep`, which ends only by a signal or by its own clock.
+    // Why: the test's stand-in waits, and ends only by a signal or by its own clock.
     unsafe {
         libc::kill(process as i32, libc::SIGKILL);
     }
+}
+
+/// What:
+/// `fn compile_a_waiting_program(folder: &Path, target: &Path)` writes the source of a program that waits thirty
+/// seconds whatever its name and arguments,
+/// and compiles it with `rustc` into `target`.
+/// `&Path` is a borrowed file path (sibling:
+/// `PathBuf`,
+/// owned).
+/// Why:
+/// The tests need a compiled program they can name after the tool.
+/// A copy of `sleep` is not one everywhere:
+/// on Ubuntu 26.04 `sleep` is the uutils multi-call program,
+/// which picks what to run by the name it is started under,
+/// so a copy named `rg` ends at once with `unknown program`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compileAWaitingProgram(folder: string, target: string): void {
+///   writeFileSync(join(folder, 'waiting.rs'), WAITING_PROGRAM);
+///   execFileSync(join(dirname(CARGO), 'rustc'), ['-o', target, join(folder, 'waiting.rs')]);
+/// }
+/// ```
+fn compile_a_waiting_program(
+    folder: &Path,
+    target: &Path,
+) {
+    // `folder.join(...)` names the source file inside the test's own folder.
+    let source: PathBuf = folder.join("waiting.rs");
+    // `fs::write` writes the whole program text to that file; `.expect` fails the test if it cannot.
+    fs::write(
+        &source,
+        "fn main() { std::thread::sleep(std::time::Duration::from_secs(30)); }\n",
+    )
+    .expect("write the waiting program's source");
+    // What:     `env!("CARGO")` pastes in, while this test is compiled, the path of the `cargo` that compiles it;
+    //           `with_file_name("rustc")` names the compiler beside it.
+    // Why:      The compiler that built the tests is there wherever they run, on `PATH` or not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const compiler = join(dirname(process.env.CARGO), 'rustc');
+    // ```
+    let compiler: PathBuf = Path::new(env!("CARGO")).with_file_name("rustc");
+    // `Command::new(compiler)` starts it in a child process; `.status()` waits and answers how it ended.
+    let compiled: bool = Command::new(compiler)
+        .arg("-o")
+        .arg(target)
+        .arg(&source)
+        .status()
+        .expect("start the compiler")
+        .success();
+    // `assert!` fails the test when the compiler refused.
+    assert!(compiled, "the waiting program did not compile");
 }
 
 /// What:
@@ -401,13 +455,11 @@ fn make_world() -> (tempfile::TempDir, String) {
     // the tool's and a test that read the wrong process reads a name it does not expect.
     std::os::unix::fs::symlink(SHADOW_EXECUTABLE, shadow_directory.join(SHADOW_LINK_NAME))
         .expect("make the second shadow link");
-    // What: the real tools are compiled copies, because a descriptor start and a name are only asked of
+    // What: the real tools are compiled programs, because a descriptor start and a name are only asked of
     // compiled programs: a script is started by its path and has none of this.
-    // `sleep` stands for `rg` (it stays alive long enough to be read) and `grep` stands for `grep`.
-    through_a_child_process::copy_program(
-        &PathBuf::from("/usr/bin/sleep"),
-        &real_directory.join(TOOL_NAME),
-    );
+    // A waiting program compiled here stands for `rg` (it stays alive long enough to be read)
+    // and a copy of `grep` stands for `grep`.
+    compile_a_waiting_program(root.path(), &real_directory.join(TOOL_NAME));
     through_a_child_process::copy_program(
         &PathBuf::from("/usr/bin/grep"),
         &real_directory.join("grep"),
