@@ -347,9 +347,6 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
-  "package/mvm/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/mvm/guest-name": {
     "covered-by": {
       "package": "package/mcp/mvm",

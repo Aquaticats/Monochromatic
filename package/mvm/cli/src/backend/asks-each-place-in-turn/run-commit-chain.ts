@@ -34,6 +34,7 @@ import {
 import { gatherCloudOffers, } from './gather-offers.ts';
 import { askOrder, } from './creation-order.ts';
 import { admitThisWorkstation, } from './run-commit-local-admission.ts';
+import { placesTooOldForTheBuildTools, } from './run-commit-places-too-old-for-the-build-tools.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
@@ -131,6 +132,8 @@ function runCommitPortAbsenceReason(provider: ProviderName,): string {
 
  @param rl - logger
 
+ @param root - worktree folder the run starts in
+
  @returns the ordered attempts
  */
 async function buildRunCommitAttempts({
@@ -142,6 +145,7 @@ async function buildRunCommitAttempts({
   noteLocalHadNoRoom,
   notePassover,
   rl,
+  root,
 }: {
   readonly args: VirtualRunCommitArgs;
   readonly ctx: VirtualContext;
@@ -151,6 +155,7 @@ async function buildRunCommitAttempts({
   readonly noteLocalHadNoRoom: () => void;
   readonly notePassover: (reason: string,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
+  readonly root: string;
 },): Promise<readonly RunCommitAttempt[]> {
   /**
    Attempts collected in the order they will be tried.
@@ -270,6 +275,18 @@ async function buildRunCommitAttempts({
     ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
   };
   /**
+   Places whose system cannot run the build tools this command needs. A
+   run-commit names no image, so no place is left out for one.
+   */
+  const exclusions = await placesTooOldForTheBuildTools({
+    root,
+    words: args.words,
+  },);
+  if (kind === 'container') {
+    for (const reason of exclusions.values())
+      notePassover(reason,);
+  }
+  /**
    Every cloud offer this job may run on, in the order they are worth trying.
    All are read before the first is asked, because a run that finds no room waits
    and asks all of them again.
@@ -277,8 +294,7 @@ async function buildRunCommitAttempts({
   const plan = await gatherCloudOffers({
     args: offerArgs,
     ctx,
-    // A run-commit names no image, so no place is left out for one.
-    exclusions: new Map(),
+    exclusions,
     listingFailed: function noteProviderLeftOut({
       provider,
       reason,
@@ -399,6 +415,7 @@ export async function runCommitOverChain({
           notePassover(reason,);
         },
         rl,
+        root: plan.root,
       },);
       // With no offer at all, the core says so itself.
       if (attempts.length === 0)

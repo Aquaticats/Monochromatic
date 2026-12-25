@@ -286,6 +286,21 @@ export function situationAction(input: SituationState & { readonly verdict: Situ
   if (evidence === undefined)
     return action;
   /**
+   What the reply needs from the user. Steps the user carries out by hand leave nothing to ask, so telling the agent
+   to put up a question is wrong there. Only a confident wait on the user is released; a split verdict keeps its block.
+   See `package/claude-code-plugin/stop-reminder/doc/steps-the-user-carries-out.md`.
+   */
+  const { user_need: need, } = evidence;
+  if ((situation === 'waits_on_user')
+    && (action.kind === 'block')
+    && (verdict.probability >= ACT_PROBABILITY)
+    && (need?.choice === 'own_steps')
+    && (need.probability >= ACT_PROBABILITY))
+    return {
+      kind: 'release',
+      why: `gave steps for the user to carry out and needs no answer (${String(need.probability,)})`,
+    };
+  /**
    A quoted status exception can only apply to this label.
    */
   const wait = situation === 'waits_on_background_work';
