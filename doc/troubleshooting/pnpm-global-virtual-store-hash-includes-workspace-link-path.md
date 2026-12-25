@@ -136,7 +136,7 @@ and reads the package bin map from that slot
 
 Tradeoff:
 the manifest no longer names a specific slot,
-and the checkout needs an install that matches its lockfile.
+and a package the checkout's own install does not have is left out and named.
 
 ## What does not work
 

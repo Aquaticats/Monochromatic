@@ -348,7 +348,7 @@ so a full store costs a step nothing
 It also no longer takes another checkout's shim.
 
 Tradeoffs:
-the checkout needs an install that matches its lockfile,
+a package the checkout's own install does not have is left out and named,
 where a version any checkout had installed used to do;
 the setup finds its checkout through `/proc`,
 so it needs Linux;
