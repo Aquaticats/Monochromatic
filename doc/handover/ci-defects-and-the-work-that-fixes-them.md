@@ -134,8 +134,9 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     those of the music player and of `opened-files` are mended on `main` since 2026-12-25T12:01-05:00;
   - the tests of `mvm/cli`,
     stopped after 1,200 seconds,
-    the ledger of container starts and two lines of Oxlint,
-    all three with the session that owns `mvm`;
+    and twelve of its cases that fail,
+    all with the session that owns `mvm`
+    (the ledger of container starts and two lines of Oxlint are mended on `main` since 2026-12-25T11:43-05:00);
   - small causes in seven packages,
     mended on `main` since 2026-12-25T12:01-05:00.
 - **A whole push run of `main` takes 60 minutes**
