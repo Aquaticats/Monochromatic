@@ -207,6 +207,44 @@ fn probe_join_running_thread() {
     trace("probe2:after-join");
 }
 
+/// Temporary probe:
+/// a thread woken from channel recv,
+/// then joined.
+#[test]
+fn probe_join_after_channel_recv() {
+    trace("probe3:start");
+    let (sender, receiver) = std::sync::mpsc::channel::<u8>();
+    let handle = std::thread::spawn(move || {
+        let _ = receiver.recv();
+        trace("probe3:after-recv");
+    });
+    std::thread::sleep(Duration::from_millis(100));
+    let _ = sender.send(1);
+    std::thread::sleep(Duration::from_millis(300));
+    trace("probe3:before-join");
+    let _ = handle.join();
+    trace("probe3:after-join");
+}
+
+/// Temporary probe:
+/// a thread woken from channel recv_timeout,
+/// then joined.
+#[test]
+fn probe_join_after_channel_recv_timeout() {
+    trace("probe4:start");
+    let (sender, receiver) = std::sync::mpsc::channel::<u8>();
+    let handle = std::thread::spawn(move || {
+        let _ = receiver.recv_timeout(Duration::from_secs(3600));
+        trace("probe4:after-recv");
+    });
+    std::thread::sleep(Duration::from_millis(100));
+    let _ = sender.send(1);
+    std::thread::sleep(Duration::from_millis(300));
+    trace("probe4:before-join");
+    let _ = handle.join();
+    trace("probe4:after-join");
+}
+
 /// What:
 /// `library` builds `batches` batches of `per_batch` tracks named `Artist/Trk NNNN.flac`,
 /// with a track named plainly `Trk` placed in batch index `best_in`.
