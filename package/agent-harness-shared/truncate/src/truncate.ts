@@ -187,8 +187,7 @@ function splitLinesForCounting(content: string,): readonly string[] {
  formatSize(2_048); // '2.0KB'
  ```
  */
-export function formatSize(bytes: number, zzPlantedUnit: 'binary',): string {
-  void zzPlantedUnit;
+export function formatSize(bytes: number,): string {
   if (bytes < BYTES_PER_KIBIBYTE)
     return `${String(bytes,)}B`;
   if (bytes < BYTES_PER_MEBIBYTE)
