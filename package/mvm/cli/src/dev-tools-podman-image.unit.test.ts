@@ -35,6 +35,7 @@ import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.t
 import {
   waitForSystemdRunCalls,
 } from './fixture.wait-for-systemd-run-calls.ts';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
@@ -49,6 +50,7 @@ const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 const home = await mkdtemp(join(scratchRoot(), 'mvm-dev-tools-podman-',),);
 process.env.HOME = home;
 process.env.XDG_CACHE_HOME = join(home, 'cache',);
+const COMPILED_BUILDER_CALLS = await installCompiledProgramBuilder({ home, },);
 /**
  Folder holding the stand-in Podman's state and calls log.
  */
@@ -735,6 +737,125 @@ await describe({
         expect(afterUbuntuUpdate,).not.toContain(ubuntuOld,);
         expect(afterUbuntuUpdate,).toContain(cachyosCurrent,);
         expect(afterUbuntuUpdate,).toContain(cachyosOld,);
+      },
+    },),
+    it({
+      name: 'a podman bake asks no compiler on this computer and the stand-in counts none in its recipe',
+      fn: async () => {
+        await writeFakeState({},);
+        await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
+        /**
+         Full stand-in state after the build.
+         */
+        const state = JSON.parse(await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',),) as {
+          builtRecipes: string[];
+          compilerInvocations: number[];
+        };
+        expect(state.compilerInvocations.at(-1,),).toBe(0,);
+        expect(state.builtRecipes.at(-1,),).not.toContain('./configure',);
+      },
+    },),
+    it({
+      name: 'a failed remote build of a compiled program leaves the old image standing',
+      fn: async () => {
+        process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = join(home, 'fail-cache',);
+        /**
+         Stand-in builder that fails every request.
+         */
+        const failing = join(home, 'failing-builder',);
+        await writeFile(failing, `#!${process.execPath}\nprocess.exit(1);\n`,);
+        await chmod(failing, 0o700,);
+        process.env.MVM_DEV_TOOLS_COMPILED_BUILDER = JSON.stringify([failing,],);
+        /**
+         Old image reference that must stay.
+         */
+        const old = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:older`;
+        await writeFakeState({
+          images: [
+            { Created: 1, RepoTags: [old,], },
+          ],
+        },);
+        let failed = false;
+        try {
+          await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+          failed = true;
+        }
+        expect(failed,).toBe(true,);
+        expect((await fakeImages()).map(function tag(row,) {
+          return row.RepoTags[0];
+        },),).toEqual([old,],);
+        process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = join(home, 'compiled-ok',);
+        process.env.MVM_DEV_TOOLS_COMPILED_BUILDER = JSON.stringify([join(home, 'compiled-builder-bin', 'build-program',),],);
+      },
+    },),
+    it({
+      name: 'the renewal keeps the image from before when no compiled program can be built',
+      fn: async () => {
+        process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = await mkdtemp(join(home, 'renew-fail-cache-',),);
+        /**
+         Stand-in builder that fails every request.
+         */
+        const failing = join(home, 'renew-failing-builder',);
+        await writeFile(failing, `#!${process.execPath}\nprocess.exit(1);\n`,);
+        await chmod(failing, 0o700,);
+        process.env.MVM_DEV_TOOLS_COMPILED_BUILDER = JSON.stringify([failing,],);
+        /**
+         Old image reference the renewal must keep.
+         */
+        const old = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:older`;
+        await writeFakeState({
+          images: [
+            { Created: 1, RepoTags: [old,], },
+          ],
+        },);
+        let failed = false;
+        try {
+          await updatePodmanDevToolsImage();
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+          failed = true;
+        }
+        expect(failed,).toBe(true,);
+        expect((await fakeImages()).map(function tag(row,) {
+          return row.RepoTags[0];
+        },),).toEqual([old,],);
+        process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = join(home, 'compiled-ok',);
+        process.env.MVM_DEV_TOOLS_COMPILED_BUILDER = JSON.stringify([join(home, 'compiled-builder-bin', 'build-program',),],);
+      },
+    },),
+    it({
+      name: 'a second bake with the same compiled key asks the builder for nothing',
+      fn: async () => {
+        process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = join(home, 'once-cache',);
+        process.env.MVM_DEV_TOOLS_COMPILED_BUILDER = JSON.stringify([join(home, 'compiled-builder-bin', 'build-program',),],);
+        await writeFile(COMPILED_BUILDER_CALLS, '',);
+        await writeFakeState({},);
+        await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
+        /**
+         Calls the builder received for the first bake.
+         */
+        const firstCalls = (await readFile(COMPILED_BUILDER_CALLS, 'utf8',)).split('\n',)
+          .filter(function kept(line,) {
+            return line !== '';
+          },).length;
+        expect(firstCalls,).toBe(2,);
+        await writeFakeState({},);
+        await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
+        /**
+         Calls the builder received after the second bake.
+         */
+        const secondCalls = (await readFile(COMPILED_BUILDER_CALLS, 'utf8',)).split('\n',)
+          .filter(function kept(line,) {
+            return line !== '';
+          },).length;
+        expect(secondCalls,).toBe(firstCalls,);
+        process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = join(home, 'compiled-ok',);
       },
     },),
   ],

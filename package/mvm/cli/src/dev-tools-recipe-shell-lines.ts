@@ -26,6 +26,7 @@ import {
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
+import type { CompiledProgramRecipeEntries, } from './dev-tools-compiled-programs.ts';
 import { cargoShadowInstallLinesOf, } from './dev-tools-recipe-cargo-shadow.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
@@ -36,13 +37,17 @@ import {
 import {
   gitBuildLinesOf,
   gitLfsLinesOf,
-  guestAccountLinesOf,
   linksLinesOf,
-  manifestLinesOf,
   opensshBuildLinesOf,
   quotedWord,
   rustLinesOf,
+  systemGitCleanupLinesOf,
+  systemGitPathLinesOf,
 } from './dev-tools-recipe-tool-lines.ts';
+import {
+  guestAccountLinesOf,
+  manifestLinesOf,
+} from './dev-tools-recipe-guest-lines.ts';
 
 //region Helpers
 
@@ -148,6 +153,8 @@ function binaryInstallLinesOf({
 
  @param system - system whose package names, install command and cleaning differ
 
+ @param compiledPrograms - finished archives to install instead of compiling, absent to compile
+
  @returns one POSIX shell script ending nonzero when a step fails
 
  @example
@@ -156,9 +163,11 @@ function binaryInstallLinesOf({
  ```
  */
 export function devToolsRecipeTemplateOf({
+  compiledPrograms,
   pins,
   system = 'ubuntu',
 }: {
+  readonly compiledPrograms?: CompiledProgramRecipeEntries;
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
 },): string {
@@ -167,6 +176,22 @@ export function devToolsRecipeTemplateOf({
    */
   const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${pins.rust
     .release}-x86_64-unknown-linux-gnu/bin`;
+  /**
+   Destination fields of the compiled Git archive, when given.
+   */
+  const gitCompiled = compiledPrograms?.git;
+  /**
+   Destination fields of the compiled Git archive, when given.
+   */
+  const compiledGit = (gitCompiled === undefined) ? {} : { compiledSha256: gitCompiled.sha256, };
+  /**
+   Destination fields of the compiled OpenSSH archive, when given.
+   */
+  const opensshCompiled = compiledPrograms?.openssh;
+  /**
+   Destination fields of the compiled OpenSSH archive, when given.
+   */
+  const compiledOpenssh = (opensshCompiled === undefined) ? {} : { compiledSha256: opensshCompiled.sha256, };
   /**
    Every line of the script, in order.
    */
@@ -183,6 +208,7 @@ export function devToolsRecipeTemplateOf({
     `mkdir --parents ${DEV_TOOLS_ROOT}`,
     'rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm /opt/mvm-dev-tools/pants /opt/mvm-dev-tools/linter /opt/mvm-dev-tools/podman /opt/mvm-dev-tools/git /opt/mvm-dev-tools/git-lfs /opt/mvm-dev-tools/openssh /opt/mvm-dev-tools/rustup /opt/mvm-dev-tools/rustup-cargo /opt/mvm-dev-tools/cargo-nextest /opt/mvm-dev-tools/cargo-shadow /opt/mvm-dev-tools/cargo-shadow-bin /opt/mvm-dev-tools/bin',
     'rm --force /opt/mvm-dev-tools/manifest /etc/profile.d/mvm-dev-tools-cargo-shadow.sh /usr/local/sbin/cargo /usr/local/bin/cargo-shadow',
+    ...systemGitCleanupLinesOf(system,),
     ...devToolsPackageInstallLinesOf(system,),
     `echo ${quotedWord(`mvm dev tools: installing node ${pins.node
       .release}`,)}`,
@@ -230,14 +256,21 @@ export function devToolsRecipeTemplateOf({
       release: pins.podman,
       stripComponents: 0,
     },),
-    ...gitBuildLinesOf(pins,),
+    ...gitBuildLinesOf({
+      ...compiledGit,
+      pins,
+    },),
     ...gitLfsLinesOf(pins,),
-    ...opensshBuildLinesOf(pins,),
+    ...opensshBuildLinesOf({
+      ...compiledOpenssh,
+      pins,
+    },),
     ...rustLinesOf(pins,),
     `mkdir --parents ${DEV_TOOLS_BIN_DIR}`,
     `printf '%s\\n' '#!/bin/sh' 'export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}' 'exec ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup "$@"' > ${DEV_TOOLS_BIN_DIR}/rustup`,
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
     ...linksLinesOf(pins,),
+    ...systemGitPathLinesOf(system,),
     ...guestAccountLinesOf(),
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     ...devToolsPackageCleanLinesOf(system,),

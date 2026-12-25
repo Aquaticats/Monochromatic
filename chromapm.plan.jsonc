@@ -886,6 +886,25 @@
       "bins": [
         "slopo"
       ]
+    },
+    // Amazon publishes the Session Manager plugin only as .deb and .rpm, and the
+    // plugin has no GitHub release with files. The deb route reads the package's
+    // ar and data.tar itself and writes only the named program into the toolchain
+    // folder: nothing goes to the system, no dpkg runs and no package script runs.
+    // Amazon serves latest/VERSION and the versioned ubuntu_64bit and ubuntu_arm64
+    // packages the plugin documentation names.
+    "session-manager-plugin": {
+      "request": "session-manager-plugin@latest",
+      "route": "deb",
+      "os": [
+        "linux"
+      ],
+      "bins": [
+        "session-manager-plugin"
+      ],
+      "options": {
+        "debProgram": "usr/local/sessionmanagerplugin/bin/session-manager-plugin"
+      }
     }
   }
 }

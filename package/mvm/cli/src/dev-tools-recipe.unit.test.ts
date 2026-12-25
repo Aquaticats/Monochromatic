@@ -274,6 +274,59 @@ await describe({
       },
     },),
     it({
+      name: 'makes /usr/bin/git the recipe Git on Ubuntu with a local diversion and leaves CachyOS alone',
+      fn: async () => {
+        /**
+         Folder holding the fixed fixture lock.
+         */
+        const root = await rootWithFixedLock();
+        /**
+         Ubuntu recipe, whose link to the recipe Git must stand at /usr/bin/git.
+         */
+        const ubuntu = await devToolsRecipeOf({ root, },);
+        /**
+         CachyOS recipe, whose pacman Git already is at least the pinned release.
+         */
+        const cachyos = await devToolsRecipeOf({ root, system: 'cachyos', },);
+        /**
+         Ubuntu script lines.
+         */
+        const lines = ubuntu.script.split('\n',);
+        /**
+         Line that checks whether a local diversion already exists.
+         */
+        const check = lines.indexOf(
+          'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" != LOCAL; then',
+        );
+        expect(check,).toBeGreaterThan(-1,);
+        expect(lines.slice(check, check + 4,),).toEqual([
+          'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" != LOCAL; then',
+          '  dpkg-divert --local --rename --add /usr/bin/git',
+          'fi',
+          'link_tool /opt/mvm-dev-tools/git/bin/git /usr/bin/git',
+        ],);
+        expect(lines.indexOf('link_tool() {',),).toBeLessThan(check,);
+        /**
+         First line of the cleanup that restores Ubuntu's own Git.
+         */
+        const cleanup = lines.indexOf(
+          'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" = LOCAL; then',
+        );
+        expect(cleanup,).toBeGreaterThan(-1,);
+        expect(cleanup,).toBeLessThan(check,);
+        // The link goes before the diversion, whatever it points at: dpkg-divert puts nothing back over another file.
+        expect(lines.slice(cleanup, cleanup + 4,),).toEqual([
+          'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" = LOCAL; then',
+          '  if test -L /usr/bin/git; then rm --force /usr/bin/git; fi',
+          '  dpkg-divert --local --rename --remove /usr/bin/git',
+          'fi',
+        ],);
+        expect(ubuntu.script,).toContain('link_tool /opt/mvm-dev-tools/git/bin/git /usr/local/bin/git',);
+        expect(cachyos.script,).not.toContain('dpkg-divert',);
+        expect(cachyos.script,).not.toContain('/usr/bin/git',);
+      },
+    },),
+    it({
       name: 'never refreshes and installs a CachyOS package without upgrading the whole system',
       fn: async () => {
         /**
@@ -535,6 +588,7 @@ await describe({
               .update(JSON.stringify({
                 cleanup,
                 ...('containerImage' in entry ? entry.containerImage : {}),
+                compiledProgramDeliveryVersion: 1,
                 packages,
                 pins,
               },),)

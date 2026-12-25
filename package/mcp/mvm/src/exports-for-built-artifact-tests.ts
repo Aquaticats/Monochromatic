@@ -38,7 +38,10 @@ export { sizesTool, } from './tools-sizes.ts';
 
 //region Backend registry: the one the handlers in this bundle resolve through
 
-export { backendFromArgs, BACKEND_KIND_LIST, } from './backend.ts';
+export {
+  BACKEND_KIND_LIST,
+  backendFromArgs,
+} from './backend.ts';
 
 /*
  Re-exported from the dependency rather than restated, so this bundle and the module it

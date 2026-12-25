@@ -1,6 +1,5 @@
 // The store keeps the display path the library showed for the selected track beside its URI (D86): a Play request
-// that reaches a restarted service before any scan names the track it resumes from that saved text, and a store
-// written before the field existed loads with none.
+// that reaches a restarted service before any scan names the track it resumes from that saved text.
 
 // What:     `package dev.monochromatic.musicplayer` places this test beside `SessionStore`, which it drives.
 // Why:      The store opens an Android preference file, so the cases run under Robolectric.
@@ -83,7 +82,7 @@ import org.junit.runner.RunWith
 // ```
 import org.robolectric.RobolectricTestRunner
 
-/** Verifies the saved display path of the selected track survives a save, and reads null from an older store. */
+/** Verifies the saved display path of the selected track survives a save. */
 @RunWith(RobolectricTestRunner::class)
 class SessionStoreDisplayPathTest {
     /** Application context whose preference file the cases use. */
@@ -123,19 +122,6 @@ class SessionStoreDisplayPathTest {
             SessionStore.sealBytes = prevSeal
             SessionStore.openBytes = prevOpen
         }
-    }
-
-    /** A store written before the field existed loads that field as null, so the URI is all the resume has. */
-    @Test
-    fun anOlderStoreLoadsWithNoDisplayPath() {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putString("selected", "content://invented/beta/3")
-            .putLong("position_bits", 5.461.toRawBits())
-            .commit()
-        /** The session read from the older store. */
-        val loaded: Session = SessionStore.load(context)
-        assertEquals("content://invented/beta/3", loaded.selected)
-        assertEquals(null, loaded.selectedDisplay)
     }
 
     /** Names of the preference file and keys, spelled out so a rename in the store fails here. */

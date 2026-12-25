@@ -1,8 +1,8 @@
 // The one way a check of the guest recipe's steps holds a claim.
 //
 // What:  counts every claim a check held, and throws, in the claim's own words, the moment one no longer holds.
-// Why a module: the create step and the removal a failed create runs are held by two check files, and both must fail
-//        and count the same way, so neither carries its own copy of this.
+// Why a module: the create step, the removal a failed create runs and the guest backend are held by check files, and
+//        all must fail and count the same way, so none carries its own copy of this.
 
 //region The claims held
 
@@ -18,6 +18,8 @@ export const claimsHeld: string[] = [];
 
  @param holds - whether it held
 
+ @param subject - what the claim is about, named when it no longer holds; the create step when none names it
+
  @throws Error naming the claim that no longer holds
 
  @example
@@ -28,12 +30,14 @@ export const claimsHeld: string[] = [];
 export function hold({
   claim,
   holds,
+  subject = 'the create step',
 }: {
   readonly claim: string;
   readonly holds: boolean;
+  readonly subject?: string;
 },): void {
   if (!holds) {
-    throw new Error(`the create step no longer holds: ${claim}`,);
+    throw new Error(`${subject} no longer holds: ${claim}`,);
   }
   claimsHeld.push(claim,);
   console.log(`held: ${claim}`,);
