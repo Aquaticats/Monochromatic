@@ -6212,12 +6212,17 @@ Android measures with one thread while the phone charges.
 Claude proposed several threads there while no music plays.
 The owner:
 "even when music is playing."
+And on Claude's condition that nobody is using the phone (2026-12-25T03:12:00-05:00):
+"exempt when our app is in the foreground".
 
 It goes with the owner's words of 2026-12-23 on measuring everything in the background:
 "'on a phone it also slows down what you want to hear' - not necessarily true if we are smart."
 
-So music never lowers the number of threads that measure.
-What keeps the music whole is that what is heard is read and decoded first.
+So several threads measure while nobody uses the phone and while the player itself is in front.
+While somebody uses another app,
+one thread measures.
+Music never lowers the number:
+what keeps it whole is that what is heard is read and decoded first.
 How many threads,
-and whether somebody using the phone while it charges feels them,
+and by what Android tells that the phone is in use,
 is found by the run that builds it (**Written by Claude**).
