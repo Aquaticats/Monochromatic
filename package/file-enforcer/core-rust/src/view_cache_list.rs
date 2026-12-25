@@ -118,9 +118,22 @@ impl View {
         } else {
             format!("{rel}/")
         };
-        for (path, planned) in &self.overlay {
+        // What:     `self.overlay.range(prefix.clone()..)` walks the planned effects in key order,
+        //           starting at the first key that is not smaller than `prefix`.
+        //           `x..` is a range with a start and no end, and `.clone()` hands it its own copy of the text.
+        // Why:      The keys under one folder stand next to each other in that order,
+        //           so a listing looks at its own folder's effects and one more.
+        //           Looking at every planned effect for every folder made the time of a run grow
+        //           with folders times planned effects (`tests/time_grows_linearly.rs`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [path, planned] of overlay.entriesFrom(prefix)) {
+        // ```
+        for (path, planned) in self.overlay.range(prefix.clone()..) {
+            // The first key outside the folder ends the walk.
             let Some(rest) = path.strip_prefix(&prefix) else {
-                continue;
+                break;
             };
             let (name, deeper) = match rest.split_once('/') {
                 Some((head, _)) => (head, true),

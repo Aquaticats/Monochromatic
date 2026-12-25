@@ -194,11 +194,27 @@ pub fn plan_dependent_bumps(
     publishable_names: &[String],
 ) -> Result<Vec<PlannedBump>, UnsupportedVersion> {
     let reached: HashSet<String> = transitive_dependent_names(nodes, bumped_names);
+    // What:     Both lists of names as sets, which answer "is this name in it" at once.
+    // Why:      Every node asks, and searching the lists made the time grow with the square of the number of packages
+    //           (`tests/time_grows_linearly.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const raised = new Set(bumpedNames); const published = new Set(publishableNames);
+    // ```
+    let mut raised: HashSet<&str> = HashSet::new();
+    for name in bumped_names {
+        raised.insert(name.as_str());
+    }
+    let mut published: HashSet<&str> = HashSet::new();
+    for name in publishable_names {
+        published.insert(name.as_str());
+    }
     let mut bumps: Vec<PlannedBump> = Vec::new();
     for node in nodes {
         let needs_bump: bool = reached.contains(&node.name)
-            && !bumped_names.contains(&node.name)
-            && publishable_names.contains(&node.name);
+            && !raised.contains(node.name.as_str())
+            && published.contains(node.name.as_str());
         // `if let (true, Some(...))` runs only for a node that needs a bump and has a version.
         if let (true, Some(version)) = (needs_bump, &node.version) {
             bumps.push(PlannedBump {

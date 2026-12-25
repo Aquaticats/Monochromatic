@@ -2117,6 +2117,14 @@ A landed worktree is removed provided all of these hold:
    one with such a file stays and the reason names the branch and the files,
    and one whose files cannot be listed stays.
    The reason names the folder that was compared and why it was taken.
+   A file of a ZFS clone that differs keeps nothing when it stands as the add put it there
+   and the compared checkout has a file at its path,
+   which is what happens when that checkout's file was changed after the add.
+   It stands so when the change time of the file,
+   and of every folder between the worktree and the file,
+   is older than the snapshot the clone was made from,
+   and the pool confirms the clone and that snapshot.
+   In every other case the worktree stays.
 - no merge,
    rebase,
    cherry-pick,
