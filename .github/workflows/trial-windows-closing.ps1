@@ -118,7 +118,7 @@ function Last-Lines([string]$file, [int]$count) {
   if (-not (Test-Path $file)) { return }
   Get-Content $file -Tail $count -ErrorAction SilentlyContinue | ForEach-Object { Trace "  log $_" }
 }
-function Run-Scenario([string]$name, [string[]]$arguments, [string]$seedRoot, [string]$seedSelected, [bool]$fresh, [string]$closeMode) {
+function Run-Scenario([string]$name, [AllowEmptyCollection()][string[]]$arguments, [string]$seedRoot, [string]$seedSelected, [bool]$fresh, [string]$closeMode) {
   Trace "=== scenario $name fresh=$fresh args=$($arguments -join ' ') close=$closeMode"
   if ($fresh) { Reset-Config } else { Get-Process music-player -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500 }
   if (-not [string]::IsNullOrEmpty($seedRoot)) { Seed-Session $seedRoot $seedSelected }
