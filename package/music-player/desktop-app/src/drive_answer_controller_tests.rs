@@ -300,6 +300,12 @@ fn an_event_on_an_empty_mount_point_alone_takes_nothing_off() {
 // A link that leads in a circle gives no answer: an event on the playing track replaced by one takes nothing off.
 #[test]
 fn a_track_that_turned_into_a_silent_link_stays() {
+    // Wine keeps the deleted track's name while the decoder holds it open,
+    // so mklink cannot create the junction at that name.
+    if crate::wine_for_tests::runs_under_wine() {
+        eprintln!("skipped: under Wine a deleted file the decoder still holds open keeps its name, so the self-pointing junction cannot be created");
+        return;
+    }
     let mut rig = Rig::new("drive-silent-link");
     let track = rig.tree.path("library/sub/a.flac");
     std::fs::remove_file(&track).expect("removed");
