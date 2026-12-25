@@ -222,8 +222,9 @@ to place the checkout's tool directories on `PATH`:
   Its `pathEntries` are the fixed folders such as `.cache/chromapm-bin`,
   read from that declaration and never copied into the file-enforcer config.
   Its optional `shellPathPrepend` array names entries from `pathEntries` that must stand
-  ahead of the inherited `PATH`,
-  such as the checkout's shadow folders.
+  ahead of the inherited `PATH` in agent shells,
+  such as the checkout's shadow folders;
+  in a person's shell they stand behind the inherited `PATH`.
 - `directories` names package bin globs such as `package/*/*/node_modules/.bin`.
 - `bashOutput` and `fishOutput` name the repo-relative bash and fish output files,
   and must differ.
@@ -258,11 +259,17 @@ guard,
 then exports `PATH`;
 fish calls `fish_add_path`,
 which skips missing folders.
-The entries named in `shellPathPrepend` stand ahead of the current `PATH`;
-the remaining declaration entries,
-then the sorted package bin folders,
-stand behind it.
-Both groups follow the declaration and sorted order.
+In an agent shell (one carrying `CLAUDECODE`,
+`CLAUDE_CODE_ENTRYPOINT`,
+`MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING`,
+`PI_CODING_AGENT` or `CODEX_THREAD_ID`),
+the entries named in `shellPathPrepend` stand ahead of the current `PATH` and appear once,
+then the remaining declaration entries,
+then the sorted package bin folders;
+Bash filters an existing copy from the rest of `PATH` and fish uses `--move --prepend`.
+In a person's shell those entries and the remaining declaration entries stand behind the current `PATH`,
+in declaration order,
+followed by the sorted package bin folders.
 No generated line holds a regular expression or calls `jq`,
 `sed`,
 `grep` or `awk`.

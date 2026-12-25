@@ -317,8 +317,14 @@ and the warning says the rule's outputs are neither written nor checked.
   then exports `PATH`;
   fish uses `fish_add_path`,
   which skips missing folders.
-  The optional `shellPathPrepend` array in the declaration names `pathEntries` that stand ahead of the inherited `PATH`;
-  the remaining declaration entries and package bin folders stand behind it.
+  The optional `shellPathPrepend` array in the declaration names `pathEntries` that stand ahead of the inherited `PATH` in agent shells only
+  (marked by `CLAUDECODE`,
+  `CLAUDE_CODE_ENTRYPOINT`,
+  `MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING`,
+  `PI_CODING_AGENT` or `CODEX_THREAD_ID`),
+  each once (Bash filters an existing copy from the rest of `PATH`;
+  fish uses `--move --prepend`);
+  in a person's shell they stand behind the inherited `PATH` with the remaining declaration entries and package bin folders.
   The generated code holds no regular expression and calls no other program.
   A directory whose name holds `:` or a line break is refused with `path-entry-unrepresentable` naming it;
   a missing or malformed declaration fails with `input-missing` or `declaration-invalid`.
