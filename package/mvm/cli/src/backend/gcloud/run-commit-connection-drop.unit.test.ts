@@ -32,6 +32,7 @@ import {
 
 import {
   DETACHED_COMMAND_KILLED_EXIT_STATUS,
+  GCLOUD_STREAM_GIVE_UP_ENV,
   RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   RUN_COMMIT_NO_RECORD_EXIT_STATUS,
@@ -446,6 +447,29 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toBe('done\n',);
         expect((await box.tunnels()).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'connects again when the connection breaks off after a silence longer than the bounded time',
+      fn: async () => {
+        /**
+         Bounded time without a connection in this case, and a silence twice as long.
+         */
+        const giveUpMs = 4_000;
+        await using box = await streamCase({ extraEnv: { [GCLOUD_STREAM_GIVE_UP_ENV]: String(giveUpMs,), }, },);
+        const running = box.run([
+          'sh',
+          '-c',
+          `sleep ${String((giveUpMs * 3) / 1_000,)}; printf 'done\\n'`,
+        ],);
+        expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
+        await delay(giveUpMs * 2,);
+        await box.breakNewestTunnel();
+        const result = await running;
+        expect(result.stdout,).toBe('done\n',);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('stands again',);
+        expect((await box.tunnels()).length,).toBe(2,);
       },
     },),
     it({

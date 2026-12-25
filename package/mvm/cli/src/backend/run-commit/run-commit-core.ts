@@ -25,7 +25,7 @@ import {
   type RunCommitArguments,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
-import { bringBackRunCommitResults, } from './run-commit-results.ts';
+import { readWhatTheCommandLeft, } from './read-what-the-command-left.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
@@ -399,16 +399,18 @@ async function runOnChosenPort({
    */
   const commandWasLost = runCommitCommandWasLost(commandExitCode,);
   /**
-   Result files that could not be copied out of the machine.
+   What the finished command left on its machine, read while that still stands.
    */
-  const failures = commandWasLost
-    ? []
-    : await bringBackRunCommitResults({
-      machineName,
-      pullFile: port.pullFile,
-      targets: results,
-    },);
-  for (const failure of failures) {
+  const left = await readWhatTheCommandLeft({
+    commandWasLost,
+    interrupted: interrupted.flag,
+    ...(job === undefined ? {} : { job, }),
+    machineName,
+    port,
+    quietReport,
+    results,
+  },);
+  for (const failure of left.failures) {
     rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
   }
   /**
@@ -443,7 +445,9 @@ async function runOnChosenPort({
   /**
    The command's status, or 1 when it succeeded but a named file did not come back.
    */
-  const exitCode = ((failures.length > 0) && (commandExitCode === 0))
+  const exitCode = ((left.failures
+    .length
+    > 0) && (commandExitCode === 0))
     ? 1
     : commandExitCode;
   await teardownOnce();
@@ -452,11 +456,9 @@ async function runOnChosenPort({
       created: chosen.created,
       job,
       machineCreateMilliseconds,
-      machineName,
-      port,
+      ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
       provider: chosen.attempt
         .provider,
-      quietReport,
       status: exitCode,
     },);
   }

@@ -175,13 +175,15 @@ export async function streamDetachedGcloudCommand({
    Mutable state across attempts.
    */
   const state: {
-    lastRecordAt: number;
+    attemptAnswered: boolean;
+    lastStoodAt: number;
     lastSshWords: string;
     reconnectDelayMs: number;
     sawAnyRecord: boolean;
     answer?: AttemptAnswer;
   } = {
-    lastRecordAt: startedAt,
+    attemptAnswered: false,
+    lastStoodAt: startedAt,
     lastSshWords: '',
     reconnectDelayMs: RECONNECT_DELAY_MS,
     sawAnyRecord: false,
@@ -223,6 +225,7 @@ export async function streamDetachedGcloudCommand({
         throw error;
       }
     }
+    state.attemptAnswered = false;
     // oxlint-disable-next-line no-await-in-loop -- one connection attempt at a time
     state.answer = await runDetachedAttempt({
       commandLine,
@@ -231,7 +234,8 @@ export async function streamDetachedGcloudCommand({
       onRecord(record,) {
         if (record === NOT_A_DETACHED_RECORD)
           return;
-        state.lastRecordAt = Date.now();
+        state.lastStoodAt = Date.now();
+        state.attemptAnswered = true;
         state.sawAnyRecord = true;
         state.reconnectDelayMs = RECONNECT_DELAY_MS;
         if (record.kind === 'ready') {
@@ -284,10 +288,15 @@ export async function streamDetachedGcloudCommand({
       !== '')
       state.lastSshWords = state.answer
         .stderrTail;
+    // A connection whose runner answered stood until it broke off just now, however
+    // long its command had said nothing: only the time without one counts.
+    if (state.attemptAnswered)
+      state.lastStoodAt = Date.now();
     /**
-     Milliseconds since a record last reached this call (or since it started).
+     Milliseconds since a connection the guest runner answered on last stood (or
+     since this call started).
      */
-    const withoutRecordMs = Date.now() - state.lastRecordAt;
+    const withoutRecordMs = Date.now() - state.lastStoodAt;
     if (withoutRecordMs >= giveUpMs) {
       /**
        SSH's last words, masked for the project id.
