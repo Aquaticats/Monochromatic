@@ -62,6 +62,13 @@ use std::time::{
     Duration,
     Instant,
 };
+/// Imports the owned path type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string;
+/// ```
+use std::path::PathBuf;
 
 /// Imports the shared delivery queue and what one open carries.
 /// What:
@@ -263,6 +270,22 @@ pub fn run_embedding_start(
     // ```
     let first_slot: Mutex<Option<mpsc::Sender<Vec<std::path::PathBuf>>>> =
         Mutex::new(Some(first_sender));
+    // What:     `extra_lists` holds drops that arrive after the first but before hand-over ends.
+    // Why:      Those lists would otherwise queue in a delivery nobody reads when this start ends HandedOver.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const extraLists = [];
+    // ```
+    let extra_lists: Arc<Mutex<Vec<Vec<PathBuf>>>> = Arc::new(Mutex::new(Vec::new()));
+    // What:     `extra_lists_for_drop` is the second owner the COM drop callback writes into.
+    // Why:      The main thread drains it after stopping the class server.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const extraListsForDrop = extraLists;
+    // ```
+    let extra_lists_for_drop: Arc<Mutex<Vec<Vec<PathBuf>>>> = Arc::clone(&extra_lists);
     // What:     `delivery_for_drop` is the second owner of the same delivery queue.
     // Why:      The COM drop callback runs on its own thread after this function moves the server.
     //
@@ -320,6 +343,7 @@ pub fn run_embedding_start(
         // const first = slot.take();
         // ```
         let first: Option<mpsc::Sender<Vec<std::path::PathBuf>>> = slot.take();
+        drop(slot);
         if let Some(sender) = first {
             // What:     Sends the first dropped list to the waiting -Embedding start.
             // Why:      The main thread then decides to hand it on or become the player.
@@ -329,6 +353,17 @@ pub fn run_embedding_start(
             // sender.send(paths);
             // ```
             let _ = sender.send(paths);
+        } else {
+            // What:     Keeps a later drop's list for hand-over after the server stops.
+            // Why:      The first list is already being handed over and this selection must not be lost.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // extraLists.push(paths);
+            // ```
+            let mut extras: MutexGuard<'_, Vec<Vec<PathBuf>>> =
+                super::lock_recovering(&extra_lists_for_drop);
+            extras.push(paths);
         }
     });
     // What:     `server` is the running COM class server for this -Embedding process.
@@ -435,6 +470,15 @@ pub fn run_embedding_start(
             // server.stop();
             // ```
             server.stop();
+            // What:     Hands over every extra list queued while the first was handed over.
+            // Why:      No drop that arrived before the class was revoked may be lost.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // handOverQueuedExtras(address, extraLists, bound);
+            // ```
+            let extra_handed: usize =
+                hand_over_queued_extras(&address, &extra_lists, bound);
             // What:     Logs the complete list hand-over.
             // Why:      The trial and a bug report see the running player took all paths in one call.
             //
@@ -445,6 +489,7 @@ pub fn run_embedding_start(
             tracing::info!(
                 app_id,
                 files = paths.len(),
+                extra_lists = extra_handed,
                 "the running player took the -Embedding server's complete dropped list"
             );
             // What:     Returns handed-over.
@@ -585,6 +630,14 @@ pub fn run_embedding_start(
                     // server.stop();
                     // ```
                     server.stop();
+                    // What:     Hands over any lists queued after the first while the race retry ran.
+                    // Why:      The selection is kept when the class was still serving callers.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // handOverQueuedExtras(address, extraLists, bound);
+                    // ```
+                    let _ = hand_over_queued_extras(&address, &extra_lists, bound);
                     // What:     Returns handed-over.
                     // Why:      No second player or window starts.
                     //
@@ -648,3 +701,181 @@ pub fn run_embedding_start(
         }
     }
 }
+
+/// What:
+///     `drain_extra_lists` takes the lists queued after the first drop.
+///     `extra` is the shared queue the drop callback pushed them into.
+/// Why:
+///     After the class server stops no further drop can arrive,
+///     so draining hands over each selection once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function drainExtraLists(extra: Vec<string[][]>): string[][] { return extra.splice(0); }
+/// ```
+fn drain_extra_lists(extra: &Mutex<Vec<Vec<PathBuf>>>) -> Vec<Vec<PathBuf>> {
+    // What:     `lists` takes and empties the queued extra lists.
+    // Why:      The same list must not be handed over twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lists = extra.splice(0);
+    // ```
+    let mut guard = super::lock_recovering(extra);
+    // What:     Returns the queued lists in arrival order.
+    // Why:      Handing them over keeps their order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return lists;
+    // ```
+    return std::mem::take(&mut *guard);
+}
+
+/// What:
+///     `hand_over_extra_lists` sends each queued list as a complete list to the running holder.
+///     `address` names the holder's pipe;
+///     `lists` are the lists in arrival order;
+///     `bound` bounds each send.
+/// Why:
+///     A second selection that arrived during the first hand-over is handed on before this process ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handOverExtraLists(address: PipeAddress, lists: string[][], bound: number): number
+/// ```
+fn hand_over_extra_lists(
+    address: &PipeAddress,
+    lists: Vec<Vec<PathBuf>>,
+    bound: Duration,
+) -> usize {
+    // What:     `handed` counts how many extra lists the running player took.
+    // Why:      The caller logs the count and the test asserts it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let handed = 0;
+    // ```
+    let mut handed: usize = 0;
+    // What:     `for list in lists` visits each queued list in arrival order.
+    // Why:      Each list is handed over whole with its own deadline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const list of lists) { ... }
+    // ```
+    for list in lists {
+        // What:     `deadline` bounds this extra list's hand-over.
+        // Why:      The first list's deadline may already be spent.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const deadline = performance.now() + bound;
+        // ```
+        let deadline: Instant = Instant::now() + bound;
+        // What:     `answer` is whether the holder took this extra complete list.
+        // Why:      The selection is handed on before this process ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = tryHandOver(address, list, false, true, deadline);
+        // ```
+        match client::try_hand_over(address, &list, false, true, deadline) {
+            client::OwnerAnswer::HandedOver => {
+                // What:     Counts the handed-over list and logs it.
+                // Why:      The trial and a bug report see every extra selection arrived.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // handed += 1;
+                // ```
+                handed = handed.saturating_add(1);
+                tracing::info!(
+                    files = list.len(),
+                    "the running player took an extra dropped list queued during hand-over"
+                );
+            }
+            client::OwnerAnswer::Alone => {
+                // What:     Logs that the holder refused or hung for this extra list.
+                // Why:      The list could not be delivered and the reason stays visible.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // console.warn(`the running player did not take ${list.length} queued dropped files`);
+                // ```
+                tracing::warn!(
+                    files = list.len(),
+                    "the running player did not take a queued extra dropped list"
+                );
+            }
+            client::OwnerAnswer::NoPipe => {
+                // What:     Logs that no holder pipe answered this extra list.
+                // Why:      No running player was reachable for the queued selection.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // console.warn(`no pipe for ${list.length} queued dropped files`);
+                // ```
+                tracing::warn!(
+                    files = list.len(),
+                    "no holder pipe answered a queued extra dropped list"
+                );
+            }
+        }
+    }
+    // What:     Returns how many extra lists the running player took.
+    // Why:      The caller logs it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return handed;
+    // ```
+    return handed;
+}
+
+/// What:
+///     `hand_over_queued_extras` drains `extra` and hands each list to the holder at `address`.
+/// Why:
+///     The HandedOver paths stop the class server first and then call this,
+///     so no late drop is missed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handOverQueuedExtras(address: PipeAddress, extra: string[][], bound: number): number {
+///   return handOverExtraLists(address, drainExtraLists(extra), bound);
+/// }
+/// ```
+fn hand_over_queued_extras(
+    address: &PipeAddress,
+    extra: &Mutex<Vec<Vec<PathBuf>>>,
+    bound: Duration,
+) -> usize {
+    // What:     `lists` are the queued extra lists in arrival order.
+    // Why:      The queue is emptied before any send runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lists = drainExtraLists(extra);
+    // ```
+    let lists: Vec<Vec<PathBuf>> = drain_extra_lists(extra);
+    // What:     Returns the number of extra lists handed on.
+    // Why:      The caller logs it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return handOverExtraLists(address, lists, bound);
+    // ```
+    return hand_over_extra_lists(address, lists, bound);
+}
+
+/// Tests of the extra lists queued while the first drop is handed over.
+/// Role of this sidecar:
+/// every queued selection reaches the running holder in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './embedding_start_tests';
+/// ```
+#[cfg(test)]
+#[path = "embedding_start_tests.rs"]
+mod tests;
