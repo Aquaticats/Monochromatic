@@ -39,6 +39,18 @@ use std::path::PathBuf;
 /// // Built in: every object is shared by reference.
 /// ```
 use std::sync::Arc;
+/// Import the channel the tests use through this module's wildcard import.
+/// What:
+///     `mpsc` is the standard library's channel between threads.
+/// Why:
+///     the sidecar tests build a channel from the names this module exports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a Worker's postMessage.
+/// ```
+#[cfg(test)]
+use std::sync::mpsc;
 
 /// What:
 ///     `Duration` is a length of time.

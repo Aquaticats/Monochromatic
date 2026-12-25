@@ -40,18 +40,6 @@ use crate::format_time;
 /// ```
 use crate::ui_screen::write_screen;
 
-/// Import the Slint component-handle trait.
-/// What:
-///     `ComponentHandle` gives the `set_*` methods on the window.
-/// Why:
-///     every function here writes one playing-track property.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: methods on the window object.
-/// ```
-use slint::ComponentHandle;
-
 /// What:
 /// `reset_position` puts the seek bar and the elapsed label back to the start.
 /// Why:
