@@ -8,6 +8,8 @@
  @module
  */
 
+import { setImmediate as nextTurn, } from 'node:timers/promises';
+
 import {
   describe,
   expect,
@@ -513,6 +515,41 @@ await describe({
         expect(busy.find(function isSda(reading,) {
           return reading.resource === 'disk-busy-sda';
         },)?.fraction,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'reads the disks while the processor is sampled, so that their interval adds no time',
+      fn: async () => {
+        /**
+         Waits under way now, and the most that ever were at once.
+         */
+        const waits = {
+          most: 0,
+          now: 0,
+        };
+        /**
+         The computer, whose waits last until the next turn of the event loop.
+         */
+        const sources = standInSources({ computer: BOTH, counters: countersOf({},), elapsedMs: ELAPSED_MS, },);
+        await probeLocalResources({
+          ...sources,
+          dataDir: DATA_FOLDER,
+          readText: async function read(path: string,): Promise<string> {
+            return (path === '/proc/stat') ? 'cpu  0 0 0 1 0 0 0 0 0 0\n' : await sources.readText(path,);
+          },
+          wait: async function counted(): Promise<void> {
+            waits.now += 1;
+            waits.most = Math.max(
+              waits.most,
+              waits.now,
+            );
+            await nextTurn();
+            waits.now -= 1;
+          },
+          worktreeDir: WORKTREE,
+        },);
+        // The processor's interval and the disks', both at once.
+        expect(waits.most,).toBe(2,);
       },
     },),
     it({
