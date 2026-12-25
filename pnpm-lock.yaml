@@ -3021,6 +3021,18 @@ importers:
         specifier: workspace:*
         version: link:../../terminal-recording/recorder
 
+  package/gradle/switch-library-sites:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+
   package/hardware-error/watch:
     dependencies:
       '@monochromatic-dev/logger-core':
