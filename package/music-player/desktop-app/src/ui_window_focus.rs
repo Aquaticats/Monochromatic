@@ -27,10 +27,7 @@ use music_player::command::Command;
 /// // Built in: a module-level `let focused = false` and `setTimeout`.
 /// ```
 use std::{
-    cell::{
-        Cell,
-        RefCell,
-    },
+    cell::Cell,
     time::Duration,
 };
 /// Imports Slint's one-shot timer for the focus wait.
@@ -173,8 +170,6 @@ thread_local! {
     static FOCUSED: Cell<bool> = const { Cell::new(false) };
     /// Runs out when an activation did not bring a focus event within `FRONT_WAIT`.
     static FRONT_FALLBACK: &'static Timer = Box::leak(Box::new(Timer::default()));
-    /// The token the next `with_winit_window` call hands to Wayland activation.
-    static TOKEN_FOR_ACTIVATION: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 /// Asks for user attention on winit's window;
@@ -186,15 +181,6 @@ fn ask_for_attention(window: &winit::window::Window) {
 /// Gives focus to winit's window where the window system allows it.
 fn focus_window_now(window: &winit::window::Window) {
     window.focus_window();
-}
-
-/// Activates winit's window with the token stored in `TOKEN_FOR_ACTIVATION`.
-fn activate_stored_token(window: &winit::window::Window) -> Result<(), String> {
-    // `take` leaves `None` in the slot while borrowing the token for this call.
-    let token: String = TOKEN_FOR_ACTIVATION
-        .with(|slot| return slot.borrow_mut().take())
-        .unwrap_or_default();
-    return crate::wayland_activation::activate_standing_window(window, &token);
 }
 
 /// This thread's focus-fallback timer.
@@ -262,12 +248,10 @@ pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
     if let Way::WithToken(text) = way {
         // Wayland activation exists on Linux only; other systems use winit's focus_window.
         if cfg!(target_os = "linux") {
-            // Store the token where the named window callback reads it; `with_winit_window` keeps no closure.
-            TOKEN_FOR_ACTIVATION.set(Some(text));
             // `with_winit_window` lends winit's window and answers `None` when Slint has none.
-            let attempt = app.window().with_winit_window(activate_stored_token);
-            // Clear the slot if no window handle reached the callback.
-            TOKEN_FOR_ACTIVATION.set(None);
+            let attempt = app.window().with_winit_window(move |window| {
+                return crate::wayland_activation::activate_standing_window(window, &text);
+            });
             // Only an answered success counts as sent; X11 windows fail the Wayland check.
             wayland_raised = matches!(attempt, Some(Ok(())));
         }
