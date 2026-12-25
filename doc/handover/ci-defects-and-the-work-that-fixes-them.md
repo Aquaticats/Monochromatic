@@ -54,9 +54,6 @@ With a writer:
   and `refactor/file-enforcer-core-rust-the-shell-path-kind-under-the-length-limit`.
 - `fix/test-harness-core-expect-the-growth-check-measures-again-before-it-fails`:
   the TypeScript sibling of the Rust growth check.
-- `test/multi-every-dsh-plugin-loads-within-times-of-an-empty-one`:
-  speed tests for three DSH plugins;
-  their run on GitHub decides.
 - `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
   growth tests for four lint plugins,
   which found four rules that read the whole file again for every statement.
@@ -316,15 +313,6 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `git-policy-cli` 0.6.1-alpha.143,
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
-- **The music player cannot be released today**:
-  one test of the app fails on macOS
-  (run 51723983874,
-  `folders_read_ahead_tests.rs`),
-  and every other platform passed in that dry run.
-  With the session that owns the app.
-- **The pnpr registry gets every package version after a build alone**
-  (`package/config/pnpr/src/publish-planned-package.ts`).
-  In work.
 - **The two product releases publish only after the push checks passed their suites**
   ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
   Still open:
@@ -334,7 +322,11 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `test.release` and Android device tests,
   or any test on ARM64 Linux with glibc,
   though both releases ship ARM64 Linux files.
-  No real release has passed the gate yet.
+  When no run has tested the commit,
+  the release has it tested.
+  Dry runs of both showed it,
+  one proven and one refused;
+  no real release has passed the gate yet.
 - **No single dry run of the music player has passed on every platform at one commit.**
   The test that failed on macOS is mended:
   a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);
@@ -350,14 +342,9 @@ Found by a review on 2026-12-24 and confirmed at the source.
   65 of them were the push checks,
   which tested nearly every package,
   and 12 a wait for a machine.
-- **A release of the IDE or the music player publishes only when the push checks passed its commit**,
-  since 2026-12-25T10:37-05:00
-  ([how, and what nobody runs](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
-  When no run has tested the commit,
-  the release has it tested.
-  Dry runs of both showed it,
-  one proven and one refused;
-  no real release has.
+  On 2026-12-25 at 12:22 it held `mvm/cli` back for its red tests,
+  and with it a package that depends on it,
+  and named the reason and the commit (run 51820875334).
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
