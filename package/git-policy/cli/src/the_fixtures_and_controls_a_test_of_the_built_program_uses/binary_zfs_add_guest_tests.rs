@@ -1848,6 +1848,26 @@ impl Fixture {
         });
     }
 
+    /// A commit in the main checkout,
+    /// whose upkeep is where the service looks again at an add a person has changed,
+    /// and the next command,
+    /// which says what that came to.
+    fn run_the_next_command_after_a_commit(&self) -> Output {
+        return self.run_the_next_command_as(&|fixture| {
+            let committed: Output = fixture.run_wrapper_at_with_handler(
+                fixture.root.as_path(),
+                &["commit", "--allow-empty", "--quiet", "--message=upkeep"],
+            );
+            assert!(
+                committed.status.success(),
+                "the commit lands: {}",
+                String::from_utf8_lossy(committed.stderr.as_slice())
+            );
+            return fixture
+                .run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+        });
+    }
+
     /// The same around a command a caller makes.
     fn run_the_next_command_as(
         &self,
@@ -2769,7 +2789,7 @@ fn a_persons_edit_in_an_interrupted_mounted_slot_is_kept() {
     assert!(fixture.common().join("worktrees").join(name).exists());
     assert!(fixture.mounted_at(slot.as_path()));
     std::fs::remove_file(note.as_path()).expect("the person removes the file");
-    let next: Output = fixture.run_the_next_command();
+    let next: Output = fixture.run_the_next_command_after_a_commit();
     let next_said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(
         next.status.success(),
@@ -2867,7 +2887,7 @@ fn a_draft_between_fill_steps(
     assert!(fixture.mounted_at(&slot));
     assert_eq!(std::fs::read(&draft).expect("the draft is kept"), contents);
     std::fs::remove_file(&draft).expect("the owner took the draft away");
-    let next = fixture.run_the_next_command();
+    let next = fixture.run_the_next_command_after_a_commit();
     let after = String::from_utf8_lossy(&next.stderr);
     assert!(next.status.success(), "{after}");
     assert!(

@@ -110,8 +110,9 @@ fn a_typed_removal_succeeds_while_a_try_to_settle_is_held_open() {
     an_add_killed_after(&fixture, name, "index");
     fixture.select_recovery_program();
     let release: PathBuf = a_release(name);
+    // Held inside the comparison, where the try holds the slot's claim.
     let asked: Output =
-        fixture.a_command_that_wakes_the_service("unfinished-attempt", release.as_path());
+        fixture.a_command_that_wakes_the_service("recovery-comparison", release.as_path());
     assert!(asked.status.success());
     fixture.serve_the_real_handler_until("the held try", &|| {
         return release.with_extension("waiting").exists();
