@@ -249,7 +249,9 @@ export function packageTasksOf({
       },)
       : '',
     testTasks: targetNames.filter(function isAnotherTest(name: string,): boolean {
-      return (name !== UNIT_TEST_TARGET) && (name !== WINDOW_TEST_TARGET) && (name !== typeCheckName);
+      return (name !== UNIT_TEST_TARGET)
+        && (name !== WINDOW_TEST_TARGET)
+        && (name !== typeCheckName);
     },)
       .map(function referenceOf(target: string,): string {
         return taskReferenceOf({

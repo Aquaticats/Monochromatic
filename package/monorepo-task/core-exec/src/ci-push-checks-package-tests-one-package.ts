@@ -252,7 +252,9 @@ export async function outcomeOf({
    Whether the package's unit test task runs.
    */
   const runsTests = (unitTestTask !== '')
-    || ((typeCheckTask === '') && (windowTestTask === '') && (testTasks.length === 0));
+    || ((typeCheckTask === '')
+      && (windowTestTask === '')
+      && (testTasks.length === 0));
   /**
    The builds of the workspace packages this one imports, in order.
    */
