@@ -36,9 +36,15 @@ pub(crate) enum Found {
     Behind {
         /// The commit being pushed.
         commit: String,
+        /// The branch being pushed.
+        branch: String,
+        /// When that push's claim was stamped.
+        since: std::time::SystemTime,
     },
     /// A service read this command's wake.
     Read,
+    /// A service of this worktree is running without this command having woken it.
+    RunningService,
     /// A service was reached and did not take the wake.
     NotRead {
         /// What it did instead.
@@ -96,21 +102,33 @@ pub(crate) fn queued_push_line(
         ),
         Found::Behind {
             commit: earlier,
-        } => format!(
-            "it waits behind the push of {earlier}, which a running commit service of this worktree has in hand and takes this one after, so the push needs no further commit and there is nothing to do"
-        ),
+            branch,
+            since,
+        } => {
+            let branch_clause: String = match branch.is_empty() {
+                true => String::new(),
+                false => format!(" from {branch}"),
+            };
+            let since_text: String = since_words(*since);
+            format!(
+                "it waits behind the push of {earlier}{branch_clause}, which has run since {since_text}, and which a running commit service of this worktree has in hand and takes this one after, so the push needs no further commit and there is nothing to do"
+            )
+        }
         Found::Read => String::from(
-            "a running commit service has just read this command's wake for this worktree and takes it, so the push needs no further commit and there is nothing to do",
+            "a running commit service has just read this command's wake for this worktree and has not taken it up yet, so the push needs no further commit and there is nothing to do",
+        ),
+        Found::RunningService => String::from(
+            "a commit service of this worktree is running and has not taken it up yet, so the push needs no further commit and there is nothing to do",
         ),
         Found::NotRead {
             why,
         } => format!(
-            "the push needs no further commit, but whether a commit service takes it cannot be told ({why}); {by_hand}"
+            "a commit service of this worktree is running and has not taken it up yet, but whether it takes the push cannot be told ({why}); {by_hand}"
         ),
         Found::NoService {
             why,
         } => format!(
-            "the push needs no further commit, but no commit service took it; the next command asks again, and {by_hand}; what the attempt met: {why}"
+            "no service has looked at this repository since the record was written: no commit service took it, the next command asks again, and {by_hand}; what the attempt met: {why}; run `git monochromatic-git-policy-cli service status` to see whether the commit service of this worktree answers"
         ),
         Found::NoWayToAsk => format!(
             "the push needs no further commit, but whether a commit service runs cannot be told, because this command has no way to reach one; {by_hand}"
@@ -127,6 +145,22 @@ pub(crate) fn queued_push_line(
     return format!(
         "the commit {commit} is queued for its push{from}: the push has not been made yet{long}; {who}{doubt}"
     );
+}
+
+/// What:
+///  A moment as an ISO 8601 UTC stamp with milliseconds.
+/// Why:
+///  A running push names since when it has run in a form a person can compare with a clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sinceWords = (time: Date) => time.toISOString();
+/// ```
+fn since_words(since: std::time::SystemTime) -> String {
+    let millis: i64 = since
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX));
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds(millis);
 }
 
 /// What:

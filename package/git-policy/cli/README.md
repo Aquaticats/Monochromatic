@@ -3570,6 +3570,16 @@ A record counts as lately while it is younger than the time a finished record is
 `A_FINISHED_RECORD_IS_READ`.
 The exit status never depends on it.
 
+The doctor also reports each push this worktree queued and no service has claimed,
+with the same words a command prints for it,
+read from the queue and its claims without waking a service,
+settling a record or changing anything:
+when a push of this repository runs it names that push's branch and since when it has run,
+when no push runs and a service process of this repository is alive it says the service has not taken the push up yet,
+and otherwise it says no service has looked at this repository since the record was written,
+with `git monochromatic-git-policy-cli service status` and a push the person makes as the ways forward.
+The exit status never depends on it.
+
 The doctor also names registered worktrees outside the repository's worktree place,
 one line each on standard error,
 when the repository lists `worktree-place` and does not set it to `off`

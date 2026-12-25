@@ -23373,22 +23373,36 @@ The rest of the line is what was looked at
 
 - A push claimed (in `claimed` or `recovering`) by a process that the claimant record in `claimants` shows running:
   the line names that commit,
+  names the branch that push sends,
   says this push waits behind it,
+  says since when that push has run from the claim's own stamped time,
   and says there is nothing to do.
   A claim whose claimant ended is not such a push,
   also while a `git push` it started still runs.
-- Else a wake that a service read:
-  the line says a running service has just read it and takes the push.
-- Else a wake no service took,
-  or no service that could be reached or started:
-  the line says which,
+- Else a wake that a service read,
+  or a service reached that did not take it:
+  the line says a running service is at work here,
+  that it has not taken the push up yet,
+  and with what the wake was met.
+- Else no service could be reached or started:
+  the line says no service has looked at this repository since the record was written,
   with what the attempt met,
-  and that a push the person makes sends the commit.
+  names the command that shows whether the service answers (`git monochromatic-git-policy-cli service status`),
+  and says that a push the person makes sends the commit.
 - Else,
   with no way to reach a service from the command:
   the line says that whether one runs cannot be told.
 - A claimed push whose claimant cannot be judged is named beside the wake's answer,
   as a push that may or may not be being made.
+
+`git monochromatic-git-policy-cli doctor` reports the same queued push lines on standard error,
+from the same queue claims and the same sentence,
+without waking a service,
+settling a record or changing anything:
+when a push of the repository runs it names that push's branch and since when it has run,
+when no push runs and a service process of the repository is alive it says the service has not taken the push up yet,
+and otherwise it says no service has looked at this repository since the record was written,
+with the command that shows whether the service answers.
 
 The claims are listed before the wake,
 so a claim the wake brings about is not read as an earlier push,
