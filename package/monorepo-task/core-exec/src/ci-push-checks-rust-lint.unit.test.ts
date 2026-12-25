@@ -541,6 +541,17 @@ await describe({
           },
         },),
         it({
+          name: 'lets a red crate go once the tree holds no crate there, which would otherwise fail for ever',
+          fn: async () => {
+            const decision = await decisionAfter({
+              paths: ['doc/note.md',],
+              state: 'state=1:package/gone/core',
+            },);
+            expect(decision.run,).toBe(false,);
+            expect(decision.packages,).toBe('',);
+          },
+        },),
+        it({
           name: 'lints every crate when the record names a folder that is no crate of the check',
           fn: async () => {
             const decision = await decisionAfter({

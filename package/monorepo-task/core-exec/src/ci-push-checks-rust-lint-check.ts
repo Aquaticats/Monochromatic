@@ -364,10 +364,14 @@ export async function selectRustLintCrates({
       changed,
       graph,
       cargoFolders,
+      // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,
+      // so it could only fail on it for ever.
       redPackages: [
         ...redPackages,
         ...reExcused,
-      ],
+      ].filter(function holdsACrate(folder: string,): boolean {
+        return cargoFolders.has(folder,);
+      },),
       isOwnCrate: isRustLintCrateFolder,
       reachOf: rustLintReachOf,
     },),

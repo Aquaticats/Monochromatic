@@ -36,7 +36,10 @@ pub mod reaping_a_step_that_a_kill_signal_did_not_end;
 /// as a process of its own with its output in a file,
 /// or,
 /// where there is a service manager that can be asked,
-/// as something that manager looks after.
+/// as something that manager looks after;
+/// and,
+/// in one call,
+/// waits until the server answers.
 pub mod starting_a_background_server_apart_from_the_command_that_needs_it;
 
 /// Starts children,

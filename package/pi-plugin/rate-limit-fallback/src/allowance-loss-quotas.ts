@@ -5,7 +5,7 @@
  `nextRegenAt` (`doc/troubleshooting/synthetic-quota-weekly-block-renamed.md`, "Root cause", and the
  keyed read of 2026-12-19 recorded by the owner's decision of that day's free-energy answer). Credits
  regenerate over the week, so a tick is lost only when the balance is full: this module reports the
- next tick's time while `percentRemaining + nextRegenPercent > 100`.
+ next tick's time while `percentRemaining + nextRegenPercent >= 100`, which is 98% or more at its tick of 2%.
 
  OpenCode Go's `GET /inference/go/v1/usage` carries `usage.rolling`, `usage.weekly` and `usage.monthly`
  meters, each with `status`, `percent` and `resetsAt`
@@ -94,7 +94,7 @@ export function syntheticAllowanceLoss(quota: unknown,): AllowanceLossProbe {
   },),);
   if (Number.isNaN(percentRemaining,) || Number.isNaN(nextRegenPercent,))
     return QUOTA_UNAVAILABLE;
-  if ((percentRemaining + nextRegenPercent) <= 100)
+  if ((percentRemaining + nextRegenPercent) < 100)
     return NO_ALLOWANCE_LOSS;
   /**
    Time at which the next tick that would overflow the allowance arrives.

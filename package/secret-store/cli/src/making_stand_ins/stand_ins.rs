@@ -131,6 +131,17 @@ use crate::keeping_secrets_in_files::the_key::TheKey;
 use crate::making_stand_ins::programs_that_are_running::RunningProgram;
 
 /// What:
+/// How every stand-in begins.
+/// Why:
+/// A person who finds one somewhere sees what it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BEGINNING = 'standin-';
+/// ```
+pub const BEGINNING: &str = "standin-";
+
+/// What:
 /// How many bytes of the proof are in a stand-in.
 /// Why:
 /// These are 128 bits,
@@ -182,7 +193,7 @@ fn what_stand_ins_look_like() -> Regex {
     // return new RegExp(...);
     // ```
     return Regex::new(&format!(
-        "standin-([A-Za-z_][A-Za-z0-9_]*)-([0-9]+)-([0-9]+)-([0-9a-f]{{{proof_digits}}})"
+        "{BEGINNING}([A-Za-z_][A-Za-z0-9_]*)-([0-9]+)-([0-9]+)-([0-9a-f]{{{proof_digits}}})"
     ))
     .expect("the pattern for stand-ins is a regex");
 }
@@ -415,7 +426,7 @@ fn text_before_the_proof(
     name: &SecretName,
     program: &RunningProgram,
 ) -> String {
-    return format!("standin-{name}-{}-{}", program.process, program.started);
+    return format!("{BEGINNING}{name}-{}-{}", program.process, program.started);
 }
 
 /// What:

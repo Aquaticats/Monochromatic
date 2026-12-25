@@ -458,13 +458,16 @@ note a decided few-sentence change in its plan by hand and build it,
 with no planning round or page of its own.
 
 LXO:
-Use local resources first.
-Once 60% or more of any one is in use,
-or when work cannot run locally,
-prefer external ones;
-if none can do it,
-run it locally anyway:
-work never waits for room.
+Local resources first.
+Prefer external once processor,
+memory,
+GPU,
+disk space or disk `busy` hits 50%,
+work would push one over 75%,
+or can't run here.
+None can:
+run here anyway,
+never wait for room.
 
 RNT:
 Destroy anything rented (machine,
