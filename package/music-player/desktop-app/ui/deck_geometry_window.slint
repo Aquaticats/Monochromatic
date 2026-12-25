@@ -11,8 +11,8 @@ export component DeckGeometryWindow inherits Window {
     in property <int> mode;
     // Multiplier for the deck's fonts; 2.0 reproduces the 200 percent capture, whose labels take four rows.
     in property <float> text-scale: 1.0;
-    // Typeface of the deck's labels; an empty string selects the platform default.
-    in property <string> font-family: "";
+    // Typeface of the deck's labels, the bundled font the app draws them with.
+    in property <string> font-family: "Inter Variable";
     // The bundled font the deck is drawn with, so texts that take the window default use it too.
     default-font-family: "Inter Variable";
 
