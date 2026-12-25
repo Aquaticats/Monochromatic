@@ -1065,8 +1065,8 @@ jobs:
   heavy-linux:
     name: heavy Linux checks
     needs: quick
-# The heavy Linux checks run in three jobs, so that none of them holds the run: the two that compile large crates have a
-# job each (heavy-linux-scanner-and-linter and heavy-linux-git-wrapper), and this one holds the rest, the checks the
+# The heavy Linux checks run in jobs of their own, so that none of them holds the run: the ones that compile large crates
+# have a job each (heavy-linux-scanner-and-linter and heavy-linux-git-wrapper), and this one holds the rest, the checks the
 # publish to the private registry waits for among them. The times of each job are in
 # package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux-times.data.ts, which a test holds to one limit.
 # It starts only for what the plan selected, whatever the quick job concluded: its if holds !cancelled(), so a failed
