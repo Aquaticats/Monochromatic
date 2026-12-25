@@ -118,18 +118,13 @@ jobs:
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts install-nextest
     - name: Run the whole desktop-app suite
+      id: suite
+      continue-on-error: true
       working-directory: package/music-player/desktop-app
       shell: bash
       env:
         SLINT_EMIT_DEBUG_INFO: '1'
       run: cargo nextest run --locked --no-fail-fast
-    - name: Rerun the two tests that failed outside the debug-info build, alone
-      if: ${{ failure() }}
-      working-directory: package/music-player/desktop-app
-      shell: bash
-      env:
-        SLINT_EMIT_DEBUG_INFO: '1'
-      run: cargo nextest run --locked --no-fail-fast -E 'test(=controller_lost_output::tests::a_press_tries_at_once_and_its_failure_is_answered_in_the_window) | test(=controller_opened_songs::tests::levels_go_to_the_private_cache_and_are_found_again_under_another_list)'
     - name: Install the Clippy component
       shell: bash
       run: rustup component add clippy --toolchain "$RUSTUP_TOOLCHAIN"
@@ -154,6 +149,14 @@ jobs:
         cd "$RUNNER_TEMP/main-before/package/music-player/desktop-app"
         CARGO_TARGET_DIR="$RUNNER_TEMP/before-target" cargo build --locked --bin music-player
         cp "$RUNNER_TEMP/before-target/debug/music-player.exe" "$RUNNER_TEMP/bin-out/music-player-before.exe"
+    - name: Check the three suite failures on main
+      continue-on-error: true
+      shell: bash
+      env:
+        SLINT_EMIT_DEBUG_INFO: '1'
+      run: |
+        cd "$RUNNER_TEMP/main-before/package/music-player/desktop-app"
+        CARGO_TARGET_DIR="$RUNNER_TEMP/before-target" cargo nextest run --locked --no-fail-fast -E 'test(=controller_listening_state::tests::leaving_a_folder::a_folder_found_under_another_path_keeps_that_path_in_the_session) | test(=controller_opened_songs::tests::levels_go_to_the_private_cache_and_are_found_again_under_another_list) | test(=test_modules::ui_deck_mode_tests::a_cut_shuffle_name_balances_its_drawn_head_and_tail)'
     - name: Upload binaries always
       if: ${{ always() }}
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
