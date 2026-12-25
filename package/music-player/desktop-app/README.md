@@ -1420,9 +1420,9 @@ The cross build has no icon (the icon is embedded by a build script that runs on
 The image sets `LANG=C.UTF-8`,
 because Wine converts Windows' 16-bit file names to Unix bytes through the locale,
 and without a UTF-8 locale a folder or track name with Japanese or Cyrillic characters fails with file not found.
-Five tests return early only under Wine,
+Six tests return early only under Wine,
 asked by whether ntdll exports `wine_get_version`:
-four because Wine keeps a deleted file's name visible while a handle to it is open (the named-path removal,
+five because Wine keeps a deleted file's name visible while a handle to it is open (the named-path removal,
 the self-pointing junction,
 the late answer about a removed playing track,
 and the million-track add and delete),

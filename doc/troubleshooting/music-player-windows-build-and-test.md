@@ -315,8 +315,8 @@ in 1855 s.
   not spinning.
   The 20 s `PATIENCE` deadline of `Scan::pump` did not fire,
   so the block is outside that loop.
-  Both tests apply a hand-built `SearchState::NoMatch` answer.
-  The cause was not found.
+  The cause was found on 2026-12-25:
+  section `The ui_search_ingest tests hung joining the service threads under Wine`.
   Run alone,
   the first test hangs again at once:
   with a 5 s period and `terminate-after = 2` nextest reported `TIMEOUT [10.253s]`,
@@ -736,7 +736,19 @@ so the test process exits without running that join;
 Windows and the other systems still drop and join normally.
 An early return was not used.
 - Checks:
-the three tests under Wine are in the log of the last targeted run (`keep/verify-wine-1.log`);
-the whole Windows suite was not rerun in this hour.
+the whole Windows suite under Wine on commit `5ef9512ef37`,
+2026-12-25T11:10:00-05:00,
+16 processors,
+the container image as it was before the fonts were added:
+2,377 tests run in 140 s,
+2,375 passed,
+none ran into its limit.
+The two that failed:
+`controller_flow::tests::removing_the_selected_file_reports_it_and_stops_playback`,
+which removes a file the decoder holds open and returns early under Wine since then,
+and `ui_deck_mode_tests::a_cut_shuffle_name_balances_its_drawn_head_and_tail`
+(`the drawn head 15 px and tail 29 px are balanced around the ellipsis`),
+whose cause is not named;
+whether the image with the fonts draws it evenly is for the next run of `test.windows-gnu` to show.
 `controller_audio::position_tests::a_paused_player_does_not_start_the_next_format_until_play_resumes`
 timed out once in a previous whole-suite run and passed both alone and in the targeted run (`keep/run-b.log`).
