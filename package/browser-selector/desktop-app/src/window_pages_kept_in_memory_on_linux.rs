@@ -66,6 +66,7 @@ use std::path::Path;
 /// // Built in, so there is nothing to import: an `Int32Array` with `Atomics`.
 /// ```
 use std::sync::atomic::{
+    AtomicBool,
     AtomicUsize,
     Ordering,
 };
@@ -264,6 +265,17 @@ static WINDOW_PAGES: OnceLock<mpsc::Sender<()>> = OnceLock::new();
 static WINDOWS_OPEN: AtomicUsize = AtomicUsize::new(0);
 
 /// What:
+///     Whether the referenced bits were cleared since the last window closed.
+/// Why:
+///     The next window skips the clear when the keeper already cleared them after the previous window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFERENCES_CLEARED = { value: false };
+/// ```
+static REFERENCES_CLEARED: AtomicBool = AtomicBool::new(false);
+
+/// What:
 ///     The gate between opening a window and clearing accessed bits.
 /// Why:
 ///     A window opening takes the read side and the clearing takes the write side,
@@ -369,6 +381,24 @@ pub(crate) fn start(this_program: &Path) -> io::Result<()> {
 }
 
 /// What:
+///     Clears the referenced bits before a window draws when the keeper did not clear them.
+/// Why:
+///     The first window's touches must be counted without the server's startup pages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearBeforeWindow(): void;
+/// ```
+pub(crate) fn clear_before_window() {
+    // `if REFERENCES_CLEARED.swap(false, Ordering::SeqCst) { return; }` leaves when already cleared.
+    if REFERENCES_CLEARED.swap(false, Ordering::SeqCst) {
+        return;
+    }
+    // `let _ = tracking_pages::clear_referenced_bits(CLEAR_REFS_PATH);` clears accessed bits; a failure is retried by the keeper.
+    let _ = tracking_pages::clear_referenced_bits(CLEAR_REFS_PATH);
+}
+
+/// What:
 ///     Records that a window is about to open,
 ///     waiting only for a reference clearing already in progress.
 /// Why:
@@ -390,7 +420,15 @@ pub(crate) fn window_opened() {
     let guard = TRACKING_GATE
         .read()
         .expect("the window tracking gate is not poisoned");
-    // `WINDOWS_OPEN.fetch_add(1, Ordering::SeqCst)` counts the new window.
+    // What:     `REFERENCES_CLEARED.store(false, Ordering::SeqCst)` marks that this window's accesses are
+    //           not cleared yet; `WINDOWS_OPEN.fetch_add(1, Ordering::SeqCst)` counts the new window.
+    // Why:      The next window opens only after the keeper cleared this window's references.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // REFERENCES_CLEARED.value = false; WINDOWS_OPEN.value += 1;
+    // ```
+    REFERENCES_CLEARED.store(false, Ordering::SeqCst);
     WINDOWS_OPEN.fetch_add(1, Ordering::SeqCst);
     // What:     `drop(guard)` releases the shared side of the gate before the window draws.
     // Why:      The keeper then skips clearing while this window is open.
@@ -505,7 +543,7 @@ impl Keeper {
         // ```ts
         // const keeper = { files, remembered: new Map(), locked: [], generation: 0, reportedRefusal: false, reportedTrackingFailure: false };
         // ```
-        let mut keeper = Self {
+        let keeper = Self {
             files,
             remembered: BTreeMap::new(),
             locked: Vec::new(),
@@ -513,8 +551,6 @@ impl Keeper {
             reported_refusal: false,
             reported_tracking_failure: false,
         };
-        // `keeper.clear_references();` clears accessed bits before the first window.
-        keeper.clear_references();
         return keeper;
     }
 

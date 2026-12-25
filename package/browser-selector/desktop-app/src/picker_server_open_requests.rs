@@ -511,6 +511,9 @@ impl Server {
         // ```ts
         // windowPagesKeptInMemory.windowOpened();
         // ```
+        if self.open.is_empty() {
+            window_pages_kept_in_memory::clear_before_window();
+        }
         window_pages_kept_in_memory::window_opened();
         let (made, permission_taken) = self
             .settings
