@@ -29,8 +29,8 @@ export { diskWeightSupportOf, } from './disk-weight-support.ts';
 
  The container-wide default is 100, so at this weight a started container gets a tenth of the disk time of a default
  sibling when both want it.
- `.github/workflows/pnpr-publish.yml` spells it as a literal for `docker run`, which has no second option, and a test
- in this package reads the workflow and fails when the two differ.
+ `package/config/pnpr/src/disposable-registry.ts`, the `docker run` of `.github/workflows/pnpr-publish.yml`, spells it as
+ a literal, which has no second option, and a test in this package reads that file and fails when the two differ.
  */
 export const LOWEST_DISK_WEIGHT = 10;
 
