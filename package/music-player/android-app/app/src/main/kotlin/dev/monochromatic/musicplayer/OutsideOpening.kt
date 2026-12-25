@@ -64,6 +64,15 @@ import kotlinx.coroutines.CancellationException
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
+// What:     `buildLibrary` turns a list of tracks into rows and pages.
+// Why:      Songs listed alone are built so that their one folder stays a page.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { buildLibrary } from "./core/BuiltLibrary";
+// ```
+import dev.monochromatic.musicplayer.core.buildLibrary
+
 // What:     `Dispatchers.IO` names the threads for waiting work.
 // Why:      No provider is asked on the main thread.
 //
@@ -234,11 +243,12 @@ internal class OutsideOpening(
      */
     private fun showAlone(tracks: List<Track>) {
         controller.listsFolder(null)
-        controller.openLibrary(
-            tracks.map { track ->
-                track.copy(displayPath = "$OPENED_SONGS_NAME/${track.displayPath.replace('/', '_')}")
-            },
-        )
+        /** The songs under the one folder they are listed in. */
+        val inOneFolder: List<Track> = tracks.map { track ->
+            track.copy(displayPath = "$OPENED_SONGS_NAME/${track.displayPath.replace('/', '_')}")
+        }
+        // The folder all of them lie in would be left out of an ordinary build, and letter pages would return.
+        controller.openBuilt(buildLibrary(inOneFolder, keepFolders = true), feedSearch = true)
     }
 
     /**
