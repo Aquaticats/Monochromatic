@@ -710,3 +710,130 @@ fn the_destroy_of_a_subvolume_worktree_says_it_cannot_be_undone() {
     );
     remove(&fixture);
 }
+
+/// The first words of the line a plain add writes before Git runs.
+const NOT_A_CLONE: &str = "monochromatic-git-policy-cli: this add is not made as a clone, ";
+
+/// `--no-track` only says what the new branch follows and `-C` only where the command starts,
+/// so an add with both goes the clone way:
+/// it says nothing of being plain Git,
+/// and on btrfs it is a snapshot.
+#[test]
+fn an_add_with_no_track_and_a_start_folder_goes_the_clone_way() {
+    let fixture: Fixture = fixture("ladder-add-no-track");
+    let repo: PathBuf = populated_repository(&fixture, false);
+    std::fs::create_dir_all(repo.join("ignored")).expect("ignored folder");
+    std::fs::write(repo.join("ignored/state"), b"state\n").expect("ignored file");
+    let repo_word: String = repo.display().to_string();
+    let created: Observed = run_wrapped(
+        &fixture,
+        fixture.root.as_path(),
+        &[
+            "-C",
+            repo_word.as_str(),
+            "worktree",
+            "add",
+            "--no-track",
+            "-b",
+            "topic",
+            "../topic",
+            "main",
+        ],
+    );
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    assert!(
+        !stderr_of(&created).contains(NOT_A_CLONE),
+        "{}",
+        stderr_of(&created)
+    );
+    let topic: PathBuf = fixture.root.join("topic");
+    assert_eq!(
+        std::fs::read(topic.join("ignored/state")).expect("ignored state"),
+        b"state\n"
+    );
+    if on_btrfs_or_acknowledged(&fixture, "ladder-add-no-track") {
+        assert!(
+            is_subvolume_root(topic.as_path()).expect("probe"),
+            "the new worktree is a snapshot: {}",
+            stderr_of(&created)
+        );
+    }
+    remove(&fixture);
+}
+
+/// An add that leaves nothing to clone says so before Git writes a line,
+/// with what will be copied,
+/// and its copy leaves out the folders the clone way leaves out of a main checkout:
+/// caches and
+/// `incremental` folders.
+///  A quiet add says nothing.
+#[test]
+fn a_plain_add_says_first_what_it_copies_and_leaves_out_what_a_clone_leaves_out() {
+    let fixture: Fixture = fixture("ladder-add-said-first");
+    let repo: PathBuf = populated_repository(&fixture, false);
+    std::fs::write(repo.join(".gitignore"), b"ignored/\ntarget/\n.gradle/\n").expect("gitignore");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=ignores"],
+    );
+    for (path, content) in [
+        ("ignored/state", b"four".as_slice()),
+        ("target/debug/program", b"eight!!!".as_slice()),
+        ("target/debug/incremental/unit", b"left".as_slice()),
+        (".gradle/cache", b"left".as_slice()),
+    ] {
+        let at: PathBuf = repo.join(path);
+        std::fs::create_dir_all(at.parent().expect("a folder")).expect("folders");
+        std::fs::write(at, content).expect("an ignored file");
+    }
+    let created: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--no-checkout",
+            "-b",
+            "plain",
+            "../plain",
+        ],
+    );
+    let said: String = stderr_without_wait_notices(&created);
+    assert_eq!(created.code, Some(0), "{said}");
+    let first: &str = said.lines().next().unwrap_or("");
+    assert!(first.starts_with(NOT_A_CLONE), "{said}");
+    assert!(first.contains("because `--no-checkout` asks"), "{said}");
+    assert!(
+        first.contains("(2 files and links) of ignored files"),
+        "{said}"
+    );
+    assert!(
+        first.contains("git worktree add -b <new-branch> <path> <commit>"),
+        "{said}"
+    );
+    let plain: PathBuf = fixture.root.join("plain");
+    assert!(plain.join("ignored/state").is_file());
+    assert!(plain.join("target/debug/program").is_file());
+    assert!(!plain.join("target/debug/incremental").exists(), "{said}");
+    assert!(!plain.join(".gradle").exists(), "{said}");
+    let quiet: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            "-b",
+            "hushed",
+            "../hushed",
+        ],
+    );
+    assert!(
+        !stderr_of(&quiet).contains(NOT_A_CLONE),
+        "{}",
+        stderr_of(&quiet)
+    );
+    remove(&fixture);
+}
