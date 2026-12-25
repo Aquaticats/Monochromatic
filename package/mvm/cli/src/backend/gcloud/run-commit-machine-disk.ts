@@ -1,6 +1,7 @@
 /**
  Creating the candidate Ubuntu boot disk of one Google Cloud `run-commit`
- create.
+ create, from the stored dev-tools image when one is chosen and the plain
+ Ubuntu family when none is or the image is refused.
 
  @module
  */
@@ -23,6 +24,7 @@ import { GcloudRunCommitFailureError, } from './run-commit-failure.ts';
 import {
   runGcloud,
   runGcloudOutOfSignalReach,
+  type GcloudAnswer,
 } from './runner.ts';
 
 //region Candidate disk
@@ -37,7 +39,8 @@ export type GcloudCandidateDiskAnswer = 'made'
 /**
  Creates the candidate Ubuntu boot disk in one zone when no disk exists there.
  Nothing stops this command early: an interrupted run waits for its answer, so
- it knows what to remove.
+ it knows what to remove. A refused stored image falls back to the plain Ubuntu
+ family once, with one line saying why, at the plain disk size.
 
  @param attempt - zone and machine type the disk will boot
 
@@ -90,8 +93,23 @@ export async function createCandidateDisk({
   /**
    Creates the disk once with the given image and size, out of signal reach so
    an interrupted run learns what it left.
+
+   @param diskImage - stored image the disk boots, absent for the plain family
+
+   @param diskSizeGb - boot disk size in gibibytes, defaulting to the plain run-commit disk
+
+   @returns what the create command answered
    */
-  async function ask(diskImage: typeof image, diskSizeGb: number | undefined,): Promise<Awaited<ReturnType<typeof runGcloud>>> {
+  async function ask({
+    diskImage,
+    diskSizeGb = GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
+  }: {
+    readonly diskImage?: {
+      readonly name: string;
+      readonly project: string;
+    };
+    readonly diskSizeGb?: number;
+  },): Promise<GcloudAnswer> {
     return await runGcloudOutOfSignalReach(async function createDisk() {
       return await runGcloud({
         args: runCommitDiskCreateArgs({
@@ -100,33 +118,41 @@ export async function createCandidateDisk({
           ...((diskImage === undefined) ? {} : { image: diskImage.name, imageProject: diskImage.project, }),
           labels,
           projectArgs: project.projectArgs,
-          ...((diskSizeGb === undefined) ? {} : { sizeGb: diskSizeGb, }),
+          sizeGb: diskSizeGb,
         },),
         deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
       },);
     },);
   }
   /**
-   What `gcloud compute disks create` answered.
+   Answer of the first candidate disk create.
    */
-  let answer = await ask(image, sizeGb,);
-  if ((!answer.timedOut) && (answer.status === 0))
+  const first = await ask({
+    ...((image === undefined) ? {} : { diskImage: image, }),
+    ...((sizeGb === undefined) ? {} : { diskSizeGb: sizeGb, }),
+  },);
+  if ((!first.timedOut) && (first.status === 0))
     return 'made';
-  if ((!answer.timedOut) && (image !== undefined)
-    && isStoredImageRefusal({ answer, imageName: image.name, })) {
+  /**
+   Answer the failure checks read: the first answer, or the plain-family retry.
+   */
+  const answer = await (async function plainFallbackAfterRefusedImage(): Promise<GcloudAnswer> {
+    if (first.timedOut || (image === undefined)
+      || (!isStoredImageRefusal({ answer: first, imageName: image.name, })))
+      return first;
     /**
      Masked reason the stored image was refused.
      */
     const reason = gcloudFailureText({
-      answer,
+      answer: first,
       project: project.id,
     },);
     rl?.info(`the stored dev-tools image ${image.name} was refused (${reason}); creating the boot disk from the plain Ubuntu family instead`,);
     onStoredImageRefused?.();
-    answer = await ask(undefined, GCLOUD_RUN_COMMIT_DISK_SIZE_GB,);
-    if ((!answer.timedOut) && (answer.status === 0))
-      return 'made';
-  }
+    return await ask({},);
+  })();
+  if ((!answer.timedOut) && (answer.status === 0))
+    return 'made';
   if ((!answer.timedOut) && isZoneCapacityRefusal(answer,))
     return 'no-room-in-zone';
   if ((!answer.timedOut)

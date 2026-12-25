@@ -147,12 +147,15 @@ export async function resolveGcloudRunCommitSetup({
    The stored-image listing, started beside the machine-type choice so it
    costs no time; awaited only when no kept template disk stands.
    */
-  const storedListingPromise = lookUpGcloudStoredImages({
-    nowMs,
-    project,
-    rl,
-  },)
-    .catch(function listingRejected(error: unknown,): GcloudStoredImageListing {
+  const storedListingPromise = (async function readStoredListing(): Promise<GcloudStoredImageListing> {
+    try {
+      return await lookUpGcloudStoredImages({
+        nowMs,
+        project,
+        rl,
+      },);
+    }
+    catch (error: unknown) {
       /**
        Masked reason the listing rejected, which still leaves a reader when a
        kept template disk stands and this promise is never awaited.
@@ -163,7 +166,8 @@ export async function resolveGcloudRunCommitSetup({
         ok: false,
         reason,
       };
-    },);
+    }
+  })();
   /**
    The host's public key, read before any machine is made.
    */
