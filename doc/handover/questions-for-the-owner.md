@@ -58,6 +58,48 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Off the priority path: should the time a machine is prepared count in its price (written 2026-12-25T16:32:00-05:00)
+
+You chose "Cheapest first."
+for the order in which `mvm` asks the companies,
+and the order goes by the price of an hour.
+A `run-commit` also pays for the time before its command starts,
+while the machine is prepared.
+On 2026-12-25,
+with 8 processors,
+that took 84 and 129 seconds at Google and 781 at Amazon,
+where nothing is kept between runs.
+
+So when Google is full,
+a job goes to Amazon at 0.0434 USD an hour before Beam's container at 0.072 USD.
+If Beam needed no preparation at all,
+which was not measured,
+Amazon would be the cheaper of the two only for a command of about 20 minutes or longer.
+
+- **Count the preparation:**
+  the order goes by what the whole job is expected to cost,
+  from the times `mvm` already records for each run.
+  Pro:
+  short jobs stop paying for a long preparation,
+  in money and in waiting.
+  Con:
+  a job with no record yet needs an assumed length.
+- **Price of an hour only,**
+  as it is now.
+  Pro:
+  simple,
+  and the listing shows the order as it is.
+  Con:
+  a short job can cost more in the place that looks cheapest,
+  and wait 13 minutes there.
+
+Ranking:
+count the preparation > price of an hour only,
+because it comes closer to the least money for the whole job,
+which is what cheapest first is for.
+
+The order is in `package/mvm/cli/src/backend/offers-worth-their-price.ts`.
+
 ## Off the priority path: may `s3.amazonaws.com` leave the VPN tunnel (written 2026-12-25T11:22:10-05:00)
 
 `wg-quicker` keeps the hosts our updates come from outside the tunnel,

@@ -84,3 +84,9 @@ and Amazon's offers go through it like the others.
   the answer says so.
 - `create` and `run` wait for every company's list before they start anything:
   on 2026-12-25 Google Cloud's took 2 to 3.5 seconds and Amazon's 15.
+- The hourly price leaves out how long a machine is prepared before the job starts.
+  In three `run-commit` runs with 8 processors that day
+  Google Cloud took 84 and 129 seconds and Amazon 781.
+- When Google Cloud is nearly full,
+  a `run-commit` can be refused several times before it gets a machine:
+  one run spent 7 minutes on that.
