@@ -423,3 +423,34 @@ fn a_folder_the_copy_left_out_carries_nothing_but_containers_and_empty_folders()
     );
     remove(root.as_path());
 }
+
+/// A file-by-file copy leaves out a directory named `target` beside a `Cargo.toml`,
+/// and keeps a `target` folder no Cargo manifest stands beside,
+/// a symlink named `target`,
+/// and a target folder in a snapshot's leave-out rule.
+#[test]
+fn a_file_by_file_copy_leaves_out_cargo_build_folders_and_keeps_other_target_folders() {
+    let root: PathBuf = fixture("prune-cargo-build-folder");
+    std::fs::create_dir_all(root.join("ws/target/debug")).expect("cargo target");
+    std::fs::write(root.join("ws/Cargo.toml"), b"[workspace]\n").expect("manifest");
+    std::fs::create_dir_all(root.join("tools/target")).expect("plain target");
+    std::fs::write(root.join("tools/target/keep.txt"), b"keep\n").expect("kept file");
+    std::fs::create_dir_all(root.join("linked")).expect("linked dir");
+    std::fs::write(root.join("linked/Cargo.toml"), b"[workspace]\n").expect("linked manifest");
+    std::os::unix::fs::symlink(root.join("outside"), root.join("linked/target")).expect("target link");
+    let copy_main: Prune = Prune::CopyMainCheckout {
+        run_records: false,
+    };
+    let copy_ignored: Prune = Prune::CopyIgnored;
+    for prune in [copy_main, copy_ignored] {
+        assert!(
+            prune.skips_cargo_build_folder(root.as_path(), b"ws/target", true),
+            "a Cargo build folder is left out of a file-by-file copy"
+        );
+        assert!(!prune.skips_cargo_build_folder(root.as_path(), b"tools/target", true));
+        assert!(!prune.skips_cargo_build_folder(root.as_path(), b"linked/target", false));
+    }
+    assert!(!Prune::main_checkout().skips_cargo_build_folder(root.as_path(), b"ws/target", true));
+    assert!(!Prune::Never.skips_cargo_build_folder(root.as_path(), b"ws/target", true));
+    remove(root.as_path());
+}

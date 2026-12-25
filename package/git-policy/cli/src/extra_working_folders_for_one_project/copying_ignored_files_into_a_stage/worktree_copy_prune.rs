@@ -27,7 +27,10 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::is_trash_name;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::is_separator_byte;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::{
+    filesystem_path,
+    is_separator_byte,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
     Path,
@@ -122,6 +125,17 @@ pub enum Prune {
     /// The main checkout's rule;
     /// `run_records` says whether the records of earlier runs are copied.
     MainCheckout {
+        /// Whether run records (reports and logs of earlier runs) are copied.
+        run_records: bool,
+    },
+    /// A file-by-file copy from a linked or bare source:
+    /// like `Never`,
+    /// and also leaves out Cargo build folders because such a route cannot use their copied state.
+    CopyIgnored,
+    /// A file-by-file copy from the main checkout:
+    /// its caches and run records follow `run_records`,
+    /// and Cargo build folders are left out because such a route cannot use their copied state.
+    CopyMainCheckout {
         /// Whether run records (reports and logs of earlier runs) are copied.
         run_records: bool,
     },
@@ -370,11 +384,14 @@ impl Prune {
             return true;
         }
         let components: Vec<&[u8]> = relative_path.split(is_separator_byte).collect();
-        let Prune::MainCheckout {
-            run_records,
-        } = self
-        else {
-            return false;
+        let run_records: bool = match self {
+            Prune::MainCheckout {
+                run_records,
+            }
+            | Prune::CopyMainCheckout {
+                run_records,
+            } => run_records,
+            Prune::Never | Prune::CopyIgnored => return false,
         };
         // The component before this one, which the two nested names below are judged by; nothing at the first.
         let mut parent: Option<&[u8]> = None;
@@ -414,11 +431,43 @@ impl Prune {
         child_names: &[Vec<u8>],
     ) -> bool {
         return match self {
-            Prune::Never => false,
+            Prune::Never | Prune::CopyIgnored => false,
             Prune::MainCheckout {
+                ..
+            }
+            | Prune::CopyMainCheckout {
                 ..
             } => names_checkout_marker(child_names),
         };
+    }
+
+    /// What:
+    ///  Whether a file-by-file copy leaves out this directory because it is a Cargo build folder,
+    /// a directory named `target` beside a `Cargo.toml`.
+    /// Why:
+    ///   On a route that copies file by file,
+    /// a copied `target` is either moved aside and filled back from its staging copy,
+    /// or unused when Cargo keeps its build directory outside the worktree;
+    /// the copy is avoided and the commit service fills an absent build directory from the source.
+    /// A `target` folder that no `Cargo.toml` stands beside is ordinary ignored state and stays copied.
+    pub(crate) fn skips_cargo_build_folder(
+        self,
+        source_root: &Path,
+        relative_path: &[u8],
+        is_directory: bool,
+    ) -> bool {
+        if !matches!(self, Prune::CopyIgnored | Prune::CopyMainCheckout { .. }) || !is_directory {
+            return false;
+        }
+        if relative_path != b"target" && !relative_path.ends_with(b"/target") {
+            return false;
+        }
+        let Ok(path) = filesystem_path(source_root, relative_path) else {
+            return false;
+        };
+        return path
+            .parent()
+            .is_some_and(|parent| parent.join("Cargo.toml").is_file());
     }
 }
 

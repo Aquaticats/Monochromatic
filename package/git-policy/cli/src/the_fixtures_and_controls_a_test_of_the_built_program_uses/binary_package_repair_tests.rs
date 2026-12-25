@@ -2653,9 +2653,80 @@ fn a_build_started_at_once_is_correct_and_the_add_starts_no_clean() {
     );
     let copy: PathBuf = worktree.join("other/target/debug/leftover");
     assert!(
-        copy.exists(),
-        "the copy's own leftover is left where the copy put it: {}",
+        !copy.exists(),
+        "a Cargo build folder is not copied into the new worktree: {}",
         copy.display()
+    );
+    remove(&fixture);
+}
+
+/// An add on a file-by-file route copies nothing of a Cargo build folder,
+/// still builds the worktree,
+/// and copies a `target` folder that no Cargo manifest stands beside.
+/// Why:
+///   A copied `target` beside a `Cargo.toml` is either moved aside and filled back from its staging copy,
+///  or left where Cargo keeps its build directory outside the worktree;
+///  the add no longer copies it and the commit service fills the absent build directory from the source.
+///  A `target` folder of another tool is ordinary ignored state and stays copied.
+#[test]
+fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
+    let name: &str = "an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder";
+    let fixture: Fixture = fixture("repair-copy-build-folder");
+    if !prepare_cargo(&fixture, name) {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = cargo_repository(&fixture, true);
+    assert!(
+        repo.join("target").is_dir(),
+        "the source has a Cargo build folder before the add"
+    );
+    // A target folder with no Cargo.toml beside it is ignored state of another tool.
+    std::fs::create_dir_all(repo.join("tools/target")).expect("the other tool's target folder");
+    std::fs::write(repo.join("tools/target/keep.txt"), b"keep\n").expect("the kept file");
+    std::fs::write(repo.join("tools/note.txt"), b"note\n").expect("a tracked file beside it");
+    git(&fixture, repo.as_path(), &["add", "--", "tools/note.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=the other tool's target"],
+    );
+    std::fs::create_dir_all(fixture.root.join("deeper")).expect("deeper");
+    let created: Observed = add(
+        &fixture,
+        repo.as_path(),
+        &["--quiet"],
+        "no-build-copy",
+        "../deeper/no-build-copy",
+    );
+    let worktree: PathBuf = fixture.root.join("deeper/no-build-copy");
+    assert!(
+        !stderr_of(&created).contains(PENDING_WORDS),
+        "{}",
+        stderr_of(&created)
+    );
+    assert!(
+        !worktree.join("target").exists(),
+        "the add copied the Cargo build folder into the new worktree"
+    );
+    assert!(
+        !worktree.join("target.monochromatic-prewarm.target").exists(),
+        "the add copied the Cargo build folder into its staging name"
+    );
+    assert!(
+        worktree.join("tools/target/keep.txt").exists(),
+        "a target folder no Cargo manifest stands beside is copied"
+    );
+    let ran: String = run_tool(
+        &fixture,
+        "cargo",
+        worktree.as_path(),
+        &["run", "--offline", "--quiet"],
+    );
+    assert_eq!(
+        ran.trim(),
+        worktree.join("lib").to_str().expect("utf8"),
+        "the worktree builds with its own paths"
     );
     remove(&fixture);
 }
