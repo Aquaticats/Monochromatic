@@ -56,9 +56,16 @@ class FolderPaneHeapWiringTest {
         ShadowLog.clear()
         composeTestRule.runOnUiThread { given.value = sections }
         val names = hasText("folder", substring = true)
-        composeTestRule.waitUntil(timeoutMillis = HEAP_LAYOUT_WAIT_MS) {
-            (count <= NAMES_LAID_OUT_AT_ONCE || wholeRowsLaidOut()) &&
-                composeTestRule.onAllNodes(names, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        try {
+            composeTestRule.waitUntil(timeoutMillis = 30_000) {
+                (count <= NAMES_LAID_OUT_AT_ONCE || wholeRowsLaidOut()) &&
+                    composeTestRule.onAllNodes(names, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (failed: Throwable) {
+            val logged: List<String> = ShadowLog.getLogsForTag("MusicPlayerFolderPane").map { line -> line.msg }
+            val seen: Int = composeTestRule.onAllNodes(names, useUnmergedTree = true).fetchSemanticsNodes().size
+            println("folder pane: gave up at $count folders, $seen names seen, logged $logged")
+            throw failed
         }
         composeTestRule.waitForIdle()
         // Each target draws its name twice, one unseen to size it; the merged tree counts targets.
@@ -83,7 +90,7 @@ class FolderPaneHeapWiringTest {
         val heldWithMany: Long = liveHeapBytes()
         val aFolder: Long = (heldWithMany - heldWithFew) / (MANY_FOLDERS - FEW_FOLDERS)
         println("folder pane: $aFolder bytes a folder, $composed names composed at $MANY_FOLDERS folders")
-        assertTrue("$composed names composed, over $COMPOSED_AT_MOST", composed in 1..COMPOSED_AT_MOST)
         assertTrue("$aFolder bytes a folder, over $BYTES_A_FOLDER", aFolder <= BYTES_A_FOLDER)
+        assertTrue("$composed names composed, over $COMPOSED_AT_MOST", composed in 1..COMPOSED_AT_MOST)
     }
 }

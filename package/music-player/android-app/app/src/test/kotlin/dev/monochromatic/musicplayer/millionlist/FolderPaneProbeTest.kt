@@ -82,8 +82,9 @@ class FolderPaneProbeTest {
         composeTestRule.waitForIdle()
         show(emptyList())
         composeTestRule.waitForIdle()
-        val before: Long = liveHeapBytes()
+        // Robolectric keeps every log line, so they are let go of before the count and not after it.
         ShadowLog.clear()
+        val before: Long = liveHeapBytes()
         var firstNamesMs = 0L
         val openMs: Long = timedMs {
             show(sections)
