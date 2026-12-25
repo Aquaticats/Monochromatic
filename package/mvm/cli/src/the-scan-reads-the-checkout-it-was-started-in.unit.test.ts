@@ -49,7 +49,6 @@ import { dirname, join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -59,6 +58,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { pathExists, } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 //region The command and the values these cases read
 

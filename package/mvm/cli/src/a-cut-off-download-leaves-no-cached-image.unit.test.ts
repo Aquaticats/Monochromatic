@@ -20,6 +20,7 @@ import {
   readFile,
   readdir,
   rm,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -30,6 +31,7 @@ import {
 import type { AddressInfo, } from 'node:net';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
   describe,
@@ -38,6 +40,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import {
+  LAST_RESORT_MS,
+} from './fixture.test-limits.ts';
 
 //region Disposable home and cache
 
@@ -84,10 +89,9 @@ const IMAGE_FILE_NAME = 'cut-off-probe.qcow2';
 const WHOLE_BODY = 'the bytes a whole image holds\n'.repeat(64,);
 
 /**
- Milliseconds the cut-off source holds the socket open after writing some bytes,
- so the client's file is created and a partial write lands before the cut.
+ Milliseconds between two looks for the part file.
  */
-const CUT_OFF_DELAY_MS = 100;
+const PART_LOOK_MS = 10;
 
 //endregion Disposable home and cache
 
@@ -234,6 +238,45 @@ function probeSpec({ url, }: { readonly url: string; },): {
 
 //endregion A local source
 
+/**
+ Waits until a download's part file in the images folder holds some bytes.
+
+ @param bytes - bytes the part file must hold
+
+ @returns whether one did before the last-resort bound
+ */
+async function partFileHolds({ bytes, }: { readonly bytes: number; },): Promise<boolean> {
+  /**
+   When this wait gives up.
+   */
+  const deadline = Date.now() + LAST_RESORT_MS;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time
+    const names = await namesIfPresent(IMAGES,);
+    /**
+     Sizes of the part files standing.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- the sizes of this look's names
+    const sizes = await Promise.all(names
+      .filter(function isPart(name,) {
+        return name.includes('.part-',);
+      },)
+      .map(async function sizeOf(name,) {
+        return (await stat(join(
+          IMAGES,
+          name,
+        ),)).size;
+      },),);
+    if (sizes.some(function holdsAll(size,) {
+      return size >= bytes;
+    },))
+      return true;
+    // oxlint-disable-next-line no-await-in-loop -- one pause between looks
+    await delay(PART_LOOK_MS,);
+  }
+  return false;
+}
+
 await describe({
   name: 'a download that was cut off leaves no cached image',
   concurrency: 1,
@@ -286,6 +329,10 @@ await describe({
         /**
          The local server that cuts the response off partway.
          */
+        /**
+         Whether the bytes sent were on disk when the connection was cut.
+         */
+        const cutAfter = { partWritten: false, };
         await using source = await startSource(function cutOff(_request, response,) {
           response.writeHead(
             200,
@@ -295,14 +342,12 @@ await describe({
             0,
             WHOLE_BODY.length / 2,
           ),);
-          // The partial bytes reach the client's write stream before the socket is
-          // cut, so the case reproduces a download interrupted mid-write.
-          setTimeout(
-            function cut(): void {
-              response.destroy();
-            },
-            CUT_OFF_DELAY_MS,
-          );
+          // Cut only once those bytes are in the client's part file, so the case
+          // reproduces a download interrupted mid-write at any speed.
+          void (async function cutOnceWritten(): Promise<void> {
+            cutAfter.partWritten = await partFileHolds({ bytes: WHOLE_BODY.length / 2, },);
+            response.destroy();
+          })();
         },);
         /**
          What the cut-off download threw.
@@ -315,6 +360,7 @@ await describe({
           caught = error;
         }
         expect(Error.isError(caught,),).toBe(true,);
+        expect(cutAfter.partWritten,).toBe(true,);
         /**
          The path a later run would take for a complete cached image.
          */

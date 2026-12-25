@@ -13,7 +13,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -39,14 +38,9 @@ import {
   readBeamWorld,
   standInMachine,
 } from './fixture.beam-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Fixtures
-
-/**
- Longest one case may take that spawns the built CLI, matching the Beam
- backend suite's own bound.
- */
-const CLI_CASE_TIMEOUT_MS = 120_000;
 
 /**
  The backend words every command names.
@@ -468,7 +462,6 @@ await describe({
     },),
     it({
       name: 'reports an incomplete listing at the CLI boundary without disclosing broken row details',
-      timeout: CLI_CASE_TIMEOUT_MS,
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -502,7 +495,6 @@ await describe({
     },),
     it({
       name: 'prints the readable owned machine and hides a malformed foreign row on a complete listing',
-      timeout: CLI_CASE_TIMEOUT_MS,
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -538,7 +530,6 @@ await describe({
     },),
     it({
       name: 'continues a successful create that does not read the broken listing row',
-      timeout: CLI_CASE_TIMEOUT_MS,
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**

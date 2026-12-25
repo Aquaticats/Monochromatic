@@ -21,10 +21,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { qcow2Header, } from './fixture.qcow2-header.ts';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  Builds of master, newest first.
@@ -110,7 +110,6 @@ await describe({
               templateOf(NEWEST,),
             ].toSorted(),);
           },
-          timeout: 30_000,
         },),
         it({
           name: 'keeps every template when a disk under the machines folder cannot be read',
@@ -118,7 +117,6 @@ await describe({
             const files = await filesAfterRemoval({ disk: 'unreadable', records: [], templates: [NEWEST, BEFORE, OLDER, OLDEST,], },);
             expect(files,).toEqual([NEWEST, BEFORE, OLDER, OLDEST,].map(templateOf,).toSorted(),);
           },
-          timeout: 30_000,
         },),
       ],
     },),

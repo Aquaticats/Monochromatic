@@ -375,9 +375,9 @@ function install({
     calls.push(call,);
     await pauseStandIn();
     if (answerClock && (path === AUTH_TIME_PATH)) {
-      return Promise.resolve(jsonAnswer(STAND_IN_SERVER_TIME,),);
+      return jsonAnswer(STAND_IN_SERVER_TIME,);
     }
-    return Promise.resolve(handler(call,),);
+    return handler(call,);
   };
   return {
     calls,

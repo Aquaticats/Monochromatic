@@ -28,7 +28,6 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   fixtureGitEnvironment,
@@ -70,7 +69,6 @@ import {
   type SystemdRunOutcome,
 } from '../../fixture.fake-systemd-run.ts';
 import {
-  WAIT_CASE_TIMEOUT_MS,
   WAIT_LAST_RESORT_MS,
   waitForSystemdRunCalls,
 } from '../../fixture.wait-for-systemd-run-calls.ts';
@@ -81,6 +79,8 @@ import {
   readGcloudWorld,
   type WorldImage,
 } from './fixture.gcloud-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
+import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
 
 //region Fixtures
 
@@ -757,7 +757,6 @@ await describe({
         expect(unitArgs,).toContain('--expand-environment=no',);
         expect(unitArgs,).toContain('bake-stored-image',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the plain family and starts a bake when the only stored image is older than 24 hours',
@@ -805,7 +804,6 @@ await describe({
           unitName: GCLOUD_BAKE_UNIT,
         },),).toContain('bake-stored-image',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the plain family and starts a bake when no stored image exists',
@@ -845,7 +843,6 @@ await describe({
           unitName: GCLOUD_BAKE_UNIT,
         },),).toContain('bake-stored-image',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'starts the bake in the zone the machine was made in, not in the first zone of the list',
@@ -892,7 +889,6 @@ await describe({
           unitName: GCLOUD_BAKE_UNIT,
         },),).toContain('--setenv=MVM_GCLOUD_BAKE_ZONE=us-central1-a',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the newest of two fresh stored images',
@@ -987,7 +983,6 @@ await describe({
           unitName: GCLOUD_BAKE_UNIT,
         },),).toContain('bake-stored-image',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'retries the plain family with a line saying why when the stored image is refused',
@@ -1046,7 +1041,6 @@ await describe({
           unitName: GCLOUD_BAKE_UNIT,
         },),).toContain('bake-stored-image',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the plain family and starts no bake for --image ubuntu-plain',
@@ -1262,7 +1256,6 @@ await describe({
           unitName: GCLOUD_BAKE_UNIT,
         },),).toContain('bake-stored-image',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
   ],
 },);
@@ -1634,7 +1627,6 @@ await describe({
         },),).toBe(false,);
         expect(calls.find(isImageCreateCall,),).toContain('--force',);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'gives the bake machine an end that is the sum of the bounds of the steps it has to outlive',
@@ -1721,7 +1713,6 @@ await describe({
           },);
         expect(order,).toEqual(['console', 'console', 'console', 'image',],);
       },
-      timeout: 30_000,
     },),
     ...([255, 143,] as const).map(function haltStatusCase(status,) {
       return it({
@@ -1757,7 +1748,6 @@ await describe({
           },);
           expect(outcome.state,).toBe('baked',);
         },
-        timeout: 30_000,
       },);
     },),
     ...([
@@ -1816,7 +1806,6 @@ await describe({
           expect(String(caught,),).toContain('did not report on its serial console that it had halted',);
           expect(String(caught,),).toContain(testCase.expected,);
         },
-        timeout: 30_000,
       },);
     },),
     it({
@@ -1871,7 +1860,6 @@ await describe({
         expect(world.disks ?? [],).toEqual([],);
         expect((await gcloudCalls({ state, },)).some(isImageCreateCall,),).toBe(false,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'makes no bake machine in a named zone whose region has no way to the internet and can get none',
@@ -1921,7 +1909,6 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },),).toBe(false,);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'removes the machine and disk when clearing the machine fails, and leaves no image',
@@ -1962,7 +1949,6 @@ await describe({
         expect(world.disks ?? [],).toEqual([],);
         expect(world.images ?? [],).toEqual([],);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'removes a half-made image, the machine and the disk when making the image fails',
@@ -2003,7 +1989,6 @@ await describe({
         expect(world.disks ?? [],).toEqual([],);
         expect(world.images ?? [],).toEqual([],);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'removes the machine and disk when destroying it after the image fails',
@@ -2045,7 +2030,6 @@ await describe({
         expect(world.disks ?? [],).toEqual([],);
         expect(world.images ?? [],).toEqual([],);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'removes what an interrupted bake made and releases the lock',
@@ -2060,8 +2044,7 @@ await describe({
             images: [],
             machineTypes: MACHINE_TYPES,
             project: 'blue-example-project',
-            sshCommandDelayContains: 'mvm machine reset',
-            sshCommandDelayMs: 2_000,
+            sshCommandHeldContains: 'mvm machine reset',
             zones: ZONES,
           },
         },);
@@ -2121,7 +2104,6 @@ await describe({
         expect(world.disks ?? [],).toEqual([],);
         expect(world.images ?? [],).toEqual([],);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
   ],
 },);
@@ -2186,7 +2168,6 @@ await describe({
             state: 'baked',
           },);
         },
-        timeout: 30_000,
       },);
     },),
     it({
@@ -2202,8 +2183,7 @@ await describe({
             images: [],
             machineTypes: MACHINE_TYPES,
             project: 'blue-example-project',
-            sshCommandDelayContains: 'direct-recipe-marker',
-            sshCommandDelayMs: 500,
+            sshCommandHeldContains: 'direct-recipe-marker',
             zones: ZONES,
           },
         },);
@@ -2252,6 +2232,7 @@ await describe({
           zone: 'northamerica-northeast1-a',
         },);
         expect(second.state,).toBe('already-running',);
+        await releaseStandIns(state,);
         /**
          Outcome of the first bake.
          */
@@ -2273,7 +2254,6 @@ await describe({
         );
         expect(await fileExists(lockPath,),).toBe(false,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     ...([
       {
@@ -2376,7 +2356,6 @@ await describe({
           );
           expect(await fileExists(lockPath,),).toBe(false,);
         },
-        timeout: 30_000,
       },);
     },),
   ],

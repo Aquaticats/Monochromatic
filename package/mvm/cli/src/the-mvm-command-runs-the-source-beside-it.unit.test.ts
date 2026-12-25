@@ -33,9 +33,12 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import spawn, { type SubprocessError, } from 'nano-spawn';
+import {
+  it,
+  LAST_RESORT_MS,
+} from './fixture.test-limits.ts';
 
 //region The package this control reads
 
@@ -61,12 +64,6 @@ const COMMAND_NAME = 'mvm';
  `mvm` command starts. The build writes a launcher there for exactly that reason.
  */
 const BUILT_ENTRY_PATH = 'dist/final/node/cli.mjs';
-
-/**
- How long one `mvm --help` may take: it prints usage and exits, and a loaded machine
- stretches a Node start-up to a few hundred milliseconds rather than minutes.
- */
-const HELP_TIMEOUT_MILLISECONDS = 60_000;
 
 /**
  The first line `mvm --help` prints, which only a started CLI prints.
@@ -208,7 +205,7 @@ async function runDeclaredEntry(args: readonly string[],): Promise<{
       [entryOf(await manifestBin(),), ...args,],
       {
         cwd: PACKAGE_FOLDER,
-        timeout: HELP_TIMEOUT_MILLISECONDS,
+        timeout: LAST_RESORT_MS,
       },
     );
     return {

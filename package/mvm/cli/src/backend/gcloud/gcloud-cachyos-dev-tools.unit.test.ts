@@ -19,7 +19,6 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -48,7 +47,6 @@ import {
 } from '../../fixture.cli-harness.ts';
 import { CLAIM_DELAY_ENV, } from '../../fixture.fake-systemd-run.ts';
 import {
-  WAIT_CASE_TIMEOUT_MS,
   waitForSystemdRunCalls,
 } from '../../fixture.wait-for-systemd-run-calls.ts';
 import {
@@ -69,6 +67,7 @@ import {
   type GcloudWorld,
   type WorldImage,
 } from './fixture.gcloud-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Fixtures
 
@@ -314,7 +313,6 @@ await describe({
         expect(machine.join(' ',),).toContain(`ssh-keys=cachyos:${STAND_IN_PUBLIC_KEY}`,);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'takes the image of this recipe before a newer one of another',
@@ -344,7 +342,6 @@ await describe({
         expect(instanceCreates[0],).toContain('--image=mvm-cachyos-devtools-current',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots an image of another recipe, says so and starts a CachyOS bake in its own unit',
@@ -373,7 +370,6 @@ await describe({
         expect(start,).toContain(`--unit=${GCLOUD_CACHYOS_BAKE_UNIT}`,);
         expect(start,).toContain('--setenv=MVM_DEV_TOOLS_SYSTEM=cachyos',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'makes the plain image when nothing is stored, boots it at once and starts the bake',
@@ -400,7 +396,6 @@ await describe({
         expect(start,).toContain('--backend gcloud bake-stored-image',);
         expect(start,).toContain(`--setenv=${GCLOUD_BAKE_ZONE_ENV}=${ZONE}`,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removes a stored image 24 hours old, boots the plain one and starts the bake',
@@ -435,7 +430,6 @@ await describe({
         },),).toEqual(['mvm-cachyos-plain-fresh',],);
         expect(await oneUnitStart(sandbox,),).toContain(`--unit=${GCLOUD_CACHYOS_BAKE_UNIT}`,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots plain CachyOS and starts no bake where no lock file is found',
@@ -463,7 +457,6 @@ await describe({
         expect(instanceCreates[0],).toContain('--image=mvm-cachyos-plain-fresh',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     ...([
       {
@@ -508,7 +501,6 @@ await describe({
           },);
           expect(instanceCreates[0],).toContain(`--image=${testCase.expected}`,);
         },
-        timeout: WAIT_CASE_TIMEOUT_MS,
       },);
     },),
     it({
@@ -546,7 +538,6 @@ await describe({
         },);
         expect(list.join(' ',),).toContain(`labels.mvm=${CACHYOS_DEV_TOOLS_IMAGE_LABEL_VALUE}`,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
   ],
 },);
@@ -636,7 +627,6 @@ await describe({
         );
         expect(await exists(lockPath,),).toBe(false,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'starts from the stored plain image when a fresh one stands, and leaves nothing of a failed clearing',
@@ -672,7 +662,6 @@ await describe({
           return image.name;
         },),).toEqual(['mvm-cachyos-plain-fresh',],);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'holds a lock of its own: the Ubuntu bake\'s does not stop it, and its own does',
@@ -728,7 +717,6 @@ await describe({
           words: ['compute', 'instances', 'create',],
         },),).toHaveLength(1,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'clears what each system has, halting last, and checks the keyring service before removing the keyring',

@@ -32,7 +32,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -55,6 +54,7 @@ import {
   ovhEnv,
   prepareCloud,
 } from './fixture.cloud-cli-harness.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region The states each producer can write
 
@@ -685,7 +685,6 @@ await describe({
           machines,
         },),).toEqual([],);
       },
-      timeout: 120_000,
     },),
 
     it({
@@ -707,7 +706,6 @@ await describe({
           machines,
         },),).toEqual([],);
       },
-      timeout: 120_000,
     },),
 
     it({
@@ -726,7 +724,6 @@ await describe({
           machines,
         },),).toEqual([],);
       },
-      timeout: 120_000,
     },),
 
     it({
@@ -775,7 +772,6 @@ await describe({
           return !isAListingLine(row,);
         },),).toEqual([],);
       },
-      timeout: 120_000,
     },),
 
     it({
@@ -814,7 +810,6 @@ await describe({
         expect(rows,).toHaveLength(1,);
         expect(rows[0]?.startsWith('zz-ov-standing ',),).toBe(true,);
       },
-      timeout: 120_000,
     },),
     it({
       name: 'is read as a listing when a sentence puts one character directly after the region of a place-only row',
@@ -856,7 +851,6 @@ await describe({
         }
         expect(notRead,).toEqual([],);
       },
-      timeout: 120_000,
     },),
 
     it({
@@ -894,7 +888,6 @@ await describe({
         }
         expect(notRead,).toEqual([],);
       },
-      timeout: 120_000,
     },),
   ],
 },);
@@ -1830,7 +1823,6 @@ await describe({
         },);
         expect(broken,).toEqual([],);
       },
-      timeout: 300_000,
     },),
   ],
 },);
@@ -2041,7 +2033,6 @@ await describe({
         expect(HETZNER_LISTING_STATES.length,)
           .toBe(THE_STATUSES_HETZNER_ANSWERS.length,);
       },
-      timeout: 120_000,
     },),
   ],
 },);

@@ -12,7 +12,6 @@
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -24,6 +23,7 @@ import {
   templateUserData,
   vmAutologin,
 } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  Hostname the user-data is generated for; it only reaches the hostname and the

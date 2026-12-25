@@ -28,7 +28,6 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -60,6 +59,10 @@ import {
   gcloudCalls,
   readGcloudWorld,
 } from './fixture.gcloud-world.ts';
+import {
+  it,
+  LAST_RESORT_MS,
+} from '../../fixture.test-limits.ts';
 
 //region Fixtures
 
@@ -67,11 +70,6 @@ import {
  Name of the raw image in a release folder.
  */
 const RAW_FILE_NAME = 'cachyos-server-x86-64.raw.zst';
-
-/**
- Longest a case waits for something another process does.
- */
-const LAST_RESORT_MS = 60_000;
 
 /**
  The words of a create of one CachyOS machine.
@@ -100,8 +98,10 @@ async function waitForCall({
   state,
   wordOfTheCall = '',
   words,
+  times = 1,
 }: {
   readonly state: string;
+  readonly times?: number;
   readonly wordOfTheCall?: string;
   readonly words: readonly string[];
 },): Promise<void> {
@@ -116,11 +116,12 @@ async function waitForCall({
       calls,
       words,
     },)
-      .some(function holds(call,) {
+      .filter(function holds(call,) {
         return call.some(function inWord(word,) {
           return word.includes(wordOfTheCall,);
         },);
-      },))
+      },)
+      .length >= times)
       return;
     // oxlint-disable-next-line no-await-in-loop -- one pause between looks
     await wait(POLL_MS,);
@@ -587,8 +588,11 @@ await describe({
           env,
           sandbox,
         },);
+        // A second listing is the create looking again, so it has seen no image
+        // and is waiting.
         await waitForCall({
           state,
+          times: 2,
           words: ['compute', 'images', 'list',],
         },);
         const next = join(
@@ -606,8 +610,7 @@ await describe({
             ],
           },),),
         );
-        // The create is waiting; the other command's image appears in one step.
-        await wait(POLL_MS * 10,);
+        // The other command's image appears in one step.
         await rename(
           next,
           join(
@@ -625,7 +628,6 @@ await describe({
         },);
         expect(creates,).toHaveLength(1,);
       },
-      timeout: LAST_RESORT_MS,
     },),
     it({
       name: 'removes the small machine when interrupted while writing the image',
@@ -634,8 +636,7 @@ await describe({
         const { env, state, } = await prepared({
           sandbox,
           world: worldWith({
-            sshCommandDelayContains: 'sha256sum',
-            sshCommandDelayMs: LAST_RESORT_MS,
+            sshCommandHeldContains: 'sha256sum',
           },),
         },);
         const child = startProcess(
@@ -675,7 +676,6 @@ await describe({
         expect(ended[0],).not.toBe(0,);
         expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
       },
-      timeout: LAST_RESORT_MS,
     },),
     it({
       name: 'never boots a newer CachyOS image for a create that asked for Ubuntu',

@@ -23,7 +23,6 @@ import { pathToFileURL, } from 'node:url';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -52,6 +51,10 @@ import {
   systemdRunCalls,
   writeExecutable,
 } from './fixture.cli-harness.ts';
+import {
+  it,
+  boundLongEnough,
+} from './fixture.test-limits.ts';
 
 //region Fixtures
 
@@ -122,12 +125,16 @@ const STARTS_IN_THE_DEADLINE = Math.floor(
 ) + 1;
 
 /**
- Most starts a deadline this long can hold: one at once, then at most one each
- retry interval while a whole interval of it is left.
+ Most starts a deadline can hold: one at once, then at most one each retry
+ interval while a whole interval of it is left.
+
+ @param deadlineMs - deadline the starts are made under
+
+ @returns that count
  */
-const MOST_STARTS_IN_RETRY_DEADLINE = Math.floor(
-  RETRY_START_TIMEOUT_MS / START_RETRY_INTERVAL_MS,
-) + 1;
+function mostStartsIn(deadlineMs: number,): number {
+  return Math.floor(deadlineMs / START_RETRY_INTERVAL_MS,) + 1;
+}
 
 /**
  How many starts the clock case refuses before the last one is held until the
@@ -633,79 +640,96 @@ await describe({
     it({
       name: 'keeps the loaded-name help beside the start timeout when the deadline cuts off a later start',
       fn: async () => {
-        await using sandbox = await createSandbox({
-          domains: DOMAINS,
-          sessionDaemon: 'absent',
-        },);
-        // The first start is refused; the second waits past the deadline, which stops it.
-        await installFakeSystemdRun({
-          outcomes: [
-            'refused',
-            'held',
-          ],
-          sandbox,
-        },);
-        const result = await runCli({
-          args: ['list',],
-          env: {
-            ...fakeVirshEnv(sandbox,),
-            [CLAIM_DELAY_ENV]: String(CLAIM_DELAY_MS_FOR_RETRIES,),
-            [START_TIMEOUT_ENV]: String(RETRY_START_TIMEOUT_MS,),
+        await boundLongEnough({
+          firstBoundMs: RETRY_START_TIMEOUT_MS,
+          reached: async function judged(deadlineMs,) {
+            await using sandbox = await createSandbox({
+              domains: DOMAINS,
+              sessionDaemon: 'absent',
+            },);
+            // The first start is refused; the second waits past the deadline, which stops it.
+            await installFakeSystemdRun({
+              outcomes: [
+                'refused',
+                'held',
+              ],
+              sandbox,
+            },);
+            const result = await runCli({
+              args: ['list',],
+              env: {
+                ...fakeVirshEnv(sandbox,),
+                [CLAIM_DELAY_ENV]: String(CLAIM_DELAY_MS_FOR_RETRIES,),
+                [START_TIMEOUT_ENV]: String(deadlineMs,),
+              },
+              sandbox,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            const starts = await systemdRunCalls(sandbox,);
+            // The case needs the held start made after the refused one.
+            if (starts.length < 2)
+              return false;
+            // One refusal, then the held start, and nothing accepted.
+            expect(starts,).toHaveLength(2,);
+            expect(
+              starts.every(function refused(call,) {
+                return !call.accepted;
+              },),
+            ).toBe(true,);
+            expect(result.stderr,).toContain('still loaded every time mvm tried to start it',);
+            expect(result.stderr,).toContain(`systemctl --user reset-failed ${SESSION_DAEMON_UNIT}.service`,);
+            expect(result.stderr,).toContain('Command did not finish within',);
+            return true;
           },
-          sandbox,
         },);
-        expect(result.exitCode,).toBe(1,);
-        const starts = await systemdRunCalls(sandbox,);
-        // One refusal, then the held start, and nothing accepted.
-        expect(starts,).toHaveLength(2,);
-        expect(
-          starts.every(function refused(call,) {
-            return !call.accepted;
-          },),
-        ).toBe(true,);
-        expect(result.stderr,).toContain('still loaded every time mvm tried to start it',);
-        expect(result.stderr,).toContain(`systemctl --user reset-failed ${SESSION_DAEMON_UNIT}.service`,);
-        expect(result.stderr,).toContain('Command did not finish within',);
       },
     },),
 
     it({
       name: 'says the unit name stayed loaded and names the remedy when its deadline ends with every start refused',
       fn: async () => {
-        await using sandbox = await createSandbox({
-          domains: DOMAINS,
-          sessionDaemon: 'absent',
-        },);
-        // Every attempt the built mvm makes inside the shortened deadline finds the name of a unit still loaded.
-        await installFakeSystemdRun({
-          outcomes: Array.from(
-            { length: MOST_STARTS_IN_RETRY_DEADLINE, },
-            function refused(_,) {
-              return 'refused' as const;
-            },
-          ),
-          sandbox,
-        },);
-        const result = await runCli({
-          args: ['list',],
-          env: {
-            ...fakeVirshEnv(sandbox,),
-            [CLAIM_DELAY_ENV]: String(CLAIM_DELAY_MS_FOR_RETRIES,),
-            [START_TIMEOUT_ENV]: String(RETRY_START_TIMEOUT_MS,),
+        await boundLongEnough({
+          firstBoundMs: RETRY_START_TIMEOUT_MS,
+          reached: async function judged(deadlineMs,) {
+            await using sandbox = await createSandbox({
+              domains: DOMAINS,
+              sessionDaemon: 'absent',
+            },);
+            // Every attempt the built mvm makes inside the shortened deadline finds the name of a unit still loaded.
+            await installFakeSystemdRun({
+              outcomes: Array.from(
+                { length: mostStartsIn(deadlineMs,), },
+                function refused(_,) {
+                  return 'refused' as const;
+                },
+              ),
+              sandbox,
+            },);
+            const result = await runCli({
+              args: ['list',],
+              env: {
+                ...fakeVirshEnv(sandbox,),
+                [CLAIM_DELAY_ENV]: String(CLAIM_DELAY_MS_FOR_RETRIES,),
+                [START_TIMEOUT_ENV]: String(deadlineMs,),
+              },
+              sandbox,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            const starts = await systemdRunCalls(sandbox,);
+            // The case needs at least one start to have been refused.
+            if (starts.length === 0)
+              return false;
+            // Every start the built mvm made in this run was refused, however many the host's speed let it make.
+            expect(
+              starts.every(function refused(call,) {
+                return !call.accepted;
+              },),
+            ).toBe(true,);
+            expect(result.stderr,).toContain('still loaded every time mvm tried to start it',);
+            expect(result.stderr,).toContain(`systemctl --user reset-failed ${SESSION_DAEMON_UNIT}.service`,);
+            return true;
           },
-          sandbox,
         },);
-        expect(result.exitCode,).toBe(1,);
-        const starts = await systemdRunCalls(sandbox,);
-        // Every start the built mvm made in this run was refused, however many the host's speed let it make.
-        expect(starts.length,).toBeGreaterThan(0,);
-        expect(
-          starts.every(function refused(call,) {
-            return !call.accepted;
-          },),
-        ).toBe(true,);
-        expect(result.stderr,).toContain('still loaded every time mvm tried to start it',);
-        expect(result.stderr,).toContain(`systemctl --user reset-failed ${SESSION_DAEMON_UNIT}.service`,);
       },
     },),
 
@@ -716,21 +740,32 @@ await describe({
     it({
       name: 'names the unit and its journal when the started daemon never answers',
       fn: async () => {
-        await using sandbox = await createSandbox({ sessionDaemon: 'never', },);
-        await installFakeSystemdRun({ sandbox, },);
-        const result = await runCli({
-          args: ['list',],
-          env: {
-            ...fakeVirshEnv(sandbox,),
-            [START_TIMEOUT_ENV]: String(SHORT_START_TIMEOUT_MS,),
+        await boundLongEnough({
+          firstBoundMs: SHORT_START_TIMEOUT_MS,
+          reached: async function judged(deadlineMs,) {
+            await using sandbox = await createSandbox({ sessionDaemon: 'never', },);
+            await installFakeSystemdRun({ sandbox, },);
+            const result = await runCli({
+              args: ['list',],
+              env: {
+                ...fakeVirshEnv(sandbox,),
+                [START_TIMEOUT_ENV]: String(deadlineMs,),
+              },
+              sandbox,
+            },);
+            // The case needs the start accepted, so it is the answer that never comes.
+            if (!(await systemdRunCalls(sandbox,)).some(function started(call,) {
+              return call.accepted;
+            },))
+              return false;
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain(`mvm-libvirt-session.service`,);
+            expect(result.stderr,).toContain(`journalctl --user-unit=${SESSION_DAEMON_UNIT}.service`,);
+            expect(result.stderr,).toContain(`systemctl --user status ${SESSION_DAEMON_UNIT}.service`,);
+            expect(result.stderr,).toContain('virtqemud --verbose',);
+            return true;
           },
-          sandbox,
         },);
-        expect(result.exitCode,).toBe(1,);
-        expect(result.stderr,).toContain(`mvm-libvirt-session.service`,);
-        expect(result.stderr,).toContain(`journalctl --user-unit=${SESSION_DAEMON_UNIT}.service`,);
-        expect(result.stderr,).toContain(`systemctl --user status ${SESSION_DAEMON_UNIT}.service`,);
-        expect(result.stderr,).toContain('virtqemud --verbose',);
       },
     },),
 

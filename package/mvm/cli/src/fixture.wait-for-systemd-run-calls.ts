@@ -16,6 +16,7 @@ import type {
   Sandbox,
   SystemdRunCall,
 } from './fixture.cli-harness.ts';
+import { LAST_RESORT_MS, } from './fixture.test-limits.ts';
 
 //region Bounds
 
@@ -26,17 +27,9 @@ const POLL_INTERVAL_MS = 20;
 
 /**
  Milliseconds the cases wait for a detached stand-in or another test event to
- record itself before calling it hung. A last resort rather than a bound the
- cases assert against: the stand-in records after its claim delay, and a
- whole-suite run can take several seconds to start that child.
+ record itself before calling it hung.
  */
-export const WAIT_LAST_RESORT_MS: number = 60_000;
-
-/**
- Milliseconds the harness gives such a case, leaving room for the wait's own
- error to name the missing record before the harness ends the case.
- */
-export const WAIT_CASE_TIMEOUT_MS: number = WAIT_LAST_RESORT_MS * 2;
+export const WAIT_LAST_RESORT_MS: number = LAST_RESORT_MS;
 
 //endregion Bounds
 

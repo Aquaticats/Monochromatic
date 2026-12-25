@@ -17,7 +17,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -29,6 +28,7 @@ import {
   gcloudEnv,
   prepareGcloudWorld,
 } from './fixture.gcloud-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Fixtures
 

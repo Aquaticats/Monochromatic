@@ -31,7 +31,6 @@ import { spawn, } from 'node:child_process';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
@@ -40,6 +39,10 @@ import {
   ovhSshExec,
 } from '../../dist/final/node/index.mjs';
 import { installEnv, } from './ovh/fixture.ovh-api-stand-in.ts';
+import {
+  it,
+  LAST_RESORT_MS,
+} from '../fixture.test-limits.ts';
 
 //region The stand-in and the world one case runs in
 
@@ -78,12 +81,6 @@ const USER = 'ubuntu';
  Text a case hands its own input, which the guest's command must read back.
  */
 const FORWARDED_TEXT = 'forwarded-input\n';
-
-/**
- How long the stand-in waits for its input to end before it reports an input that
- never ended, kept short so a case that fails does so inside a test's own bound.
- */
-const STAND_IN_DEADLINE_MS = 2_000;
 
 /**
  One backend's name and the function that runs a command through it.
@@ -211,7 +208,7 @@ async function worldOf({ backend, }: { readonly backend: BackendCase; },): Promi
   const added = new Set<string>();
   for (const [name, value,] of [
     ['MVM_FAKE_SSH_INPUT_REPORT', reportPath,],
-    ['MVM_FAKE_SSH_INPUT_DEADLINE_MS', String(STAND_IN_DEADLINE_MS,),],
+    ['MVM_FAKE_SSH_INPUT_DEADLINE_MS', String(LAST_RESORT_MS,),],
     // The Hetzner key path only has to be somewhere disposable: no ssh reads it.
     ['MVM_HCLOUD_DATA_DIR', join(dir, 'hetzner-data',),],
   ] as const) {

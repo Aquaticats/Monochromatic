@@ -28,7 +28,6 @@ import spawn from 'nano-spawn';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -45,6 +44,10 @@ import {
   prepareGcloudWorld,
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
+import {
+  it,
+  LAST_RESORT_MS,
+} from '../../fixture.test-limits.ts';
 
 const BACKEND = [
   '--backend',
@@ -288,7 +291,7 @@ function runs(pid: number,): boolean {
  Waits until a condition holds, or a bound passes.
  */
 async function until(holds: () => Promise<boolean> | boolean,): Promise<boolean> {
-  const deadline = Date.now() + 90_000;
+  const deadline = Date.now() + LAST_RESORT_MS;
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one look at a time
     if (await holds())
@@ -353,7 +356,6 @@ await describe({
     it({
       name: 'a connection opened from a user service outlives the service, under a command of another program',
       skip: userManagerMissing,
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         // `systemd-run --scope` reaches the user manager through the socket in
@@ -433,7 +435,6 @@ await describe({
     },),
     it({
       name: 'a systemd-run that refuses does not keep the connection from being opened',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await writeExecutable({
@@ -455,7 +456,6 @@ await describe({
     },),
     it({
       name: 'a second call asks gcloud nothing and travels the first call\'s connection, with its exit status and output',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         const first = await box.exec('echo one',);
@@ -479,7 +479,6 @@ await describe({
     },),
     it({
       name: 'standard input reaches the command over the kept connection',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await box.exec('true',);
@@ -508,7 +507,6 @@ await describe({
     },),
     it({
       name: 'push and pull travel the kept connection',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await box.exec('true',);
@@ -548,7 +546,6 @@ await describe({
     },),
     it({
       name: 'calls beside each other work, also past the sessions the server opens on one connection',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase({ world: { maxSessions: 1, }, },);
         const beside = async () => await Promise.all([
@@ -573,7 +570,6 @@ await describe({
     },),
     it({
       name: 'a connection that died without a word is made anew and the command runs once',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await box.exec('true',);
@@ -604,7 +600,6 @@ await describe({
     },),
     it({
       name: 'a command whose connection ends under it fails and is not run again, and the next call connects anew',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await box.exec('true',);
@@ -623,7 +618,6 @@ await describe({
     },),
     it({
       name: 'a command whose socket went before it was sent makes its own connection and runs once',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await box.exec('true',);
@@ -636,7 +630,6 @@ await describe({
     },),
     it({
       name: 'an instance IAP does not know yet is waited for before anything of the caller runs',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase({ world: { tunnelRefusals: 2, }, },);
         const run = await box.exec('echo ready',);
@@ -647,9 +640,8 @@ await describe({
     },),
     it({
       name: 'an interrupt while the connection is being opened ends the ssh opening it',
-      timeout: 180_000,
       fn: async () => {
-        await using box = await connectionCase({ world: { tunnelDelayMs: 30_000, }, },);
+        await using box = await connectionCase({ world: { tunnelDelayMs: LAST_RESORT_MS, }, },);
         const call = spawn(
           process.execPath,
           [
@@ -679,7 +671,6 @@ await describe({
     },),
     it({
       name: 'an interrupted call leaves no file beside the connection',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await box.exec('true',);
@@ -712,7 +703,6 @@ await describe({
     },),
     it({
       name: 'a command printing what a refused session prints and leaving 255 runs once',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await box.exec('true',);
@@ -737,7 +727,6 @@ await describe({
     },) {
       return it({
         name: `a machine made again under the same name is reached as the new one, ${name}`,
-        timeout: 180_000,
         fn: async () => {
           await using box = await connectionCase();
           await box.exec('touch old',);
@@ -810,7 +799,6 @@ await describe({
     },) {
       return it({
         name: `${name} ends its connection at once`,
-        timeout: 180_000,
         fn: async () => {
           // A tunnel that stays when its machine goes, so only the destroy can
           // end the connection.
@@ -829,7 +817,6 @@ await describe({
     },),
     it({
       name: 'a destroy whose ssh cannot be run to end the connection still ends the machine',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await box.exec('true',);
@@ -845,7 +832,6 @@ await describe({
     },),
     it({
       name: 'an interrupt of this process group does not keep a connection from being ended',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase({
           world: {
@@ -908,7 +894,6 @@ await describe({
     },),
     it({
       name: 'a connection with no call on it ends by itself',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         await box.mvm(
@@ -927,7 +912,6 @@ await describe({
     },),
     it({
       name: 'another configured gcloud project does not travel the older connection',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase();
         const config = join(
@@ -978,7 +962,6 @@ await describe({
     },),
     it({
       name: 'a socket folder others may enter keeps no connection, and the call goes through gcloud',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase({ world: { sshStdout: 'through gcloud', }, },);
         const folder = join(
@@ -1009,7 +992,6 @@ await describe({
     },) {
       return it({
         name: `a runtime folder ${name} keeps no connection, and the call goes through gcloud`,
-        timeout: 180_000,
         fn: async () => {
           await using box = await connectionCase({ world: { sshStdout: 'through gcloud', }, },);
           const runtime = join(
@@ -1034,7 +1016,6 @@ await describe({
     },),
     it({
       name: 'the external-ip route is connected to by its address, with the same host-key policy',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase({ world: { sshStdout: 'through gcloud', }, },);
         await box.mvm(
@@ -1053,7 +1034,6 @@ await describe({
     },),
     it({
       name: 'where ssh may not make its socket, the call goes through gcloud and says why',
-      timeout: 180_000,
       fn: async () => {
         await using box = await connectionCase({
           world: {

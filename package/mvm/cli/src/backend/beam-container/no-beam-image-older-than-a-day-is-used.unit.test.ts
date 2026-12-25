@@ -11,7 +11,6 @@
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   readdir,
@@ -31,13 +30,9 @@ import {
   prepareBeamWorld,
   readBeamWorld,
 } from '../beam/fixture.beam-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Constants
-
-/**
- Longest one case may take.
- */
-const CASE_TIMEOUT_MS = 120_000;
 
 /**
  Milliseconds in one minute.
@@ -285,7 +280,6 @@ await describe({
   children: [
     it({
       name: 'uses the image for the rest of its day, over midnight, and says how old it is',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await twoCreates({ laterMs: (FIRST_MS + DAY_MS) - MINUTE_MS, },);
         expect(ran.built[1],).toBe(ran.built[0],);
@@ -298,7 +292,6 @@ await describe({
     },),
     it({
       name: 'has a new image built once the last one is a day old, in a RUN line of its own',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await twoCreates({ laterMs: FIRST_MS + DAY_MS, },);
         expectNewImage(ran,);
@@ -315,14 +308,12 @@ await describe({
     },),
     it({
       name: 'has a new image built when the clock was set back to before the image was asked for',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         expectNewImage(await twoCreates({ laterMs: FIRST_MS - HOUR_MS, },),);
       },
     },),
     it({
       name: 'has a new image built when the record says the image was asked for later than now',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         // As a clock set back during a build leaves it: asked later than it was last seen.
         expectNewImage(await twoCreates({
@@ -337,7 +328,6 @@ await describe({
     },),
     it({
       name: 'has a new image built when the clock was set back to before the image was last used',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await createAt([
           { atMs: FIRST_MS, },
@@ -354,7 +344,6 @@ await describe({
     ].map(function unreadable(recordBefore,) {
       return it({
         name: `has a new image built when the record holds ${recordBefore}`,
-        timeout: CASE_TIMEOUT_MS,
         fn: async () => {
           expectNewImage(await twoCreates({
             laterMs: FIRST_MS + HOUR_MS,
@@ -365,7 +354,6 @@ await describe({
     },),
     it({
       name: 'does not take an image whose build failed for one that stands, and has it built by the next create',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await createAt([
           {

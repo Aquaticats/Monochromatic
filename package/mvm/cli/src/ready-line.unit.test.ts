@@ -19,7 +19,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { readyLine, } from '../dist/final/node/index.mjs';
@@ -35,6 +34,7 @@ import {
   type Sandbox,
   writeExecutable,
 } from './fixture.cli-harness.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Fixtures
 
@@ -262,7 +262,6 @@ await describe({
 
     it({
       name: 'the Beam create hint runs as the printed command against the stand-in Beam command',
-      timeout: 120_000,
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -352,7 +351,6 @@ await describe({
 
     it({
       name: 'a libvirt create prints the explicit libvirt shell hint',
-      timeout: 120_000,
       fn: async () => {
         await using sandbox = await createSandbox({ virtiofsd: true, },);
         await writeLibvirtTemplate(sandbox,);
@@ -374,7 +372,6 @@ await describe({
 
     it({
       name: 'a libvirt clone prints its source and the explicit libvirt shell hint',
-      timeout: 120_000,
       fn: async () => {
         await using sandbox = await createSandbox({ virtiofsd: true, },);
         await writeQemuImg(sandbox,);

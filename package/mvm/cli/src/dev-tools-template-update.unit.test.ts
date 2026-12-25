@@ -26,13 +26,13 @@ import {
   type TestContext,
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
 

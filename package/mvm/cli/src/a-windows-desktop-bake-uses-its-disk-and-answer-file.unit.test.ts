@@ -25,10 +25,10 @@ import {
   type TestContext,
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -84,12 +84,6 @@ const {
 // other `virsh` call gets, so the test waits for it instead of ending at the
 // ten-second probe bound meant for a daemon that is stuck.
 process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV] = String(VIRSH_DEADLINE_MS,);
-
-/**
- Last resort against a stand-in that never finishes, twice the two-minute bound
- one `virsh` call gets so the product's own timeout names the stuck command first.
- */
-const WINDOWS_BAKE_LAST_RESORT_MS = VIRSH_DEADLINE_MS * 2;
 
 /**
  Folder mvm caches images, installers and baked templates in.
@@ -323,7 +317,6 @@ await describe({
       children: [
         it({
           name: 'creates a 64G disk and hands Windows the desktop answer file with WIM image 2',
-          timeout: WINDOWS_BAKE_LAST_RESORT_MS,
           fn: async ctx => {
             await seedCache(ctx,);
             await writeQemuImg();

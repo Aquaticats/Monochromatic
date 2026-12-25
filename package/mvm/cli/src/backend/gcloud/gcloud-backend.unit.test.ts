@@ -25,7 +25,6 @@ import spawn from 'nano-spawn';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -117,6 +116,10 @@ import {
   readGcloudWorld,
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
+import {
+  it,
+  HANG_LIMIT_MS,
+} from '../../fixture.test-limits.ts';
 
 //region Helpers
 
@@ -2146,7 +2149,8 @@ await describe({
           pollMs: 5,
           project: STAND_IN_PROJECT_RECORD,
           rl: QUIET_LOG,
-          timeoutMs: 1_000,
+          // Success is wanted here, so the bound must not be what decides.
+          timeoutMs: HANG_LIMIT_MS,
           zones: ['northamerica-northeast1-a',],
         },);
         /**
@@ -2776,7 +2780,7 @@ await describe({
             'list',
             '--zones=northamerica-northeast1-a',
           ],
-          deadlineMs: 5_000,
+          deadlineMs: HANG_LIMIT_MS,
         },);
         expect(answer.status,).toBe(0,);
       },

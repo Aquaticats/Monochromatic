@@ -24,7 +24,6 @@ import { pathToFileURL, } from 'node:url';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, { SubprocessError, } from 'nano-spawn';
@@ -33,6 +32,7 @@ import {
   assertMvmFoldersInsideHome,
   type MvmFolders,
 } from './fixture.mvm-folders-inside-home.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Fixtures
 

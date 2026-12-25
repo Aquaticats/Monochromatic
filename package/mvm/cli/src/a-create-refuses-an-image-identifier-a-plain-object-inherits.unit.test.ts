@@ -14,7 +14,6 @@
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -22,6 +21,7 @@ import {
   fakeVirshEnv,
   runCli,
 } from './fixture.cli-harness.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Fixtures
 

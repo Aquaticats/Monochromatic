@@ -17,7 +17,6 @@
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -32,6 +31,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join, } from 'node:path';
+import {
+  it,
+  LAST_RESORT_MS,
+} from './fixture.test-limits.ts';
 
 //region The command and the values these cases read
 
@@ -47,12 +50,6 @@ const COMMAND_PATH = join(
   PACKAGE_FOLDER,
   'cli.ts',
 );
-
-/**
- How long one start of the command may take: it reads three git answers and prints,
- which a loaded machine stretches to seconds rather than minutes.
- */
-const START_MILLISECONDS = 120_000;
 
 /**
  The first line the command prints when it is asked how it is used.
@@ -158,7 +155,7 @@ async function startScan({
       {
         cwd,
         env: fixtureGitEnvironment(),
-        timeout: START_MILLISECONDS,
+        timeout: LAST_RESORT_MS,
       },
     );
     return {
@@ -233,7 +230,7 @@ async function gitIn({
     ],
     {
       env: fixtureGitEnvironment(),
-      timeout: START_MILLISECONDS,
+      timeout: LAST_RESORT_MS,
     },
   );
   return ended.stdout.trim();

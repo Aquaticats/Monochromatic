@@ -35,7 +35,6 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -74,6 +73,10 @@ import {
   fixtureGcloudPriceListRead,
   FIXTURE_PRICE_READ_ON,
 } from '../price-lists/fixture.price-lists.ts';
+import {
+  it,
+  LAST_RESORT_MS,
+} from '../../fixture.test-limits.ts';
 
 //region Stand-ins
 
@@ -603,11 +606,6 @@ const CHILD_PATH = join(
 );
 
 /**
- Longest one child case waits for its child to end.
- */
-const CHILD_CASE_TIMEOUT_MS = 120_000;
-
-/**
  How often a case re-reads the stand-in calls while waiting for an exec.
  */
 const CALL_POLL_MS = 50;
@@ -716,7 +714,7 @@ async function waitForContainerExec({
   /**
    Deadline for the call to appear.
    */
-  const deadline = performance.now() + 60_000;
+  const deadline = performance.now() + LAST_RESORT_MS;
   for (;;) {
     // oxlint-disable-next-line no-await-in-loop -- the call log is the only event this wait can read
     const calls = await beamCalls({ state, },);
@@ -874,7 +872,6 @@ await describe({
           return isContainerSubcommand(call, 'stop',);
         },),).toBe(true,);
       },
-      timeout: CHILD_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'prints the command own output, error and exit code when the beam-container command fails, and removes the container',
@@ -903,7 +900,6 @@ await describe({
         expect(ending.stderr,).toContain('the failing command error',);
         expect(Object.keys((await readBeamWorld({ state, },)).containers ?? {},),).toEqual([],);
       },
-      timeout: CHILD_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removes the beam container when the run fails after its create',
@@ -940,7 +936,7 @@ await describe({
         const state = await prepareBeamWorld({
           machines: {},
           sandbox,
-          scenario: { containerExecDelayMs: 8_000, },
+          scenario: { containerExecHeld: true, },
         },);
         const { child, ended, } = startChild({
           sandbox,
@@ -965,7 +961,6 @@ await describe({
           return isContainerSubcommand(call, 'stop',);
         },),).toBe(true,);
       },
-      timeout: CHILD_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'names the Cloud Run reason, the local pass-over and the command refusal when no container offer can run',
@@ -996,7 +991,6 @@ await describe({
         expect(ending.stderr,).not.toContain('reached the gcloud provider',);
         expect(ending.stderr,).not.toContain('reached the libvirt provider',);
       },
-      timeout: CHILD_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'names every passed-over offer and --needs-vm when no offer has a run-commit port',

@@ -88,10 +88,10 @@ export type BeamWorld = {
     readonly stderr: string;
   };
   /**
-   Milliseconds `beam container exec` waits before answering, so a case can
-   interrupt a run while its command is running.
+   Whether `beam container exec` answers only once the case releases the
+   stand-in, so a case can interrupt a run while its command is running.
    */
-  readonly containerExecDelayMs?: number;
+  readonly containerExecHeld?: boolean;
   /**
    Text `beam container create` writes on standard error before exiting 1.
    */
@@ -174,7 +174,11 @@ export type BeamWorld = {
    Guest command body the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;
-  readonly execDelayMs?: number;
+  /**
+   Whether a general `beam vm exec` answers only once the case releases the
+   stand-in.
+   */
+  readonly execHeld?: boolean;
 };
 
 /**

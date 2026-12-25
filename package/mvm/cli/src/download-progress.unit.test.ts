@@ -25,11 +25,14 @@ import { setTimeout as delay, } from 'node:timers/promises';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import {
+  it,
+  LAST_RESORT_MS,
+} from './fixture.test-limits.ts';
 
 //region Disposable home
 
@@ -75,15 +78,6 @@ const REJECTED_MARKER = 'writeWithProgress-rejected';
  can spend several seconds starting Node before the child reaches the call.
  */
 const REJECTED_MESSAGE_KIND = 'rejected';
-
-/**
- How long a case lets the child end after writeWithProgress rejects.
-
- Aborting the poller lets it end after at most one 500 ms poll interval; the
- rest is margin for a loaded host. A child still there at this deadline is
- killed by the case, which reports the deadline.
- */
-const CHILD_EXIT_DEADLINE_MS = 5_000;
 
 /**
  Sentinel for a child that had not ended when its deadline passed, so that a
@@ -204,16 +198,22 @@ await describe({
           );
         }
         /**
+         Takes the last resort's timer away once the child ended.
+         */
+        const lastResort = new AbortController();
+        /**
          How the child ended, or the sentinel when the deadline after the
          rejection passed first.
          */
         const outcome = await Promise.race([
           ended,
-          delay(CHILD_EXIT_DEADLINE_MS,)
+          delay(LAST_RESORT_MS, undefined, { signal: lastResort.signal, },)
             .then(function passed(): typeof STILL_RUNNING {
               return STILL_RUNNING;
             },),
         ],);
+        // Its timer would otherwise keep this process alive after the case.
+        lastResort.abort();
         /**
          What the child printed before this case read it.
          */
@@ -223,13 +223,12 @@ await describe({
         );
         if (outcome === STILL_RUNNING) {
           throw new Error(
-            `the child (pid ${String(child.pid,)}) was still running ${String(CHILD_EXIT_DEADLINE_MS,)} ms after writeWithProgress rejected, so this case killed it: the progress poller's timer kept the process alive and the CLI would never exit. Its output was:\n${printed}`,
+            `the child (pid ${String(child.pid,)}) was still running ${String(LAST_RESORT_MS,)} ms after writeWithProgress rejected, so this case killed it: the progress poller's timer kept the process alive and the CLI would never exit. Its output was:\n${printed}`,
           );
         }
         expect(outcome.kind,).toBe('answered',);
         expect(printed,).toContain(REJECTED_MARKER,);
       },
-      timeout: 30_000,
     },),
   ],
 },);

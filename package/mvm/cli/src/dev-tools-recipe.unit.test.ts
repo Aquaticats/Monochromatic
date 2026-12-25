@@ -19,7 +19,6 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -30,6 +29,7 @@ import {
   machineTracesRemovalScript,
   PACMAN_HOOKS_IN_A_CONTAINER_COMMAND,
 } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  Workspace root holding the lock the recipe is generated from.

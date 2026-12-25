@@ -27,16 +27,15 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import type { SystemdRunCall, } from './fixture.cli-harness.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import {
-  WAIT_CASE_TIMEOUT_MS,
   waitForSystemdRunCalls,
 } from './fixture.wait-for-systemd-run-calls.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
 
@@ -543,7 +542,6 @@ await describe({
         ).toBe(true,);
         expect((await listPodmanDevToolsImages()).length,).toBeGreaterThan(0,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'starts a CachyOS bake when no image stands, takes the CachyOS image once built, and leaves the Ubuntu image and its name as they were',
@@ -637,7 +635,6 @@ await describe({
           unitName: PODMAN_DEV_TOOLS_BAKE_UNIT,
         },);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'makes a keyring without its private half in the CachyOS image it builds, and in no Ubuntu one',
@@ -679,7 +676,6 @@ await describe({
         },),);
         expect(cachyosTraces,).not.toContain('systemctl',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removing an older image of one system leaves the other system\'s images alone',
@@ -740,7 +736,6 @@ await describe({
         expect(afterUbuntuUpdate,).toContain(cachyosCurrent,);
         expect(afterUbuntuUpdate,).toContain(cachyosOld,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
   ],
 },);

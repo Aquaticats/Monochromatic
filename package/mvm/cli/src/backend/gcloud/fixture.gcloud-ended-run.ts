@@ -39,16 +39,14 @@ import {
   readGcloudWorld,
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
+import {
+  LAST_RESORT_MS,
+} from '../../fixture.test-limits.ts';
 
 /**
  Directory of the host's plain `git`.
  */
 const GIT_DIRECTORY = '/usr/bin';
-
-/**
- Longest a case waits for the stand-in to record a command.
- */
-const SEEN_DEADLINE_MS = 60_000;
 
 /**
  Delay between two reads of the stand-in's record.
@@ -445,7 +443,7 @@ export async function until({
   /**
    When the wait gives up.
    */
-  const deadline = Date.now() + SEEN_DEADLINE_MS;
+  const deadline = Date.now() + LAST_RESORT_MS;
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one read per poll
     if (await holds())

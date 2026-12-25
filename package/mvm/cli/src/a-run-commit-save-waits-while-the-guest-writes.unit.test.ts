@@ -32,7 +32,6 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   fixtureGitEnvironment,
@@ -41,6 +40,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -99,11 +99,6 @@ const {
  Text of the template that stands before each run.
  */
 const OLD_TEXT = 'the old template';
-
-/**
- Milliseconds one case may take.
- */
-const CASE_DEADLINE_MS = 120_000;
 
 /**
  Milliseconds the clock moves at each reading in the cases that move it.
@@ -271,7 +266,6 @@ await describe({
   children: [
     it({
       name: 'saves the template of a slow guest that goes on writing past two minutes',
-      timeout: CASE_DEADLINE_MS,
       fn: async ctx => {
         /**
          Folders of this run.
@@ -299,7 +293,6 @@ await describe({
     },),
     it({
       name: 'gives a quiet guest up after two minutes and keeps the old template and the command status',
-      timeout: CASE_DEADLINE_MS,
       fn: async ctx => {
         /**
          Folders of this run.
@@ -343,7 +336,6 @@ await describe({
     },),
     it({
       name: 'ends on Ctrl-C during the wait and leaves nothing half saved',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         /**
          Folders of this run.

@@ -29,7 +29,6 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   describe,
   expect,
-  it,
   type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
 import spawn, { SubprocessError, } from 'nano-spawn';
@@ -37,6 +36,7 @@ import spawn, { SubprocessError, } from 'nano-spawn';
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
 

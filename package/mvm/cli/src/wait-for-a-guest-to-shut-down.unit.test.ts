@@ -23,11 +23,11 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -104,11 +104,6 @@ const OPEN_WINDOW_MS = 3_600_000;
  Looks a slow shutdown takes in these cases, well past a passed stall window.
  */
 const SLOW_LOOKS = 6;
-
-/**
- Milliseconds one case may take; each look runs stand-in processes.
- */
-const CASE_DEADLINE_MS = 120_000;
 
 /**
  Limits counted in looks, with no least wait.
@@ -243,7 +238,6 @@ await describe({
       children: [
         it({
           name: 'waits for a slow shutdown while the guest writes',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({
               statesBeforeOff: SLOW_LOOKS,
@@ -258,7 +252,6 @@ await describe({
         },),
         it({
           name: 'gives up a guest that goes on running and writes nothing',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({ shutdownHangsUntilStart: 1, },);
             expect(await failure(async () => {
@@ -271,7 +264,6 @@ await describe({
         },),
         it({
           name: 'sends a lost request again',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({ shutdownRequestsLost: 2, },);
             await shutDownVm({
@@ -288,7 +280,6 @@ await describe({
         },),
         it({
           name: 'does not call a quiet guest hanging before the least wait',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({ statesBeforeOff: SLOW_LOOKS, },);
             await shutDownVm({
@@ -303,7 +294,6 @@ await describe({
         },),
         it({
           name: 'ends at once when the machine crashed',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({
               machineState: 'crashed',
@@ -335,7 +325,6 @@ await describe({
       children: [
         it({
           name: 'sends no request to a guest that powers itself off',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({ writtenBytes: WRITING, },);
             expect(await failure(async () => {
@@ -350,7 +339,6 @@ await describe({
         },),
         it({
           name: 'gives up a quiet one without a deadline',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({},);
             expect(await failure(async () => {
@@ -368,7 +356,6 @@ await describe({
       children: [
         it({
           name: 'switches a hanging machine off, boots it once more and ends on a clean power-off',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({ shutdownHangsUntilStart: 1, },);
             await shutDownWithOneMoreBoot({
@@ -382,7 +369,6 @@ await describe({
         },),
         it({
           name: 'gives the disk up when the guest hangs again',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({ shutdownHangsUntilStart: 2, },);
             expect(await failure(async () => {
@@ -396,7 +382,6 @@ await describe({
         },),
         it({
           name: 'boots nothing again after a clean shutdown',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({},);
             await shutDownWithOneMoreBoot({
@@ -415,7 +400,6 @@ await describe({
         ...['crashed', 'paused',].map(function keptOn(machineState,) {
           return it({
             name: `neither switches off nor boots again a machine that is ${machineState}`,
-            timeout: CASE_DEADLINE_MS,
             fn: async () => {
               await scenario({
                 machineState,
@@ -433,7 +417,6 @@ await describe({
         },),
         it({
           name: 'goes on when the guest powered off before the force-stop reached it',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             // The wait's one look finds it running; the look after the refused force-stop finds it off.
             await scenario({
@@ -448,7 +431,6 @@ await describe({
         },),
         it({
           name: 'says when the force-stop of a hanging machine failed',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({
               shutdownHangsUntilStart: 1,
@@ -477,7 +459,6 @@ await describe({
       children: [
         it({
           name: 'sends the request again before saving a template when the first one was lost',
-          timeout: CASE_DEADLINE_MS,
           fn: async () => {
             await scenario({ shutdownRequestsLost: 1, },);
             /**

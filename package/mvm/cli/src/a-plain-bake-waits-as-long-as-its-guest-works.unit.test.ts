@@ -31,11 +31,11 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -167,11 +167,6 @@ const OPEN_WINDOW_MS = 3_600_000;
  another reason; if it did not, the marker would end it as a success.
  */
 const LATE_MARKER_OPENS = 8;
-
-/**
- Milliseconds one case may take; each look runs several stand-in processes.
- */
-const CASE_DEADLINE_MS = 120_000;
 
 /**
  What the failed cases' cloud-init recorded, in the form `cc_scripts_user`
@@ -398,11 +393,9 @@ await describe({
 await describe({
   name: waitForLinuxTemplateBake.name,
   concurrency: 1,
-  timeout: CASE_DEADLINE_MS * 12,
   children: [
     it({
       name: 'waits past any number of stall windows while the guest keeps writing',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           label: 'writing',
@@ -414,7 +407,6 @@ await describe({
     },),
     it({
       name: 'waits for a guest that writes nothing while the stall window is open',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           label: 'quiet',
@@ -425,7 +417,6 @@ await describe({
     },),
     it({
       name: 'ends a guest that stopped writing',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           label: 'hung',
@@ -436,7 +427,6 @@ await describe({
     },),
     it({
       name: 'ends a guest that writes only what an idle one does',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           label: 'idle',
@@ -447,7 +437,6 @@ await describe({
     },),
     it({
       name: 'ends at once, with what cloud-init recorded, when its run failed',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           cloudInit: answer({
@@ -468,7 +457,6 @@ await describe({
     },),
     it({
       name: 'ends a run that is done, with recoverable errors, without finishing the setup',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           cloudInit: answer({
@@ -483,7 +471,6 @@ await describe({
     },),
     it({
       name: 'goes on waiting when an earlier stage failed and the run goes on',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           cloudInit: answer({
@@ -500,7 +487,6 @@ await describe({
     },),
     it({
       name: 'goes on waiting when the agent may not run cloud-init, as a confined one may not',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           cloudInit: {
@@ -515,7 +501,6 @@ await describe({
     },),
     it({
       name: 'goes on waiting while the agent does not answer',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           label: 'silent',
@@ -528,7 +513,6 @@ await describe({
     },),
     it({
       name: 'looks for the marker once more when the run ended between the two questions',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           cloudInit: answer({
@@ -543,7 +527,6 @@ await describe({
     },),
     it({
       name: 'ends at once when the machine is off',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           label: 'off',
@@ -555,7 +538,6 @@ await describe({
     },),
     it({
       name: 'keeps the outer bound of a caller that has one, however busy the guest is',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         await scenario({
           label: 'deadline',
@@ -569,7 +551,6 @@ await describe({
     },),
     it({
       name: 'is what a plain bake waits with, so a failed guest ends the bake with its record',
-      timeout: CASE_DEADLINE_MS,
       fn: async () => {
         // The bake names its own machine, so no domain is declared: a define adds it.
         await scenario({

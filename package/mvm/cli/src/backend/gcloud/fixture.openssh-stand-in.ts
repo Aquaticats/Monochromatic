@@ -1004,10 +1004,10 @@ async function client({
   return Number(answer.status,);
 }
 
+await pauseStandIn();
 /**
  Words of this invocation.
  */
-await pauseStandIn();
 const [role = '', ...rest] = process.argv
   .slice(2,);
 

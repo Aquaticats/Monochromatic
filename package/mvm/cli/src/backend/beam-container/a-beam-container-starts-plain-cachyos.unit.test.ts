@@ -12,7 +12,6 @@ import { CACHYOS_IMAGE_BY_LEVEL, } from '@monochromatic-dev/cachyos-image-core/t
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { createHash, } from 'node:crypto';
 import {
@@ -33,13 +32,9 @@ import {
   prepareBeamWorld,
   readBeamWorld,
 } from '../beam/fixture.beam-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Helpers
-
-/**
- Longest one case may take.
- */
-const CASE_TIMEOUT_MS = 120_000;
 
 /**
  Runs built `mvm` commands, one after another, against one stand-in world.
@@ -201,7 +196,6 @@ await describe({
   children: [
     it({
       name: 'builds the image for every x86-64 processor with what mvm runs inside, and starts the container from it',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
           commands: [createWords({
@@ -247,7 +241,6 @@ await describe({
     },),
     it({
       name: 'gives a second build the same handler and Containerfile, alone in its folder, at the same path and mode',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
           commands: ['dev-01', 'dev-02',].map(function create(name,) {
@@ -270,7 +263,6 @@ await describe({
     },),
     it({
       name: 'ends the create with what Beam said when the build fails, and makes no container',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const words = 'error: failed to synchronize all databases';
         const ran = await runAtBeam({
@@ -290,7 +282,6 @@ await describe({
     },),
     it({
       name: 'replaces a Containerfile left with other text before Beam reads it',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
           commands: [createWords({
@@ -305,7 +296,6 @@ await describe({
     },),
     it({
       name: 'builds with Beam\'s Python step switched off, through a handler and never --dockerfile',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
           commands: [createWords({
@@ -323,7 +313,6 @@ await describe({
     },),
     it({
       name: 'makes no container when a build that ended well names no image',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
           commands: [createWords({
@@ -342,7 +331,6 @@ await describe({
     },),
     it({
       name: 'refuses another image naming what works, and asks Beam nothing',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
           commands: [createWords({
@@ -357,7 +345,6 @@ await describe({
     },),
     it({
       name: 'refuses the dev-tools cachyos image naming what works, and asks Beam nothing',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
           commands: [createWords({
@@ -372,7 +359,6 @@ await describe({
     },),
     it({
       name: 'builds nothing for a request refused for its location',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
           commands: [[
@@ -390,7 +376,6 @@ await describe({
     },),
     it({
       name: 'builds no image and names none when no image is asked for',
-      timeout: CASE_TIMEOUT_MS,
       fn: async () => {
         const ran = await runAtBeam({
           commands: [['--backend', 'beam-container', 'create', 'dev-01',],],
@@ -407,7 +392,6 @@ await describe({
     ...['cachyos', 'cachyos-plain',].map(function refusedOnAVirtualMachine(image,) {
       return it({
         name: `refuses --image ${image} on a Beam virtual machine before asking Beam anything`,
-        timeout: CASE_TIMEOUT_MS,
         fn: async () => {
           const ran = await runAtBeam({
             commands: [['--backend', 'beam', 'create', '--image', image, 'dev-01',],],

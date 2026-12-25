@@ -22,7 +22,6 @@ import spawn from 'nano-spawn';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -37,6 +36,7 @@ import {
   readGcloudWorld,
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Helpers
 

@@ -13,9 +13,9 @@
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { readdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -70,20 +70,19 @@ import {
   readBeamWorld,
   standInMachine,
 } from './fixture.beam-world.ts';
+import {
+  it,
+  HANG_LIMIT_MS,
+  boundLongEnough,
+} from '../../fixture.test-limits.ts';
 
 //region Helpers
 
 /**
- Milliseconds a create that must time out gives the stand-in command to record
- its machine first.
-
- Measured under a whole suite on 2026-11-29 (doc/troubleshooting/testing.md,
- "Cause 6"): spawning a small Node child cost 121 to 707 ms while all test files
- ran at once, so the former 200 ms ended this create before the stand-in had
- written the machine the case is about. 2,000 ms is 2.8 times that measured
- maximum.
+ Deadline of the first try at a create that must run out of time with its
+ machine made: enough for the stand-in to start and make it at ordinary speed.
  */
-const DEADLINE_LEAVING_TIME_TO_RECORD_MS = 2_000;
+const FIRST_CREATE_DEADLINE_MS = 2_000;
 
 /**
  Sets one environment variable for the duration of a `using` scope, restoring it
@@ -486,51 +485,61 @@ await describe({
     it({
       name: 'removes the machine a create that reached its deadline left',
       fn: async () => {
-        await using sandbox = await createSandbox({},);
-        using _prices = withEnv({
-          name: 'MVM_PRICE_LISTS_DIR',
-          value: join(sandbox.home, '.cache', 'mvm', 'price-lists'),
+        // The deadline is to run out with the machine already made, so a run
+        // whose stand-in had not made it yet is repeated under a longer one.
+        await boundLongEnough({
+          firstBoundMs: FIRST_CREATE_DEADLINE_MS,
+          reached: async function removedWhatTheCreateLeft(createTimeoutMs,) {
+            await using sandbox = await createSandbox({},);
+            using _prices = withEnv({
+              name: 'MVM_PRICE_LISTS_DIR',
+              value: join(sandbox.home, '.cache', 'mvm', 'price-lists'),
+            },);
+            /**
+             State directory whose create never answers.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: { newHangs: true, },
+            },);
+            using _env = withEnv({
+              name: 'MVM_BEAM_COMMAND',
+              value: beamEnv({ state, }).MVM_BEAM_COMMAND,
+            },);
+            using _dir = withEnv({
+              name: 'MVM_FAKE_BEAM_DIR',
+              value: state,
+            },);
+            /**
+             What the timed-out create threw.
+             */
+            const said = await thrownBy(() => beamCreate({
+              createTimeoutMs,
+              name: 'dev-timeout',
+            },),);
+            expect(said,).toContain('creating dev-timeout failed',);
+            if (!(await readdir(state,)).includes('new-started',))
+              return false;
+            /**
+             World after the timed-out create.
+             */
+            const world = await readBeamWorld({ state, },);
+            expect(world.machines['mvm-dev-timeout'],).toBeUndefined();
+            /**
+             Calls the stand-in recorded.
+             */
+            const calls = await beamCalls({ state, },);
+            expect(calls.some(function removed(call,) {
+              /**
+               The words after `vm`.
+               */
+              const after = call.slice(call.indexOf('vm',),);
+              return (after[1] === 'rm') && (after[2] === 'mvm-dev-timeout');
+            },),).toBe(true,);
+            return true;
+          },
         },);
-        /**
-         State directory whose create never answers.
-         */
-        const state = await prepareBeamWorld({
-          machines: {},
-          sandbox,
-          scenario: { newHangs: true, },
-        },);
-        using _env = withEnv({
-          name: 'MVM_BEAM_COMMAND',
-          value: beamEnv({ state, }).MVM_BEAM_COMMAND,
-        },);
-        using _dir = withEnv({
-          name: 'MVM_FAKE_BEAM_DIR',
-          value: state,
-        },);
-        /**
-         What the timed-out create threw.
-         */
-        const said = await thrownBy(() => beamCreate({
-          createTimeoutMs: DEADLINE_LEAVING_TIME_TO_RECORD_MS,
-          name: 'dev-timeout',
-        },),);
-        expect(said,).toContain('creating dev-timeout failed',);
-        /**
-         World after the timed-out create.
-         */
-        const world = await readBeamWorld({ state, },);
-        expect(world.machines['mvm-dev-timeout'],).toBeUndefined();
-        /**
-         Calls the stand-in recorded.
-         */
-        const calls = await beamCalls({ state, },);
-        expect(calls.some(function removed(call,) {
-          /**
-           The words after `vm`.
-           */
-          const after = call.slice(call.indexOf('vm',),);
-          return (after[1] === 'rm') && (after[2] === 'mvm-dev-timeout');
-        },),).toBe(true,);
       },
     },),
     it({
@@ -997,7 +1006,8 @@ await describe({
           name: 'dev',
           pollMs: 5,
           rl: QUIET_LOG,
-          timeoutMs: 1_000,
+          // Success is wanted here, so the bound must not be what decides.
+          timeoutMs: HANG_LIMIT_MS,
         },);
         expect((await beamCalls({ state, },)).length,).toBeGreaterThanOrEqual(2,);
       },

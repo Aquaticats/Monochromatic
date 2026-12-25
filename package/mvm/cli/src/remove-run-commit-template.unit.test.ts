@@ -20,7 +20,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -44,6 +43,7 @@ import {
   readGcloudWorld,
 } from './backend/gcloud/fixture.gcloud-world.ts';
 import { qcow2Header, } from './fixture.qcow2-header.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Helpers
 

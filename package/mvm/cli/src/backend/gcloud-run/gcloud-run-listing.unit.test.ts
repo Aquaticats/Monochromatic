@@ -26,7 +26,6 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -50,6 +49,7 @@ import {
   CLI_PATH,
 } from '../../fixture.cli-harness.ts';
 import type { FakeGcloudRunWorld, } from './fixture.gcloud-run-cli-stand-in.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Fixtures
 

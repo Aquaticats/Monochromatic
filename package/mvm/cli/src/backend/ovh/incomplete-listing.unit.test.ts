@@ -18,7 +18,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -57,6 +56,7 @@ import {
   ovhEnv,
   prepareCloud,
 } from '../../fixture.cloud-cli-harness.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Fixtures
 
