@@ -741,7 +741,7 @@ so each figure is above what a phone would reach.
 - After 12 and 13,
   as `MillionSongsHeapTest` counts on the JVM:
   about 100 bytes a song at rest
-  about 185 where two lists stand for a moment,
+  and about 185 where two lists stand for a moment,
   so a million songs fit,
   the folder pane aside.
 
