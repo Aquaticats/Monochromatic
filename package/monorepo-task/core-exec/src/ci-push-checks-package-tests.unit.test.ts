@@ -1158,6 +1158,7 @@ await describe({
             ],);
           },
         },),
+        it({
           name: 'lints only the named crates in a run that names the Rust lint check, and records nothing',
           fn: async () => {
             const decisions = await namedRun({
