@@ -1,0 +1,182 @@
+name: trial-windows-drop-target-round4
+
+# Branch-only trial on windows-2025. Remove this file and its script in the last commit.
+
+on:
+  push:
+    branches:
+      - feat/music-player-desktop-app-windows-hands-over-all-chosen-songs-in-one-go
+  workflow_dispatch:
+    inputs:
+      trial_only:
+        description: Run only the trial, downloading the latest built setups
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  VERSION: '0.1.21'
+  TARGET: x86_64-pc-windows-msvc
+  OS: windows
+  ARCH: x64
+  SLINT_ENABLE_EXPERIMENTAL_FEATURES: internal-types
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-branch:
+    if: ${{ !inputs.trial_only }}
+    runs-on: windows-2025
+    timeout-minutes: 100
+    steps:
+    - name: Let Git write long paths (Windows)
+      shell: pwsh
+      run: git config --global core.longpaths true
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+    - name: Restore build cache
+      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: trial-r4-branch-${{ runner.os }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+        restore-keys: |
+          trial-r2-v1-${{ runner.os }}-
+          trial-windows-second-start-v1-${{ runner.os }}-
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
+      shell: bash
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-toolchain
+    - name: Build the desktop binary
+      shell: bash
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts build-binary
+    - name: Package Windows executable and setup
+      shell: bash
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts package-windows
+    - name: Upload branch setup
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: trial-r4-branch-setup
+        path: dist/music-player-*-windows-x64-setup.exe
+        retention-days: 7
+        if-no-files-found: error
+
+  build-main:
+    if: ${{ !inputs.trial_only }}
+    runs-on: windows-2025
+    timeout-minutes: 100
+    steps:
+    - name: Let Git write long paths (Windows)
+      shell: pwsh
+      run: git config --global core.longpaths true
+    - name: Checkout main
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        ref: main
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+    - name: Restore build cache
+      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: trial-r4-main-${{ runner.os }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+        restore-keys: |
+          trial-r4-branch-${{ runner.os }}-
+          trial-r2-v1-${{ runner.os }}-
+          trial-windows-second-start-v1-${{ runner.os }}-
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
+      shell: bash
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-toolchain
+    - name: Build the desktop binary
+      shell: bash
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts build-binary
+    - name: Package Windows executable and setup
+      shell: bash
+      env:
+        RUNNER_TEMP: ${{ runner.temp }}
+      run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts package-windows
+    - name: Upload main setup
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: trial-r4-main-setup
+        path: dist/music-player-*-windows-x64-setup.exe
+        retention-days: 7
+        if-no-files-found: error
+
+  trial:
+    needs: [build-branch, build-main]
+    if: ${{ always() && (inputs.trial_only || (needs.build-branch.result == 'success' && needs.build-main.result == 'success')) }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+    - name: Let Git write long paths (Windows)
+      shell: pwsh
+      run: git config --global core.longpaths true
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Download setups from this run
+      if: ${{ !inputs.trial_only }}
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        path: ${{ runner.temp }}/binaries
+        pattern: trial-r4-*-setup
+    - name: Download latest built setups for trial-only
+      if: ${{ inputs.trial_only }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/binaries/branch" "$RUNNER_TEMP/binaries/main"
+        branch_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=trial-r4-branch-setup&per_page=20" --jq '.artifacts[] | select(.expired==false) | .workflow_run.id' | head -1)
+        main_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=trial-r4-main-setup&per_page=20" --jq '.artifacts[] | select(.expired==false) | .workflow_run.id' | head -1)
+        echo "branch_run=$branch_run main_run=$main_run"
+        gh run download "$branch_run" -n trial-r4-branch-setup -D "$RUNNER_TEMP/binaries/branch"
+        gh run download "$main_run" -n trial-r4-main-setup -D "$RUNNER_TEMP/binaries/main"
+        find "$RUNNER_TEMP/binaries" -type f
+    - name: Run the built-player trial
+      shell: pwsh
+      run: |
+        $branch = Get-ChildItem -Recurse -Filter '*-setup.exe' "$env:RUNNER_TEMP\binaries\trial-r4-branch-setup" | Select-Object -First 1
+        $main = Get-ChildItem -Recurse -Filter '*-setup.exe' "$env:RUNNER_TEMP\binaries\trial-r4-main-setup" | Select-Object -First 1
+        if (-not $branch) { $branch = Get-ChildItem -Recurse -Filter '*-setup.exe' "$env:RUNNER_TEMP\binaries\branch" | Select-Object -First 1 }
+        if (-not $main) { $main = Get-ChildItem -Recurse -Filter '*-setup.exe' "$env:RUNNER_TEMP\binaries\main" | Select-Object -First 1 }
+        Write-Host "branch setup: $($branch.FullName)"
+        Write-Host "main setup: $($main.FullName)"
+        ./.github/workflows/trial-windows-drop-target-round4.ps1 -BranchSetup $branch.FullName -MainSetup $main.FullName -OutDir "$env:RUNNER_TEMP\trial-out"
+    - name: Upload trial output always
+      if: ${{ always() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: trial-r4-output
+        path: ${{ runner.temp }}/trial-out
+        retention-days: 7
+        if-no-files-found: warn
