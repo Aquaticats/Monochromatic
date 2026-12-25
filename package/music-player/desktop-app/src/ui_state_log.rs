@@ -73,7 +73,7 @@ fn zone_name(zone: FocusZone) -> &'static str {
 /// the end-to-end run checks which badges appear after a hold and which disappear on release.
 fn badges_shown(window: &AppWindow) -> Vec<String> {
     let badges = window.global::<Keys>().get_badges();
-    let pairs: [(&str, &slint::SharedString); 18] = [
+    let pairs: [(&str, &slint::SharedString); 19] = [
         ("search", &badges.search),
         ("settings", &badges.settings),
         ("open-folder", &badges.open_folder),
