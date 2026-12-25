@@ -96,6 +96,8 @@ const PASSES_MARKERS: readonly string[] = [
   'limits',
   'Limits',
   'container-arguments',
+  // The two containers' bounds a sibling module prepared, on the gate's `run` lines of the rented machine.
+  'prepared.bounds',
 ];
 
 /**
@@ -487,6 +489,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/podman/lean/src/pause_processes/identity.rs',
     'package/podman/lean/src/pause_processes_tests.rs',
     'package/podman/lean/src/pass_tests.rs',
+    // Runs the Podman commands its callers name, each within a time limit: it asks, lists and removes, and no
+    // caller runs, creates or builds.
+    'package/podman/lean/src/podman_real/bounded_calls.rs',
     // Reads `/proc` to find builds that are running, `podman build` among them; it runs no program.
     'package/podman/lean/src/podman_cleanup/running_builds.rs',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
@@ -500,7 +505,11 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.container-tests/src/base_image_command_download_control.rs',
     'package/git-policy/cli.container-tests/src/concurrent_image_actions.rs',
     'package/git-policy/cli.container-tests/src/gate_checks_test_base_download_control.rs',
-    'package/git-policy/cli.container-tests/src/remote_verdict_program.rs',
+    // Builds the image of the gate's program and compiles the program in it, on the computer the gate is started on.
+    'package/git-policy/cli.container-tests/src/remote_ready_program_build.rs',
+    // Its own start runs `true` with the disk weight and no other bound, on purpose: it asks whether the machine's
+    // kernel takes the weight, so the weight is what may make it fail.
+    'package/git-policy/cli.container-tests/src/remote_verdict_preparation.rs',
     'package/git-policy/cli.container-tests/src/service_manager_proof_machine.rs',
     'package/git-policy/cli.e2e/src/check_guest_forced_act_libtest_binary.rs',
   ].map((path,) => ({ path, role: 'starts' as const, }),),
@@ -524,7 +533,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.container-tests/src/fuzz_command_run_image.rs',
     'package/git-policy/cli.container-tests/src/fuzz_options_images.rs',
     'package/git-policy/cli.container-tests/src/gate_child_container.rs',
+    'package/git-policy/cli.container-tests/src/gate_git_release_line.rs',
     'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs',
+    'package/git-policy/cli.container-tests/src/remote_verdict_program.rs',
+    'package/git-policy/cli.container-tests/src/test_container_workflow.rs',
     'package/git-policy/cli.mutation/src/planted_guards_commands.rs',
     'package/mutation-test/cli-cargo-mutants/src/container_options_limits.rs',
     'package/terminal-recording/recorder/src/environment.ts',
@@ -571,7 +583,12 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.container-tests/src/image_retention_container_id_file.rs',
     'package/git-policy/cli.container-tests/src/image_retention_image_names.rs',
     'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_context.rs',
+    'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_failed_build.rs',
     'package/git-policy/cli.container-tests/src/remote_prepare_gate_images_pull.rs',
+    // Reads the command lines the program's build records; it starts nothing.
+    'package/git-policy/cli.container-tests/src/remote_ready_program_build_tests.rs',
+    // Removes the build container of a gate that ended early.
+    'package/git-policy/cli.container-tests/src/remote_ready_program_thread.rs',
     'package/git-policy/cli.container-tests/src/remote_verdict_program_operations.rs',
     'package/git-policy/cli.container-tests/src/service_manager_proof_command_runner.rs',
     'package/git-policy/cli.container-tests/src/service_manager_proof_constants.rs',
