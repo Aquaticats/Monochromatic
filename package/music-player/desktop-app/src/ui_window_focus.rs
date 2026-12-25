@@ -285,7 +285,18 @@ pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
     #[cfg(windows)]
     let _ = token;
     // A window already in front needs no activation and must not show an attention notice.
-    if FOCUSED.get() {
+    // What:     On Windows a minimized window still counts as focused here, so it must be raised anyway.
+    // Why:      The trial saw a minimized window keep the focus flag and never come back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const alreadyInFront = focused && !(isWindows && window.isMinimized());
+    // ```
+    #[cfg(windows)]
+    let already_in_front: bool = FOCUSED.get() && !app.window().is_minimized();
+    #[cfg(not(windows))]
+    let already_in_front: bool = FOCUSED.get();
+    if already_in_front {
         return;
     }
     // `if let Err` warns only when showing failed.
