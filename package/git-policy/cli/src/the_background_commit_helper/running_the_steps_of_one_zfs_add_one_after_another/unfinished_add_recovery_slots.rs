@@ -149,13 +149,17 @@ pub(super) fn names_the_same_slot(
 /// Why:
 ///  One scan serves every repository the command's start names,
 ///  and a command inside a slot is moved to the real repository the slot belongs to.
-///  `&mut dyn FnMut` is a callback the function may call many times,
-///  told every record as it is read.
+///  `targeted` lends the slot folders the command stands in,
+///  each with its checkout,
+///  and `stood_in` is a list this function adds their records to,
+///  whatever their phase,
+///  so no caller reads a record twice.
 ///  A record whose binding cannot be read is left for `doctor`,
 ///  because nothing here can prove which object a damaged record names.
 pub(super) fn meetings_for(
     common_dirs: &[PathBuf],
-    seen: &mut dyn FnMut(&str, &BindingRecord),
+    targeted: &[(PathBuf, PathBuf)],
+    stood_in: &mut Vec<(PathBuf, String, BindingRecord)>,
 ) -> Result<Vec<(PathBuf, String, BindingRecord)>, String> {
     let mut found: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
     for common in common_dirs {
@@ -169,8 +173,15 @@ pub(super) fn meetings_for(
                 Err(RecordRefusalAtTheFile::Missing) => continue,
                 Err(_refusal) => continue,
             };
-            // Every record read is shown to the caller, whatever its phase, so no caller reads one twice.
-            seen(slot.as_str(), &record);
+            // The record of a slot the command stands in is kept for the caller, whatever its phase.
+            for (checkout, selected) in targeted {
+                if selected.file_name() == Some(std::ffi::OsStr::new(slot.as_str()))
+                    && Some(checkout.as_path()) == common.parent()
+                {
+                    // `.clone()` copies each value, because the list below may keep the originals too.
+                    stood_in.push((selected.clone(), slot.clone(), record.clone()));
+                }
+            }
             if !matches!(
                 record.phase,
                 Phase::Snapshotted | Phase::Cloned | Phase::Mounted

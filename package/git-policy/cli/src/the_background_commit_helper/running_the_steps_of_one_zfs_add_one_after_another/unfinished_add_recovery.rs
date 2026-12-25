@@ -327,7 +327,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
         }
     }
     for slot_path in targeted.iter().map(the_slot_path) {
-        if own.iter().any(|selected| return selected == slot_path) {
+        if own.contains(&slot_path.to_path_buf()) {
             continue;
         }
         let git_entry: PathBuf = slot_path.join(".git");

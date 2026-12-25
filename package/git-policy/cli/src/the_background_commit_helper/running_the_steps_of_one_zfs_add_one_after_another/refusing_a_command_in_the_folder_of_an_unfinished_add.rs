@@ -64,7 +64,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_a
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options;
 /// Import the one reading of a repository's records and the comparison of two spellings of a slot.
 /// What:
-///  `meetings_for` answers the unfinished adds and shows every record it reads,
+///  `meetings_for` answers the unfinished adds and keeps the records of the slots a command stands in,
 ///  and `names_the_same_slot` answers whether two paths name one folder.
 /// Why:
 ///  The records are read once for the settling and for this file.
@@ -230,14 +230,15 @@ fn still_being_made(
     owner: &BusyOwner,
 ) -> String {
     // The claim file is written when its owner takes the slot, so its time is since when.
-    // `.ok()` and `.and_then` carry "the file answered no time" through as the absent value.
-    let since: String = match std::fs::metadata(&owner.path)
-        .and_then(|facts| return facts.modified())
-        .ok()
-        .and_then(stamp_of_a_file_time)
+    // `if let ... && let ...` runs the first branch only when the file answered, its time could be read and that time
+    //  can be written as a date.
+    let since: String = if let Ok(facts) = std::fs::metadata(&owner.path)
+        && let Ok(written) = facts.modified()
+        && let Some(stamp) = stamp_of_a_file_time(written)
     {
-        Some(stamp) => format!(" since {stamp}"),
-        None => String::new(),
+        format!(" since {stamp}")
+    } else {
+        String::new()
     };
     return format!(
         "the worktree {} is still being made: process {} has held its `git worktree add`{since}, and until that ends \
@@ -379,6 +380,29 @@ pub(super) enum Scan {
 }
 
 /// What:
+///  Whether one of the destinations a typed add or removal names is this slot.
+///       `[Option<&Path>; 2]` is exactly two paths that may each be absent.
+/// Why:
+///  A slot an add or a removal names is that route's to answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const routed = destinations.some((destination) => destination !== undefined && namesTheSameSlot(destination, slot));
+/// ```
+fn names_one_of(
+    destinations: [Option<&Path>; 2],
+    slot: &Path,
+) -> bool {
+    // `.into_iter().flatten()` walks the destinations that are present.
+    for destination in destinations.into_iter().flatten() {
+        if names_the_same_slot(destination, slot) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  Read one repository's records once,
 ///  and judge the slots among them that the command stands in.
 ///       `&[(PathBuf, PathBuf)]` lends pairs of a checkout and a slot folder inside it;
@@ -402,29 +426,14 @@ pub(super) fn scan_and_judge_the_folder(
     own: &mut Vec<PathBuf>,
 ) -> Scan {
     // The records of the slots the command stands in, picked out while every record is read.
-    let mut stood_in: Vec<(&Path, String, BindingRecord)> = Vec::new();
-    // `|slot, record| { ... }` is a callback; `&mut` lends it so it may add to `stood_in`.
-    let scanned = meetings_for(&[common_dir.to_path_buf()], &mut |slot, record| {
-        for (checkout, selected) in targeted {
-            if selected.file_name() == Some(std::ffi::OsStr::new(slot))
-                && Some(checkout.as_path()) == common_dir.parent()
-            {
-                // `.clone()` copies the record, which the reading lends only for this call.
-                stood_in.push((selected.as_path(), String::from(slot), record.clone()));
-            }
-        }
-    });
-    let meetings = match scanned {
+    let mut stood_in: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
+    // `&mut stood_in` lends the list so the reading may add to it.
+    let meetings = match meetings_for(&[common_dir.to_path_buf()], targeted, &mut stood_in) {
         Ok(records) => records,
         Err(reason) => return Scan::Unreadable(reason),
     };
     for (selected, slot, record) in &stood_in {
-        // `.into_iter().flatten()` walks the destinations that are present.
-        if routed
-            .into_iter()
-            .flatten()
-            .any(|destination| return names_the_same_slot(destination, selected))
-        {
+        if names_one_of(routed, selected) {
             continue;
         }
         match standing_of_a_slot(common_dir, slot, record, selected) {
@@ -450,8 +459,10 @@ pub(super) fn is_the_adds_own(
     own: &[PathBuf],
     slot: &str,
 ) -> bool {
-    // `.any(...)` answers whether one item passes the test.
-    return own.iter().any(|selected| {
-        return selected.file_name() == Some(std::ffi::OsStr::new(slot));
-    });
+    for selected in own {
+        if selected.file_name() == Some(std::ffi::OsStr::new(slot)) {
+            return true;
+        }
+    }
+    return false;
 }
