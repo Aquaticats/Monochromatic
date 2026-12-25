@@ -1,0 +1,20 @@
+#!/usr/bin/python3
+# Throwaway service for apps that ask. Wants the right app password and the right label; the label comes from the kernel.
+import hashlib, os, socket, struct, sys
+want, proof, key = sys.argv[1], sys.argv[2], sys.argv[3]
+if os.path.exists('/run/secret.sock'): os.unlink('/run/secret.sock')
+s = socket.socket(socket.AF_UNIX); s.bind('/run/secret.sock'); os.chmod('/run/secret.sock', 0o666); s.listen(16); ours = os.readlink('/proc/self/ns/mnt')
+while True:
+    c, _ = s.accept(); c.settimeout(3)
+    try:
+        label = c.getsockopt(socket.SOL_SOCKET, 31, 512).rstrip(b'\0').decode(); pid = struct.unpack('3i', c.getsockopt(socket.SOL_SOCKET, 17, 12))[0]; view = os.readlink(f'/proc/{pid}/ns/mnt') == ours
+        given = hashlib.sha256(c.recv(200).strip()).hexdigest() == proof; name = label.split(':')[2] if label.count(':') >= 3 else label.split(' (')[0]
+        if not view: a = 'no\nblocked. This program has a private view of the disk'
+        elif name != want: a = f'no\nblocked. {"The app password is right, but this" if given else "This"} is not web-search. The kernel calls it "{name}"'
+        elif not given: a = 'no\nblocked. That is not a valid app password'
+        else: a = 'ok\n' + key
+        c.send(a.encode())
+    except Exception as e:
+        try: c.send(f'no\nblocked, {e}'.encode())
+        except OSError: pass
+    c.close()
