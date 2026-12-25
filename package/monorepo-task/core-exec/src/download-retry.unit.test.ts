@@ -238,7 +238,9 @@ async function closedLoopbackPort(): Promise<number> {
 /**
  Runs real curl with a disposable home and no inherited curl configuration.
 
- @param options - Arguments of curl, the folder to run in and the folder for its output
+ @param args - Arguments of curl
+
+ @param home - Disposable home folder, which is also the working folder
 
  @returns The status and the two output streams
 

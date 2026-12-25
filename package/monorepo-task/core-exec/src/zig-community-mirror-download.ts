@@ -10,7 +10,10 @@
  */
 
 import { createHash, randomInt, } from 'node:crypto';
-import { readFile, } from 'node:fs/promises';
+import {
+  readFile,
+  rm,
+} from 'node:fs/promises';
 import { basename, } from 'node:path';
 
 import {
@@ -54,38 +57,48 @@ const BASE_FLAGS = [
 /**
  Reads the makers' community mirror list, empty when the list cannot be fetched.
 
+ @param path - File that receives the downloaded list
+
  @returns The mirror addresses, without blank or non-HTTPS lines
 
  @example
  ```ts
- const mirrors = await communityMirrors();
+ const mirrors = await communityMirrors('/work/mirrors.txt',);
  ```
  */
-async function communityMirrors(): Promise<readonly string[]> {
+async function communityMirrors(path: string,): Promise<readonly string[]> {
   /**
-   The list request, whose standard output is the text file.
+   The list request, written to a file so curl's progress never mixes with the list.
    */
   const answer = await runProgram({
     file: 'curl',
     args: [
       ...BASE_FLAGS,
       ...curlDownloadRetryFlags(),
+      '--output',
+      path,
       COMMUNITY_MIRRORS_URL,
     ],
     cwd: process.cwd(),
-    captureStdout: true,
     discardStderr: true,
   },);
-  if (answer.status !== 0)
+  if (answer.status !== 0) {
+    await rm(path, { force: true, },);
     return [];
-  return answer.stdout
-    .split('\n',)
-    .map(function trimmed(line: string,) {
-      return line.trim();
-    },)
-    .filter(function isHttpsMirror(line: string,) {
-      return line.startsWith('https://',);
-    },);
+  }
+  try {
+    return (await readFile(path, 'utf8',))
+      .split('\n',)
+      .map(function trimmed(line: string,) {
+        return line.trim();
+      },)
+      .filter(function isHttpsMirror(line: string,) {
+        return line.startsWith('https://',);
+      },);
+  }
+  finally {
+    await rm(path, { force: true, },);
+  }
 }
 
 /**
@@ -181,7 +194,7 @@ export async function downloadZigArchive(
   /**
    The makers' mirror list, shuffled to spread load.
    */
-  const mirrors = shuffledMirrors(await communityMirrors(),);
+  const mirrors = shuffledMirrors(await communityMirrors(`${output}.community-mirrors.txt`,),);
   for (const mirror of mirrors) {
     /**
      This mirror's address for the archive, without a doubled slash at its end.
