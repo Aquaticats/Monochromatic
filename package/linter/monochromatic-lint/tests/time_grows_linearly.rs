@@ -33,6 +33,18 @@
 #[path = "../../../time-growth-with-input-size/core-rust/src/lib.rs"]
 mod time_growth;
 
+/// Import the finding model the assertions read the rule code from.
+/// What:
+///     `Diagnostic` is one reported finding with its rule code and position.
+/// Why:
+///     A named helper checks the findings for the expected code without a closure
+///     the repository's `implicit_return` Clippy lint rejects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Diagnostic } from 'monochromatic-lint';
+/// ```
+use monochromatic_lint::diagnostic::Diagnostic;
 /// Import the finding severity the enabled rules report with.
 /// What:
 ///     `Severity` is the linter's two-way choice between a warning and an error finding.
@@ -419,6 +431,28 @@ fn rust_file_of_functions(functions: usize) -> String {
 }
 
 /// What:
+///     Whether any finding carries the expected rule code.
+/// Why:
+///     The timed rules must have reported at the end of the input,
+///     and a named helper keeps the assertion free of an implicit-return closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasCode(findings: Diagnostic[], expectedCode: string): boolean
+/// ```
+fn has_code(
+    findings: &[Diagnostic],
+    expected_code: &str,
+) -> bool {
+    for finding in findings {
+        if finding.code == expected_code {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///     Parse and check one Markdown text through the production dispatcher,
 ///     assert its tail finding is present,
 ///     and hide the findings from the optimiser.
@@ -440,8 +474,8 @@ fn check_markdown_text(
             .expect("the generated Markdown parses");
     // One dispatch call runs every selected rule over the shared parse.
     let findings = check_markdown_rules(&document, settings, false, None);
-    // `iter().any(...)` succeeds only when the rule that reports at the end of the input did run.
-    assert!(findings.iter().any(|finding| finding.code == expected_code));
+    // The helper succeeds only when the rule that reports at the end of the input did run.
+    assert!(has_code(findings.as_slice(), expected_code));
     // Keep the result alive so the optimiser cannot skip building it.
     black_box(findings);
 }
@@ -466,8 +500,8 @@ fn check_rust_text(
     let source: RustSource = RustSource::new(String::from(RUST_NAME), String::from(text));
     // One dispatch call runs every selected syntax rule over the shared parse.
     let findings = check_syntax_rules(&source, settings);
-    // `iter().any(...)` succeeds only when the rule that reports at the end of the input did run.
-    assert!(findings.iter().any(|finding| finding.code == expected_code));
+    // The helper succeeds only when the rule that reports at the end of the input did run.
+    assert!(has_code(findings.as_slice(), expected_code));
     // Keep the result alive so the optimiser cannot skip building it.
     black_box(findings);
 }
