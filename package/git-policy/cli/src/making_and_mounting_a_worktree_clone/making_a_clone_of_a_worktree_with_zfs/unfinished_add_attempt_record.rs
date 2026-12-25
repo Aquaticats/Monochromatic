@@ -14,7 +14,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Attempt = { nonce: string; state: 'asked' | 'running' | 'stays' | 'done'; pid: number; seen: string; said: string };
+//! type Attempt = { nonce: string; state: 'asked' | 'running' | 'stays' | 'done'; pid: number; seen: string; said: string; tries: number };
 //! const attempt = readAttempt(home, slot, nonce);
 //! ```
 
@@ -178,6 +178,11 @@ use std::path::{
 /// The most bytes one attempt record may take.
 const ATTEMPT_LIMIT: u64 = 256 * 1024;
 
+/// How many looks a set-aside copy that cannot be compared gets before it is left for `doctor`.
+/// Three:
+/// the brief of 2026-12-25 asked for a few looks rather than reading a whole clone on every service pass (issue 7300).
+pub(crate) const GIVEN_UP_CLONE_LOOK_LIMIT: u32 = 3;
+
 /// The words a try that lets go answers with.
 pub(crate) const GAVE_WAY: &str =
     "a removal of this worktree was asked for, so this try to settle the add let go";
@@ -254,7 +259,7 @@ impl AttemptState {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Attempt = { state: AttemptState; pid: number; seen: string; said: string };
+/// type Attempt = { state: AttemptState; pid: number; seen: string; said: string; tries: number };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Attempt {
@@ -268,6 +273,11 @@ pub(crate) struct Attempt {
     /// The reason the add stays,
     /// or the line that says how it was settled.
     pub(crate) said: String,
+    /// How many looks at a set-aside copy could not compare it,
+    /// so the pass may stop after a few instead of reading a large copy for ever;
+    /// zero for every other record,
+    /// and for a record an earlier release wrote.
+    pub(crate) tries: u32,
 }
 
 /// Write the record of one slot's try.
@@ -287,12 +297,13 @@ pub(crate) fn write_attempt(
     // const text = `nonce=${nonce}\nstate=...\n`;
     // ```
     let text: String = format!(
-        "nonce={nonce}\nstate={}\npid={}\nseen={}\nsaid={}\n",
+        "nonce={nonce}\nstate={}\npid={}\nseen={}\nsaid={}\ntries={}\n",
         attempt.state.word(),
         attempt.pid,
         attempt.seen,
         // `&x` lends a value and `as_bytes` views text as its bytes.
-        bytes_as_hexadecimal(attempt.said.as_bytes())
+        bytes_as_hexadecimal(attempt.said.as_bytes()),
+        attempt.tries
     );
     return replace_private_file(home.join(attempt_name(slot)).as_path(), text.as_bytes());
 }
@@ -328,6 +339,7 @@ pub(crate) fn read_attempt(
         pid: 0,
         seen: String::new(),
         said: String::new(),
+        tries: 0,
     };
     for line in text.lines() {
         // `?` returns "none" for a line without `=`.
@@ -353,6 +365,10 @@ pub(crate) fn read_attempt(
         }
         if key == "seen" {
             attempt.seen = String::from(value);
+        }
+        // An older record has no such line, and nothing was tried yet.
+        if key == "tries" {
+            attempt.tries = value.parse().ok()?;
         }
         // A try that has not ended has said nothing, and no bytes spell as no digits.
         if key == "said" && !value.is_empty() {
@@ -477,6 +493,31 @@ pub(crate) fn withdraw_the_word_to_give_way(
 /// ```
 pub(crate) fn a_process_runs(pid: u32) -> bool {
     return Path::new("/proc").join(pid.to_string()).exists();
+}
+
+/// What:
+///  Whether the claim owner `owner` is the commit service's running try to settle `slot`.
+/// Why:
+///  A live claim on a slot is either an add still being made or the service's try
+///  to settle an add that was cut off,
+///  and only the attempt record tells the two apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTry = attempt?.state === 'running' && attempt.pid === owner && runs(attempt.pid);
+/// ```
+pub(crate) fn the_live_owner_is_a_try_to_settle(
+    home: &Path,
+    slot: &str,
+    owner: i64,
+    nonce: Option<&str>,
+) -> bool {
+    let Some(attempt) = read_attempt(home, slot, nonce) else {
+        return false;
+    };
+    return attempt.state == AttemptState::Running
+        && i64::from(attempt.pid) == owner
+        && a_process_runs(attempt.pid);
 }
 
 /// Whether the word at `marker` is one of a removal that still runs.

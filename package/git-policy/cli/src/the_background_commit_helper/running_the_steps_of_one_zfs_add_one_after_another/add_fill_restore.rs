@@ -151,7 +151,7 @@ pub(super) fn restore_the_clone(
             input.source,
             input.context,
             (input.admin_path, input.clone_root),
-            input.hash_length,
+            (input.hash_length, input.capture.index.mtime),
         ),
     )?;
     let checked: usize = end_step_with(

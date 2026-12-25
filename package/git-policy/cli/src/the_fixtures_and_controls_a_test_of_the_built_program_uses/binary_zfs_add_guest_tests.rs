@@ -163,7 +163,7 @@ const WAIT: Duration = Duration::from_secs(60);
 /// ```ts
 /// const COMMAND_CEILING = supervisorLimits.SHARED.backstop; // 600_000 ms
 /// ```
-const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
+pub(super) const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 
 /// What:
 ///  `fn the_child_has_ended_without_reaping(child: &Child) -> bool` answers whether the add this arm started has
@@ -478,7 +478,7 @@ pub(super) struct Fixture {
     /// The OpenZFS userspace.
     sbin: String,
     /// Both the Git command and its root handler must use the selected program.
-    wrapper: PathBuf,
+    pub(super) wrapper: PathBuf,
 }
 
 /// Only the freshly allocated device and directory number may change between empty guest pools.
@@ -1003,7 +1003,7 @@ impl Fixture {
     }
 
     /// The link the arm starts as `git`.
-    fn make_the_wrapper_link(&self) {
+    pub(super) fn make_the_wrapper_link(&self) {
         let bin: PathBuf = self.bin_folder();
         std::fs::create_dir_all(bin.as_path()).expect("the bin folder");
         std::fs::create_dir_all(self.home_folder().as_path()).expect("the home folder");
@@ -1151,10 +1151,10 @@ impl Fixture {
     }
 
     /// Run one real Git command in the checkout and require success.
-    fn git(
+    pub(super) fn git(
         &self,
         arguments: &[&str],
-    ) {
+    ) -> String {
         // What: one real Git command of the fixture, built as the command the bounded wait takes.
         // Why:  a Git a lock or a slow disk holds answering would hold the guest run, and the arm's ceiling ends it.
         let mut command: Command = Command::new("/usr/bin/git");
@@ -1182,6 +1182,7 @@ impl Fixture {
             String::from_utf8_lossy(output.stdout.as_slice()),
             String::from_utf8_lossy(output.stderr.as_slice())
         );
+        return String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     }
 
     /// The binding one slot holds,
@@ -1264,7 +1265,7 @@ impl Fixture {
 
     /// Run one add to its end,
     /// mounting the clone when it appears.
-    fn run_add(
+    pub(super) fn run_add(
         &self,
         name: &str,
     ) -> Output {
@@ -3671,6 +3672,121 @@ fn a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for() {
     let _carried_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join(CARRIED));
     let _the_untracked_file_gone: std::io::Result<()> =
         std::fs::remove_file(fixture.root.join("notes.txt"));
+}
+
+/// What:
+///  The starts of one Git subcommand that also carry `required_word` when one is named,
+///  read from the events Git writes to the file `GIT_TRACE2_EVENT` names.
+/// Why:
+///  A count of Git processes holds how often one ZFS add asks Git for the same answer,
+///  and a trace sees every child the wrapper starts without changing the add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const starts = (trace, subcommand, required) => events(trace).filter((e) => e.argv.includes(subcommand) && (!required || e.argv.includes(required)));
+/// ```
+fn starts_of_git_subcommand(
+    trace: &Path,
+    subcommand: &str,
+    required_word: Option<&str>,
+) -> Vec<String> {
+    let events: String = std::fs::read_to_string(trace).expect("Git wrote its events");
+    let mut starts: Vec<String> = Vec::new();
+    for line in events.lines() {
+        let event: serde_json::Value = serde_json::from_str(line).expect("one JSON event a line");
+        if event["event"] != "start" {
+            continue;
+        }
+        let words: Vec<&str> = event["argv"]
+            .as_array()
+            .expect("the words of a start")
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .collect();
+        if !words.contains(&subcommand) {
+            continue;
+        }
+        if let Some(needed) = required_word
+            && !words.contains(&needed)
+        {
+            continue;
+        }
+        starts.push(words.join(" "));
+    }
+    return starts;
+}
+
+/// What:
+///  One whole ZFS add from a dirty main checkout starts the Git listings and statuses this test counts,
+///  and prints them as a measurement line.
+/// Why:
+///  The first writer read the counts from the code;
+///  only a real add in the ZFS guest shows how many of each Git process actually start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trace = '/root/zfs-add-dirty-events.jsonl'; const add = runAdd({ env: { GIT_TRACE2_EVENT: trace } });
+/// console.log(countsOf({ lsFilesOthers: startsOf(trace, 'ls-files', '--others'), status: startsOf(trace, 'status') }));
+/// ```
+#[test]
+fn a_dirty_checkout_add_counts_the_git_listings_it_starts() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let first: String = fixture.head_commit();
+    std::fs::write(fixture.root.join("plain.txt"), b"second plain\n")
+        .expect("the second commit's file");
+    fixture.git(&["add", "--", "plain.txt"]);
+    fixture.git(&[
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "--quiet",
+        "-m",
+        "second",
+    ]);
+    let second: String = fixture.head_commit();
+    fixture.git(&["reset", "--hard", first.as_str()]);
+    std::fs::write(fixture.root.join("plain.txt"), b"an uncommitted edit\n").expect("the edit");
+    std::fs::remove_file(fixture.root.join("second.txt"))
+        .expect("the tracked file is deleted in the source");
+    std::fs::write(fixture.root.join("notes.txt"), b"untracked\n")
+        .expect("an untracked file no rule ignores");
+    std::fs::create_dir_all(fixture.root.join(".claude")).expect("the ignored folder");
+    std::fs::write(fixture.root.join(CARRIED), b"kept\n")
+        .expect("an ignored file the clone carries");
+    fixture.clear_the_slot(DIRTY_SLOT);
+    let trace: PathBuf = PathBuf::from("/root/zfs-add-dirty-events.jsonl");
+    let _stale_trace: std::io::Result<()> = std::fs::remove_file(trace.as_path());
+    let mut command: Command = fixture.add_command_at(DIRTY_SLOT, Some(second.as_str()));
+    command.env("GIT_TRACE2_EVENT", trace.as_path());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.mount_when_the_clone_appears(DIRTY_SLOT, &child);
+    let dirty: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(dirty.stderr.as_slice()).into_owned();
+    assert!(
+        dirty.status.success(),
+        "the add of a dirty checkout failed: {said}"
+    );
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the dirty add took the clone route: {said}"
+    );
+    let ls_files_others: Vec<String> =
+        starts_of_git_subcommand(trace.as_path(), "ls-files", Some("--others"));
+    let statuses: Vec<String> = starts_of_git_subcommand(trace.as_path(), "status", None);
+    println!(
+        "MEASUREMENT zfs-add-dirty ls-files-others={} status={}",
+        ls_files_others.len(),
+        statuses.len()
+    );
+    fixture.clear_the_slot(DIRTY_SLOT);
+    fixture.git(&["reset", "--hard", first.as_str()]);
+    let _carried_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join(CARRIED));
+    let _notes_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join("notes.txt"));
 }
 
 //endregion The dirty checkout, restored to the commit the add asks for

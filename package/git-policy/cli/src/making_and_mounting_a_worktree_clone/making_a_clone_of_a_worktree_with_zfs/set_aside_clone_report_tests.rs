@@ -82,6 +82,7 @@ fn a_kept_copy_is_named_in_one_short_line_and_doctor_says_why() {
         pid: 1,
         seen: String::new(),
         said: String::from("the root handler did not mount the copy"),
+        tries: 0,
     };
     write_attempt(folder.as_path(), key.as_str(), NONCE, &note).expect("the note writes");
     let blocked: String = doctor_set_aside_clones_report(common.as_path());
@@ -111,5 +112,14 @@ fn a_kept_copy_is_named_in_one_short_line_and_doctor_says_why() {
     let said: String = doctor_set_aside_clones_report(common.as_path());
     assert!(said.contains(note.said.as_str()), "{said}");
     assert!(said.contains("mount --types zfs"), "{said}");
+    // A folder whose binding cannot be read keeps its clone on the pool, so doctor names it.
+    let unreadable: PathBuf = given_up_folder(common.as_path()).join("given-up-unreadable");
+    std::fs::create_dir_all(unreadable.as_path()).expect("a folder with no binding");
+    let told: String = doctor_set_aside_clones_report(common.as_path());
+    assert!(
+        told.contains(unreadable.display().to_string().as_str()),
+        "{told}"
+    );
+    assert!(told.contains("cannot be read"), "{told}");
     remove(root.as_path());
 }

@@ -91,13 +91,12 @@ pub struct Skip {
 ///  the step and call,
 ///  the signal,
 ///  the missing record,
-///  the deadline,
 ///  the scratch directory,
 ///  or the fork.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Refusal = { kind: 'arm'; step: Step; failure: Failure } | { kind: 'deadline'; deadline: Duration } | ...;
+/// type Refusal = { kind: 'arm'; step: Step; failure: Failure } | { kind: 'signaled'; signal: number } | ...;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Refusal {
@@ -107,11 +106,6 @@ pub enum Refusal {
         step: CompanionStep,
         /// The call and its errno.
         failure: Failure,
-    },
-    /// The child did not answer within the deadline.
-    Deadline {
-        /// The bound that passed.
-        deadline: Duration,
     },
     /// The child died of a signal,
     /// naming the step that was in flight.
@@ -221,12 +215,6 @@ impl Refusal {
                 step.name(),
                 answered(*failure)
             ),
-            Refusal::Deadline {
-                deadline,
-            } => format!(
-                "managed add refused: the account companion did not answer within its deadline ({} ms); this slot takes {THE_FALLBACK_ROUTE}.",
-                deadline.as_millis()
-            ),
             Refusal::ChildSignaled {
                 step_in_flight,
                 signal,
@@ -261,6 +249,30 @@ impl Refusal {
             }
         };
     }
+}
+
+/// What:
+///  The line an add prints while its companion is alive and has not answered.
+///  `String` is owned text (not `&str`,
+///  a borrowed view),
+///  because the line is built here.
+/// Why:
+///  A silent wait cannot be told from a hang,
+///  so the line names what is waited for,
+///  its process and how long.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWaitingLine = (pid: number, waited: number): string => `still waiting ...`;
+/// ```
+pub fn the_waiting_line(
+    pid: libc::pid_t,
+    waited: Duration,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: still waiting, {} s so far, for the account companion (process {pid}), the check a ZFS add runs before its first write. That process is alive, so the add goes on as a ZFS clone once it answers. Ending this command ends that process too.",
+        waited.as_secs()
+    );
 }
 
 /// Controls stay out of the release executable.

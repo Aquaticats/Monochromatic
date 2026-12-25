@@ -60,6 +60,54 @@ fn every_kind_the_walk_meets_is_read() {
 }
 
 #[test]
+fn a_path_whose_folder_is_gone_is_absent_and_has_no_folder_to_open() {
+    let root: PathBuf = a_tree("walk-missing-folder");
+    // The second path shares the first's missing folder, which the walk holds on to.
+    let paths: Vec<&[u8]> = vec![b"gone/first", b"gone/second", b"a.txt"];
+    let mut seen: Vec<(FoundKind, bool)> = Vec::new();
+    walk_paths(
+        root.as_path(),
+        paths.iter(),
+        |path| return path,
+        |_item, _path, found, parent, _name| {
+            seen.push((found.kind, parent.is_some()));
+            return Ok(());
+        },
+    )
+    .expect("a folder that is not there is no refusal");
+    assert_eq!(
+        seen,
+        vec![
+            (FoundKind::Absent, false),
+            (FoundKind::Absent, false),
+            (FoundKind::Regular, true),
+        ]
+    );
+    remove(root.as_path());
+}
+
+/// Only a folder that is not there leaves its paths absent.
+/// A file standing where the folder was stays a refusal,
+/// as a link does.
+#[test]
+fn a_folder_that_became_a_file_is_refused() {
+    let root: PathBuf = a_tree("walk-file-parent");
+    let through_file: Vec<&[u8]> = vec![b"a.txt/below"];
+    let refusal: String = walk_paths(
+        root.as_path(),
+        through_file.iter(),
+        |path| return path,
+        |_item, _path, _found, _parent, _name| return Ok(()),
+    )
+    .expect_err("a file stands where the folder was");
+    assert!(
+        refusal.contains("cannot be opened without a link"),
+        "{refusal}"
+    );
+    remove(root.as_path());
+}
+
+#[test]
 fn a_folder_and_a_climbing_path_are_refused() {
     let root: PathBuf = a_tree("walk-refusals");
     let folders: Vec<&[u8]> = vec![b"folder"];
@@ -166,6 +214,7 @@ fn tracked_names_do_not_need_a_spare_descriptor_for_every_visit() {
         |_item, path, found, parent, _name| {
             assert!(
                 parent
+                    .expect("the path stands in an open folder")
                     .metadata()
                     .expect("the borrowed parent is open")
                     .is_dir()

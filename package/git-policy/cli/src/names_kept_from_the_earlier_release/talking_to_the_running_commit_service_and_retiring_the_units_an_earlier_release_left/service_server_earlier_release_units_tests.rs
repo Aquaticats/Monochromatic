@@ -690,25 +690,21 @@ fn a_server(
 }
 
 /// What:
-///  Starts the server with the manager's start never asked,
+///  Starts the server of an address a service already holds,
 ///  and answers what the start came to.
 /// Why:
-///  The scope would be a second program on an address the stand-in service already holds,
-///  so nothing about either arm depends on a manager's start.
+///  The start finds the address held before it asks a manager or starts a program,
+///  so nothing about either arm depends on a manager's start,
+///  and the stand-in client's record shows it if the start ever got that far.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// startSeamed(server, 500, () => undefined)
+/// startWithin(server, 500)
 /// ```
 fn a_start(server: &ServerToStart) -> StartAttempt {
-    let mut asked: Box<dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>> =
-        Box::new(|_program, _server| {
-            return Ok(None);
-        });
-    return crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_seamed(
+    return crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_within(
         server,
         Duration::from_millis(500),
-        asked.as_mut(),
     );
 }
 

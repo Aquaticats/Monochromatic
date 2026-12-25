@@ -26,6 +26,11 @@
 use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_route_claim::take_the_claim;
+use super::refusing_a_command_in_the_folder_of_an_unfinished_add::{
+    Scan,
+    is_the_adds_own,
+    scan_and_judge_the_folder,
+};
 /// Import what a command elsewhere does and what the service settled.
 /// What:
 ///  `what_a_command_elsewhere_says` reads records and asks the service,
@@ -58,9 +63,8 @@ use super::unfinished_add_finish::{
 };
 use super::unfinished_add_recovery_slots::{
     Meeting,
+    a_typed_add_or_removal_names_this_slot,
     canonical_or_itself,
-    a_route_of_its_own_settles,
-    meetings_for,
     names_the_same_slot,
     selected_registration,
     slot_inside,
@@ -146,7 +150,10 @@ pub(super) fn settle_one(
     };
     // The add continues its recorded request through the route's own resume, and the removal route clears the slot
     //  and prints what it removed.
-    if a_route_of_its_own_settles(meeting.record, add_destination, removal_destination) {
+    if a_typed_add_or_removal_names_this_slot(
+        meeting.record,
+        [add_destination, removal_destination],
+    ) {
         return Ok(None);
     }
     let inside_this_slot: bool = match inside_slot {
@@ -266,6 +273,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
     direct_add_destination: Option<&Path>,
     direct_removal_destination: Option<&Path>,
     a_worktree_command: bool,
+    a_worktree_list: bool,
 ) -> Result<Vec<String>, String> {
     let Some(start) = command_start else {
         return Ok(Vec::new());
@@ -297,6 +305,8 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             }
         }
     }
+    // Slots whose running add typed this command: the add holds their claim, so nothing here settles them.
+    let mut own: Vec<PathBuf> = Vec::new();
     for directory in &common_dirs {
         lines.extend(what_the_service_settled(
             directory.as_path(),
@@ -312,9 +322,17 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                     || the_slot_stood_in(targeted.as_slice(), directory.as_path(), slot).is_some();
             },
         ));
-        let meetings = match meetings_for(std::slice::from_ref(directory)) {
-            Ok(records) => records,
-            Err(reason) => {
+        let routed = [direct_add_destination, direct_removal_destination];
+        let meetings = match scan_and_judge_the_folder(
+            directory,
+            &targeted,
+            routed,
+            &mut own,
+            a_worktree_list,
+        ) {
+            Scan::Meets(records) => records,
+            Scan::Refused(line) => return Err(line),
+            Scan::Unreadable(reason) => {
                 lines.push(format!(
                     "monochromatic-git-policy-cli: unfinished worktree recovery could not inspect {} ({reason}). Its unfinished worktrees were left alone.\n",
                     directory.display()
@@ -323,6 +341,10 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             }
         };
         for (common, slot, record) in &meetings {
+            // The running add typed this command, and holds the claim the settling would ask for.
+            if is_the_adds_own(&own, slot) {
+                continue;
+            }
             if let Some(registration) = record.registration_path()
                 && registrations.contains(&canonical_or_itself(&registration))
             {
@@ -338,11 +360,14 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             };
             let inside_slot: Option<&Path> =
                 the_slot_stood_in(targeted.as_slice(), common.as_path(), slot);
-            if a_route_of_its_own_settles(
+            if a_typed_add_or_removal_names_this_slot(
                 record,
-                direct_add_destination,
-                direct_removal_destination,
+                [direct_add_destination, direct_removal_destination],
             ) {
+                continue;
+            }
+            // A worktree listing inside the slot is read-only, and no refusal or settle stops it.
+            if a_worktree_list && inside_slot.is_some() {
                 continue;
             }
             // Only a command inside the worktree settles it itself. For every other command the add costs a record
@@ -364,6 +389,18 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
         }
     }
     for slot_path in targeted.iter().map(the_slot_path) {
+        if own.contains(&slot_path.to_path_buf()) {
+            continue;
+        }
+        // The add, a removal, and a worktree listing are never stopped by the copied-administration check.
+        if a_worktree_list
+            || [direct_add_destination, direct_removal_destination]
+                .into_iter()
+                .flatten()
+                .any(|destination| return names_the_same_slot(destination, slot_path))
+        {
+            continue;
+        }
         let git_entry: PathBuf = slot_path.join(".git");
         let unsafe_entry: bool = match std::fs::symlink_metadata(git_entry.as_path()) {
             Ok(metadata) => !metadata.is_file(),

@@ -282,3 +282,20 @@ The type `Detached` is now `BackgroundServer`,
 with the manager's client beside the program,
 `spawn` is now `start_as_a_process_of_its_own`,
 and the manager's `start` is now `start_through_the_manager`.
+
+## The order of the two starts, moved after the files, 2026-12-25
+
+The order in which the two starts are tried,
+and the waits between them,
+moved from `start_seamed` in the wrapper's
+`src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_server_start_by_the_wrapper.rs`
+into the library's
+`src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_that_waits_until_the_server_answers.rs`,
+again because the browser picker (issue 6449) needs the same order.
+The wrapper's `start_within` calls `start_and_wait_until_it_answers` there.
+The count of plain starts one command makes,
+`STARTS_PER_COMMAND`,
+is now the library's `PLAIN_STARTS_PER_CALL`,
+and the wait for a greeting,
+`waits_for_a_greeting_of`,
+is now the library's wait for whatever the caller says an answer is.

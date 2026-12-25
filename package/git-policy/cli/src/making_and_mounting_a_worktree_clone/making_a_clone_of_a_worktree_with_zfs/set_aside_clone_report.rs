@@ -29,6 +29,7 @@
 use super::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
+    GIVEN_UP_CLONE_LOOK_LIMIT,
     read_attempt,
 };
 /// Import the record of an add and the finding of the set-aside copies.
@@ -47,6 +48,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::{
     GivenUpClone,
     given_up_clones,
+    given_up_folders_without_a_readable_record,
 };
 /// Import the command that destroys one dataset and no other of its name.
 /// What:
@@ -223,6 +225,18 @@ pub(crate) fn doctor_set_aside_clones_report(common_dir: &Path) -> String {
                 "zfs: set-aside copy: {}\n",
                 the_words_about_a_kept_set_aside_clone(&clone.record, found.said.as_str())
             ),
+            Some(found)
+                if found.state == AttemptState::Asked
+                    && found.tries >= GIVEN_UP_CLONE_LOOK_LIMIT =>
+            {
+                format!(
+                    "zfs: set-aside copy `{}` of the add of `{}` could not be compared in {} looks and is left as it is without another look; the last look said: {}\n",
+                    clone.record.clone_dataset,
+                    the_slot_of(&clone.record),
+                    found.tries,
+                    found.said
+                )
+            }
             Some(found) if !found.said.is_empty() => format!(
                 "zfs: set-aside copy `{}` of the add of `{}` waits to be looked through; the last look could not be made: {}\n",
                 clone.record.clone_dataset,
@@ -236,6 +250,16 @@ pub(crate) fn doctor_set_aside_clones_report(common_dir: &Path) -> String {
             ),
         };
         report.push_str(line.as_str());
+    }
+    for folder in given_up_folders_without_a_readable_record(common_dir) {
+        report.push_str(
+            format!(
+                "zfs: set-aside copy folder {} cannot be read, so its clone is named by no set-aside copy: {}\n",
+                folder.folder.display(),
+                folder.reason
+            )
+            .as_str(),
+        );
     }
     return report;
 }

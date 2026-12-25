@@ -291,6 +291,7 @@ pub(super) fn what_a_command_elsewhere_says(
         pid: std::process::id(),
         seen: String::new(),
         said: String::new(),
+        tries: 0,
     };
     // What: `if let Err(e) = ..` runs the block only on a failure.
     // Why:  Without a record the next command would ask again.

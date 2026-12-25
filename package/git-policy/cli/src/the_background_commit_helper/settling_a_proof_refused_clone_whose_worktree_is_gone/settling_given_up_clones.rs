@@ -88,6 +88,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
+    GIVEN_UP_CLONE_LOOK_LIMIT,
     read_attempt,
     what_the_records_say,
     write_attempt,
@@ -317,7 +318,44 @@ fn look_through_one(
     if it_was_kept_already(clone) {
         return None;
     }
+    // A copy whose comparison could not be made a few times is left for doctor rather than read on every pass.
+    if it_was_looked_at_enough(clone) {
+        return None;
+    }
     return Some(prove_and_end(common_dir, clone, pool));
+}
+
+/// What:
+///     How many looks at this copy ended with the copy not compared.
+/// Why:
+///     Only an `Asked` note says a comparison could not be made;
+///     every other state says the copy is kept or settled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const triesSoFar = (clone): number => readAttempt(...)?.state === 'asked' ? attempt.tries : 0;
+/// ```
+fn tries_so_far(clone: &GivenUpClone) -> u32 {
+    return read_attempt(
+        clone.folder.as_path(),
+        clone.key.as_str(),
+        Some(clone.record.nonce.as_str()),
+    )
+    .filter(|attempt| return attempt.state == AttemptState::Asked)
+    .map_or(0, |attempt| return attempt.tries);
+}
+
+/// What:
+///     Whether this copy has spent the few looks it gets when its comparison cannot be made.
+/// Why:
+///     Reading a whole clone again on every pass was the slow computer issue 7300 was about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lookedAtEnough = (clone): boolean => triesSoFar(clone) >= GIVEN_UP_CLONE_LOOK_LIMIT;
+/// ```
+fn it_was_looked_at_enough(clone: &GivenUpClone) -> bool {
+    return tries_so_far(clone) >= GIVEN_UP_CLONE_LOOK_LIMIT;
 }
 
 /// What:
@@ -359,11 +397,14 @@ fn prove_and_end(
     pool: &dyn SettlingClonePool,
 ) -> String {
     let record: &BindingRecord = &clone.record;
+    // The failed looks already spent, so the next failure carries one more.
+    let tried: u32 = tries_so_far(clone);
     let mut attempt: Attempt = Attempt {
         state: AttemptState::Running,
         pid: std::process::id(),
         seen: String::new(),
         said: String::new(),
+        tries: tried,
     };
     // The note only shows who is looking: the claim already keeps others out.
     note_the_look(clone, &attempt);
@@ -388,10 +429,17 @@ fn prove_and_end(
         if std::fs::symlink_metadata(kept_path).is_ok() {
             return keep_and_name(clone, said.as_str());
         }
-        // `Asked` is looked at again by the next pass, and `doctor` reads why this one could not.
+        // `Asked` is looked at again until the few looks run out, and `doctor` reads why the last one could not.
         attempt.state = AttemptState::Asked;
+        attempt.tries = tried.saturating_add(1);
         attempt.said = said.clone();
         note_the_look(clone, &attempt);
+        if attempt.tries >= GIVEN_UP_CLONE_LOOK_LIMIT {
+            return format!(
+                "the set-aside clone `{}` could not be looked through in {} looks and is left as it is for `doctor` ({said})",
+                record.clone_dataset, attempt.tries
+            );
+        }
         return format!(
             "the set-aside clone `{}` could not be looked through and is tried again ({said})",
             record.clone_dataset
@@ -490,6 +538,7 @@ fn keep_and_name(
             pid: std::process::id(),
             seen: what_the_records_say(clone.folder.as_path(), clone.key.as_str(), &clone.record),
             said: String::from(why),
+            tries: tries_so_far(clone),
         },
     );
     return the_words_about_a_kept_set_aside_clone(&clone.record, why);

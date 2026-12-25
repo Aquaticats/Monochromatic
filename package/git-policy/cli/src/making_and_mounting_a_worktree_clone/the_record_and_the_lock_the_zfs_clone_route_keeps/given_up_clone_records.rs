@@ -49,7 +49,10 @@ use super::record_publication::read_binding;
 /// ```ts
 /// import { homeFolder } from './registration_home';
 /// ```
-use super::registration_home::home_folder;
+use super::registration_home::{
+    binding_name,
+    home_folder,
+};
 /// Import the number ZFS gives one dataset.
 /// What:
 ///     `DatasetGuid` wraps that number so it is not mixed with other numbers.
@@ -174,6 +177,67 @@ pub(crate) fn given_up_clones(common_dir: &Path) -> Vec<GivenUpClone> {
     // The order is by name so two passes take them alike.
     found.sort_by_key(|one| return one.key.clone());
     // Hand back the array.
+    return found;
+}
+
+/// What:
+///     A folder of the set-aside copies whose binding cannot be read,
+///     with the sentence saying why.
+/// Why:
+///     `doctor` must name such a folder,
+///     or its clone stays on the pool for ever with nobody saying so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderWithoutReadableRecord = { folder: string; reason: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct FolderWithoutReadableRecord {
+    /// The folder that holds the copy's records.
+    pub(crate) folder: PathBuf,
+    /// The refusal of the binding file,
+    /// which also names that file.
+    pub(crate) reason: String,
+}
+
+/// What:
+///     Every folder of the set-aside copies that `given_up_clones` passes over
+///     because its binding cannot be read.
+/// Why:
+///     The add writes the binding last,
+///     and a folder left with no readable binding keeps its clone on the pool;
+///     `doctor` names each so a person can look or remove it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function givenUpFoldersWithoutAReadableRecord(commonDir: string): FolderWithoutReadableRecord[]
+/// ```
+pub(crate) fn given_up_folders_without_a_readable_record(
+    common_dir: &Path
+) -> Vec<FolderWithoutReadableRecord> {
+    let Ok(listing) = std::fs::read_dir(given_up_folder(common_dir)) else {
+        return Vec::new();
+    };
+    // `mut` lets the array grow.
+    let mut found: Vec<FolderWithoutReadableRecord> = Vec::new();
+    for entry in listing.flatten() {
+        let Ok(key) = entry.file_name().into_string() else {
+            continue;
+        };
+        let folder: PathBuf = entry.path();
+        if !folder.is_dir() {
+            continue;
+        }
+        if let Err(refusal) = read_binding(&folder, &key) {
+            // `message` names the file and the ways forward.
+            let reason: String = refusal.message(folder.join(binding_name(&key)).as_path());
+            found.push(FolderWithoutReadableRecord {
+                folder,
+                reason,
+            });
+        }
+    }
+    found.sort_by_key(|one| return one.folder.clone());
     return found;
 }
 

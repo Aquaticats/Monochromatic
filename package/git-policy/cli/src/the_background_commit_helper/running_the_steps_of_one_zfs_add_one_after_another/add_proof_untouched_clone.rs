@@ -59,10 +59,13 @@ use super::add_proof_shared_by_the_settle_and_the_comparison::{
 use super::add_proof_objects::TheProofPlace;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
-    a_mount_is_asked_for,
-    cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
+use super::add_proof_mount_request_back::{
+    a_mount_is_asked_for,
+    cancel_a_pending_mount,
+};
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_own_destroy::TheWaitAnAddLends;
 use super::add_proof_unmounted_clone::{
     mount_the_clone_at_its_slot,
     refuse_a_slot_that_holds_other_entries,
@@ -137,18 +140,57 @@ pub(crate) fn the_copy_holds_what_it_was_made_with(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AsItWasMade = 'untouched' | 'prove-it' | 'held-by-another-namespace';
+/// type AsItWasMade = 'untouched' | 'prove-it' | 'held';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum AsItWasMade {
     /// The copy is unmounted and nobody wrote into it,
     /// so it may be destroyed.
-    Untouched,
+    Untouched {
+        /// The written space read before the last proof,
+        /// and nothing where it could not be read.
+        /// A destroy asked again after a wait compares with it.
+        written_before_the_last_proof: Option<u64>,
+    },
     /// Nothing proves the copy untouched,
     /// so the frozen proof decides.
     ProveIt,
-    /// Another mount namespace keeps the copy mounted.
-    HeldByAnotherNamespace,
+    /// Something keeps the copy mounted:
+    /// another mount namespace,
+    /// or,
+    /// for an add that waited,
+    /// a process that keeps it busy.
+    Held,
+}
+
+impl AsItWasMade {
+    /// What:
+    ///  The written space an untouched answer carries,
+    ///  and nothing for another answer.
+    ///  `Option<u64>` is `number | undefined`.
+    /// Why:
+    ///  The destroy that follows is asked again only over that value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const written = made.kind === 'untouched' ? made.writtenBeforeTheLastProof : undefined;
+    /// ```
+    pub(crate) fn written_before_the_last_proof(self) -> Option<u64> {
+        // What: `if let` runs the block only for the variant it names, and binds what it carries.
+        // Why:  only an untouched copy carries a value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (self.kind === 'untouched') return self.writtenBeforeTheLastProof;
+        // ```
+        if let AsItWasMade::Untouched {
+            written_before_the_last_proof,
+        } = self
+        {
+            return written_before_the_last_proof;
+        }
+        return None;
+    }
 }
 
 /// Wait at one step when a guest control names it.
@@ -206,6 +248,7 @@ fn ask_and_unmount(
     record: &BindingRecord,
     made_with: u64,
     every_entry: EveryEntry,
+    waiting: Option<TheWaitAnAddLends<'_>>,
 ) -> Result<(AsItWasMade, Vec<String>), StepRefusal> {
     let mut mounted: bool =
         the_clone_is_mounted(place.destination, record).map_err(StepRefusal::refused)?;
@@ -268,16 +311,28 @@ fn ask_and_unmount(
             }
         }
         hold_at(HOLD_BEFORE_THE_UNMOUNT_STEP)?;
-        let (answer, unmount_lines) =
-            unmount_a_recorded_clone(place.common_dir, place.destination, record, place.device)?;
+        let (answer, unmount_lines) = unmount_a_recorded_clone(
+            place.common_dir,
+            place.destination,
+            record,
+            place.device,
+            waiting,
+        )?;
         lines = unmount_lines;
-        if answer == AddedCloneUnmount::HeldByAnotherNamespace {
-            return Ok((AsItWasMade::HeldByAnotherNamespace, lines));
+        if answer == AddedCloneUnmount::Held {
+            return Ok((AsItWasMade::Held, lines));
         }
     }
     hold_at(HOLD_AFTER_THE_UNMOUNT_STEP)?;
-    // No writer is left after the unmount, so each way asks once more about what happened before it. Where the
-    // written space was enough, the value recorded when the copy was made has to stand.
+    // The written space a later ask for the destroy compares with is read before the last proof that follows: a
+    // write after this read changes it, and a write before it is one that proof sees. Where the written space was
+    // enough, that proof is that the value recorded when the copy was made still stands.
+    let written_before_the_last_proof: Option<u64> = if shown.is_some() {
+        written_now(place, record).ok()
+    } else {
+        Some(made_with)
+    };
+    // No writer is left after the unmount, so each way asks once more about what happened before it.
     match shown {
         Some(found) => {
             let changed: Option<String> =
@@ -299,7 +354,12 @@ fn ask_and_unmount(
             }
         }
     }
-    return Ok((AsItWasMade::Untouched, lines));
+    return Ok((
+        AsItWasMade::Untouched {
+            written_before_the_last_proof,
+        },
+        lines,
+    ));
 }
 
 /// What:
@@ -326,6 +386,7 @@ pub(crate) fn unmount_a_clone_nobody_wrote_into(
     place: TheProofPlace<'_>,
     record: &BindingRecord,
     every_entry: EveryEntry,
+    waiting: Option<TheWaitAnAddLends<'_>>,
 ) -> Result<(AsItWasMade, Vec<String>), StepRefusal> {
     if record.clone_guid.is_none()
         || !the_clone_stands(place.device, record).map_err(StepRefusal::refused)?
@@ -344,7 +405,7 @@ pub(crate) fn unmount_a_clone_nobody_wrote_into(
     };
     let entered: bool = begin_step("zfsProofUntouched");
     let asked: Result<(AsItWasMade, Vec<String>), StepRefusal> =
-        ask_and_unmount(place, record, made_with, every_entry);
+        ask_and_unmount(place, record, made_with, every_entry, waiting);
     end_step(entered);
     return asked;
 }
@@ -371,7 +432,12 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
         device: steps.device,
     };
     let (made, lines): (AsItWasMade, Vec<String>) =
-        unmount_a_clone_nobody_wrote_into(place, record, EveryEntry::IsNotReadWhileSomebodyWaits)?;
+        unmount_a_clone_nobody_wrote_into(
+            place,
+            record,
+            EveryEntry::IsNotReadWhileSomebodyWaits,
+            Some(steps.waiting()),
+        )?;
     for line in lines {
         steps.out.borrow_mut().push(line);
     }

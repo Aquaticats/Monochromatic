@@ -532,12 +532,16 @@ pub const WARM_SCAN_CEILING: Duration = WARM_REQUEST_CONNECT_CEILING;
 
 /// How long a client hears nothing from the service,
 /// heartbeats included,
-/// before it takes the service for stopped.
+/// before it looks at the service's process.
+///  It ends nothing by itself:
+/// a command ends on a silent service only when that process has ended or is shown to be stuck
+/// (`service_client_what_a_silent_service_is_doing.rs`),
+/// because five quiet seconds are no sign of that on a busy computer:
+/// issue 7306 records a commit that ended on them while programs waited for the disk 80% of the time.
 ///  Five beats:
-/// the measured lateness of a beat is a few milliseconds,
-/// so five missing beats are a stopped or frozen process and not a late timer,
-/// and a wrong call costs one resend of the same request,
-/// which the service recognizes by its identity and answers without landing it twice.
+/// the measured lateness of a beat on an idle host is a few milliseconds.
+///  It is also the time between two looks,
+/// and a service that works runs its one-second beat timer five times between them.
 pub const HEARTBEAT_SILENCE: Duration = Duration::from_secs(5);
 
 /// The longest one connection to the commit service is waited for before the client gives it up.

@@ -10,6 +10,7 @@
 
 use super::super::unfinished_add_recovery_slots::{
     Meeting,
+    a_typed_add_or_removal_names_this_slot,
     meetings_for,
     slot_inside,
 };
@@ -105,6 +106,7 @@ fn what_a_command_says(
         None,
         None,
         a_worktree_command,
+        false,
     )
     .expect("a command in another worktree is not stopped")
     .concat();
@@ -220,6 +222,7 @@ fn a_try_that_cannot_succeed_is_made_once_until_something_changes() {
         None,
         None,
         false,
+        false,
     )
     .expect_err("an add that cannot be settled stops a command inside its worktree");
     assert!(inside.contains("cannot be settled ("), "{inside}");
@@ -245,6 +248,7 @@ fn a_settled_line_is_said_once_and_only_to_a_command_about_it() {
         pid: 1,
         seen: String::new(),
         said: String::from("rolled back the add\n"),
+        tries: 0,
     };
     write_attempt(home.as_path(), "topic", "any", &done).expect("the record writes");
     assert_eq!(what_a_command_says(root.as_path(), false), "");
@@ -296,6 +300,7 @@ fn a_kept_set_aside_copy_is_named_only_to_a_command_about_it() {
         pid: 1,
         seen: String::new(),
         said: String::from("person-note.txt is not in the fresh copy"),
+        tries: 0,
     };
     write_attempt(folder.as_path(), key.as_str(), NONCE, &kept).expect("the note writes");
     assert_eq!(what_a_command_says(root.as_path(), false), "");
@@ -312,6 +317,54 @@ fn a_kept_set_aside_copy_is_named_only_to_a_command_about_it() {
             "the reason is left to doctor: {said}"
         );
     }
+    remove(root.as_path());
+}
+
+/// The one question both the folder refusal and the settling ask:
+/// a typed add or removal either names this record's slot or it does not,
+/// in both path spellings and for a record whose slot is not readable.
+#[test]
+fn a_typed_add_or_removal_names_this_slot_answers_for_each_destination() {
+    let root: PathBuf = fixture("unfinished-add-typed-route");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let slot: PathBuf = root.join(".claude").join("worktrees").join("topic");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.as_path()).expect("the slot folder");
+    let record: BindingRecord = record_naming(
+        Phase::Registered,
+        slot.as_path(),
+        registration.as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
+    );
+    assert!(a_typed_add_or_removal_names_this_slot(
+        &record,
+        [Some(slot.as_path()), None]
+    ));
+    assert!(a_typed_add_or_removal_names_this_slot(
+        &record,
+        [None, Some(slot.as_path())]
+    ));
+    assert!(a_typed_add_or_removal_names_this_slot(
+        &record,
+        [None, Some(slot.join("sub").join("..").as_path())]
+    ));
+    assert!(!a_typed_add_or_removal_names_this_slot(
+        &record,
+        [None, None]
+    ));
+    assert!(!a_typed_add_or_removal_names_this_slot(
+        &record,
+        [
+            Some(root.join("elsewhere").as_path()),
+            Some(root.join("other").as_path()),
+        ]
+    ));
+    let mut no_slot: BindingRecord = record.clone();
+    no_slot.slot = Vec::new();
+    assert!(!a_typed_add_or_removal_names_this_slot(
+        &no_slot,
+        [Some(slot.as_path()), None]
+    ));
     remove(root.as_path());
 }
 
@@ -352,7 +405,8 @@ fn a_completed_add_between_scan_and_claim_is_left_alone() {
     );
     publish_under(common.as_path(), &old, slot_name);
     let scanned: Vec<(PathBuf, String, BindingRecord)> =
-        meetings_for(std::slice::from_ref(&common)).expect("the scan reads the mounted record");
+        meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new())
+            .expect("the scan reads the mounted record");
     assert_eq!(scanned.len(), 1, "the scan meets the unfinished add");
     let meeting: Meeting<'_> = Meeting {
         common_dir: common.as_path(),
@@ -406,6 +460,7 @@ fn a_command_inside_a_copied_slot_without_a_readable_record_is_refused() {
         None,
         None,
         false,
+        false,
     )
     .expect_err("a missing binding cannot settle a copied slot");
     assert!(missing.contains("copied Git administration"), "{missing}");
@@ -422,6 +477,7 @@ fn a_command_inside_a_copied_slot_without_a_readable_record_is_refused() {
         &[],
         None,
         None,
+        false,
         false,
     )
     .expect_err("an unreadable binding cannot settle a copied slot");

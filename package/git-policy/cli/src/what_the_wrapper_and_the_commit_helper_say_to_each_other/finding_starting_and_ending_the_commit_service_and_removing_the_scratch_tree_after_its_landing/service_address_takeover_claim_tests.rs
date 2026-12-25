@@ -343,6 +343,43 @@ fn a_claim_is_of_the_file_the_path_names_when_the_lock_is_held() {
 }
 
 /// What:
+///  A claim whose recorded birth time differs does not remove the file at its path,
+///  though device and inode agree.
+/// Why:
+///  A file that took the claim file's path after it went can hold the same inode number;
+///  the birth time is what tells them apart where the filesystem reports one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(claimPath, ''); const claim = { file, path: claimPath, identity: { ...identityOf(file), birth: [1, 0] } }; drop(claim); expect(exists(claimPath)).toBe(true);
+/// ```
+#[test]
+fn a_claim_whose_recorded_birth_time_differs_removes_nothing() {
+    let root: PathBuf = folder("claim-birth-differs");
+    let address: PathBuf = an_address(root.as_path());
+    let claim_path: PathBuf = path(address.as_path());
+    std::fs::write(claim_path.as_path(), b"").expect("a claim file");
+    let file: std::fs::File =
+        std::fs::File::open(claim_path.as_path()).expect("the claim file opens");
+    let mut recorded = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&file)
+        .expect("the claim file's identity");
+    recorded.birth = Some(match recorded.birth {
+        Some((seconds, nanos)) => (seconds + 1, nanos),
+        None => (1, 0),
+    });
+    let claim = AddressTakeoverClaim {
+        file,
+        path: claim_path.clone(),
+        identity: recorded,
+    };
+    drop(claim);
+    assert!(
+        claim_path.exists(),
+        "a file whose birth time is not the recorded one is left where it is"
+    );
+}
+
+/// What:
 ///  A claim on a file the path still names is held,
 ///  so the check only refuses a file that went.
 /// Why:

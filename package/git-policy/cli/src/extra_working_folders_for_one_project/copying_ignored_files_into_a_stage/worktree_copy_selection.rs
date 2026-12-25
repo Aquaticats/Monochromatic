@@ -40,6 +40,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_i
     raw_failure_of,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::{
+    COPY_RUN_RECORDS,
     Prune,
     names_a_private_stage,
 };
@@ -449,8 +450,11 @@ impl CopySelection {
     /// ```
     pub fn prune(&self) -> Prune {
         return match self {
-            CopySelection::MainCheckout => Prune::main_checkout(),
-            CopySelection::Ignored | CopySelection::Paths(_) => Prune::Never,
+            CopySelection::MainCheckout => Prune::CopyMainCheckout {
+                run_records: COPY_RUN_RECORDS,
+            },
+            CopySelection::Ignored => Prune::CopyIgnored,
+            CopySelection::Paths(_) => Prune::Never,
         };
     }
 }

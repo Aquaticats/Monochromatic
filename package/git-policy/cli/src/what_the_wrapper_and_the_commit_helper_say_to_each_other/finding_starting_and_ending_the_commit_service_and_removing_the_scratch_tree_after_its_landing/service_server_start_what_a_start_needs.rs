@@ -167,6 +167,8 @@ impl ServerToStart {
             Bind::Inherited => {}
         }
         words.extend(vec![
+            text_argument("--log"),
+            argument(self.log().as_path()),
             text_argument("--journal"),
             argument(self.journal.as_path()),
             text_argument("--git"),

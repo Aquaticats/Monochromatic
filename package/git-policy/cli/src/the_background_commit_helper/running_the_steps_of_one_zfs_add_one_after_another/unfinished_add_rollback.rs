@@ -40,9 +40,9 @@ use super::add_proof_untouched_clone::{
 use super::add_proof_shown_untouched::EveryEntry;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
-    cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
+use super::add_proof_mount_request_back::cancel_a_pending_mount;
 use super::add_proof_keep_tree_after_a_late_write::{
     MountTheCloneAtItsSlot,
     keep_the_tree_if_written_after_the_comparison,
@@ -169,18 +169,24 @@ pub(super) fn roll_back_the_unfinished_add(
             device: &device,
         };
         // The rollback's tree proof reads every entry anyway when it is needed, so the walk may answer first.
-        let (made, _lines) =
-            match unmount_a_clone_nobody_wrote_into(place, &record, EveryEntry::MayBeRead) {
-                Ok(made) => made,
-                Err(refusal) => return Err(refusal.message),
-            };
+        let (made, _lines) = match unmount_a_clone_nobody_wrote_into(
+            place,
+            &record,
+            EveryEntry::MayBeRead,
+            None,
+        ) {
+            Ok(made) => made,
+            Err(refusal) => return Err(refusal.message),
+        };
         match made {
-            AsItWasMade::Untouched => {
+            AsItWasMade::Untouched {
+                ..
+            } => {
                 tree_proved = true;
                 late_checked = true;
             }
             AsItWasMade::ProveIt => {}
-            AsItWasMade::HeldByAnotherNamespace => {
+            AsItWasMade::Held => {
                 return Err(held_by_another_namespace(&record));
             }
         }
@@ -207,12 +213,17 @@ pub(super) fn roll_back_the_unfinished_add(
             found.is_some()
         };
         if mounted {
-            let (answer, _lines) =
-                match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device) {
-                    Ok(answer) => answer,
-                    Err(refusal) => return Err(refusal.message),
-                };
-            if answer == AddedCloneUnmount::HeldByAnotherNamespace {
+            let (answer, _lines) = match unmount_a_recorded_clone(
+                common_dir,
+                slot_path.as_path(),
+                &record,
+                &device,
+                None,
+            ) {
+                Ok(answer) => answer,
+                Err(refusal) => return Err(refusal.message),
+            };
+            if answer == AddedCloneUnmount::Held {
                 return Err(held_by_another_namespace(&record));
             }
         }

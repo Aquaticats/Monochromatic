@@ -292,6 +292,22 @@ fn a_clone_with_something_else_is_kept_named_and_not_read_again() {
     assert_eq!(shown(&blocked.common), "", "nothing is kept yet");
     let waits: String = doctor_set_aside_clones_report(&blocked.common);
     assert!(waits.contains("the root handler did not mount"), "{waits}");
+    // The few looks run out, so a large copy is not read again on every pass, and doctor names it.
+    let third: Vec<String> = settle_the_given_up_clones(&blocked.common, &unable);
+    assert_eq!(unable.taken(), ["prove"], "{third:?}");
+    assert!(third[0].contains("left as it is"), "{third:?}");
+    assert_eq!(
+        settle_the_given_up_clones(&blocked.common, &unable),
+        Vec::<String>::new(),
+        "no fourth look"
+    );
+    assert_eq!(unable.taken(), Vec::<String>::new());
+    let left: String = doctor_set_aside_clones_report(&blocked.common);
+    assert!(
+        left.contains("could not be compared in 3 looks"),
+        "{left}"
+    );
+    assert!(left.contains("the root handler did not mount"), "{left}");
 }
 
 /// What:

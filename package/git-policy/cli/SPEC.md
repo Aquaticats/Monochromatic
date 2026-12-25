@@ -148,6 +148,9 @@ and the opt-out of each:
   written directly after `add` or `move`.
 - `forced-push`:
   `--no-enforce-forced-push`.
+- `shallow-fetch`:
+  `--no-enforce-shallow-fetch`,
+  written directly after `fetch` or `pull`.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -318,7 +321,8 @@ The optional policies (`markdown/autofix`,
 `security/forbidden-strings`,
 `name-description`,
 `worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
-A no-config invocation therefore runs the built-ins only.
+A no-config invocation therefore runs the built-ins only,
+`shallow-fetch` among them.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
 `mono/catalog-specifiers` links the `monochromatic-catalog-specifier` crate the same way
@@ -976,6 +980,13 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   `doctor` writes no lock and removes no registration,
   and these lines leave its exit status unchanged.
   A directory that does not exist holds no hooks.
+- Failed work records that failed lately are summarized on standard error,
+  one line for each kind,
+  with the count and the reason that repeated most,
+  and no record is listed one by one or changed.
+  A record counts as lately while it is younger than `A_FINISHED_RECORD_IS_READ`,
+  the time a finished record is kept.
+  The exit status never depends on it.
 - Registered worktrees outside the repository's `worktree-place` place are named in a section of its own on standard error,
   one line for each,
   with the place and the move and remove commands,
@@ -1787,9 +1798,27 @@ intent-to-add,
 skip-worktree or assume-unchanged entry,
 or a submodule,
 found anywhere in the index (not only at the first refusal);
-a `.gitattributes` file among the changes or untracked anywhere;
-that untracked listing (`:(glob)**/.gitattributes`) runs real Git with `--no-literal-pathspecs`,
-so a global pathspec mode cannot hide a deep attributes file from the refusal;
+a `.gitattributes` file among the changes or untracked anywhere.
+The status that lists the changes writes no index,
+and runs with Git's own untracked cache as the person's repository configures it
+(`core.untrackedCache` is not overridden):
+a folder whose cached answer Git trusts is not read again for it,
+and a cached name is passed on as the listing would give it,
+as its counts already were.
+A `.gitattributes` file a stale cache hides can pass this status,
+and the restore's own proof then refuses the snapshot and loses nothing.
+It names every untracked file by itself except below a wholly untracked folder,
+which it names alone.
+Where no name it gives is an attributes file,
+those folders are searched for an entry named `.gitattributes`,
+without following links,
+and the listing of untracked attributes files (`:(glob)**/.gitattributes`) is started only where one stands,
+a folder cannot be read,
+or the folders hold more entries than the search reads;
+that listing runs real Git with `--no-literal-pathspecs`,
+so a global pathspec mode cannot hide a deep attributes file from the refusal.
+The ZFS route asks which untracked folders hold a Git repository of their own from the names that status gave,
+and starts no listing of its own for it;
 a sparse checkout;
 a source that is a linked worktree,
 whose index lies outside its directory and so is not in the snapshot;
@@ -4469,6 +4498,18 @@ and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
 A service that cannot see every program of the computer runs no such sweep
 (see "A commit service that cannot see every program removes nothing").
+The service waits for one sweep no longer than `OBJECT_STEP_CEILING`.
+When that wait ends,
+the sweep thread stops by itself at its next worktree,
+and only one sweep of a repository runs at a time.
+Each worktree a sweep starts to look at is recorded beside its record,
+before the look,
+so a slow or stuck worktree costs its own turn only,
+and the next try skips what was already looked at and goes on with the worktrees that are left.
+A try that looked at a worktree buys one more try before the retry limit gives the item up,
+so every sweep ends after some tries,
+however many worktrees there are.
+Whether a worktree may be removed is decided by the same rule as before.
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
 
@@ -4828,6 +4869,18 @@ and a record that is not a record at all,
 which no release can ever read,
 is settled in `failed`
 (`record_of_a_later_release` in `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/work_item.rs`).
+Every record in `failed` carries `lastFailure` and `failedAt`,
+the last words of the failure and the moment it failed,
+including a record whose tries ran out or whose repository was refused.
+Each drain removes a failed record whose worktree or,
+for a removal,
+whose target path is proven gone,
+at once,
+and otherwise removes it once it is older than `A_FINISHED_RECORD_IS_READ`,
+the same time a finished record is kept;
+a whole-worktree removal an earlier release refused,
+which a person's command can still queue again,
+stays until that time as well.
 A retry examines names beginning with the published job kind `subvolume-delete-` in `failed`.
 It reads times only for these candidates,
 keeps oldest first with names breaking ties,
@@ -6226,14 +6279,27 @@ What its answers mean for a person:
   a status pipe the parent cannot read,
   and a child that died of a signal are refused the same way and named in the line.
 
-The wait is bounded by `100 ms`,
-sized from this round's measurement
-(`doc/planning/cli-git-zfs-account-companion-cost.md`):
-the slowest measured run was 2.759 ms and a companion run costs 1.12 to 1.14 of a real add on this host.
-A run that misses the bound is killed with its process group,
-refused as unproven,
-and reported on the deadline's own line.
-A child a signal cannot end keeps its run directory until the next add proves it dead and removes it;
+The wait has no deadline:
+it ends when the child ends.
+A child that is alive and has not answered is late,
+not failed,
+and the managed attach is left only for an answer or an ending of the child.
+The earlier bound of 100 ms,
+sized on an idle host where the slowest measured run was 2.759 ms
+(`doc/planning/cli-git-zfs-account-companion-cost.md`),
+sent an add to Git's own checkout on 2026-12-25 at a load average of 110 to 190
+with programs waiting for the disk 80% of the time
+(issue 7309).
+A child that ends is found when the kernel marks its pid descriptor readable,
+with no time having to pass.
+After `ADD_STANDING_NOTICE_AFTER` (5 s,
+or `CLI_GIT_ADD_NOTICE_SECONDS`) the add prints that it is still waiting,
+naming the child's process and the time waited,
+and again every `ADD_STANDING_NOTICE_REPEAT` (15 s);
+`--quiet` silences the line and not the wait.
+Ending the add ends the child,
+which asks the kernel to kill it when its parent dies.
+A run directory an ended add left stays until the next add proves its owner dead and removes it;
 a run directory of another PID namespace is left alone rather than guessed at.
 
 `doctor`'s print of the companion's own outcome,
@@ -6421,6 +6487,15 @@ and every step reads the state a kill at the step before it leaves:
   modification and change time,
   execute bit and link target,
   and the commit the new worktree checks out beside the source's own.
+  A tracked path is recorded as what stands there:
+  a file,
+  a link or nothing,
+  also where the index records the other of file and link,
+  because the fill's restore writes what the commit holds.
+  A path whose folder is not there is recorded as nothing,
+  like any other missing path.
+  A path whose folder stands as a link or as a file refuses the capture,
+  and the refusal says the same add can be run again.
   The capture is flushed;
   a run that finds the snapshot standing and no capture is refused.
 - The checkout is snapshotted as `<checkout>@git-worktree-clone-origin-<nonce>`.
@@ -6573,9 +6648,35 @@ and every step reads the state a kill at the step before it leaves:
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
-  When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount that does not follow the host's unmount,
-  the add cannot put the clone away and does not wait for that process:
-  it checks the tree against the origin snapshot proof before the fill,
+  A holder of the clone that an add's settle meets is waited for under the limit of a typed removal's wait
+  (`LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT`,
+  with its pause between tries),
+  once for the whole add,
+  and one line says that the add waits and what blocks it.
+  The add asks again on a holder the task-table read found,
+  on the handler's refusal of a held clone,
+  on the handler's rollback of a busy unmount (a working folder,
+  an open file or a like use in the add's own mount namespace),
+  and on a destroy the pool answers `EBUSY` after the clone's own snapshots are gone.
+  A snapshot of the clone that would not go,
+  one somebody holds with `zfs hold` for one,
+  is no holder to wait for,
+  and the add stops as it did before.
+  The add reads the clone's written space before the last proof that lets the clone go,
+  and it asks for the destroy again only while the clone still counts that value after a pause,
+  so a clone somebody wrote into after that proof or while the add waited is not destroyed.
+  A removal that the commit service carries out and the rollback of a killed add do not wait.
+  When a holder is still there after the wait,
+  or the written space moved,
+  the add does not put the clone away:
+  it names in one line the processes that use the copy,
+  or,
+  where it finds none,
+  those of the mount namespaces that keep a mount of it of their own,
+  as a removal names them
+  (a process that unmounted the clone lazily from its own namespace shows its folder from that mount's own root and is not named),
+  checks the tree against the origin snapshot proof before the fill,
+  mounting the clone at its slot again first where it was unmounted,
   publishes the fill's marker with `waived=unmount-held` beside the add's nonce,
   writes the binding back at `mounted` without a settle reason,
   rewrites the settle marker at `next=fill`,
@@ -6589,7 +6690,7 @@ and every step reads the state a kill at the step before it leaves:
   nothing is unmounted while the holder keeps its mount,
   the person reads a line saying the clone stays mounted and Git's own checkout finishes the worktree from it,
   and a kill during that fill leaves the marker and the fill's own state for the next add to resume.
-  The same holder answer in either the retry or the fallback settle takes this path.
+  The same holder in either the retry or the fallback settle takes this path.
   A kill during either settle leaves its marker and a later add at the same slot,
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;
@@ -6642,6 +6743,34 @@ and every step reads the state a kill at the step before it leaves:
   as the snapshot rung's fence does,
   and each path it leaves to Git is zeroed in `index.pending`,
   and written by one `git checkout-index --force -u -z --stdin` using that index,
+  except a large file (Git LFS) the clone already holds as that checkout would write it,
+  which is neither zeroed nor written.
+  Such a file is left only where all of these hold,
+  and every doubt sends it to Git:
+  - `GIT_LFS_SKIP_SMUDGE` is not set;
+  - the new worktree's configuration has `filter.lfs.clean`,
+    and each of `filter.lfs.process` and `filter.lfs.smudge` that it has,
+    as `git lfs install` writes them,
+    with at least one of the two,
+    and sets neither `lfs.fetchinclude` nor `lfs.fetchexclude`;
+  - neither the work tree's `.lfsconfig` nor the index's holds the word `include` or `fetchexclude`,
+    in any case of letters;
+  - its entry in `index.pending` names a blob that is exactly the three lines of a pointer git-lfs writes;
+  - the new worktree's attributes give the path `filter=lfs`,
+    no `ident`,
+    no `working-tree-encoding` and no line-ending rule that may add a carriage return;
+  - the file is as long as the pointer says,
+    has the entry's executable bit,
+    and its stat data is exactly the entry's;
+  - its content is proven:
+    a file at least 1,024 bytes long whose recorded times are a clock tick or more older than the source's index
+    is not read,
+    and any other file is read and its SHA-256 must be the pointer's.
+
+  A file taken on its stat data alone is not hashed,
+  so where the source's index recorded a pointer that did not name the file's content,
+  the content stays,
+  and Git's status calls it clean in the source and in the new worktree alike.
   so the path holds the destination's own conversion of its blob.
   The zeroing is what makes Git write a path whose entry still matches,
   the names travel NUL-terminated,
@@ -6727,6 +6856,38 @@ and a record whose phase is ahead of the live facts all refuse and change nothin
 A kill at any step leaves the claim,
 the slot and whatever Git registered,
 and the record's phase names the last step that wrote.
+Until the record says `filled`,
+a wrapped Git command other than a management command whose start directory,
+`--git-dir` or `--work-tree` lies in the slot is answered from the record and the slot's claim before Git starts:
+
+- an add at that slot,
+  a removal of it,
+  and a `git worktree list` go to their own routes or run as they would anywhere;
+- while a process holds the claim,
+  a command that process or a program under it started runs as it would anywhere and settles nothing;
+  when that process is the commit service's running try recorded in `<slot>.attempt`,
+  every other command ends with a failure and one line that says the add was cut off,
+  that the commit service is settling it,
+  and that waiting for it or removing the slot from the main checkout frees the person,
+  where the removal makes the try let go;
+  otherwise every other command ends with a failure and one line that says the worktree is still being made,
+  by which process,
+  since when (the claim file's time),
+  and that it is ready when `git worktree add` has ended with 0;
+- with no holder,
+  at phases `claimed`,
+  `slot`,
+  `registered` and `settling`,
+  a slot whose `.git` file names a registration with an index runs the command,
+  because the record outlived its add;
+  any other slot ends the command with one line that says to run the same `git worktree add` again from the main checkout,
+  and from `registered` on also names `git worktree remove`;
+- with no holder,
+  at phases `snapshotted`,
+  `cloned` and `mounted`,
+  the command goes on to the settling described next.
+
+A record at `filled` costs the command nothing more than the reading of the record folder it makes anyway.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned` and `mounted` before any Git query starts:
 an add at that slot and a removal of it go to their own routes.
@@ -6865,6 +7026,15 @@ When a second clone that a comparison left of the add will not go,
 a refused add finishes the worktree with Git's own checkout,
 and keeps the binding and the second clone's record under `left-over-comparisons/<nonce>`
 for the commit service to remove the clone and the origin snapshot later.
+A removal that stays because the root handler has not answered is not such a failure:
+while a request about the second clone is still filed in `zfs-unanswered-requests`,
+the retry ends the add with the second clone,
+the origin snapshot and the records kept,
+and the next run of the add goes on as a ZFS clone.
+A silent handler cannot be told from one that is not running,
+so the add waits for each request's receipt for its deadline and does not wait forever
+(issue 7309).
+An add that takes Git's own checkout because its proof refused twice hands the clone over either way.
 Each reason for going on to the proof is said on standard error
 and noted in the add's timing record as `zfsCompareReason`.
 A service settling a clone whose worktree is gone asks only for the recorded written space
@@ -7109,7 +7279,9 @@ a clone that holds only what the add made it with is destroyed with its origin s
 a clone that holds anything else is kept,
 its reason noted in `given-up-<GUID>.attempt` as `state=stays`,
 and not read again while its records stay the same;
-a clone that could not be looked through is looked through again by a later pass.
+a clone that could not be looked through is looked at again by a later pass,
+at most a few times,
+and then left as it is without another look.
 A kept clone is named in one short line,
 with the command that removes it,
 to a `git worktree` command and to a command that stands in the worktree or names it,
@@ -7117,7 +7289,9 @@ and to no other command.
 `doctor` prints why each one is kept,
 how to read it,
 and how to remove it,
-and lists those still waiting.
+lists those still waiting,
+names a set-aside copy that ran out of looks with the reason its last look could not be made,
+and names a folder of the set-aside copies whose binding cannot be read.
 Once a person destroys a kept clone,
 the service's next pass removes its origin snapshot and records.
 
@@ -16234,7 +16408,7 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   80 times the slowest of 2,000 measured connects (15 us at the median,
   156 us at the 99th percentile,
   62.6 ms at the slowest),
-  and the silence a service that is working may keep (`HEARTBEAT_SILENCE`).
+  and the silence after which a client looks at its service (`HEARTBEAT_SILENCE`).
 - `REQUEST_WRITE_SILENCE` 5 seconds:
   how long the write of a request may take no byte at all before the service is taken for one that stopped reading.
   A request line is at most `MAX_LINE_BYTES` (one mebibyte),
@@ -17221,7 +17395,8 @@ now inside these bounds:
   the connect at `CONNECT_CEILING`,
   the write of the request at `REQUEST_WRITE_SILENCE` and `REQUEST_WRITE_CEILING`,
   the greeting at the start wait the client was given,
-  and the answer at `HEARTBEAT_SILENCE` and `ANSWER_CEILING`.
+  and the answer at `ANSWER_CEILING`,
+  or earlier where the service is shown unable to answer.
   The write waits on progress and not on a clock:
   the silence window starts again with every byte the kernel takes,
   so a service that reads slowly but reads is waited for,
@@ -17249,17 +17424,44 @@ now inside these bounds:
   after an attempt that did,
   a give-up ends with the "not known" failure,
   whose commit's scratch tree stays with the service's claim on it.
-  The failure that says the branch holds no commit of this command's yet does not say a waking service drops it:
+  The failure that says the branch holds no commit of this command's does not say a waking service drops it:
   the landing's client-gone check races the connection writer's heartbeat,
-  so that message says the service may still land it and names `git log -1`.
-- The service sends a heartbeat every second (`HEARTBEAT_EVERY`) to a client whose request is queued or landing;
-  a client that hears nothing for `HEARTBEAT_SILENCE` (5 seconds) asks again with the same request identity,
-  and ends with the "stopped answering" failure when the service greets nothing.
-  The connection made again is what tells a service that stopped from one whose beats were late:
-  a service that still runs greets a new connection at once,
-  however busy its landing is,
-  and a service that stopped greets nothing,
-  which ends the command at that bound.
+  so that message says the service may still land it,
+  and that running the same commit again makes it once.
+- The service sends a heartbeat every second (`HEARTBEAT_EVERY`) to a client whose request is queued or landing.
+  The greeting and the beats are written by a thread of the service that does none of its disk work
+  (`service_server_accept_connections_as_tasks.rs`),
+  so work that waits on the disk delays no beat.
+- A client that hears nothing for `HEARTBEAT_SILENCE` (5 seconds),
+  or that could not reach the service again,
+  looks at the service's process,
+  which the note beside the service's address names,
+  and says what it found
+  (`service_client_what_a_silent_service_is_doing.rs`).
+  A service that works is waited for,
+  and the command says so in every such interval,
+  until `ANSWER_CEILING`;
+  a command that waits for an answer also says that it is still waiting,
+  once in each notice wait and never more often than once in each silence bound.
+  A service works when a thread of it waits for the disk or a processor,
+  or one of its threads has run since the look before.
+  It is stuck when neither holds,
+  stopped when a signal or a debugger holds it,
+  and ended when the process the note names is gone.
+  A stuck,
+  stopped or ended service gets the same request once more under the same identity,
+  and the command ends with the "stopped answering" failure when that brings nothing.
+  Where a manager can start a successor of an ended service,
+  the successor is waited for up to `START_CEILING`.
+  An address that is an abstract name has no note,
+  so nothing can be shown there,
+  and such a client ends on the silence alone.
+- A command that ends this way reads the branch itself:
+  the commit it prepared,
+  or,
+  where the service makes the commit,
+  whether the branch still ends at the commit's base.
+  It asks the person to read the branch only where neither settles it.
   Each interval of a client's wait asks for its note as it opens and ends with its beat,
   the words that note's read answers with are written when it answers,
   the beat is written at its own instant whatever that read is doing,
@@ -19074,6 +19276,7 @@ and each worktree clone copies what has not gone.
 The commit service has time no person waits for,
 and sweeps the folder whole
 (`sweeping_every_holder_record_a_slice_at_a_time.rs`,
+`the_note_that_lets_one_sweep_run_at_a_time.rs`,
 `service_sweeping_lock_holder_records_beside_it.rs`,
 issue 7276).
 It removes what a command's pass would remove,
@@ -19112,11 +19315,32 @@ rests five seconds and goes on to the end of the folder,
 at idle disk priority.
 The note `<common-git-dir>/cli-git-lock-holders-sweep` says whether one runs or when one ended,
 so one sweep a day serves all services of a repository,
-a note of a running sweep older than ten minutes is taken as a service that ended,
 and a newly written statement of an ended boot makes a sweep due at once.
 The note decides only when a sweep starts,
 never what goes.
 The times are an agent's choice and the owner may veto them.
+
+One sweep of a repository's records runs at a time (issue 7307).
+A sweep holds the note exclusively (`flock`) from its beginning to its end,
+and a service asks whether a sweep is due only while it holds the note,
+so services that look at the same moment make one sweep between them,
+however long it takes.
+The system lets the hold go when its process ends.
+Sweeps side by side would each read the folder,
+and each would skip what another removed,
+so they would close up and then read the same records.
+A service of a release without the hold goes by the note's words alone,
+so a running sweep still writes that it runs,
+and a note of a running sweep that is older than ten minutes and that nobody holds is taken as a service that ended.
+A note that cannot be held,
+because its name holds something else than a plain file
+or the file system cannot lock it,
+starts no sweep,
+and the service's log says so once.
+A note that can be held and cannot be written,
+as on a full disk,
+leaves a sweep due at every look,
+one at a time.
 
 One sweep lists the folder once,
 and for each record makes one open,
@@ -19124,7 +19348,13 @@ one reading of it,
 and,
 where it goes,
 one stat and one unlink;
-each slice also walks the Git directories for locks once.
+it asks the process table about each holder once,
+and each slice also walks the Git directories for locks once.
+A slice of 4096 records of ended processes of the running boot made 20,484 read calls
+(measured on 2026-12-25 on a rented machine),
+so a sweep of such records averages at most about 4,100 read calls a second over a slice and its rest.
+The log says when a sweep begins,
+and how many records it read and removed when it ends.
 In a repository with a hundred linked worktrees that each hold only `refs`,
 and whose common directory holds only `refs/heads`,
 one walk lists 204 folders
@@ -22250,6 +22480,41 @@ a refusal by Git's own dry run adds nothing and Git's real refusal reaches the c
 The policy does not reach `/usr/bin/git` or the commit service's own push.
 An executable that predates the policy refuses a configuration that lists it,
 as for any unknown policy ID.
+
+### The shallow-fetch policy
+
+`shallow-fetch` refuses,
+at `pre-forward`,
+a `git fetch` or `git pull` with `--depth`,
+`--shallow-since`,
+`--shallow-exclude`,
+`--deepen` or `--update-shallow` in a repository that is not shallow and has a linked worktree
+(`src/running_every_check_in_order/the_built_in_policies/policy_shallow_fetch.rs`).
+It runs without being listed and accepts no options.
+The words are read with Git's own option tables
+(`src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_fetch.rs`),
+so attached and separate values,
+unambiguous beginnings of a long option,
+`--no-` forms and aliases are judged as Git judges them.
+Git 2.56.1 has no setting that asks for a depth.
+`--unshallow`,
+a repository that is shallow already,
+and one without linked worktrees pass.
+The finding code is `cuts-shared-history`,
+and its message names the options found,
+the shared Git directory,
+the ways on and `--no-enforce-shallow-fetch`.
+Where the repository location cannot be read,
+the command runs with one notice.
+
+While the shared Git directory holds `shallow`,
+the commit service's upkeep starts no `git maintenance`,
+because what the cut history does not reach could be dropped,
+and logs that once per service.
+A refusal that comes from the object reader standing down names `shallow`,
+grafts,
+replaced objects or an unreadable `packed-refs`,
+whichever applies (issue 7298).
 
 ## Whole-sequence fixing
 

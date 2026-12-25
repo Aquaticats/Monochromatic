@@ -31,8 +31,15 @@ use super::add_proof_fallback::{
     release_and_checkout_with_git,
     remove_the_adds_records,
 };
-use super::add_proof_left_over_comparison_clone::hand_over_a_second_clone_that_will_not_go;
-use super::add_proof_objects::remove_a_record;
+use super::add_proof_left_over_comparison_clone::{
+    AnUnansweredHandler,
+    hand_over_a_second_clone_that_will_not_go,
+};
+use super::add_proof_objects::{
+    TheRecordedClone,
+    destroy_the_added_clone_unless_it_stays_busy,
+    remove_a_record,
+};
 use super::add_proof_untouched_clone::{
     AsItWasMade,
     unmount_the_added_clone_if_nobody_wrote_into_it,
@@ -195,19 +202,21 @@ fn run_the_retry_settle(
     // Nobody waits for a look at every entry: a clone the pool cannot show untouched at once is set aside.
     let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
     // `mut` lets the two answers below change.
-    let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
+    let mut held: bool = made == AsItWasMade::Held;
+    // The written space a later ask for the destroy compares with, read before the proof that lets the copy go.
+    let written_before_the_last_proof: Option<u64> = made.written_before_the_last_proof();
     // Whether the clone was set aside.
     let mut set_aside: bool = false;
     if made == AsItWasMade::ProveIt {
         // `match` takes the three ends apart.
         match set_the_refused_clone_aside(steps, record)? {
             AsideEnd::SetAside => set_aside = true,
-            AsideEnd::HeldByAnotherNamespace => held_elsewhere = true,
+            AsideEnd::Held => held = true,
             // Nothing stands to set aside, and the destroy below finds nothing either.
             AsideEnd::NoCloneStands => {}
         }
     }
-    if held_elsewhere {
+    if held {
         let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
             steps,
             record,
@@ -221,21 +230,31 @@ fn run_the_retry_settle(
         start_over_beside_the_set_aside_clone(steps, record)?;
         return Ok(RetrySettleEnd::Retry);
     }
-    if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
-        steps
-            .device
-            .destroy_the_added_clone(
-                record.clone_dataset.as_str(),
-                guid,
-                txg,
-                record.origin_snapshot.as_str(),
-            )
-            .map_err(StepRefusal::refused)?;
+    // A clone the pool keeps calling busy after the wait becomes the worktree, as one that could not be
+    // unmounted does: the fill mounts it at its slot again and proves its tree first.
+    if destroy_the_added_clone_unless_it_stays_busy(
+        steps,
+        record,
+        written_before_the_last_proof,
+    )? == TheRecordedClone::StillBusy
+    {
+        let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
+            steps,
+            record,
+            reason,
+            attempt,
+            tree.as_deref(),
+        )?;
+        return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
     // A second clone that will not go depends on the origin snapshot, whose name the next attempt would
     // take again, so the worktree is finished by Git's own checkout and the service removes both later.
-    if hand_over_a_second_clone_that_will_not_go(steps.device, record)
-        .map_err(StepRefusal::refused)?
+    if hand_over_a_second_clone_that_will_not_go(
+        steps.device,
+        record,
+        AnUnansweredHandler::EndsTheAdd,
+    )
+    .map_err(StepRefusal::refused)?
     {
         let lines: Vec<String> =
             release_and_checkout_with_git(steps, record, TheClonesFate::Destroyed)?;

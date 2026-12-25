@@ -54,7 +54,10 @@ use super::add_proof_clone_written_record::say;
 /// ```ts
 /// import { handOverASecondCloneThatWillNotGo } from './add_proof_left_over_comparison_clone';
 /// ```
-use super::add_proof_left_over_comparison_clone::hand_over_a_second_clone_that_will_not_go;
+use super::add_proof_left_over_comparison_clone::{
+    AnUnansweredHandler,
+    hand_over_a_second_clone_that_will_not_go,
+};
 /// Import the unmount through the root handler.
 /// What:
 ///  `unmount_the_added_clone` unmounts the recorded clone,
@@ -67,9 +70,9 @@ use super::add_proof_left_over_comparison_clone::hand_over_a_second_clone_that_w
 /// ```ts
 /// import { unmountTheAddedClone, cancelAPendingMount } from './add_proof_unmount';
 /// ```
+use super::add_proof_mount_request_back::cancel_a_pending_mount;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
-    cancel_a_pending_mount,
     unmount_the_added_clone,
 };
 /// Import the questions about a clone that may not be mounted.
@@ -252,14 +255,16 @@ const CLONE_NAME_DIGITS: usize = 12;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AsideEnd = 'set-aside' | 'held-by-another-namespace' | 'no-clone-stands';
+/// type AsideEnd = 'set-aside' | 'held' | 'no-clone-stands';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum AsideEnd {
     /// The clone is unmounted and its records are the service's.
     SetAside,
-    /// Another mount namespace keeps the clone mounted.
-    HeldByAnotherNamespace,
+    /// Something keeps the clone mounted:
+    /// another mount namespace,
+    /// or a process that stays busy after the wait.
+    Held,
     /// No clone of this add stands on the pool.
     NoCloneStands,
 }
@@ -305,12 +310,16 @@ pub(super) fn set_the_refused_clone_aside(
         cancel_a_pending_mount(steps.device, record.clone_dataset.as_str())
             .map_err(StepRefusal::refused)?;
     }
-    if unmount_the_added_clone(steps, record)? == AddedCloneUnmount::HeldByAnotherNamespace {
-        return Ok(AsideEnd::HeldByAnotherNamespace);
+    if unmount_the_added_clone(steps, record)? == AddedCloneUnmount::Held {
+        return Ok(AsideEnd::Held);
     }
     // A second copy that will not go is left to the service beside this one.
-    let _handed_over: bool = hand_over_a_second_clone_that_will_not_go(steps.device, record)
-        .map_err(StepRefusal::refused)?;
+    let _handed_over: bool = hand_over_a_second_clone_that_will_not_go(
+        steps.device,
+        record,
+        AnUnansweredHandler::LeavesTheCloneToTheService,
+    )
+    .map_err(StepRefusal::refused)?;
     let key: String = given_up_key(guid);
     keep_the_records_for_the_service(steps, record, key.as_str()).map_err(StepRefusal::refused)?;
     // The handler mounts a clone where its property says: the service's own private place from now on.

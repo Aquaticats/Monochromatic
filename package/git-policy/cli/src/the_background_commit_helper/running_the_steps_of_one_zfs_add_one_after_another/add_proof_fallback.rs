@@ -31,6 +31,7 @@ use super::add_proof_kept_clone::{
 
 };
 use super::add_proof_objects::{
+    TheRecordedClone,
     destroy_the_added_objects,
     remove_a_record,
 };
@@ -347,19 +348,21 @@ pub(crate) fn finish_with_gits_own_checkout(
         // Nobody waits for a look at every entry: a clone the pool cannot show untouched at once is set aside.
         let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
         // `mut` lets the two answers below change.
-        let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
+        let mut held: bool = made == AsItWasMade::Held;
+        // The written space a later ask for the destroy compares with.
+        let written_before_the_last_proof: Option<u64> = made.written_before_the_last_proof();
         // Whether the clone was set aside.
         let mut set_aside: bool = false;
         if made == AsItWasMade::ProveIt {
             // `match` takes the three ends apart.
             match set_the_refused_clone_aside(steps, record)? {
                 AsideEnd::SetAside => set_aside = true,
-                AsideEnd::HeldByAnotherNamespace => held_elsewhere = true,
+                AsideEnd::Held => held = true,
                 // Nothing stands to set aside, and the destroy below finds nothing either.
                 AsideEnd::NoCloneStands => {}
             }
         }
-        if held_elsewhere {
+        if held {
             let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
                 steps,
                 record,
@@ -373,7 +376,22 @@ pub(crate) fn finish_with_gits_own_checkout(
         let fate: TheClonesFate = if set_aside {
             TheClonesFate::SetAside
         } else {
-            destroy_the_added_objects(steps, record)?;
+            // A copy the pool keeps calling busy stays, and the fill mounts it again and makes the worktree of it.
+            let destroyed: TheRecordedClone = destroy_the_added_objects(
+                steps,
+                record,
+                written_before_the_last_proof,
+            )?;
+            if destroyed == TheRecordedClone::StillBusy {
+                let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
+                    steps,
+                    record,
+                    reason,
+                    PROOF_ATTEMPT_BOUND,
+                    tree.as_deref(),
+                )?;
+                return Ok(FallbackEnd::Filled(trash));
+            }
             TheClonesFate::Destroyed
         };
         let lines: Vec<String> = release_and_checkout_with_git(steps, record, fate)?;
