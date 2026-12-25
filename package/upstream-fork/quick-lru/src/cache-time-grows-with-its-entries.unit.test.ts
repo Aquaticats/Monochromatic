@@ -137,7 +137,7 @@ await describe({
         const measurement = expectLinearTimeGrowth({
           grow: keysOfSize,
           run: fillCache,
-          size: 10_000,
+          size: 40_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
@@ -173,15 +173,10 @@ await describe({
            */
           const keys = keysOfSize(count,);
           /**
-           Cache holding every key, with a bound that keeps old entries to be
-           promoted by the reads.
+           Cache holding every key, so each read promotes an old entry into the
+           recent map and every read is a hit.
            */
-          const cache = createQuickLru<string, number>({
-            maxSize: Math.max(
-              1,
-              Math.floor(count / ENTRIES_PER_SLOT,),
-            ),
-          },);
+          const cache = createQuickLru<string, number>({ maxSize: count, },);
           for (const key of keys)
             cache.set({
               key,
@@ -201,8 +196,9 @@ await describe({
           return made;
         }
         /**
-         Timings of the two sizes. Reading an old key promotes it into the
-         recent map, which rolls over and evicts as the reads go on.
+         Timings of the two sizes. Reading an old key deletes it from the old
+         map and inserts it into the recent map, which rolls over once the
+         recent map fills.
          */
         const measurement = expectLinearTimeGrowth({
           grow: inputOfSize,
@@ -213,7 +209,7 @@ await describe({
             for (const key of keys)
               cache.get(key,);
           },
-          size: 10_000,
+          size: 40_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
