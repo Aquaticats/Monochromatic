@@ -82,7 +82,7 @@ const BACKGROUND_REMOVAL_RUNNER = [
   "const log=rest.pop();const name=rest.pop();const zone=rest.pop();",
   "const r=spawnSync(cmd,rest,{encoding:'utf8'});",
   "if(r.status!==0)try{mkdirSync(dirname(log),{recursive:true,mode:0o700});",
-  "appendFileSync(log,JSON.stringify({at:new Date().toISOString(),name,reason:[r.stderr||'',r.stdout||''].join('').trim()||('exited '+String(r.status)),zone})+'\n',{mode:0o600});}catch{}",
+  "appendFileSync(log,JSON.stringify({at:new Date().toISOString(),name,reason:[r.stderr||'',r.stdout||''].join('').trim()||('exited '+String(r.status)),zone})+String.fromCharCode(10),{mode:0o600});}catch{}",
 ].join('');
 
 /**
