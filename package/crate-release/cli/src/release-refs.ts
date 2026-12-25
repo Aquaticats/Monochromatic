@@ -185,6 +185,53 @@ export async function readBranchCommit({
 }
 
 /**
+ Read what a tag points to. A release made by `gh release create` has a tag that points straight at its commit.
+
+ @param access - repository, directory and runner
+
+ @param tag - tag name
+
+ @returns the object name the tag points to, or a miss when there is no such tag
+
+ @throws CrateReleaseError when GitHub cannot be asked, or answers something that cannot be read
+
+ @example
+ ```ts
+ await readTagCommit({ access, tag: 'a-v1.0.0' });
+ ```
+ */
+export async function readTagCommit({
+  access,
+  tag,
+}: {
+  readonly access: RepositoryAccess;
+  readonly tag: string;
+}): Promise<Lookup<string>> {
+  /**
+   How the lookup ended.
+   */
+  const result = await ask({
+    access,
+    args: [
+      'api',
+      `${repositoryPath(access.repo)}/git/ref/tags/${tag}`,
+    ],
+  });
+  if (result.status !== 0) {
+    if (saysNotFound(result))
+      return missingValue(`${access.repo} has no tag ${tag}.`);
+    throw new CrateReleaseError(`Whether the tag ${tag} exists could not be read from ${access.repo}: ${failureOf(result)}`);
+  }
+  /**
+   The object name the answer gives.
+   */
+  const target = parseBranchHead(result.stdout);
+  if (!target.found)
+    throw new CrateReleaseError(`The tag ${tag} of ${access.repo} could not be read: ${target.reason}`);
+  return target;
+}
+
+/**
  Tell whether a tag exists.
 
  @param access - repository, directory and runner
@@ -208,28 +255,21 @@ export async function tagExists({
   readonly tag: string;
 }): Promise<boolean> {
   /**
-   How the lookup ended.
+   Where the tag points, when it exists.
    */
-  const result = await ask({
+  const target = await readTagCommit({
     access,
-    args: [
-      'api',
-      `${repositoryPath(access.repo)}/git/ref/tags/${tag}`,
-    ],
+    tag,
   });
-  if (result.status === 0)
-    return true;
-  if (saysNotFound(result))
-    return false;
-  throw new CrateReleaseError(`Whether the tag ${tag} exists could not be read from ${access.repo}: ${failureOf(result)}`);
+  return target.found;
 }
 
 /**
  Make a branch at a commit.
 
- A branch another caller made at the same commit meanwhile counts as made. The token of a workflow job can make no
- branch at a commit whose files under `.github/workflows` differ from those of the default branch, so GitHub's refusal
- by role says who can.
+ A branch another caller made at the same commit meanwhile counts as made. GitHub refuses the token of a workflow job a
+ new branch at some commits whose files under `.github/workflows` differ from those of the default branch, so its
+ refusal by role says who can make it.
 
  @param access - repository, directory and runner
 

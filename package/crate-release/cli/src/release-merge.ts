@@ -37,7 +37,7 @@ import {
   readBranchCommit,
   type RefRunner,
   type RepositoryAccess,
-  tagExists,
+  readTagCommit,
 } from './release-refs.ts';
 import { buildCratesIoArguments } from './service-arguments.ts';
 
@@ -124,11 +124,17 @@ async function assertPublished({
     crate: merge.crate,
     version: merge.version,
   });
-  if (!(await tagExists({
+  /**
+   Where the tag points.
+   */
+  const tagged = await readTagCommit({
     access,
     tag,
-  })))
+  });
+  if (!tagged.found)
     throw new CrateReleaseError(`${merge.crate} ${merge.version} has no release tag ${tag}.`);
+  if (tagged.value !== merge.releaseCommit)
+    throw new CrateReleaseError(`The release tag ${tag} points at ${tagged.value}, not at the bump ${merge.releaseCommit} this run published, so that release was made from other source.`);
 }
 
 /**

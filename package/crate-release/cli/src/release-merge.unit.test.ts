@@ -341,6 +341,21 @@ await describe({
           },
         }),
         it({
+          name: 'merges nothing when the release tag stands at another commit than the bump this run published',
+          fn: async () => {
+            const { status, calls, lines } = await merge({
+              rules: [{
+                when: 'git/ref/tags/',
+                answers: [refAt(later)],
+              }],
+            });
+            expect(status).toBe(failureExitCode);
+            expect(writes(calls)).toEqual([]);
+            expect(lines).toContain(later);
+            expect(lines).toContain('crate-a-v0.1.1');
+          },
+        }),
+        it({
           name: 'merges nothing when the release tag does not exist',
           fn: async () => {
             const { status, calls, lines } = await merge({
