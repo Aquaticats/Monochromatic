@@ -351,9 +351,10 @@ fn rescan_and_a_gone_file_keep_the_opened_list() {
     assert!(rig.controller.source_is_opened_songs, "still the list");
     // A file gone from disk is answered when reached; the list is not replaced by a folder.
     std::fs::remove_file(&first).expect("the file is gone");
+    let second: PathBuf = rig.tree.path("two/b.flac");
     rig.controller.handle_command(Command::Next);
     rig.turn_until("the next song was not reached", |controller| {
-        return controller.queue.current_path() == Some(&rig.tree.path("two/b.flac"));
+        return controller.queue.current_path() == Some(&second);
     });
     assert_eq!(rig.controller.queue.names().to_vec(), names_before, "the list stays the list");
     assert!(rig.controller.source_is_opened_songs);
@@ -372,8 +373,7 @@ fn a_trash_move_leaves_the_list_and_the_moved_song_where_undo_can_find_it() {
     let trash: PathBuf = rig.tree.path(".Trash/a.flac");
     std::fs::create_dir_all(trash.parent().expect("a trash folder")).expect("trash folder");
     std::fs::rename(&first, &trash).expect("moved aside as a trash move does");
-    let mut dirty = monochromatic_debounced_folder_watch::DirtyPaths::default();
-    dirty.insert(first.clone(), true);
+    let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(first.clone(), true);
     rig.controller
         .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
     rig.turn();
