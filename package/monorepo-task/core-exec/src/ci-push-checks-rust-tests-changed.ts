@@ -34,10 +34,11 @@ import {
 } from './ci-push-checks-per-package-step.ts';
 import { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
-import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
+import { crateTestTaskIn, } from './ci-push-checks-rust-tests-task.ts';
 import {
   appendToRunnerFile,
   failWith,
+  pathFacts,
   requiredEnvironment,
   runProgramOrEnd,
   runStep,
@@ -99,25 +100,73 @@ async function settleToolchain(cwd: string,): Promise<void> {
 }
 
 /**
+ The file every zsh on the runner reads first.
+ */
+const GLOBAL_ZSH_ENVIRONMENT_FILE = '/etc/zsh/zshenv';
+
+/**
+ Keeps Ubuntu's global zshrc from loading completions, which it does before a test's own. On the hosted image that stops
+ a shell with a question about folders it holds to be insecure, and the developers' machine has no such global step. The
+ variable is the one the comment in Ubuntu's zshrc names.
+
+ @param cwd - the checkout root
+
+ @example
+ ```ts
+ await skipGlobalZshCompletions(process.cwd());
+ ```
+ */
+async function skipGlobalZshCompletions(cwd: string,): Promise<void> {
+  if (process.env
+    .GITHUB_ACTIONS
+    !== 'true') return;
+  /**
+   Whether zsh's global folder is there, which the install step makes when a crate of this leg needs zsh.
+   */
+  const facts = await pathFacts(GLOBAL_ZSH_ENVIRONMENT_FILE,);
+  if (!facts.exists) return;
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'sh',
+      '-c',
+      `echo skip_global_compinit=1 >> ${GLOBAL_ZSH_ENVIRONMENT_FILE}`,
+    ],
+    cwd,
+  },);
+}
+
+/**
  Writes the commands that run the red crates' tests again, which the job's last step prints beside the check's name.
 
  @param redCrates - the crate folders that are red
 
+ @param cwd - the checkout root
+
  @example
  ```ts
- await publishRepeatCommands(['package/a/core-rust']);
+ await publishRepeatCommands({ redCrates: ['package/a/core-rust'], cwd: process.cwd() });
  ```
  */
-async function publishRepeatCommands(redCrates: readonly string[],): Promise<void> {
+async function publishRepeatCommands({
+  redCrates,
+  cwd,
+}: {
+  readonly redCrates: readonly string[];
+  readonly cwd: string;
+},): Promise<void> {
   if ((process.env
     .GITHUB_OUTPUT
     ?? '') === '') return;
   /**
    One command for each red crate.
    */
-  const commands = redCrates.map(function commandOfCrate(folder: string,): string {
-    return pantsCommandLineOf({ task: crateTestTaskOf({ folder, },), },);
-  },);
+  const commands = await Promise.all(redCrates.map(async function commandOfCrate(folder: string,): Promise<string> {
+    return pantsCommandLineOf({ task: await crateTestTaskIn({
+      folder,
+      cwd,
+    },), },);
+  },),);
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
     text: `repeat=${JSON.stringify(commands,)}\n`,
@@ -166,6 +215,7 @@ async function runRustTestsStep(): Promise<void> {
   const cwd = process.cwd();
   say(`Testing ${String(folders.length,)} crate(s): ${folders.join(' ',)}`,);
   await settleToolchain(cwd,);
+  await skipGlobalZshCompletions(cwd,);
   /**
    What became of each.
    */
@@ -189,7 +239,10 @@ async function runRustTestsStep(): Promise<void> {
     shard,
   },);
   if (red.length === 0) return;
-  await publishRepeatCommands(red,);
+  await publishRepeatCommands({
+    redCrates: red,
+    cwd,
+  },);
   throw new StepExitError(1,);
 }
 

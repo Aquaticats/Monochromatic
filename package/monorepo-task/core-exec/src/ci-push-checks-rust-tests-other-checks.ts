@@ -11,13 +11,49 @@ import {
   targetsIn,
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
-import type { PushCheck, } from './ci-push-checks-types.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+  type PushCheck,
+} from './ci-push-checks-types.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 
 /**
  The name of a crate's test target in a generated `BUILD` file.
  */
 export const CRATE_TEST_TARGET_NAME = 'test';
+
+/**
+ The name of the target that tests a crate which declares no `test` target, when it runs Cargo.
+ */
+const CRATE_UNIT_TEST_TARGET_NAME = 'test.unit';
+
+/**
+ The runnable of a target that runs Cargo and nothing else.
+ */
+export const CARGO_RUNNABLE = '//:cargo';
+
+/**
+ The target that tests a crate: `test`, or for a crate that declares none, a `test.unit` that runs Cargo.
+
+ @param targets - the targets of the crate's `BUILD` file
+
+ @returns its name, or nothing for a folder that declares no such target
+
+ @example
+ ```ts
+ crateTestTargetNameOf({ targets: targetsIn(buildText) });
+ ```
+ */
+export function crateTestTargetNameOf({ targets, }: { readonly targets: ReadonlyMap<string, BuildTarget>; },): Absence<string> {
+  if (targets.has(CRATE_TEST_TARGET_NAME,)) return present(CRATE_TEST_TARGET_NAME,);
+  return targets.get(CRATE_UNIT_TEST_TARGET_NAME,)
+    ?.runnable
+    === CARGO_RUNNABLE
+    ? present(CRATE_UNIT_TEST_TARGET_NAME,)
+    : NOTHING_FOUND;
+}
 
 //region What another check runs
 
@@ -190,7 +226,11 @@ export function foldersTestedByOtherChecks({
         from: '',
         address: `//${key}`,
       },);
-      if (name !== CRATE_TEST_TARGET_NAME) continue;
+      /**
+       The target that tests the crate in that folder.
+       */
+      const testTarget = crateTestTargetNameOf({ targets: targetsOf(folder,), },);
+      if ((!testTarget.present) || (name !== testTarget.value)) continue;
       if (isStartedByFolder({
         check,
         folder,

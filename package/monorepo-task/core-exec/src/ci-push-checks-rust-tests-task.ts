@@ -9,12 +9,17 @@
  @module
  */
 
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { targetsIn, } from './ci-push-checks-build-targets.ts';
 import {
   failingLinesOf,
   redReasonOf,
   runStreamed,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
+import { crateTestTargetNameOf, } from './ci-push-checks-rust-tests-other-checks.ts';
 import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
 import {
   PANTS_PROGRAM,
@@ -216,7 +221,46 @@ export function crateFailingLinesOf({ output, }: { readonly output: string; },):
 //region Running a crate's tests
 
 /**
- Runs one crate's `test` target.
+ The task that tests one crate of this checkout.
+
+ @param folder - the crate folder
+
+ @param cwd - the checkout root
+
+ @returns the task reference
+
+ @example
+ ```ts
+ await crateTestTaskIn({ folder: 'package/wg/cli-quicker-exempt', cwd: process.cwd() });
+ ```
+ */
+export async function crateTestTaskIn({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+},): Promise<string> {
+  /**
+   The target that tests the crate, as its `BUILD` file declares it.
+   */
+  const name = crateTestTargetNameOf({ targets: targetsIn(await readFile(
+    join(
+      cwd,
+      folder,
+      'BUILD',
+    ),
+    'utf8',
+  ),), },);
+  // A folder with neither target gets the usual name, which Pants then reports as unknown.
+  return crateTestTaskOf({
+    folder,
+    ...(name.present ? { name: name.value, } : {}),
+  },);
+}
+
+/**
+ Runs one crate's test target.
 
  @param folder - the crate folder
 
@@ -238,7 +282,10 @@ export async function runCrateTest({
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
-    args: pantsExportCodegenArgsOf({ task: crateTestTaskOf({ folder, },), },),
+    args: pantsExportCodegenArgsOf({ task: await crateTestTaskIn({
+      folder,
+      cwd,
+    },), },),
     cwd,
   },);
 }
