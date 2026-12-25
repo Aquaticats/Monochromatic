@@ -3189,11 +3189,16 @@ and each needs a program the four everyday actions never start:
   (both answered `podman version 6.2.1` on 2026-12-01),
   and copies its own seccomp profile to `/usr/share/containers/seccomp.json`,
   which is the file the gate's containers derive theirs from.
-- the two checks are the workspace's tasks,
-  started by `pants --no-pantsd` through the environment launcher:
-  `test.unit` runs the Rust tests of `cli.container-tests`,
+- the checks are the workspace's tasks,
+  each started by a `pants --no-pantsd` command of its own through the environment launcher:
+  the `test` tasks run the Rust tests of `cli.container-tests`,
   `cli.e2e` and `cli.mutation`,
+  `format.rust.check` checks the wrapper's format,
   and `lint.types` runs `cargo check`.
+  One command over several targets cancels the others as soon as one fails
+  (Pants 2.34 has no option that lets them go on:
+  `export-codegen` of an `adhoc_tool` target waits for its dependencies with `try_join_all`),
+  and `--no-pantsd` commands in one checkout run beside each other.
   Two of those tests start Node programs of this repository,
   so the machine needs the Node release `chromapm.lock.json` pins (`node_lines` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_prepare_script.rs`),
   the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),

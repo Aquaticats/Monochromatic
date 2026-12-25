@@ -299,10 +299,13 @@ run the real Git unchanged.
   so a commit lands there as it does with plain Git.
   A kill between the two steps leaves a lock without its marker,
   as plain Git leaves one:
-  the wrapper never removes it (it may be a Git that is still writing),
-  a wrapped `git add` meets it as Git does,
-  and a commit waits for it until the lock ceiling and
-   then says which file it is and the command that removes it (`SPEC.md`,
+  and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
+  entry about locks that cannot be proven stale):
+  a commit,
+  a merge or a `git add` in the computer's first process and user namespaces that finds no process holding it removes it
+  and goes on,
+  and one it may not remove is waited for by a commit until the lock ceiling,
+   which then says which file it is and the command that removes it (`SPEC.md`,
   "Placement and its refusals").
   A killed service's lock with its whole marker is removed by the next landing only where a claim file can be placed;
   on such a file system the notice names the file to remove.
@@ -325,18 +328,34 @@ run the real Git unchanged.
   "Service removes it"):
   an empty `index.lock` with no marker,
   no Git lock PID file beside it and no process that a complete scan of every readable process finds with it open
-  is removed by the service that waits for it,
-  and the commit lands.
+  is removed,
+  and what met it goes on:
+  the service that waits for it lands the commit,
+  and a forwarded command that writes the index (`git merge`,
+  `git add` and the rest) asks the same proof once,
+  before it waits or starts Git.
+  A command that is already waiting does not ask again,
+  because the proof reads every process's open files.
   The scan runs on Linux only,
   and its bound is `HOLDER_SCAN_TIME_BUDGET`;
   a scan that did not finish removes nothing.
   The removal is journaled with the lock's device,
   inode and size,
-  and the person is told in the waiting notices.
+  and the person is told in the waiting notices,
+  or by a forwarded command on its standard error.
   Limit:
   a process in another user namespace,
   or one the scan may not read,
   cannot be seen.
+  A forwarded command removes such a lock only when it runs in the computer's first process namespace
+  and its first user namespace.
+  In a process namespace of its own it cannot list the processes outside,
+  and from a user namespace of its own the kernel refuses it their open files,
+  so in a sandbox or a container,
+  and where it cannot read which namespaces it runs in,
+  it leaves the lock.
+  The service's removal for a commit does not ask this,
+  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file.
   A lock with content is left,
   because a native `git commit --all`,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
@@ -949,18 +968,19 @@ run the real Git unchanged.
    a form Git rejects keeps Git's own error,
   and a form the wrapper cannot read is made by Git alone with one line on
    standard error saying the worktree received no copy.
-  `git worktree add` in the plain forms (`-b <branch>`,
-  `--detach`,
-  `--quiet`,
-  `--lock`,
-  `--reason`,
-  one path and at most
-   one commit-ish) is served by the first rung of a ladder that applies and otherwise falls to the next;
+  `git worktree add` with one path,
+  at most one commit-ish and any option of Git's own list but `--no-checkout` and `--orphan`,
+  which leave nothing to clone,
+  is served by the first rung of a ladder that applies and otherwise falls to the next;
   when the add succeeds without being a snapshot because of a cause the person can change,
   one line on standard error (unless `--quiet`) and one journal entry say why,
   in plain words,
   and what makes the next add quick (each step leaves a line in the diagnostic log,
   `MONOCHROMATIC_VERBOSE=true`):
+  An add that is not served is plain Git's checkout followed by a copy of the ignored files,
+  build folders included,
+  and unless `--quiet` it first says why,
+  how much will be copied and which form is cloned.
   On a checkout that is the mount of the ZFS dataset named `monochromatic-git-checkout`,
   an add at `.claude/worktrees/<name>` takes a different route before any rung:
   the slot is registered in Git first and locked with one sentence computed from the add's random nonce,
@@ -1038,18 +1058,57 @@ run the real Git unchanged.
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
   Until the add has ended,
-  a Git command typed in the new folder does not run:
-  one line says the worktree is still being made,
+  a Git command typed in the new folder does not run,
+  except the add or removal of that slot and `git worktree list`:
+  one line says what state of the add it met.
+  While a running `git worktree add` holds the slot's claim,
+  the line says the worktree is still being made,
   by which process and since when,
   and it is ready when `git worktree add` has ended with 0
   (`git rev-parse HEAD` answering is no sign of that).
-  In the folder a failed add left,
+  When the add was cut off and the commit service holds the claim to settle it,
+  the line says that the commit service is settling it,
+  and what a person can do meanwhile:
+  wait for it to finish,
+  or remove the slot from the main checkout,
+  which makes the try let go.
+  In the folder a failed add left with nobody holding it,
   the line names `git worktree add` to finish it and `git worktree remove` to remove it,
   typed from the main checkout.
-  Commands the add itself starts run as usual.
-  A wrapped Git command other than a management command that meets a slot whose unfinished add already made its clone settles it before Git runs:
-  an add at that slot and a removal of it go to their own routes instead;
-  it takes the slot's claim and re-reads the binding under it,
+  Commands the add itself or the commit service starts run as usual.
+  An unfinished add whose clone already stands costs the commands of other worktrees one record read:
+  they take no claim,
+  open no folder of it and wait for no settle.
+  The first such command asks the commit service to settle it;
+  the service makes one try after its upkeep.
+  Only a `git worktree` command (`list`,
+  `add`,
+  `remove`,
+  `prune` and the rest) prints anything about it there,
+  and every other command says nothing.
+  A `git worktree` command may say that the service was asked,
+  and says once how a settle ended.
+  An add the service cannot settle stays,
+  and each later `git worktree` command names it in one short line:
+  the slot,
+  the `git worktree remove --force` command that removes it,
+  and that `git monochromatic-git-policy-cli doctor` names the reason.
+  `doctor` prints the whole reason,
+  also on a machine where it can read no pool,
+  and a command inside that worktree prints it too.
+  It is tried again only after its records,
+  its clone's mount or the installed release changed,
+  after a person undid the one difference that kept its tree (noticed after the next commit),
+  or when a person asks with an add or a removal at that path.
+  A removal a person types does not wait behind a try:
+  it asks the try to let go and takes the slot when it has.
+  A command that stands inside the unfinished worktree,
+  or names it with `-C`,
+  `--git-dir` or `--work-tree`,
+  still settles it before Git runs.
+  A settle,
+  by the service or by such a command,
+  takes the slot's claim and re-reads the binding under it,
   so a completed add or a removed record between scan and claim is left alone;
   when the record reached the mounted phase and the fill prepared the exchange,
   or the exchange already ran,
@@ -1088,12 +1147,22 @@ run the real Git unchanged.
   ZFS raises the value on its own as well:
   mounting a clone frees the files that were removed while a program held them open at the snapshot
   ([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
-  So a higher value asks a second question,
-  in one walk of the mounted clone on several threads:
-  whether the change time of any entry is as new as the clone.
-  The walk puts a write watch on each folder before it reads that folder,
-  and the clone is destroyed with no second clone when no entry is that new
-  and the watch holds nothing after the unmount.
+  So a higher value asks a second question:
+  whether the change time of anything in the clone is as new as the clone.
+  Where the account may,
+  the pool is asked for the objects it rewrote since the origin snapshot,
+  and only those are read,
+  once while the clone is mounted and once after its unmount.
+  That needs root,
+  or the `diff` permission on the clone container's descendants,
+  where the clones are,
+  which no step of the add requires and `doctor` does not ask for:
+  `zfs allow -d -u <account> diff <clone container dataset>`.
+  Without it the add walks the mounted clone on several threads,
+  which takes tens of seconds for a checkout of two million entries.
+  The walk puts a write watch on each folder before it reads that folder.
+  The clone is destroyed with no second clone when nothing is that new,
+  by the pool's second answer or by the walk's watch holding nothing after the unmount.
   Anything else goes to the proof that follows,
   and the add's timing record names the reason as `zfsCompareReason`:
   a changed entry with its path,
@@ -1117,7 +1186,7 @@ run the real Git unchanged.
   On a pool that records access times (`atime=on`),
   the frozen proof's own reads write into the clone,
   which moves no change time,
-  so a retry after such a proof walks the change times.
+  so a retry after such a proof asks about the change times.
   An unmounted clone that reaches the proof is mounted at its slot first,
   always;
   a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,
@@ -2528,7 +2597,23 @@ so you can end them all or leave the worktree.
 With hundreds of them the sentence stays as short,
 and only the comma-separated list of numbers in the command grows.
 The commits of a worktree this repository registers inside the one being removed are asked about too,
-and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
+A registration whose `gitdir` record is missing,
+unreadable or names no folder keeps no worktree by itself (issue 7294):
+it keeps the outer one only when a `.git` file below that worktree names it,
+or when the folders below cannot all be listed or such a `.git` entry cannot be read.
+Those `.git` files are met by the walk a removal already makes to find volumes,
+and a removal the wrapper hands to Git without that walk makes it only while such a registration stands.
+A folder inside whose `.git` file is gone too is named by nothing and goes like any other folder.
+A landed sweep names each such registration once,
+unless it is locked,
+and the next command shows the line:
+`git worktree repair <folder>` writes the record again when the folder still stands,
+and `git worktree prune` forgets the registration,
+with every commit only it names.
+The wrapper never prunes it on its own.
+When the wrapper deletes a registration,
+its `gitdir` goes last,
+so a removal cut off there leaves a registration that still names its folder.
 A `git worktree remove` you type without `--force` keeps the worktree it names when another worktree stands inside it,
 as the two automatic routes do,
 so no route takes a nested worktree's tracked edit and its own record with the outer one.
@@ -3034,6 +3119,10 @@ A command reads only a few of them.
 The commit service sweeps the whole folder once a day,
 while no person waits,
 and removes each record whose processes have ended.
+It keeps a record whose process number stands beside a lock in any worktree.
+If it cannot look into every one of those Git directories,
+because one cannot be read or holds more than 262,144 entries,
+it removes no record.
 
 A record that names another machine stays,
 because nothing on this computer shows that its program has ended:
@@ -3094,8 +3183,10 @@ The wrapper adds one namespace to Git.
 git monochromatic-git-policy-cli check --all
 git monochromatic-git-policy-cli fix -- docs/ README.md
 git monochromatic-git-policy-cli check --all --policy final-newline
-# List the hook files and configured hooks the repository holds; none of them runs.
+# What needs a person about this repository and machine, first; the rest counted.
 git monochromatic-git-policy-cli doctor
+# Every line, passes included.
+git monochromatic-git-policy-cli doctor --every-line
 # Whether the commit service answers, and finish the batches an earlier release's service left open (see below).
 git monochromatic-git-policy-cli service status
 git monochromatic-git-policy-cli service settle-earlier-batches
@@ -3338,7 +3429,40 @@ and the next sweep finishes when it is gone.
 The wait for that answer is two seconds (`SERVICE_GONE_AFTER_A_STOP` in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`);
 a service that outlasts it costs the removal no more than the kept journal.
 
-`git monochromatic-git-policy-cli doctor` takes no options.
+`git monochromatic-git-policy-cli doctor` takes one option,
+`--every-line`,
+or none.
+Without it the report prints what needs a person first,
+with what to do,
+and counts the rest at the end under one line that names `--every-line`:
+
+- A check that passed is counted by its name.
+- Two answers are unknown for every healthy clone and are counted with their reason:
+  `slot-identity` for a slot its own mounted clone hides,
+  and `holders` for a clone nobody asked to unmount
+  (only an unmount request makes the root handler scan for holders).
+  Every other unknown and every finding is printed.
+- A recorded slot folder that is gone is told apart by the slot's records.
+  A finished removal (`<slot>.retired`) and an add that was cut off (`<slot>.capture` with no clone bound) are counted.
+  A folder neither accounts for is printed:
+  it can mean lost work.
+  A slot that Git still registers,
+  that has a binding or that a process claims is never counted this way.
+- Ordinary Git worktrees,
+  live claims,
+  the clone record folder's tally,
+  Git LFS shims,
+  a file system monitor that is off as decided,
+  the size of the saved discarded copies and a filesystem section that asks for nothing are counted.
+
+The exit status does not tell whether something needs a person.
+It tells only what the hooks listing below says,
+because setup findings never changed it
+(`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+"What doctor checks and prints":
+"Setup findings go to standard error and do not change `doctor`'s exit status"),
+and a script may rely on that.
+
 It scans `<git-common-dir>/hooks` and the directory a configured `core.hooksPath` names,
 and prints the path of every traditional hook it finds,
 one per line,
@@ -3397,6 +3521,14 @@ Each line names the worktree,
 the place,
 and the `git worktree move --` and `git worktree remove --` commands that would move or remove it.
 Nothing is moved and nothing is refused,
+and the exit status never depends on it.
+
+The doctor also names each unfinished ZFS add that the commit service tried and could not settle,
+one line each on standard error,
+beginning `zfs: unfinished add:`,
+with the whole reason and the command that removes it.
+It reads the add's records alone,
+changes nothing,
 and the exit status never depends on it.
 
 After the filesystem section the doctor prints one line,
@@ -4599,7 +4731,7 @@ the worktree's own refs and its lock went with it,
 the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
-`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names.
+`git monochromatic-git-policy-cli doctor --every-line` prints the same reports for each slot a record names.
 The route's checks are built in `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/`,
 and `doctor` reaches them in this release:
 it gathers the machine's own route facts once in `src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/, src/the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/`
@@ -4803,7 +4935,7 @@ the summary gives the number it listed and says `total unknown`.
 A refusal counts as a visited child.
 Check the individual answers and the reason the listing stopped before relying on coverage.
 
-Run `git monochromatic-git-policy-cli doctor` and look under readiness.
+Run `git monochromatic-git-policy-cli doctor --every-line` and look under readiness.
 The newest `run.<generation>` file survives release.
 Only root can read its owner.
 A claim honored by age belongs to another PID namespace.
@@ -6380,7 +6512,7 @@ a fraction,
 text that is not a size) is a configuration failure that names the key;
 to keep copies longer,
 set a large number.
-`git monochromatic-git-policy-cli doctor` reports the folder's size,
+`git monochromatic-git-policy-cli doctor --every-line` reports the folder's size,
 the number of copies and saves,
 and the oldest save,
 once it holds any.
@@ -7243,7 +7375,7 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
   which is what "A merge saved for a later command" describes.
   The next git command in the worktree lands it once that merge is aborted.
   A merge that is concluded instead moves the branch,
-  and the record of a merge saved this way keeps the ref that was typed,
+  and the record of every saved merge keeps the ref that was typed,
   so that command also works out,
   apart from the checkout,
   whether that ref as it now stands merges cleanly into the branch the conclusion made.
@@ -7346,8 +7478,9 @@ or would only fast-forward,
 their own bytes at a path it writes,
 a save that kept no branch,
 a saved commit that is signed or cannot be read,
-a held index,
 or any other reason the command finds.
+A held index is no such reason:
+the merge waits for a command that finds it free.
 A second merge the wrapper passes to Git is saved nowhere:
 it waits for at most the minute,
 and then Git ends the whole command as Git ends it.
@@ -7589,10 +7722,8 @@ which commit the branch now names,
 that the merge's changes are in the index and the files,
 and whether edits of yours are on top of them.
 If the branch moved after the save,
-it says instead that the merge does not apply,
-that nothing of it is in the index or the files,
-that your edits are kept,
-and that the merge commit stays on the side ref.
+the merge is made again on the branch as it now stands
+(see "A saved merge whose target moved").
 A merge that had already begun its checkout update is the other case:
 a command that meets one waits for the lock,
 bounded,
@@ -7639,6 +7770,52 @@ Every one of those lines states what the settle read,
 so none of them says the branch has not moved,
 or that the checkout is as it was,
 when it is not.
+
+#### A saved merge whose target moved
+
+The wrapper keeps the ref that was typed with every merge it saves.
+When the branch the merge was to land on has only moved forward since the save,
+the first command in that worktree that finds the index free and no merge open
+makes the merge again from that ref as it then points,
+with the saved commit's message,
+through the steps of a first merge:
+built files,
+the word-level second pass,
+the version rises and the checks of the paths it writes.
+It then lands it,
+owes its push once,
+sweeps the worktrees whose branches it landed,
+and says that the merge was made again.
+Until such a command,
+a held index or an open merge leaves the record waiting.
+
+A branch that already holds the typed ref gets no second merge,
+and the record ends as it did before.
+
+The merge is not made again when:
+
+- it conflicts with what the branch now holds;
+- the typed ref is gone,
+  or would only fast-forward,
+  or the branch no longer holds the commit the merge was saved on;
+- there are uncommitted changes to files it writes,
+  or the save itself holds captured uncommitted edits;
+- the saved commit is signed or cannot be read,
+  or a check of a first merge refuses its tree.
+
+The command that tried says which merge did not land,
+why,
+and how to land it;
+the saved commit stays on its side ref.
+The next command in the worktree that has the typed branch checked out says the same once,
+unless that branch has reached its target by then.
+The words wait in `monochromatic-git-policy-cli/unmade-merge-notices` under the shared Git directory.
+Nothing is made again,
+and no notice is left,
+for a record that keeps no ref:
+a merge of a commit named by its object name,
+a `git pull` that merged `FETCH_HEAD`,
+or a record an earlier release wrote.
 
 #### A branch that moved while the merge was prepared
 
@@ -11270,8 +11447,10 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   which writes a lockfile before it checks again.
   It exits nonzero when any locked check failed.
 - `native.ts-checks` runs this package's checks:
-  `test.unit` (the Rust tests of `cli.container-tests`,
-  `cli.e2e` and `cli.mutation`) and its type check `lint.types`,
+  the format check `format.rust.check`,
+  the `test` task of `cli.container-tests`,
+  of `cli.e2e` and of `cli.mutation`,
+  and the type check `lint.types`,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -11458,8 +11637,8 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   or `GIT_POLICY_GATE_WORKTREE`) at the commit `main` points at now,
   then starts a gate there labelled `<worktree name minus gate->-on-<sha>`,
   so the log names the commit it tested,
-  and starts the package's two checks on that same worktree,
-  `test.unit` and `lint.types`,
+  and starts the package's checks on that same worktree,
+  the ones `native.ts-checks` runs,
   which is the owner's answer of 2026-11-30
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Where the wrapper package's TypeScript checks start").
@@ -11468,7 +11647,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   capped at 200 per cent CPU,
   1G of memory,
   256 tasks and disk weight 1,
-  and each of the three runs in a capped scope of its own inside it,
+  and each check runs in a capped scope of its own,
   so the checks take about a minute beside a gate that takes the better part of an hour.
   What the gate itself runs is unchanged.
   The checks' log is `<gate unit>-ts-checks.log` beside the gate's,
@@ -12096,14 +12275,24 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   A check that passed prints its status alone;
   a check that failed prints its status and then the lines that name the failure and the tail of its output,
   which is what a person reads.
-  The tasks are this package's two checks when the command line names none:
-  `test.unit` (the Rust tests of `cli.container-tests`,
-  `cli.e2e` and `cli.mutation`) and `lint.types`,
-  which are the two a batch gate's launcher starts beside the gate.
+  The tasks are this package's checks when the command line names none:
+  `format.rust.check`,
+  the `test` task of `cli.container-tests`,
+  of `cli.e2e` and of `cli.mutation`,
+  and `lint.types`,
+  which are the ones a batch gate's launcher starts beside the gate.
+  Each is a Pants command of its own,
+  because one command over several targets cancels the others as soon as one fails:
+  `test.unit` is such a command over every one of these but `lint.types`,
+  so the gate does not start it.
+  A rented gate also prints a `check test.unit:` line,
+  which carries the first status among those checks that is not zero.
+  A sidecar's `test` task that exits zero and prints no nextest summary does not count as passed
+  where `native.ts-checks` reads its output.
   Every positional argument is a task to run instead,
   so the same run serves any package a change touched.
   `--results-directory <path>` makes the run leave its answer where a workstation gate's verdict reads it:
-  a rented gate reads the same two answers out of the marks the checks write into their own log,
+  a rented gate reads the same answers out of the marks the checks write into their own log,
   because a rented machine has no user manager for these scopes,
   which `checks_answer_lines_of` in `package/git-policy/cli.container-tests/src/remote_verdict_verdict.rs` reads,
   and what it makes of them is in `doc/a-rented-gates-exit-status-counts-its-run-and-its-checks-2026-12-06.md`:

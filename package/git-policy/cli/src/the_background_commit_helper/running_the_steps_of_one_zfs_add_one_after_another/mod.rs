@@ -21,6 +21,8 @@
 //!   the left-out change record of one fill.
 //! - `add_proof_origin_restore_records.rs`:
 //!   the restore change record of one fill.
+//! - `add_proof_clean_removes_record.rs`:
+//!   the record of what the fill's clean removes.
 //! - `add_proof_compare_clone_record.rs`:
 //!   the recovery's compare-clone record and the private slot it names.
 //! - `add_proof_compare_clone_seams.rs`:
@@ -115,6 +117,15 @@
 //!   destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_change_times_since_made.rs`:
 //!   whether any entry of a mounted clone changed since it was made.
+//! - `add_proof_questions_about_a_clones_objects.rs`:
+//!   the two questions about a clone's rewritten objects.
+//! - `add_proof_asking_the_pool_which_objects_changed.rs`:
+//!   the requests that answer them from the pool.
+//! - `add_proof_no_object_changed_since_it_was_made.rs`:
+//!   judging those objects against the clone's making.
+//! - `add_proof_shown_untouched.rs`:
+//!   showing a mounted clone untouched by the pool or by the walk,
+//!   before and after its unmount.
 //! - `add_proof_untouched_clone.rs`:
 //!   telling a copy nobody wrote into from its written space and change times since it was made.
 //! - `add_route_steps_waiting.rs`:
@@ -162,8 +173,13 @@
 //!   finding the slots whose records a command meets and naming one by two spellings.
 //! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
 //!   ending a command typed in the folder of an add that is still at work or did not finish.
+//! - `unfinished_add_notices.rs`:
+//!   what a command elsewhere says about an unfinished add instead of trying to settle it,
+//!   and the one request of the commit service.
 //! - `unfinished_add_recovery.rs`:
 //!   the scan a wrapper command runs before Git when it meets an unfinished add.
+//! - `unfinished_add_attempts.rs`:
+//!   the commit service's one try to settle each unfinished add.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -200,6 +216,9 @@ pub(crate) mod add_proof_origin_records;
 
 /// The restore change record of one fill.
 pub(crate) mod add_proof_origin_restore_records;
+
+/// The record of what the fill's clean removes.
+pub(crate) mod add_proof_clean_removes_record;
 
 /// The recovery's compare-clone record.
 pub(crate) mod add_proof_compare_clone_record;
@@ -260,6 +279,19 @@ pub(crate) mod add_proof_shared_by_the_settle_and_the_comparison;
 
 /// Whether any entry of a mounted clone changed since it was made.
 pub(crate) mod add_proof_change_times_since_made;
+
+/// The two questions about a clone's rewritten objects.
+pub(crate) mod add_proof_questions_about_a_clones_objects;
+
+/// The requests that answer them from the pool.
+pub(crate) mod add_proof_asking_the_pool_which_objects_changed;
+
+/// Judging the rewritten objects of a clone against the time it was made.
+pub(crate) mod add_proof_no_object_changed_since_it_was_made;
+
+/// Showing a mounted clone untouched by the pool or by the walk,
+/// before and after its unmount.
+pub(crate) mod add_proof_shown_untouched;
 
 /// Handing a second clone that will not go to the service,
 /// and removing what was handed over.
@@ -362,6 +394,12 @@ mod unfinished_add_recovery_slots;
 
 /// The scan a wrapper command runs before Git when it meets an unfinished add.
 pub(crate) mod unfinished_add_recovery;
+
+/// What a command elsewhere says about an unfinished add instead of trying to settle it.
+mod unfinished_add_notices;
+
+/// The commit service's one try to settle each unfinished add.
+pub(crate) mod unfinished_add_attempts;
 
 /// The end of one add,
 /// after the fill.

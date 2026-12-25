@@ -30,6 +30,11 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::Request;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::RequestForm;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+/// Import the one reading of the words after `add`.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::{
+    AddRequest,
+    read_add_request,
+};
 use std::ffi::{
     OsStr,
     OsString,
@@ -160,58 +165,34 @@ pub fn name_the_add(
 ///  which is the branch Git derives from the destination.
 ///
 /// # Errors
-/// A `-b` or `-B` with no value,
-/// or a word after the options that is not text.
+/// Git would refuse the words after `add`,
+/// as for a `-b` or `-B` with no value.
 pub fn request_of(
     plan: &AddPlan,
     arguments: &[OsString],
 ) -> Result<Request, String> {
-    let mut detached: bool = false;
-    let mut new_branch: Option<Vec<u8>> = None;
-    let mut index: usize = plan.insert_at;
-    while let Some(word) = arguments.get(index) {
-        let bytes: &[u8] = word.as_bytes();
-        if bytes == b"--" || bytes == b"--end-of-options" {
-            break;
-        }
-        if let Some(long) = bytes.strip_prefix(b"--") {
-            if long == b"detach" {
-                detached = true;
-            }
-            index += 1;
-            continue;
-        }
-        if bytes.len() > 1 && bytes[0] == b'-' {
-            let mut at: usize = 1;
-            while let Some(letter) = bytes.get(at) {
-                if *letter == b'd' {
-                    detached = true;
-                    at += 1;
-                    continue;
-                }
-                if *letter == b'b' || *letter == b'B' {
-                    let attached: &[u8] = &bytes[at + 1..];
-                    if !attached.is_empty() {
-                        new_branch = Some(attached.to_vec());
-                    } else {
-                        let Some(value) = arguments.get(index + 1) else {
-                            return Err(format!(
-                                "the add's `-{}` names no branch, so its request cannot be recorded",
-                                char::from(*letter)
-                            ));
-                        };
-                        new_branch = Some(value.as_bytes().to_vec());
-                        index += 1;
-                    }
-                    break;
-                }
-                at += 1;
-            }
-            index += 1;
-            continue;
-        }
-        break;
-    }
+    // What: `arguments.get(plan.insert_at..)` is the words after `add`, or nothing when the index is outside the list.
+    // Why: the plan's insertion point is where those words begin.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const region = args.slice(plan.insertAt);
+    // ```
+    let region: &[OsString] = arguments.get(plan.insert_at..).unwrap_or_default();
+    // What: `let Some(AddRequest::Create(words)) = .. else` takes the record out of the reading, or leaves with an error.
+    // Why: the same reading serves the plan, so `--det`, `-fd` and `--no-detach` mean here what they meant there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (read === 'help' || !read) throw new Error('...');
+    // ```
+    let Some(AddRequest::Create(words)) = read_add_request(region) else {
+        return Err(String::from(
+            "the add's words cannot be read (a `-b` or `-B` that names no branch is one way), so its request cannot be recorded",
+        ));
+    };
+    let detached: bool = words.detach;
+    let new_branch: Option<Vec<u8>> = words.new_branch.map(<[u8]>::to_vec);
     if detached {
         return Ok(match plan.target.as_deref() {
             Some(target) => Request::with_argument(RequestForm::Detach, target.as_bytes()),
@@ -374,6 +355,8 @@ impl Stops {
         }
         let started: std::time::Instant = std::time::Instant::now();
         while !until.exists() {
+            // `?` returns the refusal at once: a try that holds here lets go when a removal asks.
+            super::unfinished_add_attempt_record::give_way_if_asked()?;
             if started.elapsed() > HOLD_BOUND {
                 return Err(format!(
                     "the control never released the add at `{step}` ({} did not appear), so it stopped before the step it was meant to measure",

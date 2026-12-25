@@ -1,9 +1,9 @@
 /**
  Runs one command asynchronously and collects its output.
 
- The alert entry starts `journalctl` and `notify-send`, and the install task copies
- files; none of that needs a synchronous API, and the repository bans Node's
- synchronous ones outside tests.
+ The alert entry starts `journalctl`, and the install task copies files; none of that
+ needs a synchronous API, and the repository bans Node's synchronous ones outside
+ tests.
 
  @module
  */
@@ -48,7 +48,7 @@ export type CommandRequest = {
  Runs one command to its end, or until its timeout stops it.
 
  Injected into the modules that start a program, so a test can drive what a command
- reported without a notification server or a journal.
+ reported without a journal.
  */
 export type CommandRunner = (request: Readonly<CommandRequest>,) => Promise<CommandResult>;
 
@@ -146,8 +146,8 @@ function releasePipes(child: ChildProcess,): void {
 
  @example
  ```ts
- const result = await runCommand({ command: 'notify-send', args: ['hi'], timeoutMs: 30_000, },);
- result.exitCode; // 0 when the notification server accepted it
+ const result = await runCommand({ command: 'journalctl', args: ['--user', '--lines=1',], timeoutMs: 30_000, },);
+ result.exitCode; // 0 when journalctl read the journal
  ```
  */
 export async function runCommand({

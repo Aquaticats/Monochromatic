@@ -47,7 +47,8 @@ pub(crate) fn open_summary(
         });
     });
     return OpenSummary {
-        launch_list: opened_entries(opened_prefix, &library.launch_list()),
+        launch_list: opened_entries(opened_prefix, &library.launch_list()).into(),
+        more_follows: false,
         #[cfg(test)]
         levels: opened_levels(opened_prefix, library.levels()),
         last_place,

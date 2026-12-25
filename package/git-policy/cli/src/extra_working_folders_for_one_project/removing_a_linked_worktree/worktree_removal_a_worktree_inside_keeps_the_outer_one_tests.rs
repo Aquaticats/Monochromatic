@@ -15,6 +15,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::an_untold_worktree_below_a_tree_not_yet_walked;
 use std::path::PathBuf;
 
 /// What:
@@ -149,24 +150,32 @@ fn a_worktree_registered_inside_keeps_the_outer_one() {
 }
 
 /// What:
-///  A registration whose record cannot be read keeps the outer worktree.
+///  A registration whose record cannot be read is not this reading's to answer for:
+///  the worktree that is to go is asked,
+///  and the `.git` file of the worktree inside it keeps it.
 /// Why:
-///  The record is the only thing that says where the worktree is,
-///  and one that is not text may name a worktree inside the one being removed:
-///  answering "nothing inside" for it deletes that worktree's files and its own record.
+///  One leftover would otherwise keep every worktree of the repository (issue 7294),
+///  and a worktree that really is inside must still stay (issue 6428).
 #[test]
-fn a_registration_that_cannot_be_read_keeps_the_outer_one() {
+fn a_registration_that_cannot_be_read_keeps_only_the_worktree_it_is_inside() {
     let fixture: Fixture = a_repository_with_a_worktree("a-worktree-inside-unreadable");
-    a_worktree_inside(&fixture, "nested");
+    let inside: PathBuf = a_worktree_inside(&fixture, "nested");
     let admin: PathBuf = fixture.common.join("worktrees/nested");
     std::fs::write(admin.join("gitdir").as_path(), b"\xff\xfe not text\n")
         .expect("a record no program can read");
-    let said: String =
-        a_worktree_inside_keeps_the_outer_one(fixture.common.as_path(), fixture.worktree.as_path())
-            .expect("a registration that cannot be read keeps the outer worktree");
+    assert_eq!(
+        a_worktree_inside_keeps_the_outer_one(fixture.common.as_path(), fixture.worktree.as_path()),
+        None,
+        "the registrations alone say nothing about it"
+    );
+    let said: String = an_untold_worktree_below_a_tree_not_yet_walked(
+        fixture.common.as_path(),
+        fixture.worktree.as_path(),
+    )
+    .expect("the worktree inside keeps the outer one");
     assert!(
-        said.contains("nothing proves no other worktree lies inside this one"),
-        "the sentence says nothing proved where the registrations are: {said}"
+        said.contains(inside.display().to_string().as_str()),
+        "the sentence names the folder inside: {said}"
     );
     remove(fixture.root.as_path());
 }

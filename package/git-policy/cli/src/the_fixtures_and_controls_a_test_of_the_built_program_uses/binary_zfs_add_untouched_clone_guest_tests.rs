@@ -11,6 +11,21 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_wh
 /// The holds' release file of these controls.
 const RELEASE: &str = "/root/zfs-untouched-clone-release";
 
+/// How the settle of an add is to answer whether a clone ZFS wrote into was changed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Asking {
+    /// The pool is asked for the objects it rewrote,
+    /// which root may ask.
+    ThePool,
+    /// The pool is not asked,
+    /// and every entry's change time is walked,
+    /// as for an account without the permission.
+    TheWalk,
+}
+
+/// The switch that makes a test build's add not ask the pool.
+const NO_OBJECT_LIST_SWITCH: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_ASKS_NO_OBJECT_LIST";
+
 /// Access times off for the checkout and the clones made of it,
 /// as long as the value lives.
 /// The owner's datasets have them off;
@@ -102,6 +117,15 @@ fn start_a_held_add(
     name: &str,
     holds: &str,
 ) -> (Child, PathBuf) {
+    return start_a_held_add_asking(fixture, name, holds, Asking::ThePool);
+}
+
+fn start_a_held_add_asking(
+    fixture: &Fixture,
+    name: &str,
+    holds: &str,
+    asking: Asking,
+) -> (Child, PathBuf) {
     let release: PathBuf = PathBuf::from(RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
@@ -113,6 +137,9 @@ fn start_a_held_add(
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", holds)
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
+    if asking == Asking::TheWalk {
+        command.env(NO_OBJECT_LIST_SWITCH, "1");
+    }
     let child: Child = spawn_owned(&mut command).expect("the add starts");
     return (child, release);
 }
@@ -463,8 +490,7 @@ fn the_next_command_rolls_back_an_add_stopped_at(
     );
     fixture.select_recovery_program();
     let history_before: String = pool_history(&fixture);
-    let next: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let next: Output = fixture.run_the_next_command();
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(next.status.success(), "{said}");
     assert!(
@@ -553,23 +579,26 @@ fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    let mut next: Command = fixture.add_command_runner();
-    next.args(["status", "--porcelain"])
-        .env(
-            "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP",
-            "untouched-before-unmount",
-        )
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
-    let child: Child = spawn_owned(&mut next).expect("the next command starts");
-    let _held: String =
-        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    let asked: Output =
+        fixture.a_command_that_wakes_the_service("untouched-before-unmount", release.as_path());
+    assert!(
+        asked.status.success(),
+        "{}",
+        String::from_utf8_lossy(asked.stderr.as_slice())
+    );
+    fixture.serve_the_real_handler_until("the held try", &|| {
+        return release.with_extension("waiting").exists();
+    });
     assert!(
         fixture.mounted_at(fixture.slot(name).as_path()),
         "the rollback waited for the mount the add asked for"
     );
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the rollback");
-    fixture.serve_the_real_handler_until_end(&child);
-    let output: Output = output_of_the_started_child(child);
+    fixture.serve_the_real_handler_until("the end of the try", &|| {
+        return fixture.the_try_of(name).contains("state=done");
+    });
+    let output: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["worktree", "list"]);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(output.status.success(), "{said}");
     assert!(
@@ -865,7 +894,9 @@ fn the_next_command_clears_a_left_comparison(
     if clone_already_gone {
         destroy_the_adds_clone(&fixture, name);
     }
-    let next: Output = run_naming_every_clone(&fixture, &["status", "--porcelain"]);
+    let next: Output = fixture.run_the_next_command_as(&|arm| {
+        return run_naming_every_clone(arm, &["worktree", "list"]);
+    });
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(next.status.success(), "{said}");
     assert!(
@@ -1065,19 +1096,22 @@ fn written_now(
 
 /// An add that has to start again destroys a clone ZFS itself wrote into after it was made,
 /// without making a second clone.
-#[test]
-fn a_retry_destroys_a_clone_zfs_itself_wrote_into_without_comparing_it() {
+fn a_clone_zfs_itself_wrote_into_is_destroyed_without_comparing(asking: Asking) {
     if !guest() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
     let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
-    let name: &str = "untouched-freed";
+    let name: &str = match asking {
+        Asking::ThePool => "untouched-freed-pool",
+        Asking::TheWalk => "untouched-freed-walk",
+    };
+    let _many: ManyEntries = ManyEntries::in_the_checkout(&fixture);
     let _restore = fixture.shared_restore(Some(name));
     fixture.prepare_the_real_handler();
     let history_before: String = pool_history(&fixture);
     let _held: Vec<std::fs::File> = hold_removed_files_in_the_checkout(&fixture);
-    let (child, release) = start_a_held_add(&fixture, name, "capture,proof");
+    let (child, release) = start_a_held_add_asking(&fixture, name, "capture,proof", asking);
     let at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     let made_with: u64 = recorded_written_space(&fixture, name);
     let mounted: u64 = written_now(&fixture, name);
@@ -1109,7 +1143,31 @@ fn a_retry_destroys_a_clone_zfs_itself_wrote_into_without_comparing_it() {
     assert!(!said.contains("It is compared with"), "{said}");
     let timing: String = last_add_timing(&fixture);
     println!("MEASUREMENT zfs-add freed files settle timing {timing}");
-    assert!(timing.contains("zfsProofChangeTimes"), "{timing}");
+    match asking {
+        Asking::ThePool => {
+            assert!(
+                !timing.contains("zfsProofChangeTimes"),
+                "no entry was walked: {timing}"
+            );
+            // The work counted: the pool was asked about the objects of the blocks it rewrote, and the
+            // clone holds more entries than that.
+            for key in [
+                "zfsProofObjectsAskedMounted",
+                "zfsProofObjectsAskedUnmounted",
+            ] {
+                let asked: usize = noted_number(timing.as_str(), key);
+                println!(
+                    "MEASUREMENT zfs-add {key}={asked} entries_beside={}",
+                    many_entries()
+                );
+                assert!(asked > 0 && asked < MANY_ENTRIES / 2, "{timing}");
+            }
+        }
+        Asking::TheWalk => {
+            assert!(timing.contains("zfsProofChangeTimes"), "{timing}");
+            assert!(!timing.contains("zfsProofObjectsAsked"), "{timing}");
+        }
+    }
     assert!(!timing.contains("zfsCompareReason"), "{timing}");
     assert!(
         !timing.contains("zfsProofWatch"),
@@ -1133,15 +1191,38 @@ fn a_retry_destroys_a_clone_zfs_itself_wrote_into_without_comparing_it() {
     fixture.restore_the_proof_retry_file();
 }
 
+#[test]
+fn a_retry_destroys_a_clone_zfs_itself_wrote_into_without_comparing_it() {
+    a_clone_zfs_itself_wrote_into_is_destroyed_without_comparing(Asking::ThePool);
+    a_clone_zfs_itself_wrote_into_is_destroyed_without_comparing(Asking::TheWalk);
+}
+
 /// Change the first clone while the add is held at `at`,
 /// in a clone ZFS itself wrote into,
 /// and require the settle to keep it,
-/// with a timing record that says why it compared.
+/// with a timing record that says why it compared,
+/// once by each way of answering.
 fn a_change_in_a_clone_zfs_wrote_into_keeps_it(
     name: &str,
     at: &str,
     change: fn(&Path),
     stands: fn(&Path) -> bool,
+) {
+    for asking in [Asking::ThePool, Asking::TheWalk] {
+        let named: String = match asking {
+            Asking::ThePool => format!("{name}-pool"),
+            Asking::TheWalk => format!("{name}-walk"),
+        };
+        one_change_keeps_the_clone(named.as_str(), at, change, stands, asking);
+    }
+}
+
+fn one_change_keeps_the_clone(
+    name: &str,
+    at: &str,
+    change: fn(&Path),
+    stands: fn(&Path) -> bool,
+    asking: Asking,
 ) {
     if !guest() {
         return;
@@ -1150,12 +1231,13 @@ fn a_change_in_a_clone_zfs_wrote_into_keeps_it(
     let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     let _restore = fixture.shared_restore(Some(name));
     fixture.prepare_the_real_handler();
+    let _linked: LinkedPair = LinkedPair::in_the_checkout(&fixture);
     let _held: Vec<std::fs::File> = hold_removed_files_in_the_checkout(&fixture);
     let holds: &str = match at {
         "proof" => "capture,proof",
         _later => "capture,proof,untouched-before-unmount",
     };
-    let (child, release) = start_a_held_add(&fixture, name, holds);
+    let (child, release) = start_a_held_add_asking(&fixture, name, holds, asking);
     let mut held: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     assert!(
         written_now(&fixture, name) > recorded_written_space(&fixture, name),
@@ -1192,6 +1274,12 @@ fn a_change_in_a_clone_zfs_wrote_into_keeps_it(
     assert!(said.contains("tree differs"), "{said}");
     assert!(said.contains("It is compared with"), "{said}");
     assert!(timing.contains("zfsCompareReason"), "{timing}");
+    // Which way answered: the walk has a step of its own, which the pool's answer never starts.
+    assert_eq!(
+        timing.contains("zfsProofChangeTimes"),
+        asking == Asking::TheWalk,
+        "{timing}"
+    );
     assert!(
         fixture.mounted_at(slot.as_path()),
         "the clone stays mounted: {said}"
@@ -1318,6 +1406,25 @@ fn a_file_changed_in_a_clone_zfs_wrote_into_keeps_it() {
         change_a_file,
         the_changed_file_stands,
     );
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-old-time",
+        "proof",
+        change_a_file_and_give_it_its_old_time_back,
+        the_changed_file_stands,
+    );
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-linked",
+        "proof",
+        change_a_file_through_its_second_link,
+        the_change_stands_under_the_first_name,
+    );
+    // The pages of this write are not on disk when the settle starts.
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-mapping",
+        "proof",
+        change_a_file_through_a_mapping,
+        the_changed_file_stands,
+    );
 }
 
 #[test]
@@ -1327,6 +1434,12 @@ fn a_file_renamed_in_a_clone_zfs_wrote_into_keeps_it() {
         "proof",
         rename_a_file,
         the_rename_stands,
+    );
+    a_change_in_a_clone_zfs_wrote_into_keeps_it(
+        "freed-removed",
+        "proof",
+        remove_a_file,
+        the_removal_stands,
     );
 }
 
@@ -1348,6 +1461,113 @@ fn a_file_given_an_attribute_in_a_clone_zfs_wrote_into_keeps_it() {
         give_a_file_an_attribute,
         the_attribute_stands,
     );
+}
+
+/// Remove the tracked file.
+fn remove_a_file(slot: &Path) {
+    std::fs::remove_file(slot.join(PROOF_RETRY_FILE)).expect("the removal");
+}
+
+fn the_removal_stands(slot: &Path) -> bool {
+    return !slot.join(PROOF_RETRY_FILE).exists();
+}
+
+/// Change the tracked file and give it back the modification time it had.
+fn change_a_file_and_give_it_its_old_time_back(slot: &Path) {
+    let path: PathBuf = slot.join(PROOF_RETRY_FILE);
+    let before: std::time::SystemTime = std::fs::metadata(path.as_path())
+        .and_then(|facts| return facts.modified())
+        .expect("the file's time");
+    let _written: Vec<u8> = overwrite_with_the_same_size(path.as_path());
+    std::fs::File::options()
+        .write(true)
+        .open(path.as_path())
+        .and_then(|file| return file.set_modified(before))
+        .expect("the old time is set");
+}
+
+/// Two names of one file in the checkout's Git folder,
+/// which every clone of the checkout carries.
+/// The names are removed when the control ends.
+struct LinkedPair(PathBuf);
+
+impl LinkedPair {
+    fn in_the_checkout(fixture: &Fixture) -> LinkedPair {
+        let first: PathBuf = fixture.common().join("linked-first");
+        std::fs::write(first.as_path(), PERSONS_NOTE).expect("the first name");
+        std::fs::hard_link(first.as_path(), fixture.common().join("linked-second"))
+            .expect("the second name");
+        return LinkedPair(fixture.common().to_path_buf());
+    }
+}
+
+impl Drop for LinkedPair {
+    fn drop(&mut self) {
+        for name in ["linked-first", "linked-second"] {
+            let _removed: std::io::Result<()> = std::fs::remove_file(self.0.join(name));
+        }
+    }
+}
+
+/// Write through the second name of the pair.
+fn change_a_file_through_its_second_link(slot: &Path) {
+    let _written: Vec<u8> =
+        overwrite_with_the_same_size(slot.join(".git").join("linked-second").as_path());
+}
+
+fn the_change_stands_under_the_first_name(slot: &Path) -> bool {
+    return std::fs::read(slot.join(".git").join("linked-first"))
+        .is_ok_and(|bytes| return bytes.first().is_some_and(|byte| return *byte >= 0x80));
+}
+
+/// How many files stand beside what the pool is asked about,
+/// in the control that counts the work.
+const MANY_ENTRIES: usize = 5_000;
+
+/// The variable a measurement sets to stand more files there,
+/// and read the two ways' times on a larger clone.
+const MANY_ENTRIES_VARIABLE: &str = "CLI_GIT_TEST_ZFS_MANY_ENTRIES";
+
+/// How many files this run stands beside what the pool is asked about.
+fn many_entries() -> usize {
+    return std::env::var(MANY_ENTRIES_VARIABLE)
+        .ok()
+        .and_then(|number| return number.parse().ok())
+        .unwrap_or(MANY_ENTRIES);
+}
+
+/// Files in the checkout's Git folder that nothing changes,
+/// removed when the control ends.
+struct ManyEntries(PathBuf);
+
+impl ManyEntries {
+    fn in_the_checkout(fixture: &Fixture) -> ManyEntries {
+        let folder: PathBuf = fixture.common().join("many-entries");
+        std::fs::create_dir_all(folder.as_path()).expect("the folder");
+        for number in 0..many_entries() {
+            std::fs::write(folder.join(number.to_string()), b"entry\n").expect("one entry");
+        }
+        return ManyEntries(folder);
+    }
+}
+
+impl Drop for ManyEntries {
+    fn drop(&mut self) {
+        let _removed: std::io::Result<()> = std::fs::remove_dir_all(self.0.as_path());
+    }
+}
+
+/// The number the timing record notes under one key.
+fn noted_number(
+    timing: &str,
+    key: &str,
+) -> usize {
+    let start: String = format!("\"{key}\":\"");
+    let (_before, after) = timing
+        .split_once(start.as_str())
+        .unwrap_or_else(|| panic!("the record notes {key}: {timing}"));
+    let (number, _rest) = after.split_once('"').expect("the note ends");
+    return number.parse().expect("the note is a number");
 }
 
 /// The walk of the change times has passed every entry when this write is made,

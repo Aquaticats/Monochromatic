@@ -7,9 +7,9 @@
  */
 
 import { readCreateAnswer, } from './create-answer.ts';
-import { gcloudLabelsOf, } from './create-arguments.ts';
 import { handleGcloudUnknownRefusal, } from './create-attempt-unknown.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
+import { gcloudOneCommandDeleteAfter, } from './one-command-end.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
 import {
@@ -42,7 +42,10 @@ import {
   isBusyTemplateRefusal,
   runCommitInstanceArgs,
 } from './run-commit-machine-args.ts';
-import { runCommitDiskLabels, } from './run-commit-disk-owner.ts';
+import {
+  runCommitDiskLabels,
+  runCommitMachineLabels,
+} from './run-commit-disk-owner.ts';
 import { createCandidateDisk, } from './run-commit-machine-disk.ts';
 import {
   classifyCreateFailure,
@@ -67,7 +70,8 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
 /**
  Tries one priced `run-commit` option until it makes the machine, moves on from
- a capacity or family-and-region quota refusal, or returns interrupted.
+ a zone without room for the disk or the machine or from a family-and-region
+ quota refusal, or returns interrupted.
 
  @param abort - abort signal handed to each running command
 
@@ -142,7 +146,10 @@ export async function tryGcloudRunCommitOption({
     }
     if (!candidate.created) {
       candidate.asked = true;
-      await createCandidateDisk({
+      /**
+       What had no room for the disk, or that it was made.
+       */
+      const disk = await createCandidateDisk({
         attempt: option.attempt,
         labels: runCommitDiskLabels({
           hostMark: setup.hostMark,
@@ -151,6 +158,27 @@ export async function tryGcloudRunCommitOption({
         project: setup.project,
         templateDiskName: setup.templateDiskName,
       },);
+      if (disk !== 'made') {
+        /**
+         Zone or region the disk found no room in.
+         */
+        const place = (disk === 'no-room-in-region')
+          ? option.attempt
+            .region
+          : option.attempt
+            .zone;
+        state.refusals
+          .push(`${place}: no room for the boot disk`,);
+        rl.info(`${place} has no room for the boot disk; trying the next ${(disk === 'no-room-in-region')
+          ? 'region'
+          : 'zone'}`,);
+        return (state.interrupted === undefined)
+          ? {
+            kind: 'next-option',
+            noDiskRoomIn: place,
+          }
+          : { kind: 'interrupted', };
+      }
       candidate.created = true;
       candidate.zone = option.attempt
         .zone;
@@ -184,8 +212,13 @@ export async function tryGcloudRunCommitOption({
         setup.fullName,
         ...runCommitInstanceArgs({
           attempt: option.attempt,
+          deleteAfter: gcloudOneCommandDeleteAfter(),
           diskName,
-          labels: gcloudLabelsOf(request.name,),
+          labels: runCommitMachineLabels({
+            hostMark: setup.hostMark,
+            name: request.name,
+            runName: request.templateName,
+          },),
           model: option.model,
           projectArgs: setup.project
             .projectArgs,

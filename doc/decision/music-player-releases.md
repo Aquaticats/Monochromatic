@@ -198,6 +198,22 @@ The release job checked the attachment list and bytes before creating the immuta
 No separate rehearsal ran.
 This records publication and verification only.
 
+#### The grouping stays (2026-12-25T02:10:02-05:00)
+
+The owner was asked whether the second build of a machine should get a machine of its own,
+GNU beside MSVC on Windows and Alpine beside glibc on both Linux processors,
+and answered "Leave it as it is".
+
+What the question rested on,
+from [dry run 51723983874](https://github.com/Aquaticats/Monochromatic/actions/runs/51723983874):
+the Windows x64 job took 61 minutes,
+the Linux jobs 42 (arm64) and 34 (x64),
+and the second build takes nothing from the first.
+Split,
+the longest job would have taken about 34 minutes,
+for an estimated 3 to 6 machine minutes more in each release.
+So a release goes on waiting for the longest grouped job.
+
 ### Files
 
 One release holds,
@@ -321,6 +337,10 @@ with `<version>` filled in:
   The binary is dynamically linked against musl (a static musl binary cannot open a window or link PipeWire,
   see the Alpine decision) and is built with the `alsa-fallback` feature,
   so it plays through the default ALSA device when no PipeWire daemon runs.
+- Flatpak:
+  `dev.monochromatic.musicplayer.flatpak`,
+  x86_64,
+  built on `ubuntu-24.04` by the job `build-flatpak` (see "The Flatpak" in this section).
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` and `music-player-<version>-android-x86_64.apk`,
   both signed with the release key,
@@ -335,6 +355,71 @@ with `<version>` filled in:
   the `.dmg` and the APK carry the matching file,
   and every desktop executable prints its notices with `--licenses`;
   `doc/decision/music-player-third-party-licenses.md` records how they are written and checked.
+
+### The Flatpak (2026-12-24)
+
+The owner chose on 2026-12-24 that the desktop player also ships as a Flatpak,
+"from a repository of our own" and "also as a single file to download"
+(design decision D153 in `package/music-player/design/decisions.md`).
+The release carries the single file;
+it publishes no repository.
+
+**Written by Claude.**
+The owner has not decided these and can overrule each one.
+
+- The file keeps the name the build gives it,
+  `dev.monochromatic.musicplayer.flatpak`,
+  so it is the one release file without the version in its name.
+- x86_64 only:
+  an arm64 file would need a second name.
+- The job builds with `bin/build-flatpak-from-the-commit.ts` and hands it the desktop notices the `detect` job wrote,
+  so the Flatpak embeds the same file as every other desktop program.
+- The Rust compiler is the one of the SDK's `rust-stable` extension,
+  not the pinned nightly of the other files.
+- The desktop app's tests are compiled in the freedesktop SDK,
+  from the sources the Flatpak was built from,
+  and run on `org.freedesktop.Platform`,
+  the runtime the installed app gets.
+- Before the upload,
+  the built file is installed into a throwaway installation and started:
+  `--version`,
+  `--licenses`,
+  and its window on a headless `weston`.
+- The job saves no cache.
+  The SDK and runtime are larger than the 650 MB one entry may be
+  (`doc/decision/ci-caching.md`),
+  and releases are rare.
+
+Measured on `ubuntu-24.04` with four processors on 2026-12-24,
+with the job's steps in a throwaway workflow on a probe branch:
+
+- The build took 9 to 12 minutes across four runs
+  ([run 51708780154](https://github.com/Aquaticats/Monochromatic/actions/runs/51708780154) the shortest),
+  and the single file was 12,188,744 bytes.
+- The SDK,
+  runtime and extensions took 5.6 GB once installed
+  and the crates 132 MB,
+  with 77 GB of the runner's disk free after the build.
+- In [run 51718610004](https://github.com/Aquaticats/Monochromatic/actions/runs/51718610004)
+  2,348 tests ran on the runtime and passed,
+  in a job of 18 minutes.
+  The 19 the package marks `#[ignore]` did not run.
+  One more,
+  the unmounted drive test,
+  returns early there without testing anything,
+  because Flatpak's system call filter refuses `unshare`.
+- In the full dry run of every platform
+  ([run 51723983874](https://github.com/Aquaticats/Monochromatic/actions/runs/51723983874))
+  the job passed in under 18 minutes with 2,377 tests,
+  and the checksum job found the file there.
+  The release job did not run:
+  the macOS job failed a test of the app.
+- The runtime lacks `dbus-daemon`,
+  which the notification tests start,
+  and so does the SDK:
+  those tests use the runner's daemon,
+  with the runner's libraries,
+  as their bus.
 
 ### Build mechanics
 

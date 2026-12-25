@@ -15,6 +15,20 @@ import {
 //region Workspace and registry reads
 
 /**
+ Manifest fields whose workspace packages must publish first, because installers resolve them.
+ `devDependencies` are left out:
+ installers never fetch them,
+ each build task resolves its own development inputs from the workspace,
+ and the first CI run (34913557042) showed dev edges fold nearly every package into one cycle,
+ so one failing config package blocked the whole workspace.
+ */
+const DEPENDENCY_FIELDS = [
+  'dependencies',
+  'peerDependencies',
+  'optionalDependencies',
+] as const;
+
+/**
  Repository root, four levels above this file.
  */
 export const REPOSITORY_ROOT: string = resolve(
@@ -196,6 +210,43 @@ export async function fetchPublishedVersions(
     versions: new Set(isJsonRecord(versions,) ? Object.keys(versions,) : [],),
     ...((typeof latest) === 'string' ? { latest, } : {}),
   };
+}
+
+/**
+ Lists workspace dependency names across the runtime dependency fields.
+
+ @param entry - Workspace package.
+
+ @param workspace - Workspace packages by name.
+
+ @returns Names of workspace packages the entry depends on.
+
+ @example
+ ```ts
+ workspaceDependencyNames({ entry, workspace });
+ ```
+ */
+export function workspaceDependencyNames(
+  {
+    entry,
+    workspace,
+  }: {
+    readonly entry: WorkspaceEntry;
+    readonly workspace: ReadonlyMap<string, WorkspaceEntry>;
+  },
+): readonly string[] {
+  return DEPENDENCY_FIELDS.flatMap(function namesIn(field,) {
+    /**
+     One dependency map from the manifest.
+     */
+    const dependencies = entry.manifest[field];
+    return isJsonRecord(dependencies,)
+      ? Object.keys(dependencies,)
+        .filter(function inWorkspace(name,) {
+          return workspace.has(name,);
+        },)
+      : [];
+  },);
 }
 
 //endregion Workspace and registry reads

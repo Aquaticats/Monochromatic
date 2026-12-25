@@ -460,6 +460,8 @@ impl WritesAfterTheComparison {
         let mut changed: Option<Vec<u8>> = None;
         let mut depth: Vec<PathBuf> = vec![PathBuf::new()];
         while !depth.is_empty() {
+            // `?` returns at once when a removal asked this thread's try to let go.
+            crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked()?;
             let workers: usize = sliced_workers(depth.len(), WALK_MAX_WORKERS, &host).max(1);
             let taken: AtomicUsize = AtomicUsize::new(0);
             let shares: Vec<Share<'_>> = vec![

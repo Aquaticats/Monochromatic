@@ -1580,6 +1580,20 @@ impl ScreenReadingScratch {
         // Fish keeps its data under a disposable folder inside the fixture home.
         if shell == ShellOnScreen::Fish {
             let fish_data_home: PathBuf = self.home.join("data");
+            // What:
+            // `create_dir_all` makes the folder and every missing folder above it.
+            // Why:
+            // Fish 3 that starts in a home without this folder writes completions from every manual page,
+            // with a python3 program of its own in the background.
+            // On GitHub's runner that took a processor for some 13 seconds for each shell,
+            // while other shells' prompts were being timed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // mkdirSync(join(fishDataHome, 'fish', 'generated_completions'), { recursive: true });
+            // ```
+            fs::create_dir_all(fish_data_home.join("fish").join("generated_completions"))
+                .expect("make the folder that keeps fish from writing completions");
             command.env("XDG_DATA_HOME", fish_data_home);
         }
         if shell == ShellOnScreen::Pwsh {

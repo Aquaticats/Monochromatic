@@ -6,7 +6,7 @@ use crate::support::context_write_outcomes;
 use crate::support::make_repository_root;
 use crate::support::outcome;
 use crate::support::temp_dir;
-use git_policy_cli_container_tests::container_image_containerfile::wrapper_crates;
+use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
 use git_policy_cli_container_tests::remote_prepare_gate_command::GateCommandOutcome;
 use git_policy_cli_container_tests::remote_prepare_gate_images::{
     BuiltImage,
@@ -77,7 +77,7 @@ fn compile_failure(
     let root: TempDir = temp_dir("failed-compile-root-");
     make_repository_root(root.path());
     let context: TempDir = temp_dir("failed-compile-context-");
-    let crates: Vec<String> = wrapper_crates();
+    let crates: Vec<String> = wrapper_crates_of(&root.path().join("package"));
     let mut outcomes = context_write_outcomes(context.path(), crates.as_slice(), 0);
     let _replaced = outcomes.pop();
     outcomes.push(build);
@@ -235,7 +235,7 @@ fn a_build_that_succeeds_keeps_no_file_and_prints_its_stage_line_alone() {
     let root: TempDir = temp_dir("built-root-");
     make_repository_root(root.path());
     let context: TempDir = temp_dir("built-context-");
-    let crates: Vec<String> = wrapper_crates();
+    let crates: Vec<String> = wrapper_crates_of(&root.path().join("package"));
     let mut outcomes = context_write_outcomes(context.path(), crates.as_slice(), 0);
     let _replaced = outcomes.pop();
     outcomes.push(long_failed_build());

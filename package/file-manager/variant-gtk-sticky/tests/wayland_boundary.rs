@@ -3,8 +3,8 @@
 // observed-state JSON the app mirrors, using the same steps and key set as the Electron
 // prototype's boundary test (package/file-manager/variant-electron). Exempt from
 // require-rustdoc/max-lines because it lives under tests/. Run via the package's `test.wayland`
-// Pants target; `#[ignore]` keeps it out of plain unit-test runs since it needs a parent Wayland
-// session and the compositor release binary.
+// Pants target; `#[ignore]` keeps it out of plain unit-test runs since it needs the compositor
+// release binary. The compositor runs headless, so no parent Wayland session is needed.
 
 use std::io::{
     BufRead,
@@ -26,6 +26,8 @@ use std::time::{
     Instant,
 };
 
+/// The picture a failed test keeps (`package/nested-wayland-session/starting-a-program-in-a-test-rust`).
+use monochromatic_nested_wayland_session_starting_a_program_in_a_test::PictureWhenItsTestFails;
 use serde_json::Value;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
@@ -137,12 +139,8 @@ impl Drop for KillOnDrop {
 }
 
 #[test]
-#[ignore = "needs a parent Wayland session and the nested-wayland-session release binary; run via the test.wayland Pants target"]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn sticky_layout_boundary() {
-    assert!(
-        std::env::var_os("WAYLAND_DISPLAY").is_some(),
-        "boundary test requires a parent Wayland session"
-    );
     assert!(
         compositor_binary().exists(),
         "build nested-wayland-session first"
@@ -178,6 +176,8 @@ fn sticky_layout_boundary() {
         .spawn()
         .expect("spawn nested compositor hosting the app");
     let mut child = KillOnDrop(spawned);
+    // Declared after the compositor's guard, so a failure takes its picture while the compositor still runs.
+    let _picture = PictureWhenItsTestFails::new("gtk-sticky-layout", &socket);
 
     let mut control = ControlSocket::connect(&socket);
     control.expect_ok("ping");
