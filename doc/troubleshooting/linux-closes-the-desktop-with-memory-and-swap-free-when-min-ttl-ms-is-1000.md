@@ -22,6 +22,9 @@ the Plasma panel,
 the windows of IVPN and OpenSnitch,
 CoolerControl,
 pCloud and several agent runs.
+That whole terminals closed for one killed program was systemd's doing,
+and is mended
+([its page](a-memory-kill-inside-a-terminal-closes-every-window-of-it.md)).
 systemd logged for each service:
 
 ```text
