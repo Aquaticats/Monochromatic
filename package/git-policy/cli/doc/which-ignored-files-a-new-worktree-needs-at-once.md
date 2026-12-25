@@ -7,14 +7,39 @@ read the source of `package/git-policy/cli` and of
 `package/fix-packages-after-copying-a-folder/core-rust` on `main`,
 read the repository's own records and the add timing log,
 and took cheap directory and file readings in the main checkout.
-No build,
-no test run,
-no throwaway repository and no write was made.
+Changed in commits `80e24b59825` and after:
+on the Git checkout and reflink routes a directory named `target` beside a `Cargo.toml` is no longer copied,
+a `target` folder with no Cargo manifest beside it and a `target` symlink are still copied,
+and for both Cargo layouts an absent build directory is filled from the source by the commit service instead of the add copying it.
+The filling of build folders below `~/.cargo/build` is unchanged.
+On a rented Beam machine `cargo check --locked --all-targets`,
+`cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` passed,
+and the focused controls passed:
+`worktree_copy_prune::tests::a_file_by_file_copy_leaves_out_cargo_build_folders_and_keeps_other_target_folders`,
+`the_cargo_repair_of_a_worktree_tests::an_absent_in_tree_state_is_filled_from_the_source`,
+`package_repair::an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder` (which now covers both layouts,
+`FillFromTheSource` in the end,
+and a build started at once),
+and `package_repair::a_build_started_at_once_is_correct_and_the_add_starts_no_clean`.
+The library modules `worktree_copy_prune`,
+`worktree_copy_selection`,
+`worktree_copy_manifest`,
+`worktree_copy_compare`,
+`worktree_copy_settling` and `the_cargo_repair_of_a_worktree_tests` ran 92 tests:
+91 passed and one pre-existing environment failure,
+`listing_outside_a_repository_fails_with_cause`,
+did not;
+the source-rules and placement controls ran 311 and 4 tests and passed.
+With the leave-out temporarily reverted in a commit of this branch,
+the two package-repair binary controls above failed,
+and the leave-out was restored in the next commit.
 Open:
+the throwaway-repository read/write count probe on a rented machine was not run;
+the package linter reports pre-existing `rust/max-lines` and file-order findings outside the touched files and could not run `rust/avoidable-closure` because `cargo-dylint` is not installed there;
+the Windows and macOS targets were not checked;
 no grouping of ignored files into "at once" and "later" is built yet;
 the items missing for a background service are listed in Answer 4;
 the owner's decision of 2026-12-24 keeps the filling of build folders and filtering it.
-This page answers issue 7309's question and changes no code.
 
 ## Answer 1: the routes of an add, what brings ignored files, and what the person waits for
 
@@ -257,10 +282,18 @@ including `debug`,
   `package_repair_cargo_build_state_plan.rs:115`).
 - Where the copy is made:
   the same three routes as installed dependencies.
-  `worktree_copy_prune.rs:357` leaves out `incremental` and `zig-global-cache` under a target
-  and `target/verification` (`CACHE_NAMES` at `:53`,
-  `TARGET_CACHE_NAMES` at `:57`,
-  `RUN_RECORD_NAMES` at `:92`).
+  `worktree_copy_prune.rs` leaves out `incremental` and `zig-global-cache` under a target
+  and `target/verification`.
+  On the Git checkout and reflink routes,
+  `Prune::CopyMainCheckout` and `Prune::CopyIgnored` also leave out a directory named `target` beside a `Cargo.toml`
+  (`skips_cargo_build_folder`);
+  the ZFS clone still carries its `target`,
+  and a `target` folder with no `Cargo.toml` beside it or a `target` symlink is still copied.
+  Otherwise the package repair moves a copied in-tree `target` aside (`BuildStatePlan::MovedAside`) and the service fills it back,
+  or with Cargo's build directory outside the worktree the source's build folder fills it (`BuildStatePlan::FillFromTheSource`).
+  Since the copy no longer carries `target`,
+  the repair plans `FillFromTheSource` for an absent in-tree build directory too,
+  so the service still reuses dependency builds.
 
 ### Host Cargo build directories below `~/.cargo/build`
 

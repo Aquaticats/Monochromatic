@@ -158,14 +158,15 @@ pub(crate) enum GitLfsWord {
     UnreadableRefs,
     /// A ref being pushed could not be resolved to a commit from the files.
     UnreadableTip,
-    /// The scan used up its time.
-    ScanOutOfTime,
     /// The scan stopped earlier than its time:
     /// an object it could not read or decide,
     /// or more commits than it visits.
     ScanGaveUp,
     /// The scan found an object that is not in the local LFS storage.
     ObjectNotStored,
+    /// The scan ran past its budget and went on to its end,
+    /// naming the objects found.
+    FoundObjectsPastBudget,
     /// This system has no readers for the scan.
     #[cfg(not(unix))]
     NoReaders,
@@ -180,9 +181,9 @@ const GIT_LFS_WORDS: &[&str] = &[
     "no_object_store",
     "unreadable_refs",
     "unreadable_tip",
-    "scan_out_of_time",
     "scan_gave_up",
     "object_not_stored",
+    "found_objects_past_budget",
     "no_readers",
 ];
 
@@ -438,6 +439,30 @@ impl PushStepClock {
 /// ```
 fn running_clock() -> Option<Arc<PushStepClock>> {
     return CLOCK.try_with(Arc::clone).ok();
+}
+
+/// What:
+///     Takes the clock of the push that is running now,
+///     and answers the same job with that clock as its thread's clock.
+/// Why:
+///     A job of the blocking pool runs on a thread that belongs to no task,
+///     and there the clock cannot be found any more:
+///     it is taken here,
+///     by the task that hands the job over,
+///     so the word the scan sets for the push's line is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withThisPushsClock = <T>(job: () => T) => { const clock = running(); return () => (clock ? clock.syncScope(job) : job()); };
+/// ```
+pub(crate) fn with_this_pushs_clock<T>(job: impl FnOnce() -> T) -> impl FnOnce() -> T {
+    let clock: Option<Arc<PushStepClock>> = running_clock();
+    return move || {
+        return match clock {
+            Some(taken) => CLOCK.sync_scope(taken, job),
+            None => job(),
+        };
+    };
 }
 
 /// What:

@@ -18,6 +18,7 @@ use crate::extra_working_folders_for_one_project::running_the_doctor_command_and
 /// which this file hands to it.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
     TheDoctorsSections,
+    no_failed_work_section,
     no_filesystem_section,
     no_owed_index_records_section,
     no_route_section,
@@ -191,6 +192,7 @@ pub fn plan_management(
         filesystem: &no_filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
     };
     return plan_management_with_sections(
@@ -232,6 +234,7 @@ pub fn plan_management_with_section(
         filesystem: filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
     };
     return plan_management_with_sections(

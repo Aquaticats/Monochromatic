@@ -2004,3 +2004,123 @@ fn the_bounded_face_keeps_the_signal_that_ended_the_upload() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  The awaiting push runs its pointer scan as a job of the blocking pool,
+///  so another task of the same runtime runs while the scan is slow.
+/// Why:
+///   Without the budget the scan has no end,
+///  and run on the task it would hold up every other
+///  directory the commit service's runtime shares.
+#[test]
+fn the_awaited_push_scans_off_the_runtime_without_holding_another_task() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "the_awaited_push_scans_off_the_runtime_without_holding_another_task",
+        || {
+            unsafe {
+                std::env::set_var(
+                    crate::uploading_large_files::reading_what_a_push_would_upload::large_files_found_in_the_commits_to_push::LFS_SCAN_MILLISECONDS_SWITCH,
+                    "200",
+                );
+            }
+            let root: PathBuf = fixture("lfs-awaiting-scan-off-runtime");
+            let repo: PathBuf = root.join("repo");
+            std::fs::create_dir(&repo).expect("repository directory");
+            let git_bin = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+            git_bin(repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
+            git_bin(
+                repo.as_path(),
+                &["config", "lfs.url", "http://127.0.0.1:9/never-contacted"],
+            );
+            let oid: String = "aa".repeat(32);
+            let pointer: String = format!(
+                "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize 10\n"
+            );
+            std::fs::create_dir_all(repo.join("assets")).expect("assets directory");
+            std::fs::write(repo.join("assets/one.bin"), pointer).expect("pointer");
+            let stored: PathBuf = repo
+                .join(".git/lfs/objects")
+                .join(&oid[..2])
+                .join(&oid[2..4]);
+            std::fs::create_dir_all(stored.as_path()).expect("lfs storage");
+            std::fs::write(stored.join(&oid), b"0123456789").expect("lfs object");
+            git_bin(repo.as_path(), &["add", "--all"]);
+            git_bin(
+                repo.as_path(),
+                &["commit", "--quiet", "--message=one"],
+            );
+            let origin: PathBuf = root.join("origin.git");
+            git_bin(
+                root.as_path(),
+                &[
+                    "init",
+                    "--quiet",
+                    "--bare",
+                    "--initial-branch=main",
+                    origin.to_str().expect("UTF-8"),
+                ],
+            );
+            git_bin(
+                repo.as_path(),
+                &[
+                    "remote",
+                    "add",
+                    "origin",
+                    origin.to_str().expect("UTF-8"),
+                ],
+            );
+            let bin: PathBuf = root.join("bin");
+            std::fs::create_dir_all(bin.as_path()).expect("bin directory");
+            executable(bin.join("git-lfs").as_path(), b"#!/bin/sh\nexit 0\n");
+            let path: OsString = std::env::join_paths([
+                bin.as_os_str(),
+                std::ffi::OsStr::new("/usr/bin"),
+                std::ffi::OsStr::new("/bin"),
+            ])
+            .expect("PATH");
+            let mut environment: Vec<(OsString, OsString)> = vec![
+                (OsString::from("PATH"), path),
+                (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
+                (
+                    OsString::from("GIT_CONFIG_GLOBAL"),
+                    OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
+                ),
+            ];
+            environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
+            let git: crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit =
+                crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit {
+                    real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
+                    cwd: repo.clone(),
+                    environment,
+                    lfs: true,
+                };
+            let arguments: Vec<OsString> = words(&["push", "origin", "main"]);
+            let counter = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
+            let counter_beside = std::sync::Arc::clone(&counter);
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .expect("a current-thread runtime");
+            let result = runtime.block_on(async move {
+                let ticker = tokio::spawn(async move {
+                    loop {
+                        tokio::time::sleep(Duration::from_millis(1)).await;
+                        if crate::uploading_large_files::reading_what_a_push_would_upload::large_files_found_in_the_commits_to_push::SCAN_IS_SLOW.load(std::sync::atomic::Ordering::SeqCst) {
+                            counter_beside.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        }
+                    }
+                });
+                let answer = crate::uploading_large_files::running_the_large_file_upload_before_a_push::lfs_bounded_push::run_push_awaiting(&git, arguments.as_slice()).await;
+                ticker.abort();
+                return answer;
+            });
+            assert!(result.is_ok(), "the push ran: {result:?}");
+            assert!(
+                counter.load(std::sync::atomic::Ordering::SeqCst) > 0,
+                "another task of the same runtime did not run while the pointer scan held its thread"
+            );
+            remove(root.as_path());
+        },
+    );
+}

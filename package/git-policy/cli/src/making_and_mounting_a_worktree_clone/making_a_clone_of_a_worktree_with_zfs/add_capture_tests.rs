@@ -83,17 +83,23 @@ fn capture_of(root: &Path) -> Capture {
     return capture_the_source(&input).expect("the capture is taken");
 }
 
+/// One tracked path's entry.
+fn entry_of<'a>(
+    capture: &'a Capture,
+    path: &str,
+) -> &'a super::CapturedEntry {
+    return capture
+        .entries
+        .iter()
+        .find(|entry| return entry.path == path.as_bytes())
+        .expect("the entry is tracked");
+}
+
 #[test]
 fn the_capture_reads_every_tracked_kind() {
     let root: PathBuf = a_repository("capture-kinds");
     let capture: Capture = capture_of(root.as_path());
-    let find = |name: &str| -> &super::CapturedEntry {
-        return capture
-            .entries
-            .iter()
-            .find(|entry| return entry.path == name.as_bytes())
-            .expect("the entry is tracked");
-    };
+    let find = |name: &str| return entry_of(&capture, name);
     assert_eq!(find("plain.txt").kind, CapturedKind::Regular);
     assert!(!find("plain.txt").executable);
     assert_eq!(find("plain.txt").size, 6);
@@ -267,6 +273,104 @@ fn a_folder_in_the_index_refuses_the_capture() {
             .iter()
             .all(|mode| return *mode == 0o100_000 || *mode == 0o120_000),
         "the fixture's entries are files and links"
+    );
+    remove(root.as_path());
+}
+
+#[test]
+fn a_tracked_link_missing_on_disk_is_recorded_as_absent() {
+    let root: PathBuf = a_repository("capture-missing-link");
+    std::fs::remove_file(root.join("link")).expect("the tracked link is deleted");
+    let capture: Capture = capture_of(root.as_path());
+    let link: &super::CapturedEntry = entry_of(&capture, "link");
+    assert_eq!(link.kind, CapturedKind::Absent);
+    assert_eq!(link.link_target, None);
+    assert!(digest_of(&capture, "link").is_none(), "nothing to digest");
+    remove(root.as_path());
+}
+
+/// A folder deleted whole takes its files and links with it,
+/// and each is recorded as absent.
+#[test]
+fn a_tracked_path_whose_folder_is_gone_is_recorded_as_absent() {
+    let root: PathBuf = a_repository("capture-missing-folder");
+    std::fs::create_dir_all(root.join("folder").join("below")).expect("the folders");
+    std::fs::write(
+        root.join("folder").join("below").join("inner.txt"),
+        b"inner\n",
+    )
+    .expect("the inner file");
+    std::os::unix::fs::symlink(
+        "inner.txt",
+        root.join("folder").join("below").join("inner-link"),
+    )
+    .expect("the inner link");
+    git(root.as_path(), &["add", "folder"]);
+    std::fs::remove_dir_all(root.join("folder")).expect("the folder is deleted");
+    let capture: Capture = capture_of(root.as_path());
+    for path in ["folder/below/inner.txt", "folder/below/inner-link"] {
+        assert_eq!(
+            entry_of(&capture, path).kind,
+            CapturedKind::Absent,
+            "{path}"
+        );
+        assert!(digest_of(&capture, path).is_none(), "{path} has no bytes");
+    }
+    remove(root.as_path());
+}
+
+/// The fill writes what the commit holds over whatever stands here,
+/// so the capture records what stands and refuses neither swap.
+#[test]
+fn a_tracked_path_whose_kind_changed_is_recorded_as_what_stands() {
+    let root: PathBuf = a_repository("capture-changed-kind");
+    std::fs::remove_file(root.join("link")).expect("the tracked link goes");
+    std::fs::write(root.join("link"), b"a file now\n").expect("a file takes its name");
+    std::fs::remove_file(root.join("plain.txt")).expect("the tracked file goes");
+    std::os::unix::fs::symlink("run.sh", root.join("plain.txt")).expect("a link takes its name");
+    let capture: Capture = capture_of(root.as_path());
+    assert_eq!(entry_of(&capture, "link").kind, CapturedKind::Regular);
+    assert_eq!(entry_of(&capture, "plain.txt").kind, CapturedKind::Link);
+    assert_eq!(
+        digest_of(&capture, "link").expect("the file is digested").digest,
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"a file now\n")
+    );
+    assert_eq!(
+        digest_of(&capture, "plain.txt").expect("the link is digested").digest,
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256(b"run.sh")
+    );
+    remove(root.as_path());
+}
+
+/// A folder swapped for a link stays refused,
+/// and the refusal says the add can be run again.
+#[test]
+fn a_refused_capture_says_the_same_command_can_be_run_again() {
+    let root: PathBuf = a_repository("capture-says-repeat");
+    std::fs::create_dir(root.join("folder")).expect("the folder");
+    std::fs::write(root.join("folder").join("inner.txt"), b"inner\n").expect("the inner file");
+    git(root.as_path(), &["add", "folder"]);
+    std::fs::rename(root.join("folder"), root.join("aside")).expect("the folder moves");
+    std::os::unix::fs::symlink("aside", root.join("folder")).expect("a link takes its name");
+    let index_path: PathBuf = root.join(".git").join("index");
+    let index: Vec<u8> = std::fs::read(index_path.as_path()).expect("the index");
+    let nonce: RequestNonce = RequestNonce::fresh().expect("a nonce");
+    let input: CaptureInput<'_> = CaptureInput {
+        source_root: root.as_path(),
+        repository: &root.join(".git"),
+        index_bytes: index.as_slice(),
+        index_mtime: (0, 0),
+        hash_length: 20,
+        nonce: &nonce,
+        head: String::new(),
+        source_head: String::new(),
+        checkout_guid: DatasetGuid::parse("7").expect("the guid"),
+    };
+    let refusal: String = capture_the_source(&input).expect_err("a link stands for a folder");
+    assert!(refusal.contains("folder/inner.txt"), "{refusal}");
+    assert!(
+        refusal.contains("run the same `git worktree add` command again"),
+        "{refusal}"
     );
     remove(root.as_path());
 }

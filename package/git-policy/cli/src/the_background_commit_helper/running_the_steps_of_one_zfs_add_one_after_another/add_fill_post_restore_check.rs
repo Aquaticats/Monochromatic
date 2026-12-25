@@ -123,16 +123,16 @@ pub(super) fn check_the_written_paths(
 /// Why:
 ///  The check needs nothing else of an entry,
 ///  and the same shape serves both index files the set is read from.
-struct Recorded {
+pub(super) struct Recorded {
     /// The path,
     /// `/` separated.
-    path: Vec<u8>,
+    pub(super) path: Vec<u8>,
     /// The mode with its type bits.
-    mode: u32,
+    pub(super) mode: u32,
     /// The object name.
-    id: Vec<u8>,
+    pub(super) id: Vec<u8>,
     /// The stat data the entry recorded.
-    stored: StoredStat,
+    pub(super) stored: StoredStat,
 }
 
 /// What:
@@ -175,7 +175,7 @@ fn written_entries(
 
 /// One index file's entries and their stat data,
 /// paired and checked to name the same paths in the same order.
-fn recorded_entries(
+pub(super) fn recorded_entries(
     bytes: &[u8],
     hash_length: usize,
     which: &str,

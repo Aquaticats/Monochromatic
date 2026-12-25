@@ -24,6 +24,8 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_record_here;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
@@ -47,46 +49,19 @@ pub const COMPARED_WITH_RECORD_NAME: &str = "monochromatic-git-policy-cli-remova
 pub const IDENTITY_RECORD_NAME: &str = "monochromatic-git-policy-cli-removal-identity";
 
 /// What:
-///  The bytes one worktree removal is keyed by:
-///  its path,
-///  and the identity the filesystem gives the registration that is being removed.
+///  The bytes an earlier release keyed one worktree removal by:
+///  its path and the registration's device,
+///  inode and status-change time.
 /// Why:
-///  A record's id is its idempotency key,
-///  so two sweeps of one landing must write one record,
-///  and two worktrees added one after another at the same path must not share one:
-///  a `done` record is never removed,
-///  and a second removal keyed by the path alone would be taken for the first
-///  and never run.
-///  A registration that cannot be read leaves the path alone,
-///  which is the record this release wrote before the identity was added.
-///  The bytes are the path and the registration's device,
-/// inode and change time,
-///  exactly as the release before this one computed them:
-///  a record queued while that release ran is still the record this one finds under its id,
-///  and a change of the name here would have left it queued for a worktree nothing removes,
-///  because a record that release wrote carries no identity beside the registration
-///  and its name is then the only proof of which worktree it was written for
+///  A record that release queued carries no identity beside its registration,
+///  so the service falls back to recomputing this name to tell which worktree the record was written for
 ///  (`why_this_is_another_worktree`).
-///  What proves which worktree a record of this release was written for is not this name:
-///  it is the identity the hand-over writes beside the registration
-///  (`identity_standing_there`).
-///  Two landings of one worktree are one record only while nothing moved the registration's change time:
-///  the hand-over writes nothing beside a registration that already holds its records,
-///  so a second landing straight after the first finds the first one's name,
-///  while a Git command run in the worktree writes the worktree's index inside the registration
-///  and moves that change time,
-///  and a landing after one is a second removal and not a repeat of the first
-///  (`a_second_landing_after_a_git_command_in_the_worktree_is_a_second_removal`,
-///  `two_landings_with_nothing_between_them_are_one_removal`).
-///  That second record costs one look and one `done` record per extra name:
-///  whichever record runs first removes the worktree,
-///  and every later one finds the path gone and settles `done`,
-///  because the identity beside the registration decides which worktree a record may remove
-///  and the worktree it names is not there any more.
+///  The status-change time moves when a Git command writes inside the registration,
+///  which is why the current hand-over does not key a new record by this name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const removalKey = (target, registration) => concat(pathBytes(target), identityBytes(stat(registration)));
+/// const removalKey = (target, registration) => concat(pathBytes(target), statIdentity(stat(registration)));
 /// ```
 pub(crate) fn removal_key(
     target: &Path,
@@ -99,6 +74,48 @@ pub(crate) fn removal_key(
         key.extend_from_slice(found.ino().to_le_bytes().as_slice());
         key.extend_from_slice(found.ctime().to_le_bytes().as_slice());
         key.extend_from_slice(found.ctime_nsec().to_le_bytes().as_slice());
+    }
+    return key;
+}
+
+/// What:
+///  The bytes one worktree removal is keyed by now:
+///  its path and the identity the filesystem gives the registration and the worktree root.
+/// Why:
+///  A record's id is its idempotency key,
+///  so two sweeps of one landing must write one record,
+///  and two worktrees added one after another at the same path must not share one:
+///  a `done` record is never removed,
+///  and a second removal keyed by the path alone would be taken for the first
+///  and never run.
+///  The directory identity is the filesystem or ZFS dataset identifier,
+///  the inode and the birth time,
+///  which a write inside the registration leaves alone and a new directory at the same path replaces.
+///  A Git command run in the worktree writes its index inside the registration,
+///  which moves the registration's status-change time but none of those three facts,
+///  so the worktree keeps one removal record across commands
+///  (`a_second_landing_after_a_git_command_in_the_worktree_is_one_removal`,
+///  `two_landings_with_nothing_between_them_are_one_removal`).
+///  A directory whose identity cannot be read falls back to the earlier key,
+///  so a removal of directories a control never made still gets a name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removalIdentityKey = (target, registration) => concat(pathBytes(target), b'\0', identityBytes(target, registration));
+/// ```
+pub(crate) fn removal_identity_key(
+    target: &Path,
+    registration: &Path,
+) -> Vec<u8> {
+    let mut key: Vec<u8> = path_bytes(target);
+    match identity_standing_there(target, registration) {
+        Ok(identity) => {
+            key.push(0);
+            key.extend_from_slice(identity.as_bytes());
+        }
+        Err(_unreadable) => {
+            return removal_key(target, registration);
+        }
     }
     return key;
 }
@@ -120,10 +137,27 @@ pub fn removal_named_by(
     target: &Path,
     registration: &Path,
 ) -> String {
-    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(removal_key(target, registration).as_slice())
-            .as_slice(),
+    return hexadecimal_of_bytes(
+        sha1(removal_identity_key(target, registration).as_slice()).as_slice(),
     );
+}
+
+/// What:
+///  The name an earlier release wrote for one worktree removal,
+///  from the path and the registration's device,
+///  inode and status-change time.
+/// Why:
+///  A record that release queued without an identity file beside the registration still matches its worktree by this name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const earlierNamed = (target, registration) => sha1(removalKey(target, registration)).hex();
+/// ```
+fn earlier_removal_named_by(
+    target: &Path,
+    registration: &Path,
+) -> String {
+    return hexadecimal_of_bytes(sha1(removal_key(target, registration).as_slice()).as_slice());
 }
 
 /// What:
@@ -485,7 +519,9 @@ pub(crate) fn why_this_is_another_worktree(
         }
         return None;
     }
-    if removal_named_by(target, registration) == item.oid {
+    if removal_named_by(target, registration) == item.oid
+        || earlier_removal_named_by(target, registration) == item.oid
+    {
         return None;
     }
     return Some(format!(

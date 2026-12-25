@@ -378,6 +378,13 @@ pub(crate) fn collect_manifest_on(
         let Some(metadata) = lstat_or_absent(item.filesystem_path.as_path())? else {
             continue;
         };
+        if prune.skips_cargo_build_folder(
+            root,
+            item.relative_path.as_slice(),
+            metadata.file_type().is_dir(),
+        ) {
+            continue;
+        }
         // An entry on another file system than the walk's root is left out whole, with no entry of its own: a mount point
         //  inside a checkout holds what that other file system holds, and no worktree builds anything from it.
         //  An entry the walk could not place is left out too, and named as one it could not tell about.

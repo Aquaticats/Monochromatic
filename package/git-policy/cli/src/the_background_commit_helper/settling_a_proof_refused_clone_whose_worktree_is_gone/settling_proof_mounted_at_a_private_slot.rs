@@ -57,9 +57,9 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_untouched_clone::a_gone_clone_needs_no_proof;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_unmount::{
     AddedCloneUnmount,
-    cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_mount_request_back::cancel_a_pending_mount;
 /// Import the folder's identity,
 /// the pointer's text,
 /// the wait for the handler and the remover.
@@ -188,9 +188,9 @@ fn put_the_clone_and_private_slot_away(
     device: &OpenedDevice,
 ) -> Result<(), String> {
     let mut problems: Vec<String> = Vec::new();
-    match unmount_a_recorded_clone(common_dir, private_path, record, device) {
+    match unmount_a_recorded_clone(common_dir, private_path, record, device, None) {
         Ok((AddedCloneUnmount::Unmounted, _lines)) => {}
-        Ok((AddedCloneUnmount::HeldByAnotherNamespace, _lines)) => {
+        Ok((AddedCloneUnmount::Held, _lines)) => {
             problems.push(format!(
                 "another mount namespace holds the clone `{}` at `{}`",
                 record.clone_dataset,
@@ -258,6 +258,11 @@ pub(crate) fn prove_the_gone_clones_tree(
         None => return Err(String::from(THE_SLOT_PATH_IS_NOT_TEXT)),
     };
     let private_slot: String = private_slot_name(request.slot);
+    // The sentences name the worktree the add was making. For a clone set aside that is not the name the records are
+    //  filed under. `unwrap_or_else` takes the fallback when the record names no slot.
+    let shown_slot: String = record
+        .slot_name()
+        .unwrap_or_else(|| return String::from(request.slot));
     // What:     `?` hands a refusal to the caller at once; the call answers nothing on success.
     // Why:      A pass that died while the clone was mounted at the private slot left it there,
     //           and the next line refuses a slot folder that shows the clone's files.
@@ -274,7 +279,13 @@ pub(crate) fn prove_the_gone_clones_tree(
         device,
     )?;
     // A clone nobody wrote into since it was made is proved without a mount.
-    if a_gone_clone_needs_no_proof(device, request.home, record, private_slot.as_str())? {
+    if a_gone_clone_needs_no_proof(
+        device,
+        request.home,
+        request.slot,
+        record,
+        private_slot.as_str(),
+    )? {
         return Ok(());
     }
     let fills = fill_proof_for_settle(request.home, request.slot, record)?;
@@ -326,7 +337,7 @@ pub(crate) fn prove_the_gone_clones_tree(
                 Ok(writes) => writes,
                 Err(reason) => {
                     let kept: String = the_tree_the_add_cannot_prove(
-                        request.slot,
+                        shown_slot.as_str(),
                         slot_path.as_path(),
                         record.clone_dataset.as_str(),
                         record.origin_snapshot.as_str(),
@@ -372,7 +383,7 @@ pub(crate) fn prove_the_gone_clones_tree(
                 Ok(()) => armed,
                 Err(reason) => {
                     let kept: String = the_tree_the_add_cannot_prove(
-                        request.slot,
+                        shown_slot.as_str(),
                         slot_path.as_path(),
                         record.clone_dataset.as_str(),
                         record.origin_snapshot.as_str(),
@@ -410,7 +421,7 @@ pub(crate) fn prove_the_gone_clones_tree(
         Err(reason) => format!("the write watch could not be read after the unmount ({reason})"),
     };
     return Err(the_tree_the_add_cannot_prove(
-        request.slot,
+        shown_slot.as_str(),
         slot_path.as_path(),
         record.clone_dataset.as_str(),
         record.origin_snapshot.as_str(),

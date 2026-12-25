@@ -166,6 +166,7 @@ fn held_batch_in(
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        corrections: Vec::new(),
     };
     write_intent(journal, &intent).expect("the intent");
     write_start(
@@ -245,6 +246,7 @@ impl Setup {
             git_dir: git_dir.to_path_buf(),
             transports: Vec::new(),
             staging_index: None,
+        corrections: Vec::new(),
         };
     }
 

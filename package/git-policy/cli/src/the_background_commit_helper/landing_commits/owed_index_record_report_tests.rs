@@ -48,6 +48,7 @@ fn record_in(
         new: String::from(LANDED),
         paths: vec![b"one.txt".to_vec()],
         derived: false,
+        corrections: Vec::new(),
     };
 }
 

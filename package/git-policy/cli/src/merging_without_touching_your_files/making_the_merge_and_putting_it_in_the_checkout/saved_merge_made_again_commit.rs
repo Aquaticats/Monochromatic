@@ -36,6 +36,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// Running Git in the worktree,
 /// and its merge configuration.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
+    GitAnswerFailure,
     Session,
     read_config,
 };
@@ -89,6 +90,7 @@ use std::ffi::OsString;
 /// import { WhereTheSavedMergesAre, short, path_list, the_words_of } from './saved_merge_made_again_questions';
 /// ```
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::{
+    AgainStop,
     WhereTheSavedMergesAre,
     short,
     path_list,
@@ -113,7 +115,10 @@ pub(super) fn commit_the_merge(
     session: &Session,
     intent: &MergeIntent,
     ends: (&str, &str, &str),
-) -> Result<(String, String), String> {
+) -> Result<(String, String), AgainStop> {
+    let lookups: GitLookups<'_> = GitLookups {
+        session,
+    };
     let (head, tip, typed): (&str, &str, &str) = ends;
     // What: `map_err` turns the start failure into the reason text; `?` returns it.
     // Why:  the saved commit is where the message and the signature are.
@@ -122,12 +127,14 @@ pub(super) fn commit_the_merge(
     // ```ts
     // const saved = git(['cat-file', 'commit', intent.newOid]);
     // ```
-    let saved: GitOutput = session.run(&["cat-file", "commit", intent.new_oid.as_str()])?;
+    let saved: GitOutput = lookups
+        .run(&["cat-file", "commit", intent.new_oid.as_str()])
+        .map_err(AgainStop::from_git_answer)?;
     if !saved.succeeded() {
-        return Err(format!(
+        return Err(AgainStop::Not(format!(
             "the saved merge commit {} cannot be read",
             intent.new_oid
-        ));
+        )));
     }
     // What: `windows(2)` is every pair of neighbouring bytes, `position` the first pair of line feeds.
     // Why:  a commit's message follows the first empty line.
@@ -141,23 +148,23 @@ pub(super) fn commit_the_merge(
         .windows(2)
         .position(|pair| return pair == b"\n\n")
     else {
-        return Err(format!(
+        return Err(AgainStop::Not(format!(
             "the saved merge commit {} holds no message",
             intent.new_oid
-        ));
+        )));
     };
     if saved.stdout[..header_end]
         .split(|byte| return *byte == b'\n')
         .any(|line| return line.starts_with(b"gpgsig "))
     {
-        return Err(String::from(
+        return Err(AgainStop::Not(String::from(
             "the saved merge commit is signed, and it is not signed again without you",
-        ));
+        )));
     }
     let mut message: Vec<u8> = saved.stdout[header_end + 2..].to_vec();
     let mut shape: MergeShape = match parse_merge_shape(&[OsString::from(typed)]) {
         ParsedMerge::Supported(found) => found,
-        ParsedMerge::Unsupported(reason) => return Err(reason.to_string()),
+        ParsedMerge::Unsupported(reason) => return Err(AgainStop::Not(reason.to_string())),
     };
     // What: signing is switched off for this commit.
     // Why:  the saved commit was not signed, whatever `commit.gpgSign` says now.
@@ -169,7 +176,7 @@ pub(super) fn commit_the_merge(
     shape.signing = Signing::Never;
     let (tree, second_pass): (String, Vec<Merged>) = the_tree(place, session, &shape, ends)?;
     let touched: Vec<Vec<u8>> = diff_paths(
-        session
+        lookups
             .run(&[
                 "diff-tree",
                 "-r",
@@ -178,7 +185,8 @@ pub(super) fn commit_the_merge(
                 "--no-renames",
                 head,
                 tip,
-            ])?
+            ])
+            .map_err(AgainStop::from_git_answer)?
             .stdout
             .as_slice(),
     );
@@ -202,7 +210,7 @@ pub(super) fn commit_the_merge(
         repository: place.repository,
         open_merge: None,
     })
-    .map_err(|stop| return the_words_of(stop))?;
+    .map_err(a_tree_stop)?;
     // What: paths the merge writes that hold uncommitted work of the person's.
     // Why:  nothing of theirs is written over, and carrying it is a choice their own merge makes.
     //
@@ -211,10 +219,10 @@ pub(super) fn commit_the_merge(
     // if (checks.overlap.length > 0) throw ...;
     // ```
     if !checks.overlap.is_empty() {
-        return Err(format!(
-            "there are uncommitted changes to files it writes in the worktree of the target: {}",
+        return Err(AgainStop::Wait(format!(
+            "uncommitted changes to files it writes in the worktree of the target ({}), which must be committed or put aside",
             path_list(checks.overlap.as_slice())
-        ));
+        )));
     }
     if let Some(block) = part_lines_block(second_pass.as_slice())
         && !String::from_utf8_lossy(message.as_slice()).contains(block.as_str())
@@ -235,14 +243,15 @@ pub(super) fn commit_the_merge(
             report.push('\n');
         }
     }
-    let config: MergeConfig = read_config(session)?;
+    let config: MergeConfig = read_config(session).map_err(AgainStop::from_git_answer)?;
     let merged: String = commit_merge(
         session,
         &shape,
         &config,
         (head, tip, checks.raised_tree.as_str()),
         message,
-    )?;
+    )
+    .map_err(AgainStop::from_git_answer)?;
     return Ok((merged, report));
 }
 
@@ -263,7 +272,7 @@ pub(super) fn the_tree(
     session: &Session,
     shape: &MergeShape,
     ends: (&str, &str, &str),
-) -> Result<(String, Vec<Merged>), String> {
+) -> Result<(String, Vec<Merged>), AgainStop> {
     // What: `run_on_runtime` waits for an asynchronous step from this ordinary function.
     //       `main_checkout: true` makes a conflict come back with the conflicted paths.
     // Why:  the tree step is written for the runtime.
@@ -285,13 +294,88 @@ pub(super) fn the_tree(
             open_merge: false,
         },
     ))
-    .map_err(|error| return error.to_string())?;
+    .map_err(|error| return AgainStop::Not(error.to_string()))?;
     return match computed {
         Ok(found) => Ok(found),
-        Err(Bail::Conflict(_tree, paths, _report)) => Err(format!(
-            "it conflicts with what the target now holds, in {}",
+        Err(Bail::Conflict(_tree, paths, _report)) => Err(AgainStop::Conflict(format!(
+            "what was typed conflicts with what the target now holds, in {}",
             path_list(paths.as_slice())
-        )),
-        Err(stop) => Err(the_words_of(stop)),
+        ))),
+        Err(stop) => Err(a_tree_stop(stop)),
     };
+}
+
+/// What:
+///  One Git query whose failure carries its kind.
+/// Why:
+///  The kind of failure decides whether the merge waits or ends,
+///  and the words alone must not decide it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const run = (args) => session.run(args) // throws { kind, why }
+/// ```
+struct GitLookups<'a> {
+    /// The session whose Git runs.
+    session: &'a Session,
+}
+
+impl GitLookups<'_> {
+    /// Run one query and keep whether Git could not start.
+    fn run(
+        &self,
+        arguments: &[&str],
+    ) -> Result<GitOutput, GitAnswerFailure> {
+        return self
+            .session
+            .run(arguments)
+            .map_err(GitAnswerFailure::CouldNotStart);
+    }
+}
+
+/// What:
+///  The ending a Git answer failure gives one saved merge.
+/// Why:
+///  A test checks that the kind decides and the words do not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const againStopFromAGitFailure = (failure) => failure.kind === 'could-not-start' ? wait(...) : not(...);
+/// ```
+#[cfg(test)]
+pub(crate) fn again_stop_from_a_git_failure(failure: GitAnswerFailure) -> AgainStop {
+    return AgainStop::from_git_answer(failure);
+}
+
+impl AgainStop {
+    /// A Git failure that could not start waits,
+    /// and a refusal ends the record.
+    fn from_git_answer(failure: GitAnswerFailure) -> AgainStop {
+        return match failure {
+            GitAnswerFailure::CouldNotStart(why) => {
+                AgainStop::Wait(format!("a Git process that can start ({why})"))
+            }
+            GitAnswerFailure::Refused(why) => AgainStop::Not(why),
+        };
+    }
+}
+
+/// What:
+///  What a tree step's stop means for a saved merge.
+/// Why:
+///  A question Git did not answer leaves the record waiting,
+///  whether Git did not start or ended with an error,
+///  while a tree check's refusal is permanent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aTreeStop = (stop) => stop.kind === 'forward' ? wait('an answer from Git ...') : not(wordsOf(stop));
+/// ```
+fn a_tree_stop(stop: Bail) -> AgainStop {
+    if matches!(stop, Bail::Forward(_)) {
+        return AgainStop::Wait(String::from(
+            "an answer from Git about this merge, which Git did not give this time",
+        ));
+    }
+    return AgainStop::Not(the_words_of(stop));
 }

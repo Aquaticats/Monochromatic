@@ -1,5 +1,5 @@
-//! The stand-in for every system without this session bus:
-//! macOS and Windows.
+//! The stand-in for every system without Linux's session bus,
+//! macOS's AppKit or Windows's pipe.
 //! It compiles there and always answers that there is no bus,
 //! so a start goes on as a program of its own.
 
@@ -113,8 +113,7 @@ pub fn install_macos_open_handler() {
 ///     `_paths`,
 ///     `_start_playing` and `_bound` are the unused inputs of the shared signature.
 /// Why:
-///     macOS and Windows have no session bus of this kind;
-///     a start there always goes on as its own program.
+///     A system without this hand-over always goes on as its own program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
