@@ -50,6 +50,20 @@ fn empty_json_object_yields_defaults() {
     );
 }
 
+/// A directory of its own for one test,
+/// so no test touches the user's session file.
+/// nextest runs each test in its own process,
+/// and the name carries the test and the clock besides.
+fn scratch_file(test: &str) -> PathBuf {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("the clock is after the epoch")
+        .as_nanos();
+    let dir = crate::test_scratch::scratch_root().join(format!("mp_session_{test}_{nanos}"));
+    std::fs::create_dir_all(&dir).expect("the scratch directory is created");
+    return dir.join("session.json");
+}
+
 /// Auto-play on select is on for a first run and for an empty object (D133).
 #[test]
 fn auto_play_on_select_is_on_by_default() {
