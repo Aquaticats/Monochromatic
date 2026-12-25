@@ -15,7 +15,11 @@ a service file or install lines;
 step 6's macOS document types and delegate method are built
 (**Written by Claude**,
 not approved),
-and the rest is not.
+and a trial on a GitHub `macos-15` runner on 2026-12-25 showed the added method receiving
+songs and folders from `open -a` and from the default handler;
+a signed and notarized bundle in Finder,
+a Dock drop and the privacy question were not tried,
+and the rest is not built.
 
 ## What it rests on
 
@@ -31,9 +35,14 @@ and the rest is not.
 - macOS and Windows rest on their documents and on the sources of `winit` 0.30.13 and Slint 1.19.1.
   On macOS the system's CoreTypes and `UniformTypeIdentifiers` were read from small command-line
   programs (macOS 27.2.1),
-  Clippy and the tests of `opened-files` and the touched desktop files ran headless,
-  and Finder was not run;
-  what was run on Windows is under "Ways for Windows to know the player".
+  Clippy and the tests of `opened-files` and the touched desktop files passed on a GitHub `macos-15`
+  runner,
+  and a branch-only trial workflow there opened tones and folders with `open -a` and with the player
+  as default handler for WAV (2026-12-25);
+  Finder itself,
+  a signed and notarized bundle,
+  a Dock drop and the privacy question were not tried.
+  What was run on Windows is under "Ways for Windows to know the player".
 - Android rests on its documents,
   on the source of Android's own Files app and on the emulator trial under "Android".
   No phone was run.
@@ -89,10 +98,17 @@ for every desktop system alike.
   On Windows each launch is still a player of its own.
   On macOS the player declares the audio document types and folders in
   [`Info.plist`](../desktop-app/macos/Info.plist)
-  and receives Finder's open URLs through an added method on winit's delegate class
+  and receives open URLs through an added method on winit's delegate class
   (**Written by Claude**,
-  see "macOS" below);
-  nothing was shown in Finder on the Mac yet.
+  see "macOS" below).
+  A trial on a GitHub `macos-15` runner (2026-12-25) showed `open -a` while closed and while running,
+  three songs at once,
+  a folder,
+  one song from each of two folders,
+  a name with spaces,
+  an umlaut and CJK letters,
+  and `open <song>` without `-a` after the runner set the player as default WAV handler,
+  each reaching the player through `application:openURLs:`.
 - The desktop entries
   ([native](../desktop-app/share/applications/monochromatic.music-player.desktop),
   [Flatpak](../desktop-app/flatpak/dev.monochromatic.musicplayer.desktop)) say `Exec=music-player %F`.
@@ -461,6 +477,27 @@ When `WinitApplicationDelegate` or the app's delegate is not there under that na
 one warning line is logged and the player starts as today;
 the macOS tests cover that and the added method headless.
 
+Tried on a GitHub `macos-15` runner (macOS 15.8.3,
+2026-12-25,
+**Written by Claude**):
+The trial built the release player,
+assembled and ad-hoc signed the app bundle,
+installed it in `/Applications` and registered it with `lsregister`.
+The added method was called for every open while the player was closed and while it ran,
+and `the running player took songs from a later start` named the paths and file counts.
+The two pictures beside this plan are from that trial:
+[a song opened while closed](mac-opens-songs-one-song.png) shows `First Tone.wav` on its letter page `F`
+with `No sound output`,
+and [one song from each of two folders](mac-opens-songs-common-folder.png) shows the common folder's
+`Trial Folder One` page with `First Tone`,
+`Lied für 東京` and `Second Tone`.
+Both show only the player and the invented names.
+The runner had no sound device:
+the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
+the window shows `No sound output` and the player goes on;
+the chosen song was still selected and `now playing emitted` named it.
+The trial workflow was branch-only and is removed in the last commit.
+
 Built document types (**Written by Claude**,
 not approved):
 `Info.plist` lists one audio document type with the UTIs macOS declares itself in CoreTypes
@@ -483,16 +520,34 @@ and `.ogg`,
 `.oga` and `.opus` to `org.xiph.ogg-audio`,
 so none of those three needs an imported type declared by the bundle.
 A test in `src/playback_tests.rs` compares the plist's types with `AUDIO_EXTENSIONS`.
+On the runner,
+`lsregister -dump` listed `/Applications/Music Player.app` with `claimed UTIs` naming all eleven audio
+UTIs and `public.folder`,
+an `Audio file` claim with `rank: Alternate`,
+and a `Folder` claim with `public.folder` and `rank: Alternate`;
+after the runner wrote `com.microsoft.waveform-audio` to `LSHandlers` and restarted `cfprefsd`
+and `lsd`,
+`open <song>` without `-a` launched the player and its log showed the path.
 
 The way not taken first is a handler for the Apple event `odoc`,
 registered when `NSApplicationWillFinishLaunchingNotification` comes;
 it replaces AppKit's own handler,
 and stays as the second way if the added method is not called.
 
-To be tried on the Mac,
-with the signed bundle:
+Shown by the trial on the GitHub runner (above):
+opening with `open -a` while the player is closed and while it runs,
+one song and three songs at once,
+a folder,
+one song from each of two folders,
+a name with spaces,
+an umlaut and CJK letters,
+the default handler for WAV chosen inside the runner,
+and `lsregister -dump` naming the claimed types.
 
-- a double click and "Open With" while the player is not running:
+Still to be tried on the Mac,
+with the signed and notarized bundle:
+
+- a double click and "Open With" in Finder while the player is not running:
   the call comes,
   and whether it comes before or after the window stands;
 - the same while it runs,
@@ -500,7 +555,6 @@ with the signed bundle:
   one process,
   one call;
 - a drop on the Dock icon;
-- which of `.ogg` and `.opus` need their type declared by the bundle;
 - a song in Downloads,
   Desktop or Documents:
   macOS may ask before the player lists the folder,
@@ -1332,7 +1386,7 @@ Each is one run.
    cold activation.
    **A person:**
    the same in a real GNOME and Plasma session.
-6. **Partly built** (Written by Claude,
+6. **Built and tried on the GitHub macOS runner** (Written by Claude,
    not approved):
    macOS:
    document types in `Info.plist`,
@@ -1345,12 +1399,29 @@ Each is one run.
    the same `DeliveryState` and `deliver_to` as Linux,
    one log line and a normal start when the class or delegate is absent,
    and headless tests for the added method and the plist's extensions.
-   Not built:
-   anything only the running signed bundle can show.
+   Shown on a GitHub `macos-15` runner on 2026-12-25:
+   the ad-hoc signed bundle installed in `/Applications` received `open -a` while closed and while
+   running,
+   three songs at once,
+   a folder,
+   one song from each of two folders,
+   a name with spaces,
+   an umlaut and CJK letters,
+   and `open <song>` without `-a` as the default WAV handler;
+   `lsregister -dump` named the claimed types;
+   the runner had no sound device,
+   so the window showed `No sound output` and the log named the chosen song.
+   Not shown:
+   a signed and notarized bundle in Finder,
+   a Dock drop,
+   the privacy question in Downloads,
+   Desktop or Documents,
+   and real playback sound.
    Check:
-   Clippy and the tests of `opened-files` and the touched desktop files on the Mac.
+   Clippy and the tests of `opened-files` and the touched desktop files passed on the macOS runner
+   and on rented Linux.
    **The Mac:**
-   the list under "macOS".
+   the remaining list under "macOS".
 7. Windows:
    first the trial under "Windows" in a guest,
    then the server,

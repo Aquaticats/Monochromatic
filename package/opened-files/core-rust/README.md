@@ -137,12 +137,23 @@ which in winit 0.30.13 has no such method.
   and checks the paths and their order after the callback is registered.
   Another test checks that a missing class or delegate reports failure without a panic.
 
-What was not shown on the Mac:
-Finder starting the signed bundle,
+Shown on a GitHub `macos-15` runner (2026-12-25,
+Written by Claude):
+Launch Services sent `open -a` opens while the player was closed and while it ran,
+with one song,
+three songs at once,
+a folder,
+one song from each of two folders,
+a name with spaces,
+an umlaut and CJK letters,
+and `open <song>` without `-a` as the default WAV handler;
+the added method logged every path and the player took each open.
+Not shown on the Mac:
+Finder itself with a signed and notarized bundle,
 a drop on the Dock icon,
 and the system's privacy question for a song in Downloads,
 Desktop or Documents;
-the steps are in the plan's list "To be tried on the Mac".
+the steps are in the plan's list under "macOS".
 
 ## Other systems
 

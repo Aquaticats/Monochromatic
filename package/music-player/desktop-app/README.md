@@ -462,12 +462,34 @@ and `music-player` takes any number of songs and folders there.
   non-ASCII letters and non-UTF-8 names arrive as paths.
   If winit's class or the delegate is not there under that name,
   the player starts as today and logs one line.
+  A trial on a GitHub `macos-15` runner (macOS 15.8.3,
+  2026-12-25,
+  Written by Claude)
+  built and ad-hoc signed the bundle,
+  installed it in `/Applications` and registered it with `lsregister`.
+  `open -a` while closed and while running,
+  three songs at once,
+  a folder,
+  one song from each of two folders,
+  a name with spaces,
+  an umlaut and CJK letters,
+  and `open <song>` without `-a` after the runner set the default WAV handler
+  all reached the player through `application:openURLs:`;
+  `lsregister -dump` listed the claimed audio and folder UTIs and their `Alternate` rank.
+  Two pictures from that trial are beside the plan:
+  [a song opened while closed](../design/mac-opens-songs-one-song.png) and
+  [one song from each of two folders](../design/mac-opens-songs-common-folder.png);
+  both show only the player and the invented names.
+  The runner had no sound device:
+  the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
+  and the window shows `No sound output` while the chosen song is still selected and
+  `now playing emitted` names it.
   Not yet shown on the Mac:
-  Finder starting the signed bundle,
+  Finder itself with a signed and notarized bundle,
   a drop on the Dock icon,
   and the privacy question for a song in Downloads,
   Desktop or Documents;
-  the steps are in the plan's list "To be tried on the Mac".
+  the steps are in the plan's list under "macOS".
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
