@@ -6,14 +6,22 @@
  @module
  */
 
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
 import {
-  PANTS_RAN_NOTHING,
-  runCapturedPantsTask,
-  type CapturedPantsRun,
-} from './pants-task-run.ts';
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 
 //region Constants
+
+/**
+ The line Pants prints when a goal found nothing to run, and it then ends with status 0: a run that printed it ran no
+ test.
+ */
+export const PANTS_RAN_NOTHING = 'No codegen files/targets matched';
 
 /**
  How many of a red package's failing lines the run's last lines repeat.
@@ -56,7 +64,16 @@ const FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
 /**
  What one package's test task left: its exit status and everything it printed.
  */
-export type PackageTestRun = CapturedPantsRun;
+export type PackageTestRun = {
+  /**
+   The exit status.
+   */
+  readonly status: number;
+  /**
+   Standard output and standard error, in the order they arrived.
+   */
+  readonly output: string;
+};
 
 /**
  Runs one package's unit test task.
@@ -91,10 +108,81 @@ export async function runPackageTest({
   readonly folder: string;
   readonly cwd: string;
 },): Promise<PackageTestRun> {
-  return await runCapturedPantsTask({
+  return await runTestTask({
     task: packageUnitTestTaskOf({ folder, },),
     cwd,
   },);
+}
+
+/**
+ Runs one task through Pants, printing what it prints as it arrives and keeping it for the verdict.
+
+ @param task - the task reference
+
+ @param cwd - the checkout root
+
+ @returns the task's status and output
+
+ @example
+ ```ts
+ await runTestTask({ task: '//package/or-throw/core:test:unit', cwd: process.cwd() });
+ ```
+ */
+export async function runTestTask({
+  task,
+  cwd,
+}: {
+  readonly task: string;
+  readonly cwd: string;
+},): Promise<PackageTestRun> {
+  /**
+   The Pants process.
+   */
+  const child = spawn(
+    PANTS_PROGRAM,
+    [...pantsExportCodegenArgsOf({ task, },),],
+    {
+      cwd,
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   Everything it prints, as it arrives.
+   */
+  const pieces: string[] = [];
+  for (const stream of [
+    child.stdout,
+    child.stderr,
+  ]) {
+    stream.setEncoding('utf8',)
+      .on(
+      'data',
+      function collectAndPrint(chunk: string,): void {
+        pieces.push(chunk,);
+        process.stdout
+          .write(chunk,);
+      },
+      );
+  }
+  /**
+   How the child ended.
+   */
+  const ended: readonly unknown[] = await once(
+    child,
+    'close',
+  );
+  /**
+   The exit status, which a signal replaces with 1.
+   */
+  const [code,] = ended;
+  return {
+    status: (typeof code) === 'number' ? code : 1,
+    output: pieces.join('',),
+  };
 }
 
 //endregion Running a test task
@@ -125,6 +213,8 @@ export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): strin
 
  @param output - everything the run printed
 
+ @param tiers - the words that mark such a line, the surest first
+
  @returns at most {@link FAILING_LINE_LIMIT} lines, each cut to {@link FAILING_LINE_LENGTH} characters
 
  @example
@@ -132,7 +222,13 @@ export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): strin
  failingLinesOf({ output: 'ok\n AssertionError: expected 1\n' }); // [' AssertionError: expected 1']
  ```
  */
-export function failingLinesOf({ output, }: { readonly output: string; },): readonly string[] {
+export function failingLinesOf({
+  output,
+  tiers = FAILING_LINE_MARK_TIERS,
+}: {
+  readonly output: string;
+  readonly tiers?: readonly (readonly string[])[];
+},): readonly string[] {
   /**
    The output's lines.
    */
@@ -141,7 +237,7 @@ export function failingLinesOf({ output, }: { readonly output: string; },): read
    The lines found so far, each once.
    */
   const found = new Set<string>();
-  for (const marks of FAILING_LINE_MARK_TIERS) {
+  for (const marks of tiers) {
     for (const line of lines) {
       if (found.size >= FAILING_LINE_LIMIT) return [...found,];
       if (marks.some(function isMarked(mark: string,): boolean {

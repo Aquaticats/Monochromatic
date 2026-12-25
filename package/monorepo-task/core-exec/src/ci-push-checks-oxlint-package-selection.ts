@@ -141,7 +141,6 @@ export async function decideOxlintCheck({
       words: {
         does: 'lints',
         reads: 'lint reads',
-        subject: 'TypeScript packages',
       },
       everyPackage: everyLintedPackage,
       unreadableStore: 'runs-every-package',

@@ -442,7 +442,6 @@ export async function decidePackageTestsCheck({
       words: {
         does: 'tests',
         reads: 'tests read',
-        subject: 'TypeScript packages',
       },
       everyPackage: function everyTestedPackage(redPackages: readonly string[],): string {
         return orderedFoldersOf([

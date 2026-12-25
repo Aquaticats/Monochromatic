@@ -13,11 +13,11 @@
  ```
  */
 
-import { encodePackageRecordState, } from './ci-push-checks-per-package-record-state.ts';
+import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
-  parsePackageShard,
-  shardTokenOf,
-} from './ci-push-checks-per-package-shards.ts';
+  publishRedState,
+  startDeadlineOf,
+} from './ci-push-checks-per-package-step.ts';
 import {
   lintCrates,
   summaryLinesOfLint,
@@ -25,51 +25,12 @@ import {
 } from './ci-push-checks-rust-lint-job-run.ts';
 import { rustLintShardFoldersOf, } from './ci-push-checks-rust-lint-shards.ts';
 import {
-  appendToRunnerFile,
   failWith,
   requiredEnvironment,
   runStep,
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
-
-/**
- How many milliseconds one minute holds.
- */
-const MILLISECONDS_PER_MINUTE = 60_000;
-
-/**
- The moment after which this leg starts no further crate.
-
- @param startedAt - when the step started
-
- @returns the moment, or no limit when `START_LIMIT_MINUTES` is unset
-
- @example
- ```ts
- startDeadlineOf(Date.now());
- ```
- */
-function startDeadlineOf(startedAt: number,): number {
-  /**
-   The workflow's limit, as text.
-   */
-  const text = process.env
-    .START_LIMIT_MINUTES
-    ?? '';
-  if (text === '') return Number.POSITIVE_INFINITY;
-  /**
-   The limit as a number of minutes.
-   */
-  const minutes = Number(text,);
-  if ((!Number.isFinite(minutes,)) || (minutes <= 0)) {
-    failWith({
-      message: `::error::START_LIMIT_MINUTES is not a number of minutes: ${text}`,
-      status: 1,
-    },);
-  }
-  return startedAt + (minutes * MILLISECONDS_PER_MINUTE);
-}
 
 await runStep(async function runRustLintStep(): Promise<void> {
   /**
@@ -116,17 +77,9 @@ await runStep(async function runRustLintStep(): Promise<void> {
     .map(function folderOfOutcome(outcome: CrateLintOutcome,): string {
       return outcome.folder;
     },);
-  if ((process.env
-    .GITHUB_OUTPUT
-    ?? '') !== '') {
-    /**
-     The token that names this leg's part of the matrix.
-     */
-    const partToken = shardTokenOf({ shard, },);
-    await appendToRunnerFile({
-      variable: 'GITHUB_OUTPUT',
-      text: `record-state=${encodePackageRecordState(red,)}${partToken === '' ? '' : ` ${partToken}`}\n`,
-    },);
-  }
+  await publishRedState({
+    redPackages: red,
+    shard,
+  },);
   if (red.length > 0) throw new StepExitError(1,);
 },);

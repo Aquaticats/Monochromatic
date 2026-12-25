@@ -42,9 +42,9 @@ export type PackageCheckWords = {
    */
   readonly reads: string;
   /**
-   What the check's packages are: `TypeScript packages`, `Rust crates`.
+   What the check looks at, when that is not TypeScript packages: `Rust crates`.
    */
-  readonly subject: string;
+  readonly subjects?: string;
 };
 
 /**
@@ -154,6 +154,22 @@ function everyPackageDecision({
 }
 
 /**
+ What a check looks at, in the words of its reason lines.
+
+ @param words - the check's words
+
+ @returns its subjects, TypeScript packages when it names none
+
+ @example
+ ```ts
+ subjectsOf({ does: 'tests', reads: 'tests read' }); // 'TypeScript packages'
+ ```
+ */
+function subjectsOf(words: PackageCheckWords,): string {
+  return words.subjects ?? 'TypeScript packages';
+}
+
+/**
  The decision for a pull request or a merge group, which compares against its base and records nothing.
 
  @param check - the per-package check
@@ -202,17 +218,11 @@ async function requestDecision({
   if (selection.packages
     .length
     === 0) {
-    /**
-     What the check's packages are and what of them it reads.
-     */
-    const {
-      subject,
-      reads,
-    } = check.words;
     return {
       ...shared,
       run: false,
-      reason: `nothing the ${subject}' ${reads} changed in the request`,
+      reason: `nothing the ${subjectsOf(check.words,)}' ${check.words
+        .reads} changed in the request`,
       packages: '',
     };
   }

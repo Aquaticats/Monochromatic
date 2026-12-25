@@ -12,10 +12,10 @@
  */
 
 import {
+  executionDependenciesOf,
   listOf,
-  targetLinesOf,
-  targetNameLineOf,
-} from './pants-build-target-reading.ts';
+  namedTargetLinesOf,
+} from './ci-push-checks-package-tests-targets.ts';
 
 //region Constants
 
@@ -28,11 +28,6 @@ const CARGO_RUNNABLE = '    runnable="//:cargo",';
  The line prefix of a target's arguments.
  */
 const ARGS_PREFIX = '    args=[';
-
-/**
- The line prefix of a target's execution dependencies.
- */
-const DEPENDENCIES_PREFIX = '    execution_dependencies=[';
 
 /**
  The Clippy target a crate declares.
@@ -64,43 +59,10 @@ const TARGET_FLAG = '--target';
 //region Reading a target and the steps it runs first
 
 /**
- The lines of one named target, or no lines when the file declares no such target.
-
- @param lines - the `BUILD` file's lines
-
- @param name - the target name
-
- @returns the target's lines after its name
-
- @example
- ```ts
- linesOfTarget({ lines, name: 'lint.clippy' });
- ```
- */
-function linesOfTarget({
-  lines,
-  name,
-}: {
-  readonly lines: readonly string[];
-  readonly name: string;
-},): readonly string[] {
-  /**
-   Where the target names itself.
-   */
-  const nameAt = lines.indexOf(targetNameLineOf({ name, },),);
-  return nameAt === (-1)
-    ? []
-    : targetLinesOf({
-      lines,
-      nameAt,
-    },);
-}
-
-/**
  The argument lists of the cargo commands one target runs, its own and those of the targets of the same file it runs
  first.
 
- @param lines - the `BUILD` file's lines
+ @param buildText - the `BUILD` file's text
 
  @param name - the target name
 
@@ -108,14 +70,14 @@ function linesOfTarget({
 
  @example
  ```ts
- cargoCommandsOf({ lines, name: 'lint.types' }); // [['check'], ['clippy', '--all-targets']]
+ cargoCommandsOf({ buildText, name: 'lint.types' }); // [['check'], ['clippy', '--all-targets']]
  ```
  */
 function cargoCommandsOf({
-  lines,
+  buildText,
   name,
 }: {
-  readonly lines: readonly string[];
+  readonly buildText: string;
   readonly name: string;
 },): readonly (readonly string[])[] {
   /**
@@ -138,20 +100,23 @@ function cargoCommandsOf({
     if (seen.has(current,)) continue;
     seen.add(current,);
     /**
-     Its lines.
+     Its lines, none when the file declares no such target.
      */
-    const target = linesOfTarget({
-      lines,
-      name: current,
+    const found = namedTargetLinesOf({
+      buildText,
+      targetName: current,
     },);
-    if (target.includes(CARGO_RUNNABLE,)) commands.push(listOf({
-      lines: target,
+    if (!found.present) continue;
+    /**
+     Whether the target runs cargo.
+     */
+    const runsCargo = found.value
+      .includes(CARGO_RUNNABLE,);
+    if (runsCargo) commands.push(listOf({
+      lines: found.value,
       prefix: ARGS_PREFIX,
     },),);
-    for (const dependency of listOf({
-      lines: target,
-      prefix: DEPENDENCIES_PREFIX,
-    },)) {
+    for (const dependency of executionDependenciesOf({ target: found.value, },)) {
       if (dependency.startsWith(':',)) stack.push(dependency.slice(1,),);
     }
   }
@@ -202,7 +167,7 @@ function namedCompilerTargetsOf(command: readonly string[],): readonly string[] 
 /**
  Whether a `BUILD` file declares one target.
 
- @param lines - the file's lines
+ @param buildText - the file's text
 
  @param name - the target name
 
@@ -210,39 +175,43 @@ function namedCompilerTargetsOf(command: readonly string[],): readonly string[] 
 
  @example
  ```ts
- declaresTarget({ lines: ['    name="lint.clippy",'], name: 'lint.clippy' }); // true
+ declaresTarget({ buildText: '    name="lint.clippy",', name: 'lint.clippy' }); // true
  ```
  */
 function declaresTarget({
-  lines,
+  buildText,
   name,
 }: {
-  readonly lines: readonly string[];
+  readonly buildText: string;
   readonly name: string;
 },): boolean {
-  return lines.includes(targetNameLineOf({ name, },),);
+  return namedTargetLinesOf({
+    buildText,
+    targetName: name,
+  },)
+    .present;
 }
 
 /**
  The targets that run a crate's Clippy: `lint.clippy`, else a `lint.types` that runs it, and the Windows one beside
  either.
 
- @param lines - the `BUILD` file's lines
+ @param buildText - the `BUILD` file's text
 
  @returns the target names
 
  @example
  ```ts
- clippyTargetsOf({ lines: ['    name="lint.clippy",'] }); // ['lint.clippy']
+ clippyTargetsOf({ buildText: '    name="lint.clippy",\n)' }); // ['lint.clippy']
  ```
  */
-function clippyTargetsOf({ lines, }: { readonly lines: readonly string[]; },): readonly string[] {
+function clippyTargetsOf({ buildText, }: { readonly buildText: string; },): readonly string[] {
   /**
    The targets found, the host's first.
    */
   const targets: string[] = [];
   if (declaresTarget({
-    lines,
+    buildText,
     name: CLIPPY_TARGET,
   },)) targets.push(CLIPPY_TARGET,);
   else {
@@ -250,17 +219,21 @@ function clippyTargetsOf({ lines, }: { readonly lines: readonly string[]; },): r
      The cargo commands `lint.types` runs.
      */
     const typesCommands = cargoCommandsOf({
-      lines,
+      buildText,
       name: TYPES_TARGET,
     },);
     if (typesCommands.some(isClippyCommand,)) targets.push(TYPES_TARGET,);
   }
   if (declaresTarget({
-    lines,
+    buildText,
     name: WINDOWS_CLIPPY_TARGET,
   },)) targets.push(WINDOWS_CLIPPY_TARGET,);
   return targets;
 }
+
+//endregion Reading a target and the steps it runs first
+
+//region A crate's lint targets
 
 /**
  The lint targets of one crate.
@@ -329,13 +302,9 @@ export function crateLintTargetsOf({
   readonly buildText: string;
 },): CrateLintTargets {
   /**
-   The file's lines.
-   */
-  const lines = buildText.split('\n',);
-  /**
    Every Clippy target of the crate.
    */
-  const clippyTargets = clippyTargetsOf({ lines, },);
+  const clippyTargets = clippyTargetsOf({ buildText, },);
   return {
     clippyTasks: clippyTargets.map(function taskOfName(name: string,): string {
       return taskOfTarget({
@@ -344,7 +313,7 @@ export function crateLintTargetsOf({
       },);
     },),
     formatTask: declaresTarget({
-      lines,
+      buildText,
       name: FORMAT_CHECK_TARGET,
     },)
       ? taskOfTarget({
@@ -355,7 +324,7 @@ export function crateLintTargetsOf({
     compilerTargets: [
       ...new Set(clippyTargets.flatMap(function targetsOfName(name: string,): readonly string[] {
         return cargoCommandsOf({
-          lines,
+          buildText,
           name,
         },)
           .flatMap(namedCompilerTargetsOf,);

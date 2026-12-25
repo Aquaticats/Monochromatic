@@ -14,12 +14,13 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import {
   PANTS_RAN_NOTHING,
-  runCapturedPantsTask,
-  type CapturedPantsRun,
-} from './pants-task-run.ts';
+  runTestTask,
+  type PackageTestRun,
+} from './ci-push-checks-package-tests-task.ts';
+import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
+import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import {
   runProgram,
   say,
@@ -115,7 +116,7 @@ export type CrateFetcher = (request: {
 export type CrateTaskRunner = (request: {
   readonly task: string;
   readonly cwd: string;
-},) => Promise<CapturedPantsRun>;
+},) => Promise<PackageTestRun>;
 
 /**
  Reads one crate's `BUILD` file, or an empty string when it has none.
@@ -245,7 +246,7 @@ export function findingsOfOutput({ output, }: { readonly output: string; },): re
  problemOfRun({ run: { status: 1, output: '' } }); // 'ended with exit status 1'
  ```
  */
-export function problemOfRun({ run, }: { readonly run: CapturedPantsRun; },): string {
+export function problemOfRun({ run, }: { readonly run: PackageTestRun; },): string {
   if (run.status !== 0) return `ended with exit status ${String(run.status,)}`;
   if (run.output
     .includes(PANTS_RAN_NOTHING,)) return 'ran no target';
@@ -278,17 +279,12 @@ async function fetchCrate({
   readonly cwd: string;
 },): Promise<number> {
   /**
-   What Cargo left.
+   What Cargo left, printed as it arrived.
    */
-  const { status, } = await runProgram({
-    file: 'cargo',
-    args: [
-      'fetch',
-      '--locked',
-      '--manifest-path',
-      `${folder}/Cargo.toml`,
-    ],
+  const { status, } = await fetchLockedPackage({
+    folder,
     cwd,
+    run: runProgram,
   },);
   return status;
 }
@@ -510,7 +506,7 @@ export async function lintCrates({
   now = Date.now,
   buildTextOf = crateBuildText,
   fetch = fetchCrate,
-  runTask = runCapturedPantsTask,
+  runTask = runTestTask,
   print = say,
   printError = sayOnStandardError,
 }: {

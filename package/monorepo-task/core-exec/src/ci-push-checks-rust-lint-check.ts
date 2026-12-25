@@ -28,7 +28,7 @@ import {
   type CrateReach,
 } from './ci-push-checks-rust-crates.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
-import { toolRowsOf, } from './ci-push-checks-tool-lock-rows.ts';
+import { toolRowsOf, } from './ci-push-checks-package-tests-shared-inputs.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -326,7 +326,7 @@ export async function decideRustLintCheck({
       words: {
         does: 'lints',
         reads: 'Clippy and rustfmt read',
-        subject: 'Rust crates',
+        subjects: 'Rust crates',
       },
       everyPackage: function everyCrate(): string {
         return rustLintCratesOf({ cargoFolders, },)
