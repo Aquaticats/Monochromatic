@@ -1463,6 +1463,20 @@ mod test_scratch;
 mod folder_rights_and_links_for_tests;
 
 /// What:
+/// `mod wine_for_tests;` asks whether the test process runs under Wine (`src/wine_for_tests.rs`).
+/// Why:
+/// a few tests need a Windows answer Wine's Z:
+/// drive does not give,
+/// and they skip only under Wine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as wineForTests from "./wine_for_tests";
+/// ```
+#[cfg(test)]
+mod wine_for_tests;
+
+/// What:
 /// `pub mod music_folder_library_service;` the worker thread and real-folder glue over the shared music-folder cache logic
 /// (`src/music_folder_library_service.rs`).
 /// Why:
