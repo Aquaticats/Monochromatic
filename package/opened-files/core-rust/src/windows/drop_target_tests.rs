@@ -227,7 +227,7 @@ use windows::Win32::UI::Shell::DROPFILES;
 /// ```ts
 /// import { type DropDeliver, DropTarget } from './drop_target';
 /// ```
-use super::drop_target::{
+use super::{
     DropDeliver,
     DropTarget,
 };
@@ -459,7 +459,7 @@ fn build_hdrop(paths: &[Vec<u16>]) -> windows_core::Result<STGMEDIUM> {
     // return { tymed: TYMED_HGLOBAL, u: { hGlobal: handle }, pUnkForRelease: null };
     // ```
     return Ok(STGMEDIUM {
-        tymed: TYMED_HGLOBAL.0,
+        tymed: u32::try_from(TYMED_HGLOBAL.0).unwrap_or(0),
         u: STGMEDIUM_0 { hGlobal: handle },
         pUnkForRelease: ManuallyDrop::new(None),
     });
@@ -507,7 +507,7 @@ impl IDataObject_Impl for FakeDropData_Impl {
         let format: &FORMATETC = unsafe { &*pformatetcin };
         let wanted: bool = format.cfFormat == CF_HDROP.0
             && format.dwAspect == DVASPECT_CONTENT.0
-            && format.tymed & TYMED_HGLOBAL.0 != 0;
+            && format.tymed & u32::try_from(TYMED_HGLOBAL.0).unwrap_or(0) != 0;
         if !wanted {
             // What:     Refuses every format except CF_HDROP content in global memory.
             // Why:      The target asks only for that one.

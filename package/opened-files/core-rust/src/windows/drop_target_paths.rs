@@ -116,7 +116,7 @@ pub(crate) fn paths_from_data_object(data: &IDataObject) -> Result<Vec<PathBuf>,
         ptd: std::ptr::null_mut(),
         dwAspect: DVASPECT_CONTENT.0,
         lindex: -1,
-        tymed: TYMED_HGLOBAL.0,
+        tymed: u32::try_from(TYMED_HGLOBAL.0).unwrap_or(0),
     };
     // What:     `medium` is the fetched global-memory block holding the paths.
     // Why:      `GetData` transfers ownership of one medium to this caller.
