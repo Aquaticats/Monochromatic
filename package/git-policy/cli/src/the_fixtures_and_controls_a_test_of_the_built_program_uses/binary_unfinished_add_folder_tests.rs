@@ -426,3 +426,20 @@ fn a_worktree_with_an_index_and_no_running_add_passes() {
     let ran: Observed = typed(&fixture, case.slot.as_path(), &["status", "--porcelain"]);
     assert_eq!(ran.code, Some(0), "{}", stderr_of(&ran));
 }
+
+/// A filled worktree is answered by its phase alone,
+/// whoever holds the slot's claim.
+#[test]
+fn a_filled_worktree_passes_while_a_process_holds_its_claim() {
+    let fixture: Fixture = fixture("unfinished-add-folder-filled");
+    let case: Registered = registered(&fixture, Phase::Filled);
+    real(
+        &fixture,
+        case.slot.as_path(),
+        &["reset", "--quiet", "--hard"],
+    );
+    let holder: Holder = Holder::start();
+    claimed_by(case.repo.as_path(), holder.id());
+    let ran: Observed = typed(&fixture, case.slot.as_path(), &["status", "--porcelain"]);
+    assert_eq!(ran.code, Some(0), "{}", stderr_of(&ran));
+}
