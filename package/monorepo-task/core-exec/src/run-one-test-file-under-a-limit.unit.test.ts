@@ -1,7 +1,7 @@
 /**
  Controls for the limit the unit test runner puts on each test file: a file that never ends is ended with everything it
  started and named, what an ended file left running holds nothing up, a runner that is ended takes what its files
- started with it, and a file that holds a rented machine is left to end by itself.
+ started with it, a file that holds a rented machine is left to end by itself, and a failed run loses no output.
 
  The program is started from its source, as each `BUILD` file starts it, in a repository made for the case.
 
@@ -126,6 +126,30 @@ async function recordedIn(path: string,): Promise<string> {
 }
 
 /**
+ The last line a fixture file prints before it fails, after more text than a pipe holds.
+ */
+const LAST_PRINTED = 'the last line of the loud file';
+
+/**
+ Longest a case leaves the program's output unread while the program could already have ended.
+ */
+const READ_LATE_MILLISECONDS = 10_000;
+
+/**
+ A test file of the fixture that prints far more than a pipe holds and then fails.
+ */
+const LOUD_AND_FAILING = [
+  `import { describe, it } from '${HARNESS}';`,
+  "await describe({ name: '', children: [it({ name: 'prints and fails', fn: async () => {",
+  `  const text = 'x'.repeat(2_000_000) + '\\n${LAST_PRINTED}\\n';`,
+  '  await new Promise((resolve) => { process.stdout.write(text, () => { resolve(); }); });',
+  "  throw new Error('meant to fail');",
+  '} })] });',
+  '',
+]
+  .join('\n',);
+
+/**
  Runs the program in a package that holds the given test files.
 
  @param files - what each test file holds, by name
@@ -134,6 +158,8 @@ async function recordedIn(path: string,): Promise<string> {
 
  @param endWith - signal the program is ended with once a file has recorded a process, left out to let it end by itself
 
+ @param readLate - whether the output is left unread until the program ended or a while passed, as a slow reader leaves it
+
  @returns how the program ended, what it printed, how long it took, and the number of the process a file left, if it
  recorded one
  */
@@ -141,10 +167,12 @@ async function run({
   files,
   environment = {},
   endWith,
+  readLate = false,
 }: {
   readonly files: Readonly<Record<string, string>>;
   readonly environment?: Readonly<Record<string, string>>;
   readonly endWith?: NodeJS.Signals;
+  readonly readLate?: boolean;
 },): Promise<{
   readonly status: number;
   readonly output: string;
@@ -203,6 +231,19 @@ async function run({
    Settles when the program and its output ended, asked for now so an early end is not missed.
    */
   const closed = once(child, 'close',);
+  if (readLate) {
+    child.stdout.pause();
+    /**
+     Takes the wait's timer away once the program ended.
+     */
+    const waited = new AbortController();
+    await Promise.race([
+      once(child, 'exit',),
+      delay(READ_LATE_MILLISECONDS, undefined, { signal: waited.signal, },),
+    ],);
+    waited.abort();
+    child.stdout.resume();
+  }
   /**
    File a fixture file writes the number of the process it started to.
    */
@@ -347,6 +388,18 @@ await describe({
         const seconds = Number(ran.output.split('still holds its output after ',)[1]?.split(' s;',)[0],);
         expect(seconds,).toBeGreaterThan(0,);
         expect(ran.milliseconds,).toBeGreaterThanOrEqual(seconds * 1_000,);
+      },
+    },),
+    it({
+      name: 'prints everything a failed run printed before it ends, however late it is read',
+      fn: async function keepsAllOutput() {
+        const ran = await run({
+          files: { 'loud.unit.test.ts': LOUD_AND_FAILING, },
+          readLate: true,
+        },);
+        expect(ran.output,).toContain(LAST_PRINTED,);
+        expect(ran.output,).toContain('unit test file failed: src/loud.unit.test.ts after ',);
+        expect(ran.status,).toBe(1,);
       },
     },),
     it({

@@ -493,6 +493,10 @@ async function runTestFiles({
       const name = relative(fallback, file,);
       console.log(`unit test file started: ${name}`,);
       /**
+       When the file started.
+       */
+      const startedAt = performance.now();
+      /**
        How the file ended.
        */
       const ending = await runTestFileUnderLimit({
@@ -506,16 +510,16 @@ async function runTestFiles({
         ...(basename(file,).includes('.expensive.',) ? {} : { limitMilliseconds: fileLimit, }),
         onStart(end: EndTestFile,): void {
           running.set(name, {
-            startedAt: performance.now(),
+            startedAt,
             end,
           },);
         },
       },);
       running.delete(name,);
       // Each file is named as it ends: the package tests check quotes the line of a file that failed.
-      console.log(`unit test file ${ending.passed ? 'passed' : 'failed'}: ${name}${
-        ending.endedAtLimit ? ` (ended at its limit of ${String(fileLimit / 1_000,)} s)` : ''
-      }`,);
+      console.log(`unit test file ${ending.passed ? 'passed' : 'failed'}: ${name} after ${
+        String(Math.round((performance.now() - startedAt) / 1_000,),)
+      } s${ending.endedAtLimit ? ', ended at its limit' : ''}`,);
       if (!ending.passed) {
         failures.push(file,);
       }
