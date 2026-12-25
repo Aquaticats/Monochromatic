@@ -27,6 +27,46 @@ use std::os::unix::fs::DirBuilderExt;
 /// // Built in, so there is nothing to import: `let socket: string`.
 /// ```
 use std::path::PathBuf;
+/// Count safely from several threads.
+/// What:
+///     `AtomicU32` is the standard library's 32 bit counter that several threads can change at once.
+///     Its sibling `std::sync::Mutex<u32>` locks around a plain number.
+/// Why:
+///     The folders of one process are numbered,
+///     and one atomic addition needs no lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `let made = 0; made++`.
+/// ```
+use std::sync::atomic::AtomicU32;
+/// The guarantee an atomic addition asks for.
+/// What:
+///     `Ordering` says what else must be seen by other threads together with the change;
+///     `Relaxed` asks for nothing but the number itself.
+/// Why:
+///     Only the number has to differ between callers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: JavaScript runs one thread on a value.
+/// ```
+use std::sync::atomic::Ordering;
+
+/// What:
+///     A counter shared by the whole process,
+///     which is what `static` means;
+///     `AtomicU32` is a whole number of 32 bits that threads can change safely,
+///     the sibling of a plain `u32`.
+///     `new(0)` starts it at zero.
+/// Why:
+///     It numbers the socket folders of one process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let foldersMade = 0;
+/// ```
+static FOLDERS_MADE: AtomicU32 = AtomicU32::new(0);
 
 /// What:
 ///     A record of the two folders of one test.
@@ -160,9 +200,12 @@ impl Drop for TestFolder {
 ///     Makes a folder with a short path that only this user can open,
 ///     under the desktop's `XDG_RUNTIME_DIR` when there is one and under `~/temp/agent` otherwise.
 /// Why:
-///     The compositor's sockets live there.
-///     A Unix socket's path holds 107 bytes at most,
-///     which a folder under the build folder exceeds.
+///     The compositor's sockets live there,
+///     and D-Bus refuses a long socket path
+///     (`doc/troubleshooting/nested-wayland-gui-test-footguns.md`),
+///     which a folder under the build folder would give.
+///     Under `~/temp/agent` the length grows with the account's name;
+///     a start that fails for it says so and names `XDG_RUNTIME_DIR`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,21 +224,21 @@ fn short_private_folder() -> PathBuf {
         Some(runtime) => PathBuf::from(runtime),
         None => PathBuf::from(std::env::var_os("HOME").expect("HOME is set")).join("temp/agent"),
     };
-    // What:     `SystemTime::now().duration_since(UNIX_EPOCH)` is the time since 1970, an error only if the clock
-    //           is set before then. `.subsec_nanos()` is its part below one second, as a `u32`, an unsigned
-    //           whole number of 32 bits (not `u64`: it stays below a thousand million).
-    // Why:      Two tests running at once must not share a folder.
+    // What:     `fetch_add(1, Ordering::Relaxed)` adds one to the counter and answers what it was before, safely
+    //           from several threads. `::` walks a path of names, as `.` walks an object. `format!` builds text
+    //           from a template; the `!` marks a macro, code that writes code, `{}` takes the next argument and
+    //           `{made}` the variable of that name.
+    // Why:      Two folders of one process must not be the same one, and the name stays short: D-Bus refuses a
+    //           socket path over its limit, and every byte here is taken from that path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const nanoseconds = Number(process.hrtime.bigint() % 1_000_000_000n);
+    // const folder = join(parent, `nws-${process.pid}-${made++}`);
     // ```
-    let nanoseconds: u32 = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .expect("the clock is past 1970")
-        .subsec_nanos();
-    // `{nanoseconds}` in the template is the variable of that name.
-    let folder: PathBuf = parent.join(format!("nws-{}-{nanoseconds}", std::process::id()));
+    let made: u32 = FOLDERS_MADE.fetch_add(1, Ordering::Relaxed);
+    let folder: PathBuf = parent.join(format!("nws-{}-{made}", std::process::id()));
+    // A killed run of the same process number may have left the folder; it is usually not there.
+    let _ = std::fs::remove_dir_all(&folder);
     // What:     `DirBuilder::new()` is a folder-making request that is set up and then run.
     //           `.recursive(true)` also makes missing parents and `.mode(0o700)` gives the owner all
     //           access and others none; `0o` starts an octal number.
