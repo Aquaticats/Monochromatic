@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop app answers the media keys, 2026-12-24
+
+- **Asked:**
+  a package to be wired into the app,
+  and no trial on the owner's session bus.
+- **Time:**
+  about 79 minutes,
+  298 tool calls,
+  a history of 327,000 tokens.
+- **Done:**
+  it found a better place for the feed than the plan had,
+  took 15 rules out one after another,
+  and drove the real player on a private bus.
+  It named one tool that would have taken the owner's media keys.
+- **Report against diff:**
+  it says which run failed and why it takes that for a slow machine,
+  marked as an inference,
+  and that the Mac was neither compiled nor tried.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### Undo by keyboard, and the folder button as an icon, 2026-12-24
 
 - **Asked:**
