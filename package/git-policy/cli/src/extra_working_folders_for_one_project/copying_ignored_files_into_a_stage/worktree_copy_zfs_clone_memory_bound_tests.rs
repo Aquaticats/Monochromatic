@@ -134,7 +134,8 @@ fn entries_are_cut_into_portions_at_the_bound() {
         vec![0..1, 1..2]
     );
     let empty: Vec<u64> = Vec::new();
-    assert_eq!(portion_ranges(empty.as_slice()), Vec::new());
+    let no_portions: Vec<std::ops::Range<usize>> = Vec::new();
+    assert_eq!(portion_ranges(empty.as_slice()), no_portions);
 }
 
 /// What:
