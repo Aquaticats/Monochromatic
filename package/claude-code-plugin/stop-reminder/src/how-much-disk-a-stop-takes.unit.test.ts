@@ -27,14 +27,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { countDiskWork, } from '@monochromatic-dev/test-harness-core/ts/count-disk-work-of-a-run.ts';
 import {
+  allowedToStartAScript,
   expectDiskWorkOfRunWithin,
   readingEachFileOnce,
 } from '@monochromatic-dev/test-harness-core/ts/expect-disk-work-of-a-run.ts';
 import {
   readFile,
   realpath,
-  stat,
-  writeFile,
 } from 'node:fs/promises';
 import {
   join,
@@ -137,50 +136,17 @@ await describe({
         },);
 
         /**
-         A program that does nothing, started by the bundle's own first line.
-         What starting a script takes of its file belongs to the system: the `env` that line names
-         opens the script and reads its first bytes on Ubuntu 26.04, and does not on other systems.
+         The committed bundle under the name the kernel gives it.
          */
-        const doingNothing = join(
-          fixture.workFolder,
-          'doing-nothing.mjs',
-        );
+        const bundle = await realpath(BUNDLE_PATH,);
         /**
-         Lines of the committed bundle, the first of which says how it is started.
+         What starting the bundle by its first line takes of it, which differs between systems.
          */
-        const [firstLine = '',] = (await readFile(
-          BUNDLE_PATH,
-          'utf8',
-        ))
-          .split(
-          '\n',
-          1,
-          );
-        await writeFile(
-          doingNothing,
-          `${firstLine}\n`,
-          { mode: 0o700, },
-        );
-        /**
-         The control: what starting a script and nothing more does to the script.
-         */
-        const started = (await countDiskWork({
-          command: doingNothing,
+        const toStartTheBundle = await allowedToStartAScript({
+          script: bundle,
+          folder: fixture.workFolder,
           env: stop.env,
-          cwd: stop.cwd,
-          folders: [fixture.workFolder,],
-        },))
-          .paths
-          .get(await realpath(doingNothing,),);
-        /**
-         Bytes that starting took of the script beside the one whole read Node gives it.
-         */
-        const bytesToStart = (started?.bytesRead ?? 0) - (await stat(doingNothing,))
-          .size;
-        /**
-         Size of the committed bundle.
-         */
-        const { size: bundleSize, } = await stat(BUNDLE_PATH,);
+        },);
 
         /**
          What a stop may do to one path.
@@ -195,15 +161,9 @@ await describe({
          ```
          */
         async function allowed(path: string,): Promise<WorkAllowed> {
-          // The bundle is opened and read as often as the script that does nothing, with its own size.
-          if (path === await realpath(BUNDLE_PATH,)) {
-            return {
-              opens: started?.opens ?? 0,
-              reads: started?.reads ?? 0,
-              bytesRead: bundleSize + bytesToStart,
-              stats: ANY_NUMBER,
-            };
-          }
+          // The bundle is opened and read as often as a script that does nothing, with its own size.
+          if (path === bundle)
+            return toStartTheBundle;
           if (path === verdictsPath) {
             return {
               opens: 1,

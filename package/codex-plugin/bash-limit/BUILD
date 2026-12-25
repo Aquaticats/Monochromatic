@@ -451,6 +451,7 @@ adhoc_tool(
         "../../../doc/troubleshooting/codex-shell-worker-limits.md",
         "../../logger/core/src/**",
         "../../test-harness/core-expect/src/disk-work.ts",
+        "../../test-harness/core/src/allowances-beside-the-once-rule.ts",
         "../../test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "../../test-harness/core/src/count-disk-work-in-a-trace.ts",
         "../../test-harness/core/src/count-disk-work-of-a-run.ts",

@@ -6215,6 +6215,7 @@ files(
     sources=[
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6263,6 +6264,7 @@ files(
         "doc/troubleshooting/codex-shell-worker-limits.md",
         "package/logger/core/src/**",
         "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
         "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
         "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
         "package/test-harness/core/src/count-disk-work-of-a-run.ts",
@@ -6503,7 +6505,19 @@ files(
 
 files(
     name="external_inputs_package_search-shadow_cli",
-    sources=[".github/workflows/cargo-publish.yml"],
+    sources=[
+        ".github/workflows/cargo-publish.yml",
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
 )
 
 files(
