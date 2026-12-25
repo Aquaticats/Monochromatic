@@ -483,11 +483,6 @@ function renderFrequency(entries: readonly FrequencyEntry[],): void {
  @param text - current textarea value
  */
 function updateResults(text: string,): void {
-  // PLANTED FAULT: temporary processor cost to show the page speed test turns red.
-  const plantedFaultEnd = performance.now() + 300;
-  let plantedFaultSpins = 0;
-  while (performance.now() < plantedFaultEnd) plantedFaultSpins += 1;
-  if (plantedFaultSpins < 0) throw new Error('planted fault spin counter went negative',);
   renderStats(analyzeText(text,),);
   renderFrequency(
     computeFrequency(splitWords(text,),),
