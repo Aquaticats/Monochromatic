@@ -342,14 +342,11 @@ await describe({
                 env: {},
                 argv,
               },);
-              expect(
-                {
-                  status: fromBundle.status,
-                  stdout: fromBundle.stdout,
-                  stderr: fromBundle.stderr,
-                },
-                `argv ${JSON.stringify(argv,)}`,
-              ).toEqual({
+              expect({
+                status: fromBundle.status,
+                stdout: fromBundle.stdout,
+                stderr: fromBundle.stderr,
+              },).toEqual({
                 status: fromSource.status,
                 stdout: fromSource.stdout,
                 stderr: fromSource.stderr,
