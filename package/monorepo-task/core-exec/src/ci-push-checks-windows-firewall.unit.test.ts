@@ -393,6 +393,15 @@ const IMPORTS_THAT_CHANGE_NOTHING: ReadonlySet<string> = new Set([
 ],);
 
 /**
+ The programs of the job left out of the imports that are followed: the last step of every job with a check, which only
+ reads what the test step ended as, so it cannot change what the job does with a crate. Following it would reach the
+ whole catalogue, and every new check would then start the Windows job.
+ */
+const PROGRAMS_THAT_ONLY_REPORT: ReadonlySet<string> = new Set([
+  'package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts',
+],);
+
+/**
  This checkout's job, as the runner reads it.
  */
 const JOB = jobBlockOf({
@@ -738,7 +747,11 @@ await describe({
             ].flatMap(programsOf,);
             expect(programs,).toContain('package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts',);
             expect(programs,).toContain('package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',);
-            expect(programs.flatMap(modulesOf,)
+            expect(programs,).toContain('package/monorepo-task/core-exec/src/pants-setup.ts',);
+            expect(programs.filter(function runsSomething(program: string,): boolean {
+              return !PROGRAMS_THAT_ONLY_REPORT.has(program,);
+            },)
+              .flatMap(modulesOf,)
               .filter(function isUnnamed(module: string,): boolean {
                 return !(IMPORTS_THAT_CHANGE_NOTHING.has(module,) || isUnderOne({
                   path: module,
