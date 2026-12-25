@@ -3,7 +3,8 @@
  change to one selects every package; the rest of the package that holds most of them is tested like any package.
 
  They are read from the commit under test, so no list of files is kept: the programs the job's steps and its composite
- actions start, the programs the `BUILD` targets the job runs start, and the import closure of all of those.
+ actions start, the programs the `BUILD` targets the job runs start, the program the link on the job's search path
+ points to, and the import closure of all of those.
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
 
@@ -22,6 +23,10 @@ import {
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { importSpecifiersOf, } from './ci-push-checks-oxlint-import-specifiers.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import {
+  GUARD_FOLDER_NAME,
+  PANTS_PROGRAM_NAME,
+} from './pants-program-on-search-path.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 
 //region Finding the programs the job starts
@@ -30,6 +35,12 @@ import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
  The workflow file the job stands in.
  */
 export const JOB_WORKFLOW_PATH = '.github/workflows/push-checks.yml';
+
+/**
+ The link continuous integration puts first on the search path under the name `pants`. No command names the program it
+ points to, so it is read from the link itself.
+ */
+const PANTS_LINK_PATH = `package/monorepo-task/core-exec/src/${GUARD_FOLDER_NAME}/${PANTS_PROGRAM_NAME}`;
 
 /**
  The root target the job runs before its packages, which installs and generates what they read.
@@ -445,8 +456,20 @@ export async function jobFilesOf({
    Each `BUILD` file's targets, read once.
    */
   const parsed = new Map<string, ReadonlyMap<string, BuildTarget>>();
+  /**
+   What the link on the search path holds in the commit's tree: the path of the program it points to, from its folder.
+   */
+  const linkTarget = (await textsOf([PANTS_LINK_PATH,],)).get(PANTS_LINK_PATH,);
   return await importClosureOf({
     entries: [
+      ...(linkTarget === undefined
+        ? []
+        : [
+          posix.join(
+            posix.dirname(PANTS_LINK_PATH,),
+            linkTarget,
+          ),
+        ]),
       ...[
         jobText,
         ...actions.values(),

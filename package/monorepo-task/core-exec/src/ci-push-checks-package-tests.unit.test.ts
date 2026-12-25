@@ -7,8 +7,10 @@
 
 import { spawnSync, } from 'node:child_process';
 import {
+  lstatSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
 } from 'node:fs';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
@@ -158,6 +160,36 @@ const GRAPH = manifestGraphOf(PACKAGE_FOLDERS.flatMap(function manifestsOfFolder
 },),);
 
 /**
+ What Git holds for one path of this checkout: a link's own target, and any other file's text.
+
+ @param path - the repository-relative path
+
+ @returns that text, or an empty string when there is none
+
+ @example
+ ```ts
+ blobOf('BUILD');
+ ```
+ */
+function blobOf(path: string,): string {
+  /**
+   What stands at the path, without following a link.
+   */
+  const stands = lstatSync(
+    join(
+      REPOSITORY_ROOT,
+      path,
+    ),
+    { throwIfNoEntry: false, },
+  );
+  if (stands?.isSymbolicLink() !== true) return textOf(path,);
+  return readlinkSync(join(
+    REPOSITORY_ROOT,
+    path,
+  ),);
+}
+
+/**
  What can be tested, with the files the job runs read from this checkout as the plan reads them from the commit under test.
  */
 const TESTABLE = {
@@ -172,7 +204,7 @@ const TESTABLE = {
       return new Map(paths.map(function entryOf(path: string,) {
         return [
           path,
-          textOf(path,),
+          blobOf(path,),
         ] as const;
       },)
         .filter(function holdsText(entry,): boolean {
@@ -565,6 +597,7 @@ await describe({
               'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-one-package.ts',
               'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
               'package/monorepo-task/core-exec/src/tsrs-filter.ts',
+              'package/monorepo-task/core-exec/src/pants-command-goal-guard.ts',
               'BUILD',
             ]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- each path is its own case and the cases share one graph
