@@ -345,7 +345,10 @@ export async function ensurePodmanDevToolsImage({
    */
   const compiled = await ensureDevToolsCompiledPrograms({
     namedBy: recipe.digest,
-    programs: devToolsCompiledProgramInputsOf(pins, system,),
+    programs: devToolsCompiledProgramInputsOf({
+      pins,
+      system,
+    },),
   },);
   /**
    Recipe the image holds, installing the finished archives.
