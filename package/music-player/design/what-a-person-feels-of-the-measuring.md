@@ -102,8 +102,9 @@ worst first:
 - Android's charging job takes turns:
   no measuring read starts while the playing song is read,
   and one measuring read is out at a time
-  (`measuring_reads_take_turns.rs::ReadingTurns::take`;
-  (`folders_read_ahead_tests.rs::nothing_is_read_ahead_while_what_is_heard_goes_first`).
+  (`measuring_reads_take_turns.rs::ReadingTurns::take`),
+  held by `measuring_reads_take_turns_tests.rs`
+  with `a_song_waits_behind_one_measuring_read_at_most_with_one_reader_and_with_several`.
   The foreground service's reads take no turns
   (`ChargingSweepThreads.kt::letChargingReadsGiveWay` names only `ChargingSweepThread`).
 
