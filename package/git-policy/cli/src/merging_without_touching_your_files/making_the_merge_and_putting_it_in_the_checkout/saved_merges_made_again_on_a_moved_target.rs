@@ -392,7 +392,7 @@ fn try_again_reading<W: Write + ?Sized>(
     // if (isAncestor(newOid, head)) { deleteSideRef(sideRef, newOid); removeRecord(record); return leave; }
     // ```
     if is_behind(session, intent.new_oid.as_str(), head.as_str())? {
-        let _deleted: Result<Option<String>, GitStartFailure> = answer(
+        let _deleted = answer(
             session,
             &[
                 "update-ref",
