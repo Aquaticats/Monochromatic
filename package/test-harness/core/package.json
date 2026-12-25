@@ -16,6 +16,10 @@
       "types": "./dist/final/node/scratch-root.d.mts",
       "default": "./dist/final/node/scratch-root.mjs"
     },
+    "./list-files-with-git": {
+      "types": "./dist/final/node/list-files-with-git.d.mts",
+      "default": "./dist/final/node/list-files-with-git.mjs"
+    },
     "./fuzz-run-count": {
       "types": "./dist/final/node/fuzz-run-count.d.mts",
       "default": "./dist/final/node/fuzz-run-count.mjs"
@@ -95,6 +99,10 @@
       "./scratch-root": {
         "types": "./dist/final/node/scratch-root.d.mts",
         "default": "./dist/final/node/scratch-root.mjs"
+      },
+      "./list-files-with-git": {
+        "types": "./dist/final/node/list-files-with-git.d.mts",
+        "default": "./dist/final/node/list-files-with-git.mjs"
       },
       "./fuzz-run-count": {
         "types": "./dist/final/node/fuzz-run-count.d.mts",

@@ -97,6 +97,47 @@ while the shipped helper may place a tool's scratch under the nearest project
 The shipped helper cannot depend on the test harness,
 and this published harness cannot depend on the private scratch-parent package.
 
+## Files Git lists
+
+`listFilesWithGit` of `@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts`
+(built as `./list-files-with-git`)
+answers which files a repository holds,
+so that a test does not walk folders to find them:
+a walk below `package/` lists every folder of every installed dependency and build output
+before it can leave any of them out.
+
+```ts
+// consumer.unit.test.ts
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+
+const buildFiles = await listFilesWithGit({
+  repositoryRoot: '/repo',
+  filesAskedFor: 'tracked',
+  pathspecs: [':(glob)package/**/BUILD',],
+},);
+```
+
+Each call says which files it asks for,
+since that changes what a test sees:
+
+- `'tracked'`:
+  what Git holds.
+  A file written and not yet added is not there.
+  Git reads its index and lists no folder.
+- `'tracked-and-new'`:
+  also new files that no ignore rule covers,
+  for what must count before it is added,
+  such as a test file that has to run.
+  Git lists every folder it does not ignore under the fixed beginning of the pathspecs,
+  which below `package/` is thousands of folders.
+
+Neither holds an ignored file,
+a file deleted from the working folder,
+or one a sparse checkout left out.
+Where every file sought is at one depth,
+such as `package/*/*/package.json`,
+a glob of that depth lists fewer folders than asking Git for new files.
+
 ## Process state overrides
 
 `@monochromatic-dev/test-harness-core/process-state` is the Node-only subpath
