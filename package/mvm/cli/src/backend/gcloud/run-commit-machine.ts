@@ -20,6 +20,8 @@ import type {
   GcloudRunCommitCandidate,
 } from './run-commit-machine-option-types.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
+import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
+import { runCommitMachineStateOf, } from './gcloud-run-commit-machine-record.ts';
 import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
 import {
   removeRunCommitInstance,
@@ -339,33 +341,21 @@ export async function createGcloudRunCommitMachine({
    */
   const madeOption = state.made
     .option;
-  machines.set(
-    request.name,
-    {
-      bootDiskType: madeOption.attempt
-        .bootDiskType,
-      diskName: ((bootDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
-        && (madeOption.attempt
-          .zone
-          === bootDisk
-            .zone)) ? bootDisk
-              .name : setup.templateDiskName,
-      diskType: madeOption.attempt
-        .bootDiskType,
-      templateDiskName: setup.templateDiskName,
-      diskWasCreatedThisRun: true,
-      fullName: setup.fullName,
-      hostMark: setup.hostMark,
-      name: request.name,
-      project: setup.project,
-      region: madeOption.attempt
-        .region,
-      templateName: request.templateName,
-      templateSaved: false,
+  if (setup.startImageBake || (state.fellBackFromStoredImage === true)) {
+    await startGcloudDevToolsImageBake({
+      rl,
       zone: madeOption.attempt
         .zone,
-      zones: setup.zones,
-    },
+    },);
+  }
+  machines.set(
+    request.name,
+    runCommitMachineStateOf({
+      bootDisk,
+      madeOption,
+      request,
+      setup,
+    },),
   );
   return {
     machineKind: 'virtual-machine',

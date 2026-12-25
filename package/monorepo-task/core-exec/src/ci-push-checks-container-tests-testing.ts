@@ -16,10 +16,12 @@ export {
 } from './ci-push-checks-container-tests-needs.ts';
 export {
   containerRedReasonOf,
-  containerSummaryLinesOf,
   runContainerTasks,
-  type ContainerTaskOutcome,
 } from './ci-push-checks-container-tests-run.ts';
+export {
+  containerSummaryLinesOf,
+  type ContainerTaskOutcome,
+} from './ci-push-checks-container-tests-summary.ts';
 export {
   CONTAINER_TESTS_SHARED_INPUT_PATTERNS,
   keptRedTasksOf,

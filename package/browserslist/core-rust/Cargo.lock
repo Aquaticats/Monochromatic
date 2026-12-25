@@ -461,6 +461,8 @@ dependencies = [
  "hyper",
  "hyper-rustls",
  "hyper-util",
+ "libc",
+ "monochromatic-speed-comparison-in-turns",
  "rustls",
  "serde_json",
  "sha2",
@@ -469,6 +471,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "once_cell"

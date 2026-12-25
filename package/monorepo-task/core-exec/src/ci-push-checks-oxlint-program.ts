@@ -20,7 +20,9 @@ import {
 import {
   readTextIfPresent,
   runProgram,
+  sayOnStandardError,
 } from './github-actions-step-support.ts';
+import { limitOfProgram, } from './limit-of-a-started-program.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -72,7 +74,18 @@ export type OxlintProgramAnswer = {
    Why the program could not be started at all, when the package cannot be built on a CI runner.
    */
   readonly unavailable?: string;
+  /**
+   After how long the program was stopped, or left out for one that ended by itself.
+   */
+  readonly stoppedAfterMilliseconds?: number;
 };
+
+/**
+ How long the linter may work on one package, so one that never ends costs its own package and not the job with the others'
+ results: the linter of `package/oxlint-plugin/test-support` hung for 28 minutes in run 51832382215, until the job was
+ cancelled. The slowest of the 225 packages of run 51808759454 took 56 s.
+ */
+const LINT_LIMIT_MILLISECONDS = 300_000;
 
 /**
  Runs one program for the check.
@@ -161,6 +174,8 @@ export async function capturedProgram({
 
  @param cwd - the checkout root
 
+ @param limitMilliseconds - how long it may run
+
  @returns the wrapper's status and standard output
 
  @example
@@ -171,9 +186,11 @@ export async function capturedProgram({
 export async function runOxlintTask({
   folder,
   cwd,
+  limitMilliseconds = LINT_LIMIT_MILLISECONDS,
 }: {
   readonly folder: string;
   readonly cwd: string;
+  readonly limitMilliseconds?: number;
 }): Promise<OxlintProgramAnswer> {
   /**
    The package folder the wrapper's working directory is.
@@ -215,13 +232,15 @@ export async function runOxlintTask({
    */
   const entry = builtExists ? built : source;
   /**
-   The child, whose standard error passes through and whose standard output is captured for the summary.
+   The child, whose standard error passes through and whose standard output is captured for the summary. It leads a group
+   of its own, so that what it starts can be stopped with it.
    */
   const child = spawn(
     process.execPath,
     [entry,],
     {
       cwd: packageFolder,
+      detached: true,
       env: {
         ...process.env,
         PATH: pathWithPackageBins({
@@ -249,6 +268,16 @@ export async function runOxlintTask({
     },
     );
   /**
+   What ends the linter at its limit, cleared when the run is over.
+   */
+  using limit = limitOfProgram({
+    child,
+    limitMilliseconds,
+    onHeldOutput: function leaveIt(): void {
+      sayOnStandardError(`the linter of ${folder} has ended, but a process it started still holds its output; that process is left running`,);
+    },
+  },);
+  /**
    How the child ended.
    */
   const ended: readonly unknown[] = await once(
@@ -262,6 +291,7 @@ export async function runOxlintTask({
   return {
     status: (typeof code) === 'number' ? code : 1,
     stdout: pieces.join('',),
+    ...(limit.passed() ? { stoppedAfterMilliseconds: limitMilliseconds, } : {}),
   };
 }
 

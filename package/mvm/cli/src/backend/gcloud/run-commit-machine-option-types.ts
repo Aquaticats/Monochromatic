@@ -21,6 +21,10 @@ export type GcloudRunCommitAttemptState = {
    Whether an option was refused for a type or zone Google Cloud does not know.
    */
   unknownRefused?: boolean;
+  /**
+   Whether a stored dev-tools image was refused and the plain family took over.
+   */
+  fellBackFromStoredImage?: boolean;
   interrupted?: NodeJS.Signals;
   made?: {
     readonly line: string;
