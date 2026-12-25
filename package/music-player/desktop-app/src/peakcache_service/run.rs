@@ -131,6 +131,7 @@ pub(super) fn run(
                         thread.unpark();
                     }
                 }
+                #[cfg(test)]
                 Read::KnownPaths {
                     paths,
                     reply,

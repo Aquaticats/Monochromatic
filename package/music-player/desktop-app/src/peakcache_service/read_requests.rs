@@ -8,6 +8,7 @@
 //! and keeping the request list in its own file keeps the service module within the line budget.
 
 /// Imports the set of exact cached paths returned by the known-paths request.
+#[cfg(test)]
 use std::collections::HashSet;
 /// Imports the owned path type used by request payloads.
 use std::path::PathBuf;
@@ -40,6 +41,7 @@ pub(crate) enum Read {
         wake: Option<Thread>,
     },
     /// Check which of `paths` already carry an exact cached decision.
+    #[cfg(test)]
     KnownPaths {
         /// Paths checked against the saved cache and dirty overlay.
         paths: Vec<PathBuf>,

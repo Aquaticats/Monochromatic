@@ -162,6 +162,10 @@ impl Controller {
         // The private cache must be awake for a source that has no folder file to hold levels.
         self.peaks.wake_up();
         self.tell_whether_levels_need_the_keyring();
+        // The question about the selected song starts the keystore ask now, so a prompt answer is there before its start reads.
+        let _ = self
+            .peaks
+            .request_page_lookup_with_fit(std::slice::from_ref(&first), std::thread::current());
         // Names and pages of a list of opened songs are relative to no folder.
         self.queue.set_display_root(None);
         // One page, each song shown by its file name, in the order named.
