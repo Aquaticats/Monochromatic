@@ -88,7 +88,7 @@ or one whose template name a live local `run-commit` holds the lock for is never
 touched by the background sweep;
 a run holding its own template's lock still replaces its own disk older than a
 day.
-A failed background removal appends one line to mvm's log folder,
+A failed background removal appears once on standard error of the next disk-listing command,
 and the next
 command that lists disks says once how many failed and the last reason.
 From another computer a run whose kept disk was deleted just before it attaches

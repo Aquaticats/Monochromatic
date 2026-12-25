@@ -945,7 +945,7 @@ or one whose template name a live local `run-commit` holds the lock for is
 never touched by the background sweep;
 a run holding its own template's lock still replaces its own disk older than a
 day.
-A background removal that fails leaves one line in mvm's log folder,
+A background removal that fails leaves one line in the provider-record folder's gcloud-kept-disk-messages folder,
 and the next command that lists disks names once how many failed and the last
 reason.
 From another computer a run whose kept disk was deleted just before it attaches
