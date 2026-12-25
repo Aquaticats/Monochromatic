@@ -180,7 +180,10 @@ fn commit_arm_report(input: &CommitArmInput) -> ScenarioReport {
 }
 
 /// Find one recorded scenario by its name.
-fn baseline_scenario(baseline: &[RecordedScenario], wanted: &str) -> RecordedScenario {
+fn baseline_scenario(
+    baseline: &[RecordedScenario],
+    wanted: &str,
+) -> RecordedScenario {
     for scenario in baseline {
         if scenario.scenario == wanted {
             return RecordedScenario {
@@ -202,15 +205,8 @@ fn run_case(wanted_id: &str) -> DerivedActual {
         "baselineEdit" => {
             let input: BaselineEditInput = input_as(case);
             let baseline = load_baseline();
-            let scenario = baseline_scenario(
-                baseline.report.as_slice(),
-                input.scenario.as_str(),
-            );
-            baseline_edited_report(
-                &scenario,
-                input.lifted_round,
-                input.offset_milliseconds,
-            )
+            let scenario = baseline_scenario(baseline.report.as_slice(), input.scenario.as_str());
+            baseline_edited_report(&scenario, input.lifted_round, input.offset_milliseconds)
         }
         "commitArm" => {
             let input: CommitArmInput = input_as(case);
@@ -339,10 +335,13 @@ fn one_commit_round_one_millisecond_under_the_bound_is_not_named() {
 /// and omit them for forwarded commands.
 #[test]
 fn the_printed_lines_carry_the_paired_figures_of_a_commit_and_every_round_whose_added_time_broke_its_bound()
-{
+ {
     let actual: DerivedActual = run_case("baseline-all-rounds-at-bound");
     assert!(actual.report_line.contains("max"));
-    assert_eq!(actual.violation_lines.len(), actual.report.paired_rounds.len());
+    assert_eq!(
+        actual.violation_lines.len(),
+        actual.report.paired_rounds.len()
+    );
     assert!(actual.violation_lines[0].contains("round "));
     let joined: String = actual.violation_lines.join("\n");
     let formatted_bound: String = format!("{:.1}", COMMIT_DELTA_BOUND_MILLISECONDS);
