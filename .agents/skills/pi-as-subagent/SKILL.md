@@ -180,7 +180,8 @@ label it so.
 A loaded computer never holds back the start of an agent:
 it thinks in the cloud,
 and it sends its own heavy commands out as `AGENTS.md` rule `LXO` says.
-What is held back here is the heavy command,
+Work goes on:
+only the heavy command goes elsewhere,
 the session's own included.
 There is no agent count.
 Pi doesn't have a limit to number of concurrent subagents.

@@ -408,6 +408,9 @@ moved rules keep their codes there.
    because a competent subagent would know to follow the rule too and send work to the cloud.
    And I'm seeing many agents interpreting that rule backwards,
    holding on starting subagents but not holding on running more (bash) things on this pc."
+   And minutes later:
+   "And work should always go on,
+   because we have ( soon to be 3 vendors) in mvm."
    One large build on an idle computer passes the first line and would still fill it.
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,

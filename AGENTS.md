@@ -347,14 +347,15 @@ run here anyway,
 never wait for room.
 
 SNB:
-Loaded computer never holds back starting subagents:
-they think in the cloud and send own heavy work out.
-Hold back heavy commands here:
-builds,
+Work never stops for a loaded computer.
+Start subagents:
+they think in the cloud.
+Send heavy commands (builds,
 tests,
 emulators,
-`git worktree add`,
-big searches.
+big searches) out by `mvm`:
+one cloud full,
+take the next.
 
 RNT:
 Destroy anything rented (machine,
