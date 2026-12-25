@@ -53,19 +53,7 @@ use crate::what_every_system_shares::one_warning::OneWarning;
 use crate::what_every_system_shares::press::OnPress;
 
 /// What:
-///     `#[path = "notification_calls.rs"] mod notification_calls;`
-///     declares the sibling module that holds the service's calls and signal handler.
-/// Why:
-///     The proxy calls and the button signal handling live there so this file stays within the code-line budget.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as notificationCalls from "./notification_calls";
-/// ```
-#[path = "notification_calls.rs"]
-mod notification_calls;
-/// What:
-///     `pub(crate) use self::notification_calls::{ACTION_OF_THE_BODY, WORDS_FOR_THE_BODY};`
+///     `pub(crate) use super::notification_calls::{ACTION_OF_THE_BODY, WORDS_FOR_THE_BODY};`
 ///     brings the body's action and its words back into this module.
 /// Why:
 ///     The poster offers the body's action and other modules name the same constants.
@@ -74,12 +62,12 @@ mod notification_calls;
 /// ```ts
 /// export { ACTION_OF_THE_BODY, WORDS_FOR_THE_BODY } from "./notification_calls";
 /// ```
-pub(crate) use self::notification_calls::{
+pub(crate) use super::notification_calls::{
     ACTION_OF_THE_BODY,
     WORDS_FOR_THE_BODY,
 };
 /// What:
-///     `pub use self::notification_calls::{EXPIRY_NEVER, EXPIRY_SERVER_DEFAULT, capabilities};`
+///     `pub use super::notification_calls::{EXPIRY_NEVER, EXPIRY_SERVER_DEFAULT, capabilities};`
 ///     brings the expiry constants and the capability call back into this module's public surface.
 /// Why:
 ///     Other modules and tests still name them through `poster`.
@@ -88,13 +76,13 @@ pub(crate) use self::notification_calls::{
 /// ```ts
 /// export { EXPIRY_NEVER, EXPIRY_SERVER_DEFAULT, capabilities } from "./notification_calls";
 /// ```
-pub use self::notification_calls::{
+pub use super::notification_calls::{
     EXPIRY_NEVER,
     EXPIRY_SERVER_DEFAULT,
     capabilities,
 };
 /// What:
-///     `use self::notification_calls::{expiry, heard, notification_proxy, subscribe};`
+///     `use super::notification_calls::{expiry, heard, notification_proxy, subscribe};`
 ///     brings the private helpers the poster's methods call into scope.
 /// Why:
 ///     The poster calls them by name while they live in the sibling module.
@@ -103,7 +91,7 @@ pub use self::notification_calls::{
 /// ```ts
 /// import { expiry, heard, notificationProxy, subscribe } from "./notification_calls";
 /// ```
-use self::notification_calls::{
+use super::notification_calls::{
     expiry,
     heard,
     notification_proxy,

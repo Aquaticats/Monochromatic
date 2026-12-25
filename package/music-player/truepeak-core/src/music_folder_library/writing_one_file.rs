@@ -10,24 +10,23 @@
 //! the single-file write path lives apart from the rewrite fallback so each file stays under the code-line budget.
 
 /// Import the slot and filename helpers.
-use super::opening::{
+use super::super::opening::{
     OwnFileSlot,
     name_of,
 };
 /// Import the check that the file on disk is still this copy's own.
-use super::ownership::{
+use super::super::ownership::{
     failure,
     read_position,
     verify_owner,
 };
-/// What:
-/// imports `` so this file can reach the shared types and helpers it names.
-use super::rewrite_files::{
+/// Import the next-number and older-file helpers.
+use super::super::rewrite_files::{
     delete_older,
     next_unused_number,
 };
 /// Import the note helpers and position verdict.
-use super::state::{
+use super::super::state::{
     PositionNote,
     current_note_key,
     encode_note,
@@ -35,13 +34,12 @@ use super::state::{
     read_last_record,
 };
 /// Import the two folder traits and the failure shape.
-use super::traits::{
+use super::super::traits::{
     AppFolder,
     CacheFolder,
 };
-/// What:
-/// imports `super::types::WriteFailure` so this file can reach the shared types and helpers it names.
-use super::types::WriteFailure;
+/// Import the failure shape the write path returns.
+use super::super::types::WriteFailure;
 /// Import the write plan and outcome shapes from the sibling module.
 use super::write_plan::{
     WriteOutcome,
