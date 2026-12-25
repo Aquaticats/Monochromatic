@@ -151,9 +151,8 @@ const LOOKS_AT_THE_FIXTURE_ROOT: u32 =
 /// Looks at the work folder the check can make:
 /// the canonicalizations and metadata looks above,
 /// plus one periodic identity check.
-const LOOKS_AT_THE_WORK_FOLDER: u32 = CANONICALIZES_THE_WORKTREE
-    + WORKTREE_IDENTITY_METADATA
-    + WORK_LOOKS_IN_ONE_PERIODIC_CHECK;
+const LOOKS_AT_THE_WORK_FOLDER: u32 =
+    CANONICALIZES_THE_WORKTREE + WORKTREE_IDENTITY_METADATA + WORK_LOOKS_IN_ONE_PERIODIC_CHECK;
 
 /// Looks at `$XDG_RUNTIME_DIR`:
 /// `verify_owner_only` asks its metadata once before using it.
@@ -238,8 +237,8 @@ fn a_plain_check_reads_each_file_once_and_starts_one_server() -> io::Result<()> 
     // ```ts
     // const base = join(process.env.HOME!, 'temp/agent/fe-cli-tests');
     // ```
-    let runtime_base = Path::new(&std::env::var("HOME").expect("HOME is set"))
-        .join("temp/agent/fe-cli-tests");
+    let runtime_base =
+        Path::new(&std::env::var("HOME").expect("HOME is set")).join("temp/agent/fe-cli-tests");
     fs::create_dir_all(&runtime_base)?;
     let runtime = tempfile::tempdir_in(&runtime_base)?;
     // What:     `set_permissions` changes a path's permission bits.
@@ -383,7 +382,10 @@ fn a_plain_check_reads_each_file_once_and_starts_one_server() -> io::Result<()> 
         .env("XDG_RUNTIME_DIR", runtime.path())
         .env(
             "DBUS_SESSION_BUS_ADDRESS",
-            format!("unix:path={}", runtime.path().join(NO_SESSION_BUS).display()),
+            format!(
+                "unix:path={}",
+                runtime.path().join(NO_SESSION_BUS).display()
+            ),
         )
         .env("FILE_ENFORCER_IDLE_SECONDS", IDLE_SECONDS)
         .current_dir(&work)
