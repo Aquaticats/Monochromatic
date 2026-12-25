@@ -345,7 +345,10 @@ export function startRecordOfPiRun({
       lastStretch.noteLastStretchBegan(millisecondsSoFar(),);
     },
     noteTurnStretchBegan: function noteTurnStretchBegan(turnsLeft,): void {
-      lastStretch.noteTurnStretchBegan(millisecondsSoFar(), turnsLeft,);
+      lastStretch.noteTurnStretchBegan(
+        millisecondsSoFar(),
+        turnsLeft,
+      );
     },
     noteCallsCut: lastStretch.noteCallsCut,
     noteTurnCapCallsCut: lastStretch.noteTurnCapCallsCut,

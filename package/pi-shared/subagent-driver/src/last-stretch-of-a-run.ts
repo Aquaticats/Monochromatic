@@ -331,11 +331,9 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
         .filter(function notCutYet(call,) {
           return !done.cutCallKeys.has(keyOfCall(call,),);
         },);
-      if (
-        (open.length > 0)
+      if ((open.length > 0)
         && (done.cutRounds < REPORT_RESERVE_CUT_ROUNDS)
-        && (!watch.record.reportAfterCallCut())
-      ) {
+        && (!watch.record.reportAfterCallCut())) {
         for (const call of open) {
           done.cutCallKeys.add(keyOfCall(call,),);
         }
@@ -413,11 +411,9 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
       },);
     /* oxlint-disable eslint/no-await-in-loop -- each wait is one look at Pi's answer, bounded until the report arrives or the
        deadline passes. See doc/lint/sequential-awaits.md. */
-    while (
-      (!watch.record.reportAfterTurnCap())
+    while ((!watch.record.reportAfterTurnCap())
       && (Date.now() < waitDeadline)
-      && (!watch.connection.hasExited())
-    ) {
+      && (!watch.connection.hasExited())) {
       await wait(POLL_MILLISECONDS,);
     }
     /* oxlint-enable eslint/no-await-in-loop */

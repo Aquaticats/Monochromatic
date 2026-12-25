@@ -266,12 +266,12 @@ export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean
     answer({ id, },);
     if (seen.prompts === 1) {
       emit({ type: 'agent_start', },);
-      void (async function writeTurnsLater() {
+      void (async function writeTurnsLater(): Promise<void> {
         await wait(CLOCK_FIRST_DELAY_MILLISECONDS,);
         for (let turn = 0; turn < TURNS_BEFORE_THE_TURN_STRETCH; turn += 1) {
           emit({ type: 'turn_start', },);
         }
-      },)();
+      })();
       return true;
     }
     await writeLogLine(`marker took ${message}`,);

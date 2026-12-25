@@ -21,7 +21,13 @@ import {
  */
 export type LastStretchInARecord = {
   readonly noteLastStretchBegan: (millisecondsSoFar: number,) => void;
-  readonly noteTurnStretchBegan: (millisecondsSoFar: number, turnsLeft: number,) => void;
+  /**
+   Notes when the turn-cap steering message went and how many turns it named as left, which the summary carries.
+   */
+  readonly noteTurnStretchBegan: (
+    millisecondsSoFar: number,
+    turnsLeft: number,
+  ) => void;
   readonly noteCallsCut: (calls: readonly CutCall[],) => void;
   readonly noteTurnCapCallsCut: (calls: readonly CutCall[],) => void;
   readonly observeMessageEnd: (event: PiRecord,) => void;
@@ -70,7 +76,10 @@ export function startLastStretchInARecord(): LastStretchInARecord {
     noteLastStretchBegan: function noteLastStretchBegan(millisecondsSoFar,): void {
       state.lastStretchBeganMilliseconds = millisecondsSoFar;
     },
-    noteTurnStretchBegan: function noteTurnStretchBegan(millisecondsSoFar, turnsLeft,): void {
+    noteTurnStretchBegan: function noteTurnStretchBegan(
+      millisecondsSoFar,
+      turnsLeft,
+    ): void {
       state.turnStretchBeganMilliseconds = millisecondsSoFar;
       state.turnsLeft = turnsLeft;
     },

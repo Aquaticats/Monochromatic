@@ -263,24 +263,15 @@ export function startObservingPiRun({
         'turn_start',
         function onTurnStart(): void {
           state.turns += 1;
-          if (state.piRetryTurnOwed) {
-            state.piRetryTurnOwed = false;
-          }
-          else {
-            state.turnsWithoutPiRetries += 1;
-          }
+          state.turnsWithoutPiRetries += state.piRetryTurnOwed ? 0 : 1;
+          state.piRetryTurnOwed = false;
           note({
             kind: 'turn_start',
             n: state.turns,
           },);
         },
       ],
-      [
-        'auto_retry_start',
-        function onAutoRetryStart(): void {
-          state.piRetryTurnOwed = true;
-        },
-      ],
+      ['auto_retry_start', function onAutoRetryStart(): void { state.piRetryTurnOwed = true; },],
       [
         'tool_execution_start',
         function onToolStart({ event, }: { readonly event: PiRecord },): void {
@@ -393,12 +384,8 @@ export function startObservingPiRun({
     settledCount: function settledCount(): number {
       return state.settled;
     },
-    turnCount: function turnCount(): number {
-      return state.turns;
-    },
-    turnsWithoutPiRetries: function turnsWithoutPiRetries(): number {
-      return state.turnsWithoutPiRetries;
-    },
+    turnCount: function turnCount(): number { return state.turns; },
+    turnsWithoutPiRetries: function turnsWithoutPiRetries(): number { return state.turnsWithoutPiRetries; },
     lastAssistantText: answers.lastText,
     longestAssistantText: answers.longestText,
     lastAnswerWasEmpty: answers.lastAnswerWasEmpty,

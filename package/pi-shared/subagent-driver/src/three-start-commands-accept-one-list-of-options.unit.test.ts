@@ -225,8 +225,8 @@ await describe({
               provider: 'stand-in',
               model: 'stand-in-model',
               idleSeconds: 0,
-              lastStretchSeconds: options.lastStretchSeconds,
-              reportReserveSeconds: options.reportReserveSeconds,
+              lastStretchSeconds,
+              reportReserveSeconds,
               turnCap: 100,
               fileSystem: {
                 foldersAUnitCannotWrite: ['/repo',],
