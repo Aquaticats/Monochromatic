@@ -38,6 +38,23 @@ and the base for everything explored next.
   Programs reading each other's memory or env vars."
 - It has to work on Alpine,
   Windows and macOS as well.
+- The key is held by "a small service following the Bazel model"
+  (answered 2026-12-24).
+- The rules file is "protected,
+  you confirm,
+  and only the user-level rule file is protected"
+  (answered 2026-12-24).
+  Claude reads this as:
+  a project may have a rules file too,
+  which stays an ordinary file.
+  By the owner's earlier answer such a file may only speak about the secrets beside it,
+  so it can never open a secret of the user level.
+- Asked how apps get their secrets,
+  the owner called the question invalid:
+  "Please prototype and use stuff as a user before throwing questions to me."
+  The example in it,
+  `secret run tofu plan`,
+  also went against the earlier answer that programs are typed as usual.
 - Working without a system keystore is paramount.
 - Working without a person having to act,
   in normal use,
@@ -207,7 +224,7 @@ A wider search is running.
 
 ### One shape for Alpine, macOS and Windows
 
-Written by Claude on 2026-12-25,
+Written by Claude on 2026-12-24,
 not decided.
 
 A service that holds the key,
@@ -267,9 +284,211 @@ since a backslash means something else in a pattern.
   That no longer counts.
   Starting an app through `secret` leaves no app password in a file for others to copy.
 
+### What the wider search changes
+
+DeepSeek's search is in
+[a research page](../research/prior-art-for-a-local-secret-store-2026-12-24.md).
+The conclusions here are Claude's,
+and not decided.
+
+- **A service,
+  not a program with an extra right.**
+  bubblewrap,
+  which many sandboxes use,
+  [always sets `no_new_privs`](https://github.com/containers/bubblewrap/blob/main/README.md).
+  1Password,
+  the one product found that does this on Linux,
+  macOS and Windows,
+  uses a different check on each.
+- **Never believe what a program says about itself.**
+  SPIRE refused to use a program's command line,
+  because ["it might be used with a false sense of security"](https://github.com/spiffe/spire/issues/5860).
+  A tool that runs inside Node.js or Python can only be told apart by its command line.
+  So such a tool should be started by `secret`,
+  which then knows what it started,
+  and asking with an app password should be for apps that are a program file of their own.
+- **Hold on to the process,
+  not its number.**
+  polkit calls checking by process number alone
+  ["now known broken"](https://polkit.pages.freedesktop.org/polkit/PolkitUnixProcess.html),
+  since numbers are reused.
+  The trial does exactly that.
+- **A path in a folder your programs can write to proves little.**
+  Microsoft says to
+  ["avoid creating path conditions for standard user writable locations, such as a user profile"](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/applocker/working-with-applocker-rules).
+  An entry that begins with `~/` is such a path.
+- **Never fall back to something weaker.**
+  Chrome's protection was bypassed because it
+  ["silently falls back"](https://github.com/advisories/GHSA-763x-q553-5w8v)
+  when its service could not be reached.
+- **Hashes alone are fine for app passwords that `secret` makes itself.**
+  OWASP calls SHA-256
+  ["enough for a high-entropy random key"](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html),
+  with at least 128 bits of randomness.
+- **A pattern also covers what is added later.**
+  Kubernetes warns about this for its wildcards,
+  [including things "created in the future"](https://kubernetes.io/docs/concepts/security/rbac-good-practices/).
+  In sudo and AppArmor a simple wildcard stops at a slash;
+  `.*` does not,
+  so `~/tools/.*` covers every folder under it.
+  `secret check` should list what each pattern covers now.
+
+### One trial of everything together
+
+Built and run by Claude on 2026-12-24,
+in containers with CachyOS and Alpine.
+Nothing here is decided.
+A service holds the key,
+the rules file has the owner's form,
+some tools are started by `secret` and some apps ask for themselves.
+
+What worked on both systems:
+
+- Both ways gave the right secret,
+  also with `no_new_privs`.
+  A started tool kept its arguments and input,
+  and got only the secrets its entry lists.
+- A running app got a replaced secret at its next request,
+  without a restart.
+- Reading a secret by hand was refused without administrator rights and worked with them.
+- An unlisted program,
+  a copied app password,
+  and a program claiming to be `secret` were blocked.
+- With a mistake in the rules,
+  or with the service stopped,
+  nothing was given out,
+  and the message said why.
+- `secret check` listed the files each pattern covers now,
+  and marked those that other programs could replace.
+- The middle of 40 requests took between 2.8 and 5.8 ms over two runs on each system.
+
+What it taught,
+on CachyOS:
+
+- **A path can be faked without administrator rights.**
+  A program can give itself a private view of the disk
+  and put its own file at a listed path there.
+  Checking the path alone gave it the secret.
+  Checking that the running file is the very file at that path stopped it.
+- **A tool started by `secret` can be attacked from below.**
+  In such a private view the listed tool stayed untouched,
+  but the shell that runs it was swapped,
+  and the thief got the secret.
+  It stopped when `secret` refused to start tools for a program with a private view.
+  The cost:
+  `secret run` does not work inside sandboxes that use one.
+  Asking with an app password still did.
+- **`secret` has to be built in one piece.**
+  Built the usual way,
+  another program's code could be loaded into it through the environment,
+  and the service trusts `secret`.
+  Built with everything inside,
+  that code did not load.
+
+What it does not show:
+
+- Encryption was left out,
+  and the service was started by hand.
+- An app that asks can still have code planted in it through its environment,
+  as an earlier trial showed.
+  `secret run` clears the environment first.
+  Claude called it the stronger way for that reason;
+  using it showed that this breaks ordinary settings,
+  and that a listed tool can be made to give its secret away regardless.
+- macOS and Windows were not part of it.
+
+### Using it for everyday tasks
+
+Done by Claude on 2026-12-24 with real `tofu`,
+`hcloud`,
+`gh` and `node`,
+made-up keys,
+and no network.
+Nothing here is decided.
+
+**A list of apps does not protect a secret that a listed tool gives away.**
+An unlisted program was refused when it asked `secret`.
+Then it used the listed tools as anyone would,
+and had every key:
+
+- `gh auth token` prints the token.
+- `hcloud` sends its token to whatever address `HCLOUD_ENDPOINT` names.
+- `tofu` shows a variable that a folder of the thief's own declares as an output.
+
+Clearing the environment stopped only `hcloud`.
+So Claude's earlier statement that only listed apps got secrets
+holds for the small stand-in programs of those trials,
+not for real tools.
+
+**What using real values was like**,
+with a link named after each tool so that it is typed as usual:
+
+- The tools and an own Node.js command worked.
+- With the environment cleared,
+  `hcloud` ignored the address set in the shell and turned to the real service,
+  and `TF_LOG` did nothing.
+  Keeping the person's settings and dropping only those that load code fixed both.
+- A tool called by its full path,
+  or from a task with a `PATH` of its own,
+  got no secret and no message.
+- With the service away,
+  `tofu version` failed although it needs no secret.
+- Own Node.js code that asks with an app password is seen as `node`.
+  Another Node.js program with the copied password got the key.
+- A plugin in a running program saw a replaced secret only when it asked again.
+
+**What using stand-ins was like**,
+with a stand-in in the environment of every program:
+
+- All of those tasks worked as typed,
+  by full path,
+  in a server started by an agent,
+  and in a running program after its secret was replaced.
+- The same thief got only stand-ins.
+  It could still use a service through the go-between.
+- With the go-between away,
+  every secure connection of that shell failed,
+  also to sites without a secret.
+- `tofu` was tried without a provider,
+  since that needs the network.
+
+**The Bazel model removes most of that weak spot.**
+[Bazel](https://bazel.build/run/client-server) starts its server when a client finds none,
+stops it after a time without use,
+and replaces it when the version differs.
+systemd did the same for the go-between:
+it started at the first connection,
+stopped when idle,
+came back as the new version after its file was replaced,
+came back after being killed,
+and served five requests that arrived together while it was stopped.
+In Bazel the client starts the server.
+Here the system has to,
+since a program of the owner's may not read the key.
+Alpine has no systemd,
+but its `inetd` did all of the same there,
+from the package `busybox-extras`.
+macOS and Windows have such starters too,
+by their documentation;
+they were not tried.
+
+**What stand-ins cannot cover.**
+Of the secrets that active code uses,
+read in that code on 2026-12-24,
+nearly all are sent in a header,
+which the go-between replaces.
+IPinfo's token is sent in the web address:
+the first go-between left the stand-in there and the pretend service refused it,
+and it worked once the go-between replaced it there too.
+OVH's application secret signs requests and is never sent,
+and its consumer key is part of what is signed,
+so that program needs the real values.
+Secrets that only paused code or no code uses were judged by their names.
+That is where an app password still has a job.
+
 ### There is no approve step
 
-The owner asked on 2026-12-25 what "approving rule changes" meant,
+The owner asked on 2026-12-24 what "approving rule changes" meant,
 since the rules have no approval workflow.
 They do not:
 it was one of Claude's three options for how the rules change,

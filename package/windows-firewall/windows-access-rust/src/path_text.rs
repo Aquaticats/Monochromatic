@@ -65,11 +65,14 @@ pub fn is_absolute_windows_path(text: &str) -> bool {
 }
 
 /// What:
-///     `verbatim_path_text` adds the `\\?\` prefix to an absolute Windows path,
+///     `verbatim_path_text` adds the `\\?\` prefix to an absolute Windows path
+///     and writes its forward slashes as backslashes,
 ///     or returns it unchanged when it is relative or already verbatim.
 ///     It returns owned `String` rather than `&str` because the prefix makes a new value.
 /// Why:
 ///     Filesystem calls on a deep tree need the verbatim form to pass the 260-character limit.
+///     Windows takes `/` for a separator in an ordinary path,
+///     but looks for a file with that character in its name behind the prefix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,11 +85,13 @@ pub fn verbatim_path_text(path: &str) -> String {
     if !is_absolute_windows_path(path) {
         return path.to_string();
     }
-    if let Some(rest) = path.strip_prefix(r"\\") {
+    // `replace` returns a new owned String; no Windows file name can hold a `/`, so none is lost.
+    let backslashes: String = path.replace('/', r"\");
+    if let Some(rest) = backslashes.strip_prefix(r"\\") {
         // `format!` builds the UNC verbatim spelling in an owned String.
         return format!("{VERBATIM_UNC_PREFIX}{rest}");
     }
-    return format!("{VERBATIM_PREFIX}{path}");
+    return format!("{VERBATIM_PREFIX}{backslashes}");
 }
 
 /// What:

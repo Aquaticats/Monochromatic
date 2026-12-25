@@ -1,0 +1,38 @@
+[package]
+name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["development-tools::testing"]
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/nested-wayland-session/starting-a-program-in-a-test-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["test-support", "wayland", "headless", "child-process"]
+license = "LGPL-3.0-or-later"
+# Test support for packages of this repository; it goes to no registry.
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Starts a built program in the repository's headless nested Wayland compositor for a test, with a home of its own, and follows it to its end."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "monochromatic_nested_wayland_session_starting_a_program_in_a_test"
+path = "src/lib.rs"
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

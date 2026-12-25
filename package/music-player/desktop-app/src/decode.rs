@@ -9,7 +9,7 @@
 
 /// Decode HE-AAC tracks through an installed FFmpeg.
 #[path = "decode_he_aac.rs"]
-mod he_aac;
+pub(crate) mod he_aac;
 
 /// What:
 ///      `use std::fs::File;` brings the file-handle type into scope.

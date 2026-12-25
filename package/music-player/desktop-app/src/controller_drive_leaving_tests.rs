@@ -252,17 +252,19 @@ fn a_notice_while_a_folder_is_being_opened_opens_nothing_on_it() {
     rig.controller.tend_drive_watch();
     let (notice, answered) = unmount_requested();
     assert!(rig.tell(1, notice));
+    assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0, "the listing of the folder stands still");
+    let loaded = rig.controller.loaded_file.as_ref().map(|(path, _key)| return path.starts_with(&inside));
+    assert_ne!(loaded, Some(true), "no track of the folder is loaded");
+    // What still sounds is the track of the folder before, from memory, until the new list comes.
+    assert_eq!(crate::files_on_the_drive::open_now(), 0);
+    // The eject is called off, and the folder that was being opened shows.
+    rig.tell(1, DriveNotice::RemovalCancelled);
     let deadline = Instant::now() + PATIENCE;
     while !rig.controller.queue.tracks().first().is_some_and(|track| return track.starts_with(&inside)) {
         assert!(Instant::now() < deadline, "the folder is listed");
         rig.controller.poll_folder_answers();
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0);
-    let loaded = rig.controller.loaded_file.as_ref().map(|(path, _key)| return path.starts_with(&inside));
-    assert_ne!(loaded, Some(true), "no track of the folder is loaded");
-    assert!(!rig.controller.playing);
-    assert_eq!(crate::files_on_the_drive::open_now(), 0);
 }
 
 /// A pulled drive is told as a gone folder at once.
@@ -454,4 +456,200 @@ fn a_drive_that_returns_without_the_saved_track_loads_no_other_track() {
     the_track_that_is_gone_takes_nothing_with_it("returned-track-gone", |rig| {
         rig.controller.folder_came_back();
     });
+}
+
+/// A drive whose folder listing waits until the test lets it answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HeldListing = { asked: { count: number }; released: Promise<void> };
+/// ```
+struct HeldListing {
+    /// How many folders were asked.
+    asked: Arc<std::sync::atomic::AtomicUsize>,
+    /// One message lets one listing answer.
+    released: Mutex<mpsc::Receiver<()>>,
+}
+
+/// The played drive of the reading ahead of folders.
+impl crate::folders_read_ahead::AsksFolders for HeldListing {
+    fn ask(&self, _folder: &Path, _opened: &Path) -> crate::folder_listing::FolderRead {
+        // What: `fetch_add` counts up, safely from any thread.
+        self.asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        // What: `recv` sleeps until a message comes; a dropped sender ends the wait too.
+        let _ = self.released.lock().expect("not poisoned").recv();
+        return crate::folder_listing::FolderRead { folder: None, denied: Vec::new(), unanswered: Vec::new() };
+    }
+}
+
+/// A walk that reads one folder ahead,
+/// on a thread of its own.
+struct Walking {
+    /// How many folders the drive was asked.
+    asked: Arc<std::sync::atomic::AtomicUsize>,
+    /// Lets the listing answer.
+    release: mpsc::Sender<()>,
+    /// Says that the walk got its folder.
+    walked: mpsc::Receiver<()>,
+}
+
+/// Starting and looking.
+impl Walking {
+    /// Start reading `root` ahead.
+    fn start(root: &Path) -> Walking {
+        let asked: Arc<std::sync::atomic::AtomicUsize> = Arc::default();
+        let (release, released) = mpsc::channel::<()>();
+        let (walked_in, walked) = mpsc::channel::<()>();
+        let how = crate::folders_read_ahead::HowFoldersAreAsked {
+            drive: Arc::new(HeldListing { asked: Arc::clone(&asked), released: Mutex::new(released) }),
+            ..Default::default()
+        };
+        let folder: PathBuf = root.to_path_buf();
+        let _detached = std::thread::spawn(move || {
+            let mut ahead = crate::folders_read_ahead::FoldersReadAhead::new(how, &folder);
+            if matches!(ahead.get(&folder, None), crate::folders_read_ahead::Waited::Answered(_)) {
+                let _ = walked_in.send(());
+            }
+        });
+        return Walking { asked, release, walked };
+    }
+
+    /// How many folders the drive was asked.
+    fn asked(&self) -> usize {
+        return self.asked.load(std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// An open folder keeps the drive busy like an open file.
+#[test]
+fn the_answer_waits_until_a_folder_being_read_ahead_is_closed() {
+    let mut rig = Rig::new("eject-listing");
+    rig.until_whole();
+    let walk = Walking::start(&rig.tree.root.join("library"));
+    until("the folder is being read", || return walk.asked() == 1);
+    let answered = rig.eject();
+    assert!(answered.recv_timeout(QUIET).is_err(), "not answered while a folder is being read");
+    walk.release.send(()).expect("the listing waits");
+    assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0);
+}
+
+#[test]
+fn no_folder_of_the_leaving_drive_is_read_until_the_eject_is_called_off() {
+    let mut rig = Rig::new("eject-walk-held");
+    rig.until_whole();
+    let _answered = rig.eject();
+    let walk = Walking::start(&rig.tree.root.join("library"));
+    walk.release.send(()).expect("the walk runs");
+    assert!(walk.walked.recv_timeout(QUIET).is_err(), "the walk stands still");
+    assert_eq!(walk.asked(), 0, "nothing of the drive is opened");
+    // The control: a folder that is not on the leaving drive is read all the same.
+    let elsewhere = Walking::start(&library(&rig.tree, "elsewhere"));
+    elsewhere.release.send(()).expect("the walk runs");
+    elsewhere.walked.recv_timeout(PATIENCE).expect("another folder is read");
+    rig.tell(0, DriveNotice::RemovalCancelled);
+    walk.walked.recv_timeout(PATIENCE).expect("the walk goes on");
+    assert_eq!(walk.asked(), 1);
+}
+
+#[test]
+fn a_walk_that_stood_still_ends_when_the_drive_is_removed() {
+    let mut rig = Rig::new("eject-walk-removed");
+    rig.until_whole();
+    let _answered = rig.eject();
+    let walk = Walking::start(&rig.tree.root.join("library"));
+    walk.release.send(()).expect("the walk runs");
+    assert!(walk.walked.recv_timeout(QUIET).is_err(), "the walk stands still");
+    rig.tell(0, DriveNotice::Removed);
+    walk.walked.recv_timeout(PATIENCE).expect("the walk goes on to its end");
+}
+
+/// How many FFmpeg this program has started and not yet collected,
+/// whose command line holds `with`;
+/// an ended one that nobody waited for counts too.
+#[cfg(target_os = "linux")]
+fn ffmpeg_children(with: &str) -> usize {
+    let mut found: usize = 0;
+    for entry in std::fs::read_dir("/proc").expect("the processes") {
+        let folder: PathBuf = entry.expect("a process").path();
+        // What: a process that ended meanwhile has no file left to read.
+        let Ok(stat) = std::fs::read_to_string(folder.join("stat")) else {
+            continue;
+        };
+        // What: the line is `pid (name) state parent ...`.
+        let Some((_, after)) = stat.split_once(" (ffmpeg) ") else {
+            continue;
+        };
+        if after.split(' ').nth(1) != Some(std::process::id().to_string().as_str()) {
+            continue;
+        }
+        let command: Vec<u8> = std::fs::read(folder.join("cmdline")).unwrap_or_default();
+        if String::from_utf8_lossy(&command).contains(with) {
+            found += 1;
+        }
+    }
+    return found;
+}
+
+/// The rig with an HE-AAC track playing,
+/// which the installed FFmpeg decodes.
+/// The watch on its folder is the second one.
+/// `None` on a computer without FFmpeg,
+/// where no such track opens.
+#[cfg(target_os = "linux")]
+fn playing_through_ffmpeg(tag: &str) -> Option<(Rig, PathBuf)> {
+    if crate::decode::he_aac::installed_ffmpeg().is_none() {
+        tracing::warn!("no FFmpeg is installed, so there is none to end");
+        return None;
+    }
+    let mut rig = Rig::new(tag);
+    let folder: PathBuf = rig.tree.root.join("he-aac");
+    std::fs::create_dir(&folder).expect("the folder is made");
+    std::fs::copy("fixture/tone.he-aac.m4a", folder.join("b.m4a")).expect("the fixture is copied");
+    rig.controller.handle_command(Command::OpenRoot { root: folder.clone(), select: None, play: true });
+    rig.controller.tend_drive_watch();
+    assert!(rig.controller.playing, "the HE-AAC track plays");
+    let real: PathBuf = folder.canonicalize().expect("the folder");
+    until("FFmpeg decodes the track", || return ffmpeg_children("b.m4a") > 0);
+    return Some((rig, real));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn an_eject_ends_the_ffmpeg_that_decodes_the_track() {
+    let Some((mut rig, _root)) = playing_through_ffmpeg("eject-ffmpeg") else {
+        return;
+    };
+    let (notice, answered) = unmount_requested();
+    assert!(rig.tell(1, notice), "the watch listens");
+    assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0, "no file was open at the answer");
+    assert_eq!(ffmpeg_children(""), 0, "every FFmpeg is ended and collected");
+    rig.tell(1, DriveNotice::RemovalCancelled);
+    assert!(rig.controller.playing, "it plays again");
+    until("another FFmpeg decodes it", || return ffmpeg_children("b.m4a") > 0);
+}
+
+/// The answer goes once nothing is counted,
+/// so an FFmpeg is counted before it is started.
+#[cfg(target_os = "linux")]
+#[test]
+fn no_ffmpeg_runs_before_it_is_counted() {
+    let Some((rig, root)) = playing_through_ffmpeg("eject-ffmpeg-count") else {
+        return;
+    };
+    let mut source = crate::decode::open(&root.join("b.m4a")).expect("opens again");
+    // A place no other FFmpeg is started at, so its command line tells this one apart.
+    let (holding, held) = mpsc::channel::<()>();
+    let holder = std::thread::spawn(move || {
+        let count = crate::files_on_the_drive::hold_the_count();
+        let _ = holding.send(());
+        std::thread::sleep(QUIET);
+        let running: usize = ffmpeg_children("0.750000000");
+        drop(count);
+        return running;
+    });
+    held.recv().expect("the count is held");
+    source.seek(0.75).expect("seeks");
+    assert_eq!(holder.join().expect("the thread ends"), 0, "none is started while it cannot be counted");
+    assert_eq!(ffmpeg_children("0.750000000"), 1, "the control: then it runs and is found");
+    drop(rig);
 }

@@ -1,8 +1,0 @@
-jobs:
-  gpc-build-binary:
-    steps:
-    - run: cargo build --release --locked --bin monochromatic-git-policy-cli
-    - run: |
-        bin='monochromatic-git-policy-cli'
-  gpc-create-release:
-    needs: [gpc-build-binary]

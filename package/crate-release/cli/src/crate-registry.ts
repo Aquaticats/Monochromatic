@@ -4,6 +4,11 @@ import { caughtValueText } from '@monochromatic-dev/caught-value-core/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { registryFileName } from './constants.ts';
+import {
+  parsePublishSettings,
+  type PublishSettings,
+  publishSettingKeys,
+} from './crate-publish-settings.ts';
 import { CrateReleaseError } from './error.ts';
 import {
   parseCommitScope,
@@ -13,7 +18,8 @@ import {
 } from './validate.ts';
 
 /**
- The arguments of one releasable crate: everything the release command needs besides the versions and the note.
+ The facts of one releasable crate: everything the release command needs besides the versions and the note, and what the
+ publish workflow does with it.
  */
 export type CrateEntry = {
   /**
@@ -44,6 +50,17 @@ export type CrateEntry = {
 };
 
 /**
+ One entry of the registry file: what the release command needs and what the publish workflow does with the crate. A
+ crate spelled out on the command line instead has no publishing facts.
+ */
+export type RegistryEntry = CrateEntry & {
+  /**
+   What the publish workflow does with the crate.
+   */
+  readonly publishSettings: PublishSettings;
+};
+
+/**
  The index `findIndex` answers with when no element matches, named so the comparison says what it means.
  */
 const notFound = -1;
@@ -65,7 +82,7 @@ export type DispatchGateCommand = {
 /**
  Every releasable crate by its name on crates.io, which is also the `crate` choice of the publish workflow.
  */
-export type CrateRegistry = ReadonlyMap<string, CrateEntry>;
+export type CrateRegistry = ReadonlyMap<string, RegistryEntry>;
 
 /**
  Keys an entry of the registry file may hold.
@@ -77,6 +94,7 @@ const entryKeys: readonly string[] = [
   'pinFiles',
   'checkBins',
   'lockDirs',
+  ...publishSettingKeys,
 ];
 
 /**
@@ -258,7 +276,7 @@ function parseCrateEntry({
 }: {
   readonly name: string;
   readonly entry: unknown;
-}): CrateEntry {
+}): RegistryEntry {
   /**
    Where the entry sits, for messages.
    */
@@ -338,6 +356,10 @@ function parseCrateEntry({
         label
       })
     }),
+    publishSettings: parsePublishSettings({
+      entry,
+      label,
+    }),
   };
 }
 
@@ -369,7 +391,7 @@ export function parseCrateRegistry(text: string): CrateRegistry {
   return new Map(Object.entries(parsed)
     .map(function parseNamedEntry([name, entry]): readonly [
       string,
-      CrateEntry
+      RegistryEntry
     ] {
       return [
         parseCrateName({
@@ -465,7 +487,7 @@ export function findCrate({
 }: {
   readonly registry: CrateRegistry;
   readonly name: string;
-}): CrateEntry {
+}): RegistryEntry {
   /**
    The entry, when the crate is listed.
    */

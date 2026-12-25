@@ -7341,3 +7341,26 @@ of 2026-11-25 this line was appended and the profile reloaded:
   remove and lock below that one folder.
 - **To undo it:**
   put back `/etc/apparmor.d/local/systemd-tmpfiles.before-the-second-drive-2026-12-24` and reload the profile.
+
+## `gh` may use the agent scratch folder of the second drive, loaded 2026-12-24T20:11:50-05:00
+
+`gh release download` into a folder below `/mnt/encrypted/temp/agent` ended with "permission denied";
+`/var/log/audit/audit.log` held the record
+(`profile="gh"`,
+`operation="open"`,
+`requested_mask="r"`).
+The profile had the same rights in `~/temp/agent` since 2026-11-26.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 this line was appended and the profile reloaded;
+the same download then worked:
+
+```text
+# /etc/apparmor.d/local/gh
+owner /mnt/encrypted/temp/agent/{,**} rw,
+```
+
+- **What it opens:**
+  GitHub CLI may read and write the account's own files below that one folder.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/gh.before-the-second-drive-2026-12-24` and reload the profile.
