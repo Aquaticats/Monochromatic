@@ -25,6 +25,9 @@ const moduleLogger = tagged({ tag: 'pnpr-publish', },);
 
  @param recheckRefused - Asks the registry again about deferred names it refused, answering those still refused.
 
+ @param checkItself - Throws when a package may not publish for a reason of its own, which is then reported even when
+ a package it depends on is held back too.
+
  @returns Packages that did not publish, each with the reason.
 
  @throws Error when `order` holds a name `byName` lacks.
@@ -41,12 +44,14 @@ export async function publishInDependencyOrder(
     publishOne,
     preflightRefused,
     recheckRefused,
+    checkItself = function refusesNothing() {},
   }: {
     readonly order: readonly string[];
     readonly byName: ReadonlyMap<string, PlannedPublish>;
     readonly publishOne: (item: PlannedPublish,) => Promise<void>;
     readonly preflightRefused: ReadonlyMap<string, string>;
     readonly recheckRefused: (names: readonly string[],) => Promise<ReadonlyMap<string, string>>;
+    readonly checkItself?: (item: PlannedPublish,) => void;
   },
 ): Promise<ReadonlyMap<string, string>> {
   /**
@@ -112,6 +117,38 @@ export async function publishInDependencyOrder(
   }
 
   /**
+   Records a package as held back when it may not publish for a reason of its own.
+
+   @param name - Package name.
+
+   @param item - Its planned publish.
+
+   @returns Whether it was held back.
+   */
+  function holdBackForItself(
+    {
+      name,
+      item,
+    }: {
+      readonly name: string;
+      readonly item: PlannedPublish;
+    },
+  ): boolean {
+    try {
+      checkItself(item,);
+      return false;
+    }
+    catch (error) {
+      moduleLogger.error(`${name}@${item.version} failed: ${String(error,)}`,);
+      failures.set(
+        name,
+        String(error,),
+      );
+      return true;
+    }
+  }
+
+  /**
    Publishes one package, keeping its failure instead of throwing so the others still publish.
 
    @param name - Package name.
@@ -144,7 +181,10 @@ export async function publishInDependencyOrder(
      Planned publish for this name.
      */
     const item = plannedFor(name,);
-    if (holdBackIfBlocked({
+    if (holdBackForItself({
+      name,
+      item,
+    },) || holdBackIfBlocked({
       name,
       item,
     },))

@@ -49,6 +49,7 @@ export {
   publishInDependencyOrder,
 } from './publish-in-dependency-order.ts';
 export {
+  greenResultOf,
   NotTestedGreenError,
   type PlannedPublish,
   publishTestedPackage,

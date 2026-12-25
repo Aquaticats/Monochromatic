@@ -16,6 +16,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  greenResultOf,
   type PlannedPublish,
   publishFailureMessage,
   publishInDependencyOrder,
@@ -196,9 +197,30 @@ async function runPublish(
       .name
       .slice(nameOf('',).length,);
   }
+  /**
+   What the stand-in shard reported of a package, nothing for one no shard reported.
+   */
+  function resultOf(item: PlannedPublish,): TestedResult | undefined {
+    const id = idOf(item,);
+    const planned = known.get(id,);
+    if (planned?.shard === 'unreported')
+      return undefined;
+    return {
+      folder: item.entry
+        .directory,
+      verdict: planned?.shard === 'red' ? 'red' : 'green',
+      reason: planned?.shard === 'red' ? 'its test task ended with exit status 1' : '',
+      failingLines: planned?.shard === 'red' ? [FAILING_LINE,] : [],
+      tarball: `${id}.tgz`,
+      untested: planned?.untested ?? '',
+    };
+  }
   const failures = await publishInDependencyOrder({
     order: [...byName.keys(),],
     byName,
+    checkItself: function checkItself(item,) {
+      greenResultOf(resultOf(item,),);
+    },
     preflightRefused: new Map(refused.map(function toRefusal(id,) {
       return [
         nameOf(id,),
@@ -217,18 +239,10 @@ async function runPublish(
     publishOne: async function publishOne(item,) {
       const id = idOf(item,);
       const planned = known.get(id,);
-      const result: TestedResult = {
-        folder: item.entry
-          .directory,
-        verdict: planned?.shard === 'red' ? 'red' : 'green',
-        reason: planned?.shard === 'red' ? 'its test task ended with exit status 1' : '',
-        failingLines: planned?.shard === 'red' ? [FAILING_LINE,] : [],
-        tarball: `${id}.tgz`,
-        untested: planned?.untested ?? '',
-      };
+      const result = resultOf(item,);
       await publishTestedPackage({
         item,
-        ...(planned?.shard === 'unreported' ? {} : { result, }),
+        ...(result === undefined ? {} : { result, }),
         directory: '/tested',
         target: TARGET,
         origin: TARGET.origin,
@@ -302,6 +316,19 @@ await describe({
           .get(nameOf('direct',),),).toBe(`blocked by ${nameOf('broken',)}`,);
         expect(outcome.failures
           .get(nameOf('indirect',),),).toBe(`blocked by ${nameOf('direct',)}`,);
+      },
+    },),
+    it({
+      name: 'reports the own failure of a red package whose dependency is held back too',
+      fn: async () => {
+        const outcome = await runPublish({
+          packages: [
+            { id: 'broken', shard: 'red', },
+            { id: 'broken-too', needs: ['broken',], shard: 'red', },
+          ],
+        },);
+        expect(outcome.failures
+          .get(nameOf('broken-too',),),).toContain(FAILING_LINE,);
       },
     },),
     it({

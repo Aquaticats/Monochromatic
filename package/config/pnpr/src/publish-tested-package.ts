@@ -117,6 +117,34 @@ export class NotTestedGreenError extends Error {
 }
 
 /**
+ A package's result, when a shard reported it green.
+
+ @param result - What its test shard reported, absent when no shard did.
+
+ @returns The result.
+
+ @throws {@link NotTestedGreenError} when no shard reported the package green.
+
+ @example
+ ```ts
+ greenResultOf(results.get('package/a/core'));
+ ```
+ */
+export function greenResultOf(result: TestedResult | undefined,): TestedResult {
+  if (result === undefined)
+    throw new NotTestedGreenError({
+      reason: 'no test job reported it, so its shard did not finish',
+      failingLines: [],
+    },);
+  if (result.verdict === 'red')
+    throw new NotTestedGreenError({
+      reason: result.reason,
+      failingLines: result.failingLines,
+    },);
+  return result;
+}
+
+/**
  Reads every shard's results.
 
  @param directory - Folder the shards' artifacts were downloaded into.
@@ -344,33 +372,27 @@ export async function publishTestedPackage(
    Package name used in every log line and registry request.
    */
   const { name, } = item.entry;
-  if (result === undefined)
-    throw new NotTestedGreenError({
-      reason: 'no test job reported it, so its shard did not finish',
-      failingLines: [],
-    },);
-  if (result.verdict === 'red')
-    throw new NotTestedGreenError({
-      reason: result.reason,
-      failingLines: result.failingLines,
-    },);
-  if (result.untested !== '')
-    moduleLogger.warn(`${name}: untested: ${result.untested}`,);
+  /**
+   What the package's shard reported, checked to be green.
+   */
+  const tested = greenResultOf(result,);
+  if (tested.untested !== '')
+    moduleLogger.warn(`${name}: untested: ${tested.untested}`,);
   /**
    The tested tarball.
    */
   const tarball = join(
     directory,
-    result.tarball,
+    tested.tarball,
   );
   /**
    What it holds.
    */
   const release = await steps.release({ tarball, },);
   if (release !== `${name}@${item.version}`)
-    throw new Error(`${result.tarball} holds ${release}, not ${name}@${item.version}`,);
+    throw new Error(`${tested.tarball} holds ${release}, not ${name}@${item.version}`,);
   if (dryRun) {
-    moduleLogger.info(`dry run: would publish ${release} from ${result.tarball}`,);
+    moduleLogger.info(`dry run: would publish ${release} from ${tested.tarball}`,);
     return;
   }
   /**

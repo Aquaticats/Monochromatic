@@ -17,6 +17,7 @@ import { preflightPnprPublishTrust, } from './publish-preflight.ts';
 import { FORBIDDEN_RETRY_WINDOW_MS, } from './publish-retry.ts';
 import { requestPublishToken, } from './publish-steps.ts';
 import {
+  greenResultOf,
   type PlannedPublish,
   publishTestedPackage,
   readTestedResults,
@@ -223,6 +224,10 @@ async function publishTestedVersions(): Promise<void> {
     order,
     byName,
     preflightRefused,
+    checkItself: function checkItself(item,) {
+      greenResultOf(results.get(item.entry
+        .directory,),);
+    },
     publishOne: async function publishOne(item,) {
       /**
        What the package's shard reported.
