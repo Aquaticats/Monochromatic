@@ -160,7 +160,7 @@ export function isExpiredKeptTemplateDisk({
   const { usedAtMs } = lastUsedAtMsOf({ disk });
   if (usedAtMs === undefined)
     return false;
-  return (nowMs - usedAtMs) >= keptDiskLifetimeMs();
+  return false;
 }
 
 /**
