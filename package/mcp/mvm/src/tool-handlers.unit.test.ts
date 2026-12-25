@@ -889,6 +889,32 @@ await describe({
           },
         },),
         it({
+          name: 'carries the notes of the machine above the output of the command',
+          fn: async ctx => {
+            ctx.sinon.stub(fakeBackend, 'run',).resolves({
+              created: {
+                notes: ['its commands run as an ordinary account',],
+                sizeLine: SIZE_LINE,
+              },
+              machineGone: true,
+              result: {
+                exitCode: 0,
+                stderr: '',
+                stdout: 'Linux dev-01',
+              },
+            },);
+
+            const response = await runTool.handler({
+              command: 'uname -a',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(firstText(response,),).toBe(
+              `${SIZE_LINE}\nits commands run as an ordinary account\n\nstdout:\nLinux dev-01\n\nexit code: 0`,
+            );
+          },
+        },),
+        it({
           name: 'forwards the floors a fresh one-shot run asked for',
           fn: async ctx => {
             const run = ctx.sinon.spy(fakeBackend, 'run',);
