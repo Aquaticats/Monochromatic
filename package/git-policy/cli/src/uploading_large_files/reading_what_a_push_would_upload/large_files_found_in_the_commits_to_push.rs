@@ -60,6 +60,31 @@ pub const MAX_COMMITS: usize = 100_000;
 /// it goes on to its end rather than falling back to `git-lfs push --all`.
 pub const SCAN_BUDGET: Duration = Duration::from_secs(3);
 
+/// The test-only switch that makes one scan take the given milliseconds.
+pub(crate) const LFS_SCAN_MILLISECONDS_SWITCH: &str = "CLI_GIT_TEST_ONLY_LFS_SCAN_MILLISECONDS";
+
+/// Whether the test-only slow window of the scan is open.
+#[cfg(test)]
+pub(crate) static SCAN_IS_SLOW: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// Slow one scan down when a control armed `LFS_SCAN_MILLISECONDS_SWITCH`.
+fn slow_down_for_a_control() {
+    let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
+        LFS_SCAN_MILLISECONDS_SWITCH,
+    ) else {
+        return;
+    };
+    let Ok(milliseconds) = text.parse::<u64>() else {
+        return;
+    };
+    #[cfg(test)]
+    SCAN_IS_SLOW.store(true, std::sync::atomic::Ordering::SeqCst);
+    std::thread::sleep(Duration::from_millis(milliseconds));
+    #[cfg(test)]
+    SCAN_IS_SLOW.store(false, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// How many commits are still popped after only known commits remain queued,
 /// because committer times can run backwards.
 const CLOCK_SKEW_SLOP: usize = 5;
@@ -294,6 +319,7 @@ fn objects_from_names(
     scan: &mut Scan<'_>,
     commits: &[Vec<u8>],
 ) -> Option<Vec<String>> {
+    slow_down_for_a_control();
     for name in commits {
         let commit: CommitFields = scan.commit(name.as_slice())?;
         let mut parent_trees: Vec<Vec<u8>> = Vec::with_capacity(commit.parents.len());

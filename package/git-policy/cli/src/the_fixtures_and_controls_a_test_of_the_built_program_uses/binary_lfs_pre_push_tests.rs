@@ -880,3 +880,333 @@ fn a_failing_upload_blocks_the_reconcile_push_of_an_auto_push() {
     );
     remove_settled(&fixture);
 }
+
+/// A world whose in-process pointer scan is left working,
+/// with a stand-in `git-lfs` that succeeds.
+fn scanning_world(fixture: &Fixture) -> World {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    let origin: PathBuf = fixture.root.join("origin.git");
+    git(
+        fixture,
+        fixture.root.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            "origin.git",
+        ],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["remote", "add", "origin", origin.to_str().expect("UTF-8")],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["config", "lfs.url", "http://127.0.0.1:9/never-contacted"],
+    );
+    keep_maintenance_in_the_foreground(fixture, repo.as_path());
+    let record: PathBuf = fixture.root.join("lfs-record.txt");
+    executable(
+        fixture.root.join("bin/git-lfs").as_path(),
+        stand_in_source(origin.as_path(), record.as_path(), 0, 0).as_bytes(),
+    );
+    return World {
+        repo,
+        origin,
+        record,
+    };
+}
+
+/// Put the local Git LFS object `oid` in `repo`'s storage,
+/// as `git-lfs clean` would.
+fn store_lfs_object(
+    repo: &Path,
+    oid: &str,
+) {
+    let directory: PathBuf = repo
+        .join(".git/lfs/objects")
+        .join(&oid[..2])
+        .join(&oid[2..4]);
+    std::fs::create_dir_all(directory.as_path()).expect("lfs storage");
+    std::fs::write(directory.join(oid), b"0123456789").expect("lfs object");
+}
+
+/// Commit a pointer file for `oid` under `name` with real Git,
+/// without running a filter.
+fn commit_pointer(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
+    oid: &str,
+) -> String {
+    let pointer: String =
+        format!("version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize 10\n");
+    commit_directly(fixture, repo, name, pointer.as_str());
+    store_lfs_object(repo, oid);
+    return git_text(fixture, repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+}
+
+/// Push directly to the local origin,
+/// so no wrapped upload runs for this preparation.
+fn push_directly(
+    fixture: &Fixture,
+    world: &World,
+    arguments: &[&str],
+) {
+    git(fixture, world.repo.as_path(), arguments);
+}
+
+/// No stand-in run ever asked for the whole history.
+fn assert_no_all(world: &World) {
+    for run in runs(world) {
+        assert!(
+            !run.arguments
+                .split_whitespace()
+                .any(|word| return word == "--all"),
+            "git-lfs was asked for every object: {run:?}"
+        );
+    }
+}
+
+/// The object names the stand-in was asked to upload by `--object-id`.
+fn named_objects(world: &World) -> Vec<String> {
+    let mut named: Vec<String> = Vec::new();
+    for run in runs(world) {
+        let words: Vec<&str> = run.arguments.split_whitespace().collect();
+        if let Some(position) = words.iter().position(|word| return *word == "--object-id") {
+            for word in words.iter().skip(position + 2) {
+                named.push((*word).to_owned());
+            }
+        }
+    }
+    named.sort();
+    return named;
+}
+
+/// A push with nothing new starts no `git-lfs`,
+/// and asks for no whole-history scan.
+#[test]
+fn a_push_with_nothing_new_never_asks_git_lfs_for_all() {
+    let fixture: Fixture = fixture("lfs-scan-nothing-new");
+    let world: World = scanning_world(&fixture);
+    push_directly(
+        &fixture,
+        &world,
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    let pushed: Observed = wrapped(&fixture, world.repo.as_path(), &["push", "origin", "main"]);
+    assert_eq!(pushed.code, Some(0), "{}", stderr_of(&pushed));
+    assert!(runs(&world).is_empty(), "{:?}", runs(&world));
+    assert_no_all(&world);
+    remove_settled(&fixture);
+}
+
+/// A new commit with no large file starts no `git-lfs`,
+/// and asks for no whole-history scan.
+#[test]
+fn a_push_of_plain_commits_never_asks_git_lfs_for_all() {
+    let fixture: Fixture = fixture("lfs-scan-plain-commits");
+    let world: World = scanning_world(&fixture);
+    push_directly(
+        &fixture,
+        &world,
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    commit_directly(&fixture, world.repo.as_path(), "plain.txt", "plain\n");
+    let pushed: Observed = wrapped(&fixture, world.repo.as_path(), &["push", "origin", "main"]);
+    assert_eq!(pushed.code, Some(0), "{}", stderr_of(&pushed));
+    assert!(runs(&world).is_empty(), "{:?}", runs(&world));
+    assert_no_all(&world);
+    remove_settled(&fixture);
+}
+
+/// A new commit with one large file names exactly that object,
+/// never `--all`.
+#[test]
+fn a_push_with_one_large_file_names_only_that_object() {
+    let fixture: Fixture = fixture("lfs-scan-one-object");
+    let world: World = scanning_world(&fixture);
+    push_directly(
+        &fixture,
+        &world,
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    let oid: String = "11".repeat(32);
+    commit_pointer(
+        &fixture,
+        world.repo.as_path(),
+        "assets/one.bin",
+        oid.as_str(),
+    );
+    let pushed: Observed = wrapped(&fixture, world.repo.as_path(), &["push", "origin", "main"]);
+    let stderr: String = stderr_of(&pushed);
+    assert_eq!(pushed.code, Some(0), "{stderr}");
+    assert_eq!(
+        runs(&world).len(),
+        1,
+        "one upload named the new large file: {:?}",
+        runs(&world)
+    );
+    assert_eq!(
+        runs(&world)[0].arguments,
+        format!("push --object-id origin {oid}"),
+        "{stderr}"
+    );
+    assert_eq!(named_objects(&world), vec![oid]);
+    assert_no_all(&world);
+    remove_settled(&fixture);
+}
+
+/// The first push of a branch that merged `main` names only the branch's own large file,
+/// never `--all`.
+#[test]
+fn the_first_push_of_a_branch_that_merged_main_names_only_its_own_large_file() {
+    let fixture: Fixture = fixture("lfs-scan-first-branch-merge");
+    let world: World = scanning_world(&fixture);
+    let base: String = ref_of(&fixture, world.repo.as_path(), "HEAD");
+    let main_oid: String = "22".repeat(32);
+    commit_pointer(
+        &fixture,
+        world.repo.as_path(),
+        "assets/main.bin",
+        main_oid.as_str(),
+    );
+    push_directly(
+        &fixture,
+        &world,
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    git(
+        &fixture,
+        world.repo.as_path(),
+        &["checkout", "--quiet", "-b", "feature", base.as_str()],
+    );
+    let branch_oid: String = "33".repeat(32);
+    commit_pointer(
+        &fixture,
+        world.repo.as_path(),
+        "assets/feature.bin",
+        branch_oid.as_str(),
+    );
+    git(
+        &fixture,
+        world.repo.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=merge-main",
+            "main",
+        ],
+    );
+    let pushed: Observed = wrapped(
+        &fixture,
+        world.repo.as_path(),
+        &["push", "--set-upstream", "origin", "feature"],
+    );
+    let stderr: String = stderr_of(&pushed);
+    assert_eq!(pushed.code, Some(0), "{stderr}");
+    assert_eq!(
+        runs(&world).len(),
+        1,
+        "one upload named the branch's new large file: {:?}",
+        runs(&world)
+    );
+    assert_eq!(
+        runs(&world)[0].arguments,
+        format!("push --object-id origin {branch_oid}"),
+        "{stderr}"
+    );
+    assert_eq!(named_objects(&world), vec![branch_oid]);
+    assert_no_all(&world);
+    remove_settled(&fixture);
+}
+
+/// A confirmed remote-tracking name whose commit is not stored here still bounds the scan and never asks `--all`.
+#[test]
+fn a_tracking_name_without_its_commit_here_names_only_the_new_object() {
+    let fixture: Fixture = fixture("lfs-scan-tracking-missing-commit");
+    let world: World = scanning_world(&fixture);
+    let missing: String = "ff".repeat(20);
+    let origin_ref: PathBuf = world.origin.join(".git/refs/heads/main");
+    std::fs::create_dir_all(origin_ref.parent().expect("parent")).expect("origin refs");
+    std::fs::write(origin_ref.as_path(), format!("{missing}\n")).expect("origin ref");
+    let local_ref: PathBuf = world.repo.join(".git/refs/remotes/origin/main");
+    std::fs::create_dir_all(local_ref.parent().expect("parent")).expect("local refs");
+    std::fs::write(local_ref.as_path(), format!("{missing}\n")).expect("local ref");
+    git(
+        &fixture,
+        world.repo.as_path(),
+        &["checkout", "--quiet", "-b", "feature"],
+    );
+    let oid: String = "44".repeat(32);
+    commit_pointer(
+        &fixture,
+        world.repo.as_path(),
+        "assets/feature.bin",
+        oid.as_str(),
+    );
+    let pushed: Observed = wrapped(
+        &fixture,
+        world.repo.as_path(),
+        &["push", "--set-upstream", "origin", "feature"],
+    );
+    let stderr: String = stderr_of(&pushed);
+    assert_eq!(pushed.code, Some(0), "{stderr}");
+    assert_eq!(named_objects(&world), vec![oid]);
+    assert_no_all(&world);
+    remove_settled(&fixture);
+}
+
+/// A pointer blob that cannot be read still leads to today's plain `git-lfs push` fallback,
+/// not `--all`.
+#[test]
+fn an_unreadable_object_still_falls_back_to_git_lfs() {
+    let fixture: Fixture = fixture("lfs-scan-unreadable");
+    let world: World = scanning_world(&fixture);
+    push_directly(
+        &fixture,
+        &world,
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    let oid: String = "55".repeat(32);
+    commit_pointer(
+        &fixture,
+        world.repo.as_path(),
+        "assets/one.bin",
+        oid.as_str(),
+    );
+    let blob: String = git_text(
+        &fixture,
+        world.repo.as_path(),
+        &["rev-parse", "HEAD:assets/one.bin"],
+    )
+    .trim()
+    .to_owned();
+    std::fs::remove_file(
+        world
+            .repo
+            .join(".git/objects")
+            .join(&blob[..2])
+            .join(&blob[2..]),
+    )
+    .expect("the pointer blob is loose");
+    let pushed: Observed = wrapped(&fixture, world.repo.as_path(), &["push", "origin", "main"]);
+    let recorded: Vec<Run> = runs(&world);
+    assert!(!recorded.is_empty(), "{}", stderr_of(&pushed));
+    assert!(
+        recorded[0].arguments.starts_with("push origin "),
+        "today's fallback scans itself: {recorded:?}"
+    );
+    assert!(
+        !recorded[0].arguments.contains("--object-id"),
+        "an unreadable object is not narrowed: {recorded:?}"
+    );
+    assert_no_all(&world);
+    remove_settled(&fixture);
+}

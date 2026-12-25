@@ -197,8 +197,9 @@ impl<'a> Scan<'a> {
             warn(
                 TAG,
                 format!(
-                    "the pointer scan has spent {} ms and still looks through {remaining} commits",
-                    spent.as_millis()
+                    "looking for large files in the commits to push takes longer than usual: {} seconds so far, {} commits still to look at",
+                    spent.as_secs(),
+                    remaining
                 )
                 .as_str(),
             );

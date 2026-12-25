@@ -365,9 +365,21 @@ async fn upload_and_push_awaiting(
                 //  the task that other work of the round shares.
                 enter(PushStep::PointerScan);
                 let commits = crate::uploading_large_files::reading_what_a_push_would_upload::exact_large_files_a_push_introduces::new_commits_named_by_git_awaiting(&plan, &mut query).await;
-                if let Some(narrowed) =
-                    narrow_plan_with_commits(plan, layout.as_ref(), commits.as_deref())
-                {
+                let scan_plan: UploadPlan = plan;
+                let scan_layout: Option<crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout> = layout.clone();
+                let scan_commits: Option<Vec<String>> = commits;
+                // The scan has no end of its own and reads the object store, so it is a job of the blocking pool and
+                //  never the task that other work of the round shares.
+                let narrowed = run_blocking_job_within_the_budget(move || {
+                    return narrow_plan_with_commits(
+                        scan_plan,
+                        scan_layout.as_ref(),
+                        scan_commits.as_deref(),
+                    );
+                })
+                .await
+                .map_err(refused_job)?;
+                if let Some(narrowed) = narrowed {
                     enter(PushStep::LargeFileUpload);
                     let fixed =
                         pin_upload_awaiting(git, outside_tree.as_ref(), layout.as_ref()).await;
