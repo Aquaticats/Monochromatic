@@ -93,8 +93,15 @@ serial console,
 and guest agent.
 
 - **aws**:
-  AWS through the `aws` command.
-  Only `sizes` is built:
+  AWS machines provisioned through the `aws` command.
+  `create`,
+  `exec`,
+  `push`,
+  `pull`,
+  `list`,
+  `destroy`,
+  `leftovers` and `sizes` are built,
+  and it spends real money:
   see [The AWS backend](#the-aws-backend).
 - **beam**:
    Beam virtual machines provisioned through the `beam` command.
@@ -242,6 +249,7 @@ its words are `own-kernel`,
 `kvm`,
 `nested-podman` and `container-kernel-missing-system-call`.
 A local-only request (ReactOS,
+a Windows image,
 `--screen on`,
 `--network none`,
 a local custom template) is also one only a virtual machine meets.
@@ -265,6 +273,10 @@ Each host that offers containers has its route:
    `podman ps --all --filter label=mvm=true` lists what mvm may sweep;
    `MVM_PODMAN_COMMAND` names a stand-in command;
    the image is Alpine unless `--image` names another;
+   a create that writes neither `--vcpus` nor `--memory` gives the container the
+   default floors 4 vCPUs and 8 GiB,
+   and a caller writing one number gets that number and the default floor for the other
+   (`DEFAULT_CONTAINER_ALLOCATION` in `src/backend/size-request.ts`);
    `--image cachyos-plain` makes the container from CachyOS's own image
    for the x86-64 level this host's processor runs
    (`docker.io/cachyos/cachyos-v4:latest`,
@@ -286,6 +298,10 @@ Each host that offers containers has its route:
    `beam container cp`,
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
+   a create that writes no number gets the default floors 4 vCPUs and 8 GiB,
+   which at Beam's published rates cost 0.0360 USD per hour on the spot tier a create asks first
+   and 0.2800 USD per hour on the performance tier,
+   where 1 vCPU and 1 GiB cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance;
    the sandbox's identifier is the provider name stored in its route record;
    `--image cachyos-plain` makes the container from CachyOS:
    `mvm` has `beam image build` build it from
@@ -359,8 +375,16 @@ OVHcloud's Serverless container documentation is marked coming soon and
 unopened to the public (read 2026-12-20),
 and the owner's standing word leaves OVHcloud unprovisioned;
 it has no container route.
-AWS has no container route yet;
-the rest of its backend is not built yet either.
+The AWS backend has no containers yet;
+its `create`,
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+`leftovers` and `sizes` work,
+and its `run`,
+`run-commit` and clones are not built.
 
 Prices for container offers come from each host's own list:
 Beam's published CPU pricing tiers,
@@ -418,11 +442,24 @@ mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
    ([which ones](doc/which-google-machines-can-run-virtual-machines-inside.md)).
    A named machine type of another series is refused before anything is rented,
    because Google Cloud makes such a machine without a word about the missing KVM.
-- **Beam** has no `/dev/kvm` on any machine,
-   so the job is not sent there,
-   and `--backend beam` refuses it.
-- **Hetzner** and **OVHcloud** were not looked at:
-   the need keeps the job on a virtual machine there and promises no KVM.
+- **OVHcloud** is looked at after the machine answers:
+   `mvm` opens `/dev/kvm` to the login account,
+   and deletes a machine that has none and says so.
+   Its `d2-4` was seen to have the device.
+- **AWS** offers nested virtualization,
+   per Amazon's EC2 API documentation of
+   `CpuOptions.NestedVirtualization`,
+   only on eighth-generation Intel types
+   (`c8i`,
+   `m8i`,
+   `r8i` and their flex variants):
+   a create asking for `kvm` offers only those types and enables nested
+   virtualization in its launch template,
+   and a request naming any other type is refused before anything is rented.
+   No machine at AWS was yet tried with `/dev/kvm`.
+- **Beam** and **Hetzner** have no `/dev/kvm` on any machine that was tried,
+   so `--backend beam` and `--backend hetzner` refuse the job before anything is rented,
+   and `--backend local-beam-gcloud` does not send it to Beam.
 
 ## Prerequisites
 
@@ -826,6 +863,11 @@ The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
 and links it as `pants`.
+It also installs the locked `cargo-shadow` release the same way and puts its
+folder before the toolchain on `PATH`,
+with the host's shared build folders and private Cargo state turned off.
+[What `cargo-shadow` does on a `run-commit` machine](doc/what-cargo-shadow-does-on-a-run-commit-machine.md)
+says what holds there.
 It also puts the checkout's `node_modules/.bin` on `PATH`,
 so a package task runs as
 `pants --no-pantsd export-codegen //package/<path>:<task with later colons as dots>`
@@ -916,18 +958,28 @@ the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
 So on Google Cloud the command is root and its checkout lies below `/root`,
 which the login account `ubuntu` may not enter.
-`--pull` therefore reads as root:
+`--pull` and GCloud `mvm pull` therefore read as root when the path lies below
+`/root`:
 root copies the named file into a folder of `ubuntu`,
 `scp` fetches that copy,
 and the copy is removed.
 When that fails,
 root reads the file over SSH as base64,
-which needs neither `scp` nor room on the machine for a copy.
+which needs neither `scp` nor room on the machine for a copy;
+that way holds the whole file as one text and ends at about 400 MB.
+A file the login account may reach is fetched directly with one `scp`
+connection,
+with no second connection for root.
 When both ways fail,
 the message holds what each answered and what stands at the path on the machine
 (`namei --long` and `ls -l`,
 read as root),
-and the machine is destroyed only after that.
+and a `run-commit` machine is destroyed only after that.
+GCloud `mvm push` is the same twice in reverse:
+a target the login account may write goes directly through `scp`,
+a path below `/root` is staged with `scp` for root to install,
+or written by root from base64 on SSH input,
+with the same about 400 MB bound on the way without a copy.
 `mvm --backend gcloud leftovers` names kept template disks,
 and `mvm --backend gcloud destroy --all` reports them as kept templates.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that
@@ -1003,14 +1055,108 @@ the hidden backing link and the cleanup.
 
 ## The AWS backend
 
-One command is built,
-`mvm --backend aws sizes`,
-which prints which machines a request may get and what each costs an hour.
-Every other command of the backend is refused with a sentence saying it is not built yet.
-`sizes` was run against a real account on 2026-12-25 and renting nothing is all it does.
+A machine is made,
+reached,
+given files,
+listed and destroyed,
+and `sizes` prints which machines a request may get and what each costs an hour.
+`run`,
+`run-commit`,
+clones,
+a shell and images other than Ubuntu 24.04 are not built,
+and each is refused with a sentence saying so.
 The tests answer every call with a stand-in `aws`
-(`src/backend/aws/fixture.aws-cli-stand-in.ts`),
-whose JSON shapes and error lines are those AWS CLI 2.37.9 printed when a server on the same computer answered it.
+(`src/backend/aws/fixture.aws-cli-stand-in.ts`)
+and stand-ins for `ssh` and `scp`.
+
+### A machine
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend aws create dev --location us-east-1 --vcpus 4
+mvm --backend aws exec dev -- 'uname -a'
+mvm --backend aws push dev ./input /home/ubuntu/input
+mvm --backend aws pull dev /home/ubuntu/output ./output
+mvm --backend aws list
+mvm --backend aws destroy dev
+```
+
+A name holds lowercase letters,
+digits and hyphens,
+at most 51 characters.
+
+`create` takes the offers `sizes` lists,
+cheapest first,
+and asks Amazon with one `CreateFleet` request of the type `instant` at a time:
+one region,
+spot or on demand,
+with up to ten types that cost no more than the cheapest offer elsewhere.
+A request Amazon cannot fill moves on to the next;
+a limit of the account takes that size off that market of that region.
+Without `--location` every enabled region is searched.
+
+A machine is reached as SSH inside a
+[Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html)
+connection,
+which the machine opens from its side,
+so no port of it is open inward.
+It has a public address for its own way out.
+This needs Amazon's
+[Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)
+(on Arch Linux the AUR package `aws-session-manager-plugin`),
+and `create` refuses before renting anything when it is missing.
+The key pair `mvm` makes for these machines stays on the computer that made them,
+so a machine is reached from that computer only.
+
+Measured against Amazon on 2026-12-25 in `us-east-1`,
+on a computer with many builds at work,
+one machine of each:
+a `create` answered after 48 s,
+an `exec` that does nothing much after 8 to 19 s,
+a `destroy` after 39 s.
+Each call starts `aws` anew,
+which is most of it.
+
+Whether a command that says nothing for longer than Session Manager lets a session idle is cut
+was being measured with a command silent for 70 minutes when this was written;
+`ssh` sends a sign of life every 30 s.
+
+A firewall on this computer that asks before a program connects holds the plugin:
+the session opens,
+nothing comes through,
+and `ssh` says that the banner exchange timed out.
+`mvm` says so in one line.
+
+### When a machine ends by itself
+
+EC2 has no setting that deletes a machine after a time,
+so `mvm` sets the end twice:
+a timer inside the machine shuts it down,
+which its launch template makes a termination,
+and a one-time schedule at
+[Amazon's scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html)
+terminates it even when its system hangs.
+Every machine has such an end:
+`--delete-after` names it (`30m`,
+`1d2h3m4s`),
+and without it the machine is ended after 24 hours,
+the end a Google Cloud machine made for one command gets.
+
+### What stands in the account
+
+Made at first use,
+found again later,
+and free while nothing runs:
+the role `mvm-machine` with its instance profile,
+the role `mvm-scheduler`,
+each under the boundary policy `mvm-role-boundary`,
+which is made by hand;
+in each region used the group of network rules `mvm-no-inbound`;
+and Amazon's default network where a region has none.
+`mvm --backend aws leftovers` names them,
+together with what a create that did not finish left.
+`mvm` removes none of the standing things:
+the AWS console does.
 
 ### Signing in
 
@@ -1490,7 +1636,14 @@ and its row names the price-list read date or the named fallback.
 
 `mvm --backend gcloud exec` and `shell` run through `gcloud compute ssh` as the
 `ubuntu` account,
-and `push` and `pull` move one file through `gcloud compute scp --compress`.
+and `push` and `pull` move one file through `gcloud compute scp --compress`
+when the login account may reach the path.
+A path below `/root` uses the same two ways as `run-commit --pull`:
+pull copies with root and fetches with `scp`,
+then falls back to base64 over SSH;
+push stages with `scp` for root to install,
+then falls back to base64 over SSH,
+each fallback holding the whole file as one text and ending at about 400 MB.
 IAP TCP forwarding is documented as not intended for bulk transfer and disconnects
 after an hour of inactivity;
 a compressed chunk route over `gcloud compute ssh` is left for a later change
@@ -1557,6 +1710,7 @@ The record's `version`,
 `createdAt`,
 `pid`,
 `processStart`,
+`owner`,
 `zone`,
 `project`,
 `providerName` and `note` fields are written through a temporary file and an
@@ -1568,6 +1722,22 @@ adopting a machine the crashed create made or refusing that the create was
 interrupted and left none.
 A lost or corrupt record is not fatal to cleanup because the provider listings
 are the authority for which machines exist.
+A machine a `run` or `run-commit` makes for itself carries `owner: "run"`,
+written before the provider is asked for the machine and removed only after the
+provider confirmed its end.
+A later `mvm` command for that provider starts a worker of its own that ends each such machine whose owner
+process has ended and removes its record,
+one worker for a provider at a time;
+the command does not wait for it,
+and asks the provider nothing while every owner lives.
+What was ended,
+or could not be,
+the next command after that says once on standard error;
+a record whose owner still runs,
+a record of a machine a person created,
+and a
+machine with no record are never ended,
+and a refusal keeps the record for the next command.
 
 Before local is tried,
 the request must be one a local guest can run
@@ -1624,6 +1794,7 @@ the price walk ends there and the job runs here.
 Every refusal for a reason other than room is still told to the person in one line.
 A name that is taken stops the job as always.
 A local-only request (ReactOS,
+a Windows image,
 `--screen on`,
 `--network none`,
 a local custom template) has no other place,
@@ -2010,7 +2181,8 @@ and the Google Cloud backend takes the cheapest fitting type and model by the sp
 or the smallest by vCPUs and then memory when no row was priced.
 The virtual provider orders every fitting Beam and Google Cloud offer by hourly price
 from each provider's price list,
-after this workstation while `LXO` admits it.
+after this workstation while its room admits the job,
+and tries this workstation last when only its load sent the job away.
 
 ### Seeing what a create would take, without creating it
 
@@ -2078,8 +2250,15 @@ What each backend prints:
   with the one a create would take marked the same way;
   a type with no price row names the price-list read date or the named fallback.
 - **local-beam-gcloud**:
-  every priced Beam and Google Cloud offer in hourly price order,
-  each naming its price,
+  every priced Beam and Google Cloud offer of the kind a create asks for,
+  in the order a create asks them,
+  and a header line saying which place comes when,
+  read from the same order a create follows
+  (`src/backend/local-beam-gcloud/creation-order.ts`):
+  this workstation first while its room allows it,
+  last when only its load sent the job away,
+  or not asked when its route cannot run the job;
+  each offer naming its price,
   region and price-list read date,
   with any stale or unreadable price-list fallback named.
 - **libvirt**:
@@ -3869,13 +4048,29 @@ leaves the machine to whatever the provider does by itself.
 - **libvirt** and **Podman** run on this computer,
    and mvm sets no end on them.
 
+Every provider without an end of its own for a machine
+(Beam,
+Beam containers,
+Hetzner Cloud,
+OVHcloud,
+libvirt,
+Podman,
+and Google Cloud when its own day has not come)
+is covered by the run-owned provider record:
+a later `mvm` command for that provider has the machine a killed run left ended in the background,
+and the next one says so once.
+A record whose process still runs,
+a process number another program reused,
+a machine a person made with `create` and a machine of another computer are
+never ended.
+The provider listings remain the authority for whether the machine still
+stands.
 On Google Cloud,
 a `run-commit` also removes the machine that a killed `run-commit` of the same
 worktree and computer left,
 before it makes its own:
 its lock on the worktree shows that run is gone,
 and the machine carries that run's name and this computer's mark.
-No other command looks for abandoned machines.
 
 ## Available images
 
@@ -4181,10 +4376,17 @@ pnpm,
 Pants,
 Rust through rustup,
 `cargo-nextest`,
+`cargo-shadow`,
 `monochromatic-lint`,
 static Podman,
 git-lfs,
 Git and OpenSSH.
+`cargo-shadow` is the locked release archive from `chromapm.lock.json`;
+its
+folder stands before the toolchain on `PATH`,
+so `cargo` asks it first,
+and a failed download or checksum stops the preparation with a sentence saying
+the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
@@ -5614,3 +5816,6 @@ see [Choosing a machine's size](#choosing-a-machines-size).
   the three definitions the bakes write in `src/template-definition.ts`,
   a rule for a rented machine (where `none` is refused) and for a clone (which takes the user-mode device),
   and these lines.
+bash-output-filter:
+  output passed the filter's 120000-byte bound,
+  forwarding 125406 bytes after it unfiltered

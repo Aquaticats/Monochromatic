@@ -25,6 +25,7 @@ import {
 export {
   HANG_LIMIT_MS,
   LAST_RESORT_MS,
+  PLUGIN_END_MS,
   UNDECIDING_QUOTA_WAIT_SECONDS,
 } from './fixture.test-limits-values.ts';
 

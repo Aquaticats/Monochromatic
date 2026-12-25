@@ -301,6 +301,9 @@ export async function runTestFileUnderLimit({
     'exit',
   ) as readonly unknown[];
   clearTimeout(timer,);
+  /**
+   Whether forcing the file's group to end found processes of its own still in it.
+   */
   const endedLeftovers = HAS_GROUPS && signalIfThere({
     target: -pid,
     signal: 'SIGKILL',

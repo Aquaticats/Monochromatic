@@ -19,7 +19,7 @@ import { promisify, } from 'node:util';
 /**
  Whether processes are grouped here, which Windows does not do.
  */
-export const HAS_GROUPS = process.platform !== 'win32';
+export const HAS_GROUPS: boolean = process.platform !== 'win32';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -41,7 +41,8 @@ const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,
  @returns true when the value is an object holding a string `code`
  */
 function hasErrorCode(error: unknown,): error is { readonly code: string; } {
-  return ((typeof error) === 'object') && (error !== null) && ('code' in error)
+  return ((typeof error) === 'object') && (error !== null)
+    && ('code' in error)
     && ((typeof error.code) === 'string');
 }
 

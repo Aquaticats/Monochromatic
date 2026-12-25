@@ -1,6 +1,8 @@
 //! Clap owns both the public spellings and the aliases shown by `chromapm help`.
 //! Handlers receive the canonical name even when the user typed an alias.
 
+/// The name of the option that lets a run compile on this computer.
+use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 /// The parser,
 /// its arguments and the actions for switches and repeated values.
 use clap::{
@@ -116,6 +118,12 @@ fn install_command(
                 .action(ArgAction::SetTrue)
                 .conflicts_with("no-frozen-lockfile")
                 .help("Never resolve: refuse a plan that is ahead of the lock and name `chromapm update <ids>`; with --lockfile-only, only check (the default in CI when a lock exists, like pnpm)"),
+        )
+        .arg(
+            Arg::new(THE_OPTION_THAT_ALLOWS_COMPILING)
+                .long(THE_OPTION_THAT_ALLOWS_COMPILING)
+                .action(ArgAction::SetTrue)
+                .help("Build from source on this computer whatever has nothing prebuilt; without it no compiler is started, the installed version of such a tool stays and the rest is installed"),
         )
         .arg(
             Arg::new("no-frozen-lockfile")

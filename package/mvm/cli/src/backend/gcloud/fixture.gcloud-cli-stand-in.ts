@@ -29,6 +29,7 @@ import { setTimeout as delay, } from 'node:timers/promises';
 import {
   answerStandInGuestCommand,
   answerStandInGuestCopy,
+  answerStandInGuestPush,
 } from './fixture.gcloud-guest-files.ts';
 import {
   serveStandInTunnel,
@@ -2600,9 +2601,26 @@ async function computeSsh({
     return;
   if (world.guestFolder !== undefined) {
     if (!command.includes('systemd-run',)) {
+      /**
+       Text this invocation's standard input carries.
+       */
+      const chunks: Buffer[] = [];
+      for await (const chunk of process.stdin) {
+        if ((typeof chunk) === 'string') {
+          chunks.push(Buffer.from(chunk,),);
+          continue;
+        }
+        if (chunk instanceof Uint8Array) {
+          chunks.push(Buffer.from(chunk,),);
+          continue;
+        }
+        throw new Error('standard input carried a value that is no bytes and no text',);
+      }
       await answerStandInGuestCommand({
         command,
         folder: world.guestFolder,
+        input: Buffer.concat(chunks,)
+          .toString('utf8',),
       },);
       return;
     }
@@ -2666,13 +2684,23 @@ async function computeScp({
    Destination path of this copy.
    */
   const destination = paths.at(-1,) ?? '';
-  if ((world.guestFolder !== undefined) && source.includes(':',)) {
-    await answerStandInGuestCopy({
-      destination,
-      folder: world.guestFolder,
-      source,
-    },);
-    return;
+  if (world.guestFolder !== undefined) {
+    if (destination.includes(':',)) {
+      await answerStandInGuestPush({
+        destination,
+        folder: world.guestFolder,
+        source,
+      },);
+      return;
+    }
+    if (source.includes(':',)) {
+      await answerStandInGuestCopy({
+        destination,
+        folder: world.guestFolder,
+        source,
+      },);
+      return;
+    }
   }
   if (source.includes(':',) && (destination !== '')) {
     await writeFile(
