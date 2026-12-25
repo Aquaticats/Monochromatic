@@ -374,6 +374,31 @@ The owner has not decided these and can overrule each one.
   (`doc/decision/ci-caching.md`),
   and releases are rare.
 
+Measured on `ubuntu-24.04` with four processors on 2026-12-24,
+with the job's steps in a throwaway workflow on a probe branch:
+
+- The build took 9 to 12 minutes across four runs
+  ([run 51708780154](https://github.com/Aquaticats/Monochromatic/actions/runs/51708780154) the shortest),
+  and the single file was 12,188,744 bytes.
+- The SDK,
+  runtime and extensions took 5.6 GB once installed
+  and the crates 132 MB,
+  with 77 GB of the runner's disk free after the build.
+- In [run 51718610004](https://github.com/Aquaticats/Monochromatic/actions/runs/51718610004)
+  2,348 tests ran on the runtime and passed,
+  in a job of 18 minutes.
+  The 19 the package marks `#[ignore]` did not run.
+  One more,
+  the unmounted drive test,
+  returns early there without testing anything,
+  because Flatpak's system call filter refuses `unshare`.
+- The runtime lacks `dbus-daemon`,
+  which the notification tests start,
+  and so does the SDK:
+  those tests use the runner's daemon,
+  with the runner's libraries,
+  as their bus.
+
 ### Build mechanics
 
 - The Rust toolchain is read from `mise.lock` in each job except the Alpine one and installed with `rustup`,

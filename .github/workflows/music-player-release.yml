@@ -263,7 +263,8 @@ jobs:
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_flatpak == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # Longest of 4 probe runs of this job's steps: 23 minutes (2026-12-24): 9 to 12 of them the build, up to 9 the tests.
+    timeout-minutes: 45
     permissions:
       contents: read
       # Attest build provenance for the file this job uploads.

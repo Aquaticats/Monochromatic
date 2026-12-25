@@ -386,6 +386,12 @@ and its artifact `music-player-flatpak-start`:
   The artifact holds the player's log,
   the compositor's log,
   what `--licenses` printed and a picture of the screen.
+- The tests that do not run there:
+  those the package marks `#[ignore]`,
+  and the unmounted drive test,
+  which returns early because the sandbox refuses `unshare`.
+  The notification tests talk to the runner's `dbus-daemon`,
+  because neither the SDK nor the runtime has one.
 - This shows nothing about sound,
   a graphics card,
   the desktop's portals,
@@ -686,8 +692,7 @@ The Flatpak job caches nothing either.
 Every run installs the freedesktop SDK,
 runtime and two SDK extensions from Flathub
 (5.6 GB once installed,
-more than one cache entry may hold)
-and fetches the crates of `Cargo.lock` (132 MB).
+more than one cache entry may hold) and fetches the crates of `Cargo.lock` (132 MB).
 The Windows GNU checks and packaging share MSYS2 downloads (about 70 MB,
 key `msys2-pkg-v1-...`).
 The notice step in `detect` caches only Cargo registry downloads (key `music-player-notices-v1-...`),
