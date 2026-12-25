@@ -921,6 +921,16 @@ The local libvirt port still saves its template after the command.
 What a run changes outside the checkout is still kept in the template that is
 saved after the command;
 keeping those changes out is a separate task that stays open.
+A kept template holds the run's checkout,
+ignored build output and installed packages,
+and temporary files are not kept:
+when a provider's template is a snapshot of a running machine,
+as on Beam,
+setup makes a fresh empty `/root/mvm-run-commit/tmp` of mode 1777
+and bind-mounts it on `/tmp` before the checkout,
+so a file an earlier run left in `/tmp` is gone
+and the next run sees an empty `/tmp`;
+a provider whose template boots afresh gets an empty `/tmp` from boot.
 A listed template whose disk is gone is replaced in one line and the run makes
 a new one without asking other zones for it.
 The guest command's global Git configuration is an empty file under

@@ -93,6 +93,10 @@ export type RunCommitPlan = {
    */
   readonly script: string;
   /**
+   Toolchain preparation lines the setup script runs after the checkout.
+   */
+  readonly preparation: readonly string[];
+  /**
    Setup phase script for providers that save the template before the command.
    */
   readonly setupScript: string;
@@ -195,6 +199,7 @@ export async function prepareRunCommitPlan({
   return {
     commandScript: runCommitCommandScriptOf({ words: args.words, },),
     machineName,
+    preparation: preparationLines,
     results,
     root,
     script,
