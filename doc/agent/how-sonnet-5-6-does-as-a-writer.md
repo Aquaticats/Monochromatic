@@ -6301,3 +6301,51 @@ which did the same for the container tests.
   The session read it whole.
 - **Rounds:**
   Small tasks with one result took half an hour each and needed no second round.
+
+### The TypeScript package for notifications, 2026-12-24
+
+- **Asked:**
+  TypeScript programs post through the Rust notification crate,
+  shown by a test on a private bus.
+- **Time:**
+  61 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  in two packages after the shape of `package/fs-id`,
+  with each difference explained in the README.
+  It also fixed the crate,
+  which called a missing bus an unknown failure.
+- **Report against diff:**
+  the diff bore it out,
+  and the package built and passed its tests from `main`.
+- **What to watch:**
+  it read 585,000 tokens,
+  far past the mark at which a fresh agent is cheaper.
+  The library and the package could have been two tasks.
+- **Rounds:**
+  one.
+
+### Notification channels tried on a real Plasma, 2026-12-24
+
+- **Asked:**
+  run five statements that had only been read in Plasma's source,
+  in a container,
+  and change nothing in the repository.
+- **Time:**
+  93 minutes,
+  ended after the session said the report was enough.
+- **Done:**
+  all five,
+  each with a control that popped up.
+  It found what the source reading had missed:
+  only a channel file with an `Event` group keeps a notification in the history,
+  and `kwriteconfig6 --notify` loses its signal at times.
+- **What to watch:**
+  its first interim answer said `--notify` works,
+  after one run.
+  Counting 120 tries corrected it.
+  The session had used the command on the owner's machine by then.
+  It also went on repeating runs after the report answered the question.
+- **Rounds:**
+  one.
