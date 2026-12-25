@@ -1777,9 +1777,22 @@ intent-to-add,
 skip-worktree or assume-unchanged entry,
 or a submodule,
 found anywhere in the index (not only at the first refusal);
-a `.gitattributes` file among the changes or untracked anywhere;
-that untracked listing (`:(glob)**/.gitattributes`) runs real Git with `--no-literal-pathspecs`,
-so a global pathspec mode cannot hide a deep attributes file from the refusal;
+a `.gitattributes` file among the changes or untracked anywhere.
+The status that lists the changes runs with `core.untrackedCache=false`,
+so it reads the folders and not Git's cache of an earlier read,
+and writes no index.
+It names every untracked file by itself except below a wholly untracked folder,
+which it names alone.
+Where no name it gives is an attributes file,
+those folders are searched for an entry named `.gitattributes`,
+without following links,
+and the listing of untracked attributes files (`:(glob)**/.gitattributes`) is started only where one stands,
+a folder cannot be read,
+or the folders hold more entries than the search reads;
+that listing runs real Git with `--no-literal-pathspecs`,
+so a global pathspec mode cannot hide a deep attributes file from the refusal.
+The ZFS route asks which untracked folders hold a Git repository of their own from the names that status gave,
+and starts no listing of its own for it;
 a sparse checkout;
 a source that is a linked worktree,
 whose index lies outside its directory and so is not in the snapshot;
