@@ -426,10 +426,29 @@ or a Java major line such as `21`).
   `uv`,
   `go-install`,
   `rustup-toolchain`,
-  `rustup-components`
-  and `android-sdk`.
+  `rustup-components`,
+  `android-sdk`
+  and `deb`.
   The route is how a tool installs;
   the request is where its versions come from.
+- A `deb` row installs one named program out of a Debian package.
+  Its `options.debProgram` names the file inside the package's `data.tar`,
+  and `bins` must name that file's last segment.
+  The installer downloads the locked package,
+  checks its SHA-256,
+  reads the package's `ar` headers and its one `data.tar` (gzip,
+  xz or zstd) itself,
+  and writes only that program into the tool's version directory.
+  Nothing is installed into the system,
+  no `dpkg` is run and no package script is run.
+  A member whose path is absolute or holds `..`,
+  a link that leaves the archive,
+  a device or special file,
+  a setuid or setgid mode,
+  a truncated member and a package with more than one `data.tar` are refused.
+  The `session-manager-plugin@latest` request reads Amazon's
+  `latest/VERSION` file and hashes the `ubuntu_64bit` and `ubuntu_arm64` packages
+  the plugin documentation names.
 - A `cargo-binstall` row's `options` settle how its crate is built when no prebuilt archive fits
   and the run was given `--compile-on-this-computer`.
   `cargoFeatures` names the features to activate,

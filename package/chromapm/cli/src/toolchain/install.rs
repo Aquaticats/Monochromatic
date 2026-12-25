@@ -19,6 +19,8 @@ use super::error::ToolchainError;
 use super::install_archive::install_archive;
 /// Imports `install_bin_sourced` from `super::install_bin`.
 use super::install_bin::install_bin_sourced;
+/// Imports `install_deb` from `super::install_deb`.
+use super::install_deb::install_deb;
 /// Imports what this module uses from `super::install_cargo`.
 use super::install_cargo::{
     install_cargo_binstall,
@@ -69,6 +71,7 @@ pub fn install_tool(
         Route::RustupToolchain => install_rust_toolchain(ctx, tool)?,
         Route::RustupComponents => {}
         Route::AndroidSdk => install_android_sdk(ctx, tool)?,
+        Route::Deb => warnings.extend(install_deb(ctx, tool)?),
     }
     let options = &tool.declaration.options;
     if options.rust_components.is_some() || options.rust_targets.is_some() {
