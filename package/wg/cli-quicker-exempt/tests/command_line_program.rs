@@ -504,11 +504,11 @@ fn every_command_that_changes_the_machine_is_refused_without_rights() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function listTargetsSample(): string;
+/// function listTargetsSample(name: string): string;
 /// ```
-fn list_targets_sample() -> PathBuf {
+fn list_targets_sample(name: &str) -> PathBuf {
     // The sample holds four groups and two processes.
-    let sample: PathBuf = sample_folder("list-targets");
+    let sample: PathBuf = sample_folder(name);
     // The sample user's app slice in the sample tree.
     let app_slice: PathBuf = sample.join("cgroup").join(APP_SLICE);
     // What:     `r"..."` is a raw text, in which a backslash stands for itself.
@@ -571,7 +571,7 @@ fn list_targets_sample() -> PathBuf {
 #[test]
 fn list_targets_prints_the_cgroups_it_would_mark_and_names_the_one_it_does_not_believe() {
     // The sample holds four groups and two processes.
-    let sample: PathBuf = list_targets_sample();
+    let sample: PathBuf = list_targets_sample("list-targets");
     // What:     `let list = format!(..)` builds the expected text; `{marked}` is filled from the name `marked`.
     //           `concat!` glues the pieces into one pattern while the test is built.
     // Why:      The program prints the marked groups in order, then each name it did not believe.
@@ -724,6 +724,7 @@ mod how_fast_listing_targets_is {
     /// import { answerTo, listTargetsSample, sealedCommand } from './command_line_program';
     /// ```
     use super::{
+        APP_SLICE,
         answer_to,
         list_targets_sample,
         sealed_command,
@@ -741,6 +742,20 @@ mod how_fast_listing_targets_is {
     /// const TRUE_PROGRAM = '/usr/bin/true';
     /// ```
     const TRUE_PROGRAM: &str = "/usr/bin/true";
+
+    /// What:
+    ///     How many extra processes the speed test puts in the sample's process tree,
+    ///     all of them Firefox in the same Firefox group.
+    /// Why:
+    ///     A scan of two processes costs less than the sandbox's own start;
+    ///     a few thousand make the scan the larger part of the turn,
+    ///     and they all land in one group the program prints once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const EXTRA_PROCESSES = 3000;
+    /// ```
+    const EXTRA_PROCESSES: usize = 3000;
 
     /// What:
     ///     Counted rounds of each side before the first verdict.
@@ -975,7 +990,41 @@ mod how_fast_listing_targets_is {
     #[test]
     fn listing_the_targets_costs_little_beside_a_program_that_does_nothing() {
         // The sample trees the sealed view shows in place of the machine's.
-        let sample: PathBuf = list_targets_sample();
+        let sample: PathBuf = list_targets_sample("list-targets-speed");
+        // What:     `for number in 0..EXTRA_PROCESSES` counts the extra processes,
+        //           `format!("{}", 10_000 + number)` names each process folder,
+        //           and `fs::create_dir_all`, `symlink` and `fs::write` build its `exe` link and `cgroup` file.
+        // Why:      The scan reads every process in the tree, so a large tree makes the scan's work the larger part.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let number = 0; number < EXTRA_PROCESSES; number += 1) {
+        //   const process = join(sample, 'proc', String(10000 + number));
+        //   mkdirSync(process, { recursive: true }); symlinkSync('/usr/lib/firefox/firefox', join(process, 'exe'));
+        //   writeFileSync(join(process, 'cgroup'), `0::/${APP_SLICE}/app-firefox@a.service\n`);
+        // }
+        // ```
+        for number in 0..EXTRA_PROCESSES {
+            // The folder the kernel would show for this extra process.
+            let process = sample.join("proc").join(format!("{}", 10_000 + number));
+            // Made before its two entries.
+            fs::create_dir_all(&process).expect("make an extra sample process");
+            // What:     `symlink` makes the `exe` entry point at the Firefox program.
+            // Why:      The scan reads where this link points to learn which program the process runs.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // symlinkSync('/usr/lib/firefox/firefox', join(process, 'exe'));
+            // ```
+            symlink("/usr/lib/firefox/firefox", process.join("exe"))
+                .expect("link the extra sample program");
+            // The one line the kernel writes about the process's group: the Firefox group of the sample.
+            fs::write(
+                process.join("cgroup"),
+                format!("0::/{APP_SLICE}/app-firefox@a.service\n"),
+            )
+            .expect("write the group of an extra process");
+        }
         // What:     `answer_to` runs the built program once in the seal; `.status.code()` is its exit code.
         // Why:      A test must prove the program does its work before timing it.
         //
