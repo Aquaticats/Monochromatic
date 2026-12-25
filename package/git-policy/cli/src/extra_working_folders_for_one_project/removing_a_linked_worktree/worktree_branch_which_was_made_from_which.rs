@@ -149,8 +149,7 @@ impl<'a> Lineage<'a> {
         // What: `BranchReflogs::new` makes the reader every question of this judgment shares.
         // Why:  the first question already read the main branch's reflog.
         let reflogs: BranchReflogs<'a> = BranchReflogs::new(common_dir);
-        let main_branch: Option<String> =
-            main_checkout_branch(context, common_dir, &reflogs);
+        let main_branch: Option<String> = main_checkout_branch(context, common_dir, &reflogs);
         // What: `Lineage { .. }` builds the record; a field named like a variable takes its value.
         // Why:  the caller judges its pairs with it.
         return Lineage {

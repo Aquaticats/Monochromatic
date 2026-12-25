@@ -364,7 +364,7 @@ fn read_first_line_bounded(
         }
         #[cfg(test)]
         note_bytes_read(count);
-        let line_end: Option<usize> = chunk[..count].iter().position(|byte| *byte == b'\n');
+        let line_end: Option<usize> = chunk[..count].iter().position(|byte| return *byte == b'\n');
         let taken: usize = match line_end {
             Some(at) => at + 1,
             None => count,
