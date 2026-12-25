@@ -5788,7 +5788,7 @@ How that is read here (**Written by Claude**):
   which D150 rules out for now.
   A text that seems to need one takes the nearest size there is.
 
-### D162. In a short window the desktop's deck becomes a round button (2026-12-24T19:57:11-05:00)
+### D162. In a short window the deck becomes a round button (2026-12-24T19:57:11-05:00)
 
 At 370 by 427 pixels the playback controls left one track row in view.
 Seven ways out were built and shown;
@@ -5805,8 +5805,10 @@ each in a quarter."
 
 The video (`radial-04-radialarc-v5-remapped.webm`) is Material Design's radial transformation:
 a press on the button sends it along an arc to where the card will stand,
-while its circle grows until the card fills it and the background darkens.
+while its circle grows until the card fills it.
 Closing runs the same way back.
+In the video the background darkens;
+here it does not ("No darkening list").
 
 So:
 
@@ -5837,12 +5839,24 @@ and the owner can overrule each point):
 - The button is one target.
   Its quarters show and are not pressed one by one,
   because a quarter is smaller than the 48 pixels a target has.
-- The click that closes the deck does nothing else.
-  A scroll closes it and moves the list.
 - Escape closes it too,
   and the shortcuts work without opening it.
 - With the system's reduced motion the deck appears and goes without travelling.
 - The letters take a size from the catalog (D161).
+
+Asked the same day what a click beside the open deck does,
+and whether Android gets the button too,
+the owner answered (2026-12-24T20:09:08-05:00):
+"No darkening list.
+Close and act."
+And:
+"Both now".
+
+So the list behind the open deck stays as bright as it is,
+a click there closes the deck and does what it does without a deck,
+such as playing the song it hits,
+and a scroll closes it and moves the list.
+The desktop and the Android app are built at the same time.
 
 Turned down with it:
 a smallest window height,
