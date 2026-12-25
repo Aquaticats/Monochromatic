@@ -266,9 +266,6 @@
   "package/fix-packages-after-copying-a-folder/core-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/forbidden-strings/core": {
-    "test-still-to-be-written": "a restricted regular-expression engine over large input; its growth test is still to be written."
-  },
   "package/fs-id/c-library": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -359,11 +356,8 @@
   "package/linter/kotlin": {
     "test-still-to-be-written": "a function over large input; its speed test is still to be written."
   },
-  "package/linter/monochromatic-lint": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
-  },
   "package/linter/monochromatic-lint-closure": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
+    "nothing-takes-time": "its cost is the compiler's, not its own: the late lint only inspects the closure expressions rustc hands it, and its UI fixtures spend their time in rustc compiling them."
   },
   "package/llm/image-diff": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
