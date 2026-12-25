@@ -49,6 +49,20 @@ The owner has not answered these separately:
 - Changes Sonnet wrote between the two swaps reach their long review on Sonnet.
   For those the review is a second pass by the same vendor and is labelled so.
 
+## A model that is neither of the two
+
+The owner on 2026-12-25 at about 04:00 local time,
+after a session had judged both writers' work with GLM 5.3:
+
+> GLM doesn't have the best inference quality.
+
+> For the future,
+> when you need a model that's neither ds nor sonnet,
+> try ember in pi.
+
+Ember is Muse Ember 1.1,
+which Pi reaches through Vercel AI Gateway.
+
 ## Where it is written
 
 - The rule:
