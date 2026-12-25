@@ -5,6 +5,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
+use std::io::{
+    Read,
+    Write,
+};
 use std::path::PathBuf;
 
 /// A name can be replaced after the open.
@@ -351,7 +355,6 @@ fn a_plain_copy_keeps_the_bytes_and_mode_and_refuses_a_missing_source() {
 ///  so bytes appended after the first read are copied as well.
 #[test]
 fn a_source_that_grows_while_it_is_copied_has_its_new_bytes_copied() {
-    use std::io::Read as _;
     struct GrowingSource {
         file: std::fs::File,
         path: PathBuf,
@@ -367,7 +370,6 @@ fn a_source_that_grows_while_it_is_copied_has_its_new_bytes_copied() {
                 self.grew = true;
                 let mut appended: std::fs::OpenOptions = std::fs::OpenOptions::new();
                 let mut append: std::fs::File = appended.append(true).open(self.path.as_path())?;
-                use std::io::Write as _;
                 append.write_all(b"grew after the first read\n")?;
             }
             return Ok(count);
