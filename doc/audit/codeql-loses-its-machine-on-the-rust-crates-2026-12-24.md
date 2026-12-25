@@ -316,7 +316,7 @@ no `.cpp`/`.h`.
 The ten workspaces that follow `variant-qt` (rows 27 to 37,
 including `variant-qt` for comparison) are:
 
-```
+```text
 workspace                                                      rs_files rs_lines lock_pkgs direct_deps build_deps build_rs derive_attrs macro_rules cpp/h
 package/file-manager/variant-qt                                       9     1827       155           6          1        1            1           0     2/0
 package/file-read-ahead/core-rust                                     5     2033         9           1          0        0            4           0     0/0
@@ -333,7 +333,7 @@ package/fs-id/core-rust                                             14     3974 
 
 The ten heaviest workspaces by Rust lines are:
 
-```
+```text
 workspace                                        rs_files rs_lines lock_pkgs direct_deps build_deps build_rs derive_attrs macro_rules
 package/git-policy/cli                              5015  1688834       349          27          0        0         2085          12
 package/git-policy/cli.container-tests              1774   424095       359          12          0        0         1099          15
