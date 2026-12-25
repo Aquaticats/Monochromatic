@@ -194,8 +194,9 @@ pub(crate) fn registrations_a_removal_takes(
         // ```ts
         // const worktree = recordedWorktreeOrUndefined(admin); if (worktree === undefined) continue;
         // ```
-        let worktree: PathBuf = recorded_worktree(admin.as_path())
-            .map_err(|cause| return format!("nothing proves no other worktree lies inside this one: {cause}"))?;
+        let Ok(worktree) = recorded_worktree(admin.as_path()) else {
+            continue;
+        };
         if worktree == target || !worktree.starts_with(target) {
             continue;
         }
