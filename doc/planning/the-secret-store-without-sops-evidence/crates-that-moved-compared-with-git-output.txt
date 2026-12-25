@@ -1,0 +1,91 @@
+=== shake 0.1.0
+checksum: the one in Cargo.lock
+folder in Git: shake; the file names the attested commit: yes
+the commit is on origin/master
+tags there: ascon-xof128-v0.2.1 bash-prg-hash-v0.1.2 cshake-v0.2.1 k12-v0.5.1 shake-v0.1.0 turboshake-v0.7.1
+manifest as written: same
+differences:
+Only in CRATE: Cargo.lock
+Files CRATE and GIT/shake/Cargo.toml differ
+Only in CRATE: Cargo.toml.orig
+Only in CRATE: .cargo_vcs_info.json
+build script: none; unsafe lines: 0; lines of code: 206
+history of the folder:
+  2026-05-15 Artyom Pavlov: Cut post-migration releases (#4)
+  2026-05-15 Artyom Pavlov: Use workspace-level lints (#3)
+  2026-05-15 Artyom Pavlov: Migrate crates from RustCrypto/hashes (#2)
+=== turboshake 0.7.1
+checksum: the one in Cargo.lock
+folder in Git: turboshake; the file names the attested commit: yes
+the commit is on origin/master
+tags there: ascon-xof128-v0.2.1 bash-prg-hash-v0.1.2 cshake-v0.2.1 k12-v0.5.1 shake-v0.1.0 turboshake-v0.7.1
+manifest as written: same
+differences:
+Only in CRATE: Cargo.lock
+Files CRATE and GIT/turboshake/Cargo.toml differ
+Only in CRATE: Cargo.toml.orig
+Only in CRATE: .cargo_vcs_info.json
+build script: none; unsafe lines: 0; lines of code: 220
+history of the folder:
+  2026-05-15 Artyom Pavlov: Cut post-migration releases (#4)
+  2026-05-15 Artyom Pavlov: Use workspace-level lints (#3)
+  2026-05-15 Artyom Pavlov: Migrate crates from RustCrypto/hashes (#2)
+=== zeroize_derive 1.5.0
+checksum: the one in Cargo.lock
+folder in Git: zeroize_derive; the file names the attested commit: yes
+the commit is on origin/master
+tags there: zeroize_derive-v1.5.0
+manifest as written: same
+differences:
+Only in CRATE: Cargo.lock
+Files CRATE and GIT/zeroize_derive/Cargo.toml differ
+Only in CRATE: Cargo.toml.orig
+Only in CRATE: .cargo_vcs_info.json
+build script: none; unsafe lines: 0; lines of code: 870
+history of the folder:
+  2026-06-12 Tony Arcieri: zeroize_derive v1.5.0 (#1492)
+  2026-03-08 Tony Arcieri: zeroize_derive: make version `*-pre` (#1458)
+  2026-01-20 Tony Arcieri: Cargo.toml: add workspace-level clippy config (#1411)
+  2026-01-03 Arthur Gautier: zeroize_derive: fixup test suite (#1320)
+  2025-12-24 Arthur Gautier: zeroize: fixup rust 1.92 warnings (#1270)
+  2025-10-06 Artyom Pavlov: Use the standard order of `[package]` fields (#1237)
+=== rand_pcg 0.10.3
+checksum: the one in Cargo.lock
+folder in Git: rand_pcg; the file names the attested commit: yes
+the commit is on origin/master
+tags there: rand_mwcx-0.1.0 rand_pcg-0.10.3 rand_xoshiro-0.8.2
+manifest as written: same
+differences:
+Only in CRATE: Cargo.lock
+Files CRATE and GIT/rand_pcg/Cargo.toml differ
+Only in CRATE: Cargo.toml.orig
+Only in CRATE: .cargo_vcs_info.json
+build script: none; unsafe lines: 0; lines of code: 803
+history of the folder:
+  2026-11-15 Diggory Hardy: Prepare releases for mwcx, pcg and xoshiro
+  2026-11-08 Sebastiano Vigna: Warning about power-of-two jumps with LCG-based generators
+  2026-09-06 Diggory Hardy: Remove inferrable package.readme attributes
+  2026-04-11 Andrej Kolčin: [rand_pcg v0.10.2] Add internal state fetching and construction (#108)
+  2026-02-27 Diggory Hardy: Update links to point at the rngs repo (#106)
+  2026-02-10 Diggory Hardy: rand_pcg: CHANGELOG fixes (#104)
+=== what the old home says about the move
+2026-05-15 0bdea4f Artyom Pavlov: Release sha3 v0.12.0 (#875)
+2026-05-15 89b2f75 Artyom Pavlov: Add reference to RustCrypto/XOFs to the root README (#873)
+2026-05-15 2b33f7b Artyom Pavlov: Migrate XOF crates to RustCrypto/XOFs (#872)
+2026-05-15 7b4cced Artyom Pavlov: sha3: move SHAKE into separate `shake` crate (#869)
+2026-05-13 5d6d720 Artyom Pavlov: cshake: fix `documentation` and `keywords` fields in Cargo.toml (#870)
+2026-05-13 6b89f1f Artyom Pavlov: Release turboshake v0.7.0 (#868)
+2026-05-13 73a8faf Artyom Pavlov: turboshake: introduce separate customizable type aliases (#866)
+2026-05-12 7078f0c Artyom Pavlov: Release cshake v0.2.0 (#864)
+2026-05-12 8a46c3b Artyom Pavlov: Remove implementation of `BlockSizeUser` for XOFs (#856)
+2026-05-12 6ee5eb9 Artyom Pavlov: cshake: add type aliases for readers (#855)
+2026-04-24 bb10c3a Artyom Pavlov: Release turboshake v0.6.0 (#847)
+2026-04-24 332decb Artyom Pavlov: Remove remaining turbo-shake files (#846)
+=== first commits of XOFs
+2026-05-15 Артём Павлов [Artyom Pavlov]: init
+2026-05-15 Artyom Pavlov: Migrate crates from RustCrypto/hashes (#2)
+2026-05-15 Artyom Pavlov: Use workspace-level lints (#3)
+2026-05-15 Artyom Pavlov: Cut post-migration releases (#4)
+2026-05-15 Artyom Pavlov: Move `forbid(unsafe_code)` to workspace lints (#5)
+2026-05-20 Artyom Pavlov: Fix `unsafe_code = "forbid"` lint (#6)
+compared

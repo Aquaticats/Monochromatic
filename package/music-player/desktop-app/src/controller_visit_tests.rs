@@ -27,9 +27,6 @@ use std::time::{
 };
 
 const PROMPT: Duration = Duration::from_secs(20);
-/// The volume the stored session holds,
-/// and the one the player is given.
-const LEVEL: f32 = 0.25;
 /// The place stored for the chosen folder.
 const PLACE: f64 = 41.0;
 /// A place inside the tone fixture,
@@ -56,7 +53,6 @@ fn controller_of(tree: &TempTree) -> (Controller, Arc<Mutex<Vec<Update>>>) {
     );
     controller.music_folder_test_paths = Some((tree.path("app"), tree.path("home")));
     controller.folder_questions.answers_are_polled_in_a_test = true;
-    controller.volume = LEVEL;
     return (controller, updates);
 }
 
@@ -77,7 +73,6 @@ fn chose(folder: PathBuf) -> Session {
         selected_sealed: Some("00ff".to_string()),
         position_secs: PLACE,
         position_written_at_nanos: Some(5),
-        volume: LEVEL,
         ..Session::default()
     };
     stored.save().expect("the session is written");
@@ -122,7 +117,6 @@ impl Rig {
             paths: whole,
             start_playing,
             auto_play,
-            volume: LEVEL,
             playback_mode: PlaybackMode::InOrder,
         });
     }
@@ -447,7 +441,6 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
         paths: vec![rig.tree.path("music/sub/s.flac")],
         start_playing: false,
         auto_play: true,
-        volume: LEVEL,
         playback_mode: PlaybackMode::InOrder,
     });
     let visited = rig.tree.path("music/sub/s.flac");
@@ -467,7 +460,6 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
         root: music.clone(),
         selected: next.selected.clone(),
         position: next.position_secs,
-        volume: next.volume,
         playback_mode: next.playback_mode,
     });
     turn_until(&mut again, "no track came back", |controller| {

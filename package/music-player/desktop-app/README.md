@@ -124,8 +124,7 @@ a single watched Source Root and broad codec coverage.
    A new track,
    a staged next track and a reload start at their own gain at once;
    a gain that arrives during a track moves the playing level by at most 1 dB per second of played sound,
-   up or down,
-   and the user's volume stays immediate.
+   up or down.
    Normalization is attenuate-only:
    tracks already below the ceiling are left untouched,
    and a quiet track is never boosted (which would risk a sudden loud level).
@@ -268,8 +267,7 @@ a single watched Source Root and broad codec coverage.
    On a table miss it starts at once at the safe -1 dBTP ceiling gain while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
-   already-buffered samples drain at their own level,
-   and pausing or changing the volume stays immediate.
+   already-buffered samples drain at their own level.
    A seek discards the buffered audio and continues the level from the last frame heard,
    still moving at no more than 1 dB per second.
    The staged next track takes its gain from the table when it is staged and is not moved by the current track's
@@ -3305,10 +3303,6 @@ on Linux,
 `~/Library/Application Support/dev.monochromatic.musicplayer` on macOS,
 the roaming AppData config directory on Windows,
 all resolved by the `directories` crate).
-The file also carries a `volume` field,
-always `1.0` as written,
-because no in-app control sets it (D43);
-a hand-edited value is still restored and multiplies the output gain.
 It deliberately does not save the queue or a current index:
 the queue is re-derived from the Source Root,
 so only the root and the chosen track need persisting,

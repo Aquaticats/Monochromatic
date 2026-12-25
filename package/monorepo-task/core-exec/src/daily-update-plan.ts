@@ -32,8 +32,10 @@ import {
 } from './daily-update-plan-paths.ts';
 
 import {
+  GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
+  RENTED_CHECKSUM_WRITE_TIMEOUT_MS,
   launcherExec,
   pantsTask,
   type PathSelector,
@@ -43,6 +45,7 @@ import {
 
 export {
   ENVIRONMENT_LAUNCHER_SCRIPT,
+  GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
@@ -204,8 +207,9 @@ export function dailyUpdateGroups({
       ],
     },
     // A group of its own, so that a repository that refuses a library, or content that changed under a version, holds
-    // back nothing else. The step does nothing when each build's declarations are those its file was written from; the
-    // owner asked the daily update to write the files by itself
+    // back nothing else. Writing a file builds its project, so it happens on a rented machine and the file is brought
+    // back. The step rents nothing when each build's declarations are those its file was written from; the owner asked
+    // the daily update to write the files by itself
     // (`doc/decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md`).
     {
       name: 'Gradle library checksums',
@@ -215,9 +219,12 @@ export function dailyUpdateGroups({
       steps: [
         {
           name: 'write the checksum file of each Gradle build whose library declarations changed',
-          commands: [pantsTask({
-            task: '//package/gradle/write-library-checksums:write:moved',
-            timeoutMs: INSTALL_TIMEOUT_MS,
+          commands: [launcherExec({
+            words: [
+              'node',
+              GRADLE_CHECKSUMS_STEP_PROGRAM,
+            ],
+            timeoutMs: RENTED_CHECKSUM_WRITE_TIMEOUT_MS,
           },),],
           soft: false,
           touches: GRADLE_CHECKSUM_FILES,

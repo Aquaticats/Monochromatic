@@ -104,6 +104,8 @@ locks/
 # Build outputs and generated code
 .dist/
 dist/
+# What a build collects beside its output folder before moving it in, left only by a build that was stopped.
+.*.building-*/
 target/
 *.bun-build
 *.js

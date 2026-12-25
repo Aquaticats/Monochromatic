@@ -193,8 +193,6 @@ pub(crate) enum PendingOpenKind {
         selected: Option<PathBuf>,
         /// Saved position in seconds.
         position: f64,
-        /// Saved volume.
-        volume: f32,
         /// Saved playback mode.
         playback_mode: PlaybackMode,
         /// Session place that may be newer for the same track.
@@ -228,8 +226,6 @@ pub(crate) struct FirstRestore {
     pub(crate) selected: Option<PathBuf>,
     /// Position in that track.
     pub(crate) position: f64,
-    /// Restored volume.
-    pub(crate) volume: f32,
     /// Restored playback mode.
     pub(crate) playback_mode: PlaybackMode,
     /// Whether the track is named only by its sealed name,

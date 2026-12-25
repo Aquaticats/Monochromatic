@@ -100,7 +100,6 @@ fn a_restore_writes_the_levels_measured_last_into_the_folder_it_leaves() {
         root: second,
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |state| return state.music_folder_start.pending_open.is_none(), "the next folder");

@@ -357,6 +357,7 @@ dependencies = [
  "clap",
  "monochromatic-desktop-notification",
  "monochromatic-jsonc-edit",
+ "monochromatic-speed-comparison-in-turns",
  "portable-pty",
  "regex",
  "rustix",
@@ -390,6 +391,10 @@ version = "0.2.1"
 dependencies = [
  "serde",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "nix"

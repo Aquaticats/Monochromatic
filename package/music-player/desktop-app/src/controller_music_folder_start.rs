@@ -35,7 +35,6 @@ impl Controller {
         root: PathBuf,
         selected: Option<PathBuf>,
         position: f64,
-        volume: f32,
         playback_mode: PlaybackMode,
     ) -> bool {
         let Some(mut request) = self.open_request(&root) else {
@@ -44,7 +43,6 @@ impl Controller {
         self.leave_the_folder();
         let place: SessionPlace = SessionPlace::load();
         request.saved_folder = place.source_root.clone();
-        self.volume = volume;
         self.restore_run = None;
         self.restore_notice_wait = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
@@ -72,7 +70,6 @@ impl Controller {
             kind: PendingOpenKind::Restore {
                 selected,
                 position,
-                volume,
                 playback_mode,
                 place,
             },
@@ -259,19 +256,18 @@ impl Controller {
             PendingOpenKind::Restore {
                 selected,
                 position,
-                volume,
                 playback_mode,
                 place,
             } => {
                 self.restore_run = None;
                 // A place the session knows only by hash, newer than the folder's, is chosen from the list.
                 if let Some(last_position) = self.await_the_last_place(&pending.root, &answer, &place, false) {
-                    self.install_cached_restore(&pending.root, list, None, last_position, volume, playback_mode);
+                    self.install_cached_restore(&pending.root, list, None, last_position, playback_mode);
                     self.choose_the_place_that_awaited_the_walk(&pending.root, false);
                 } else {
                     let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
                         self.choose_restored_place(&pending.root, &answer, selected, position, &place);
-                    self.install_cached_restore(&pending.root, list, chosen_selected.clone(), chosen_position, volume, playback_mode);
+                    self.install_cached_restore(&pending.root, list, chosen_selected.clone(), chosen_position, playback_mode);
                     // A sealed name that counts was written while the folder could not be.
                     if chosen_selected.is_none() && place.holds_sealed_track {
                         self.restore_a_sealed_place(&pending.root, chosen_position);
@@ -299,10 +295,9 @@ impl Controller {
             PendingOpenKind::Restore {
                 selected,
                 position,
-                volume,
                 playback_mode,
                 ..
-            } => self.begin_restore_now(pending.root, selected, position, volume, playback_mode),
+            } => self.begin_restore_now(pending.root, selected, position, playback_mode),
             PendingOpenKind::OpenRoot {
                 select,
                 play,

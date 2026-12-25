@@ -153,7 +153,6 @@ impl Controller {
         list: PreparedList,
         selected: Option<PathBuf>,
         position: f64,
-        volume: f32,
         playback_mode: PlaybackMode,
     ) {
         // The worker made the list, in walk order.
@@ -173,7 +172,6 @@ impl Controller {
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
-        self.emit(Update::Volume(volume));
         self.emit(Update::PlaybackMode(playback_mode));
         match found {
             Some(index) => {

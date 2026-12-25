@@ -310,7 +310,7 @@ fn the_doctor_names_an_existing_worktree_outside_the_place_and_moves_nothing() {
     let doctor: Observed = run_wrapped(
         &fixture,
         repo.as_path(),
-        &["monochromatic-git-policy-cli", "doctor"],
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
     );
     let stderr: String = stderr_of(&doctor);
     assert_eq!(doctor.code, Some(0), "{stderr}");

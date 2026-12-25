@@ -2,7 +2,10 @@
   "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
   "typescriptFilesCommit": "db4f20a3f8911c6689e1e0a974721e3115a9655c",
   "recordedCheckTasks": [
-    "//package/git-policy/cli:test.unit",
+    "//package/git-policy/cli:format.rust.check",
+    "//package/git-policy/cli.container-tests:test",
+    "//package/git-policy/cli.e2e:test",
+    "//package/git-policy/cli.mutation:test",
     "//package/git-policy/cli:lint.types"
   ],
   "labelCases": [
