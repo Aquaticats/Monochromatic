@@ -192,6 +192,10 @@ const INVENTORY: &[&str] = &[
     //  touches a disk. The names are bounded and a set past its bound is emptied, so the memory it takes cannot grow
     //  with the commits a service process serves.
     "policy_final_newline_canonical_objects",
+    // The last housekeeping-deferral line said for each work directory, in memory only:
+    //  one service process can serve more than one work directory and tests run several rounds at once, so the map is read
+    //  and written under one short lock that covers only the lookup and insert, while the line is logged outside it.
+    "service_work_drain_housekeeping_and_upkeep",
     // The instant each named step of one test request was reached, in memory only:
     //  a client's own thread, a service's connection task and its landing thread all record one under their fixture's
     //  scope, and under the lock one entry is pushed or the oldest are dropped, while nothing of it touches a disk. The
