@@ -32,7 +32,6 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -41,6 +40,7 @@ import {
   runCli,
   type Sandbox,
 } from './fixture.cli-harness.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Fixtures
 

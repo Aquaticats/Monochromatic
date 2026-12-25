@@ -8,7 +8,6 @@
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import nanoSpawn from 'nano-spawn';
 
@@ -25,6 +24,7 @@ import {
   ToolCommandConfigError,
   virsh,
 } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  Command prefix the virt-manager Flatpak runs a tool with.
@@ -221,27 +221,26 @@ await describe({
         it({
           name: 'returns when the command exits although a process it left behind keeps the output open',
           fn: async () => {
-            const started = performance.now();
             const output = await spawn({
               args: [
                 '--eval',
                 [
                   'const { spawn } = require("node:child_process");',
-                  'const lingering = spawn(process.execPath, ["--eval", "setTimeout(() => {}, 60000)"], { detached: true, stdio: "inherit" });',
+                  'const lingering = spawn(process.execPath, ["--eval", "setTimeout(() => {}, 120000)"], { detached: true, stdio: "inherit" });',
                   'lingering.unref();',
                   'console.log(String(lingering.pid));',
                 ].join('\n',),
               ],
               command: process.execPath,
             },);
-            const elapsed = performance.now() - started;
-            process.kill(
+            expect(Number(output,),).toBeGreaterThan(0,);
+            // The lingering process holds the output for two minutes and then ends: a
+            // runner that waited for the streams to close would answer only after it,
+            // and signalling a process that has ended throws.
+            expect(process.kill(
               Number(output,),
               'SIGKILL',
-            );
-            expect(Number(output,),).toBeGreaterThan(0,);
-            // The lingering process holds the output for 60 seconds; a runner that waits for the streams to close would take that long.
-            expect(elapsed,).toBeLessThan(30_000,);
+            ),).toBe(true,);
           },
         },),
         it({

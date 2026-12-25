@@ -1,7 +1,6 @@
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   findRootCached,
@@ -21,6 +20,7 @@ import {
   BACKEND_ENV_VAR,
   BACKENDS,
 } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  The flag a command names its backend on, written as a person types it.

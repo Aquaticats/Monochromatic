@@ -43,6 +43,8 @@ import {
   standInWorld,
   type StandInRecord,
 } from './fixture.stand-in-values.ts';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
+import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 
 /**
  State directory shared with the stand-in `gcloud`.
@@ -886,10 +888,11 @@ async function client({
   const operation = flags.get('-O',);
   if (operation !== undefined) {
     /**
-     How long the world holds `-O` back.
+     Whether the world holds `-O` back until the case releases it.
      */
-    const { controlDelayMs, } = await standInWorld(state,);
-    await wait(Number(controlDelayMs ?? 0,),);
+    const { controlHeld, } = await standInWorld(state,);
+    if (controlHeld === true)
+      await heldUntilReleased(state,);
     /**
      Whether a process took it.
      */
@@ -1003,6 +1006,7 @@ async function client({
   return Number(answer.status,);
 }
 
+await pauseStandIn();
 /**
  Words of this invocation.
  */

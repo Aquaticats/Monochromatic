@@ -21,7 +21,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   fixtureGitEnvironment,
@@ -40,6 +39,7 @@ import {
   prepareGcloudWorld,
   readGcloudWorld,
 } from './fixture.gcloud-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Helpers
 
@@ -268,12 +268,6 @@ async function gcloudCliEnv({
 }
 
 /**
- Longest one case of this suite may take; a slow machine's own work is what the
- former 20 s bound cut, and this bound is above the slowest measured case.
- */
-const CASE_TIMEOUT_MS = 120_000;
-
-/**
  The standing public NAT settings the real project's router describes.
  */
 const STANDING_NAT = {
@@ -379,7 +373,6 @@ await describe({
         },),).toHaveLength(1,);
         expect((await readGcloudWorld({ state, },)).routers,).toHaveLength(2,);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'ends well when another caller created the router and NAT at the same moment',
@@ -414,7 +407,6 @@ await describe({
         expect(world.routers?.[0]?.nats?.[0]?.name,).toBe('mvm-iap-nat-us-east1',);
         expect(world.instances,).toHaveLength(1,);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'takes the cheapest option in a region with a NAT when the router quota is full and names the region left out',
@@ -464,7 +456,6 @@ await describe({
           },);
         },),).toEqual([],);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'takes a slightly dearer option in a region whose NAT pair stands instead of creating a new pair',
@@ -503,7 +494,6 @@ await describe({
           },);
         },),).toEqual([],);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'run-commit makes the pair before its machine and runs the command over it',
@@ -542,7 +532,6 @@ await describe({
         expect(world.instances ?? [],).toEqual([],);
         expect(world.disks ?? [],).toHaveLength(1,);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'keeps no template disk when the guest failed before its command started',
@@ -585,7 +574,6 @@ await describe({
         expect(script,).toContain('command_started=1',);
         expect(script,).toContain('exit 125',);
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
     it({
       name: 'leftovers names kept pairs apart from leftovers and remove-network removes one pair',
@@ -654,7 +642,6 @@ await describe({
         expect(foreign.exitCode,).not.toBe(0,);
         expect(foreign.stderr,).toContain('names start mvm-');
       },
-      timeout: CASE_TIMEOUT_MS,
     },),
   ],
 },);
