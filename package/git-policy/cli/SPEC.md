@@ -7321,6 +7321,9 @@ and not read again while its records stay the same;
 a clone that could not be looked through is looked at again by a later pass,
 at most a few times,
 and then left as it is without another look.
+A look that ends with its clone gone or destroyed but its origin snapshot or records still owed
+is noted as `state=done` with the reason and tried again by a later pass;
+a `state=running` note whose process no longer runs is treated as ended by the next pass.
 A kept clone is named in one short line,
 with the command that removes it,
 to a `git worktree` command and to a command that stands in the worktree or names it,
@@ -7329,6 +7332,7 @@ and to no other command.
 how to read it,
 and how to remove it,
 lists those still waiting,
+names one whose look ended with its clone taken away and the reason,
 names a set-aside copy that ran out of looks with the reason its last look could not be made,
 and names a folder of the set-aside copies whose binding cannot be read.
 Once a person destroys a kept clone,
