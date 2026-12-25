@@ -306,7 +306,11 @@ await describe({
           ),
           'utf8',
         );
-        expect(await endsSoon(Number(hosted,),),).toBe(true,);
+        /**
+         Whether the hosted command was gone soon after.
+         */
+        const gone = await endsSoon(Number(hosted,),);
+        expect(gone,).toBe(true,);
       },
     },),
   ],
