@@ -109,7 +109,7 @@ export type MachineWorld = {
    What goes wrong inside a machine: it never answers, or its end timer does
    not run.
    */
-  readonly guest?: 'never-answers' | 'no-end-timer';
+  readonly guest?: 'held-by-a-firewall' | 'never-answers' | 'no-end-timer';
   /**
    Whether `ssh` leaves a process behind that holds its error stream, as the
    Session Manager plugin can.

@@ -262,10 +262,35 @@ const SSH_FAILED = 255;
  */
 const NEVER_CONNECTED: readonly string[] = [
   'An error occurred (',
+  'banner exchange',
   'kex_exchange_identification',
   'UNKNOWN port',
   'Permission denied (publickey',
 ];
+
+/**
+ What `ssh` says when the session opened and nothing came through it.
+ */
+const NOTHING_CAME_THROUGH = 'timed out during banner exchange';
+
+/**
+ What `ssh` said, masked, after a line naming a firewall on this computer where
+ its own words would send a person to the machine: a firewall that holds the
+ plugin lets the session open and then nothing through.
+
+ @param said - what `ssh` or `scp` wrote on standard error
+
+ @returns the words to show
+ */
+function connectionWords(said: string,): string {
+  /**
+   Its words as they may be shown.
+   */
+  const masked = maskAwsText(said,);
+  return said.includes(NOTHING_CAME_THROUGH,)
+    ? `a firewall on this computer may hold session-manager-plugin (OpenSnitch: /var/log/opensnitchd.log): ${masked}`
+    : masked;
+}
 
 //endregion Connecting
 
@@ -358,7 +383,7 @@ export async function reachAwsMachine({
         .trim();
     if (answer.status === NO_END_TIMER_STATUS)
       throw new Error('the timer that ends the machine from inside does not run in it',);
-    last.said = maskAwsText(answer.stderr,);
+    last.said = connectionWords(answer.stderr,);
   }
   throw new Error(
     `the machine did not answer over Session Manager within ${String(awsReachDeadlineMs(),)}ms: ${last.said}`,
@@ -459,7 +484,7 @@ async function refuseAFailedConnection({
   throw new Error(
     (standing.length === 0)
       ? `no AWS machine named ${name} stands in ${region} any more: a spot machine can be taken back, and every machine ends at its time; mvm --backend aws destroy ${name} forgets it`
-      : `could not reach ${name} over Session Manager: ${maskAwsText(answer.stderr,)}`,
+      : `could not reach ${name} over Session Manager: ${connectionWords(answer.stderr,)}`,
   );
 }
 

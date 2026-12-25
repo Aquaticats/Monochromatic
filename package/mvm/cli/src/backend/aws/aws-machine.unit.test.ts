@@ -787,6 +787,17 @@ await describe({
       },
     },),
     it({
+      name: 'names a firewall on this computer when the session opens and nothing comes through',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        await made.rewrite(worldOf({ guest: 'held-by-a-firewall', },),);
+        const result = await made.mvm(['exec', 'dev', '--', 'true',],);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stderr,).toContain('a firewall on this computer may hold session-manager-plugin (OpenSnitch: /var/log/opensnitchd.log)',);
+      },
+    },),
+    it({
       name: 'says a machine that is gone is gone',
       fn: async () => {
         await using made = await machineCase(worldOf(),);

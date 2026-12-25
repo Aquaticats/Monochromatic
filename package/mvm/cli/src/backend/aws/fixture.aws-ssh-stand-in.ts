@@ -152,7 +152,13 @@ const carried = spawnSync(
   { encoding: 'utf8', },
 );
 
-if ((carried.status !== 0) || (machines.guest === 'never-answers')) {
+if (machines.guest === 'held-by-a-firewall') {
+  // The words OpenSSH 10.6 wrote on 2026-12-25 when a firewall held the plugin.
+  process.stderr
+    .write('Connection timed out during banner exchange\n',);
+  process.exitCode = 255;
+}
+else if ((carried.status !== 0) || (machines.guest === 'never-answers')) {
   process.stderr
     .write(`${carried.stderr}kex_exchange_identification: Connection closed by remote host\nConnection closed by UNKNOWN port 65535\n`,);
   process.exitCode = 255;
