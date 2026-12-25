@@ -61,7 +61,10 @@ import {
   type BeamAnswer,
   type BeamMachine,
 } from '../../../dist/final/node/index.mjs';
-import { createSandbox, } from '../../fixture.cli-harness.ts';
+import {
+  createSandbox,
+  installFakeSystemdRun,
+} from '../../fixture.cli-harness.ts';
 import { fixtureBeamPriceListRead, FIXTURE_BEAM_RATES, FIXTURE_PRICE_READ_ON, } from '../price-lists/fixture.price-lists.ts';
 import {
   beamCalls,
@@ -491,6 +494,17 @@ await describe({
           firstBoundMs: FIRST_CREATE_DEADLINE_MS,
           reached: async function removedWhatTheCreateLeft(createTimeoutMs,) {
             await using sandbox = await createSandbox({},);
+            // A create may start a background bake through the systemd-run on PATH:
+            // only a stand-in may be there.
+            await installFakeSystemdRun({ sandbox, },);
+            using _path = withEnv({
+              name: 'PATH',
+              value: sandbox.bin,
+            },);
+            using _virsh = withEnv({
+              name: 'MVM_FAKE_VIRSH_DIR',
+              value: sandbox.state,
+            },);
             using _prices = withEnv({
               name: 'MVM_PRICE_LISTS_DIR',
               value: join(sandbox.home, '.cache', 'mvm', 'price-lists'),
@@ -546,6 +560,17 @@ await describe({
       name: 'removes the machine a create left when its answer cannot be read',
       fn: async () => {
         await using sandbox = await createSandbox({},);
+        // A create may start a background bake through the systemd-run on PATH:
+        // only a stand-in may be there.
+        await installFakeSystemdRun({ sandbox, },);
+        using _path = withEnv({
+          name: 'PATH',
+          value: sandbox.bin,
+        },);
+        using _virsh = withEnv({
+          name: 'MVM_FAKE_VIRSH_DIR',
+          value: sandbox.state,
+        },);
         using _prices = withEnv({
           name: 'MVM_PRICE_LISTS_DIR',
           value: join(sandbox.home, '.cache', 'mvm', 'price-lists'),

@@ -48,6 +48,7 @@ import {
   it,
   LAST_RESORT_MS,
 } from '../../fixture.test-limits.ts';
+import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
 
 const BACKEND = [
   '--backend',
@@ -835,7 +836,7 @@ await describe({
       fn: async () => {
         await using box = await connectionCase({
           world: {
-            controlDelayMs: 4_000,
+            controlHeld: true,
             tunnelOutlivesMachine: true,
           },
         },);
@@ -888,6 +889,8 @@ await describe({
           -(child.pid ?? 0),
           'SIGINT',
         );
+        // Only now may `ssh -O` answer: the interrupt has been sent while it ran.
+        await releaseStandIns(box.state,);
         expect(await ended,).toBe('',);
         expect(await until(() => !runs(pid,),),).toBe(true,);
       },

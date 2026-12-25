@@ -193,7 +193,7 @@ export type GcloudWorld = {
   readonly tunnelRefusals?: number;
   readonly tunnelDelayMs?: number;
   readonly tunnelOutlivesMachine?: boolean;
-  readonly controlDelayMs?: number;
+  readonly controlHeld?: boolean;
   readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
   readonly scpFails?: string;

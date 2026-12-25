@@ -13,7 +13,8 @@
  A test must pass with any value. Unset, which is every normal run, nothing
  waits.
 
- Stand-ins a test writes into its own file as text are not slowed by this.
+ A stand-in a test writes out itself, rather than through the CLI harness, is
+ not slowed by this.
 
  @module
  */
@@ -39,7 +40,8 @@ export async function pauseStandIn(): Promise<void> {
    */
   const milliseconds = Number(process.env[STAND_IN_PAUSE_ENV] ?? '',);
   if (milliseconds > 0)
-    await delay(milliseconds,);}
+    await delay(milliseconds,);
+}
 
 /**
  The variable, for a child process whose environment a harness builds from
