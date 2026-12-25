@@ -241,7 +241,8 @@ async function machineUnder({
     ['interrupts', 'MCE: 0 0 x\nMCP: 6 6 y\nTHR: 0 0 z\nDFR: 0 0 w\n',],
     ['mc/machinecheck0/check_interval', '300\n',],
     ['mc/machinecheck0/ignore_ce', '0\n',],
-    ['boot_id', '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f\n',],
+    // The watcher only compares this text, so the test's own words stand for a boot id.
+    ['boot_id', 'the-one-boot-of-this-test\n',],
     ['stat', 'cpu 1 2 3\nbtime 1795947535\n',],
     ['uptime', '2562.16 70941.80\n',],
     ['dmesg_restrict', '1\n',],
