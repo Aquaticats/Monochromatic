@@ -54,6 +54,7 @@ import { AwsCreateFailureError, } from './refusal-kinds.ts';
 import {
   reachAwsMachine,
 } from './ssh-through-session.ts';
+import type { AwsMarket, } from './sizes-candidates.ts';
 import { requireSessionPlugin, } from './session-manager-connection.ts';
 
 /**
@@ -131,6 +132,7 @@ function refuseOtherImage(image?: string,): void {
  ```
  */
 export async function awsCreate({
+  awsMarket,
   deleteAfter,
   image,
   location,
@@ -142,6 +144,7 @@ export async function awsCreate({
   serverType,
   vcpus,
 }: {
+  readonly awsMarket?: AwsMarket;
   readonly name: string;
   readonly deleteAfter?: string;
   readonly image?: string;
@@ -222,6 +225,7 @@ export async function awsCreate({
       publicKey,
     ] = await Promise.all([
       readAwsCreateOffers({
+        ...((awsMarket === undefined) ? {} : { awsMarket, }),
         ...((image === undefined) ? {} : { image, }),
         ...((location === undefined) ? {} : { location, }),
         ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
@@ -316,8 +320,19 @@ export async function awsCreate({
         zone: (zone === '') ? region : zone,
       },),);
       return {
+        machineKind: 'virtual-machine',
+        osFamily: 'linux',
         provider: 'aws',
         providerName: `${VM_PREFIX}${name}`,
+        size: {
+          ...((offer.usdPerHour === undefined) ? {} : { hourlyPrice: {
+            amount: offer.usdPerHour,
+            currency: 'USD',
+          }, }),
+          memoryGiB: offer.memoryGiB,
+          name: offer.name,
+          vcpus: offer.vcpus,
+        },
         sizeLine,
         zone,
       };

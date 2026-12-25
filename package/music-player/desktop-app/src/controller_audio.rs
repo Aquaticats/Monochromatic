@@ -191,9 +191,8 @@ impl Controller {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { sourceRoot: this.sourceRoot, selected: this.queue.currentPath() ?? null,
-        //          positionSecs, shuffle: this.queue.shuffleMode(),
-        //          repeatTrack: this.queue.repeatTrack() };
+        // return { sourceRoot: this.sourceRoot, selectedSealed,
+        //          positionSecs, playbackMode: this.queue.playbackMode() };
         // ```
         // A restored track still being opened keeps its stored position.
         let position_now: f64 = if self.selection_open.is_some() && self.queue.current_path().is_none() {
@@ -266,14 +265,12 @@ impl Controller {
                 position_secs: position_now,
                 written_at_nanos: position_written_at_nanos.unwrap_or(0),
             }),
-            // A name an older session holds readable goes now, so its hash is kept in its place.
-            None if stored.source_root == self.source_root => crate::session::place_by_hash_of(&stored),
+            None if stored.source_root == self.source_root => stored.last_place.clone(),
             None => None,
         };
         return Session {
             last_place,
             source_root: self.source_root.clone(),
-            selected: None,
             selected_sealed,
             // A place is written here, so no visit is newer; `keeping_what_is_not_known` puts it back otherwise.
             visited_since_the_place: false,

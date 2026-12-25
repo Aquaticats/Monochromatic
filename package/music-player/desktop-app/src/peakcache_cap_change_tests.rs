@@ -505,11 +505,10 @@ fn a_chosen_limit_opens_the_cache_under_the_chosen_cap() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [, , gains] = spawn(Some(cacheDir), false, Some(SEED_SECRET), Some(1));
+    // const [, , gains] = spawn(Some(cacheDir), Some(SEED_SECRET), Some(1));
     // ```
     let (_read_tx, _write_tx, gains) = super::spawn(
         Some(dir.join("actor-cache")),
-        false,
         Some(SEED_SECRET),
         Some(1),
     );
@@ -523,11 +522,10 @@ fn a_chosen_limit_opens_the_cache_under_the_chosen_cap() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [, , autoGains] = spawn(Some(autoCacheDir), false, Some(SEED_SECRET), None);
+    // const [, , autoGains] = spawn(Some(autoCacheDir), Some(SEED_SECRET), None);
     // ```
     let (_auto_read, _auto_write, auto_gains) = super::spawn(
         Some(dir.join("auto-cache")),
-        false,
         Some(SEED_SECRET),
         None,
     );

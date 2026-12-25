@@ -100,7 +100,8 @@ and guest agent.
   `pull`,
   `list`,
   `destroy`,
-  `leftovers` and `sizes` are built,
+  `leftovers`,
+  `sizes` and `run-commit` are built,
   and it spends real money:
   see [The AWS backend](#the-aws-backend).
 - **beam**:
@@ -168,7 +169,8 @@ and guest agent.
    `nested-podman` or `container-kernel-missing-system-call`)
    runs only on virtual machines:
    this workstation's libvirt while `LXO` admits it,
-   then Beam and Google Cloud Compute Engine machines in every region,
+   then Beam,
+   Google Cloud Compute Engine and Amazon EC2 machines in every region,
    ordered by hourly price
    (spot before standard where spot is cheaper);
    no container is ever tried for it,
@@ -193,7 +195,8 @@ and guest agent.
    which keeps no prepared state for such a job,
    or this workstation's libvirt first while `LXO` admits it for a virtual-machine
    job,
-   then the cheapest Beam and Google Cloud virtual-machine offer;
+   then the cheapest Beam,
+   Google Cloud and Amazon virtual-machine offer;
    Google Cloud Run jobs are passed over with the reason that a job has no
    standing filesystem between executions and refuses file push and pull;
    the refusal names every offer passed over and suggests `--needs-vm` when the
@@ -203,6 +206,19 @@ and guest agent.
    it records the provider that ran the ephemeral machine and names it in the
    answer.
    `--needs-vm` keeps a `run-commit` job on virtual machines.
+   Amazon is asked like the other places:
+   its offers come from the same size listing `sizes` reads
+   (sizes,
+   spot prices and the account limit),
+   each with its hourly price,
+   and are ordered with Beam's and Google Cloud's by price.
+   A missing or ended Amazon sign-in leaves Amazon out with one line in the log,
+   and nothing fails because of it;
+   a refusal there moves to the next offer as anywhere else.
+   Amazon keeps no template between runs,
+   so each run prepares a fresh machine from scratch;
+   each Amazon offer line says so,
+   and a measured setup of an 8-vCPU machine took 378 s.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
    Runs on any platform;
@@ -385,9 +401,9 @@ its `create`,
 `pull`,
 `list`,
 `destroy`,
-`leftovers` and `sizes` work,
-and its `run`,
-`run-commit` and clones are not built.
+`leftovers`,
+`sizes` and `run-commit` work,
+and its `run` and clones are not built.
 
 Prices for container offers come from each host's own list:
 Beam's published CPU pricing tiers,
@@ -845,7 +861,8 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 
 The command runs on `beam`,
 `gcloud`,
-`libvirt` and `auto`.
+`libvirt`,
+`aws` and `auto`.
 After a measured run on `run` or `run-commit`,
 `mvm` prints one line on standard error naming the machine kind and size,
 setup and command time,
@@ -883,6 +900,22 @@ names it in the answer.
 When no offer can run the job,
 the refusal names every offer tried or passed over and says that
 `--needs-vm` allows a virtual machine when the job needs one.
+On `aws`,
+each run rents a fresh Ubuntu 24.04 machine,
+checks out the pushed commit,
+runs the command line as root,
+streams its output,
+brings back any `--pull` file,
+ends with the command's exit code and destroys the machine.
+It keeps no template,
+image,
+disk,
+schedule or record of the checkout between runs;
+the standing resources described in [What stands in the account](#what-stands-in-the-account) remain.
+`--location` names the regions searched and without it every enabled region is searched.
+A run needs the AWS CLI sign-in and Amazon's Session Manager plugin that `create` needs.
+It spends real money on the rented machine at its spot or on-demand hourly price,
+and the report gives the cost over setup and command time.
 
 Only a pushed commit can be checked out,
 because the machine fetches it anonymously from the public remote the worktree configures;
@@ -896,9 +929,19 @@ The check first asks the remote for the tips of its branches and tags,
 fetches those tips into the checkout's object store with no branch,
 remote-tracking or tag name written when the commit is none of them,
 and reads reachability from them.
-The guest resets tracked files to that exact commit and deletes untracked non-ignored files,
-but keeps ignored files,
-so ignored dependency and build folders stay in the worktree's template.
+The guest resets tracked files to that exact commit and deletes every other file,
+so a later run starts with the same files as a first one and no test reads what an earlier run built.
+Only folders whose own tool compares them with their sources stay in the worktree's template:
+`node_modules`,
+Cargo's `target`,
+`.pants.d`,
+`.gradle`,
+`.kotlin`,
+and `build` beside a Gradle build file.
+The template is a cache,
+never a place to keep results:
+a run that finds no room in one zone starts fresh in another.
+Bring files back with `--pull`.
 A run without `--name` derives the template name from the canonical path of the worktree:
 the same worktree finds its warm template again and another worktree never does,
 and the name is a twelve-character hash under `wt-` (or the two lowercase letters given with `--prefix`),
@@ -927,6 +970,16 @@ The local libvirt port still saves its template after the command.
 What a run changes outside the checkout is still kept in the template that is
 saved after the command;
 keeping those changes out is a separate task that stays open.
+A kept template holds the run's checkout,
+ignored build output and installed packages,
+and temporary files are not kept:
+when a provider's template is a snapshot of a running machine,
+as on Beam,
+setup makes a fresh empty `/root/mvm-run-commit/tmp` of mode 1777
+and bind-mounts it on `/tmp` before the checkout,
+so a file an earlier run left in `/tmp` is gone
+and the next run sees an empty `/tmp`;
+a provider whose template boots afresh gets an empty `/tmp` from boot.
 A listed template whose disk is gone is replaced in one line and the run makes
 a new one without asking other zones for it.
 The guest command's global Git configuration is an empty file under
@@ -995,7 +1048,15 @@ it starts detached there with
 its output and exit status kept in files while it runs,
 so a dropped SSH connection reconnects from the last byte the caller read
 instead of ending the command.
-A machine that is gone ends the run with status 121 and a sentence naming it.
+Before a reconnect the machine is looked up again;
+a listing that got no answer is asked again with pauses for a bounded time,
+and the connection keeps trying,
+while only an answer that named no machine,
+or named it stopped or terminated,
+ends the run with status 121 and a sentence naming it.
+A wait in which every listing try stayed without an answer says this computer
+got no answer from gcloud,
+not that the machine is gone.
 [What a dropped connection does to a command](doc/what-a-dropped-connection-does-to-a-command.md)
 names what each backend's source does and why a silent Google Cloud session
 broke off after about twenty minutes before the keep-alive option was added.
@@ -1192,9 +1253,11 @@ A machine is made,
 reached,
 given files,
 listed and destroyed,
-and `sizes` prints which machines a request may get and what each costs an hour.
+`sizes` prints which machines a request may get and what each costs an hour,
+and `run-commit` runs one command line on a fresh machine.
+`auto` asks Amazon alongside Beam and Google Cloud,
+ordered by price.
 `run`,
-`run-commit`,
 clones,
 a shell and images other than Ubuntu 24.04 are not built,
 and each is refused with a sentence saying so.
@@ -1260,6 +1323,35 @@ nothing comes through,
 and `ssh` says that the banner exchange timed out.
 `mvm` says so in one line.
 
+### A run-commit job
+
+`mvm --backend aws run-commit` runs one command line on a fresh Ubuntu 24.04
+Amazon machine.
+It checks out the pushed commit of the current worktree,
+installs the dev tools the run needs,
+runs the command line as root,
+streams the command's own output as it arrives,
+brings back any `--pull` file,
+ends with the command's exit code and destroys the machine.
+It keeps no template,
+image,
+disk,
+schedule or checkout between runs:
+every run rents a fresh machine and ends it.
+The standing resources in [What stands in the account](#what-stands-in-the-account)
+remain.
+`--location` names the regions searched,
+separated by commas;
+without it every enabled region is searched.
+The machine is chosen from the offers `sizes` lists,
+cheapest first,
+spot or on demand by price.
+A run needs the AWS CLI sign-in and the Session Manager plugin that `create`
+needs:
+see [Signing in](#signing-in).
+It spends real money at the rented machine's spot or on-demand hourly price,
+and the report gives the cost over setup and command time.
+
 ### When a machine ends by itself
 
 EC2 has no setting that deletes a machine after a time,
@@ -1297,15 +1389,17 @@ It calls the AWS CLI version 2 (`aws`),
 which keeps the sign-in;
 `MVM_AWS_COMMAND` names another command,
 as a JSON array.
-The sign-in is meant to be an IAM Identity Center profile.
-`MVM_AWS_PROFILE` names it,
-and without it the CLI chooses its default:
+It signs in with the profile `mvm`,
+an IAM Identity Center profile that may rent machines and do nothing else;
+`MVM_AWS_PROFILE` names another.
+The CLI's default profile is never used unasked,
+because a person's own sign-in may hold every right of the account:
 
 ```sh
 # package/mvm/cli/README.md
 aws configure sso --profile mvm
 aws sso login --profile mvm
-MVM_AWS_PROFILE=mvm mvm --backend aws sizes --vcpus 4 --memory 8
+mvm --backend aws sizes --vcpus 4 --memory 8
 ```
 
 When nobody is signed in,
@@ -1564,9 +1658,16 @@ reading the quota through `gcloud quotas info describe` and counting running mac
 the one-second destroy listing poll interval and the two-second SSH readiness
 poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
+`MVM_GCLOUD_LIST_TIMEOUT_MS`,
+`MVM_GCLOUD_ANSWER_WAIT_MS` and `MVM_GCLOUD_ANSWER_PAUSE_MS` override the one-minute listing deadline,
+the two-minute bounded wait for an answer and the two-second pause between two tries
+the same way.
 A command on a fresh instance is tried again every two seconds while IAP answers
 `4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
 up to 120 seconds;
+a readiness probe that ended without an exit status,
+its deadline having ended it or a signal,
+is tried again the same way inside the time the readiness wait already has;
 the probe's first IAP connection took 31.335 seconds
 ([what the Google Cloud probe measured](doc/what-the-google-cloud-probe-measured.md),
 section `2. Startup`) and a real default `mvm run` on 2026-12-20 waited 31.729
@@ -1576,6 +1677,11 @@ seconds from its first attempt,
 Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
+a create command that gave no answer is answered for by the instance listing:
+a machine the listing names as standing is kept as the created one,
+and only a listing that answered with none standing removes the candidate disk
+and reports the create failed,
+while a listing that never answered says this computer got no answer from gcloud;
 a name-conflict refusal leaves another caller's machine alone.
 A create may name `--delete-after DURATION` to have Google Cloud delete the machine
 whatever happens here,
@@ -1636,8 +1742,41 @@ Expired mvm-labelled images met by a listing are deleted,
 and `mvm --backend gcloud leftovers` names each stored image with its age and
 `mvm --backend gcloud remove-image <name>`;
 neither that command nor any other touches an image without mvm's label.
+A Google Cloud `run-commit` with no kept template disk makes its fresh disk the
+same way:
+it reads the same listing beside its machine choice,
+uses the same `gcloudBootImageOf` rules (age,
+architecture,
+disk size),
+and boots the stored image when one fits.
+The disk made from a stored image is 50 GiB,
+the image's own disk size,
+where the plain-family run-commit disk stays 20 GiB;
+its labels stay `mvm=true`,
+`mvm-run-commit` and `mvm-run-host` until saved as the
+template,
+so no image label reaches the disk.
+A refused stored image falls back to the plain family with one line saying why
+and starts one bake;
+no image starts one detached bake in `mvm-gcloud-stored-image-bake`.
+A kept template disk still wins over any image.
+The guest preparation skips every component the image manifest names with the
+same release and install-line digest (Git,
+Node,
+pnpm,
+Pants,
+Rust,
+cargo-shadow,
+the linter,
+nextest,
+Podman,
+OpenSSH,
+git-lfs and the Ubuntu packages),
+and installs only a component whose entry differs or is absent.
 The rules,
-the life of an image and the cited Google Cloud pages are in
+the life of an image,
+the disk size,
+its cost and the cited Google Cloud pages are in
 [what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md).
 
 `mvm --backend gcloud create <name> --image cachyos-plain` starts a machine that runs plain CachyOS Server Edition,
@@ -1736,6 +1875,16 @@ or its JSON stops in the middle)
 is asked for once more before the listing is given up,
 and a message that quotes `gcloud` shows the beginning,
 the end and the length of a long output.
+An `instances list` or `disks list` that ended without an answer
+(at its deadline,
+by a signal,
+or with JSON that stops in the middle)
+is asked again with pauses until it answers or two minutes pass;
+only an answer that came and named no machine,
+or named it stopped or terminated,
+says a machine is gone,
+and a wait in which every try stayed without an answer says this computer got
+no answer from gcloud instead.
 Under `auto` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
@@ -4548,6 +4697,19 @@ the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
+
+The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
+On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,
+then links `/usr/bin/git` to `/opt/mvm-dev-tools/git/bin/git`.
+The diversion survives an upgrade or reinstall of Ubuntu's `git` package,
+which keeps its own binary at `/usr/bin/git.distrib`,
+and a later run of the recipe with a new digest removes the link and the diversion before it replaces its tools,
+then diverts and links again;
+a run with the digest already written in the marker changes nothing.
+Pacman has no diversion,
+and CachyOS needs none:
+its `git` package is at least as new as the recipe's pinned Git,
+so the recipe leaves `/usr/bin/git` alone there.
 Rust's toolchain is shared in `/opt/mvm-dev-tools/rustup`,
 while each account keeps its own Cargo folder in `$HOME/.cargo`.
 

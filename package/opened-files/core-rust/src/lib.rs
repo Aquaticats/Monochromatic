@@ -54,8 +54,19 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// What:
+///     `delivery` holds the queue and callback used by Linux and macOS.
+/// Why:
+///     Both systems receive opens while the program runs and hand them on the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as delivery from "./delivery";
+/// ```
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod delivery;
+/// What:
 ///     `linux` holds the Linux implementation,
-///     the only one that talks over a session bus.
+///     the one that talks over a session bus.
 /// Why:
 ///     The Linux code needs `zbus`,
 ///     which no other target compiles.
@@ -67,31 +78,63 @@ use std::time::Duration;
 #[cfg(target_os = "linux")]
 mod linux;
 /// What:
-///     `not_linux` holds the stand-in for every other system.
+///     `macos` holds the macOS implementation,
+///     which receives AppKit's open URLs through an added delegate method.
 /// Why:
-///     The crate must compile on macOS and Windows and answer "no bus" there.
+///     The macOS code needs the Objective-C runtime,
+///     which no other target compiles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import * as notLinux from "./not_linux"; // macOS and Windows
+/// // import * as macos from "./macos"; // macOS only
 /// ```
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+mod macos;
+/// What:
+///     `not_linux` holds the stand-in for every other system.
+/// Why:
+///     The crate must compile on Windows and the other systems without a bus or AppKit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as notLinux from "./not_linux"; // Windows and others
+/// ```
+#[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
 mod not_linux;
 
 /// What:
-///     `platform` names whichever of `linux` and `not_linux` the target compiled.
+///     `platform` names whichever of `linux`,
+///     `macos` and `not_linux` the target compiled.
 /// Why:
 ///     One definition below calls it on every system without a `cfg` of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // const platform = isLinux ? linux : notLinux;
+/// // const platform = isLinux ? linux : isMacos ? macos : notLinux;
 /// ```
 #[cfg(target_os = "linux")]
 use linux as platform;
+/// The same name on macOS.
+#[cfg(target_os = "macos")]
+use macos as platform;
 /// The same name on every other system.
-#[cfg(not(target_os = "linux"))]
+#[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
 use not_linux as platform;
+
+/// What:
+///     `install_macos_open_handler` adds the AppKit delegate method that receives Finder's
+///     opened songs and folders.
+/// Why:
+///     The player calls this after Slint has made its event loop and before it runs;
+///     a missing winit class or delegate logs one line and returns,
+///     never a panic.
+///     On Linux and Windows it does nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function installMacosOpenHandler(): void;
+/// ```
+pub use platform::install_macos_open_handler;
 
 /// What:
 ///     `STEP_BOUND` is the longest one bus step may take:
@@ -155,7 +198,11 @@ pub enum Started {
     HandedOver,
     /// No one held the name;
     /// this start holds it now and serves later starts.
-    Holding(Holder),
+    Holding(
+        /// What keeps the name for as long as this start runs,
+        /// and hands over the files later starts send.
+        Holder,
+    ),
     /// There is no bus,
     /// or the name was taken and this start had no files to hand over,
     /// or the holder did not take them;
@@ -213,17 +260,17 @@ pub fn hand_over_or_serve(
 }
 
 /// What:
-///     `#[cfg(all(test, not(target_os = "linux")))]` compiles the stub's tests only
-///     for test builds on the other systems;
+///     `#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos")))]` compiles the
+///     stub's tests only for test builds on the other systems;
 ///     `#[path]` names the sidecar file they live in.
 /// Why:
-///     Linux has no stub to test,
-///     and its tests live beside `linux.rs`.
+///     Linux and macOS have no stub to test,
+///     and their tests live beside their own modules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // if (!isLinux && isTest) import './lib_tests';
+/// // if (!isLinux && !isMacos && isTest) import './lib_tests';
 /// ```
-#[cfg(all(test, not(target_os = "linux")))]
+#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos")))]
 #[path = "lib_tests.rs"]
 mod tests;

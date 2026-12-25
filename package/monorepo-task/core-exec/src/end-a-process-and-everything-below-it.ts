@@ -22,6 +22,12 @@ import { promisify, } from 'node:util';
 export const HAS_GROUPS: boolean = process.platform !== 'win32';
 
 /**
+ How long a program's output may stay open after the program and its group are gone. Nothing is left to write then, so it
+ ends at once unless a process outside the group holds it, and this wait is what keeps that process from holding the run.
+ */
+export const HELD_OUTPUT_MILLISECONDS = 10_000;
+
+/**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
  The generic `promisify(execFile)` form trips `strict-void-return`;
  see `doc/troubleshooting/oxlint-promisify-void-return.md`.
@@ -34,16 +40,18 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
- Tells whether a caught value carries an error code.
+ Tells whether a signal was refused because its process has already ended.
+ It asks for this one code itself: the shared guards on error codes are a package,
+ and nothing is installed where the runner starts.
 
  @param error - value a catch received
 
- @returns true when the value is an object holding a string `code`
+ @returns true when the value carries the code for a process that does not exist
  */
-function hasErrorCode(error: unknown,): error is { readonly code: string; } {
+function saysTheProcessHasEnded(error: unknown,): boolean {
   return ((typeof error) === 'object') && (error !== null)
     && ('code' in error)
-    && ((typeof error.code) === 'string');
+    && (error.code === 'ESRCH');
 }
 
 /**
@@ -96,7 +104,7 @@ export function signalIfThere({
   }
   catch (error) {
     // Already gone is the ordinary answer, so it says nothing.
-    if (!(hasErrorCode(error,) && (error.code === 'ESRCH'))) {
+    if (!saysTheProcessHasEnded(error,)) {
       console.error(`cannot send ${signal} to process ${String(target,)}: ${String(error,)}`,);
     }
     return false;
@@ -172,12 +180,12 @@ async function descendantsOf(root: number,): Promise<readonly number[]> {
 }
 
 /**
- Ends a test file's process and everything it started.
+ Ends a program's process and everything it started, such as a test file's or a task's.
 
  The group is stopped before the processes are listed, so that none of it starts another between the listing and the
  end.
 
- @param pid - the file's process number, which is also its group's
+ @param pid - the program's process number, which is also its group's
 
  @example
  ```ts

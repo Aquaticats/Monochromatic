@@ -58,6 +58,7 @@ import {
   resultTargetsOf,
   RUN_COMMIT_DISK_WEIGHT,
   RUN_COMMIT_REPOSITORY_DIR,
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   runCommitNeedsOf,
   runCommitPreparationScriptOf,
   runCommitScriptOf,
@@ -110,6 +111,30 @@ import { endAtTheLastResort, } from './fixture.wait-with-an-end.ts';
  launcher needs Node on the restricted test `PATH`.
  */
 const GIT_DIRECTORY = '/usr/bin';
+
+/**
+ Deadline of one listing call in the late-listing cases, small so the test does
+ not wait a real minute.
+ */
+const LATE_LISTING_TIMEOUT_MS = 3_000;
+
+/**
+ Bounded wait for an answer in the late-listing cases, small so the test does
+ not wait two real minutes.
+ */
+const LATE_LISTING_ANSWER_WAIT_MS = 12_000;
+
+/**
+ Pause between two listing tries in the late-listing cases.
+ */
+const LATE_LISTING_ANSWER_PAUSE_MS = 1;
+
+/**
+ Longest the never-answering listing case may take together, far above its
+ small bounds and far below a real minute-long wait.
+ */
+const NEVER_ANSWERING_LISTING_CASE_MS = 60_000;
+
 
 /**
  The account processor quota refusal a real shared-tier create answered on
@@ -1883,6 +1908,9 @@ await describe({
             expect(execCall,).toBeDefined();
             expect(execCall?.join(' ',),).toContain(fixture.commit,);
             expect(execCall?.join(' ',),).toContain('https://example.invalid/owner/repo.git',);
+            expect(execCall?.join(' ',),).toContain('mount --bind',);
+            // The script stands quoted once more in the call, so its own quotes are not looked for.
+            expect(execCall?.join(' ',),).toContain('/root/mvm-run-commit/tmp',);
             /**
              Second run in the same worktree boots from the template and destroys its machine.
              */
@@ -2616,7 +2644,7 @@ await describe({
               },
             },);
             expect(result.exitCode,).toBe(1,);
-            expect(result.stderr,).toContain('runs on the beam, gcloud, libvirt and auto backends',);
+            expect(result.stderr,).toContain('runs on the aws, beam, gcloud, libvirt and auto backends',);
           },
         },),
       ],
@@ -2720,6 +2748,8 @@ await describe({
             expect(command,).toContain('systemd-run',);
             expect(command,).toContain('--expand-environment=no',);
             expect(command,).toContain('--property=IOWeight=10',);
+            expect(command,).not.toContain('mount --bind',);
+            expect(command,).not.toContain('/root/mvm-run-commit/tmp',);
             expect(await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'delete', },),)
               .toHaveLength(1,);
             const leftovers = await runCli({
@@ -3934,6 +3964,127 @@ await describe({
             expect((world.disks ?? [])[0]?.name,).toBe(diskName,);
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
               .toEqual([],);
+          },
+        },),
+        it({
+          name: 'asks a late instances listing again until it answers and ends the run with the command\'s status',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                instanceListHangsTimes: 1,
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: {
+                ...await gcloudCliEnv({ sandbox, state, },),
+                MVM_GCLOUD_ANSWER_PAUSE_MS: String(LATE_LISTING_ANSWER_PAUSE_MS,),
+                MVM_GCLOUD_ANSWER_WAIT_MS: String(LATE_LISTING_ANSWER_WAIT_MS,),
+                MVM_GCLOUD_LIST_TIMEOUT_MS: String(LATE_LISTING_TIMEOUT_MS,),
+              },
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
+            expect(result.exitCode,).toBe(0,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },),)
+              .toHaveLength(1,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'delete', },),)
+              .toHaveLength(1,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'says the machine is gone when a listing answers without it',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                machineVanishesAfterReadinessProbe: true,
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+            expect(result.stderr,).toContain('is gone',);
+            expect(result.stderr,).not.toContain('no Google Cloud machine is named',);
+          },
+        },),
+        it({
+          name: 'ends with a bounded honest message saying this computer got no answer from gcloud when a listing never answers',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                instanceListNeverAnswers: true,
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const started = Date.now();
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: {
+                ...await gcloudCliEnv({ sandbox, state, },),
+                MVM_GCLOUD_ANSWER_PAUSE_MS: String(LATE_LISTING_ANSWER_PAUSE_MS,),
+                MVM_GCLOUD_ANSWER_WAIT_MS: String(LATE_LISTING_ANSWER_WAIT_MS,),
+                MVM_GCLOUD_LIST_TIMEOUT_MS: String(LATE_LISTING_TIMEOUT_MS,),
+              },
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('this computer got no answer from gcloud',);
+            expect(result.stderr,).not.toContain('is gone',);
+            expect(Date.now() - started,).toBeLessThan(NEVER_ANSWERING_LISTING_CASE_MS,);
+          },
+        },),
+        it({
+          name: 'tries an SSH readiness probe ended by a signal again and runs the command',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                signalledOnce: '--command=true',
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
+            expect(result.exitCode,).toBe(0,);
+            const sweeps = await gcloudCallsOf({ first: 'compute', second: 'ssh', state, },);
+            expect(sweeps.filter(function isReadiness(call,) {
+              return call.includes('--command=true',);
+            },).length,).toBeGreaterThanOrEqual(2,);
           },
         },),
       ],

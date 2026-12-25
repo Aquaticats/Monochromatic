@@ -534,6 +534,22 @@ const deadline = Date.now() + ${LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS};
       name: 'prune removes incremental folders and this package artifacts and reports sizes',
       fn: async function prunesTarget() {
         await using fixture = await createStepFixture();
+        // The real program, refused while another one runs: a search that walks the tree while a second one deletes from
+        // it meets folders that are gone and ends with an error, which showed as a red run now and then.
+        await fixture.writeProgram({
+          name: 'find',
+          source: recorder('find', `
+const running = path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'find-is-running');
+try { fs.mkdirSync(running); }
+catch (error) {
+  console.error('a second find started while one ran: ' + error.code);
+  process.exit(1);
+}
+const real = require('node:child_process').spawnSync('/usr/bin/find', process.argv.slice(2), { stdio: 'inherit' });
+fs.rmdirSync(running);
+process.exit(real.status ?? 1);
+`,),
+        },);
         await fixture.writeProgram({
           name: 'du',
           source: recorder('du', 'process.exit(0);',),

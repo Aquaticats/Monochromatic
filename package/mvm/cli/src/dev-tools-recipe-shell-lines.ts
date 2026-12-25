@@ -2,7 +2,9 @@
  The POSIX shell lines that prepare a plain Ubuntu 24.04 or plain CachyOS as
  root for the repository's dev tools: the system's packages, the archives the
  lock file pins, and the script assembled from those steps and the tool
- builders.
+ builders. Every component's install is guarded by its manifest entry, so a
+ machine from a stored image installs only the components whose release or
+ install lines differ.
 
  The digest is left as a placeholder so the caller can hash the script before
  writing the digest into the marker.
@@ -14,10 +16,13 @@ import {
   DEV_TOOLS_BIN_DIR,
   DEV_TOOLS_DIGEST_PLACEHOLDER,
   DEV_TOOLS_DOWNLOAD_PATH,
+  DEV_TOOLS_GIT_LFS_PREFIX,
+  DEV_TOOLS_GIT_PREFIX,
   DEV_TOOLS_LINTER_DIR,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_NEXTEST_DIR,
   DEV_TOOLS_NODE_DIR,
+  DEV_TOOLS_OPENSSH_PREFIX,
   DEV_TOOLS_PANTS_DIR,
   DEV_TOOLS_PNPM_DIR,
   DEV_TOOLS_PODMAN_DIR,
@@ -28,10 +33,16 @@ import {
 } from './dev-tools-recipe-paths.ts';
 import type { CompiledProgramRecipeEntries, } from './dev-tools-compiled-programs.ts';
 import { cargoShadowInstallLinesOf, } from './dev-tools-recipe-cargo-shadow.ts';
+import {
+  archiveInstallLinesOf,
+  binaryInstallLinesOf,
+  componentLinesOf,
+} from './dev-tools-recipe-component-lines.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
   devToolsPackageInstallLinesOf,
+  devToolsPackagesOf,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
 import {
@@ -41,106 +52,13 @@ import {
   opensshBuildLinesOf,
   quotedWord,
   rustLinesOf,
+  systemGitCleanupLinesOf,
+  systemGitPathLinesOf,
 } from './dev-tools-recipe-tool-lines.ts';
 import {
   guestAccountLinesOf,
   manifestLinesOf,
 } from './dev-tools-recipe-guest-lines.ts';
-
-//region Helpers
-
-/**
- Lines that install one archive under a destination folder after checking its
- recorded sha256.
-
- @param archivePath - temporary archive path
-
- @param compressFlag - tar compression flag, `--gzip` or `--xz`
-
- @param destination - folder to unpack into
-
- @param release - release name, address and sha256
-
- @param stripComponents - leading archive folders to strip
-
- @returns shell lines
-
- @example
- ```ts
- archiveInstallLinesOf({ archivePath: '/root/mvm-dev-tools-download', compressFlag: '--gzip', destination: '/opt/mvm-dev-tools/node', release: pins.node, stripComponents: 1 });
- ```
- */
-function archiveInstallLinesOf({
-  archivePath,
-  compressFlag,
-  destination,
-  release,
-  stripComponents,
-}: {
-  readonly archivePath: string;
-  readonly compressFlag: string;
-  readonly destination: string;
-  readonly release: {
-    readonly release: string;
-    readonly sha256: string;
-    readonly url: string;
-  };
-  readonly stripComponents: number;
-},): readonly string[] {
-  return [
-    `  echo ${quotedWord(`mvm dev tools: installing ${release.release}`,)}`,
-    `  mkdir --parents ${destination}`,
-    `  curl --fail --location --retry 2 --max-time 600 --output ${archivePath} ${release.url}`,
-    String.raw`  printf '%s  %s\n' ${release.sha256} ${archivePath} | sha256sum --check --strict -`,
-    `  tar --extract ${compressFlag} --file ${archivePath} --directory ${destination} --strip-components=${String(stripComponents,)}`,
-    `  rm --force ${archivePath}`,
-  ];
-}
-
-/**
- Lines that install one single binary release after checking its recorded
- sha256.
-
- @param archivePath - temporary download path
-
- @param destination - final binary path
-
- @param release - release name, address and sha256
-
- @returns shell lines
-
- @example
- ```ts
- binaryInstallLinesOf({ archivePath: '/root/mvm-dev-tools-download', destination: '/opt/mvm-dev-tools/pants/pants', release: pins.pants });
- ```
- */
-function binaryInstallLinesOf({
-  archivePath,
-  destination,
-  release,
-}: {
-  readonly archivePath: string;
-  readonly destination: string;
-  readonly release: {
-    readonly release: string;
-    readonly sha256: string;
-    readonly url: string;
-  };
-},): readonly string[] {
-  return [
-    `  echo ${quotedWord(`mvm dev tools: installing ${release.release}`,)}`,
-    `  mkdir --parents ${destination.slice(
-      0,
-      destination.lastIndexOf('/',),
-    )}`,
-    `  curl --fail --location --retry 2 --max-time 600 --output ${archivePath} ${release.url}`,
-    String.raw`  printf '%s  %s\n' ${release.sha256} ${archivePath} | sha256sum --check --strict -`,
-    `  install --mode=0755 ${archivePath} ${destination}`,
-    `  rm --force ${archivePath}`,
-  ];
-}
-
-//endregion Helpers
 
 //region Script
 
@@ -191,6 +109,12 @@ export function devToolsRecipeTemplateOf({
    */
   const compiledOpenssh = (opensshCompiled === undefined) ? {} : { compiledSha256: opensshCompiled.sha256, };
   /**
+   Manifest value of each component: its release or package list and a digest
+   of the lines that install it, so a changed way of installing the same
+   release installs that component again.
+   */
+  const componentValues: Record<string, string> = {};
+  /**
    Every line of the script, in order.
    */
   const lines: string[] = [
@@ -203,66 +127,174 @@ export function devToolsRecipeTemplateOf({
     `if test -f ${DEV_TOOLS_MANIFEST_PATH} && test "$(head --lines=1 ${DEV_TOOLS_MANIFEST_PATH} 2>/dev/null || true)" = "digest=$dev_tools_digest"; then`,
     '  exit 0',
     'fi',
+    'dev_tools_has() {',
+    `  test -f ${DEV_TOOLS_MANIFEST_PATH} || return 1`,
+    `  grep --fixed-strings --quiet --line-regexp -- "$1=$2" ${DEV_TOOLS_MANIFEST_PATH}`,
+    '}',
+    'link_tool() {',
+    '  target="$1"',
+    '  link="$2"',
+    '  if test -L "$link" && test "$(readlink "$link")" = "$target"; then',
+    '    return 0',
+    '  fi',
+    '  mkdir --parents "$(dirname "$link")"',
+    '  ln --force --symbolic "$target" "$link"',
+    '}',
     `mkdir --parents ${DEV_TOOLS_ROOT}`,
-    'rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm /opt/mvm-dev-tools/pants /opt/mvm-dev-tools/linter /opt/mvm-dev-tools/podman /opt/mvm-dev-tools/git /opt/mvm-dev-tools/git-lfs /opt/mvm-dev-tools/openssh /opt/mvm-dev-tools/rustup /opt/mvm-dev-tools/rustup-cargo /opt/mvm-dev-tools/cargo-nextest /opt/mvm-dev-tools/cargo-shadow /opt/mvm-dev-tools/cargo-shadow-bin /opt/mvm-dev-tools/bin',
-    'rm --force /opt/mvm-dev-tools/manifest /etc/profile.d/mvm-dev-tools-cargo-shadow.sh /usr/local/sbin/cargo /usr/local/bin/cargo-shadow',
-    ...devToolsPackageInstallLinesOf(system,),
-    `echo ${quotedWord(`mvm dev tools: installing node ${pins.node
-      .release}`,)}`,
-    `mkdir --parents ${DEV_TOOLS_NODE_DIR}`,
-    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.node
-      .url}`,
-    String.raw`printf '%s  %s\n' ${pins.node
-      .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
-    `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory ${DEV_TOOLS_NODE_DIR} --strip-components=1`,
-    `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
-    ...archiveInstallLinesOf({
-      archivePath: DEV_TOOLS_DOWNLOAD_PATH,
-      compressFlag: '--gzip',
-      destination: DEV_TOOLS_PNPM_DIR,
-      release: pins.pnpm,
-      stripComponents: 0,
+    ...componentLinesOf({
+      body: devToolsPackageInstallLinesOf(system,),
+      entries: { packages: devToolsPackagesOf(system,)
+        .join(' ',), },
+      remove: [],
+      values: componentValues,
     },),
-    `chmod 0755 ${DEV_TOOLS_PNPM_DIR}/pnpm`,
-    ...binaryInstallLinesOf({
-      archivePath: DEV_TOOLS_DOWNLOAD_PATH,
-      destination: `${DEV_TOOLS_PANTS_DIR}/pants`,
-      release: pins.pants,
+    ...componentLinesOf({
+      body: [
+        `echo ${quotedWord(`mvm dev tools: installing node ${pins.node
+          .release}`,)}`,
+        `mkdir --parents ${DEV_TOOLS_NODE_DIR}`,
+        `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.node
+          .url}`,
+        String.raw`printf '%s  %s\n' ${pins.node
+          .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
+        `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory ${DEV_TOOLS_NODE_DIR} --strip-components=1`,
+        `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
+      ],
+      entries: { node: pins.node
+        .release, },
+      remove: [DEV_TOOLS_NODE_DIR,],
+      values: componentValues,
     },),
-    ...archiveInstallLinesOf({
-      archivePath: DEV_TOOLS_DOWNLOAD_PATH,
-      compressFlag: '--gzip',
-      destination: DEV_TOOLS_LINTER_DIR,
-      release: pins.linter,
-      stripComponents: 1,
+    ...componentLinesOf({
+      body: [
+        ...archiveInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          compressFlag: '--gzip',
+          destination: DEV_TOOLS_PNPM_DIR,
+          release: pins.pnpm,
+          stripComponents: 0,
+        },),
+        `chmod 0755 ${DEV_TOOLS_PNPM_DIR}/pnpm`,
+      ],
+      entries: { pnpm: pins.pnpm
+        .release, },
+      remove: [DEV_TOOLS_PNPM_DIR,],
+      values: componentValues,
     },),
-    `chmod 0755 ${DEV_TOOLS_LINTER_DIR}/monochromatic-lint`,
-    ...archiveInstallLinesOf({
-      archivePath: DEV_TOOLS_DOWNLOAD_PATH,
-      compressFlag: '--gzip',
-      destination: DEV_TOOLS_NEXTEST_DIR,
-      release: pins.nextest,
-      stripComponents: 0,
+    ...componentLinesOf({
+      body: binaryInstallLinesOf({
+        archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+        destination: `${DEV_TOOLS_PANTS_DIR}/pants`,
+        release: pins.pants,
+      },),
+      entries: { pants: pins.pants
+        .release, },
+      remove: [DEV_TOOLS_PANTS_DIR,],
+      values: componentValues,
     },),
-    `chmod 0755 ${DEV_TOOLS_NEXTEST_DIR}/cargo-nextest`,
-    ...cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),
-    ...archiveInstallLinesOf({
-      archivePath: DEV_TOOLS_DOWNLOAD_PATH,
-      compressFlag: '--gzip',
-      destination: DEV_TOOLS_PODMAN_DIR,
-      release: pins.podman,
-      stripComponents: 0,
+    ...componentLinesOf({
+      body: [
+        ...archiveInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          compressFlag: '--gzip',
+          destination: DEV_TOOLS_LINTER_DIR,
+          release: pins.linter,
+          stripComponents: 1,
+        },),
+        `chmod 0755 ${DEV_TOOLS_LINTER_DIR}/monochromatic-lint`,
+      ],
+      entries: { 'monochromatic-lint': pins.linter
+        .release, },
+      remove: [DEV_TOOLS_LINTER_DIR,],
+      values: componentValues,
     },),
-    ...gitBuildLinesOf({
-      ...compiledGit,
-      pins,
+    ...componentLinesOf({
+      body: [
+        ...archiveInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          compressFlag: '--gzip',
+          destination: DEV_TOOLS_NEXTEST_DIR,
+          release: pins.nextest,
+          stripComponents: 0,
+        },),
+        `chmod 0755 ${DEV_TOOLS_NEXTEST_DIR}/cargo-nextest`,
+      ],
+      entries: { 'cargo-nextest': pins.nextest
+        .release, },
+      remove: [DEV_TOOLS_NEXTEST_DIR,],
+      values: componentValues,
     },),
-    ...gitLfsLinesOf(pins,),
-    ...opensshBuildLinesOf({
-      ...compiledOpenssh,
-      pins,
+    ...componentLinesOf({
+      body: cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),
+      entries: { 'cargo-shadow': pins.cargoShadow
+        .release, },
+      remove: [
+        '/opt/mvm-dev-tools/cargo-shadow',
+        '/opt/mvm-dev-tools/cargo-shadow-bin',
+        '/usr/local/sbin/cargo',
+        '/usr/local/bin/cargo-shadow',
+        '/etc/profile.d/mvm-dev-tools-cargo-shadow.sh',
+      ],
+      values: componentValues,
     },),
-    ...rustLinesOf(pins,),
+    ...componentLinesOf({
+      body: archiveInstallLinesOf({
+        archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+        compressFlag: '--gzip',
+        destination: DEV_TOOLS_PODMAN_DIR,
+        release: pins.podman,
+        stripComponents: 0,
+      },),
+      entries: { podman: pins.podman
+        .release, },
+      remove: [DEV_TOOLS_PODMAN_DIR,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        ...systemGitCleanupLinesOf(system,),
+        ...gitBuildLinesOf({
+          ...compiledGit,
+          pins,
+        },),
+        ...systemGitPathLinesOf(system,),
+      ],
+      entries: { git: pins.git
+        .release, },
+      remove: [DEV_TOOLS_GIT_PREFIX,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: gitLfsLinesOf(pins,),
+      entries: { 'git-lfs': pins.gitLfs
+        .release, },
+      remove: [DEV_TOOLS_GIT_LFS_PREFIX,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: opensshBuildLinesOf({
+        ...compiledOpenssh,
+        pins,
+      },),
+      entries: { openssh: pins.openssh
+        .release, },
+      remove: [DEV_TOOLS_OPENSSH_PREFIX,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: rustLinesOf(pins,),
+      entries: {
+        'rust': pins.rust
+          .release,
+        'rustup-init': pins.rustupInit
+          .release,
+      },
+      remove: [
+        DEV_TOOLS_RUSTUP_HOME,
+        DEV_TOOLS_RUSTUP_CARGO_HOME,
+      ],
+      values: componentValues,
+    },),
     `mkdir --parents ${DEV_TOOLS_BIN_DIR}`,
     `printf '%s\\n' '#!/bin/sh' 'export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}' 'exec ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup "$@"' > ${DEV_TOOLS_BIN_DIR}/rustup`,
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
@@ -271,6 +303,7 @@ export function devToolsRecipeTemplateOf({
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     ...devToolsPackageCleanLinesOf(system,),
     ...manifestLinesOf({
+      componentValues,
       pins,
       system,
     },),

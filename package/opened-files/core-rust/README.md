@@ -1,9 +1,10 @@
 # monochromatic-opened-files
 
 Hands the files named by a second start of a desktop program to the program that already runs,
-over the session bus,
+over the session bus on Linux,
 and carries later opens into the running program.
-On a system without that bus the crate compiles and answers that there is no bus.
+On macOS it adds the delegate method that receives Finder's open URLs in the running program.
+On a system without that bus or AppKit the crate compiles and answers that there is no bus.
 
 ## Use
 
@@ -68,6 +69,8 @@ A `Holder` hands them to the program through `deliver_to`,
 which calls the callback for every file batch that already arrived,
 in arrival order,
 and for every later one.
+The callback runs during the call,
+so it hands the songs on and returns at once.
 The held name's connection is driven by zbus's own runtime helper thread,
 so it answers also while the program's thread does other work.
 
@@ -99,8 +102,80 @@ and giving the name up.
 the bound the player's notification crate already uses for its bus steps.
 A caller passes its own bound to `hand_over_or_serve`.
 
+## Speed tests
+
+`src/linux/hand_over_speed_tests.rs` times one `Open` call of the most songs one message carries
+against a quarter as many,
+by turns on a private bus,
+and `src/linux/uris_speed_tests.rs` times the `file:` address reader on long and many escaped addresses.
+Each uses the repository's growth or turn-taking helper and fails when the time grows faster than the input.
+Measured on a rented Google Cloud machine with 4 processors:
+over ten green runs the hand-over's ratio of 100,000 songs against 25,000 was 3.98 to 4.21
+(bound 6.5),
+and the control against itself was 1.002 to 1.090 (bound 1.5);
+the address reader's growth ratios were 3.72 to 4.48 for a list of addresses
+and 3.76 to 4.29 for one all-escaped name,
+against the helper's bound of 8.
+
+## On macOS
+
+macOS does not start a second program for a song opened in Finder.
+AppKit sends `application:openURLs:` to the running application's delegate.
+The delegate is winit's own class `WinitApplicationDelegate`,
+which in winit 0.30.13 has no such method.
+
+- `install_macos_open_handler` (Written by Claude) adds `application:openURLs:` to that class
+  with `class_addMethod`,
+  and sets the same delegate again.
+  The player calls it after Slint has made its event loop and before it runs,
+  so the method receives opens before and after the window stands.
+- The method reads each file URL's bytes with `NSURL::fileSystemRepresentation`,
+  so spaces,
+  letters outside ASCII and names that are not UTF-8 keep their path bytes.
+  A URL that is not a file URL is logged and left out.
+  No activation token goes with this path,
+  so `activation_token` is `None`.
+- The paths go into the same `DeliveryState` as on Linux.
+  An open that arrives before the program registers its callback waits there,
+  and `Holder::deliver_to` hands the queued paths and every later one over in arrival order.
+- `hand_over_or_serve` on macOS returns `Started::Holding` with a `Holder` around that state.
+  It ignores its `app_id`,
+  `paths` and `bound` arguments because macOS has no name to take or hand over.
+  `release_name` does nothing.
+- When the class `WinitApplicationDelegate` or the application's delegate is not there under that
+  name (for example after a winit upgrade),
+  `install_macos_open_handler` logs one warning line and returns without changing anything.
+  The player still starts as before;
+  it never panics for it.
+- A headless test builds a class of its own and a delegate instance,
+  adds the method,
+  sends `application:openURLs:` with spaces,
+  non-ASCII labels and a folder,
+  and checks the paths and their order after the callback is registered.
+  Another test checks that a missing class or delegate reports failure without a panic.
+
+Shown on a GitHub `macos-15` runner (2026-12-25,
+Written by Claude):
+Launch Services sent `open -a` opens while the player was closed and while it ran,
+with one song,
+three songs at once,
+a folder,
+one song from each of two folders,
+a name with spaces,
+an umlaut and CJK letters,
+and `open <song>` without `-a` as the default WAV handler;
+the added method logged every path and the player took each open.
+Not shown on the Mac:
+Finder itself with a signed and notarized bundle,
+a drop on the Dock icon,
+and the system's privacy question for a song in Downloads,
+Desktop or Documents;
+the steps are in the plan's list under "macOS".
+
 ## Other systems
 
-On macOS and Windows the crate has no bus and no dependencies beyond `tracing`.
+On Windows and every other system without Linux's bus or macOS's AppKit
+the crate has no bus and no dependencies beyond `tracing`.
 `hand_over_or_serve` returns `Started::Alone` without looking at its arguments,
+`install_macos_open_handler` does nothing,
 and `Holder`'s methods do nothing.

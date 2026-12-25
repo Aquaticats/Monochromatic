@@ -363,6 +363,11 @@ export type Backend = {
      */
     readonly provisioningModel?: 'SPOT' | 'STANDARD';
     /**
+     The AWS market pinned by the virtual provider when it chose a priced
+     offer, or omitted to let the AWS create choose by price.
+     */
+    readonly awsMarket?: 'on-demand' | 'spot';
+    /**
      The machine types of the Google Cloud zone in `location`, as the virtual
      provider's offers read them, so the Google Cloud create does not ask again.
      */
@@ -570,6 +575,7 @@ export type Backend = {
    */
   readonly runCommit?: (args: {
     readonly name?: string;
+    readonly location?: string;
     readonly prefix?: string;
     readonly quotaWaitSeconds?: number;
     readonly vcpus?: number;

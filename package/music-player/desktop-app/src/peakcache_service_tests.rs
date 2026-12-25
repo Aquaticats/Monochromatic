@@ -32,7 +32,7 @@ fn actor_stores_and_reads_decisions_by_path_without_decisions_db() {
         std::fs::write(&track, format!("audio-{idx}-payload")).expect("track written");
         tracks.push(track);
     }
-    let (read_tx, write_tx, _gains) = spawn(Some(cache_dir.clone()), false, Some([0x5A_u8; 32]), None);
+    let (read_tx, write_tx, _gains) = spawn(Some(cache_dir.clone()), Some([0x5A_u8; 32]), None);
     for (idx, track) in tracks.iter().enumerate() {
         assert!(write_tx.send(Write::PutPath(Upsert {
             path: track.clone(),
@@ -65,26 +65,5 @@ fn actor_stores_and_reads_decisions_by_path_without_decisions_db() {
     assert!(cache_dir.join("gen-0000000000000001").exists());
     drop(read_tx);
     drop(write_tx);
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn cleanup_legacy_plain_caches_removes_decisions_and_peaks_files() {
-    let dir = temp_dir("cleanup");
-    let legacy = [
-        "decisions.db",
-        "decisions.db-wal",
-        "decisions.db-shm",
-        "peaks.db",
-        "peaks.db-wal",
-        "peaks.db-shm",
-    ];
-    for name in legacy {
-        std::fs::write(dir.join(name), b"legacy").expect("legacy file written");
-    }
-    super::super::cleanup_legacy_plain_caches(&dir);
-    for name in legacy {
-        assert!(!dir.join(name).exists(), "{name} should be removed");
-    }
     let _ = std::fs::remove_dir_all(&dir);
 }

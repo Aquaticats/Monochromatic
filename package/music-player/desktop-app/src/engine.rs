@@ -17,24 +17,6 @@
 //!  the controller thread only decodes and pushes samples into the ring buffer the output hands back.
 
 /// What:
-///      `use std::sync::atomic::{AtomicBool, Ordering};`.
-///  The one-boolean lock that records whether the worker's death was already reported,
-///  and the memory ordering that swaps it.
-/// Why:
-///       several threads can send commands;
-///  only the first failed send logs a warning and tells the window playback stopped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // In JS one thread runs the event loop, so a plain boolean is enough.
-/// let reportedStopped = false;
-/// ```
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
-};
-
-/// What:
 ///      `use std::sync::{Arc, Mutex};`.
 ///  `Arc` shares one value between the UI thread,
 ///  the worker and off-UI senders;
@@ -170,164 +152,21 @@ use crate::error::PlayerError;
 /// ```
 type AudioSetup = (fn(), OpenSoundOutput);
 
+/// The window's callback,
+/// shared by the worker and every sender.
+#[path = "engine_update_relay.rs"]
+mod update_relay;
 /// What:
-///      `struct UpdateRelay { callback, reported_stopped }`.
-///  The UI callback shared by the worker and every command sender,
-///  plus the flag that limits the worker-gone warning and update to the first failed send.
+///      `use self::update_relay::UpdateRelay;` brings the shared callback into scope.
 /// Why:
-///       the callback used to live only inside the worker's `Controller`;
-///  when that worker panicked it went away with it,
-///  so a failed send could neither log once nor tell the window playback stopped.
+///       the engine,
+///  its worker and every `CommandSender` hold one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class UpdateRelay { callback; reportedStopped = false; }
+/// import { UpdateRelay } from './engine_update_relay';
 /// ```
-struct UpdateRelay {
-    /// What:
-    ///      `callback: Mutex<Box<dyn Fn(Update) + Send>>`.
-    ///  The UI callback behind a lock so the worker and an off-UI sender do not call it at once.
-    ///  Siblings:
-    ///  `Rc<dyn Fn>` is single-threaded,
-    ///  and an unguarded `Box` cannot be shared across threads.
-    /// Why:
-    ///       one owner keeps the callback alive after the worker thread has gone.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// callback: (update: Update) => void;
-    /// ```
-    callback: Mutex<Box<dyn Fn(Update) + Send>>,
-    /// What:
-    ///      `reported_stopped: AtomicBool`.
-    ///  True once a failed command has logged the dead worker and sent the paused update.
-    ///  Siblings:
-    ///  a plain `bool` cannot be changed by two threads at once.
-    /// Why:
-    ///       a dead worker makes every later send fail;
-    ///  without the flag each such send would repeat the warning and the update.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// reportedStopped: boolean;
-    /// ```
-    reported_stopped: AtomicBool,
-}
-
-/// Methods of `UpdateRelay`.
-impl UpdateRelay {
-    /// What:
-    ///      `fn new(callback: Box<dyn Fn(Update) + Send>) -> UpdateRelay`.
-    ///  Wrap the callback in a shared relay that has not reported a dead worker yet.
-    /// Why:
-    ///       the engine,
-    ///  the worker and its senders all point at one relay.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function makeRelay(callback) { return { callback, reportedStopped: false }; }
-    /// ```
-    fn new(callback: Box<dyn Fn(Update) + Send>) -> UpdateRelay {
-        // What:     `return UpdateRelay { callback: Mutex::new(callback), reported_stopped: AtomicBool::new(false) };`.
-        //           Wrap the callback in a mutex and initialise the flag to false.
-        // Why:      neither the worker nor a sender has reported a failure yet.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { callback, reportedStopped: false };
-        // ```
-        return UpdateRelay {
-            callback: Mutex::new(callback),
-            reported_stopped: AtomicBool::new(false),
-        };
-    }
-
-    /// What:
-    ///      `fn send(&self, update: Update)`.
-    ///  Call the UI callback under the mutex.
-    /// Why:
-    ///       delivering an update is the relay's one job.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// send(update) { this.callback(update); }
-    /// ```
-    fn send(
-        &self,
-        update: Update,
-    ) {
-        // What:     `let callback = match self.callback.lock() { Ok(guard) => guard, Err(poisoned) => poisoned.into_inner() };`.
-        //           Lock the callback; a poisoned lock still yields the guard.
-        // Why:      the callback stays usable even if a panic happened while it was called.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const callback = this.callback;
-        // ```
-        let callback = match self.callback.lock() {
-            Ok(guard) => guard,
-            Err(poisoned) => poisoned.into_inner(),
-        };
-        // What:     `(*callback)(update);`. Call the boxed callback through the guard.
-        // Why:      hand the update to the UI or the test channel.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // callback(update);
-        // ```
-        (*callback)(update);
-    }
-
-    /// What:
-    ///      `fn report_worker_stopped(&self)`.
-    ///  Log the first failed command and send `Update::Playing(false)` once.
-    /// Why:
-    ///       the window must stop claiming playback when the worker is gone,
-    ///  and later drops log only at debug level.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// reportWorkerStopped() {
-    ///   if (this.reportedStopped) { logger.debug('worker already gone'); return; }
-    ///   this.reportedStopped = true;
-    ///   logger.warn('worker gone; command dropped');
-    ///   this.send({ kind: 'playing', on: false });
-    /// }
-    /// ```
-    fn report_worker_stopped(&self) {
-        // What:     `if self.reported_stopped.swap(true, Ordering::SeqCst) { ...; return; }`.
-        //           Mark the stop as reported and learn whether it was already reported.
-        // Why:      only the first failed send warns and updates the window.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.reportedStopped) { logger.debug('worker already gone'); return; }
-        // this.reportedStopped = true;
-        // ```
-        if self.reported_stopped.swap(true, Ordering::SeqCst) {
-            tracing::debug!("engine worker is already gone; the command was dropped");
-            return;
-        }
-        // What:     `tracing::warn!("...");`. Log the first failed command.
-        // Why:      a dead worker now has a log line instead of silence.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // logger.warn('engine worker thread is gone; the command was dropped and playback is marked paused');
-        // ```
-        tracing::warn!(
-            "engine worker thread is gone; the command was dropped and playback is marked paused"
-        );
-        // What:     `self.send(Update::Playing(false));`. Tell the window playback is not playing.
-        // Why:      the window must stop showing a playing state over a dead worker.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.send({ kind: 'playing', on: false });
-        // ```
-        self.send(Update::Playing(false));
-    }
-}
+use self::update_relay::UpdateRelay;
 
 /// How the engine's first and later outputs are opened.
 #[path = "engine_sound_output.rs"]

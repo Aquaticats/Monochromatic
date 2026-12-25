@@ -243,6 +243,18 @@ type StandInWorld = {
    */
   readonly machineTypesAwaits?: string;
   readonly listFails?: string;
+  /**
+   How many of the next `compute instances list` calls hang until their deadline ends them, then answers.
+   */
+  readonly instanceListHangsTimes?: number;
+  /**
+   Whether every `compute instances list` call hangs until its deadline ends it.
+   */
+  readonly instanceListNeverAnswers?: boolean;
+  /**
+   Whether answering a readiness probe removes the machine from the world, as a machine reclaimed right after it booted.
+   */
+  readonly machineVanishesAfterReadinessProbe?: boolean;
   readonly disksFails?: string;
   readonly machineTypesFails?: string;
   /**
@@ -655,7 +667,7 @@ function listZones({
 
  @param zones - zones requested, empty for every zone
  */
-function listInstances({
+async function listInstances({
   project,
   world,
   zones,
@@ -663,10 +675,20 @@ function listInstances({
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
-},): void {
+},): Promise<void> {
   if (world.listFails !== undefined) {
     fail(world.listFails,);
     return;
+  }
+  if (world.instanceListNeverAnswers === true) {
+    await heldUntilReleased(stateDirectory,);
+  }
+  if ((world.instanceListHangsTimes ?? 0) > 0) {
+    await writeWorld({
+      ...world,
+      instanceListHangsTimes: (world.instanceListHangsTimes ?? 0) - 1,
+    },);
+    await heldUntilReleased(stateDirectory,);
   }
   answerJson([
     ...(world.instances ?? [])
@@ -2223,8 +2245,22 @@ async function createDisk({
     argv,
     name: 'zone',
   },);
+  /**
+   Image named after `--image=`, empty text when the disk boots a family.
+   */
+  const namedImage = flagValue({
+    argv,
+    name: 'image',
+  },);
   if (world.diskCreateFails !== undefined) {
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - ${world.diskCreateFails}`,);
+    return;
+  }
+  if ((namedImage !== '')
+    && (world.refuseImages ?? []).includes(namedImage,)) {
+    // Stand-in wording shaped like the instances create refusal of a missing image in this file;
+    // no capture of a real disks create refusal was taken.
+    fail(`(gcloud.compute.disks.create) Could not fetch resource: - The resource 'projects/stand-in/global/images/${namedImage}' was not found`,);
     return;
   }
   /**
@@ -2854,6 +2890,10 @@ async function computeSsh({
     && command.includes(world.sshCommandFails,)) {
     process.stderr
       .write(`${world.sshCommandFails} failed in the stand-in guest\n`,);
+    // The detached runner frames the failed command's status too.
+    if (command.includes('mvm-detached-runner',))
+      process.stdout
+        .write('MVM1 END 1\n',);
     process.exitCode = 1;
     return;
   }
@@ -2888,8 +2928,15 @@ async function computeSsh({
   const readinessProbe = argv.some(function isTrueCommand(arg,) {
     return arg === '--command=true';
   },);
-  if (readinessProbe)
+  if (readinessProbe) {
+    if (world.machineVanishesAfterReadinessProbe === true) {
+      await writeWorld({
+        ...world,
+        instances: [],
+      },);
+    }
     return;
+  }
   // The detached runner frames the guest command's output on its standard
   // output; a guest folder runs it for real, any other world answers the
   // frame with its configured streams and status.
@@ -2901,6 +2948,12 @@ async function computeSsh({
       return;
     }
     if (world.guestFolder !== undefined) {
+      if (world.guestVanishesWithTheCommand === true) {
+        await writeWorld({
+          ...world,
+          instances: [],
+        },);
+      }
       await answerStandInGuestCommand({
         command,
         folder: world.guestFolder,
@@ -3096,7 +3149,7 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'compute')
   && (argv[1] === 'instances')
   && (argv[2] === 'list')) {
-  listInstances({
+  await listInstances({
     project,
     world,
     zones: requestedZones(argv,),

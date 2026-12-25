@@ -25,7 +25,10 @@ import {
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import { it, } from '../../fixture.test-limits.ts';
-import { prepareStandInGuest, } from './fixture.gcloud-guest-files.ts';
+import {
+  prepareStandInGuest,
+  readStandInGuestFile,
+} from './fixture.gcloud-guest-files.ts';
 import {
   gcloudCalls,
   gcloudEnv,
@@ -451,14 +454,10 @@ await describe({
           sandbox: preparedCase.sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        /**
-         The guest's own copy on this host.
-         */
-        const onHost = join(
-          preparedCase.guest.folder,
+        expect((await readStandInGuestFile({
+          folder: preparedCase.guest.folder,
           guestPath,
-        );
-        expect((await readFile(onHost,)).equals(EVERY_BYTE,),).toBe(true,);
+        },)).equals(EVERY_BYTE,),).toBe(true,);
         const calls = await gcloudCalls({ state: preparedCase.state, },);
         const copies = calls.filter(function isScp(call,) {
           return (call[0] === 'compute') && (call[1] === 'scp');
@@ -571,14 +570,10 @@ await describe({
           sandbox: preparedCase.sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        /**
-         The guest's own copy on this host.
-         */
-        const onHost = join(
-          preparedCase.guest.folder,
+        expect((await readStandInGuestFile({
+          folder: preparedCase.guest.folder,
           guestPath,
-        );
-        expect((await readFile(onHost,)).equals(EVERY_BYTE,),).toBe(true,);
+        },)).equals(EVERY_BYTE,),).toBe(true,);
         expect(result.stderr,).toContain('root writes it over SSH',);
         expect(result.stderr,).toContain('400 MB',);
         /**
