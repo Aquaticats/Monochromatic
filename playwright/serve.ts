@@ -53,8 +53,8 @@ app.all(
        Resolved MIME type for the requested asset; falls back to a safe binary type.
        */
       const contentType = mimeTypes[extname(pathname,)] ?? 'application/octet-stream';
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the first route that matches answers the request.
       return new Response(
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the first route that matches answers the request.
         await readFile(`${folder}${pathname.slice(prefix.length,)}`,),
         { headers: { 'content-type': contentType, }, },
       );
