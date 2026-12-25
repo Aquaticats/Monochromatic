@@ -1,0 +1,461 @@
+# Pants 2.34.0 reads a listed file after the build step beside it deleted it, and ends the task before it starts
+
+Status:
+**Written by Claude**,
+unapproved and non-final.
+The source was read and the throwaway project in this page was run on 2026-12-24.
+The repository mends its committed `BUILD` files and guards them with a test.
+Open work:
+the repository root's aggregate tasks,
+described under "What stays exposed".
+
+## Symptom
+
+In GitHub run 51706823465 on `main`,
+job "heavy Linux checks",
+check `logger-fuzz`,
+at 2026-12-25T02:47Z,
+`//package/logger/core.fuzz:test.unit` ended before a single test ran:
+
+```text
+# the job's log
+InvalidFieldException: The 'source' field in target //package/logger/core/dist/final/neutral/types-C_ALv8j6.d.mts:../../../../../../workspace_sources_package_logger_core.fuzz must have 1 file, but it had 0 files.
+```
+
+The log printed `Unmatched glob` warnings for files of `package/logger/core/dist/final/neutral`
+about two hundred milliseconds after the two Rolldown builds of `package/logger/core` started.
+
+The same fault can end with a second message,
+when the file goes away between Pants finding it and Pants reading it:
+
+```text
+# the throwaway project of this page, watcher off
+IntrinsicError: Snapshot failed: Failed to digest inputs: ... Failed to open "<project>/pkg/dist/f0.txt": No such file or directory (os error 2)
+```
+
+The shape that triggers it:
+one Pants invocation holds both a step that deletes and writes files of the checkout,
+and a `files` target that matches those files.
+The two can be named by one target,
+or sit any number of `execution_dependencies` apart,
+or in two branches of one task.
+
+## Root cause
+
+Pants lists a `files` target early and reads its files later.
+Nothing in `execution_dependencies` orders those two against a sibling's process.
+
+First,
+a task's dependencies are turned into targets,
+which expands every `files` generator into one target per matched file
+([`adhoc_process_support.py`][resolve-environment]):
+
+```python
+# src/python/pants/core/util_rules/adhoc_process_support.py (release_2.34.0, lines 351-367)
+    transitive = await transitive_targets(
+        TransitiveTargetsRequest(execution_dependencies), **implicitly()
+    )
+    # ...
+    sources, pkgs_per_target = await concurrently(
+        determine_source_files(
+            SourceFilesRequest(
+                sources_fields=[tgt.get(SourcesField) for tgt in all_dependencies],
+                for_sources_types=(SourcesField, FileSourceField),
+                enable_codegen=True,
+            )
+        ),
+```
+
+The line that lists the files is `path_globs_to_paths`,
+reached through [the file generator rule][generate-file-targets] and
+[`resolve_source_paths`][resolve-source-paths]:
+
+```python
+# src/python/pants/engine/internals/graph.py (release_2.34.0, lines 1518-1525)
+async def resolve_source_paths(
+    request: SourcesPathsRequest, unmatched_build_file_globs: UnmatchedBuildFileGlobs
+) -> SourcesPaths:
+    sources_field = request.field
+    path_globs = sources_field.path_globs(unmatched_build_file_globs)
+    paths = await path_globs_to_paths(path_globs)
+```
+
+Then every dependency is hydrated at once
+([`source_files.py`][determine-source-files]).
+With `enable_codegen=True`,
+hydrating a dependency that is an `adhoc_tool` runs its process,
+so the build runs while the listed files are read.
+The engine runs a bounded window of these at a time
+([`gen_all`][gen-all]),
+so reading a long list takes long.
+
+Each listed file is globbed again on its own and checked
+([`hydrate_sources`][hydrate-sources]):
+
+```python
+# src/python/pants/engine/internals/graph.py (release_2.34.0, lines 1477-1482)
+    path_globs = sources_field.path_globs(unmatched_build_file_globs)
+    snapshot = await digest_to_snapshot(**implicitly({path_globs: PathGlobs}))
+
+    input_validation_failure = None
+    try:
+        sources_field.validate_resolved_files(snapshot.files)
+```
+
+A `file` target's `source` field expects one file
+([`expected_num_files`][one-file]),
+and the line that raises is in Rust
+([`source_fields.rs`][raise]):
+
+```rust
+// src/rust/engine/src/externs/target/source_fields.rs (release_2.34.0, lines 195-202)
+                return Err(raise_invalid_field(
+                    py,
+                    format!(
+                        "The {alias_repr} field in target {address} must have \
+                         {expected_str}, but it had {num_str}.",
+                    ),
+                ));
+```
+
+### Which builds of this repository delete a file
+
+- `package/config/rolldown/src/index.ts` (browser output) and `index.client.ts` set `output.cleanDir` to `true`:
+  Rolldown deletes every file of the folder before it writes them,
+  so any listed file of `dist/final/neutral` or `dist/client` can be missing.
+  The CI failure was this one.
+- The Node configurations rename each file into place
+  (`package/config/rolldown/src/atomic-output-dir.ts`)
+  and then unlink what the build did not make,
+  so a file the build still makes is never missing,
+  and a file it no longer makes,
+  such as a chunk whose hashed name changed with the sources,
+  is.
+
+### Does Pants retry here
+
+Only what was invalidated while it was still running.
+The engine retries a node whose result is the `invalidated` marker,
+which is what prints `Filesystem changed during run: retrying`
+([`graph/src/lib.rs`][retry]):
+
+```rust
+// src/rust/graph/src/lib.rs (release_2.34.0, lines 532-546)
+            match entry.get_node_result(&context, entry_id).await {
+                NodeResult {
+                    result: Err(err), ..
+                } if err == N::Error::invalidated() => {
+                    // ...
+                    info!(
+                        "Filesystem changed during run: retrying `{}` in {:?}...",
+                        node, self.invalidation_delay
+                    );
+                    sleep(self.invalidation_delay).await;
+                    // fall through and retry
+                }
+```
+
+A rule's own exception is not that marker.
+It is sent to every caller and the node goes back to not started
+([`graph/src/entry.rs`][rule-error]),
+and `concurrently` fails on its first error
+([`gen_all`][gen-all],
+`future::try_join_all`).
+So a retry happens only when the watcher reports the change before the error is raised.
+
+In the CI log the engine retried `determine_source_files`,
+the caller,
+twice,
+and the run still ended with the error of one listed file.
+That retry did not save the run.
+Why the last attempt still saw no file after the builds had written it again was not determined.
+
+In the throwaway project,
+with the watcher on,
+Pants noticed in time,
+retried `transitive_dependency_mapping` and finished the task.
+With `--no-watch-filesystem` it failed in every run tried.
+The watcher therefore decides the outcome by timing,
+and it is no guarantee.
+
+## Verification
+
+Version:
+Pants 2.34.0,
+tag `release_2.34.0`,
+commit `a174b8e950d2ca828c353f5353a6dd75129815de`.
+
+The throwaway project,
+in an empty folder:
+
+```toml
+# pants.toml
+[GLOBAL]
+pants_version = "2.34.0"
+backend_packages = ["pants.backend.experimental.adhoc"]
+pants_ignore = [".*/"]
+pants_ignore_use_gitignore = false
+
+[anonymous-telemetry]
+enabled = false
+
+[environments-preview.names]
+workspace = "//:workspace"
+```
+
+```python
+# BUILD
+experimental_workspace_environment(name="workspace")
+
+system_binary(name="node", binary_name="node", fingerprint_args=["--version"])
+```
+
+```js
+// pkg/build.mjs: delete the output, wait, write it again, as Rolldown's cleanDir does
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+rmSync('dist', { recursive: true, force: true });
+await new Promise((resolve) => setTimeout(resolve, 10000));
+mkdirSync('dist', { recursive: true });
+for (let i = 0; i < 5; i += 1) writeFileSync(`dist/f${i}.txt`, 'built');
+```
+
+```python
+# pkg/BUILD
+files(name="sources", sources=["build.mjs"])
+files(name="build_outputs", sources=["dist/**"])
+# many files, so that listing them takes long enough for the build beside them to have deleted its folder
+files(name="many", sources=["many/**"])
+
+adhoc_tool(
+    name="build",
+    runnable="//:node",
+    args=["build.mjs"],
+    execution_dependencies=[":sources"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+)
+
+adhoc_tool(
+    name="step_that_builds",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":build"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+)
+
+adhoc_tool(
+    name="step_that_lists_the_built_folder",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":build_outputs", ":many"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="success",
+    outputs_match_mode="allow_empty",
+)
+
+adhoc_tool(
+    name="step_that_leaves_the_built_folder_out",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":many"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="success",
+    outputs_match_mode="allow_empty",
+)
+
+adhoc_tool(
+    name="task_that_races",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":step_that_builds", ":step_that_lists_the_built_folder"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+)
+
+adhoc_tool(
+    name="task_mended",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":step_that_builds", ":step_that_leaves_the_built_folder_out"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+)
+
+# a process that starts after the build has ended and copies the folder into its own sandbox
+adhoc_tool(
+    name="build_outputs_after_build",
+    runnable="//:node",
+    args=["-e", "require('node:fs').cpSync('pkg/dist', '{chroot}/pkg/dist', { recursive: true })"],
+    execution_dependencies=[":build"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    output_directories=["pkg/dist"],
+)
+
+# runs in a sandbox, so it sees only what its execution_dependencies give it
+adhoc_tool(
+    name="sandboxed_reader",
+    runnable="//:node",
+    args=["-e", "console.log('READ', require('node:fs').readdirSync('dist').sort().join(','))"],
+    execution_dependencies=[":sources", ":build_outputs_after_build"],
+    workdir=".",
+    outputs_match_mode="allow_empty",
+    log_output=True,
+)
+```
+
+```sh
+# seed.sh: the state an earlier build left, run in the project's root before each run
+mkdir --parents pkg/dist pkg/many
+rm --recursive --force pkg/dist/*
+node -e "const fs = require('node:fs'); for (let i = 0; i < 5; i += 1) fs.writeFileSync('pkg/dist/f' + i + '.txt', 'old'); for (let i = 0; i < 4000; i += 1) fs.writeFileSync('pkg/many/m' + i + '.txt', 'x');"
+```
+
+```sh
+# run.sh: each goal of the project after a fresh seed
+for goal in "--no-watch-filesystem //pkg:task_that_races" "--watch-filesystem //pkg:task_that_races" "--no-watch-filesystem //pkg:task_mended" "--no-watch-filesystem //pkg:sandboxed_reader"; do
+  sh seed.sh
+  pants --no-pantsd --no-local-cache --local-store-dir="$PWD/.store" ${goal% *} export-codegen ${goal#* }
+  echo "${goal}: exit $?"
+done
+```
+
+What fails:
+
+- `task_that_races` with the watcher off:
+  `IntrinsicError: Snapshot failed`,
+  naming a file of `pkg/dist`.
+
+What works:
+
+- `task_that_races` with the watcher on,
+  after a retry.
+- `task_mended`,
+  which names no list of the folder its build writes.
+- `sandboxed_reader`,
+  which reads the files the build made and none of the old ones.
+
+## Verified workarounds
+
+- Leave the folders a task's build steps write out of the task's lists,
+  which the committed `BUILD` files do.
+  A list named `..._without_built_...` or `..._without_generated_...` keeps every other built folder.
+  Where a step listed a folder that only another step of the same task built,
+  it now runs that build too,
+  which Pants runs once in an invocation.
+  Tradeoffs:
+  the built files are no longer part of the task's input digest,
+  which keeps a cached answer honest only while every step that writes the folder is `cache_scope="session"`
+  and the task declares what that step reads
+  (the cache side of this is in
+  [Pants replays a workspace success result without writing the checkout](pants-workspace-cache-replay-skips-checkout-writes.md));
+  the number of list targets grows.
+- For a task that runs in a sandbox and reads a built folder,
+  take the folder from a step that runs after the build and copies it into `{chroot}`.
+  A workspace process's outputs are collected from its sandbox and not from the checkout
+  ([`workspace.rs`][workspace-outputs],
+  [`local.rs`][output-root]),
+  so `output_directories` alone collects nothing.
+  Tradeoff:
+  one more process in every run,
+  and the folder is copied once more.
+
+The guard is `package/monorepo-task/pants-build/src/no-task-lists-a-folder-while-it-is-built.unit.test.ts`.
+It reads every committed `BUILD` file and names the task,
+the build step and the list.
+
+## What does not work
+
+- Ordering with `execution_dependencies`:
+  `_step_1` depending on `_step_0` orders the two processes,
+  but `_step_1`'s lists are listed before `_step_0`'s build runs.
+- Counting direct dependencies only:
+  most cases of this repository sat one or more steps further down.
+- Relying on the engine's retry:
+  the CI run retried and still failed.
+- `output_directories` on a workspace step without copying into `{chroot}`:
+  the sandboxed reader saw no folder.
+
+## What stays exposed
+
+The repository root's aggregate tasks,
+such as `//:test.unit` and `//:lint`,
+run many packages' tasks in one invocation,
+where one package's task lists a folder that another package's task builds.
+Leaving the folder out there would take it out of the key of a task that does not build it.
+The push checks run one task in each invocation and do not meet this.
+Not tried:
+making the browser and client Rolldown configurations rename their files into place,
+as the Node ones do,
+which would leave only files a build no longer makes to go missing.
+
+## Upstream filing decision
+
+Do not file.
+`.out-of-scope/` holds no entry for Pants.
+Searches of `pantsbuild/pants` issues and pull requests on 2026-12-24
+(`must have 1 file, but it had 0 files`,
+`files target generated concurrently execution_dependencies deleted`,
+`Filesystem changed during run InvalidFieldException`,
+`file deleted between listing and hydration`,
+`workspace environment build output race files target`)
+found no report of this.
+
+1. Is it upstream's fault:
+   not clearly.
+   The graph declares a process that rewrites files another part of the graph reads,
+   and the workspace environment asks its users to keep processes reproducible.
+2. Can upstream fix it:
+   yes,
+   for example by reading the listed files before any codegen process starts.
+3. Is the use supported:
+   workspace environments are experimental.
+4. Would the project welcome our filing:
+   no.
+   Its contribution page says issues,
+   discussions and pull request descriptions
+   ["must be composed by a human"][llm-notice].
+5. Will they likely fix it:
+   unknown.
+6. Prototype:
+   none,
+   because constraints 1 and 4 do not hold.
+
+No work in progress on these lines was searched for beyond the queries named here.
+A person who files this takes the usual risk of a report being closed or their account being judged by it,
+and the decision to file is theirs.
+
+~~~text
+# draft, do not file as-is: the project asks that issues are written by a person
+Title: A files target can be read after a sibling codegen process deleted the file it listed
+
+With workspace environment adhoc_tool targets, execution_dependencies that hold both a process that deletes and writes
+files and a files target matching them fail with "must have 1 file, but it had 0 files": the generated targets are
+listed before codegen runs and hydrated while it runs.
+~~~
+
+[resolve-environment]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/core/util_rules/adhoc_process_support.py#L351-L372
+[generate-file-targets]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/engine/internals/graph.py#L1909-L1920
+[resolve-source-paths]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/engine/internals/graph.py#L1518-L1525
+[determine-source-files]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/core/util_rules/source_files.py#L49-L62
+[gen-all]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/engine/src/nodes/task.rs#L149-L182
+[hydrate-sources]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/engine/internals/graph.py#L1475-L1486
+[one-file]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/engine/src/externs/target/source_fields.rs#L686-L689
+[raise]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/engine/src/externs/target/source_fields.rs#L189-L202
+[retry]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/graph/src/lib.rs#L529-L548
+[rule-error]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/graph/src/entry.rs#L759-L775
+[workspace-outputs]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/process_execution/src/workspace.rs#L156-L158
+[output-root]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/process_execution/src/local.rs#L466-L472
+[llm-notice]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/docs/docs/contributions/index.mdx#L48
