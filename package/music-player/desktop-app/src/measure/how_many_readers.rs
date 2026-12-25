@@ -138,17 +138,13 @@ impl ReaderCount {
 
     /// Takes the bytes per second of the window that just ended and returns the readers for the next.
     pub(crate) fn next(&mut self, rate: f64) -> usize {
-        // TEMPORARY: the before arm for the hard-disk bench.
-        let arm = std::env::var("MP_ARM");
-        let before: bool = matches!(arm.as_deref(), Ok("before"));
         match self.trial {
             Trial::More(readers) => {
                 if worth_it(self.kept, readers, self.rate, rate) {
                     self.kept = readers;
                     self.rate = rate;
                     self.try_more();
-                } else if !before
-                    && self.rates_jump
+                } else if self.rates_jump
                     && self.kept == 1
                     && self.doubling
                     && readers == 2

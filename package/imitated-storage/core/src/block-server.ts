@@ -216,32 +216,6 @@ async function serve(
    The end of the chain a one-at-a-time disk serves requests in.
    */
   const queue = { tail: Promise.resolve(), };
-  // TEMPORARY: what waits for a disk that sorts its queue, oldest first.
-  const pending: { asked: Asked; at: number; }[] = [];
-  let pumping = false;
-  async function pump(): Promise<void> {
-    pumping = true;
-    while (pending.length > 0) {
-      const now = Date.now();
-      let best = 0;
-      let bestCost = Infinity;
-      // A request waiting half a second goes next, so that none starves.
-      if (now - (pending[0]?.at ?? now) < 500) {
-        pending.slice(0, current.model.queueDepth,).forEach(function cheaper({ asked: waiting, }, index,): void {
-          const { type, offset, length, } = waiting.request;
-          const cost = current.model.cost({ kind: type === PROTOCOL.commandRead ? 'read' : type === PROTOCOL.commandWrite ? 'write' : 'flush', offset, length, }, { ...state, }, now,);
-          if (cost < bestCost) {
-            best = index;
-            bestCost = cost;
-          }
-        },);
-      }
-      const [next,] = pending.splice(best, 1,);
-      if (next)
-        await answer(next.asked,);
-    }
-    pumping = false;
-  }
   for (;;) {
     /**
      What is asked.
@@ -268,12 +242,7 @@ async function serve(
       request,
       data,
     };
-    if (current.model.sorts) {
-      pending.push({ asked, at: Date.now(), },);
-      if (!pumping)
-        void pump();
-    }
-    else if (current.model
+    if (current.model
       .queueDepth
       === 1)
       queue.tail = answerAfter({
