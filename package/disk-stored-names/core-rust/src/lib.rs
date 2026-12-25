@@ -324,10 +324,10 @@ impl StoredNames {
                 }
             }
         }
-        match asked_name {
+        return match asked_name {
             Some(found) => found,
             None => name.to_os_string(),
-        }
+        };
     }
 
     /// Give this whole path every part as the disk stores it,
