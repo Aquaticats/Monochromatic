@@ -277,12 +277,12 @@ impl WatchClient {
         return events
             .iter()
             .map(|event| {
-                format!(
+                return format!(
                     "{}ms {}: {}",
                     event.at.as_millis(),
                     event.code,
                     event.message.replace('\n', "\\n")
-                )
+                );
             })
             .collect::<Vec<String>>()
             .join(" | ");
