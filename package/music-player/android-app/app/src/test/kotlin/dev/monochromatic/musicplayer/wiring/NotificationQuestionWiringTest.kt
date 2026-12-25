@@ -9,7 +9,7 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -200,7 +200,7 @@ class NotificationQuestionAskerTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NotificationReasonWiringTest {
     @get:Rule
-    val composeTestRule = createComposeRule()
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private fun show() {
         composeTestRule.setContent {
@@ -267,5 +267,15 @@ class NotificationReasonWiringTest {
         composeTestRule.onNodeWithText(PermissionKind.NOTIFICATIONS.title).performClick()
         composeTestRule.waitForIdle()
         message().assertIsDisplayed()
+        composeTestRule.runOnUiThread {
+            val request = checkNotNull(shadowOf(composeTestRule.activity).lastRequestedPermission)
+            composeTestRule.activity.onRequestPermissionsResult(
+                request.requestCode,
+                request.requestedPermissions,
+                IntArray(request.requestedPermissions.size),
+            )
+        }
+        composeTestRule.waitForIdle()
+        message().assertDoesNotExist()
     }
 }
