@@ -470,16 +470,8 @@ fn processor_time_of_a_turn(
     // ```ts
     // getProcessTimes(handle, created, exited, kernel, user);
     // ```
-    unsafe {
-        GetProcessTimes(
-            process,
-            &mut created,
-            &mut exited,
-            &mut kernel,
-            &mut user,
-        )
-    }
-    .expect("read the processor time of the ended program");
+    unsafe { GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user) }
+        .expect("read the processor time of the ended program");
     // What:     Each `FILETIME` becomes a count of hundred-nanosecond ticks; `* 100` turns ticks into nanoseconds.
     // Why:      `Duration` counts its small part in nanoseconds,
     //           and the total of kernel and user time is the processor time of the turn.
