@@ -43,19 +43,6 @@ mod time_growth;
 /// import { CacheAccess } from 'forbidden-strings';
 /// ```
 use forbidden_strings::CacheAccess;
-/// Import the one loaded ruleset a scan reuses.
-/// What:
-///     `Scanner` owns compiled rules and scans caller-owned bytes and a logical path
-///     without reading a worktree file.
-/// Why:
-///     Loading happens once outside the timed closure,
-///     so only the scan's own time is measured.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Scanner } from 'forbidden-strings';
-/// ```
-use forbidden_strings::Scanner;
 /// Import the result type a scan returns.
 /// What:
 ///     `CandidateScan` is the record holding the caller's identity,
@@ -70,6 +57,19 @@ use forbidden_strings::Scanner;
 /// import type { CandidateScan } from 'forbidden-strings';
 /// ```
 use forbidden_strings::CandidateScan;
+/// Import the one loaded ruleset a scan reuses.
+/// What:
+///     `Scanner` owns compiled rules and scans caller-owned bytes and a logical path
+///     without reading a worktree file.
+/// Why:
+///     Loading happens once outside the timed closure,
+///     so only the scan's own time is measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Scanner } from 'forbidden-strings';
+/// ```
+use forbidden_strings::Scanner;
 /// Import the hiding of a value from the optimiser.
 /// What:
 ///     `black_box(x)` returns `x` while telling the compiler to assume it is used.
@@ -138,19 +138,6 @@ const MADE_UP_REGEX_RULE: &str = "/qk7v-(?:time|growth)-[0-9]{4}-madeup/";
 /// ```
 const MADE_UP_REGEX_TEXT: &str = "qk7v-time-1234-madeup";
 /// What:
-///     The two made-up rules joined as a legacy rule file,
-///     one rule per line.
-///     `concat!(...)` joins literal texts when the crate is built.
-/// Why:
-///     The rules file is the real loader's input,
-///     and both rule bodies stay defined once beside the input they match.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MADE_UP_RULES = `${MADE_UP_LITERAL}\n${MADE_UP_REGEX_RULE}\n`;
-/// ```
-const MADE_UP_RULES: &str = concat!(MADE_UP_LITERAL, "\n", MADE_UP_REGEX_RULE, "\n");
-/// What:
 ///     The suffix that makes both made-up rules match at the very end of the input.
 /// Why:
 ///     A scan that stopped early would report fewer findings,
@@ -158,9 +145,39 @@ const MADE_UP_RULES: &str = concat!(MADE_UP_LITERAL, "\n", MADE_UP_REGEX_RULE, "
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MADE_UP_TAIL = ` ${MADE_UP_LITERAL} ${MADE_UP_REGEX_TEXT}\n`;
+/// function appendMadeUpTail(text: string): void
 /// ```
-const MADE_UP_TAIL: &str = concat!(" ", MADE_UP_LITERAL, " ", MADE_UP_REGEX_TEXT, "\n");
+fn append_made_up_tail(text: &mut String) {
+    // What:     The parameter lends one owning text so this function can append to it;
+    //           `&mut` says the change is visible to the caller.
+    // Why:      Both input builders end with the same two made-up matches.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function appendMadeUpTail(text: { value: string }): void
+    // ```
+    //
+    // What:     `.push_str(x)` appends a borrowed text to an owning one.
+    // Why:      One separating space, then the made-up literal match.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // text.value += ' ' + MADE_UP_LITERAL;
+    // ```
+    text.push_str(" ");
+    text.push_str(MADE_UP_LITERAL);
+    // One more separating space, then the made-up regex match.
+    text.push_str(" ");
+    text.push_str(MADE_UP_REGEX_TEXT);
+    // What:     `"\n"` is a text holding one newline character.
+    // Why:      The last line ends like the ordinary lines before it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // text.value += '\n';
+    // ```
+    text.push_str("\n");
+}
 /// What:
 ///     How many findings the two made-up rules produce on every input.
 /// Why:
@@ -249,15 +266,19 @@ const FIRST_LONG_LINE_PIECES: usize = 4_000;
 fn scanner_with_made_up_rules(name: &str) -> Scanner {
     // What:     `PathBuf::from(x)` makes an owning path from `CARGO_TARGET_TMPDIR`,
     //           the build folder Cargo gives integration tests for scratch files.
-    //           `.join(y)` appends one path part to it.
+    //           `.join(y)` appends one path part to it, and the `format!(...)` macro
+    //           builds that part as an owning text from a template whose `{...}` slots
+    //           are replaced by values.
     // Why:      Every test gets its own disposable folder for its rules file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const folder = path.join(env.CARGO_TARGET_TMPDIR, `forbidden-strings-time-growth-${process.pid}-${name}`);
     // ```
-    let folder: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("forbidden-strings-time-growth-{}-{name}", std::process::id()));
+    let folder: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
+        "forbidden-strings-time-growth-{}-{name}",
+        std::process::id()
+    ));
     // What:     `.exists()` asks whether an earlier run left the folder;
     //           `std::fs::remove_dir_all(&folder)` removes it with everything in it,
     //           and `&folder` lends the path for that call.
@@ -274,15 +295,23 @@ fn scanner_with_made_up_rules(name: &str) -> Scanner {
     std::fs::create_dir_all(&folder).expect("a fixture folder can be made");
     // The path of this test's rules file inside the fixture folder.
     let rules_path: PathBuf = folder.join("made-up-rules.txt");
-    // What:     `std::fs::write` writes the made-up rules text to the path;
-    //           `&rules_path` and `MADE_UP_RULES` lend the path and the text.
+    // What:     `format!(...)` builds the legacy rules file text with one made-up rule per line.
     // Why:      The public loader reads a rules file, and its contents are invented here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeFileSync(rulesPath, MADE_UP_RULES);
+    // const rulesText = `${MADE_UP_LITERAL}\n${MADE_UP_REGEX_RULE}\n`;
     // ```
-    std::fs::write(&rules_path, MADE_UP_RULES).expect("the made-up rules file can be written");
+    let rules_text: String = format!("{}\n{}\n", MADE_UP_LITERAL, MADE_UP_REGEX_RULE);
+    // What:     `std::fs::write` writes the made-up rules text to the path;
+    //           `&rules_path` and `&rules_text` lend the path and the text.
+    // Why:      The loader reads the file from disk like a real invocation does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(rulesPath, rulesText);
+    // ```
+    std::fs::write(&rules_path, &rules_text).expect("the made-up rules file can be written");
     // What:     `Scanner::load_writing_cache(rules_path.as_path(), false, true, CacheAccess::ReadOnly)`
     //           loads the one rules file with the embedded baseline off, marks it explicitly named,
     //           and allows cache reads only; `.as_path()` borrows the owned path as a `&Path`.
@@ -293,13 +322,9 @@ fn scanner_with_made_up_rules(name: &str) -> Scanner {
     // ```ts
     // return Scanner.load(rulesPath, { builtinRules: false, explicit: true, cacheAccess: 'read-only' });
     // ```
-    let scanner: Scanner = Scanner::load_writing_cache(
-        rules_path.as_path(),
-        false,
-        true,
-        CacheAccess::ReadOnly,
-    )
-    .expect("the made-up rules load");
+    let scanner: Scanner =
+        Scanner::load_writing_cache(rules_path.as_path(), false, true, CacheAccess::ReadOnly)
+            .expect("the made-up rules load");
     // The loaded scanner reused by every timed run.
     return scanner;
 }
@@ -336,8 +361,8 @@ fn many_short_lines(lines: usize) -> String {
         // ```
         text.push_str(ORDINARY_LINE);
     }
-    // `MADE_UP_TAIL` puts both matches at the end of the last line.
-    text.push_str(MADE_UP_TAIL);
+    // Both matches go at the end of the last line.
+    append_made_up_tail(&mut text);
     // The whole input.
     return text;
 }
@@ -362,8 +387,8 @@ fn one_long_line(pieces: usize) -> String {
     // let text = ORDINARY_PIECE.repeat(pieces);
     // ```
     let mut text: String = ORDINARY_PIECE.repeat(pieces);
-    // The tail ends the single line and makes both rules match at its end.
-    text.push_str(MADE_UP_TAIL);
+    // Both matches end the single line.
+    append_made_up_tail(&mut text);
     // The whole input.
     return text;
 }
@@ -405,8 +430,11 @@ fn scanning_many_short_lines_is_linear() {
             // ```ts
             // const report = scanner.scan(CANDIDATE_IDENTITY, Path(CANDIDATE_PATH), Buffer.from(text));
             // ```
-            let report: CandidateScan =
-                scanner.scan(CANDIDATE_IDENTITY, Path::new(CANDIDATE_PATH), text.as_bytes());
+            let report: CandidateScan = scanner.scan(
+                CANDIDATE_IDENTITY,
+                Path::new(CANDIDATE_PATH),
+                text.as_bytes(),
+            );
             // What:     `assert_eq!` fails unless both counts are equal;
             //           `report.findings` is the structured finding list.
             // Why:      Both made-up rules must have reached the end of the input on every run.
@@ -451,8 +479,11 @@ fn scanning_one_very_long_line_is_linear() {
         one_long_line,
         |text: &mut String| {
             // The same public candidate scan, now over a single line.
-            let report: CandidateScan =
-                scanner.scan(CANDIDATE_IDENTITY, Path::new(CANDIDATE_PATH), text.as_bytes());
+            let report: CandidateScan = scanner.scan(
+                CANDIDATE_IDENTITY,
+                Path::new(CANDIDATE_PATH),
+                text.as_bytes(),
+            );
             // Both made-up rules must match the end of the long line on every run.
             assert_eq!(report.findings.len(), MADE_UP_RULE_COUNT);
             // Keep the result alive so the optimiser cannot skip the scan.
