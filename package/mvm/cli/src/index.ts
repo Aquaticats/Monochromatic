@@ -199,6 +199,7 @@ export {
  @internal
  */
 export { sizes, } from './sizes.ts';
+export * from './backend/run-report/exports-for-built-artifact-verification.ts';
 export * from './backend/beam/exports-for-built-artifact-verification.ts';
 export * from './backend/gcloud/exports-for-built-artifact-verification.ts';
 export * from './backend/price-lists/index.ts';

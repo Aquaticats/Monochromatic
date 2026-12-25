@@ -40,6 +40,8 @@ import {
   refuseScreenOnAClone,
   type ScreenMode,
 } from '../screen-mode.ts';
+import { execWithGuestMetrics, } from './run-report/measured-exec.ts';
+import { parseGuestMetrics, runUsageFromGuestMetrics, } from './run-report/run-usage.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -207,6 +209,7 @@ export async function ephemeralRun(
     memoryGiB,
     needs,
     network,
+    measure,
     ops,
     quotaWaitSeconds,
     screen,
@@ -215,6 +218,7 @@ export async function ephemeralRun(
   }: {
     readonly from?: string;
     readonly image?: string;
+    readonly measure?: boolean;
     readonly memoryGiB?: number;
     readonly needs?: readonly VirtualMachineNeed[];
     readonly network?: NetworkMode;
@@ -388,6 +392,10 @@ export async function ephemeralRun(
    `run`, which parses no option that names a size outright, so its refusals name
    only the environment variable.
    */
+  /**
+   Start of the host's machine-create measurement, when the run measures.
+   */
+  const createStartedAt = performance.now();
   const created: CreatedMachine = (from === undefined)
     ? await ops.create({
       forOneCommand: true,
@@ -407,12 +415,47 @@ export async function ephemeralRun(
     },);
 
   /**
+   Milliseconds the host spent making the machine, when the run measures.
+   */
+  const machineCreateMilliseconds = measure === true
+    ? performance.now() - createStartedAt
+    : undefined;
+  /**
+   Whether the guest can run the Linux measurement wrapper.
+   */
+  const canMeasure = (measure === true)
+    && ((created.osFamily === undefined) || (created.osFamily === 'linux'));
+  /**
    Captured stdio and exit code from the guest command; returned to the caller.
    */
-  const result = await ops.exec({
-    name,
-    words,
-  },);
+  const measured = canMeasure
+    ? await execWithGuestMetrics({
+      execute: ops.exec,
+      name,
+      words,
+    },)
+    : {
+      result: await ops.exec({
+        name,
+        words,
+      },),
+    };
+  const { result, } = measured;
+  /**
+   Guest metrics the wrapper left, when the run measured and it was readable.
+   */
+  const reading = (measured.metricsText === undefined)
+    ? undefined
+    : parseGuestMetrics(measured.metricsText,);
+  /**
+   Measured usage, combining the guest reading and the host create time.
+   */
+  const usage = (reading === undefined) || (machineCreateMilliseconds === undefined)
+    ? undefined
+    : runUsageFromGuestMetrics({
+      machineCreateSeconds: machineCreateMilliseconds / 1_000,
+      reading,
+    },);
   // The teardown runs here rather than only at scope exit, so this answer can say
   // whether the machine is confirmed gone. The guard's disposal answers the same
   // promise, so the machine is destroyed once and the sentence is said once.
@@ -420,6 +463,8 @@ export async function ephemeralRun(
   return {
     created,
     machineGone: teardown.failure === undefined,
+    ...(machineCreateMilliseconds === undefined ? {} : { machineCreateMilliseconds, }),
     result,
+    ...(usage === undefined ? {} : { usage, }),
   };
 }

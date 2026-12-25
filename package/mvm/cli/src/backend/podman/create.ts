@@ -230,8 +230,19 @@ export async function podmanCreate({
     notes: [
       `mvm: ${fullName} is a container on this workstation (podman) at 0.0000 USD per hour`,
     ],
+    osFamily: 'linux',
     provider: 'podman',
     providerName: fullName,
+    size: {
+      hourlyPrice: {
+        amount: 0,
+        currency: 'USD',
+      },
+      memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
+      vcpus: floors.request
+        .vcpus
+        ?? 1,
+    },
     sizeLine: `size ${String(floors.request
       .vcpus
       ?? 1,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Podman container on this workstation at 0.0000 USD per hour`,

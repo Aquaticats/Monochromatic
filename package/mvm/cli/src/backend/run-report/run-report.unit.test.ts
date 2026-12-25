@@ -1,0 +1,571 @@
+/**
+ Controls for the run report: the guest wrapper leaves the command's output and
+ status unchanged and writes readable metrics, the parser and arithmetic turn
+ those metrics into usage, the summary and advice follow the measured numbers,
+ jobs normalize commit hashes and temporary names, and the record store keeps
+ newest records per job whole.
+
+ @module
+ */
+
+import { spawnSync, } from 'node:child_process';
+import {
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  COMMIT_PLACEHOLDER,
+  GUEST_METRICS_VERSION,
+  LARGER_SIZE_AVERAGE_SHARE,
+  MACHINE_PLACEHOLDER,
+  RUN_METRICS_MARK_ENV,
+  RUN_RECORDS_KEPT_PER_JOB,
+  RUN_RECORD_VERSION,
+  SMALLER_SIZE_HIGHEST_SHARE,
+  buildRunReportFromUsage,
+  buildRunSizeAdviceLine,
+  buildRunSummaryLine,
+  emitRunReport,
+  formatCost,
+  jobKeyOf,
+  jobOfRun,
+  normalisedCommand,
+  parseGuestMetrics,
+  runCommitGuestScript,
+  runOneShotGuestScript,
+  runUsageFromGuestMetrics,
+  saveRunRecord,
+  type GuestMetricsReading,
+  type RunRecord,
+  type RunUsage,
+} from '../../../dist/final/node/index.mjs';
+import { it, } from '../../fixture.test-limits.ts';
+
+//region Fixtures
+
+/**
+ Synthetic metrics text standing for a guest reading, labelled as boundary data
+ made up for the arithmetic tests and not a capture of any real guest.
+ */
+const SYNTHETIC_METRICS = [
+  `version=${String(GUEST_METRICS_VERSION,)}`,
+  'start_uptime=100.00',
+  'mark_uptime=105.00',
+  'end_uptime=135.00',
+  'cpu_usage_usec_start=1000000',
+  'cpu_usage_usec_end=61000000',
+  'proc_busy_start=1000',
+  'proc_busy_end=61000',
+  'proc_total_start=2000',
+  'proc_total_end=122000',
+  'proc_cpus=4',
+  'highest_processors_centi=350',
+  'peak_memory_bytes=536870912',
+].join('\n',);
+
+/**
+ Synthetic metrics reading made up for what-if arithmetic, not a capture.
+ */
+const SYNTHETIC_READING: GuestMetricsReading = {
+  busyEnd: 61_000,
+  busyStart: 1_000,
+  cpuSeconds: 60,
+  endUptimeSeconds: 135,
+  guestCpuCount: 4,
+  highestProcessorsCenti: 350,
+  markUptimeSeconds: 105,
+  peakMemoryBytes: 536_870_912,
+  startUptimeSeconds: 100,
+  totalEnd: 122_000,
+  totalStart: 2_000,
+};
+
+/**
+ Usage made up for summary and advice cases, not a real measurement.
+ */
+function syntheticUsage(overrides: Partial<RunUsage> = {},): RunUsage {
+  return {
+    averageProcessors: 2,
+    commandSeconds: 30,
+    cpuSeconds: 60,
+    highestProcessors: 3.5,
+    peakMemoryBytes: 536_870_912,
+    setupSeconds: 5,
+    ...overrides,
+  };
+}
+
+//endregion Fixtures
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'guest measurement wrapper',
+      children: [
+        it({
+          name: 'keeps stdout, stderr and exit status and writes parseable metrics',
+          fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-metrics-',),);
+            /**
+             Wrapped shell line whose own output and status the test compares.
+             */
+            const wrapper = runOneShotGuestScript('printf out; printf err >&2; exit 7',);
+            /**
+             Result of running the wrapper through a real POSIX shell.
+             */
+            const ran = spawnSync(
+              'sh',
+              ['-c', wrapper,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: home.path,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(7,);
+            expect(ran.stdout,).toBe('out',);
+            expect(ran.stderr,).toBe('err',);
+            /**
+             Metrics file the wrapper wrote in its disposable home.
+             */
+            const metrics = await readFile(
+              join(
+                home.path,
+                '.mvm-run-metrics',
+              ),
+              'utf8',
+            );
+            /**
+             Parsed metrics reading.
+             */
+            const reading = parseGuestMetrics(metrics,);
+            expect(reading,).toBeDefined();
+            expect(reading?.endUptimeSeconds,).toBeGreaterThanOrEqual(reading?.startUptimeSeconds ?? 0,);
+          },
+        },),
+        it({
+          name: 'measures the setup and command spans a run-commit wrapper marks',
+          fn: async () => {
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-commit-metrics-',),);
+            /**
+             Metrics file path inside the test's disposable folder.
+             */
+            const metricsPath = join(
+              folder.path,
+              'metrics',
+            );
+            /**
+             Command start mark path inside the test's disposable folder.
+             */
+            const markPath = join(
+              folder.path,
+              'mark',
+            );
+            /**
+             Base guest script that writes the mark and exits with a status.
+             */
+            const base = [
+              `if [ -n "\${${RUN_METRICS_MARK_ENV}:-}" ]; then`,
+              '  read -r up _ < /proc/uptime',
+              `  printf '%s\\n' "$up" > "\${${RUN_METRICS_MARK_ENV}}"`,
+              'fi',
+              'printf done',
+              'exit 5',
+            ].join('\n',);
+            /**
+             Wrapped script the test runs in a POSIX shell.
+             */
+            const wrapper = runCommitGuestScript(
+              base,
+              {
+                markPath,
+                metricsPath,
+              },
+            );
+            /**
+             Result of running the wrapper.
+             */
+            const ran = spawnSync(
+              'sh',
+              ['-c', wrapper,],
+              {
+                encoding: 'utf8',
+                env: {
+                  HOME: folder.path,
+                  PATH: process.env.PATH ?? '',
+                },
+                timeout: 30_000,
+              },
+            );
+            expect(ran.status,).toBe(5,);
+            expect(ran.stdout,).toBe('done',);
+            expect(ran.stderr,).toBe('',);
+            /**
+             Metrics text the wrapper wrote.
+             */
+            const reading = parseGuestMetrics(await readFile(
+              metricsPath,
+              'utf8',
+            ),);
+            expect(reading?.markUptimeSeconds,).toBeDefined();
+            expect(reading?.markUptimeSeconds ?? 0,).toBeGreaterThanOrEqual(reading?.startUptimeSeconds ?? 0,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: parseGuestMetrics.name,
+      children: [
+        it({
+          name: 'parses the synthetic reading and rejects other text',
+          fn: async () => {
+            /**
+             Parsed synthetic reading.
+             */
+            const reading = parseGuestMetrics(SYNTHETIC_METRICS,);
+            expect(reading,).toMatchObject(SYNTHETIC_READING,);
+            expect(parseGuestMetrics('version=2\nstart_uptime=1\nend_uptime=2\n',),).toBeUndefined();
+            expect(parseGuestMetrics('',),).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'computes setup, command, average and highest processors and falls back to proc ticks',
+          fn: async () => {
+            /**
+             Usage the synthetic reading gives with five seconds of host create.
+             */
+            const usage = runUsageFromGuestMetrics({
+              machineCreateSeconds: 5,
+              reading: SYNTHETIC_READING,
+            },);
+            expect(usage.setupSeconds,).toBe(10,);
+            expect(usage.commandSeconds,).toBe(30,);
+            expect(usage.cpuSeconds,).toBe(60,);
+            expect(usage.averageProcessors,).toBe(1.5,);
+            expect(usage.highestProcessors,).toBe(3.5,);
+            expect(usage.peakMemoryBytes,).toBe(536_870_912,);
+            /**
+             Reading without cgroup usage whose processor seconds come from proc ticks.
+             */
+            const procOnly = runUsageFromGuestMetrics({
+              machineCreateSeconds: 0,
+              reading: {
+                ...SYNTHETIC_READING,
+                cpuSeconds: undefined,
+              },
+            },);
+            expect(procOnly.cpuSeconds,).toBeCloseTo(60, 3,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'run report lines and advice',
+      children: [
+        it({
+          name: 'names kind, size, times, cost and processors on one line',
+          fn: () => {
+            /**
+             Summary line of a synthetic cloud run.
+             */
+            const line = buildRunSummaryLine({
+              cost: {
+                amount: 0.0042,
+                currency: 'USD',
+              },
+              created: {
+                machineKind: 'virtual-machine',
+                size: {
+                  hourlyPrice: {
+                    amount: 0.036,
+                    currency: 'USD',
+                  },
+                  memoryGiB: 8,
+                  name: 'spot',
+                  vcpus: 4,
+                },
+                sizeLine: '',
+              },
+              provider: 'beam',
+              usage: syntheticUsage(),
+            },);
+            expect(line,).toContain('beam',);
+            expect(line,).toContain('virtual-machine',);
+            expect(line,).toContain('4 vCPUs',);
+            expect(line,).toContain('8.00 GiB',);
+            expect(line,).toContain('setup 5.00 s',);
+            expect(line,).toContain('command 30.00 s',);
+            expect(line,).toContain(formatCost({
+              amount: 0.0042,
+              currency: 'USD',
+            },),);
+            expect(line,).toContain('processors average 2.00 of 4',);
+            expect(line,).toContain('highest over a minute 3.50 of 4',);
+          },
+        },),
+        it({
+          name: 'suggests a larger size when nearly all rented processors stayed busy, and says one run is no proof',
+          fn: () => {
+            /**
+             Advice line for a command using nearly all four rented processors.
+             */
+            const advice = buildRunSizeAdviceLine({
+              size: { vcpus: 4, },
+              usage: syntheticUsage({ averageProcessors: 4 * LARGER_SIZE_AVERAGE_SHARE, highestProcessors: 4, },),
+            },);
+            expect(advice,).toContain('larger size',);
+            expect(advice,).toContain('about 8 vCPUs',);
+            expect(advice,).toContain('nearly all 4 rented vCPUs',);
+            expect(advice,).toContain('likely cost no more',);
+            expect(advice,).toContain('one run at one size is no proof',);
+          },
+        },),
+        it({
+          name: 'suggests a smaller size when at most half the rented processors were ever busy',
+          fn: () => {
+            /**
+             Advice line for a command whose highest use was half the rented processors.
+             */
+            const advice = buildRunSizeAdviceLine({
+              size: { vcpus: 4, },
+              usage: syntheticUsage({ averageProcessors: 0.5, highestProcessors: 4 * SMALLER_SIZE_HIGHEST_SHARE, },),
+            },);
+            expect(advice,).toContain('smaller size',);
+            expect(advice,).toContain('about 2 vCPUs',);
+            expect(advice,).toContain('at most half of the 4 rented vCPUs',);
+            expect(advice,).toContain('cost less',);
+            expect(advice,).toContain('one run at one size is no proof',);
+          },
+        },),
+        it({
+          name: 'gives no size advice between the two extremes and no cost when the create knew no price',
+          fn: async () => {
+            expect(buildRunSizeAdviceLine({
+              size: { vcpus: 4, },
+              usage: syntheticUsage({ averageProcessors: 2, highestProcessors: 3, },),
+            },),).toBeUndefined();
+            /**
+             Built report of a synthetic run whose create knew no price.
+             */
+            const built = buildRunReportFromUsage({
+              created: {
+                machineKind: 'container',
+                size: { vcpus: 2, },
+                sizeLine: '',
+              },
+              job: {
+                command: 'true',
+                packageFolder: '.',
+                repository: 'https://example.invalid/owner/repo.git',
+              },
+              provider: 'podman',
+              status: 0,
+              usage: syntheticUsage({ averageProcessors: 0.2, highestProcessors: 0.5, },),
+            },);
+            expect(built.summaryLine,).toContain('cost unknown',);
+            expect(built.record.cost,).toBeUndefined();
+            expect(built.record.kind,).toBe('container',);
+            expect(built.record.version,).toBe(RUN_RECORD_VERSION,);
+          },
+        },),
+        it({
+          name: 'keeps the report lines off standard error when quiet while still saving the record',
+          fn: async () => {
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-quiet-',),);
+            /**
+             Lines written to the stub stream.
+             */
+            const written: string[] = [];
+            /**
+             Built report of one synthetic run.
+             */
+            const built = buildRunReportFromUsage({
+              created: {
+                machineKind: 'virtual-machine',
+                size: { vcpus: 4, },
+                sizeLine: '',
+              },
+              job: {
+                command: 'true',
+                packageFolder: '.',
+                repository: 'https://example.invalid/owner/repo.git',
+              },
+              provider: 'gcloud',
+              status: 0,
+              usage: syntheticUsage(),
+            },);
+            await emitRunReport(built, {
+              quiet: true,
+              recordsDir: folder.path,
+              stderr: {
+                write: function writeLine(chunk: string,): boolean {
+                  written.push(chunk,);
+                  return true;
+                },
+              },
+            },);
+            expect(written,).toEqual([],);
+            /**
+             Job key of the saved record.
+             */
+            const key = jobKeyOf(built.record.job,);
+            /**
+             Saved record file contents.
+             */
+            const saved = JSON.parse(await readFile(
+              join(
+                folder.path,
+                `${key}.json`,
+              ),
+              'utf8',
+            ),) as { readonly records: readonly RunRecord[]; };
+            expect(saved.records,).toHaveLength(1,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: normalisedCommand.name,
+      children: [
+        it({
+          name: 'removes full and short commit hashes and temporary machine names',
+          fn: () => {
+            /**
+             Full commit hash a command may mention.
+             */
+            const commit = 'a'.repeat(40,);
+            /**
+             Normalized command text.
+             */
+            const command = normalisedCommand({
+              commit,
+              temporaryNames: ['wt-e1a2b3c4',],
+              words: ['git', 'show', commit, 'and', commit.slice(0, 7,), 'in', 'mvm-wt-e1a2b3c4',],
+            },);
+            expect(command,).not.toContain(commit,);
+            expect(command,).not.toContain(commit.slice(0, 7,),);
+            expect(command,).toContain(COMMIT_PLACEHOLDER,);
+            expect(command,).toContain(MACHINE_PLACEHOLDER,);
+            expect(command,).not.toContain('wt-e1a2b3c4',);
+          },
+        },),
+        it({
+          name: 'derives the same job key from the same repository, package folder and normalized command',
+          fn: async () => {
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-job-',),);
+            /**
+             Checkout marker the job walk finds.
+             */
+            await mkdir(
+              join(
+                folder.path,
+                'package',
+                'mvm',
+                'cli',
+              ),
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                folder.path,
+                '.git',
+              ),
+              'gitdir: elsewhere',
+            );
+            /**
+             Job read from the nested package folder.
+             */
+            const job = await jobOfRun({
+              cwd: join(
+                folder.path,
+                'package',
+                'mvm',
+                'cli',
+              ),
+              knownRemoteUrl: 'https://example.invalid/owner/repo.git',
+              words: ['git', 'show', 'b'.repeat(40,),],
+            },);
+            expect(job.repository,).toBe('https://example.invalid/owner/repo.git',);
+            expect(job.packageFolder,).toBe('package/mvm/cli',);
+            expect(job.command,).toBe(`git show ${COMMIT_PLACEHOLDER}`,);
+            expect(jobKeyOf(job,),).toBe(jobKeyOf(job,),);
+            expect(jobKeyOf(job,),).not.toBe(jobKeyOf({ ...job, command: 'git status', },),);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: saveRunRecord.name,
+      children: [
+        it({
+          name: 'keeps only the newest records of each job and publishes a whole JSON file',
+          fn: async () => {
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-records-',),);
+            /**
+             Job the saved records belong to.
+             */
+            const job = {
+              command: 'true',
+              packageFolder: '.',
+              repository: 'https://example.invalid/owner/repo.git',
+            };
+            /**
+             One more record than the bound the store keeps.
+             */
+            const count = RUN_RECORDS_KEPT_PER_JOB + 1;
+            for (let index = 0; index < count; index += 1) {
+              // oxlint-disable-next-line no-await-in-loop -- records of one job publish one after the other
+              await saveRunRecord({
+                dir: folder.path,
+                record: {
+                  commandSeconds: 1,
+                  date: new Date(Date.UTC(2026, 0, 1, 0, 0, index,),).toISOString(),
+                  job,
+                  kind: 'virtual-machine',
+                  provider: 'gcloud',
+                  setupSeconds: 1,
+                  status: index,
+                  usage: syntheticUsage(),
+                  version: RUN_RECORD_VERSION,
+                },
+              },);
+            }
+            /**
+             Whole record file the store published.
+             */
+            const saved = JSON.parse(await readFile(
+              join(
+                folder.path,
+                `${jobKeyOf(job,)}.json`,
+              ),
+              'utf8',
+            ),) as {
+              readonly job: typeof job;
+              readonly records: readonly RunRecord[];
+              readonly version: number;
+            };
+            expect(saved.version,).toBe(RUN_RECORD_VERSION,);
+            expect(saved.job,).toEqual(job,);
+            expect(saved.records,).toHaveLength(RUN_RECORDS_KEPT_PER_JOB,);
+            expect(saved.records[0]?.status,).toBe(count - 1,);
+            expect(saved.records.at(-1,)?.status,).toBe(1,);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

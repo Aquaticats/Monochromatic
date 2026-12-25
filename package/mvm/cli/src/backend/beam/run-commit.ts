@@ -57,6 +57,7 @@ export async function beamRunCommit({
   needs,
   prefix,
   pull = [],
+  quietReport,
   quotaWaitSeconds,
   vcpus,
   words,
@@ -66,6 +67,7 @@ export async function beamRunCommit({
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
+  readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
   readonly words: readonly string[];
@@ -83,6 +85,7 @@ export async function beamRunCommit({
       ...(needs === undefined ? {} : { needs, }),
       ...(prefix === undefined ? {} : { prefix, }),
       pull,
+      ...(quietReport === undefined ? {} : { quietReport, }),
       ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,

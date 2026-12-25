@@ -304,8 +304,16 @@ export async function beamContainerCreate({
   return {
     machineKind: 'container',
     notes: [`mvm: ${fullName} is a Beam container sandbox (beam-container) at ${priceWords}`],
+    osFamily: 'linux',
     provider: 'beam-container',
     providerName: containerId,
+    size: {
+      ...((hour === NO_PRICE_RATE) ? {} : { hourlyPrice: { amount: hour, currency: 'USD', }, }),
+      memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
+      vcpus: floors.request
+        .vcpus
+        ?? 1,
+    },
     sizeLine: `size ${String(floors.request
       .vcpus
       ?? 1,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,

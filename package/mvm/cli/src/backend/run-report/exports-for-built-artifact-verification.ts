@@ -1,0 +1,60 @@
+/**
+ Run-report pieces exposed for built-artifact verification.
+
+ @internal
+ */
+
+export {
+  GUEST_METRICS_SAMPLE_SECONDS,
+  RUN_COMMIT_MARK_PATH,
+  RUN_COMMIT_METRICS_PATH,
+  RUN_METRICS_MARK_ENV,
+  guestMetricsSampleIntervalMs,
+  runCommitGuestScript,
+  runOneShotGuestScript,
+} from './guest-metrics.ts';
+export {
+  COMMIT_PLACEHOLDER,
+  MACHINE_PLACEHOLDER,
+  jobKeyOf,
+  jobOfRun,
+  normalisedCommand,
+  type RunJob,
+} from './job.ts';
+export type {
+  RunMachineHourlyPrice,
+  RunMachineSize,
+} from './machine-facts.ts';
+export {
+  RUN_METRICS_READ_COMMAND,
+  execWithGuestMetrics,
+} from './measured-exec.ts';
+export {
+  RUN_RECORDS_DIR_ENV,
+  RUN_RECORDS_FOLDER_NAME,
+  RUN_RECORDS_KEPT_PER_JOB,
+  RUN_RECORD_VERSION,
+  runRecordsDir,
+  saveRunRecord,
+  type RunRecord,
+} from './run-record-store.ts';
+export {
+  LARGER_SIZE_AVERAGE_SHARE,
+  SMALLER_SIZE_HIGHEST_SHARE,
+  buildRunReport,
+  buildRunReportFromUsage,
+  buildRunSizeAdviceLine,
+  buildRunSummaryLine,
+  emitRunReport,
+  formatCost,
+  reportRunIfMeasured,
+} from './run-report.ts';
+export {
+  GUEST_METRICS_VERSION,
+  PROCESSOR_PEAK_WINDOW_SECONDS,
+  parseGuestMetrics,
+  runUsageFromGuestMetrics,
+  secondsFromMilliseconds,
+  type GuestMetricsReading,
+  type RunUsage,
+} from './run-usage.ts';

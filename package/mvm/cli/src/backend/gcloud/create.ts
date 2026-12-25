@@ -407,10 +407,36 @@ export async function gcloudCreate({
       .attempt
       .zone,
   },),);
+  /**
+   Hourly price of the model that took the machine, when its row priced it.
+   */
+  const price = (made.made
+    .model
+    === 'SPOT')
+    ? made.made
+      .attempt
+      .priceRow?.spotUsdPerHour
+    : made.made
+      .attempt
+      .priceRow?.standardUsdPerHour;
   return {
+    machineKind: 'virtual-machine',
+    osFamily: 'linux',
     project: project.id,
     provider: 'gcloud',
     providerName: fullName,
+    size: {
+      ...((price === undefined) ? {} : { hourlyPrice: { amount: price, currency: 'USD', }, }),
+      memoryGiB: made.made
+        .attempt
+        .memoryGiB,
+      name: made.made
+        .attempt
+        .machineType,
+      vcpus: made.made
+        .attempt
+        .vcpus,
+    },
     sizeLine: made.made
       .line,
     zone: made.made

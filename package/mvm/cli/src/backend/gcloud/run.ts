@@ -53,6 +53,7 @@ import { gcloudExec, } from './ssh.ts';
 export function gcloudRun({
   from,
   image,
+  measure,
   memoryGiB,
   network,
   quotaWaitSeconds,
@@ -62,6 +63,7 @@ export function gcloudRun({
 }: {
   readonly from?: string;
   readonly image?: string;
+  readonly measure?: boolean;
   readonly memoryGiB?: number;
   readonly network?: NetworkMode;
   readonly quotaWaitSeconds?: number;
@@ -72,6 +74,7 @@ export function gcloudRun({
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
     ...((image === undefined) ? {} : { image, }),
+    ...((measure === undefined) ? {} : { measure, }),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
     ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),

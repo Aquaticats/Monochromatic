@@ -63,11 +63,16 @@ import {
 import { resolveHetznerImage, } from './images.ts';
 import {
   chooseServerTypeName,
+  NOT_SIZED,
   resolveCheapestServerType,
 } from './server-types.ts';
 import { HETZNER_CLONE_OVERRIDE_OPTIONS, } from './server-type-fit.ts';
 import { describeChosenMachine, } from './size-line.ts';
-import { priceCurrency, } from './server-type-price.ts';
+import {
+  hourlyPriceOfType,
+  NOT_OFFERED,
+  priceCurrency,
+} from './server-type-price.ts';
 import { ensureSshKeyId, } from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
 import type {
@@ -215,9 +220,13 @@ export async function hetznerCreate(
    set says so and names the hour, so a caller who wrote no number sees what was
    chosen for them and what it costs.
    */
+  /**
+   Currency the account prices are stated in, read only when the line needs it.
+   */
+  const currency = (fromDefault) ? await priceCurrency({ rl, },) : '';
   const sizeLine = describeChosenMachine({
     chosen,
-    currency: (fromDefault) ? await priceCurrency({ rl, },) : '',
+    currency,
     locations,
   },);
   rl.info(sizeLine,);
@@ -244,7 +253,29 @@ export async function hetznerCreate(
     ip,
     name,
   },),);
-  return { sizeLine, };
+  /**
+   Hourly gross price of the chosen type, when the walk read one.
+   */
+  const hour = (chosen.record === NOT_SIZED)
+    ? NOT_OFFERED
+    : hourlyPriceOfType({
+      locations,
+      type: chosen.record,
+    },);
+  return {
+    machineKind: 'virtual-machine',
+    osFamily: 'linux',
+    size: {
+      ...((hour === NOT_OFFERED)
+        ? {}
+        : { hourlyPrice: { amount: hour, currency: (currency === '') ? 'EUR' : currency, }, }),
+      ...((chosen.record === NOT_SIZED)
+        ? {}
+        : { memoryGiB: chosen.record.memory, vcpus: chosen.record.cores, }),
+      name: chosen.serverTypeName,
+    },
+    sizeLine,
+  };
 }
 
 //endregion Create

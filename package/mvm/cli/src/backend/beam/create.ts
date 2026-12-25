@@ -64,6 +64,8 @@ import {
   handleAccountQuotaRefusal,
 } from './quota-wait.ts';
 import { readyLine, } from '../../ready-line.ts';
+import { beamPriceUsd, } from '../price-lists/beam-price-list.ts';
+import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import { runBeam, } from './runner.ts';
 import { beamTiersToTry, } from './size.ts';
 import {
@@ -465,9 +467,31 @@ export async function beamCreate({
     name,
     tier: made.tier ?? madeTier,
   },),);
+  /**
+   Virtual CPUs and memory the machine answer carried, falling back to the allocation.
+   */
+  const madeVcpus = made.vcpus > 0 ? made.vcpus : allocation.vcpus;
+  const madeMemoryGiB = made.memoryGiB > 0 ? made.memoryGiB : allocation.memoryGiB;
+  /**
+   Hourly price the size line priced at this tier.
+   */
+  const hour = beamPriceUsd({
+    memoryGiB: madeMemoryGiB,
+    prices,
+    tier: made.tier ?? madeTier,
+    vcpus: madeVcpus,
+  },);
   return {
+    machineKind: 'virtual-machine',
+    osFamily: 'linux',
     provider: 'beam',
     providerName: fullName,
+    size: {
+      ...(hour === NO_PRICE_RATE ? {} : { hourlyPrice: { amount: hour, currency: 'USD', }, }),
+      memoryGiB: madeMemoryGiB,
+      name: made.tier ?? madeTier,
+      vcpus: madeVcpus,
+    },
     sizeLine,
   };
 }

@@ -15,10 +15,12 @@ import {
   map,
   multiple,
   optional,
+  withDefault,
 } from '@optique/core/modifiers';
 import {
   argument,
   command,
+  flag,
   option,
 } from '@optique/core/primitives';
 import {
@@ -115,6 +117,22 @@ const needsVmOption = multiple(
 
 /**
  TODO: deprecate Optique
+ Option parser for `--no-run-report`, which leaves the run report lines off
+ standard error for callers that parse that stream.
+ */
+const noRunReportOption = withDefault(
+  flag(
+    '--no-run-report',
+    {
+      description:
+        message`Leave the run report lines off standard error, for a caller that parses standard error; the record is still kept`,
+    },
+  ),
+  false,
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for repeatable `--pull PATH`: guest files to copy to the
  caller's working folder before the machine is destroyed.
  */
@@ -163,6 +181,7 @@ export const runCommitCmd: SubcommandParser = command(
       vcpus: vcpusOption,
       memory: memoryOption,
       pull: pullOption,
+      noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
     },),
     function toRunCommitArgs(v,): MvmArgs {
@@ -175,6 +194,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
+        ...(v.noRunReport ? { quietReport: true, } : {}),
         pull: v.pull,
       };
     },

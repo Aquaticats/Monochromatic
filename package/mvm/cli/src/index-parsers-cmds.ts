@@ -248,6 +248,22 @@ const commandToken = string({ metavar: 'COMMAND', },);
 
 /**
  TODO: deprecate Optique
+ Option parser for `--no-run-report`, which leaves the run report lines off
+ standard error for callers that parse that stream.
+ */
+const noRunReportOption = withDefault(
+  flag(
+    '--no-run-report',
+    {
+      description:
+        message`Leave the run report lines off standard error, for a caller that parses standard error; the record is still kept`,
+    },
+  ),
+  false,
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for `--stdin`, which hands the guest's command this process's input.
  Absent unless given, and `false` when absent, so a caller reads one boolean.
  */
@@ -412,12 +428,14 @@ export const runCmd: SubcommandParser = command(
       screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
+      noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
     },),
     function toRunArgs(v,): MvmArgs {
       return {
         cmd: 'run',
         words: v.args,
+        ...(v.noRunReport ? { quietReport: true, } : {}),
         ...((v.needs
           .length
           === 0) ? {} : { needs: v.needs, }),

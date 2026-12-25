@@ -29,6 +29,20 @@ import type {
 } from './port.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import type { CreatedMachine, } from '../types.ts';
+import {
+  RUN_COMMIT_METRICS_PATH,
+  runCommitGuestScript,
+} from '../run-report/guest-metrics.ts';
+import { jobOfRun, type RunJob, } from '../run-report/job.ts';
+import {
+  buildRunReportFromUsage,
+  emitRunReport,
+} from '../run-report/run-report.ts';
+import {
+  parseGuestMetrics,
+  runUsageFromGuestMetrics,
+  type RunUsage,
+} from '../run-report/run-usage.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -146,6 +160,10 @@ export async function runCommitWithPorts({
     );
   }
   /**
+   Start of the host's machine-create measurement.
+   */
+  const createStartedAt = performance.now();
+  /**
    The provider attempt that took the machine, with what the core learned.
    */
   const chosen = await chooseAttempt({
@@ -168,12 +186,40 @@ export async function runCommitWithPorts({
       .answerLine,);
   rl.info(`mvm: ran ${fullName} on the ${chosen.attempt
     .provider} provider`,);
+  /**
+   Milliseconds the host spent making the machine.
+   */
+  const machineCreateMilliseconds = performance.now() - createStartedAt;
+  /**
+   Job identity the run's record belongs to, or undefined when it cannot be
+   derived without failing the run.
+   */
+  let job: RunJob | undefined;
+  try {
+    job = await jobOfRun({
+      commit: plan.source.commit,
+      cwd: root,
+      knownRemoteUrl: plan.source.remoteUrl,
+      temporaryNames: [plan.machineName,],
+      words: args.words,
+    },);
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: 'runCommitJob',
+      l,
+    },)
+      .debug(`could not name the job of this run: ${caughtValueText(error,)}`,);
+  }
   return await runOnChosenPort({
     chosen,
+    job,
+    machineCreateMilliseconds,
     machineName: plan.machineName,
+    quietReport: args.quietReport === true,
     results: plan.results,
     rl,
-    script: plan.script,
+    script: runCommitGuestScript(plan.script,),
     templateName: plan.templateName,
   },);
 }
@@ -205,7 +251,10 @@ export async function runCommitWithPorts({
  */
 async function runOnChosenPort({
   chosen,
+  job,
+  machineCreateMilliseconds,
   machineName,
+  quietReport,
   results,
   rl,
   script,
@@ -216,7 +265,10 @@ async function runOnChosenPort({
     readonly created: CreatedMachine;
     readonly templatePresent: boolean;
   };
+  readonly job?: RunJob;
+  readonly machineCreateMilliseconds: number;
   readonly machineName: string;
+  readonly quietReport: boolean;
   readonly results: readonly {
     readonly guestPath: string;
     readonly hostPath: string;
@@ -330,6 +382,38 @@ async function runOnChosenPort({
     ],
   },);
   /**
+   Metrics text the guest wrapper left, when it could be pulled out.
+   */
+  let metricsText: string | undefined;
+  try {
+    metricsText = (await port.pullFile({
+      guestPath: RUN_COMMIT_METRICS_PATH,
+      name: machineName,
+    },)).toString('utf8',);
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: 'runCommitMetricsPull',
+      l,
+    },)
+      .debug(`could not pull the guest metrics of ${machineName}: ${caughtValueText(error,)}`,);
+  }
+  /**
+   Guest metrics the pulled text stated.
+   */
+  const reading = (metricsText === undefined)
+    ? undefined
+    : parseGuestMetrics(metricsText,);
+  /**
+   Measured usage of this run, absent when no readable metrics came back.
+   */
+  const usage: RunUsage | undefined = reading === undefined
+    ? undefined
+    : runUsageFromGuestMetrics({
+      machineCreateSeconds: machineCreateMilliseconds / 1_000,
+      reading,
+    },);
+  /**
    Result files that could not be copied out of the machine.
    */
   const failures = await bringBackRunCommitResults({
@@ -375,6 +459,19 @@ async function runOnChosenPort({
     ? 1
     : commandExitCode;
   await teardownOnce();
+  if ((job !== undefined) && (usage !== undefined)) {
+    await emitRunReport(
+      buildRunReportFromUsage({
+        created: chosen.created,
+        job,
+        provider: chosen.attempt
+          .provider,
+        status: exitCode,
+        usage,
+      },),
+      { quiet: quietReport, },
+    );
+  }
   return {
     exitCode,
     machineGone: teardown.failure === undefined,

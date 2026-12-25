@@ -58,6 +58,7 @@ export type VirtualRunCommitArgs = {
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
+  readonly quietReport?: boolean;
   readonly words: readonly string[];
 };
 

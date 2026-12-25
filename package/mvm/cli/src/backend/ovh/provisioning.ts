@@ -25,6 +25,7 @@ import {
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { SizeRequest, } from '../size-request.ts';
+import { NO_PRICE, } from './catalog-prices.ts';
 import {
   describePlannedMachine,
   makePlannedMachine,
@@ -130,6 +131,8 @@ export async function provisionInstance({
 },): Promise<{
   readonly image: OvhImage;
   readonly instance: OvhInstance;
+  readonly currency: string;
+  readonly flavor: { readonly name: string; readonly ram: number; readonly vcpus: number; readonly price?: number; };
   readonly region: string;
   readonly sizeLine: string;
 }> {
@@ -213,6 +216,16 @@ export async function provisionInstance({
         sshKeyId: key.id,
       },);
       return {
+        currency: plan.currency,
+        flavor: {
+          name: taken.flavor
+            .name,
+          ...((taken.price === NO_PRICE) ? {} : { price: taken.price, }),
+          ram: taken.flavor
+            .ram,
+          vcpus: taken.flavor
+            .vcpus,
+        },
         image: taken.image,
         instance,
         region: plan.region,
