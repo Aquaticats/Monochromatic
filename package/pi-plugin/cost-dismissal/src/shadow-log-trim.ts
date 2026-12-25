@@ -17,8 +17,9 @@
  so a log another writer changed outside the lock is left exactly as that writer
  left it and this trim's temporary file is removed.
 
- The two packages share no import, so this module repeats the Claude Code
- handler's bound and its derivation
+ The lock is the Claude Code handler's module, which this package imports. The
+ trim is not shared, so this module repeats that handler's bound and its
+ derivation
  (`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-log-trim.ts`);
  the two must keep the same numbers, and that module names the measurement both
  rest on.
@@ -26,6 +27,10 @@
  @module
  */
 
+import {
+  type ShadowLogLockBounds,
+  withShadowLogLock,
+} from '@monochromatic-dev/claude-code-plugin-source/handler/cost-dismissal/log-lock';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { DEFAULT_LOG_MAX_AGE_DAYS, } from '@monochromatic-dev/logger-core/ts/sink/file-retention-policy.ts';
 import { randomUUID, } from 'node:crypto';
@@ -38,11 +43,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, } from 'node:path';
-
-import {
-  type ShadowLogLockBounds,
-  withShadowLogLock,
-} from './shadow-log-lock.ts';
 
 /**
  Module logger for shadow-log trims.

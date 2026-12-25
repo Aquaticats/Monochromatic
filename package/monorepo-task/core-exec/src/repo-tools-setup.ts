@@ -4,8 +4,8 @@
  The step of `.github/actions/repo-tools-setup`: fetches the prebuilt tools `chromapm.lock.json` names, checks each
  against a SHA-256 and puts the folder each program lands in on `PATH`.
 
- `chromapm`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv`, `zig`, `zizmor`, `age` and `sops` come from their own row in
- the lock, checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the
+ `chromapm`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv`, `zig`, `zizmor`, `age`, `sops` and
+ `nested-wayland-session` come from their own row in the lock, checked against the SHA-256 recorded there. `file-enforcer` and `cargo-shadow` come from the release of the version the
  lock names for `cargo:monochromatic-file-enforcer-cli` and `cargo:monochromatic-cargo-shadow`, checked against the
  checksums file of that release. `nextest` has no archive in the lock: it installs through the locked `cargo-binstall`, at
  the version the lock records (`repo-tools-setup-cargo-installs.ts`), as do `cargo-dylint`, `dylint-link` and

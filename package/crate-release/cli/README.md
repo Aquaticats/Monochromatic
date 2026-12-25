@@ -202,8 +202,11 @@ and both matter to whoever waits for it:
   never from the release run.
   Its one `detect` job decides every crate of the registry and lists the jobs of the run,
   which the other jobs read as their matrices:
+  `test-crate`,
   `publish-crate` (with `publish-crate-stage-2` and `-stage-3` for a crate that builds on another the same run uploads),
-  `build-binary` and `create-release`.
+  `publish-crate-alpha`,
+  `build-binary`,
+  `create-release` and `create-release-alpha`.
   A job of another crate is not listed,
   a kind of job with nothing to do is `skipped`,
   a skipped job is no failure,
@@ -214,6 +217,9 @@ on the runner its registry entry names.
 A crate's publish job runs the steps of `.github/actions/cargo-publish-crate`.
 A release job waits for that job only where the entry's `githubRelease.waitsForPublish` is true,
 which is every crate but `forbidden-strings` and `monochromatic-lint`.
+Every release job but an alpha's waits for the crate's tests,
+those two included
+("A crate's tests come before its upload and release").
 
 For the Git wrapper and the Cargo,
 chromapm,
@@ -264,6 +270,92 @@ so dry runs of different crates run at once.
 A real release waits in the one `crate-release` group,
 so two never bump `main` together.
 Both keep every waiting dispatch in the queue instead of letting an arriving one replace a pending run.
+
+### A crate's tests come before its upload and release
+
+No crate is attested,
+uploaded to crates.io or released on GitHub unless its own tests passed in the publish run,
+on the commit that run publishes.
+An alpha is the one exception;
+a beta,
+which goes to GitHub alone like an alpha,
+is tested.
+
+An alpha waits for no extra work
+("What an alpha release leaves out"),
+so it has no `test-crate` job:
+
+- The `detect` job plans its publish and release jobs apart,
+  as `publish-crate-alpha` and `create-release-alpha`,
+  which need no test job.
+  So an alpha does not wait for the tests of another crate of the same push.
+- It decides what is an alpha with `releaseRunsCargoCheck`,
+  the function that decides whether the release command runs `cargo check`,
+  and writes the answer into each matrix entry.
+  The step programs read that entry and never the version.
+- Each of its publish and release jobs says in one line of the log that the crate is not tested there.
+- The push checks test a crate on `main` when its version changes.
+  The release's own bump commit starts no workflow
+  (`doc/decision/releases-run-in-ci.md`,
+  "Consequences"),
+  so they see it at a later push or scheduled run,
+  after the alpha is out.
+- The publish runs of different pushes still wait in one queue,
+  so an alpha pushed while an earlier run is publishing waits for that whole run,
+  its tests included.
+
+For every other version:
+
+- The `detect` job plans one `test-crate` job for each crate it plans a publish job for.
+- The job holds no publishing credential:
+  a crate's tests and everything they compile run as code,
+  and the publish jobs hold the token crates.io trusts.
+  It saves no cache.
+- It prepares the runner and runs the crate's `test` target through the programs of the Rust tests check
+  of the push checks,
+  from that check's tables
+  (`package/monorepo-task/core-exec/src/crate-publish-test-plan.ts`):
+  a crate another check covers is tested through that check's task
+  (`cargo-shadow` through `test.push-check`,
+  which names each test a hosted runner cannot run).
+- A test target that fails,
+  that Pants matches no target for,
+  or whose nextest summary ran no test is red.
+- A crate that passes gets a record,
+  the artifact `tested.<crate>`,
+  which names the commit.
+  The publish job's first step and the release job's refusal ask for it.
+- One crate's failure stops that crate alone.
+  A crate that builds on a new version of the failed one fails on its own,
+  because crates.io does not list that version.
+- The release of `forbidden-strings` and of `monochromatic-lint` still does not wait for the crates.io upload
+  (`waitsForPublish` is false):
+  the test record is a gate of its own,
+  so a refused upload of a tested version leaves their release as it was.
+
+Two kinds of crate are published without a test run here whatever the version,
+and each step that publishes one that is no alpha says `NOT TESTED` as a warning of the run:
+
+- a crate no hosted runner can test,
+  named with its reason in `ci-push-checks-rust-tests-exemptions.data.ts`;
+- a crate whose entry of `releasable-crates.json` holds `notTestedBecause`,
+  which only a crate without a `test` target may hold.
+  The Git wrapper is one:
+  its suite is the container gate its writer runs after a release,
+  and its `dispatchGate` runs before a dispatch that is not an alpha.
+  The publish run runs neither and cannot see whether either ran.
+
+What the record does not say:
+
+- The tests run on x86_64 Linux with glibc,
+  against the crate's path dependencies in the checkout,
+  not against the packaged `.crate` or the versions crates.io holds.
+  The archives of other targets are built and smoke-run,
+  and their tests are not run.
+- `build-binary` does not wait for the tests,
+  so an archive can be built and attested for a commit whose tests failed.
+  It stays a workflow artifact,
+  and no release holds it.
 
 ## Labels and crates.io
 
@@ -413,6 +505,8 @@ A release of an alpha runs
   which is what "fixes in alpha.11" asks for.
 - no `cargo publish --dry-run`,
   which every version that never goes to crates.io leaves out.
+- no test job in the publish run
+  ("A crate's tests come before its upload and release").
 
 The release command prints one `no <step>: <why>` line for each step it leaves out,
 before the first step runs,
@@ -581,6 +675,12 @@ No job is added.
 
 A copied entry expects the binary to print `<binary> <version>` for `--version`,
 and the crate folder to hold `README.md` and `LICENSES/`.
+Give the package a `test` target that runs its tests through nextest:
+the publish run uploads and releases nothing of a crate whose `test-crate` job did not pass.
+What the tests need of a runner goes into `ci-push-checks-rust-tests-runner-needs.data.ts`
+and `rust-ubuntu-packages.ts` of `package/monorepo-task/core-exec/src`,
+which the push checks read too.
+
 Give the package `release` and `release:wait` tasks like those of `package/forbidden-strings/cli`.
 The crate's first publish is by hand
 ([runbook](../../../doc/runbook/publish-crate-first-time.md)).

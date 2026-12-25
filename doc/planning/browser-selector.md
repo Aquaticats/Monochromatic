@@ -160,7 +160,7 @@ Firefox channel detection still derives the installation from its executable.
 
 **Written by Claude**,
 from the owner's decisions and measurements on the owner's machine.
-The design under "Proposed design" has no owner acceptance yet.
+The owner accepted the client and server with Slint on 2026-12-24.
 
 ### Owner decisions
 
@@ -176,6 +176,13 @@ The design under "Proposed design" has no owner acceptance yet.
   Investigate that first."
 - On installing the picker from current `main` meanwhile:
   "Wait for the new picker".
+- On building it with Slint as a client and a server:
+  "1,
+  and check ways to cut down on Slint overhead more."
+- On how long the idle server stays:
+  "And follow Bazel's 3h rule."
+- On other systems:
+  "We're planning to support Win and Mac for the picker too."
 - On timing real windows on the desktop:
   "I believe you have nested wayland session?"
 
@@ -191,22 +198,33 @@ All runs used hidden sessions while other work loaded the machine.
   see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
   With one supplied font a fresh Slint process took 42 to 410 ms,
   still over budget.
-- A Slint process that was already running,
-  in a hidden KWin,
-  finished a new window's first frame in a median of 3.5 ms (slowest 10.6 ms) over 31 windows.
-  KWin reported the frame shown within 20 ms for 30 of the 31 (median 6.6 ms,
-  slowest 28.8 ms).
+- A Slint process that was already running opened windows in a hidden KWin with a cache folder of its own.
+  KWin reported 37 of 38 windows shown within 20 ms of the request (median 6.4 ms,
+  slowest 27.4 ms).
+  The picker's own work was at most 4.6 ms per window.
+  The machine was quieter then:
+  the picker waited 0.3 ms at the median for a processor,
+  against 49 ms in an earlier run.
+  **The budget is not shown to hold under heavy load.**
+- Three earlier runs are withdrawn as evidence about KWin
+  (30 of 31,
+  15 of 39 and 6 of 33 windows within 20 ms).
+  Their hidden KWin shared the owner's cache folder but not the settings folder,
+  so KDE's application database was rebuilt on KWin's main thread at most windows.
+  A test with a hidden KWin gives it its own `XDG_CACHE_HOME`.
+- The runs stood in the cgroup slice for agent work,
+  whose processor weight was 100 against 10000 for the slice of the owner's applications.
 - A fresh static program with its files in memory reached its own code in about 1 ms at the median.
   After its file was dropped from memory,
   that took about 31 ms at the median,
   at the lowest disk priority.
 
-### Proposed design
+### Design
 
 - **Client**:
   a small static program,
   started fresh for each link.
-  It sends the link to the server and exits.
+  It sends the link to the server.
   As Bazel's client does,
   it starts the server when none is running or when the running one has another version.
 - **Server**:
@@ -216,11 +234,27 @@ All runs used hidden sessions while other work loaded the machine.
   follows changes to browsers,
   profiles and the color scheme,
   and opens one window per link.
-- The server does not stop when idle.
-  Bazel's stops after 3 hours by default,
-  which would bring the first-launch lag back during a session.
+- The server stops after 3 idle hours,
+  as Bazel's does by default.
+  The next link then starts it again and is slow.
+- The client starts the chosen browser itself and then exits,
+  as `bazel run` leaves starting the program to its client.
+  The browser then does not belong to the server,
+  so stopping the server never closes it.
 - The server keeps the client's file in memory,
   so that starting the client does not wait for the disk.
+- **Other systems**:
+  Windows and macOS come later and are not built yet.
+  What is only for Linux stands behind functions whose names and types do not say Linux:
+  the connection,
+  finding browsers,
+  starting them,
+  the color scheme and window focus.
+  On Linux the connection is an abstract Unix socket,
+  which is gone when its process dies.
+  Suggested for macOS is a socket file in a private folder,
+  with the Git wrapper's code for replacing a dead server's file moved to the shared library then,
+  and for Windows a named pipe.
 - An automated test times the whole path from starting the client to the shown frame,
   in a hidden session.
 
@@ -229,7 +263,7 @@ All runs used hidden sessions while other work loaded the machine.
 - The whole path,
   client and server together,
   has not been measured.
-- One window in 31 was shown later than 20 ms.
+- How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
 - Under memory pressure the idle server can be swapped out;
   its effect has not been measured.
 - The waiting probe held 24 MB,

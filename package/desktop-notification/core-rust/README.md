@@ -41,6 +41,7 @@ and `icon_file` where a system wants a file.
   which returns a `Shown`,
   `replace(shown, notice)` and `withdraw(shown)`.
   A `Notice` says its urgency,
+  its channel,
   whether it is silent,
   whether it lasts,
   its buttons,
@@ -80,12 +81,66 @@ Every failure is a `NotificationError`:
 `NotBuilt` or `Other`,
 with the system's words for the log where it has any.
 
+### Channels and critical urgency
+
+Both are said on the `Notice`,
+so one `Poster` sends each kind of notification under its own name and at its own urgency:
+
+```rust
+//! `src/main.rs` of an app, where `poster` is its `Poster`
+let notice = Notice {
+    title: "The disk reports errors".to_string(),
+    body: "Back it up now.".to_string(),
+    urgency: Urgency::Critical,
+    channel: Some("org.example.app.disk-errors".to_string()),
+    sound: Sound::Allowed,
+    lifetime: Lifetime::UntilWithdrawn,
+    buttons: Vec::new(),
+    after_press: AfterPress::Goes,
+};
+poster.post(&notice, None)?;
+```
+
+#### Channel (Linux only)
+
+`channel` names a kind of notification,
+so the person can set that kind apart from the app's others.
+Windows and macOS send nothing of it.
+`None` leaves it out,
+and a `ProgressNotification` takes none.
+
+Linux sends it as the string hint `x-kde-appname`.
+Plasma reads it as the name of a `<name>.notifyrc` file
+(`org.example.app.disk-errors.notifyrc` here),
+and applies the person's switches for that name.
+This crate writes no such file.
+Without it System Settings has no entry to switch,
+and Plasma then also does not remember the app as one that has sent notifications,
+which it does for a notification that names no channel.
+This was read in the source of Plasma 6.8.4
+(`libnotificationmanager/notification.cpp:391`,
+`applets/notifications/global/Globals.qml`),
+and not run.
+
+#### Critical urgency
+
+`Urgency::Critical` is for what the person has to know about now.
+Linux sends the urgency byte 2.
+The [specification](https://specifications.freedesktop.org/notification-spec/latest/urgency-levels.html)
+says such a notification should not expire by itself,
+and Plasma 6.8.4 pops it up in do not disturb too unless the person switched that off
+(read in its source,
+not run).
+Windows and macOS post it exactly as `Urgency::Normal`.
+
 ### What exists on Linux only
 
 The module `linux` holds what speaks D-Bus:
 `dbus_step_bound`,
 `freedesktop`,
 `Poster::on_bus` and `ProgressNotification::on_bus` for a private bus,
+the channel of a notification (`Notice::channel`,
+which the other systems accept and leave unused),
 and,
 with the feature `recording-server`,
 a private bus with a notification service that records each call,
@@ -159,6 +214,13 @@ and counts as not registered.
   a silent audio element;
   the guest has no sound device,
   so no sound was heard or checked.
+- `Urgency::Critical`:
+  a banner,
+  as for `Normal`.
+  The `urgent` scenario is not used:
+  it breaks through do not disturb only as the person's settings for the app allow.
+  Type-checked from Linux with the target `x86_64-pc-windows-gnu`,
+  not run.
 - `Lifetime`:
   nothing is set for either,
   so Windows' own expiry applies;
@@ -239,11 +301,17 @@ nothing was posted on a real screen yet.
   `replace` one with the same identifier,
   `withdraw` removes it.
   Low urgency arrives quietly (interruption level `passive`,
-  from macOS 12),
+  from macOS 12).
   `Sound::Allowed` adds the default sound.
   `Lifetime` has no counterpart:
   the person's alert style decides how long a banner shows,
   and Notification Center keeps the notification until it is removed.
+- Critical urgency arrives as normal urgency does (interruption level `active`):
+  `timeSensitive` is a
+  [capability the app's signing has to carry](https://developer.apple.com/help/account/reference/supported-capabilities-macos/),
+  and `critical` an
+  [entitlement Apple approves](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.usernotifications.critical-alerts).
+  The critical level was not compiled for macOS nor run on a Mac.
 - Buttons are a category of actions.
   A press reaches `on_press` with the button's key on the crate's thread `notification-presses`,
   also when the app is in front.

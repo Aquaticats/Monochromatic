@@ -48,9 +48,10 @@ export const HOOK_RUN_QUIET_INTERVALS = 2;
 export const PERIOD_USEC = 100_000;
 
 /**
- Thread count used when the cap file is absent or invalid.
+ Hardware threads the default cap leaves out of the quota, used when the cap file is absent or invalid: the default is
+ all of the machine's threads but these, and at least `MIN_THREADS`. On the 32-thread host this was written for it is 30.
  */
-export const DEFAULT_THREADS = 30;
+export const THREADS_LEFT_UNCAPPED = 2;
 
 /**
  Default IO weight of the `claude-code-bash` cgroup (the kernel default is 100). It is a proportional share, so it only
@@ -94,7 +95,7 @@ export const CLEAR_AFTER_SAMPLES = 5;
 export const TONE_DOWN_STEP = 2;
 
 /**
- Smallest thread count the alert text will suggest.
+ Smallest thread count the default cap takes and the alert text will suggest.
  */
 export const MIN_THREADS = 1;
 
