@@ -17,6 +17,7 @@ import {
   buildRunReportFromUsage,
   emitRunReport,
 } from '../run-report/run-report.ts';
+import { memoryKillLineIfAny, } from '../run-report/memory-kill-line.ts';
 import {
   NO_GUEST_METRICS,
   parseGuestMetrics,
@@ -139,12 +140,13 @@ export async function runCommitMetricsTextOf({
 }
 
 /**
- Prints and saves the report of one finished `run-commit` run, doing nothing
- when no metrics were read, as under `--no-run-report`.
+ Prints the memory-kill line when a process died for memory, and prints and
+ saves the report of one finished `run-commit` run when its job could be named.
+ It does nothing when no metrics were read, as under `--no-run-report`.
 
  @param created - machine facts the create answered
 
- @param job - job identity the run belonged to
+ @param job - job identity the run belonged to, absent when it could not be named
 
  @param machineCreateMilliseconds - host time spent making and connecting the machine
 
@@ -169,7 +171,7 @@ export async function reportRunCommit({
   status,
 }: {
   readonly created: CreatedMachine;
-  readonly job: RunJob;
+  readonly job?: RunJob;
   readonly machineCreateMilliseconds: number;
   readonly metricsText?: string;
   readonly provider: string;
@@ -183,16 +185,39 @@ export async function reportRunCommit({
   const reading = parseGuestMetrics(metricsText,);
   if (reading === NO_GUEST_METRICS)
     return;
+  /**
+   Usage the guest reading stated.
+   */
+  const usage = runUsageFromGuestMetrics({
+    machineCreateSeconds: machineCreateMilliseconds / MILLISECONDS_PER_SECOND,
+    reading,
+  },);
+  /**
+   Memory of the machine that ran, when its create knew it.
+   */
+  const memoryGiB = created
+    .size
+    ?.memoryGiB;
+  /**
+   Plain memory-kill line, when a process was killed.
+   */
+  const killLine = memoryKillLineIfAny({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    memoryKills: usage.memoryKills,
+  },);
+  if ((typeof killLine) === 'string') {
+    process.stderr
+      .write(`${killLine}\n`,);
+  }
+  if (job === undefined)
+    return;
   await emitRunReport({
     ...buildRunReportFromUsage({
       created,
       job,
       provider,
       status,
-      usage: runUsageFromGuestMetrics({
-        machineCreateSeconds: machineCreateMilliseconds / MILLISECONDS_PER_SECOND,
-        reading,
-      },),
+      usage,
     },),
   },);
 }

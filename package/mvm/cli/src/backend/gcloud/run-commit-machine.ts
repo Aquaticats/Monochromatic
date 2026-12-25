@@ -37,13 +37,8 @@ import {
 import {
   waitForGcloudRunCommitSsh,
 } from './run-commit-ssh-ready.ts';
-import {
-  GcloudRunCommitFailureError,
-} from './run-commit-failure.ts';
-import {
-  NO_RUN_COMMIT_TEMPLATE_DISK,
-} from './run-commit-templates.ts';
-
+import { GcloudRunCommitFailureError, } from './run-commit-failure.ts';
+import { NO_RUN_COMMIT_TEMPLATE_DISK, } from './run-commit-templates.ts';
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
 //region Create
@@ -188,7 +183,7 @@ export async function createGcloudRunCommitMachine({
     /**
      Zones in which another disk already has the name this run would create.
      */
-    const takenZones = await takeOverLeftoverDisks({
+    const takeover = await takeOverLeftoverDisks({
       diskName: setup.templateDiskName,
       hostMark: setup.hostMark,
       project: setup.project,
@@ -196,6 +191,14 @@ export async function createGcloudRunCommitMachine({
       runName: request.templateName,
       zones: setup.zones,
     },);
+    /**
+     Zones in which another disk already has the name this run would create.
+     */
+    const { takenZones, } = takeover;
+    /**
+     Every disk the zones held when this run started.
+     */
+    const { disks: listedDisks, } = takeover;
     /**
      Gate that checks each region's router and public NAT before a machine is made there.
      */
@@ -258,6 +261,7 @@ export async function createGcloudRunCommitMachine({
         candidate,
         dropCandidate,
         iapNatGate,
+        listedDisks,
         quotaWait,
         request,
         rl,
@@ -338,6 +342,8 @@ export async function createGcloudRunCommitMachine({
   machines.set(
     request.name,
     {
+      bootDiskType: madeOption.attempt
+        .bootDiskType,
       diskName: ((bootDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
         && (madeOption.attempt
           .zone
@@ -352,6 +358,8 @@ export async function createGcloudRunCommitMachine({
       hostMark: setup.hostMark,
       name: request.name,
       project: setup.project,
+      region: madeOption.attempt
+        .region,
       templateName: request.templateName,
       templateSaved: false,
       zone: madeOption.attempt

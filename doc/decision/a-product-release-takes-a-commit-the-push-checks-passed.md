@@ -30,16 +30,22 @@ without running them a second time?
 
 `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml` have a `proof` job,
 `package/monorepo-task/core-exec/src/product-release-proof.ts`.
-The builds start beside it.
-The jobs that attest and publish need it,
+The builds start beside it,
+but for the Android build,
+whose APKs are signed with the release key:
+it waits for the proof,
+because anybody can fetch the artifacts of a public repository's run.
+The jobs that attest and publish need the proof too,
 so nothing is attested,
 tagged or released from a commit that has not passed:
 the `checksums` job attests every file,
 the builds attest nothing,
 and the `release` job publishes.
-The built files are workflow artifacts beside the proof,
+The other built files are workflow artifacts beside the proof,
 downloadable from the run before it has answered,
 as before.
+They carry no signature of ours,
+and anyone can build them from the public source.
 
 The job needs all of this passed:
 
@@ -358,7 +364,9 @@ What it found and what came of it:
   kept,
   and the sentence that gave a wrong reason is corrected.
 - Built files are workflow artifacts beside the proof:
-  kept,
+  the signed Android files no longer,
+  since the Android build waits for the proof;
+  the others are,
   as before this job,
   and the sentences that claimed more
   are corrected.

@@ -316,8 +316,19 @@ export async function awsCreate({
         zone: (zone === '') ? region : zone,
       },),);
       return {
+        machineKind: 'virtual-machine',
+        osFamily: 'linux',
         provider: 'aws',
         providerName: `${VM_PREFIX}${name}`,
+        size: {
+          ...((offer.usdPerHour === undefined) ? {} : { hourlyPrice: {
+            amount: offer.usdPerHour,
+            currency: 'USD',
+          }, }),
+          memoryGiB: offer.memoryGiB,
+          name: offer.name,
+          vcpus: offer.vcpus,
+        },
         sizeLine,
         zone,
       };

@@ -38,6 +38,7 @@ import type { VirtualMachineNeed, } from '../machine-kind.ts';
  */
 export type RunCommitArguments = {
   readonly name?: string;
+  readonly location?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
@@ -46,6 +47,22 @@ export type RunCommitArguments = {
   readonly pull?: readonly string[];
   readonly quietReport?: boolean;
   readonly words: readonly string[];
+};
+
+/**
+ Inputs that produce the ordered provider attempts for one preflight.
+ */
+export type RunCommitAttemptsInput = {
+  /**
+   Records one offer that cannot run the job, with why it was passed over.
+   */
+  readonly notePassover: (reason: string,) => void;
+  readonly plan: {
+    readonly machineName: string;
+    readonly templateName: string;
+    readonly root: string;
+  };
+  readonly args: RunCommitArguments;
 };
 
 /**

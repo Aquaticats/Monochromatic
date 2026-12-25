@@ -345,6 +345,7 @@ dependencies = [
  "libc",
  "memchr",
  "rayon",
+ "rustix",
  "tracing",
  "tracing-subscriber",
 ]

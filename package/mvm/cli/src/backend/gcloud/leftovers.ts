@@ -19,10 +19,10 @@ import {
   isMvmNetworkDeviceName,
   listGcloudRouters,
 } from './router-and-nat-records.ts';
-import {
-  listRunCommitTemplateDisks,
-  RUN_COMMIT_TEMPLATE_LABEL,
-} from './run-commit-templates.ts';
+import { listRunCommitTemplateDisks, } from './run-commit-templates.ts';
+import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
+import { keptDiskAgeWords, } from './run-commit-kept-disk-expiry.ts';
+import { printGcloudKeptDiskMessages, } from './run-commit-kept-disk-sweep-worker.ts';
 import { resolveGcloudProject, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';
 import { resolveGcloudZones, } from './zones.ts';
@@ -82,6 +82,10 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
    */
   const zones = await resolveGcloudZones({ project, },);
   /**
+   Lines for background kept-disk removals that failed since the last report.
+   */
+  await printGcloudKeptDiskMessages();
+  /**
    Folders this host kept under names no machine still carries.
    */
   const folders = await cloudLeftoverNames({
@@ -91,7 +95,11 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
     },)).map(unprefixedLeftoverName,),
   },);
   /**
-   Kept `run-commit` template disks, named with their zone and label.
+   Time this listing ages kept disks and stored images at.
+   */
+  const nowMs = Date.now();
+  /**
+   Kept `run-commit` template disks, named with their zone, label and age.
    */
   const templates = (await listRunCommitTemplateDisks({
     project,
@@ -103,7 +111,10 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
     const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
     return runCommitTemplateLeftover({
       backend: 'gcloud',
-      display: `run-commit template disk ${disk.name} in ${disk.zone} (${RUN_COMMIT_TEMPLATE_LABEL}=${templateName})`,
+      display: `run-commit template disk ${disk.name} in ${disk.zone} (${RUN_COMMIT_TEMPLATE_LABEL}=${templateName}, ${keptDiskAgeWords({
+        disk,
+        nowMs,
+      },)})`,
       name: templateName,
     },);
   },);
@@ -131,10 +142,6 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
         name: router.name,
       },);
     },);
-  /**
-   Time this listing ages stored images at.
-   */
-  const nowMs = Date.now();
   /**
    Stored dev-tools images, split by age and all left in place: `leftovers`
    removes nothing, and the next create or `update` takes the expired ones.

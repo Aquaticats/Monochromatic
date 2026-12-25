@@ -201,7 +201,8 @@ and fails loudly on:
     ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
     The `proof` job beside the builds makes sure the push checks passed the product's tests at this commit,
     starts them itself when no run has or will,
-    and only then lets the files be attested and published
+    and only then lets the Android app be built and signed,
+    and the files be attested and published
     ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
     Its log and the run's summary name the runs that passed them.
     If it refuses because a test is red,
