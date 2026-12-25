@@ -36,8 +36,7 @@ jobs:
       - name: Install zsh and fish
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends zsh fish strace
-          fish --version
+          sudo apt-get install --yes --no-install-recommends zsh fish
 
       - name: Install the Rust toolchain chromapm.lock.json names
         uses: ./.github/actions/rust-toolchain-setup
@@ -74,24 +73,4 @@ jobs:
         working-directory: package/async-prompt/cli
         env:
           ASYNC_PROMPT_SPEED_BASELINE: ${{ github.workspace }}/last-release/async-prompt
-        run: |
-          sudo apt-get install --yes "linux-tools-$(uname -r)" || sudo apt-get install --yes linux-tools-azure
-          cargo nextest run --release --locked --run-ignored only --no-run --test how_fast_a_prompt_is
-          sudo perf record --all-cpus --clockid CLOCK_MONOTONIC --mmap-pages 16384 --event sched:sched_switch --event sched:sched_waking --output /tmp/sched.data -- sleep 150 &
-          sleep 3
-          cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture --test how_fast_a_prompt_is diagnose_fish 2>&1 | tee /tmp/diag.log
-          sudo pkill --signal INT --full 'sleep 150' || true
-          wait
-          sudo perf script --input /tmp/sched.data --ns --fields comm,pid,tid,cpu,time,event,trace > /tmp/sched.txt
-          python3 "$GITHUB_WORKSPACE/.github/workflows/diagnose-summarise.py" /tmp/diag.log /tmp/sched.txt
-          gzip /tmp/sched.txt
-          cp /tmp/sched.txt.gz /tmp/diag.log "$GITHUB_WORKSPACE/"
-
-      - name: Keep the scheduler events
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: sched
-          retention-days: 1
-          path: |
-            sched.txt.gz
-            diag.log
+        run: cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture --test how_fast_a_prompt_is

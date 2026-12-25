@@ -353,9 +353,7 @@ fn start(
         names.join(", "),
         segments.join(", ")
     ));
-    if DIAG_LATE.load(std::sync::atomic::Ordering::SeqCst) {
-        scratch.write_file(&scratch.work().join("late-parts"), "");
-    }
+    scratch.write_file(&scratch.work().join("late-parts"), "");
     let mut session: ScreenSession = scratch.start_shell(shell, 300);
     // PowerShell loads the hook from its profile; the other shells are told to.
     if shell != ShellOnScreen::Pwsh {
@@ -407,7 +405,7 @@ fn time_one_prompt(
     round: &str,
 ) -> (Duration, Duration) {
     fs::write(&running.round_file, format!("{round}\n")).expect("write the round's name");
-    running.session.collect_for(Duration::from_millis(DIAG_PAUSE_MS.load(std::sync::atomic::Ordering::SeqCst)));
+    running.session.collect_for(PAUSE_BETWEEN_TURNS);
     let line: String = line_that_does_nothing(shell, round);
     // The line is typed before the clock starts, so only the Enter is timed.
     running.session.send(&line);
@@ -419,30 +417,14 @@ fn time_one_prompt(
                 .get(screen.cursor_row)
                 .is_some_and(|row| return row.contains(&line));
         });
-    let mut seen: usize = running.session.collected().len();
     let entered: Instant = Instant::now();
     running.session.send("\r");
-    let mut timeline: String = String::new();
-    loop {
-        running.session.collect_for(Duration::from_micros(500));
-        let all: usize = running.session.collected().len();
-        if all > seen {
-            timeline.push_str(&format!(" {:.1}+{}", entered.elapsed().as_secs_f64() * 1000.0, all - seen));
-            seen = all;
-        }
-        let screen: ScreenSnapshot = running.session.snapshot();
-        if prompt_waits_below(&screen, round) {
-            break;
-        }
-        assert!(entered.elapsed() < WAIT_LIMIT, "no next prompt");
-    }
+    running
+        .session
+        .wait_for_screen("the next prompt", WAIT_LIMIT, |screen| {
+            return prompt_waits_below(screen, round);
+        });
     let until_prompt: Duration = entered.elapsed();
-    // `Instant`'s debug text carries CLOCK_MONOTONIC's seconds and nanoseconds, the clock perf is told to use.
-    println!("TURN {} {round} {:.1} |{timeline}", running.label, until_prompt.as_secs_f64() * 1000.0);
-    println!("WINDOW {} {entered:?} {}", running.label, until_prompt.as_nanos());
-    if !DIAG_LATE.load(std::sync::atomic::Ordering::SeqCst) {
-        return (until_prompt, Duration::ZERO);
-    }
     // What:
     // The loop feeds the terminal in short steps and ends when every late part shows or the limit is over;
     // `checked_sub(1)` is the row above the cursor's, or `None` on the first row.
@@ -780,39 +762,3 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
         "without a known name the late parts took {waited:.0} ms, and one wait for the whole prompt allows {longest:.0} ms"
     );
 }
-
-
-/// DIAGNOSIS,
-/// not to be merged:
-/// which part of the arrangement makes a fish prompt slow.
-#[test]
-#[ignore = "diagnosis"]
-fn diagnose_fish() {
-    let arm = |label: &'static str| {
-        return Arm { label, program: last_release(), forced_wait_channel: None };
-    };
-    let four = || vec![arm("a"), arm("b"), arm("c"), arm("d")];
-    let variants: [(&str, usize, u64, bool); 4] = [
-        ("one arm", 1, 60, true),
-        ("four arms", 4, 60, true),
-        ("one arm again", 1, 60, true),
-        ("four arms again", 4, 60, true),
-    ];
-    for (name, count, pause, late) in variants {
-        DIAG_PAUSE_MS.store(pause, std::sync::atomic::Ordering::SeqCst);
-        DIAG_LATE.store(late, std::sync::atomic::Ordering::SeqCst);
-        println!("VARIANT {name}");
-        let mut arms: Vec<Arm> = four();
-        arms.truncate(count);
-        let done: Vec<RunningArm> = take_turns(ShellOnScreen::Fish, arms);
-        let all: Vec<Duration> = done.iter().flat_map(|running| return running.until_prompt.clone()).collect();
-        report(ShellOnScreen::Fish, "all-arms", "until the prompt", &all);
-    }
-}
-
-/// DIAGNOSIS:
-/// the pause before each turn.
-static DIAG_PAUSE_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(60);
-/// DIAGNOSIS:
-/// whether the late parts run and are waited for.
-static DIAG_LATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
