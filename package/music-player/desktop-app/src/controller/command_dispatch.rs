@@ -238,31 +238,6 @@ impl Controller {
             // case "seek": this.seek(command.secs); break;
             // ```
             Command::Seek(secs) => self.seek(secs),
-            // What:     `Command::SetVolume(v) => { ... }`. Update the gain and mirror it.
-            // Why:      Volume slider.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "setVolume": { this.volume = command.volume; this.emit({ kind: "volume", v: command.volume }); break; }
-            // ```
-            Command::SetVolume(v) => {
-                // What:     `self.volume = v;`. Store the new gain.
-                // Why:      Applied to subsequently decoded samples.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.volume = v;
-                // ```
-                self.volume = v;
-                // What:     `self.emit(Update::Volume(v));`. Mirror to the UI.
-                // Why:      Keep the slider in sync.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "volume", v });
-                // ```
-                self.emit(Update::Volume(v));
-            }
             // What:     `Command::SetPlaybackMode(mode) => { ... }`. Set the playback mode.
             // Why:      The four-state mode control: Repeat, InOrder, ShufflePage and ShuffleAll.
             //
@@ -288,22 +263,21 @@ impl Controller {
             Command::SetVisibleTracks(indices) => {
                 self.lookup_visible_tracks(&indices);
             }
-            // What:     `Command::Restore { root, selected, position, volume, playback_mode }`.
+            // What:     `Command::Restore { root, selected, position, playback_mode }`.
             //           Reinstate a saved session, loading the selected track PAUSED at the saved
             //           position, with the walk and keystore running on worker threads.
             // Why:      Resume where the user left off without waiting for a whole large walk.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case "restore": { const { root, selected, position, volume, playbackMode } = command; this.startRestore(root, selected, position, volume, playbackMode); break; }
+            // case "restore": { const { root, selected, position, playbackMode } = command; this.startRestore(root, selected, position, playbackMode); break; }
             // ```
             Command::Restore {
                 root,
                 selected,
                 position,
-                volume,
                 playback_mode,
-            } => self.start_restore(root, selected, position, volume, playback_mode),
+            } => self.start_restore(root, selected, position, playback_mode),
             // What:     `Command::Rescan => self.rescan_everything()`. Walk the Source Root again and refresh every track.
             // Why:      The watcher sends it after lost events and after a registration; see `controller_refresh.rs`.
             //
@@ -333,25 +307,23 @@ impl Controller {
             // Why:      The settings apply at once; the folder is restored when the looking thread finds it.
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.takeSavedSettings(volume, mode); this.restoreWhenThere(root, selected, position);
+            // this.takeSavedMode(mode); this.restoreWhenThere(root, selected, position);
             // ```
             Command::RestoreWhenThere {
                 root,
                 selected,
                 position,
-                volume,
                 playback_mode,
             } => {
-                self.take_saved_settings(volume, playback_mode);
+                self.take_saved_mode(playback_mode);
                 self.restore_when_there(root, selected, position);
             }
             // The same for a player that never had a folder.
             Command::RestoreDefault {
                 find,
-                volume,
                 playback_mode,
             } => {
-                self.take_saved_settings(volume, playback_mode);
+                self.take_saved_mode(playback_mode);
                 self.restore_default_folder(find);
             }
             // The command line's path is told apart on the looking thread.
@@ -359,10 +331,9 @@ impl Controller {
                 paths,
                 start_playing,
                 auto_play,
-                volume,
                 playback_mode,
             } => {
-                self.take_saved_settings(volume, playback_mode);
+                self.take_saved_mode(playback_mode);
                 self.open_named(paths, start_playing, auto_play);
             }
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),

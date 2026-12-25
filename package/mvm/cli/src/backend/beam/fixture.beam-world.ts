@@ -93,9 +93,26 @@ export type BeamWorld = {
    */
   readonly containerExecHeld?: boolean;
   /**
-   Text `beam container create` writes on standard error before exiting 1.
+   What Beam refuses every ask for a container sandbox with.
    */
   readonly containerCreateFails?: string;
+  /**
+   Capacity tiers without room for a container sandbox: the ask is taken, and the
+   sandbox never starts.
+   */
+  readonly containerTiersWithoutRoom?: readonly string[];
+  /**
+   What each ask for a container sandbox held, oldest first, written by the
+   stand-in.
+   */
+  readonly containerAsks?: readonly {
+    readonly cpu: number;
+    readonly image_id: string;
+    readonly memory_mib: number;
+    readonly name: string;
+    readonly tier: string;
+    readonly ttl_seconds: number;
+  }[];
   /**
    Words of a failed `beam image build`; absent for a build that succeeds.
    */
@@ -178,6 +195,11 @@ export type BeamWorld = {
    Guest command body the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;
+  /**
+   Text any `beam vm exec` writes on standard error before exiting 1, for a
+   CLI failure such as Beam refusing an answer larger than its gRPC message.
+   */
+  readonly execRefusal?: string;
   /**
    Whether a general `beam vm exec` answers only once the case releases the
    stand-in.

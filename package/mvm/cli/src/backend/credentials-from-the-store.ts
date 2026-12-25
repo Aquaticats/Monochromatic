@@ -41,6 +41,7 @@ export const CREDENTIAL_NAMES_BY_BACKEND: Readonly<Record<BackendKind, readonly 
   'beam-container': [],
   gcloud: [],
   'gcloud-run': [],
+  aws: [],
   hetzner: ['HCLOUD_TOKEN',],
   libvirt: [],
   'local-beam-gcloud': [],

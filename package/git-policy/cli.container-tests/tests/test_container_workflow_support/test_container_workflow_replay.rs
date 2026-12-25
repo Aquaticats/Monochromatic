@@ -38,7 +38,10 @@ use crate::test_container_workflow_materialize::{
     materialize_repository,
     validate_local_environment,
 };
-use crate::test_container_workflow_normalize::normalize_text_with_runs;
+use crate::test_container_workflow_normalize::{
+    normalize_text_with_runs,
+    reorder_concurrent_container_lines,
+};
 
 /// Create one disposable replay root under the package target directory.
 fn scratch_root() -> tempfile::TempDir {
@@ -226,12 +229,12 @@ pub fn replay_case(case: &Value) -> Value {
     let (evidence_files, context_removed) = evidence_files_of(root, run_ids.as_slice());
     let mut actual = Map::new();
     actual.insert("status".to_string(), Value::from(status));
+    let normalized_stdout: String =
+        normalize_text_with_runs(stdout_text.as_str(), root, run_ids.as_slice());
     actual.insert(
         "stdout".to_string(),
-        Value::String(normalize_text_with_runs(
-            stdout_text.as_str(),
-            root,
-            run_ids.as_slice(),
+        Value::String(reorder_concurrent_container_lines(
+            normalized_stdout.as_str(),
         )),
     );
     actual.insert(
@@ -263,9 +266,13 @@ pub fn expected_case_value(case: &Value) -> Value {
         let message: &str = error["message"].as_str().expect("error message");
         stderr.push_str(format!("{name}: {message}\n").as_str());
     }
+    let expected_stdout: &str = expected["stdout"].as_str().expect("stdout is a string");
     let mut value = Map::new();
     value.insert("status".to_string(), expected["status"].clone());
-    value.insert("stdout".to_string(), expected["stdout"].clone());
+    value.insert(
+        "stdout".to_string(),
+        Value::String(reorder_concurrent_container_lines(expected_stdout)),
+    );
     value.insert("stderr".to_string(), Value::String(stderr));
     value.insert("calls".to_string(), expected["calls"].clone());
     value.insert(

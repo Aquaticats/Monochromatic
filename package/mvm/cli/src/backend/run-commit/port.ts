@@ -9,6 +9,7 @@
  @module
  */
 
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type {
   CreatedMachine,
 } from '../types.ts';
@@ -44,6 +45,10 @@ export type RunCommitCreateRequest = {
    Least memory the machine may have, in gibibytes.
    */
   readonly memoryGiB?: number;
+  /**
+   Needs the job declared that only some of the provider's machines meet.
+   */
+  readonly needs?: readonly VirtualMachineNeed[];
   /**
    Longest a quota wait may last, in seconds, or omitted for the provider's default.
    */

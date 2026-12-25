@@ -7,7 +7,7 @@
  */
 
 import { CREATE_TIMEOUT_MS as BEAM_CREATE_TIMEOUT_MS, } from './beam/create.ts';
-import { CREATE_TIMEOUT_MS as BEAM_CONTAINER_CREATE_TIMEOUT_MS, } from './beam-container/create.ts';
+import { ASK_TIMEOUT_MS as BEAM_CONTAINER_CREATE_TIMEOUT_MS, } from './beam-container/sandbox-on-a-tier.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './gcloud/create-limits.ts';
 import { ACTION_TIMEOUT_MS as HETZNER_CREATE_TIMEOUT_MS, } from './hetzner/api.ts';
 import { RUNNING_TIMEOUT_MS as OVH_CREATE_TIMEOUT_MS, } from './ovh/instance-waits.ts';

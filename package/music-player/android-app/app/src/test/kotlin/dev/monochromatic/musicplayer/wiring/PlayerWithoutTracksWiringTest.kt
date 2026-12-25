@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LocalTabletopBand
+import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.RAIL_BOUNDARY_TAG
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -145,6 +146,8 @@ class PlayerWithoutTracksWiringTest {
     /** Saves the track-row template the host reads rows through. */
     @Before
     fun saveTemplate() {
+        // A question left waiting by another class would be a second live region here (D170).
+        NotificationQuestion.answered()
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
     }
