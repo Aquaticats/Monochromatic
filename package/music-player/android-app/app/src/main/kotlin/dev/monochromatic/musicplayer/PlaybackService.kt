@@ -132,6 +132,15 @@ import dev.monochromatic.musicplayer.core.soundOutputLostNotice
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import android.os.Handler
 import android.os.Looper
+
+// What:     `SystemClock` reads the clocks of the device.
+// Why:      the log says how long the first list of a folder took.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// performance.now();
+// ```
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 
@@ -1599,6 +1608,15 @@ class PlaybackService : MediaSessionService() {
              */
             // The list in the folder's file, when it stood in for an index that had nothing.
             var fromFile: List<Track>? = null
+            // What:     `var listTookPlace: Boolean` is a changeable yes or no.
+            // Why:      a list that replaced the walk's rows is installed without moving the screen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let listTookPlace = false;
+            // ```
+            /** Whether the file's list replaced rows of the walk. */
+            var listTookPlace = false
             /** Watches for a change of the library while the scan runs. */
             val installs = ScanInstalls(controller)
             /** What the scan of the first list found. */
@@ -1608,26 +1626,38 @@ class PlaybackService : MediaSessionService() {
                         onBatch(indexed)
                         FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
                     } else if (heldTree != null) {
+                        /** When the first list was asked for, on the clock that runs while the device sleeps. */
+                        val askedAt: Long = SystemClock.elapsedRealtime()
                         /** First list of a folder the media index has nothing for. */
                         val first: FirstListOfFolder = firstListOfFolder(
                             walkScope = scope,
                             fileList = MusicFolderProcessOwner.fileListOf(this@PlaybackService, heldTree),
                             walk = { shown -> LibrarySource.load(this@PlaybackService, shown) },
+                            factsOfFile = { MusicFolderProcessOwner.fileFactsOf(this@PlaybackService, heldTree) },
+                            unit = heldTree.toString(),
                             onBatch = onBatch,
+                        )
+                        Log.i(
+                            LOG_TAG,
+                            "first list of the folder: fromFile=${first.fromFile} " +
+                                "tracks=${first.listing.tracks.size} ms=${SystemClock.elapsedRealtime() - askedAt}",
                         )
                         if (first.fromFile) {
                             fromFile = first.listing.tracks
                         }
+                        listTookPlace = first.takesPlace
                         first.listing
                     } else {
                         LibrarySource.load(this@PlaybackService, onBatch)
                     }
                 },
                 publish = { built ->
-                    if (indexed == null) {
+                    // A list that takes the walk's place is installed once, whole.
+                    if (indexed == null && !listTookPlace) {
                         installs.part { controller.reconcileBuilt(built, feedSearch = false) }
                     }
                 },
+                replacesBatches = { listTookPlace },
             )
             /** The complete library built by the ingest, or null when the source and the ingest disagreed. */
             val final = outcome.final
@@ -1706,12 +1736,23 @@ class PlaybackService : MediaSessionService() {
                     /** Which way the load ended. */
                     var ended: FinishLoadResult = FinishLoadResult.KeptUserSelectionDuringLoad
                     installs.whole(tracks) {
-                        ended = if (complete && final != null) {
-                            controller.finishBuilt(final.built, loadSession, feedSearch = false)
-                                .also { outcome.complete() }
-                        } else {
-                            controller.finishLoad(tracks, loadSession)
+                        // What:     `fun install()` is a function inside this block, which assigns `ended`.
+                        // Why:      it runs with or without the looked-at row being kept.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // const install = (): void => { ended = ...; };
+                        // ```
+                        /** Installs the whole list. */
+                        fun install() {
+                            ended = if (complete && final != null) {
+                                controller.finishBuilt(final.built, loadSession, feedSearch = false)
+                                    .also { outcome.complete() }
+                            } else {
+                                controller.finishLoad(tracks, loadSession)
+                            }
                         }
+                        if (listTookPlace) controller.keepingTheLookedAtRow(::install) else install()
                     }
                     ended
                 }

@@ -64,6 +64,7 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
             String::from("syscall-profile"),
             String::from("ensure-base"),
             String::from("build-image"),
+            String::from("container-bounds"),
             String::from("git-question"),
             String::from("disk-weight-arguments"),
             String::from("run-command"),
@@ -82,9 +83,11 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
         "localhost/git-policy-native-test:custom-tag"
     );
     assert!(calls.built_inputs[0].1.starts_with(scratch.path()));
-    assert_eq!(calls.bounds.len(), 1);
-    assert!(calls.bounds[0].0);
-    assert_eq!(calls.bounds[0].1.arguments, program.profile.arguments);
+    // The Git question's bounds come first, without the weight, and the two containers' bounds after the probe.
+    assert_eq!(calls.bounds.len(), 2);
+    assert!(!calls.bounds[0].0);
+    assert!(calls.bounds[1].0);
+    assert_eq!(calls.bounds[1].1.arguments, program.profile.arguments);
     assert_eq!(calls.commands.len(), 3);
     let probe: &ProgramCommandRequest = &calls.commands[0];
     let mut probe_args: Vec<String> = vec![
@@ -137,17 +140,15 @@ fn program_success_runs_every_stage_and_prints_stage_lines() {
     )));
     let questions = program.git_questions.borrow();
     assert_eq!(questions.len(), 1);
-    assert_eq!(
-        questions[0].args,
-        [
-            "run",
-            "--rm",
-            "--network=none",
-            "sha256:image-id",
-            "git",
-            "--version"
-        ]
-    );
+    // The question's container starts under the suite's bounds.
+    let mut question_args: Vec<String> = vec![String::from("run")];
+    question_args.extend(program.bounds.suite.iter().cloned());
+    question_args.extend([
+        String::from("sha256:image-id"),
+        String::from("git"),
+        String::from("--version"),
+    ]);
+    assert_eq!(questions[0].args, question_args);
     assert!(questions[0].capture);
     assert!(questions[0].allow_failure);
     // The second release is the wrapper's MINIMUM_GIT_VERSION.
@@ -253,8 +254,10 @@ fn program_drops_disk_weight_when_the_probe_fails_and_reports_it() {
         "this machine's kernel has no cgroup io.weight support (CONFIG_BLK_CGROUP_IOCOST), so the gate containers run without the disk weight bound"
     )));
     let calls = program.calls.borrow();
-    assert_eq!(calls.bounds.len(), 1);
+    // The first bounds are the Git question's, asked for without the weight before anything knows whether it is taken.
+    assert_eq!(calls.bounds.len(), 2);
     assert!(!calls.bounds[0].0);
+    assert!(!calls.bounds[1].0);
 }
 
 #[test]

@@ -1,0 +1,128 @@
+// Throwaway trial of the drawn layout. Encryption is left out; the key only has to be readable.
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{env, fs, io::{Read, Write}, os::unix::{fs::MetadataExt, process::{CommandExt, parent_id}}, process::{Command, Stdio, exit}};
+const HOME: &str = "/home/you/.config/secret";
+fn flag(f: &str) -> bool { fs::read_to_string("/srv/variant").unwrap_or_default().split_whitespace().any(|w| w == f) }
+fn stop(m: &str) -> ! { eprintln!("secret: {m}"); exit(1) }
+fn load(path: &str) -> Value {
+    let text = fs::read_to_string(path).unwrap_or_else(|_| stop("cannot read the rules"));
+    let clean: String = text.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
+    serde_json::from_str(&clean).unwrap_or_else(|e| stop(&format!("the rules file has a mistake: {e}")))
+}
+fn rules() -> Value {
+    if flag("rules-free") { return load(&format!("{HOME}/rules.jsonc")); }
+    let path = format!("{HOME}/protected/rules.jsonc");
+    let m = fs::symlink_metadata(&path).unwrap_or_else(|_| stop("no rules"));
+    if m.uid() != 0 || !m.is_file() || m.mode() & 0o022 != 0 { stop("the rules were not approved, so they are ignored"); }
+    load(&path)
+}
+/// The home folder of the account itself, never the HOME variable, which any program can set.
+fn home() -> String {
+    let status = fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let uid = status.lines().find_map(|l| l.strip_prefix("Uid:")).and_then(|l| l.split_whitespace().next()).unwrap_or("").to_string();
+    let accounts = fs::read_to_string("/etc/passwd").unwrap_or_default();
+    accounts.lines().map(|l| l.split(':').collect::<Vec<_>>()).find(|p| p.len() > 5 && p[2] == uid).map(|p| p[5].to_string()).unwrap_or_else(|| stop("this account has no home folder"))
+}
+/// Turns a leading "~/" into that home folder, taken literally.
+fn at_home(rule: &str) -> String { match rule.strip_prefix("~/") { Some(rest) => format!("{}/{rest}", regex::escape(&home())), None => rule.to_string() } }
+/// Writes a path as an entry that matches exactly that path, ready to paste into the rules file.
+fn as_entry(path: &str) -> String {
+    let short = match path.strip_prefix(&format!("{}/", home())) { Some(rest) => format!("~/{rest}"), None => path.to_string() };
+    short.chars().map(|c| match c { '.' | '+' | '*' | '?' | '(' | ')' | '|' | '{' | '}' | '$' => format!("[{c}]"), '[' | ']' | '^' | '\\' => format!("\\\\{c}"), _ => c.to_string() }).collect()
+}
+fn proof(password: &str) -> String { Sha256::digest(password.as_bytes()).iter().map(|b| format!("{b:02x}")).collect() }
+/// A new random app password, never written down anywhere.
+fn fresh() -> String { let mut b = [0u8; 32]; fs::File::open("/dev/urandom").unwrap().read_exact(&mut b).unwrap(); b.iter().map(|b| format!("{b:02x}")).collect() }
+/// Refuses a dot that stands for "any one character", which is nearly always a forgotten "[.]".
+fn check(rule: &str) {
+    if flag("dots-allowed") { return; }
+    let c: Vec<char> = rule.chars().collect(); let (mut i, mut class) = (0, false);
+    while i < c.len() {
+        match c[i] { '\\' => i += 1, '[' => class = true, ']' => class = false,
+            '.' if !class && !matches!(c.get(i + 1), Some('*' | '+' | '?' | '{')) => stop(&format!("the rules file has a mistake: in \"{rule}\" the dot would match any character. Write [.] for a real dot")), _ => {} }
+        i += 1;
+    }
+    if regex::Regex::new(rule).is_err() { stop(&format!("the rules file has a mistake: \"{rule}\" is not a usable pattern")) }
+}
+/// What was typed, as a full path: looked up like the shell does, then with links followed.
+fn full(app: &str) -> String {
+    let found = if app.contains('/') { Some(std::path::PathBuf::from(app)) } else { env::var("PATH").unwrap_or_default().split(':').map(|d| std::path::Path::new(d).join(app)).find(|p| p.is_file()) };
+    found.and_then(|p| fs::canonicalize(p).ok()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|| stop(&format!("there is no program {app}")))
+}
+/// The app passwords whose "apps" list this app, with the matching entry.
+fn listed(r: &Value, app: &str) -> Vec<(String, Value)> {
+    r["appPasswords"].as_object().unwrap().iter().filter_map(|(pw, e)| e["apps"].as_array()?.iter().find(|x| {
+        let n = x.as_str().or(x["path"].as_str()).unwrap_or("");
+        check(n); let n = at_home(n);
+        if !n.starts_with('/') { stop(&format!("the rules file has a mistake: \"{n}\" must begin with / or ~/")) }
+        names(&n, app)
+    }).map(|x| (pw.clone(), x.clone()))).collect()
+}
+/// Every entry is a pattern, and it must match the whole text.
+fn names(rule: &str, name: &str) -> bool { regex::Regex::new(&format!("^(?:{rule})$")).map(|r| r.is_match(name)).unwrap_or(false) }
+fn may(r: &Value, pw: &str, name: &str) -> bool { r["appPasswords"][pw]["read"].as_array().is_some_and(|a| a.iter().any(|x| { let x = x.as_str().unwrap_or(""); check(x); names(x, name) })) }
+fn value(name: &str) -> String {
+    fs::read_to_string(format!("{HOME}/protected/key")).unwrap_or_else(|_| stop("cannot read the key file"));
+    fs::read_to_string(format!("{HOME}/protected/secrets/{name}")).unwrap_or_else(|_| stop(&format!("there is no secret named {name}"))).trim().to_string()
+}
+fn blocked(app: &str, detail: &str) -> ! {
+    if flag("msg-short") { stop("blocked") }
+    if flag("msg-why") { let _ = fs::write(format!("{HOME}/protected/last-blocked"), detail); stop("blocked. Run: secret why") }
+    eprintln!("secret: blocked. {detail}\nTo allow it, add it to the \"apps\" of an app password in ~/.config/secret/rules.jsonc:\n  \"apps\": [\"/usr/local/bin/web-search\", \"{}\"]\nthen run: sudo secret approve", as_entry(app)); exit(1)
+}
+fn main() {
+    let a: Vec<String> = env::args().skip(1).collect(); let arg = |i: usize| a.get(i).map(String::as_str).unwrap_or("");
+    match arg(0) {
+        "run" => {
+            let r = rules(); let app = arg(1); let l = listed(&r, &full(app));
+            if l.is_empty() { let p = full(app); blocked(&p, &format!("No app password lists {p}.")) }
+            let program = full(app);
+            if let Some(want) = l[0].1["fingerprint"].as_str() {
+                let now: String = Sha256::digest(fs::read(&program).unwrap()).iter().take(4).map(|b| format!("{b:02x}")).collect();
+                if now != want { stop(&format!("blocked. my-tool has changed since you approved it ({want}, now {now}).\nIf you changed it, run: sudo secret approve")) }
+            }
+            let mut c = Command::new(&program); c.env_clear().env("PATH", "/usr/bin:/usr/local/bin").gid(1000);
+            if r["appPasswords"][&l[0].0]["give"] == "environment" {
+                for f in fs::read_dir(format!("{HOME}/protected/secrets")).unwrap() { let n = f.unwrap().file_name().into_string().unwrap(); if may(&r, &l[0].0, &n) { c.env(&n, value(&n)); } }
+                exit(c.status().unwrap().code().unwrap_or(1))
+            }
+            // Each start gets its own app passwords; only their proofs are kept, and only while the app runs.
+            let made: Vec<(String, String)> = l.iter().map(|(p, _)| (format!("{HOME}/protected/app-passwords/{p}.{}", std::process::id()), fresh())).collect();
+            for (f, pw) in &made { fs::write(f, proof(pw)).unwrap_or_else(|_| stop("cannot keep the proof")); }
+            let mut k = c.stdin(Stdio::piped()).spawn().unwrap_or_else(|_| stop("cannot start the app"));
+            let _ = k.stdin.take().unwrap().write_all(made.iter().map(|m| m.1.as_str()).collect::<Vec<_>>().join("\n").as_bytes());
+            let code = k.wait().unwrap().code().unwrap_or(1); for (f, _) in &made { let _ = fs::remove_file(f); } exit(code)
+        }
+        "get" => {
+            let r = rules(); let name = arg(1); let mut given = String::new();
+            let pws: Vec<String> = if flag("recognise") {
+                let line = fs::read_to_string(format!("/proc/{}/cmdline", parent_id())).unwrap_or_default();
+                line.split('\0').filter(|p| p.starts_with('/')).flat_map(|p| listed(&r, p)).map(|x| x.0).collect()
+            } else {
+                let _ = std::io::stdin().read_to_string(&mut given); let g: Vec<&str> = given.lines().map(str::trim).filter(|x| !x.is_empty()).collect();
+                let g: Vec<String> = g.iter().map(|x| proof(x)).collect();
+                fs::read_dir(format!("{HOME}/protected/app-passwords")).unwrap().filter_map(|f| { let f = f.ok()?; let kept = fs::read_to_string(f.path()).ok()?; let n = f.file_name().into_string().ok()?; g.contains(&kept.trim().to_string()).then(|| n.split('.').next().unwrap().to_string()) }).collect()
+            };
+            if pws.is_empty() { stop("blocked. An app password is needed.") }
+            if flag("check-caller") {
+                // Who is asking: the program file, or the script an interpreter was started with.
+                let exe = fs::read_link(format!("/proc/{}/exe", parent_id())).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+                let line = fs::read_to_string(format!("/proc/{}/cmdline", parent_id())).unwrap_or_default();
+                let script = line.split('\0').nth(1).unwrap_or("").to_string();
+                let asks: Vec<String> = [exe, script].into_iter().filter(|p| p.starts_with('/')).collect();
+                if !asks.iter().any(|p| listed(&r, p).iter().any(|(n, _)| pws.contains(n))) { stop(&format!("blocked. This app password may not be used by {}.", asks.last().cloned().unwrap_or_default())) }
+            }
+            if pws.iter().any(|p| may(&r, p, name)) { println!("{}", value(name)) } else { stop(&format!("blocked. This app password does not open {name}.")) }
+        }
+        "why" => println!("{}", fs::read_to_string(format!("{HOME}/protected/last-blocked")).unwrap_or("Nothing was blocked.".into())),
+        "approve" => {
+            let (d, p) = (format!("{HOME}/rules.jsonc"), format!("{HOME}/protected/rules.jsonc")); load(&d);
+            let (new, old) = (fs::read_to_string(&d).unwrap(), fs::read_to_string(&p).unwrap());
+            for l in old.lines().filter(|l| !new.lines().any(|n| n == *l)) { println!("- {}", l.trim()); } for l in new.lines().filter(|l| !old.lines().any(|n| n == *l)) { println!("+ {}", l.trim()); }
+            fs::write(&p, new).unwrap_or_else(|_| stop("only sudo can approve rules")); println!("Approved.");
+        }
+        "status" => { let same = fs::read_to_string(format!("{HOME}/rules.jsonc")).ok() == fs::read_to_string(format!("{HOME}/protected/rules.jsonc")).ok(); println!("{}", if same { "Your rules are in use." } else { "Your rules file has changes that are not approved. The old rules are still in use." }) }
+        _ => stop("use run, get, why, status or approve"),
+    }
+}

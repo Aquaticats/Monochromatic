@@ -436,12 +436,23 @@ pub fn run_test_container_workflow(
         print(line.as_str());
     }
     let image: String = build_outcome.image;
+    let shared: Vec<String> = shared_gate_container_limits(&profile);
+    let mut disk_weight_options = DiskWeightOptions {
+        environment: Some(input.environment),
+        control_group_root: None,
+        user_id: None,
+        rootful: None,
+        stderr: None,
+    };
+    let bounds =
+        test_container_workflow_bounds(shared.as_slice(), &parsed.limits, &mut disk_weight_options);
     // What: `run_command` captures what a container of the built image answers about its Git.
     // Why:  the line stands in the gate log before either test container starts.
     //
     // In TS you'd write (pseudocode):
-    // const answer = await runCommand({ command: 'podman', args: gitReleaseQuestionOf(image), capture: true, allowFailure: true });
-    let git_question: Vec<String> = git_release_question_of(image.as_str());
+    // const answer = await runCommand({ command: 'podman', args: gitReleaseQuestionOf({ image, limits: bounds.suite }), capture: true, allowFailure: true });
+    let git_question: Vec<String> =
+        git_release_question_of(image.as_str(), bounds.suite.as_slice());
     let git_answer: CommandOutcome = run_command(&CommandRequest {
         program: input.podman_program,
         args: git_question.as_slice(),
@@ -463,16 +474,6 @@ pub fn run_test_container_workflow(
     )
     .map_err(image_git_refusal)?;
     print(git_line.as_str());
-    let shared: Vec<String> = shared_gate_container_limits(&profile);
-    let mut disk_weight_options = DiskWeightOptions {
-        environment: Some(input.environment),
-        control_group_root: None,
-        user_id: None,
-        rootful: None,
-        stderr: None,
-    };
-    let bounds =
-        test_container_workflow_bounds(shared.as_slice(), &parsed.limits, &mut disk_weight_options);
     let manifest_run = manifest_run_containers_of(evidence.as_str());
     let manifest = make_test_container_workflow_manifest(TestContainerWorkflowManifestInput {
         evidence_directory: evidence.as_str(),
