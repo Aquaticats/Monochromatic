@@ -7,6 +7,7 @@
 import {
   DEV_TOOLS_DIGEST_PLACEHOLDER,
   DEV_TOOLS_MANIFEST_PATH,
+  DEV_TOOLS_ROOT,
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
