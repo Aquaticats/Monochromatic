@@ -28,6 +28,7 @@ export type Shape = {
 export const SHAPE_NAMES = [
   'two-pane',
   'narrow',
+  'short',
   'ultrawide',
   'portrait',
   'smallest',
@@ -48,6 +49,11 @@ export const SHAPES: Readonly<Record<ShapeName, Shape>> = {
     heightCss: 900,
     why: 'the narrow window of the first gallery, 443 by 900; no scale can widen it to the column, so the README '
       + 'shows it at a third of its pixel width',
+  },
+  short: {
+    widthCss: 370,
+    heightCss: 427,
+    why: 'the short window of D162 and the app\'s window tests; at this size the deck becomes a round button',
   },
   ultrawide: {
     widthCss: 3_440,

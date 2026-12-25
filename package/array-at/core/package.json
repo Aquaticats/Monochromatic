@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/array-at-core",
   "description": "Throwing array accessor with exact tuple return types, negative indices, safe-integer proofs, and structured diagnostics.",
   "type": "module",
-  "version": "0.0.17",
+  "version": "0.0.18",
   "private": true,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

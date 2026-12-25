@@ -70,6 +70,10 @@ export type RunCommitCreateRequest = {
    Google Cloud provisioning model an offer pinned.
    */
   readonly provisioningModel?: 'SPOT' | 'STANDARD';
+  /**
+   AWS market pinned by an offer, when the virtual provider chose one.
+   */
+  readonly awsMarket?: 'on-demand' | 'spot';
 };
 
 /**

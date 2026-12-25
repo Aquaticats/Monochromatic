@@ -3,9 +3,9 @@
 /**
  Publishes the lingering user manager's runtime directory and bus address to later workflow steps.
 
- The `cargo-shadow-suite` check enables linger for the runner's own user in the step before this one, and its
- delegated-control-group tests need `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` to reach that manager. The work is
- `ci-push-checks-user-manager.ts` beside this file.
+ The `cargo-shadow-suite` check gives the runner's user manager the io controller and enables linger for the runner's own
+ user in the steps before this one, and its delegated-control-group tests need `XDG_RUNTIME_DIR` and
+ `DBUS_SESSION_BUS_ADDRESS` to reach that manager. The work is `ci-push-checks-user-manager.ts` beside this file.
 
  @example
  ```bash

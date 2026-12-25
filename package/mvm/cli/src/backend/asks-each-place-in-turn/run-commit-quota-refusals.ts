@@ -8,6 +8,8 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { kindOfAwsCreateFailure, } from '../aws/refusal-kinds.ts';
+import { kindOfAwsRunCommitFailure, } from '../aws/run-commit-failure.ts';
 import { kindOfBeamCreateFailure, } from '../beam/failure.ts';
 import {
   NO_OPTION_QUOTA_REFUSAL,
@@ -90,6 +92,9 @@ export function quotaReachOf({
   }
   if (provider === 'beam-container') {
     return (kindOfContainerRouteFailure(error,) === 'quota') ? 'whole-provider' : 'none';
+  }
+  if (provider === 'aws') {
+    return (kindOfAwsCreateFailure(error,) === 'quota') ? 'whole-provider' : 'none';
   }
   return 'none';
 }
@@ -181,6 +186,8 @@ export function failureKindOf({
   }
   if (WORKSTATION_PROVIDERS.has(provider,))
     return isLocalCapacityFailure(error,) ? 'capacity' : 'outage';
+  if (provider === 'aws')
+    return kindOfAwsRunCommitFailure(error,);
   return kindOfContainerRouteFailure(error,);
 }
 
@@ -222,6 +229,7 @@ export function everyPlaceFull({
       },);
   }
   return allProvidersFull({
+    awsKinds: kindsOf(new Set(['aws',],),),
     beamKinds: kindsOf(new Set([
       'beam',
       'beam-container',
