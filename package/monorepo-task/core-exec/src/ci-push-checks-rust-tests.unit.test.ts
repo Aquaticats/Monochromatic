@@ -428,6 +428,22 @@ const TESTABLE: TestableCrates = testedCratesOf({
   exemptions: CRATE_TEST_EXEMPTIONS,
 },);
 
+/**
+ Whether a `BUILD` text declares a window test.
+
+ @param text - the file's text
+
+ @returns whether it does
+
+ @example
+ ```ts
+ declaresWindowTest('adhoc_tool(\n    name="test.wayland",\n)');
+ ```
+ */
+function declaresWindowTest(text: string,): boolean {
+  return text.includes('\n    name="test.wayland",\n',);
+}
+
 //endregion This checkout
 
 await describe({
@@ -554,6 +570,40 @@ await describe({
           },
         },),
         it({
+          name: 'give every crate with a window test what the nested compositor needs',
+          fn: async () => {
+            for (const [folder, text,] of BUILD_FILES) {
+              if (!declaresWindowTest(text,)) continue;
+              if (!TESTABLE.tested
+                .has(folder,)) continue;
+              /**
+               What the crate's tests need of the runner.
+               */
+              const needs = new Set(CRATE_TEST_RUNNER_NEEDS
+                .filter(function isOfCrate(need,): boolean {
+                  return need.folder === folder;
+                },)
+                .flatMap(function wordsOf(need,): readonly string[] {
+                  return need.needs;
+                },),);
+              expect({
+                folder,
+                missing: [
+                  'apt:dbus',
+                  'apt:libegl-mesa0',
+                  'apt:libgl1-mesa-dri',
+                  'apt:libwayland-dev',
+                ].filter(function isNotNamed(word: string,): boolean {
+                  return !needs.has(word,);
+                },),
+              },).toEqual({
+                folder,
+                missing: [],
+              },);
+            }
+          },
+        },),
+        it({
           name: 'name crates the check tests, or another check tests for it, and tasks that exist',
           fn: async () => {
             /**
@@ -599,6 +649,41 @@ await describe({
               'package/a/cli',
               'package/a/core-rust',
             ],);
+          },
+        },),
+        it({
+          name: 'selects every crate with a window test when the nested compositor it starts changes',
+          fn: async () => {
+            /**
+             The crates of this checkout that declare a window test.
+             */
+            const windowed = [...TESTABLE.tested
+              .keys(),]
+              .filter(function declaresOne(folder: string,): boolean {
+                return declaresWindowTest(BUILD_FILES.get(folder,) ?? '',);
+              },);
+            expect(windowed,).toContain('package/file-manager/app',);
+            expect(windowed,).toContain('package/file-manager/variant-qt',);
+            expect(windowed,).toContain('package/terminal/app',);
+            /**
+             What a change of the compositor's sources selects.
+             */
+            const selected = await selectTestedCrates({
+              changed: {
+                start: BASE,
+                paths: new Set(['package/nested-wayland-session/cli/src/main.rs',],),
+              },
+              redPackages: [],
+              testable: TESTABLE,
+              headCommit: HEAD,
+              textAt: async function noText(): Promise<string> {
+                return '';
+              },
+            },);
+            expect(windowed.filter(function isLeftOut(folder: string,): boolean {
+              return !selected.packages
+                .includes(folder,);
+            },),).toEqual([],);
           },
         },),
         it({
@@ -669,6 +754,39 @@ await describe({
               all: false,
               packages: [],
             },);
+          },
+        },),
+        it({
+          name: 'selects the ide of this checkout when the Containerfile of the terminal image it builds from changes, not for the terminal\'s sources',
+          fn: async () => {
+            /**
+             The crates of this checkout one changed path selects.
+
+             @param path - the changed path
+
+             @returns their folders
+
+             @example
+             ```ts
+             await selectedBy('package/terminal/app/Containerfile');
+             ```
+             */
+            async function selectedBy(path: string,): Promise<readonly string[]> {
+              return (await selectTestedCrates({
+                changed: {
+                  start: BASE,
+                  paths: new Set([path,],),
+                },
+                redPackages: [],
+                testable: TESTABLE,
+                headCommit: HEAD,
+                textAt: async function textAt() {
+                  return '';
+                },
+              },)).packages;
+            }
+            expect(await selectedBy('package/terminal/app/Containerfile',),).toContain('package/ide/app',);
+            expect(await selectedBy('package/terminal/app/src/main.rs',),).not.toContain('package/ide/app',);
           },
         },),
         it({

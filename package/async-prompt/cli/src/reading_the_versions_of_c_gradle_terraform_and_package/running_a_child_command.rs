@@ -603,12 +603,8 @@ pub fn run_a_child_command(
     // const stdoutBytes = await collectReaderOutput(stdoutDone, startedWaiting, timeout, cancellation);
     // if (stdoutBytes === undefined) return undefined;
     // ```
-    let stdout_bytes = collect_reader_output(
-        stdout_reader,
-        started_waiting,
-        timeout,
-        cancellation,
-    )?;
+    let stdout_bytes =
+        collect_reader_output(stdout_reader, started_waiting, timeout, cancellation)?;
     // What:
     // The standard error reader is collected the same way.
     // Why:
@@ -619,12 +615,8 @@ pub fn run_a_child_command(
     // const stderrBytes = await collectReaderOutput(stderrDone, startedWaiting, timeout, cancellation);
     // if (stderrBytes === undefined) return undefined;
     // ```
-    let stderr_bytes = collect_reader_output(
-        stderr_reader,
-        started_waiting,
-        timeout,
-        cancellation,
-    )?;
+    let stderr_bytes =
+        collect_reader_output(stderr_reader, started_waiting, timeout, cancellation)?;
     // What:
     // `String::from_utf8` turns bytes into an owned `String` or reports invalid UTF-8;
     // `.ok()` turns that `Result` into an `Option`, and `?` returns `None` when either stream is not valid UTF-8.
@@ -646,5 +638,8 @@ pub fn run_a_child_command(
     // ```ts
     // return { stdout, stderr };
     // ```
-    return Some(CommandOutput { stdout, stderr });
+    return Some(CommandOutput {
+        stdout,
+        stderr,
+    });
 }

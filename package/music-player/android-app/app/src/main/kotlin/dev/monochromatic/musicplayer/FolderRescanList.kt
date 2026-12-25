@@ -32,20 +32,31 @@ internal class FolderRescanList(private val listed: PackedTracks, private val un
     /** Rows of the songs not listed, after the rows of [listed]; null while there is none. */
     private var builder: PackedTracksBuilder? = null
 
+    /** The number the listed rows have for the walk's unit, or a negative one when they know no such unit. */
+    private val knownUnit: Int = listed.rows.units.indexOf(unit)
+
     /** Compares one found song with the list. */
     fun add(uri: String, displayPath: String, sizeBytes: Long, modifiedMs: Long, name: String) {
         /** Where the list has this song, or -1. */
         val position: Int = listed.unseenPositionOf(displayPath, uri, seen)
         if (position >= 0) {
             seen.set(position)
-            // A row no listing filled has no unit either, which only a new row can give it.
-            if (listed.nameAt(position) == name && !listed.isNotKnownYet(position)) {
-                /** The row's place. */
+            if (listed.nameAt(position) == name) {
+                /** The row's place in the columns, which the list and the walk's copy of it share. */
                 val place: Int = listed.order[position]
-                listed.rows.setFacts(place, sizeBytes, modifiedMs)
                 // A block the builder copied has to hear it too.
-                builder?.setFacts(place, sizeBytes, modifiedMs)
-                return
+                if (!listed.isNotKnownYet(position)) {
+                    listed.rows.setFacts(place, sizeBytes, modifiedMs)
+                    builder?.setFacts(place, sizeBytes, modifiedMs)
+                    return
+                }
+                // A list that was shown before anything was read of its files knows the walk's unit, so its rows
+                // are filled where they stand; a second row for each would be a second list.
+                if (knownUnit >= 0) {
+                    listed.rows.setFirstFacts(place, knownUnit, sizeBytes, modifiedMs)
+                    builder?.setFirstFacts(place, knownUnit, sizeBytes, modifiedMs)
+                    return
+                }
             }
             replaced.set(position)
         }
@@ -149,7 +160,7 @@ internal class FolderRescanList(private val listed: PackedTracks, private val un
  * The first position with [path] and [uri] that [taken] does not hold, or -1. A binary search by path, then the
  * songs of that one path.
  */
-private fun PackedTracks.unseenPositionOf(path: String, uri: String, taken: BitSet): Int {
+internal fun PackedTracks.unseenPositionOf(path: String, uri: String, taken: BitSet): Int {
     /** The path looked for. */
     val wanted = PackedPathSpan()
     wanted.whole(packText(path))
