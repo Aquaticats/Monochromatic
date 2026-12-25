@@ -230,7 +230,7 @@ suspend fun <T> sweepTracksInParallel(
                     //           is drained OR the coroutine is cancelled.
                     // Why:      Promptly abandon work when the service/worker stops.
                     while (isActive) {
-                        // What:     the inner `while` suspends this worker with `delay` for as long as its seat is closed.
+                        // What:     the inner `while` suspends this worker with `delay` while its seat is closed.
                         // Why:      it opens again while the run goes on; a worker left waiting ends with the list.
                         //
                         // In TS you'd write (pseudocode):
