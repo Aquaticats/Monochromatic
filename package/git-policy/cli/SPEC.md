@@ -4447,7 +4447,6 @@ and keeps it as before when any one is not proved.
   A folder also gets a new change time when a name in it is added or removed,
   so an untouched file in such a folder keeps the worktree;
   the worktree's own top folder is not asked.
-- The file and those folders stand on the worktree's own filesystem.
 
 One limit stays:
 a computer clock that was set back after the add and set right again before the landing is not noticed,

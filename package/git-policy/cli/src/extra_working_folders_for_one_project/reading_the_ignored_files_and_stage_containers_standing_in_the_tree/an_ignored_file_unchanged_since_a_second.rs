@@ -21,14 +21,15 @@
 
 /// Import the reading of a file's numbers.
 /// What:
-///  `MetadataExt` adds `dev()` (which filesystem holds the file)
-///  and `ctime()` (its change time in whole seconds since 1970) to what `stat` answers.
+///  `MetadataExt` adds `ctime()`,
+///  the change time in whole seconds since 1970,
+///  to what `stat` answers.
 /// Why:
-///  Both questions below are asked with them.
+///  The question below is asked with it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { lstat } from 'node:fs/promises'; // Stats has dev and ctime built in
+/// import { lstat } from 'node:fs/promises'; // Stats has ctime built in
 /// ```
 use std::os::unix::fs::MetadataExt as _;
 /// Import the borrowed path type.
@@ -46,15 +47,13 @@ use std::path::Path;
 /// What:
 ///  Whether `inside`,
 ///  a path below `worktree`,
-///  and every folder between the two have a change time before `second`
-///  and stand on the worktree's own filesystem.
+///  and every folder between the two have a change time before `second`.
 ///  `second` is an `i64` (a signed 64-bit whole number),
 ///  not `u64`,
 ///  because `ctime()` answers that type.
 /// Why:
 ///  A time within `second` itself does not say whether the change came before or after the snapshot,
 ///  so it counts as changed.
-///  Another filesystem mounted inside the worktree has change times that say nothing about this clone.
 ///  Any question the filesystem does not answer is `false`,
 ///  which keeps the worktree.
 ///
@@ -67,16 +66,6 @@ pub(crate) fn unchanged_since(
     inside: &Path,
     second: i64,
 ) -> bool {
-    // What: `symlink_metadata` is `lstat`; `let Ok(root) = .. else` takes the answer out or leaves at once.
-    // Why:  the worktree's own filesystem number is what every file below it has to share.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let root; try { root = await lstat(worktree); } catch { return false; }
-    // ```
-    let Ok(root) = std::fs::symlink_metadata(worktree) else {
-        return false;
-    };
     // What: `ancestors()` walks the path itself and then each folder above it.
     // Why:  the walk ends at the worktree, whose own change time moves with every new name at its top
     //       and which nobody can rename from inside.
@@ -89,11 +78,17 @@ pub(crate) fn unchanged_since(
         if path == worktree {
             return true;
         }
-        // The same question for this file or folder.
+        // What: `symlink_metadata` is `lstat`; `let Ok(entry) = .. else` takes the answer out or leaves at once.
+        // Why:  a link is dated itself, never what it points at.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let entry; try { entry = await lstat(path); } catch { return false; }
+        // ```
         let Ok(entry) = std::fs::symlink_metadata(path) else {
             return false;
         };
-        if entry.dev() != root.dev() || entry.ctime() >= second {
+        if entry.ctime() >= second {
             return false;
         }
     }
