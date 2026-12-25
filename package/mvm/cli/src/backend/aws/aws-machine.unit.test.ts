@@ -556,14 +556,31 @@ await describe({
           what: 'the first create\'s machine',
         },);
         const second = await made.mvm(CREATE,);
-        const leftovers = await made.mvm(['leftovers',],);
         await releaseStandIns(made.state,);
-        // A create still at work is no leftover, though its record has no machine yet.
-        expect(leftovers.stdout,).not.toContain('record of mvm-dev',);
         expect(second.exitCode,).toBe(1,);
         expect(second.stderr,).toContain('is making a machine named dev',);
         expect((await first).exitCode,).toBe(0,);
         expect((await standInMachines(made.state,)).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'leaves a create still at work out of leftovers, before it has a machine',
+      fn: async () => {
+        await using made = await machineCase(worldOf({ held: 'ec2 create-launch-template', },),);
+        const first = made.mvm(CREATE,);
+        await until({
+          so: async function templateMade() {
+            return (await standing(made.state,)).templates.length === 1;
+          },
+          what: 'the first create\'s launch template',
+        },);
+        const leftovers = await made.mvm(['leftovers',],);
+        await releaseStandIns(made.state,);
+        // Neither its record, which names no machine yet, nor the template it is about to ask with is left over.
+        expect(leftovers.stdout,).not.toContain('record of mvm-dev',);
+        expect(leftovers.stdout,).not.toContain('launch template mvm-dev-',);
+        expect(leftovers.stdout,).toContain('security group mvm-no-inbound',);
+        expect((await first).exitCode,).toBe(0,);
       },
     },),
     it({

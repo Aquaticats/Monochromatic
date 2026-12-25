@@ -112,6 +112,9 @@ async function standingRoles(): Promise<readonly Leftover[]> {
  no machine, since every create makes the group first, so it is asked nothing
  more unless this computer's records name it.
 
+ @param atWork - names a create on this computer is still making, whose
+ templates are in use
+
  @param named - whether a record of this computer names the region
 
  @param region - region
@@ -119,9 +122,11 @@ async function standingRoles(): Promise<readonly Leftover[]> {
  @returns its entries
  */
 async function standingInRegion({
+  atWork,
   named,
   region,
 }: {
+  readonly atWork: ReadonlySet<string>;
   readonly named: boolean;
   readonly region: string;
 },): Promise<readonly Leftover[]> {
@@ -156,17 +161,26 @@ async function standingInRegion({
     ...((groups.length === 0)
       ? []
       : [awsKeptLeftover(`security group ${AWS_SECURITY_GROUP} (no port open inward) in ${region}`,),]),
-    ...templates.map(function templateEntry(template,) {
-      return awsLeftByCreateLeftover({
-        display: `launch template ${template.name} in ${region}, left by a create that did not finish`,
-        name: template.name
+    ...templates.map(function nameAndMachine(template,) {
+      return {
+        machine: template.name
           .slice(
             VM_PREFIX.length,
             template.name
               .lastIndexOf('-',),
           ),
-      },);
-    },),
+        template: template.name,
+      };
+    },)
+      .filter(function leftBehind(entry,) {
+        return !atWork.has(entry.machine,);
+      },)
+      .map(function templateEntry(entry,) {
+        return awsLeftByCreateLeftover({
+          display: `launch template ${entry.template} in ${region}, left by a create that did not finish`,
+          name: entry.machine,
+        },);
+      },),
     ...schedules.filter(function machineGone(schedule,) {
       return !live.has(schedule,);
     },)
@@ -213,6 +227,13 @@ export async function awsLeftovers(): Promise<readonly Leftover[]> {
       return (record === NO_AWS_RECORD) ? [] : [record,];
     },);
   /**
+   Names a create is making at this moment.
+   */
+  const atWork: ReadonlySet<string> = new Set(records.filter(makerRuns,)
+    .map(function nameOf(record,) {
+      return record.name;
+    },),);
+  /**
    Roles, and what each region holds.
    */
   const [
@@ -222,6 +243,7 @@ export async function awsLeftovers(): Promise<readonly Leftover[]> {
     standingRoles(),
     ...regions.map(function oneRegion(region,) {
       return standingInRegion({
+        atWork,
         named: records.some(function there(record,) {
           return record.region === region;
         },),
@@ -263,7 +285,7 @@ export async function awsLeftovers(): Promise<readonly Leftover[]> {
   return [
     ...records.filter(function gone(record,) {
       // A create still at work has its record before it has its machine.
-      return (!standing.includes(record.name,)) && (!makerRuns(record,));
+      return (!standing.includes(record.name,)) && (!atWork.has(record.name,));
     },)
       .map(function recordEntry(record,) {
         return awsLeftByCreateLeftover({
