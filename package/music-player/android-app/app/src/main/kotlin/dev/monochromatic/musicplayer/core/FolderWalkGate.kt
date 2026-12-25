@@ -19,6 +19,15 @@ package dev.monochromatic.musicplayer.core
 // ```
 import java.lang.ref.WeakReference
 
+// What:     `ConcurrentHashMap` is a map several threads may read and write without a lock of their own.
+// Why:      the sweep's thread asks the gate while the main thread records a walk, and no caller waits on the main.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a map safe for concurrent use
+// ```
+import java.util.concurrent.ConcurrentHashMap
+
 // What:     `data class MediaStoreMark(version, generation)` is the pair of MediaStore values Android exposes for a
 //           volume: its version text and its generation number.
 // Why:      Android changes either value when rows of the volume's audio collection change, so comparing the pair
@@ -67,8 +76,8 @@ object FolderWalkGate {
         val heldRows: WeakReference<Any>? = null,
     )
 
-    /** Last finished walk of each folder keyed by granted tree URI text; touched on the main thread alone. */
-    private val finished: MutableMap<String, FinishedWalk> = mutableMapOf()
+    /** Last finished walk of each folder keyed by granted tree URI text; each entry is one immutable value. */
+    private val finished: ConcurrentHashMap<String, FinishedWalk> = ConcurrentHashMap()
 
     // What:     `fun needsWalk(folderKey, mark, folderChanges): Boolean` answers whether a folder walk is still needed
     //           for the current mark and observer count.
