@@ -55,7 +55,10 @@ export function compiledProgramBuildLinesOf({
   /**
    Pinned Git and OpenSSH releases.
    */
-  const { git, openssh, } = pins;
+  const {
+    git,
+    openssh,
+  } = pins;
   /**
    Release word of Git the recipe pins.
    */

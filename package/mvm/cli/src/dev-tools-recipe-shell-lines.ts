@@ -177,11 +177,19 @@ export function devToolsRecipeTemplateOf({
   /**
    Destination fields of the compiled Git archive, when given.
    */
-  const compiledGit = (compiledPrograms?.git === undefined) ? {} : { compiledSha256: compiledPrograms.git.sha256, };
+  const gitCompiled = compiledPrograms?.git;
+  /**
+   Destination fields of the compiled Git archive, when given.
+   */
+  const compiledGit = (gitCompiled === undefined) ? {} : { compiledSha256: gitCompiled.sha256, };
   /**
    Destination fields of the compiled OpenSSH archive, when given.
    */
-  const compiledOpenssh = (compiledPrograms?.openssh === undefined) ? {} : { compiledSha256: compiledPrograms.openssh.sha256, };
+  const opensshCompiled = compiledPrograms?.openssh;
+  /**
+   Destination fields of the compiled OpenSSH archive, when given.
+   */
+  const compiledOpenssh = (opensshCompiled === undefined) ? {} : { compiledSha256: opensshCompiled.sha256, };
   /**
    Every line of the script, in order.
    */

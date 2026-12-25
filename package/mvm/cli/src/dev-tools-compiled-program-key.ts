@@ -299,14 +299,17 @@ export function compiledProgramFolderOf({
 
  @example
  ```ts
- devToolsCompiledBaseOf('ubuntu'); // 'ubuntu-24.04'
- devToolsCompiledBaseOf('cachyos', 'v4'); // 'cachyos-v4'
+ devToolsCompiledBaseOf({ system: 'ubuntu' }); // 'ubuntu-24.04'
+ devToolsCompiledBaseOf({ level: 'v4', system: 'cachyos' }); // 'cachyos-v4'
  ```
  */
-export function devToolsCompiledBaseOf(
-  system: DevToolsSystem,
-  level: CachyosLevel = 'plain',
-): string {
+export function devToolsCompiledBaseOf({
+  level = 'plain',
+  system,
+}: {
+  readonly level?: CachyosLevel;
+  readonly system: DevToolsSystem;
+},): string {
   return system === 'cachyos' ? `cachyos-${level}` : 'ubuntu-24.04';
 }
 

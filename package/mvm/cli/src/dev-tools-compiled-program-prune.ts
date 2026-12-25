@@ -29,7 +29,7 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Sentinel saying one older folder's age could not be read.
  */
-const NO_AGE: unique symbol = Symbol('no readable age',);
+const NO_AGE: unique symbol = Symbol('folder age could not be read',);
 
 //region Constants
 

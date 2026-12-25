@@ -6,7 +6,10 @@
  @module
  */
 
-import { dirname, join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   COMPILED_PROGRAMS,

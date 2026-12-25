@@ -409,8 +409,14 @@ async function buildOf({
       /**
        Line with parentheses as spaces so a word boundary is a plain space.
        */
-      const withoutOpen = line.replaceAll('(', ' ',);
-      const withoutClose = withoutOpen.replaceAll(')', ' ',);
+      const withoutOpen = line.replaceAll(
+        '(',
+        ' ',
+      );
+      const withoutClose = withoutOpen.replaceAll(
+        ')',
+        ' ',
+      );
       const padded = ` ${withoutClose} `;
       return compilerWords.some(function namesWord(word,) {
         return padded.includes(` ${word} `,);

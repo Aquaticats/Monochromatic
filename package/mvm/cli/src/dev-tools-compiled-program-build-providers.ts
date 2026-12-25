@@ -189,6 +189,9 @@ const beamContainerBuildProvider: CompiledProgramBuildProvider = {
       script,
       'utf8',
     );
+    /**
+     Script encoded as base64 text.
+     */
     const encoded = encodedBytes.toString('base64',);
     /**
      What the sandbox's build command answered.
