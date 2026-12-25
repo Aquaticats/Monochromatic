@@ -2,23 +2,30 @@
  Creating a Beam container sandbox.
 
  A create asks Beam for a plain container sandbox, never a VM-backed one, at the
- requested floors, from Beam's default image or, for `cachyos-plain`, from a
+ requested floors and on the cheapest capacity tier with room, from Beam's default image or, for `cachyos-plain`, from a
  CachyOS image Beam builds first, stores its provider identifier so later calls reach it, and
  records the size line with Beam's published sandbox rate.
 
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
 import { floorsInEffect, } from '../size-request.ts';
-import { BeamCreateFailureError, } from '../beam/failure.ts';
-import { isRecord as isBeamRecord, } from '../beam/records.ts';
+import type { BeamTier, } from '../beam/config.ts';
+import {
+  BeamCreateFailureError,
+  isAccountQuotaRefusal,
+  isCapacityRefusal,
+  isNameTakenRefusal,
+  isSharedSizeRefusal,
+} from '../beam/failure.ts';
 import {
   maskBeamText,
-  runBeam,
+  type BeamAnswer,
 } from '../beam/runner.ts';
+import { beamTiersToTry, } from '../beam/size.ts';
 import {
   beamPriceUsd,
   readBeamPriceList,
@@ -40,7 +47,21 @@ import {
   beamContainerName,
   validateBeamContainerName,
 } from './config.ts';
+import {
+  sandboxOnATier,
+  type SandboxAnswer,
+} from './sandbox-on-a-tier.ts';
 import { beamContainerImageRefusal, } from './image-refusal.ts';
+
+/**
+ Logger root of this module.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ What Beam refused one ask with.
+ */
+type SandboxRefusal = Extract<SandboxAnswer, { readonly kind: 'refused'; }>;
 
 //region Constants
 
@@ -53,11 +74,6 @@ import { beamContainerImageRefusal, } from './image-refusal.ts';
  minutes a sandbox otherwise lives, for what happens around the command.
  */
 export const BEAM_CONTAINER_ONE_COMMAND_TTL_SECONDS: number = EXEC_TIMEOUT_SECONDS + BEAM_CONTAINER_TTL_SECONDS;
-
-/**
- Milliseconds one `beam container create` may take before mvm stops it.
- */
-const CREATE_TIMEOUT_MS: number = 300_000;
 
 /**
  Mebibytes in one gibibyte, the factor between a machine's GiB and Beam's MiB.
@@ -76,48 +92,115 @@ const PRICE_DECIMALS: number = 4;
 
 //endregion Constants
 
-//region Answers
+//region Refusals
 
 /**
- Reads the provider identifier out of a `beam container create --format json`
- answer.
+ The failure a tier's refusal is reported as, so the virtual provider knows
+ whether another offer may be asked.
 
- @param stdout - JSON text the command printed
+ @param fullName - full sandbox name
 
- @returns the container identifier
+ @param refusal - what Beam refused with
 
- @throws Error when the JSON holds no string container_id
+ @param tier - tier that was asked for
+
+ @returns the error to throw
 
  @example
  ```ts
- containerIdOfCreateAnswer('{"container_id":"c-1"}'); // 'c-1'
+ throw failureOfRefusal({ fullName: 'mvm-dev-01', refusal: { kind: 'refused', said: 'no_spare_capacity', timedOut: false }, tier: 'spot' });
  ```
  */
-export function containerIdOfCreateAnswer(stdout: string,): string {
-  try {
-    /**
-     Parsed JSON value.
-     */
-    const parsed: unknown = JSON.parse(stdout,);
-    if (isBeamRecord(parsed,)) {
-      /**
-       Container identifier field.
-       */
-      const id = parsed.container_id;
-      if ((typeof id) === 'string')
-        return id;
-    }
+function failureOfRefusal({
+  fullName,
+  refusal,
+  tier,
+}: {
+  readonly fullName: string;
+  readonly refusal: SandboxRefusal;
+  readonly tier: BeamTier;
+},): BeamCreateFailureError | ContainerRouteFailureError {
+  /**
+   The refusal as Beam's own command would have answered it, for the shared readers of its words.
+   */
+  const answer = beamAnswerOf(refusal,);
+  /**
+   What a person reads.
+   */
+  const message = `Beam made no container sandbox ${fullName} on the ${tier} tier: ${maskBeamText(refusal.said,)}`;
+  if (isAccountQuotaRefusal(answer,)) {
+    return new ContainerRouteFailureError({
+      kind: 'quota',
+      message,
+    },);
   }
-  catch (error: unknown) {
-    throw new Error(
-      `beam container create answered unreadable JSON: ${caughtValueText(error,)}`,
-      { cause: error, },
-    );
+  if (isNameTakenRefusal(answer,)) {
+    return new ContainerRouteFailureError({
+      kind: 'name-taken',
+      message,
+    },);
   }
-  throw new Error('beam container create answered JSON with no container_id',);
+  if (isRoomRefusal(refusal,)) {
+    return new ContainerRouteFailureError({
+      kind: 'capacity',
+      message,
+    },);
+  }
+  if (refusal.timedOut) {
+    return new ContainerRouteFailureError({
+      kind: 'outage',
+      message: `${message} (Beam did not answer in time)`,
+    },);
+  }
+  return new BeamCreateFailureError({
+    kind: 'malformed-config',
+    message,
+  },);
 }
 
-//endregion Answers
+/**
+ One refusal in the shape the readers of Beam's words take.
+
+ @param refusal - what Beam refused with
+
+ @returns the same words as a failed command's answer
+
+ @example
+ ```ts
+ isCapacityRefusal(beamAnswerOf(refusal));
+ ```
+ */
+function beamAnswerOf(refusal: SandboxRefusal,): BeamAnswer {
+  return {
+    status: 1,
+    stderr: refusal.said,
+    stdout: '',
+    timedOut: refusal.timedOut,
+  };
+}
+
+/**
+ Whether a tier had no room for the sandbox, or not for one of this size, so that
+ another tier may have.
+
+ @param refusal - what Beam refused with
+
+ @returns whether another tier is worth asking
+
+ @example
+ ```ts
+ isRoomRefusal({ kind: 'refused', said: 'no_spare_capacity', timedOut: false }); // true
+ ```
+ */
+function isRoomRefusal(refusal: SandboxRefusal,): boolean {
+  /**
+   The refusal in the shape the readers take.
+   */
+  const answer = beamAnswerOf(refusal,);
+  return isCapacityRefusal(answer,) || isSharedSizeRefusal(answer,);
+}
+
+//endregion Refusals
 
 //region Create
 
@@ -125,6 +208,8 @@ export function containerIdOfCreateAnswer(stdout: string,): string {
  Creates one Beam container sandbox and records where follow-up calls find it.
 
  @param name - machine name without mvm's prefix
+
+ @param cpuTier - capacity tier an offer pinned, or omitted to ask every tier, cheapest first
 
  @param forOneCommand - whether the sandbox is made for one command, which then
  gets a lifetime no command still running meets
@@ -148,6 +233,7 @@ export function containerIdOfCreateAnswer(stdout: string,): string {
  ```
  */
 export async function beamContainerCreate({
+  cpuTier,
   forOneCommand,
   image,
   location,
@@ -156,6 +242,7 @@ export async function beamContainerCreate({
   vcpus,
 }: {
   readonly name: string;
+  readonly cpuTier?: BeamTier;
   readonly forOneCommand?: boolean;
   readonly image?: string;
   readonly location?: string;
@@ -190,6 +277,13 @@ export async function beamContainerCreate({
     },
   },);
   /**
+   Logger scoped to this create.
+   */
+  const rl = tagged({
+    tag: beamContainerCreate.name,
+    l,
+  },);
+  /**
    Full sandbox name.
    */
   const fullName = beamContainerName(name,);
@@ -203,71 +297,56 @@ export async function beamContainerCreate({
       ?? 1) * MEBIBYTES_PER_GIBIBYTE),
   );
   /**
-   Flag naming the image Beam built, empty for Beam's default image. Built last,
-   so a request refused for another reason builds nothing.
+   Beam's ID of the image the sandbox starts from, empty for Beam's default
+   image. Built last, so a request refused for another reason builds nothing.
    */
-  const imageWords: readonly string[] = (image === PLAIN_CACHYOS_IMAGE_NAME)
-    ? [
-      '--image-id',
-      await beamCachyosPlainImageId(),
-    ]
-    : [];
+  const imageId = (image === PLAIN_CACHYOS_IMAGE_NAME) ? await beamCachyosPlainImageId() : '';
   /**
-   What `beam container create` answered.
+   The sandbox and the tier that had room for it.
    */
-  const answer = await runBeam({
-    args: [
-      'container',
-      'create',
-      ...imageWords,
-      '--name',
-      fullName,
-      '--cpu',
-      String(floors.request
-        .vcpus
-        ?? 1,),
-      '--memory',
-      String(memoryMiB,),
-      '--ttl',
-      String((forOneCommand === true) ? BEAM_CONTAINER_ONE_COMMAND_TTL_SECONDS : BEAM_CONTAINER_TTL_SECONDS,),
-      '--format',
-      'json',
-    ],
-    deadlineMs: CREATE_TIMEOUT_MS,
-  },);
-  if (answer.timedOut || (answer.status !== 0)) {
+  const {
+    containerId,
+    tier,
+  } = await (async function onTheFirstTierWithRoom(): Promise<{
+    readonly containerId: string;
+    readonly tier: BeamTier;
+  }> {
     /**
-     Both streams masked.
+     Tiers to ask, cheapest first, as for a Beam machine.
      */
-    const said = maskBeamText(`${answer.stderr}${answer.stdout}`.trim(),);
-    /**
-     Lower-cased words for classification.
-     */
-    const lower = `${answer.stderr}${answer.stdout}`.toLowerCase();
-    /**
-     Failure kind this refusal carries.
-     */
-    const kind = lower.includes('already exists')
-      ? 'name-taken'
-      : (lower.includes('no capacity') || lower.includes('capacity')
-        || lower.includes('concurrency_limit_reached'))
-        ? 'capacity'
-        : 'request';
-    if ((kind === 'capacity') || (kind === 'name-taken')) {
-      throw new ContainerRouteFailureError({
-        kind,
-        message: `beam container create ${fullName} refused: ${said}`,
+    const tiers = (cpuTier === undefined) ? beamTiersToTry() : [cpuTier,];
+    for (const candidate of tiers) {
+      /**
+       What asking this tier came to.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one tier at a time, stopping at the first with room
+      const answer = await sandboxOnATier({
+        imageId,
+        memoryMiB,
+        name: fullName,
+        tier: candidate,
+        ttlSeconds: (forOneCommand === true) ? BEAM_CONTAINER_ONE_COMMAND_TTL_SECONDS : BEAM_CONTAINER_TTL_SECONDS,
+        vcpus: floors.request
+          .vcpus
+          ?? 1,
       },);
+      if (answer.kind === 'made') {
+        return {
+          containerId: answer.containerId,
+          tier: candidate,
+        };
+      }
+      if ((candidate === tiers.at(-1,)) || (!isRoomRefusal(answer,))) {
+        throw failureOfRefusal({
+          fullName,
+          refusal: answer,
+          tier: candidate,
+        },);
+      }
+      rl.info(`Beam's ${candidate} tier has no room for ${fullName}; asking the next tier`,);
     }
-    throw new BeamCreateFailureError({
-      kind: 'malformed-config',
-      message: `beam container create ${fullName} exited ${String(answer.status ?? 'without a status',)}: ${said}`,
-    },);
-  }
-  /**
-   Provider identifier of the created sandbox.
-   */
-  const containerId = containerIdOfCreateAnswer(answer.stdout,);
+    throw new Error('Beam has no capacity tier to ask for a container sandbox',);
+  })();
   /**
    Record that routes later calls to this sandbox.
    */
@@ -285,12 +364,12 @@ export async function beamContainerCreate({
    */
   const prices = await readBeamPriceList();
   /**
-   Hourly sandbox rate at Beam's published performance rates.
+   Hourly sandbox rate at Beam's published rates of the tier it runs on.
    */
   const hour = beamPriceUsd({
     memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
     prices,
-    tier: 'performance',
+    tier,
     vcpus: floors.request
       .vcpus
       ?? 1,
@@ -303,12 +382,12 @@ export async function beamContainerCreate({
     : `${hour.toFixed(PRICE_DECIMALS,)} USD per hour`;
   return {
     machineKind: 'container',
-    notes: [`mvm: ${fullName} is a Beam container sandbox (beam-container) at ${priceWords}`],
+    notes: [`mvm: ${fullName} is a Beam container sandbox (beam-container) on the ${tier} tier at ${priceWords}`],
     provider: 'beam-container',
     providerName: containerId,
     sizeLine: `size ${String(floors.request
       .vcpus
-      ?? 1,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
+      ?? 1,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox on the ${tier} tier at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
   };
 }
 

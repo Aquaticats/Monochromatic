@@ -15,7 +15,7 @@ import { join, } from 'node:path';
 import { DATA_DIR, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import { runBeam, } from '../beam/runner.ts';
+import { maskBeamText, runBeam, } from '../beam/runner.ts';
 import {
   NO_CONTAINER_ROUTE_RECORD,
   readContainerRouteRecord,
@@ -240,7 +240,7 @@ export async function beamContainerPush({
     if (made.status !== 0) {
       throw new Error(
         `beam container exec mkdir -p failed with status ${String(made.status ?? 'none',)}: ${
-          `${made.stderr}${made.stdout}`.trim()
+          maskBeamText(`${made.stderr}${made.stdout}`.trim(),)
         }`,
       );
     }
@@ -260,7 +260,7 @@ export async function beamContainerPush({
   if (copied.status !== 0) {
     throw new Error(
       `beam container cp failed with status ${String(copied.status ?? 'none',)}: ${
-        `${copied.stderr}${copied.stdout}`.trim()
+        maskBeamText(`${copied.stderr}${copied.stdout}`.trim(),)
       }`,
     );
   }
@@ -324,7 +324,7 @@ export async function beamContainerPull({
     if (copied.status !== 0) {
       throw new Error(
         `beam container cp failed with status ${String(copied.status ?? 'none',)}: ${
-          `${copied.stderr}${copied.stdout}`.trim()
+          maskBeamText(`${copied.stderr}${copied.stdout}`.trim(),)
         }`,
       );
     }

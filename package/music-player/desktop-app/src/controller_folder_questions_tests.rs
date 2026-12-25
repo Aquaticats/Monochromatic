@@ -340,11 +340,11 @@ fn the_engine_answers_and_quits_while_a_rescan_and_a_refresh_wait() {
     engine.send(Command::OpenRoot { root: tree.root.clone(), select: None, play: false });
     engine.send(Command::Rescan);
     engine.send(named(tree.path("a1.flac")));
-    engine.send(Command::SetVolume(0.25));
+    engine.send(Command::SetPlaybackMode(crate::command::PlaybackMode::Repeat));
     let deadline = Instant::now() + PROMPT;
     loop {
         match updates.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-            Ok(Update::Volume(_)) => break,
+            Ok(Update::PlaybackMode(_)) => break,
             Ok(_) => continue,
             Err(error) => panic!("the engine did not answer while the drive hung: {error}"),
         }
@@ -433,7 +433,6 @@ fn a_restored_folder_drops_the_question_about_the_one_before() {
         root: other.root.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: crate::command::PlaybackMode::InOrder,
     });
     drive.release();

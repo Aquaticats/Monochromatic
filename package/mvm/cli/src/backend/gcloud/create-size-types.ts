@@ -127,6 +127,11 @@ export type GcloudCreateAttempt = {
    Facts about the price list this attempt's line names.
    */
   readonly priceList: GcloudPriceListInfo;
+  /**
+   Whether the machine is asked to let a virtual machine run inside it, which
+   gives its guest a `/dev/kvm`; absent for a job that does not need one.
+   */
+  readonly nestedVirtualization?: true;
 };
 
 /**

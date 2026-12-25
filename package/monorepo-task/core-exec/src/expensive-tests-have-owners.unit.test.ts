@@ -11,10 +11,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  glob,
-  readFile,
-} from 'node:fs/promises';
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
@@ -95,10 +93,12 @@ function taskSectionsOf(source: string,): TaskBlock[] {
  Reads the active-tree expensive test files and whether a package target or README names each one.
  */
 const owners: readonly ExpensiveTestOwner[] = await Promise.all(
-  (await Array.fromAsync(glob(
-    'package/*/*/src/**/*.expensive.unit.test.ts',
-    { cwd: repositoryRoot, },
-  ),)).toSorted()
+  // Asked of Git: a walk would list every folder of every package's sources for a handful of files.
+  (await listFilesWithGit({
+    repositoryRoot,
+    filesAskedFor: 'tracked',
+    pathspecs: [':(glob)package/*/*/src/**/*.expensive.unit.test.ts',],
+  },))
     .map(async (path,) => {
       const segments = path.split('/',);
       const packagePath = segments.slice(0, 3,)

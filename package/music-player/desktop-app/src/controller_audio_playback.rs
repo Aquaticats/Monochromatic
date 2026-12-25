@@ -650,15 +650,15 @@ impl Controller {
             return true;
         }
 
-        // What:     Apply the track gain and the user's volume through the late-gain movement.
-        // Why:      A measured gain that arrives during the track moves the level by at most 1 dB per second,
-        //           while the user's volume stays immediate.
+        // What:     Apply the track gain through the late-gain movement at unit user volume.
+        // Why:      A measured gain that arrives during the track moves the level by at most 1 dB per second;
+        //           the desktop player has no user volume.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.gainChange.process(chunk, this.volume);
+        // this.gainChange.process(chunk, 1.0);
         // ```
-        self.gain_change.process(&mut chunk, self.volume);
+        self.gain_change.process(&mut chunk, 1.0);
         // What:     Run every sample through the output stage's clamp with unit gain.
         // Why:      The hard clamp against measurement error and overshoot stays in one tested place.
         //

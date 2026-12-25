@@ -24,11 +24,67 @@ import {
 import {
   declarationsDigest,
   declarationsMoved,
+  movedBuildsOf,
 } from './declarations-moved.ts';
 
 await describe({
   name: '',
   children: [
+    describe({
+      name: movedBuildsOf.name,
+      children: [
+        it({
+          name: 'names only the builds whose file is not written from their declarations',
+          fn: async () => {
+            await using repository = await usingTempDirectory({ prefix: 'moved-builds-', },);
+            /**
+             Two builds with one declaring file each.
+             */
+            const builds = ['written', 'stale',].map(folder => ({ folder, declarations: ['build.gradle.kts',], }),);
+            await Promise.all(builds.map(async function lay({ folder, },): Promise<void> {
+              await mkdir(
+                join(
+                  repository.path,
+                  folder,
+                  'gradle',
+                ),
+                { recursive: true, },
+              );
+              await writeFile(
+                join(
+                  repository.path,
+                  folder,
+                  'build.gradle.kts',
+                ),
+                '// first\n',
+              );
+            },),);
+            await writeFile(
+              join(
+                repository.path,
+                'written',
+                CHECKSUM_FILE,
+              ),
+              withDeclarationsDigest({
+                text: EMPTY_CHECKSUM_FILE,
+                digest: await declarationsDigest({
+                  build: join(repository.path, 'written',),
+                  declarations: ['build.gradle.kts',],
+                },),
+              },),
+            );
+            /**
+             The builds that are due.
+             */
+            const due = await movedBuildsOf({
+              repository: repository.path,
+              builds,
+            },);
+            expect(due.map(build => build.folder),).toEqual(['stale',],);
+          },
+        },),
+      ],
+    },),
     describe({
       name: declarationsMoved.name,
       children: [

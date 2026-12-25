@@ -135,7 +135,10 @@ async function pushRange({
     stdinStream: stream,
   },);
   assertGuestCommandSucceeded({
-    result: execResultOf(answer,),
+    result: execResultOf({
+      answer,
+      command: `sh -c ${PUSH_GZIP_COMMAND} sh ${range.guestPath}`,
+    },),
     what: `pushing ${hostPath} into ${name} at ${destination} range ${range.guestPath}`,
   },);
 }
@@ -191,7 +194,10 @@ async function removeRangesQuietly({
     /**
      The removal command's result.
      */
-    const result = execResultOf(answer,);
+    const result = execResultOf({
+      answer,
+      command: `sh -c ${PUSH_REMOVE_RANGES_COMMAND}`,
+    },);
     if (result.exitCode !== 0) {
       rl.warn(
         `removing the temporary ranges of a failed push to ${name} exited ${String(result.exitCode,)}: ${
@@ -289,7 +295,10 @@ export async function beamPush({
       stdinStream: stream,
     },);
     assertGuestCommandSucceeded({
-      result: execResultOf(answer,),
+      result: execResultOf({
+        answer,
+        command: `sh -c ${PUSH_RAW_COMMAND} sh ${guestPath}`,
+      },),
       what: `pushing ${hostPath} into ${name} at ${guestPath}`,
     },);
     return guestPath;
@@ -371,7 +380,10 @@ export async function beamPush({
       deadlineMs: EXEC_TIMEOUT_MS,
     },);
     assertGuestCommandSucceeded({
-      result: execResultOf(joinAnswer,),
+      result: execResultOf({
+        answer: joinAnswer,
+        command: `sh -c ${PUSH_JOIN_COMMAND} mvm-push-join ${guestPath}`,
+      },),
       what: `joining the pushed ranges for ${hostPath} in ${name} at ${guestPath}`,
     },);
   }
