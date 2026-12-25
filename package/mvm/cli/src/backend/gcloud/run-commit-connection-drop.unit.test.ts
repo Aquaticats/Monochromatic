@@ -466,8 +466,8 @@ await describe({
         await delay(giveUpMs * 2,);
         await box.breakNewestTunnel();
         const result = await running;
+        expect((result.exitCode === 0) ? '' : `status ${String(result.exitCode,)}: ${result.stderr}`,).toBe('',);
         expect(result.stdout,).toBe('done\n',);
-        expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toContain('stands again',);
         expect((await box.tunnels()).length,).toBe(2,);
       },

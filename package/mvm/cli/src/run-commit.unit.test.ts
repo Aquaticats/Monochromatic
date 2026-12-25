@@ -3228,15 +3228,23 @@ await describe({
             expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
             expect(result.exitCode,).toBe(0,);
             expect(await readFile(join(fixture.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
+            /**
+             What comes back while the machine stands: the named result, and what the guest measured.
+             */
+            const broughtBack = [`${RUN_COMMIT_REPOSITORY_DIR}/report.txt`, RUN_COMMIT_METRICS_PATH,];
             const scpCalls = await gcloudCallsOf({ first: 'compute', second: 'scp', state, },);
-            expect(scpCalls).toHaveLength(1,);
-            expect(scpCalls[0]?.join(' ',),).toContain('ubuntu@mvm-',);
-            expect(scpCalls[0]?.at(-2,)?.endsWith('/pulled',),).toBe(true,);
+            expect(scpCalls).toHaveLength(broughtBack.length,);
+            for (const call of scpCalls) {
+              expect(call.join(' ',),).toContain('ubuntu@mvm-',);
+              expect(call.at(-2,)?.endsWith('/pulled',),).toBe(true,);
+            }
             const staged = await gcloudCallsOf({ first: 'compute', second: 'ssh', state, },);
-            expect(staged.some(function copiesTheReportByRoot(call,) {
-              return call.join(' ',)
-                .includes(`'${RUN_COMMIT_REPOSITORY_DIR}/report.txt'`,);
-            },),).toBe(true,);
+            for (const guestPath of broughtBack) {
+              expect(staged.some(function copiesItByRoot(call,) {
+                return call.join(' ',)
+                  .includes(`'${guestPath}'`,);
+              },),).toBe(true,);
+            }
             const failedFixture = await gitFixture({ label: 'gcloud-failed', sandbox, },);
             const failedState = await prepareGcloudWorld({
               sandbox,
