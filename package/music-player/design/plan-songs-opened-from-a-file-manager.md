@@ -419,9 +419,10 @@ Built from this (**Written by Claude**):
   (`.wave`,
   `.flac`,
   `.opus`).
-  It is not offered for `video/mp4`,
-  nor for a share of type `*/*`:
-  it would then stand under every share.
+  It is not offered for `video/mp4`.
+  A share of type `*/*` offers it all the same,
+  because Android matches that type against any filter with a type;
+  what is no song in it is left out.
 - A song plays from its address under the kept tree before its folder is listed.
   The folder comes from `findDocumentPath`;
   where a provider has none,

@@ -161,7 +161,11 @@ enum class TrashRoute {
  * Returns the trash route for one track: the media library routes to Android's request, a picked folder routes to the
  * copy-back only when the held tree covers the track and holds a writable grant, and anything else is unavailable.
  */
-fun trashRouteFor(trackUri: String, treeUri: String?, writableGrant: Boolean): TrashRoute {
+fun trashRouteFor(trackUri: String, treeUri: String?, writableGrant: Boolean, lent: Boolean = false): TrashRoute {
+    // A song another app only lent has no trash: nothing could bring it back (decision D171).
+    if (lent) {
+        return TrashRoute.UNAVAILABLE
+    }
     // What:     `val authority: String?` is the provider authority of the track URI.
     // Why:      The authority alone separates the media library from a picked folder and from unknown sources.
     //

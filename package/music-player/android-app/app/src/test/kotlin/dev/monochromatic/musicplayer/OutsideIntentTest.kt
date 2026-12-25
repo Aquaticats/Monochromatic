@@ -54,6 +54,16 @@ import android.content.pm.ActivityInfo
 // ```
 import android.net.Uri
 
+// What:     A keyed record Android saves an activity's state in.
+// Why:      A recreated activity is handed one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// Record<string, unknown>
+// ```
+import android.os.Bundle
+
+
 // What:     Gives a test the running app.
 // Why:      The manifest is asked through it.
 //
@@ -90,6 +100,16 @@ import org.junit.Assert.assertNull
 // ```
 import org.junit.Test
 
+// What:     Robolectric runs Android code on the computer that builds.
+// Why:      It creates the activity.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // jsdom, for Android
+// ```
+import org.robolectric.Robolectric
+
+
 // What:     Names the runner of a test class.
 // Why:      Android classes need the Robolectric runner.
 //
@@ -107,6 +127,16 @@ import org.junit.runner.RunWith
 // // vitest environment
 // ```
 import org.robolectric.RobolectricTestRunner
+
+// What:     Gives the test a handle on a faked part of Android.
+// Why:      The started service is read through it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// vi.mocked(x)
+// ```
+import org.robolectric.Shadows
+
 
 /**
  * What:     A one-song address of Android's storage provider, as captured.
@@ -200,7 +230,9 @@ class OutsideIntentTest {
         assertEquals(false, offered(view("content://a.docs/document/primary%3AMusic%2Fnoext", "application/octet-stream")))
         assertEquals(false, offered(view(ONE, "video/mp4")))
         assertEquals(false, offered(view("file:///sdcard/one.flac", "audio/flac")))
-        assertEquals(false, offered(share(Intent.ACTION_SEND_MULTIPLE, "*/*")))
+        // A share of songs of which one has no known type is sent as `*/*` (seen in the trial), which Android
+        // matches against any filter with a type, so the player is offered for it.
+        assertEquals(true, offered(share(Intent.ACTION_SEND_MULTIPLE, "*/*")))
     }
 
     /** A running player takes the songs: the activity is `singleTask`. */
@@ -211,6 +243,20 @@ class OutsideIntentTest {
             0,
         )
         assertEquals(ActivityInfo.LAUNCH_SINGLE_TASK, info.launchMode)
+    }
+
+    /** The activity hands songs on at a start and on a new intent, and not again after being recreated. */
+    @Test
+    fun theActivityHandsSongsOnOncePerRequest() {
+        OutsideHandOff.take()
+        val view: Intent = view(ONE, "audio/flac").setClass(app, MainActivity::class.java)
+        val first = Robolectric.buildActivity(MainActivity::class.java, view).create()
+        assertEquals(listOf(Uri.parse(ONE)), OutsideHandOff.take())
+        assertEquals(PlaybackService.ACTION_OPEN_OUTSIDE, Shadows.shadowOf(app).nextStartedService.action)
+        first.newIntent(view(TWO, "audio/x-wav"))
+        assertEquals(listOf(Uri.parse(TWO)), OutsideHandOff.take())
+        Robolectric.buildActivity(MainActivity::class.java, view).create(Bundle())
+        assertNull(OutsideHandOff.take())
     }
 
     /** A view of an address and type. */

@@ -1486,15 +1486,11 @@ fun playerHost(
         /** Whether the held grant can still change files. */
         val writable: Boolean = writableGrantCovers(context = context, treeUri = heldTree)
         /** Route chosen for this track from its URI and the grant. */
-        // A song another app only lent has no trash: nothing could bring it back (D171).
-        if (controller.visit?.lent == true) {
-            showFailure(TrackActionFailure.ROUTE_UNAVAILABLE, name)
-            return
-        }
         val route: TrashRoute = trashRouteFor(
             trackUri = target.track.uri,
             treeUri = heldTree?.toString(),
             writableGrant = writable,
+            lent = controller.visit?.lent == true,
         )
         Log.i(LOG_TAG, "player host trash route=${route.name} index=${target.indexInLibrary}")
         when (route) {
