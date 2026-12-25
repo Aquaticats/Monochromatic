@@ -245,6 +245,8 @@ export async function rememberAwsLimits({
 
  @param prices - price of each type the history named
 
+ @param asked - types asked of the history
+
  @param now - moment of the read
 
  @param dir - folder of the kept answers
@@ -254,12 +256,14 @@ export async function rememberAwsLimits({
 export async function rememberAwsSpotPrices({
   region,
   prices,
+  asked,
   now,
   dir,
   profile,
 }: {
   readonly region: string;
   readonly prices: readonly AwsSpotPrice[];
+  readonly asked: readonly string[];
   readonly now: Date;
   readonly dir?: string;
   readonly profile?: string;
@@ -273,6 +277,7 @@ export async function rememberAwsSpotPrices({
         spotPrices: {
           ...(offers.spotPrices ?? {}),
           [region]: {
+            asked,
             prices,
             readAt: now.toISOString(),
           },
@@ -318,6 +323,7 @@ export async function rememberAwsOnDemandPrices({
         onDemandPrices: {
           ...(offers.onDemandPrices ?? {}),
           [region]: {
+            asked,
             prices,
             readAt: now.toISOString(),
           },

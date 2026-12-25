@@ -426,9 +426,13 @@ export async function readSpotPrices({
       now,
       readAt: held.readAt,
     },)
-    && instanceTypes.every(function keptHere(type,) {
-      return heldPrices.has(type,);
-    },)) {
+    && ((held.asked === undefined)
+      ? instanceTypes.every(function keptHere(type,) {
+        return heldPrices.has(type,);
+      },)
+      : instanceTypes.every(function wasAsked(type,) {
+        return held.asked?.includes(type,);
+      },))) {
     return {
       prices: heldPrices,
       readAt: held.readAt,
@@ -458,6 +462,7 @@ export async function readSpotPrices({
      */
     const answered = Array.from(prices.values(),);
     await rememberAwsSpotPrices({
+      asked: instanceTypes,
       now,
       prices: answered,
       region,

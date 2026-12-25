@@ -149,6 +149,11 @@ export type KeptQuotas = {
 export type KeptSpotPrices = {
   readonly readAt: string;
   readonly prices: readonly AwsSpotPrice[];
+  /**
+   Types asked of the history, including those it named no price for, so a
+   kept answer still covers them.
+   */
+  readonly asked?: readonly string[];
 };
 
 /**
@@ -269,7 +274,12 @@ function isKeptSpotPrices(value: unknown,): value is KeptSpotPrices {
     && ((typeof value.readAt) === 'string')
     && Array.isArray(value.prices,)
     && value.prices
-      .every(isSpotPrice,);
+      .every(isSpotPrice,)
+    && ((value.asked === undefined)
+      || (Array.isArray(value.asked,)
+        && value.asked.every(function isText(type: unknown,): type is string {
+          return (typeof type) === 'string';
+        },)));
 }
 
 /**

@@ -697,6 +697,13 @@ await describe({
           'm7i.xlarge on-demand in eu-west-1',
           'm7i.2xlarge on-demand in eu-west-1',
         ],);
+        /**
+         Calls made by the first listing.
+         */
+        const first = (await made.calls()).length;
+        await made.mvm(['sizes',],);
+        expect((await made.calls()).slice(first,)
+          .map(namedCall,),).toEqual(['ec2 describe-regions us-east-1',],);
       },
     },),
     it({

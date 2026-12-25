@@ -117,7 +117,7 @@ function priceWords({
     } (${ageWords({
       now,
       readAt,
-    },)})}${
+    },)}${
       (read.spotPricesReason === undefined) ? '' : `, stale: ${read.spotPricesReason}`
     }, ${PRICE_LEAVES_OUT}`;
   }
