@@ -15,8 +15,10 @@ a paused app publishes nothing and nothing wakes.
 **Written by Claude**,
 unapproved and non-final.
 Linux was tested on a private `dbus-daemon`.
-The Windows code was only compiled (`cargo check --target x86_64-pc-windows-gnu`);
-the macOS code was not compiled.
+The Windows code was only compiled (`cargo check --target x86_64-pc-windows-gnu`).
+On macOS 27.2.1 (Apple Silicon) the tests pass,
+and the desktop player's commands and Now Playing entry were read from inside its process
+([how](../../music-player/desktop-app/README.md#call-the-macs-commands-without-pressing-a-key)).
 No desktop's panel was looked at.
 
 ## Use
@@ -113,6 +115,23 @@ never on macOS,
 which moves the position itself.
 
 A failure to start the controls is warned about once and tried again only after a `publish(None)`.
+
+## macOS
+
+- `playwire` hands its work to the main queue,
+  so the program's first thread has to run a run loop,
+  as a windowed app's event loop does.
+  Work queued before the loop runs waits for it.
+  A take-down queued when the loop has ended is not run;
+  the end of the process takes the entry away.
+- A program that was never heard playing holds no Now Playing entry,
+  though it has published one paused.
+- The system knows the program by its code signature's identifier,
+  not by `Info.plist`.
+- The crate answers the position command itself:
+  `playwire` 2.2.0 ends the program on a position that is negative,
+  not a number or too large
+  ([record](../../../doc/troubleshooting/playwire-2-2-0-a-position-that-is-none-ends-the-program-on-the-mac.md)).
 
 ## Limits
 

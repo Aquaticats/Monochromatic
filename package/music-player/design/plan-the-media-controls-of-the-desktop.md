@@ -7,7 +7,9 @@ macOS and Windows.
 It is unapproved and non-final,
 and the owner has said nothing about it.
 Steps 1 to 3 are built and tested on Linux;
-steps 4 to 6 are open.
+step 6 (macOS) is done as far as it goes without a person,
+see "What the Mac showed";
+steps 4 and 5 are open.
 
 ## Recommendation
 
@@ -19,8 +21,9 @@ behind a package of our own,
 The facts under this come from the crates' published source,
 from throwaway programs on a private session bus on Linux,
 and from `cargo check` for `x86_64-pc-windows-gnu`.
-Nothing ran on Windows or macOS,
-and the macOS code was not compiled.
+Nothing ran on Windows.
+For what ran on macOS since,
+see "What the Mac showed".
 
 ### Ways considered
 
@@ -287,10 +290,10 @@ so a key does what a click does:
   which is what the desktop file there is called.
   The bus name uses the same id.
 - macOS:
-  the system takes both from the app bundle (`macos/Info.plist`,
-  `music-player.icns`).
-  A signed bundle,
-  an unsigned one and `cargo run` are all unseen.
+  the player passes neither.
+  Now Playing knows it by its code signature's identifier
+  (measured,
+  see "What the Mac showed").
 - Windows:
   pass `identity::WINDOWS_APP_USER_MODEL_ID`.
   Our registry key names the toasts;
@@ -349,8 +352,12 @@ and only the `mcp` task let the person's bus through
   not tried.
 - macOS:
   build and shared tests on CI.
-  An app reads only its own Now Playing entry,
-  so a person looks.
+  The position command has a test of its own that publishes nothing.
+  A test program loaded into the player calls the registered commands and reads its entry
+  ([how](../desktop-app/README.md#call-the-macs-commands-without-pressing-a-key));
+  it takes Now Playing while it runs,
+  so it is started by hand.
+  The panel itself a person looks at.
 
 ## Steps
 
@@ -397,15 +404,91 @@ Windows laptop:
 - the entry goes at quit;
   what two copies show.
 
-Mac:
+Mac,
+with a signed release on a real screen,
+for the owner:
 
-- name and icon in the released bundle;
-- media keys and headset buttons reach the player and not Music;
-- starting with a restored,
-  paused track does not take the keys from an app that is playing;
-- dragging the bar;
-  the position after a long pause and play;
-- the entry goes at quit.
+1. Play a song and open Control Center's Now Playing tile:
+   it reads `Music Player` with the player's icon,
+   the title and the folder,
+   and its bar moves and can be dragged.
+2. Press the keyboard's play/pause,
+   next and previous keys,
+   also with the window minimized:
+   the player answers each,
+   and Music does not open.
+3. Press a headset's button:
+   the same.
+4. Quit,
+   start again,
+   and before pressing anything in the window press play on the keyboard or headset.
+   The restored track should start.
+   The system held no Now Playing entry for a restored track it had never heard playing,
+   so Music may open instead.
+5. Start the player with a restored track while another app plays:
+   the keys stay with that app.
+6. Pause for some minutes,
+   then play:
+   the position is right.
+   Quit:
+   the tile loses the entry.
+
+## What the Mac showed
+
+Measured on 2026-12-24 on macOS 27.2.1 (Apple Silicon),
+debug builds,
+from inside the player's process and with `MediaRemote` from outside.
+No key was pressed and no panel looked at.
+**Written by Claude.**
+
+- The player and the package build;
+  the window's event loop runs the main queue,
+  where `playwire` puts its work.
+- Play,
+  pause,
+  toggle,
+  next,
+  previous,
+  stop (pauses) and a move to a position each reached the app and changed the entry as its button would.
+  A position past the end is dropped.
+- A position that is negative,
+  not a number or too large ended the player;
+  the crate now answers that command itself
+  ([record](../../../doc/troubleshooting/playwire-2-2-0-a-position-that-is-none-ends-the-program-on-the-mac.md)).
+- The entry held the title,
+  the folder,
+  the length,
+  the position,
+  and rate 1 while playing,
+  0 while paused.
+  A restored session was published paused.
+  With nothing chosen nothing is published.
+- While playing for 8 seconds and while paused for 8 seconds the player wrote the position not once;
+  a move to a position in the same watch was counted once.
+  Paused,
+  the `media-controls` thread used no processor time;
+  playing,
+  it is woken by each position the app publishes and tells the system nothing.
+- After a song had played,
+  the paused entry stayed the system's Now Playing.
+- At a quit the take-down is queued on the main queue while the window goes;
+  in one of several quits it had not run when the process ended.
+  The end of a process takes its entry away,
+  also a killed one's.
+- Name and icon:
+  a bundle signed ad hoc,
+  with the identifier of `Info.plist`,
+  was `Music Player`,
+  `dev.monochromatic.musicplayer`.
+  A plain binary,
+  and the bundle as `bundle:macos` leaves it (only the linker's signature),
+  had no name there and the identifier `music_player-<hash>`,
+  so the unsigned bundle does not tell the system its name or icon that way.
+
+Not seen:
+the release as `sign:macos` and Apple's notarization leave it
+(with the hardened runtime,
+which keeps the test program out).
 
 ## Open for the owner
 
