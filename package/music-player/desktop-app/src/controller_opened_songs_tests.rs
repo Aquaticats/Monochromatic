@@ -131,6 +131,18 @@ impl Rig {
         self.controller.poll_pending_peak();
     }
 
+    /// Turn until every drive of the list's last asking thread has finished.
+    /// Why:
+    /// a rescan asks only drives that have no ask in flight.
+    fn settle_opened_asks(&mut self) {
+        let deadline = Instant::now() + PROMPT;
+        while !self.controller.opened_songs_pending_drives.is_empty() {
+            assert!(Instant::now() < deadline, "the opened asks did not finish");
+            self.turn();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
     fn another_folder_opened_count(&self) -> usize {
         let seen = self.updates.lock().expect("sink");
         return seen
@@ -372,6 +384,7 @@ fn rescan_drops_a_gone_song_keeps_an_answering_one_and_the_playing_song_goes_on(
     rig.turn_until("the list did not arrive", |controller| {
         return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first);
     });
+    rig.settle_opened_asks();
     let loaded_generation: u64 = rig.controller.peak_generation;
     std::fs::remove_file(&second).expect("the other song is gone");
     rig.controller.handle_command(Command::Rescan);
@@ -404,6 +417,7 @@ fn a_rescan_and_a_change_told_by_the_drive_ask_each_opened_song_once() {
     rig.turn_until("the list did not arrive", |controller| {
         return controller.queue.len() == 3 && controller.queue.current_path() == Some(&first);
     });
+    rig.settle_opened_asks();
     let asked: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
     let log = Arc::clone(&asked);
     let ask: Ask = Arc::new(move |path: &Path| {
@@ -431,12 +445,7 @@ fn a_rescan_and_a_change_told_by_the_drive_ask_each_opened_song_once() {
     let mut first_round = asked.lock().expect("asked log").clone();
     first_round.sort();
     assert_eq!(first_round, expected, "each song is asked once by a rescan");
-    let until_done = Instant::now() + PROMPT;
-    while !rig.controller.opened_songs_pending_drives.is_empty() {
-        assert!(Instant::now() < until_done, "the answered drives did not finish");
-        rig.turn();
-        std::thread::sleep(Duration::from_millis(1));
-    }
+    rig.settle_opened_asks();
     asked.lock().expect("asked log").clear();
     let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(rig.tree.path("two/b.flac"), true);
     rig.controller
@@ -460,6 +469,7 @@ fn a_silent_drive_is_not_asked_again_until_it_answers() {
     rig.turn_until("the list did not arrive", |controller| {
         return controller.queue.len() == 3 && controller.queue.current_path() == Some(&first);
     });
+    rig.settle_opened_asks();
     let asked: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
     let log = Arc::clone(&asked);
     let silent: Ask = Arc::new(move |path: &Path| {
@@ -503,6 +513,7 @@ fn a_silent_drive_holds_up_no_other_and_its_song_stays() {
     rig.turn_until("the list did not arrive", |controller| {
         return controller.queue.len() == 3 && controller.queue.current_path() == Some(&playing);
     });
+    rig.settle_opened_asks();
     let silent: Ask = Arc::new(move |path: &Path| {
         if path.ends_with("two/b.flac") {
             loop {
@@ -536,6 +547,7 @@ fn a_trash_move_leaves_the_list_and_undo_puts_the_song_back_at_its_place() {
     rig.turn_until("the list did not arrive", |controller| {
         return controller.queue.len() == 3 && controller.queue.current_path() == Some(&playing);
     });
+    rig.settle_opened_asks();
     let trash: PathBuf = rig.tree.path(".Trash/a.flac");
     std::fs::create_dir_all(trash.parent().expect("a trash folder")).expect("trash folder");
     std::fs::rename(&moved, &trash).expect("moved aside as a trash move does");
