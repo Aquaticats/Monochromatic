@@ -344,15 +344,13 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Dry runs of both showed it,
   one proven and one refused;
   no real release has.
-- **The files of a release can be fetched before its tests ended.**
-  The builds upload them as artifacts of the workflow run,
-  the APK signed with the release key among them,
-  and this repository is public.
-  They stay for seven days,
-  also when the release is refused.
-  Nothing is attested,
-  tagged or released from them.
-  Open.
+- **The signed Android files of a release can be fetched before its tests ended**,
+  because the builds upload them as artifacts of a public repository's run.
+  On `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed` the Android build waits for the proof;
+  its tests run on GitHub.
+  The other files carry no signature of ours,
+  and anyone can build them from the public source,
+  so they stay beside the proof.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
