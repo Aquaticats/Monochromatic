@@ -134,8 +134,6 @@ use std::process::Command;
 /// const LONGEST_REASON = 8192;
 /// ```
 const LONGEST_REASON: u64 = 8192;
-/// ```
-const LONGEST_REASON: u64 = 4096;
 
 /// What:
 ///     Starts `program` with `arguments` the way the server's answer says.
