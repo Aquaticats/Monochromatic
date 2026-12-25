@@ -203,6 +203,10 @@ compares the signer's repository and owner,
 and compares the reference only when `--source-ref` is passed
 (`pkg/cmd/attestation/verify/policy.go` of `cli/cli` 2.108.0,
 read 2026-12-24).
+Measured on 2026-12-25 on an archive of `monochromatic-git-policy-cli` 0.6.1-alpha.143,
+which run [51730315635][alpha-143-run] published from a release branch:
+that command passed,
+and with `--source-ref refs/heads/main` it refused the archive.
 The bump stays reachable after the branch is gone,
 through the merge on `main` and through the tag.
 
@@ -574,22 +578,20 @@ A release of an alpha runs
   The crate's own `Cargo.lock` is still refreshed there,
   with `cargo update --workspace` in the crate directory,
   because the bump moves the crate's own version in it
-  and two `--locked` cargo calls refuse a lockfile the bump left stale:
-  the push command's `cargo metadata --locked`,
-  which fails with "cannot update the lock file ... because --locked was passed",
-  and `cargo-publish.yml`'s `cargo build --release --locked`;
+  and `cargo-publish.yml`'s `cargo build --release --locked` refuses a lockfile the bump left stale,
+  with "cannot update the lock file ... because --locked was passed";
   a release that checks the crate gets that refresh for free,
   because `cargo check` rewrites the lockfile.
   What an alpha gets instead of the check depends on the crate:
   a crate that ships a binary is compiled by `cargo-publish.yml` on both Linux targets from the same commit,
-  so its compile evidence follows the push,
+  so its compile evidence comes in the publish run,
   while a library crate,
   which has no binary job and no GitHub release,
   is not compiled again at all before its bump reaches `main`,
   and the next release's check is its first compile
   (nine of the seventeen registered crates publish GitHub release archives;
   the other eight are libraries).
-  A crate that does not compile therefore leaves its bump on `main` with no release,
+  A crate with a binary that does not compile therefore fails its publish run and its bump is not merged,
   and the fix lands in the next alpha,
   which is what "fixes in alpha.11" asks for.
 - no `cargo publish --dry-run`,
@@ -958,11 +960,11 @@ the two trial branches),
 and runs `gh workflow run crate-release.yml` with the inputs as `--raw-field` arguments,
 shows what `gh` printed,
 and ends with `RELEASE STARTED <run URL>`.
-The branch is made here because the person's token may make it at any commit,
-while GitHub refuses the token of a workflow job a new branch or tag
-whose files under `.github/workflows` differ from those of the default branch,
-unless the commit is the head of a branch or a tag already
-([GitHub changelog of 2023-11-02][workflow-scope]).
+The branch is made here,
+with the token of the person who dispatches,
+because GitHub refuses the token of a workflow job a new branch at some older commits
+whose files under `.github/workflows` differ from those of the default branch
+([record](../../../doc/troubleshooting/github-refuses-a-job-token-a-branch-at-an-older-commit-with-other-workflow-files.md)).
 A branch a broken release left is deleted and made anew,
 after the version was found unreleased and no publish run on it was found unfinished.
 When `gh` prints no run address,
@@ -1380,5 +1382,5 @@ pass the repository environment names to the release tasks.
   So the job reads the task file with the repository's parser rather than matching text.
 
 
-[workflow-scope]: https://github.blog/changelog/2023-11-02-github-actions-enforcing-workflow-scope-when-creating-a-release/
+[alpha-143-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/51730315635
 [token-trigger-rule]: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#:~:text=events%20triggered%20by%20the%20GITHUB_TOKEN%20will%20not%20create%20a%20new%20workflow%20run

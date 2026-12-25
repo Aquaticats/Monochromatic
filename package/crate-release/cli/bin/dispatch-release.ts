@@ -185,10 +185,10 @@ async function execute(argv: readonly string[]): Promise<number> {
     },
   });
   /**
-   The file that says which generation of the release steps this checkout holds.
+   The file that says which generation of the release steps the released-from checkout holds.
    */
   const generationFile = resolve(
-    findRoot(),
+    options.root,
     releaseGenerationFile,
   );
   return await dispatchRelease({

@@ -209,8 +209,8 @@ export async function dispatchRelease({
     print,
   })))
     return failureExitCode;
-  // The branch is made here, with the person's own token, because the token of a workflow job can make no branch at a
-  // commit whose workflow files differ from the default branch's.
+  // The branch is made here, with the person's own token, because GitHub refuses the token of a workflow job a new
+  // branch at some commits whose workflow files differ from the default branch's.
   await prepareReleaseBranches({
     subject,
     commit,

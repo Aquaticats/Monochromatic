@@ -288,7 +288,7 @@ export async function createBranch({
   }
   if (said.includes(refusedByRoleAnswer))
     throw new CrateReleaseError(
-      `GitHub refused to make the branch ${branch} at ${commit}: ${failureOf(result)}. The token of a workflow job can make no branch at a commit whose files under .github/workflows differ from the default branch's. Start the release with the dispatch command on your machine, which makes the branch with your own token.`,
+      `GitHub refused to make the branch ${branch} at ${commit}: ${failureOf(result)}. The token of a workflow job is refused a branch at some commits whose files under .github/workflows differ from the default branch's. Start the release with the dispatch command on your machine, which makes the branch with your own token.`,
     );
   throw new CrateReleaseError(`The branch ${branch} could not be made at ${commit}: ${failureOf(result)}`);
 }

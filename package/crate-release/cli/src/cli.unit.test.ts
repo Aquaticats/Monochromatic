@@ -14,6 +14,7 @@ import {
   failureExitCode,
   gitProgram,
   releaseCommitOutput,
+  releaseGenerationFile,
   releaseWorkflow,
   staleHeadMessage,
   systemdRunProgram,
@@ -23,6 +24,7 @@ import {
   loadCrateRegistry,
   registryCrateNames,
 } from './crate-registry.ts';
+import { readGeneration } from './release-guard.ts';
 import ghAnswers from './fixture/gh-answers-about-release-branches.json' with { type: 'json' };
 import {
   recordedCargoPublishRunPassed,
@@ -117,6 +119,11 @@ async function writeRepository(fixture: StubFixture): Promise<void> {
  @param fixture - fixture to fill
  */
 async function writeRegistryRepository(fixture: StubFixture): Promise<void> {
+  // A checkout of this repository holds the generation of its release steps, which a dispatch reads.
+  await fixture.write({
+    path: releaseGenerationFile,
+    text: await readFile(resolve(import.meta.dirname, '..', 'release-machinery-generation.json'), 'utf8'),
+  });
   await fixture.write({
     path: 'package/forbidden-strings/cli/Cargo.toml',
     text: '[package]\nname = "forbidden-strings"\nversion = "0.6.0"\n',
@@ -339,6 +346,11 @@ async function scriptOriginHoldsDefaultBranch(fixture: StubFixture): Promise<voi
 const releasedCommit = 'd'.repeat(40);
 
 /**
+ The generation file of this checkout, as the executables' fixtures hold it.
+ */
+const packageGeneration = await readFile(resolve(import.meta.dirname, '..', 'release-machinery-generation.json'), 'utf8');
+
+/**
  Script what GitHub and crates.io answer about a release that can go ahead: the commit is the head of the branch and
  carries the release steps, the version is nowhere yet, and no branch of the crate exists.
 
@@ -362,7 +374,7 @@ async function scriptReleasable({
   });
   await fixture.script({
     key: `gh.api-repos_o_r_contents_package_crate-release_cli_release-machinery-generation.json?ref=${releasedCommit}`,
-    stdout: await readFile(resolve(import.meta.dirname, '..', 'release-machinery-generation.json'), 'utf8'),
+    stdout: packageGeneration,
   });
   await fixture.script({
     key: 'curl',
@@ -794,6 +806,31 @@ await describe({
             expect(child.status).toBe(usageExitCode);
             expect(child.stderr).toContain(listedCrateNames);
             expect(await fixture.calls()).toEqual([]);
+          },
+        }),
+        it({
+          name: 'holds a commit to the release steps of the checkout --root names, not of the folder the tool runs from',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await writeRegistryRepository(fixture);
+            await scriptReleasable({ fixture, version: '0.6.1' });
+            const later = readGeneration(packageGeneration) + 1;
+            await fixture.write({
+              path: releaseGenerationFile,
+              text: JSON.stringify({ generation: later }),
+            });
+            const child = spawnSync('node', [
+              dispatchBin,
+              '--root',
+              fixture.directory,
+              '--crate',
+              'forbidden-strings',
+              '0.6.0',
+              '0.6.1',
+              'n',
+            ], { env: fixture.environment(), encoding: 'utf8' });
+            expect(child.status).toBe(usageExitCode);
+            expect(child.stderr).toContain(`generation ${String(later)} is needed`);
           },
         }),
         it({
