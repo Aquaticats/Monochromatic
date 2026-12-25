@@ -242,11 +242,7 @@ pub(crate) fn stale_branch_paths(
     let head_entries = tree_entries(&session.context, root, head, candidates)
         .map_err(|code| return Bail::from(format!("the branch tree cannot be read ({code:?})")))?;
     let index_entries_map = index_entries_all(session, candidates)?;
-    let format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat = if head_entries.values().any(|(_, oid)| oid.len() == 64) {
-        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256
-    } else {
-        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1
-    };
+    let format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat = object_format_of(head_entries.values());
     for path in candidates {
         let Some(worktree_entry) = disk_entry(root, path.as_slice(), format) else {
             continue;

@@ -69,7 +69,7 @@ pub struct Owed {
     /// path,
     /// bytes before,
     /// bytes after.
-    pub(crate) corrections: Vec<crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt>,
+    pub corrections: Vec<crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt>,
 }
 
 /// What:

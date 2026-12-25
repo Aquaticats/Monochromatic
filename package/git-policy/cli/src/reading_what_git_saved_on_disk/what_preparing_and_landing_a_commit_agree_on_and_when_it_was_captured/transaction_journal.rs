@@ -185,9 +185,9 @@ pub enum RefFormat {
 pub struct AddedPath {
     /// Repository-relative path,
     /// the exact bytes Git reported.
-    pub(crate) path: Vec<u8>,
+    pub path: Vec<u8>,
     /// `100644` or `100755`.
-    pub(crate) git_mode: String,
+    pub git_mode: String,
     /// Blob at `HEAD`,
     ///  in the real index and in the worktree before the commit.
     pub original_oid: String,
@@ -211,15 +211,15 @@ pub struct AddedPath {
 /// type CorrectionDebt = { path: Uint8Array; gitMode: string; beforeOid: string; afterOid: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct CorrectionDebt {
+pub struct CorrectionDebt {
     /// Repository-relative path bytes.
-    pub(crate) path: Vec<u8>,
+    pub path: Vec<u8>,
     /// `100644` or `100755`.
-    pub(crate) git_mode: String,
+    pub git_mode: String,
     /// Object name of the bytes the worktree held when read for the correction.
-    pub(crate) before_oid: String,
+    pub before_oid: String,
     /// Object name of the bytes the commit lands for that path.
-    pub(crate) after_oid: String,
+    pub after_oid: String,
 }
 
 /// The name of the corrections file in a request's scratch directory.
