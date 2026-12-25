@@ -267,10 +267,15 @@ All runs used hidden sessions while other work loaded the machine.
   releasing an old file and taking a new one over when an update replaces it.
   The loader,
   the C library and libgcc_s are not locked.
-  The server's own pages are not built yet.
-  Small helper programs are to lock its files,
-  because the limit for locked memory counts for each process,
-  and the server locks its private memory itself.
+  The server's own memory is built too:
+  after each closed window,
+  and after the browser list was read again,
+  the server locks its private memory,
+  and small helper programs lock the pages of its files,
+  because the limit for locked memory counts for each process.
+  In the test that takes everything the kernel gives up,
+  the next window caused no major page fault,
+  against 239 without the server's own lock and 208 without the helpers.
 - **Other systems**:
   Windows and macOS come later and are not built yet.
   What is only for Linux stands behind functions whose names and types do not say Linux:

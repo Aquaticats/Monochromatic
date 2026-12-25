@@ -18,8 +18,14 @@ What is open:
 nothing here was measured on the owner's machine,
 on the owner's kernel or fonts,
 or under real desktop load;
-no product code changed;
 the recommendation is unapproved.
+What the server does since 2026-12-25:
+it locks its private memory,
+and helper programs lock the pages of its files
+(the section "Another process locks the server's files",
+and the README's part on the server).
+The target `test.memory-taken` repeats the measurement as a test:
+no major page fault for the second and the fourth window.
 
 ## The question
 
