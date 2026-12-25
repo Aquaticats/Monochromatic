@@ -49,8 +49,5 @@
       "check-a-start-after-a-merge-to-the-drivers-source": "open gap found on 2026-12-24, no branch closes it: no test starts it",
       "hold-the-write-and-sync-probe": "open gap found on 2026-12-24, no branch closes it: its test reads the unit that would start it"
     }
-  },
-  "package/wg/cli-quicker-exempt": {
-    "rust-format-check": "branch fix/multi-crates-whose-tests-lack-something-pass-on-a-github-machine is changing the crate"
   }
 }
