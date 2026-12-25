@@ -823,10 +823,8 @@ fn reclaim_until_stable(cgroup: &TrialCgroup) {
     // let stable = 0;
     // ```
     let mut stable = 0;
-    // `let began = Instant::now();` starts the wait's clock;
-    // `let mut current = 0_u64;` keeps the last bytes read from memory.current.
+    // `let began = Instant::now();` starts the wait's clock.
     let began = Instant::now();
-    let mut current = 0_u64;
     // `for iteration in 0..16` allows up to sixteen writes.
     for iteration in 0..16 {
         // What:     `std::fs::read_to_string(cgroup.file("memory.current")).expect(...).trim().parse::<u64>().
@@ -842,7 +840,6 @@ fn reclaim_until_stable(cgroup: &TrialCgroup) {
             .trim()
             .parse::<u64>()
             .expect("a memory.current number");
-        current = before;
         // What:     `assert!(began.elapsed() < WAIT_LIMIT, ...)` fails naming what was waited for when the whole
         //           settling has taken too long.
         // Why:      A missing lock means more memory has to be swapped out, and the wait must still end by
@@ -880,9 +877,9 @@ fn reclaim_until_stable(cgroup: &TrialCgroup) {
         // ```
         if let Err(error) = written && error.raw_os_error() != Some(libc::EAGAIN) {
             if error.raw_os_error() == Some(libc::EINVAL) {
-                let reclaim_path = cgroup.file("memory.reclaim");
+                let retry_path = cgroup.file("memory.reclaim");
                 let _ = run_with_deadline("writing 1G to memory.reclaim", move || {
-                    return write_cgroup_file(&reclaim_path, "1G\n");
+                    return write_cgroup_file(&retry_path, "1G\n");
                 });
             } else {
                 panic!("memory.reclaim failed: {error}");
@@ -910,7 +907,6 @@ fn reclaim_until_stable(cgroup: &TrialCgroup) {
         // ```ts
         // if (before - after < 32 * 1024) stable++; else stable = 0;
         // ```
-        current = after;
         if before.saturating_sub(after) < 32 * 1024 {
             stable += 1;
         } else {
@@ -928,6 +924,11 @@ fn reclaim_until_stable(cgroup: &TrialCgroup) {
     // ```ts
     // throw new Error(`memory.reclaim did not settle after 16 writes: memory.current is ${current}`);
     // ```
+    let current = std::fs::read_to_string(cgroup.file("memory.current"))
+        .expect("read memory.current")
+        .trim()
+        .parse::<u64>()
+        .expect("a memory.current number");
     panic!(
         "memory.reclaim did not settle within {WAIT_LIMIT:?} or 16 writes: memory.current is {current} bytes"
     );
@@ -1811,7 +1812,7 @@ fn a_killed_helper_s_held_pages_are_held_again_after_the_next_window() {
     let last_keep_line = log
         .lines()
         .filter(|line| return line.contains(KEEPING_THE_PAGES))
-        .last()
+        .next_back()
         .unwrap_or("");
     assert!(
         !last_keep_line.contains(" 0 new file bytes held,"),

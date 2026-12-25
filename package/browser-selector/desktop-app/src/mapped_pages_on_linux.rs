@@ -86,7 +86,7 @@ const FILE_PAGE_BIT: u64 = 1_u64 << 61;
 ///     `start` and `end` are its addresses;
 ///     `permissions` is the field such as `r-xp`;
 ///     `offset` is its byte offset in its file;
-///     `device` and `inode` name the file;
+///     `inode` names the file;
 ///     `path` is its name,
 ///     empty for anonymous memory.
 /// Why:
@@ -107,9 +107,6 @@ pub(crate) struct Mapping {
     pub(crate) permissions: String,
     /// The mapping's byte offset in its file.
     pub(crate) offset: u64,
-    /// The device number of the file,
-    /// zero for anonymous memory.
-    pub(crate) device: u64,
     /// The inode number of the file,
     /// zero for anonymous memory.
     pub(crate) inode: u64,
@@ -236,27 +233,18 @@ pub(crate) fn read_mappings() -> io::Result<Vec<Mapping>> {
         let start = hexadecimal(start_text)?;
         let end = hexadecimal(end_text)?;
         let offset = hexadecimal(offset_text)?;
-        // What:     `device_text.split_once(':')` cuts the device field into its major and minor parts.
-        // Why:      Linux writes a device as `major:minor` in hexadecimal.
+        // What:     `if !device_text.contains(':') { continue; }` checks the device field has its two
+        //           hexadecimal parts separated by a colon.
+        // Why:      A device in `/proc/self/maps` is `major:minor`; the file's identity comes from `stat` of the
+        //           path, so the device field itself is only validated, not used.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [majorText, minorText] = deviceText.split(':');
+        // if (!deviceText.includes(':')) continue;
         // ```
-        let Some((major_text, minor_text)) = device_text.split_once(':') else {
+        if !device_text.contains(':') {
             continue;
-        };
-        // Parses the device's parts and turns them into the device number a file's metadata reports.
-        let major = hexadecimal(major_text)?;
-        let minor = hexadecimal(minor_text)?;
-        let major_u32 = u32::try_from(major).map_err(|_| {
-            return io::Error::new(io::ErrorKind::InvalidData, "a device's major number is too wide");
-        })?;
-        let minor_u32 = u32::try_from(minor).map_err(|_| {
-            return io::Error::new(io::ErrorKind::InvalidData, "a device's minor number is too wide");
-        })?;
-        // `rustix::fs::makedev(major_u32, minor_u32)` builds the device number the same way file metadata does.
-        let device = rustix::fs::makedev(major_u32, minor_u32);
+        }
         // Parses the inode number from its decimal text.
         let inode = inode_text.parse::<u64>().map_err(|_| {
             return io::Error::new(io::ErrorKind::InvalidData, "an inode in the maps line is not a number");
@@ -278,7 +266,6 @@ pub(crate) fn read_mappings() -> io::Result<Vec<Mapping>> {
             end,
             permissions: permissions.to_owned(),
             offset,
-            device,
             inode,
             path,
         });
