@@ -494,7 +494,7 @@ if (mode === 'clean') {
 
 With the lists as they are,
 no task meets the fault through a folder its own steps write.
-The lists stay needed in two places:
+The lists stay needed in three places:
 
 - A checkout whose built files are older than its sources.
   A build then removes the chunks it no longer makes,
@@ -504,8 +504,12 @@ The lists stay needed in two places:
   The throwaway project removes the old name early in the build,
   where a real build removes it at its end,
   so how often a real task still reads its list that late was not measured.
-  A CI job starts from a fresh checkout and builds from one set of sources,
-  so it does not meet this.
+- A build whose chunk names change from unchanged sources.
+  `package/claude-code-plugin/session-transcript` is one:
+  one of its chunks has one of two names,
+  so a second build in the same job can remove the name the first one left,
+  on a fresh checkout too
+  ([unchanged sources build another chunk name](rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md)).
 - The application packages that delete before they write,
   named under "Which builds of this repository delete a file".
 
