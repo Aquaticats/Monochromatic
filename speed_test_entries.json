@@ -491,9 +491,6 @@
   "package/open-code-review-issue/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
-  "package/opened-files/core-rust": {
-    "test-still-to-be-written": "a second start of the music player waits while it hands its files to the first one; its speed test is still to be written."
-  },
   "package/or-throw/core": {
     "covered-by": {
       "package": "package/advisor/claude-code-mcp",
