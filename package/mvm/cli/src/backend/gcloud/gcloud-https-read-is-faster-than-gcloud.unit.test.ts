@@ -17,6 +17,7 @@ import spawn from 'nano-spawn';
 
 import {
   describe,
+  expect,
   expectWithinTimesOfControl,
 } from '@monochromatic-dev/test-harness-core/ts';
 
@@ -104,11 +105,12 @@ await describe({
                     'disks',
                     'list',
                   ],
-                  { env: process.env, },
+                  { env: { ...process.env, MVM_TEST_GCLOUD_CALLS: join(fixture.dir, 'control-calls.txt'), }, },
                 );
                 return performance.now() - started;
               },
             },);
+            expect(await fixture.calls(),).toEqual([],);
           },
         },);
       },

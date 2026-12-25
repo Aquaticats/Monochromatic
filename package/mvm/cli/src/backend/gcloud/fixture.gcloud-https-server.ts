@@ -483,6 +483,8 @@ function applyEnvironmentChange(change: EnvironmentChange,): void {
 
  @param fixture - fixture whose configuration the child should read
 
+ @param redirectFetch - whether global fetch is redirected to the local server instead of setting the local API URL
+
  @param work - work to run
 
  @returns what the work returns
@@ -496,11 +498,13 @@ export async function withGcloudHttpsEnvironment<Result,>({
   apiUrl,
   extra = {},
   fixture,
+  redirectFetch = false,
   work,
 }: {
   readonly apiUrl: string;
   readonly extra?: Readonly<Record<string, string>>;
   readonly fixture: GcloudHttpsFixture;
+  readonly redirectFetch?: boolean;
   readonly work: () => Promise<Result>;
 },): Promise<Result> {
   /**
@@ -523,8 +527,17 @@ export async function withGcloudHttpsEnvironment<Result,>({
       name: 'MVM_GCLOUD_COMMAND',
     },
     {
+      name: 'CLOUDSDK_ACTIVE_CONFIG_NAME',
+    },
+    {
+      name: 'CLOUDSDK_CORE_ACCOUNT',
+    },
+    {
+      name: 'CLOUDSDK_CORE_PROJECT',
+    },
+    {
       name: 'MVM_GCLOUD_COMPUTE_API_URL',
-      value: apiUrl,
+      ...(redirectFetch ? {} : { value: apiUrl, }),
     },
     {
       name: 'MVM_GCLOUD_PROJECT',
@@ -586,10 +599,42 @@ export async function withGcloudHttpsEnvironment<Result,>({
   for (const change of changes)
     applyEnvironmentChange(change,);
   /**
-   Restores every touched variable when this scope ends.
+   Original global fetch, restored when this scope ends.
+   */
+  const originalFetch = globalThis.fetch;
+  if (redirectFetch) {
+    globalThis.fetch = async function redirectedFetch(
+      input,
+      init,
+    ): Promise<Response> {
+      /**
+       Request address before rewriting.
+       */
+      const raw = (input instanceof Request) ? input.url : String(input,);
+      /**
+       Parsed request address.
+       */
+      const url = new URL(raw,);
+      /**
+       Address of the local server with the same path and query.
+       */
+      const target = new URL(
+        `${url.pathname}${url.search}`,
+        apiUrl,
+      );
+      return await originalFetch(
+        target,
+        init,
+      );
+    };
+  }
+  /**
+   Restores every touched variable and global fetch when this scope ends.
    */
   const restore = {
     [Symbol.dispose](): void {
+      if (redirectFetch)
+        globalThis.fetch = originalFetch;
       for (const change of previous)
         applyEnvironmentChange(change,);
     },

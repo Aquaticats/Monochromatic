@@ -11,6 +11,7 @@ import {
   type GcloudHttpsReadOutcome,
 } from './gcloud-https-requests.ts';
 import { isRecord, } from './record-fields.ts';
+import { parseLabelFilter, } from './gcloud-https-read-flags.ts';
 import { readAllPages, } from './gcloud-https-listings.ts';
 import type { ReadContext, } from './gcloud-https-request-context.ts';
 import {
@@ -109,7 +110,7 @@ export async function readComputeOperation({
     /**
      API path segment of the resource.
      */
-    const segment = resource;
+    const segment = (resource === 'machine-types') ? 'machineTypes' : resource;
     /**
      Listing answer.
      */
@@ -207,54 +208,16 @@ export async function readComputeOperation({
     /**
      Label pairs a record must match one of, when a filter was given.
      */
-    const wantedLabels = filter === ''
-      ? []
-      : filter.split(' OR ',)
-        .flatMap(function labelPair(part,) {
-          /**
-           Trimmed filter part.
-           */
-          const trimmed = part.trim();
-          /**
-           Prefix that marks a label equality.
-           */
-          const labelPrefix = 'labels.';
-          if (!trimmed.startsWith(labelPrefix,))
-            return [];
-          /**
-           Position of the value separator.
-           */
-          const equals = trimmed.indexOf(
-            '=',
-            labelPrefix.length,
-          );
-          if (equals <= labelPrefix.length)
-            return [];
-          /**
-           Label key of this part.
-           */
-          const key = trimmed.slice(
-            labelPrefix.length,
-            equals,
-          );
-          /**
-           Whether every key character is one gcloud allows.
-           */
-          const keyIsValid = key.split('',)
-            .every(function keyChar(c,) {
-              return ((c >= 'a') && (c <= 'z'))
-                || ((c >= 'A') && (c <= 'Z'))
-                || ((c >= '0') && (c <= '9'))
-                || (c === '_')
-                || (c === '-');
-            },);
-          if (!keyIsValid)
-            return [];
-          return [[
-            key,
-            trimmed.slice(equals + 1,),
-          ] as const,];
-        },);
+    const labelFilter = parseLabelFilter(filter,);
+    if (labelFilter.kind === 'not-understood')
+      return {
+        kind: 'fallback',
+        reason: 'the images list read carries a --filter this HTTPS path does not understand',
+      };
+    /**
+     Label pairs the records must match one of.
+     */
+    const wantedLabels = labelFilter.value;
     /**
      Records matching the labels, or every record when no label filter was
      given.

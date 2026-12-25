@@ -41,6 +41,16 @@ export const LAST_SERVER_ERROR_STATUS = 599;
 export const UNAUTHORIZED_STATUS = 401;
 
 /**
+ HTTP status of a rate-limited request.
+ */
+export const TOO_MANY_REQUESTS_STATUS = 429;
+
+/**
+ HTTP status Google Cloud also uses for rate-limit refusals.
+ */
+export const FORBIDDEN_STATUS = 403;
+
+/**
  HTTP status of a malformed request.
  */
 export const BAD_REQUEST_STATUS = 400;

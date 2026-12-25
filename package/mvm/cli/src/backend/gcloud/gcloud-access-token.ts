@@ -17,7 +17,22 @@ import {
   readGcloudCachedAccessToken,
   readGcloudCoreConfiguration,
 } from './gcloud-configuration.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { maskGcloudText, } from './masking.ts';
 import { runProviderCommand, } from '../run-provider-command.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ The made-up token sent only to a local test server named through
+ MVM_GCLOUD_COMPUTE_API_URL; it is never a gcloud token.
+ */
+export const GCLOUD_LOCAL_TEST_TOKEN = 'made-up-token-for-the-local-test-server';
 
 //region Shape
 
@@ -98,6 +113,23 @@ export function createGcloudAccessTokenProvider(): GcloudAccessTokenProvider {
    Every token this read has held, so no message or body can repeat one.
    */
   const tokens = new Set<string>();
+  /**
+   Replaces every token this read used with a marker.
+
+   @param text - text that may carry one
+
+   @returns the text with no token of this read in it
+   */
+  function redactText(text: string,): string {
+    /**
+     Text with tokens replaced so far.
+     */
+    let redacted = text;
+    for (const token of tokens)
+      redacted = redacted.split(token,)
+        .join('<masked>',);
+    return redacted;
+  }
   /**
    Remembers one token and returns it.
 
@@ -205,7 +237,9 @@ export function createGcloudAccessTokenProvider(): GcloudAccessTokenProvider {
       }
       catch (error: unknown) {
         // Unreadable configuration files are a reason to renew through gcloud.
-        if (Error.isError(error,)) return await renew();
+        l.debug(`gcloud's configuration for its cached token could not be read: ${redactText(maskGcloudText({
+          text: caughtValueText(error,),
+        },),)}`,);
         return await renew();
       }
       return await renew();
@@ -216,17 +250,73 @@ export function createGcloudAccessTokenProvider(): GcloudAccessTokenProvider {
       return await renew();
     },
     redact(text: string,): string {
-      /**
-       Text with tokens replaced so far.
-       */
-      let redacted = text;
-      for (const token of tokens) {
-        redacted = redacted.split(token,)
-          .join('<masked>',);
-      }
-      return redacted;
+      return redactText(text,);
     },
   };
 }
 
 //endregion Factory
+
+/**
+ Replaces the made-up test token with a marker.
+
+ @param text - text that may carry it
+
+ @returns the text with the token removed
+
+ @example
+ ```ts
+ redactLocalTestToken(`Bearer ${GCLOUD_LOCAL_TEST_TOKEN}`); // 'Bearer <masked>'
+ ```
+ */
+function redactLocalTestToken(text: string,): string {
+  return text.split(GCLOUD_LOCAL_TEST_TOKEN,)
+    .join('<masked>',);
+}
+
+/**
+ Answers the made-up local test token.
+
+ @returns the made-up test token
+
+ @example
+ ```ts
+ await getLocalToken();
+ ```
+ */
+function getLocalToken(): Promise<string> {
+  return Promise.resolve(GCLOUD_LOCAL_TEST_TOKEN,);
+}
+
+/**
+ Renews the made-up local test token after a 401.
+
+ @returns the same made-up test token
+
+ @example
+ ```ts
+ await refreshLocalToken();
+ ```
+ */
+function refreshLocalToken(): Promise<string> {
+  return Promise.resolve(GCLOUD_LOCAL_TEST_TOKEN,);
+}
+
+/**
+ Makes the provider used only against a local test server: every request sends
+ the same made-up test token and no gcloud token database or command is read.
+
+ @returns the provider
+
+ @example
+ ```ts
+ const provider = createLocalGcloudAccessTokenProvider();
+ ```
+ */
+export function createLocalGcloudAccessTokenProvider(): GcloudAccessTokenProvider {
+  return {
+    get: getLocalToken,
+    refreshAfterUnauthorized: refreshLocalToken,
+    redact: redactLocalTestToken,
+  };
+}

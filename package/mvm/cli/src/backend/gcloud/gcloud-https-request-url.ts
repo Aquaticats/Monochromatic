@@ -6,22 +6,28 @@
 
 import {
   FIRST_SERVER_ERROR_STATUS,
+  FORBIDDEN_STATUS,
   isStop,
   LAST_SERVER_ERROR_STATUS,
   timedOutAnswer,
+  TOO_MANY_REQUESTS_STATUS,
   UNAUTHORIZED_STATUS,
   unansweredAnswer,
   type HttpOutcome,
 } from './gcloud-https-requests.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   NO_REQUEST_SIGNAL,
   requestSignal,
   type ReadContext,
 } from './gcloud-https-request-context.ts';
-import { refusalAnswer, } from './gcloud-https-refusal.ts';
+import {
+  isRateLimitRefusal,
+  refusalAnswer,
+} from './gcloud-https-refusal.ts';
 
-export /**
+/**
  Sends one authenticated GET request with one token.
 
  @param token - bearer token to send
@@ -39,118 +45,120 @@ export /**
  await sendRequest({ context, label, token, url });
  ```
  */
-  async function sendRequest({
-    context,
-    label,
-    token,
-    url,
-  }: {
-    readonly context: ReadContext;
-    readonly label: string;
-    readonly token: string;
-    readonly url: string;
-  },): Promise<{ readonly kind: 'unauthorized'; } | HttpOutcome> {
+export async function sendRequest({
+  context,
+  label,
+  token,
+  url,
+}: {
+  readonly context: ReadContext;
+  readonly label: string;
+  readonly token: string;
+  readonly url: string;
+},): Promise<{ readonly kind: 'unauthorized'; } | HttpOutcome> {
     /**
      Signal combined from the deadline and the caller's abort signal.
      */
-    const signal = requestSignal(context,);
-    try {
+  const signal = requestSignal(context,);
+  try {
       /**
        Response of this attempt.
        */
-      const response = await fetch(
-        url,
-        {
-          headers: {
-            Accept: 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          method: 'GET',
-          ...((signal === NO_REQUEST_SIGNAL) ? {} : { signal, }),
+    const response = await fetch(
+      url,
+      {
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
         },
-      );
+        method: 'GET',
+        ...((signal === NO_REQUEST_SIGNAL) ? {} : { signal, }),
+      },
+    );
       /**
        Body of this response.
        */
-      const text = await response.text();
-      if (response.status === UNAUTHORIZED_STATUS)
-        return { kind: 'unauthorized', };
-      if ((response.status >= FIRST_SERVER_ERROR_STATUS) && (response.status <= LAST_SERVER_ERROR_STATUS)) {
-        return {
-          answer: unansweredAnswer(
-            context.provider
-              .redact(`the Google Cloud API answered HTTP ${String(response.status,)}`),
-          ),
-          kind: 'stop',
-        };
-      }
-      if (!response.ok) {
-        return {
-          kind: 'refusal',
+    const text = await response.text();
+    if (response.status === UNAUTHORIZED_STATUS)
+      return { kind: 'unauthorized', };
+    if ((response.status === TOO_MANY_REQUESTS_STATUS)
+      || ((response.status === FORBIDDEN_STATUS) && isRateLimitRefusal(text,))
+      || ((response.status >= FIRST_SERVER_ERROR_STATUS) && (response.status <= LAST_SERVER_ERROR_STATUS))) {
+      return {
+        answer: unansweredAnswer(
+          context.provider
+            .redact(`the Google Cloud API answered HTTP ${String(response.status,)}`),
+        ),
+        kind: 'stop',
+      };
+    }
+    if (!response.ok) {
+      return {
+        kind: 'refusal',
+        status: response.status,
+        stderr: refusalAnswer({
+          inBody: text,
+          label,
+          provider: context.provider,
           status: response.status,
-          stderr: refusalAnswer({
-            inBody: text,
-            label,
-            provider: context.provider,
-            status: response.status,
-          },)
-            .stderr,
-        };
-      }
-      try {
-        return {
-          kind: 'json',
-          value: JSON.parse(text,),
-        };
-      }
-      catch (error: unknown) {
-        if (Error.isError(error,)) context.provider
-          .redact(error.message);
-        return {
-          answer: {
-            status: 0,
-            stderr: '',
-            stdout: context.provider
-              .redact(text),
-            timedOut: false,
-          },
-          kind: 'stop',
-        };
-      }
+        },)
+          .stderr,
+      };
+    }
+    try {
+      return {
+        kind: 'json',
+        value: JSON.parse(text,),
+      };
     }
     catch (error: unknown) {
-      /**
-       Whether the caller's signal ended this request.
-       */
-      const callerEnded = context.callerSignal
-        ?.aborted
-        === true;
-      /**
-       Whether the deadline ended this request.
-       */
-      const deadlineEnded = (!callerEnded)
-        && (context.deadlineAt !== undefined)
-        && (Date.now() >= context.deadlineAt);
-      if (callerEnded || deadlineEnded) {
-        return {
-          answer: timedOutAnswer({
-            deadlineEnded,
-            ...((context.deadlineMs === undefined) ? {} : { deadlineMs: context.deadlineMs, }),
-          },),
-          kind: 'stop',
-        };
-      }
-    /**
-     Words of the connection error, with no token.
-     */
-      const message = context.provider
-        .redact(caughtValueText(error,),);
+      if (Error.isError(error,)) context.provider
+        .redact(error.message);
       return {
-        answer: unansweredAnswer(`the request to the Google Cloud API got no answer: ${message}`),
+        answer: {
+          status: 0,
+          stderr: '',
+          stdout: context.provider
+            .redact(text),
+          timedOut: false,
+        },
         kind: 'stop',
       };
     }
   }
+  catch (error: unknown) {
+      /**
+       Whether the caller's signal ended this request.
+       */
+    const callerEnded = context.callerSignal
+      ?.aborted
+      === true;
+      /**
+       Whether the deadline ended this request.
+       */
+    const deadlineEnded = (!callerEnded)
+      && (context.deadlineAt !== undefined)
+      && (Date.now() >= context.deadlineAt);
+    if (callerEnded || deadlineEnded) {
+      return {
+        answer: timedOutAnswer({
+          deadlineEnded,
+          ...((context.deadlineMs === undefined) ? {} : { deadlineMs: context.deadlineMs, }),
+        },),
+        kind: 'stop',
+      };
+    }
+    /**
+     Words of the connection error, with no token.
+     */
+    const message = context.provider
+      .redact(caughtValueText(error,),);
+    return {
+      answer: unansweredAnswer(`the request to the Google Cloud API got no answer: ${message}`),
+      kind: 'stop',
+    };
+  }
+}
 
 /**
  Asks one URL, renewing the token once after a 401.

@@ -78,7 +78,9 @@ export {
   readGcloudCachedAccessToken,
   readGcloudCoreConfiguration,
 } from './gcloud-configuration.ts';
-export { GCLOUD_COMPUTE_API_URL_ENV, } from './gcloud-https-requests.ts';
+export { GCLOUD_COMPUTE_API_URL_ENV, TOO_MANY_REQUESTS_STATUS, UNAUTHORIZED_STATUS, } from './gcloud-https-requests.ts';
+export { GCLOUD_LOCAL_TEST_TOKEN, } from './gcloud-access-token.ts';
+export { parseLabelFilter, parseMachineTypeFilter, readArgumentFallback, isLocalComputeApiUrl, } from './gcloud-https-read-flags.ts';
 export {
   isGcloudHttpsRead,
   readGcloudOverHttps,

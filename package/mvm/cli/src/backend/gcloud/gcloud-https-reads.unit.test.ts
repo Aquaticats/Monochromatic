@@ -22,6 +22,7 @@ import {
 
 import {
   GcloudAnswerNotWholeError,
+  GCLOUD_LOCAL_TEST_TOKEN,
   listGcloudDisks,
   listGcloudMachines,
   listGcloudZones,
@@ -320,8 +321,9 @@ await describe({
           },
         },);
         expect(await fixture.calls(),).toEqual([],);
-        expect(server.requests.every(function cached(request,) {
-          return request.authorization === `Bearer ${fixture.cachedToken}`;
+        expect(server.requests.length,).toBeGreaterThan(0,);
+        expect(server.requests.every(function localToken(request,) {
+          return request.authorization === `Bearer ${GCLOUD_LOCAL_TEST_TOKEN}`;
         },),).toBe(true,);
       },
     },),
@@ -419,6 +421,7 @@ await describe({
         await withGcloudHttpsEnvironment({
           apiUrl: server.apiUrl,
           fixture,
+          redirectFetch: true,
           work: async () => {
             /**
              Zones read with the renewed token.
@@ -448,6 +451,7 @@ await describe({
         await withGcloudHttpsEnvironment({
           apiUrl: server.apiUrl,
           fixture,
+          redirectFetch: true,
           work: async () => {
             try {
               await listGcloudZones({ project: projectOf(fixture,), },);
@@ -633,7 +637,7 @@ await describe({
             expect(answer.stdout,).toContain('router-a',);
           },
         },);
-        expect(await fixture.calls(),).toEqual(['compute routers list',],);
+        expect(await fixture.calls(),).toEqual(['compute routers list --format=json',],);
       },
     },),
     it({
@@ -651,6 +655,7 @@ await describe({
             MVM_TEST_GCLOUD_TOKEN_FAIL: '1',
           },
           fixture,
+          redirectFetch: true,
           work: async () => {
             /**
              Answer the gcloud fallback printed.
@@ -662,7 +667,7 @@ await describe({
         },);
         expect(await fixture.calls(),).toEqual([
           'auth print-access-token',
-          'compute zones list',
+          'compute zones list --format=json',
         ],);
         expect(server.requests,).toHaveLength(0,);
       },
@@ -696,6 +701,240 @@ await describe({
           },
         },);
         expect(await fixture.calls(),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'falls back to gcloud for an unknown filter or unknown narrowing flag',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        await withGcloudHttpsEnvironment({
+          apiUrl: 'http://127.0.0.1:1/compute/v1',
+          extra: {
+            MVM_TEST_GCLOUD_ANSWER: '[]',
+          },
+          fixture,
+          work: async () => {
+            /**
+             Image read with a filter form mvm does not write.
+             */
+            const imageAnswer = await runGcloud({
+              args: ['compute', 'images', 'list', '--no-standard-images', '--filter=name=other',],
+            },);
+            expect(imageAnswer.status,).toBe(0,);
+            /**
+             Instance read carrying a narrowing flag the HTTPS path does not know.
+             */
+            const instanceAnswer = await runGcloud({
+              args: ['compute', 'instances', 'list', `--zones=${ZONE}`, '--limit=1',],
+            },);
+            expect(instanceAnswer.status,).toBe(0,);
+            /**
+             Machine type read with a malformed name filter.
+             */
+            const typeAnswer = await runGcloud({
+              args: ['compute', 'machine-types', 'list', `--zones=${ZONE}`, '--filter=name=bad',],
+            },);
+            expect(typeAnswer.status,).toBe(0,);
+          },
+        },);
+        expect(await fixture.calls(),).toEqual([
+          'compute images list --no-standard-images --filter=name=other --format=json',
+          'compute instances list --zones=us-central1-a --limit=1 --format=json',
+          'compute machine-types list --zones=us-central1-a --filter=name=bad --format=json',
+        ],);
+      },
+    },),
+    it({
+      name: 'refuses a non-local compute API address, naming the variable, and sends no token to it',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        await using server = await startGcloudHttpsServer(function handle(_request, response,) {
+          answerJson(response, 200, { items: [], },);
+        },);
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          extra: {
+            MVM_GCLOUD_COMPUTE_API_URL: 'https://example.invalid/compute/v1',
+            MVM_TEST_GCLOUD_ANSWER: '[{"name":"zone-a","region":"https://example/regions/reg-a","status":"UP"}]',
+          },
+          fixture,
+          work: async () => {
+            /**
+             Answer the gcloud fallback printed.
+             */
+            const answer = await runGcloud({ args: ['compute', 'zones', 'list',], },);
+            expect(answer.status,).toBe(0,);
+            expect(answer.stdout,).toContain('zone-a',);
+          },
+        },);
+        expect(server.requests,).toHaveLength(0,);
+        expect(await fixture.calls(),).toEqual(['compute zones list --format=json',],);
+      },
+    },),
+    it({
+      name: 'honors gcloud environment overrides for active config, project and account',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        await writeFile(
+          join(
+            fixture.configDir,
+            'configurations',
+            'config_other',
+          ),
+          '[core]\nproject = other-example-project\naccount = other-account@example.invalid\n',
+        );
+        await writeFile(
+          join(
+            fixture.configDir,
+            'configurations',
+            'config_work',
+          ),
+          '[core]\n',
+        );
+        await withGcloudHttpsEnvironment({
+          apiUrl: 'http://127.0.0.1:1/compute/v1',
+          extra: {
+            CLOUDSDK_ACTIVE_CONFIG_NAME: 'other',
+          },
+          fixture,
+          work: async () => {
+            /**
+             Values from the environment-selected configuration.
+             */
+            const configured = await readGcloudCoreConfiguration();
+            expect(configured.project,).toBe('other-example-project',);
+            expect(configured.account,).toBe('other-account@example.invalid',);
+          },
+        },);
+        await withGcloudHttpsEnvironment({
+          apiUrl: 'http://127.0.0.1:1/compute/v1',
+          extra: {
+            CLOUDSDK_CORE_ACCOUNT: 'env-account@example.invalid',
+            CLOUDSDK_CORE_PROJECT: 'env-example-project',
+          },
+          fixture,
+          work: async () => {
+            /**
+             Values the core environment variables override.
+             */
+            const configured = await readGcloudCoreConfiguration();
+            expect(configured.project,).toBe('env-example-project',);
+            expect(configured.account,).toBe('env-account@example.invalid',);
+            /**
+             Project resolved from the environment while the file has none.
+             */
+            const project = await resolveGcloudProject();
+            expect(project.id,).toBe('env-example-project',);
+          },
+        },);
+        expect(await fixture.calls(),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'falls back to gcloud when an auth setting changes who asks',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        await writeFile(
+          join(
+            fixture.configDir,
+            'configurations',
+            'config_work',
+          ),
+          `[core]\nproject = ${fixture.project}\naccount = ${fixture.account}\n[auth]\nimpersonate_service_account = fake-service@example.invalid\n`,
+        );
+        await using server = await startGcloudHttpsServer(function handle(_request, response,) {
+          answerJson(response, 200, { items: [], },);
+        },);
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          extra: {
+            MVM_TEST_GCLOUD_ANSWER: '[{"name":"zone-a","region":"https://example/regions/reg-a","status":"UP"}]',
+          },
+          fixture,
+          work: async () => {
+            /**
+             Answer the gcloud fallback printed.
+             */
+            const answer = await runGcloud({ args: ['compute', 'zones', 'list',], },);
+            expect(answer.status,).toBe(0,);
+            expect(answer.stdout,).toContain('zone-a',);
+          },
+        },);
+        expect(server.requests,).toHaveLength(0,);
+        expect(await fixture.calls(),).toEqual(['compute zones list --format=json',],);
+      },
+    },),
+    it({
+      name: 'asks again on 429 and on a 403 rateLimitExceeded refusal',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        /**
+         Requests the server received.
+         */
+        const statuses: number[] = [];
+        await using server = await startGcloudHttpsServer(function handle(_request, response, url,) {
+          statuses.push(1,);
+          if (statuses.length === 1) {
+            answerJson(response, 429, { error: { message: 'too many requests', }, },);
+            return;
+          }
+          if (statuses.length === 2) {
+            answerJson(
+              response,
+              403,
+              { error: { errors: [{ reason: 'rateLimitExceeded', },], message: 'rate limit', }, },
+            );
+            return;
+          }
+          if (url.pathname.endsWith('/disks',)) {
+            answerJson(response, 200, { items: [{ name: 'mvm-dev', zone: ZONE, status: 'READY', },], },);
+            return;
+          }
+          answerJson(response, 200, { items: [], },);
+        },);
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          fixture,
+          work: async () => {
+            /**
+             Disks read after both rate-limit answers.
+             */
+            const disks = await listGcloudDisks({
+              project: projectOf(fixture,),
+              zones: [ZONE,],
+            },);
+            expect(disks,).toHaveLength(1,);
+          },
+        },);
+        expect(statuses.length,).toBeGreaterThanOrEqual(3,);
+        expect(await fixture.calls(),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'falls back to gcloud when a CLOUDSDK_AUTH_ variable changes who asks',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({},);
+        await using server = await startGcloudHttpsServer(function handle(_request, response,) {
+          answerJson(response, 200, { items: [], },);
+        },);
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          extra: {
+            CLOUDSDK_AUTH_ACCESS_TOKEN_FILE: '/nonexistent/made-up-token-file',
+            MVM_TEST_GCLOUD_ANSWER: '[{name:zone-a,region:https://example/regions/reg-a,status:UP}]',
+          },
+          fixture,
+          work: async () => {
+            /**
+             Answer the gcloud fallback printed.
+             */
+            const answer = await runGcloud({ args: ['compute', 'zones', 'list',], },);
+            expect(answer.status,).toBe(0,);
+            expect(answer.stdout,).toContain('zone-a',);
+          },
+        },);
+        expect(server.requests,).toHaveLength(0,);
+        expect(await fixture.calls(),).toEqual(['compute zones list --format=json',],);
       },
     },),
   ],
@@ -734,6 +973,7 @@ async function expectRenewedRead({
   await withGcloudHttpsEnvironment({
     apiUrl: server.apiUrl,
     fixture,
+    redirectFetch: true,
     work: async () => {
       /**
        Disks read with the renewed token.

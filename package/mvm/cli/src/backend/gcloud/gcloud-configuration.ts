@@ -21,8 +21,11 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { DatabaseSync, } from 'node:sqlite';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { maskGcloudText, } from './masking.ts';
 import { isRecord, } from './record-fields.ts';
 
 //region Constants
@@ -31,6 +34,43 @@ import { isRecord, } from './record-fields.ts';
  Environment variable gcloud reads for its configuration folder.
  */
 const GCLOUD_CONFIG_ENV = 'CLOUDSDK_CONFIG';
+
+/**
+ Environment variables gcloud reads for the active configuration name and the
+ core project and account, each winning over the configuration files (installed
+ gcloud 596.0.1 source: `core/configurations/named_configs.py` lines 494 to
+ 521 and `core/properties/types.py` lines 434 to 455).
+ */
+const GCLOUD_ACTIVE_CONFIG_ENV = 'CLOUDSDK_ACTIVE_CONFIG_NAME';
+
+/**
+ Environment variable naming gcloud's core project.
+ */
+const GCLOUD_CORE_PROJECT_ENV = 'CLOUDSDK_CORE_PROJECT';
+
+/**
+ Environment variable naming gcloud's core account.
+ */
+const GCLOUD_CORE_ACCOUNT_ENV = 'CLOUDSDK_CORE_ACCOUNT';
+
+/**
+ Prefix gcloud uses for auth settings that change who asks.
+ */
+const GCLOUD_AUTH_ENV_PREFIX = 'CLOUDSDK_AUTH_';
+
+/**
+ Auth settings that change who asks, in a configuration's [auth] section.
+ */
+const AUTH_SETTINGS: ReadonlySet<string> = new Set([
+  'impersonate_service_account',
+  'access_token_file',
+  'credential_file_override',
+]);
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 /**
  How many minutes before its expiry a cached token is used: a token that stops
@@ -144,6 +184,13 @@ async function readTextOrAbsent(path: string,): Promise<{ readonly text?: string
  */
 async function activeConfigurationName(folder: string,): Promise<string> {
   /**
+   Name the environment names, empty when it names none.
+   */
+  const fromEnvironment = (process.env[GCLOUD_ACTIVE_CONFIG_ENV] ?? '')
+    .trim();
+  if (fromEnvironment !== '')
+    return fromEnvironment;
+  /**
    Contents of `active_config`, absent when there is no such file.
    */
   const { text, } = await readTextOrAbsent(join(
@@ -172,6 +219,10 @@ type GcloudCoreProperties = {
    */
   readonly account: string;
   /**
+   Auth setting that changes who asks, named as gcloud names it, or empty.
+   */
+  readonly authSetting: string;
+  /**
    Project id configured for this configuration, empty when absent.
    */
   readonly project: string;
@@ -194,8 +245,13 @@ function corePropertiesOf(text: string,): GcloudCoreProperties {
    */
   const values = {
     account: '',
+    authSetting: '',
     project: '',
   };
+  /**
+   Section currently being read.
+   */
+  let section = '';
   for (const rawLine of text.split('\n',)) {
     /**
      Line without leading or trailing space.
@@ -205,10 +261,14 @@ function corePropertiesOf(text: string,): GcloudCoreProperties {
       || line.startsWith(';',))
       continue;
     if (line.startsWith('[',)) {
-      inCore = line === '[core]';
+      section = line.slice(
+        1,
+        -1,
+      );
+      inCore = section === 'core';
       continue;
     }
-    if (!inCore)
+    if ((!inCore) && (section !== 'auth'))
       continue;
     /**
      Position of the property separator.
@@ -229,10 +289,14 @@ function corePropertiesOf(text: string,): GcloudCoreProperties {
      */
     const value = line.slice(equals + 1,)
       .trim();
-    if (key === 'project')
+    if (inCore && (key === 'project'))
       values.project = value;
-    if (key === 'account')
+    if (inCore && (key === 'account'))
       values.account = value;
+    if ((section === 'auth') && AUTH_SETTINGS.has(key,)
+      && (value !== '')
+      && (values.authSetting === ''))
+      values.authSetting = `auth/${key}`;
   }
   return values;
 }
@@ -258,39 +322,72 @@ export async function readGcloudCoreConfiguration(): Promise<GcloudCorePropertie
    Name of the active configuration.
    */
   const name = await activeConfigurationName(folder,);
-  if (name === 'NONE')
-    return {
+  /**
+   Values the configuration files hold, empty when none stand.
+   */
+  const holder: { values: GcloudCoreProperties; } = {
+    values: {
       account: '',
+      authSetting: '',
       project: '',
-    };
-  /**
-   Path of the active configuration file.
-   */
-  const path = join(
-    folder,
-    'configurations',
-    `config_${name}`,
-  );
-  /**
-   Text of the active configuration file, absent when it does not exist.
-   */
-  const { text, } = await readTextOrAbsent(path,);
-  if (text !== undefined)
-    return corePropertiesOf(text,);
-  /**
-   Legacy properties file, used by gcloud configurations created before named
-   configurations existed.
-   */
-  const legacy = await readTextOrAbsent(join(
-    folder,
-    'properties',
-  ),);
-  return (legacy.text === undefined)
-    ? {
-      account: '',
-      project: '',
+    },
+  };
+  if (name !== 'NONE') {
+    /**
+     Path of the active configuration file.
+     */
+    const path = join(
+      folder,
+      'configurations',
+      `config_${name}`,
+    );
+    /**
+     Text of the active configuration file, absent when it does not exist.
+     */
+    const { text, } = await readTextOrAbsent(path,);
+    if (text !== undefined) {
+      holder.values = corePropertiesOf(text,);
     }
-    : corePropertiesOf(legacy.text,);
+    else {
+      /**
+       Legacy properties file, used by gcloud configurations created before
+       named configurations existed.
+       */
+      const legacy = await readTextOrAbsent(join(
+        folder,
+        'properties',
+      ),);
+      if (legacy.text !== undefined)
+        holder.values = corePropertiesOf(legacy.text,);
+    }
+  }
+  /**
+   Project environment override, empty when unset.
+   */
+  const projectEnv = (process.env[GCLOUD_CORE_PROJECT_ENV] ?? '')
+    .trim();
+  /**
+   Account environment override, empty when unset.
+   */
+  const accountEnv = (process.env[GCLOUD_CORE_ACCOUNT_ENV] ?? '')
+    .trim();
+  /**
+   Auth setting the environment names, empty when none.
+   */
+  const authEnv = Object.keys(process.env,)
+    .find(function authVariable(variableName,) {
+      return variableName.startsWith(GCLOUD_AUTH_ENV_PREFIX,)
+        && ((process.env[variableName] ?? '').trim() !== '');
+    },)
+    ?? '';
+  return {
+    account: (accountEnv === '') ? holder.values
+      .account : accountEnv,
+    authSetting: (authEnv === '') ? holder.values
+      .authSetting : authEnv,
+    project: (projectEnv === '') ? holder.values
+      .project : projectEnv,
+  };
 }
 
 //endregion Configuration properties
@@ -429,7 +526,9 @@ export function readGcloudCachedAccessToken({
   catch (error: unknown) {
     // A missing, locked or damaged token database is not a failure of the read
     // itself: gcloud can still renew its token.
-    if (Error.isError(error,)) return { kind: 'unreadable', };
+    l.debug(`gcloud's token database could not be read: ${maskGcloudText({
+      text: caughtValueText(error,),
+    },)}`,);
     return { kind: 'unreadable', };
   }
 }

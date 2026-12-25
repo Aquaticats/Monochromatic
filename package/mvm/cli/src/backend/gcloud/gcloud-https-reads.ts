@@ -19,8 +19,10 @@
 
 import {
   createGcloudAccessTokenProvider,
+  createLocalGcloudAccessTokenProvider,
   GcloudTokenUnavailableError,
 } from './gcloud-access-token.ts';
+import { readGcloudCoreConfiguration, } from './gcloud-configuration.ts';
 import {
   COMPUTE_API_URL,
   flagValue,
@@ -29,6 +31,11 @@ import {
   type GcloudHttpsReadOutcome,
 } from './gcloud-https-requests.ts';
 import type { ReadContext, } from './gcloud-https-request-context.ts';
+import {
+  isLocalComputeApiUrl,
+  parseMachineTypeFilter,
+  readArgumentFallback,
+} from './gcloud-https-read-flags.ts';
 import { readComputeOperation, } from './gcloud-https-operations.ts';
 
 /**
@@ -99,12 +106,37 @@ export async function readGcloudOverHttps({
   if (!isGcloudHttpsRead(args,))
     return { kind: 'not-read', };
   /**
-   Resource word.
-   */
-  /**
    Resource and verb words.
    */
   const [, resource = '', verb = '',] = args;
+  /**
+   Why the arguments make this read fall back, empty when understood.
+   */
+  const argumentFallback = readArgumentFallback({
+    args,
+    resource,
+    verb,
+  },);
+  if (argumentFallback !== '')
+    return {
+      kind: 'fallback',
+      reason: argumentFallback,
+    };
+  /**
+   Local test API address from the environment, empty when unset.
+   */
+  const apiUrlValue = (process.env[GCLOUD_COMPUTE_API_URL_ENV] ?? '')
+    .trim();
+  /**
+   Whether this read goes to a local test server.
+   */
+  const localServer = apiUrlValue !== '';
+  if (localServer && (!isLocalComputeApiUrl(apiUrlValue,))) {
+    return {
+      kind: 'fallback',
+      reason: `${GCLOUD_COMPUTE_API_URL_ENV} may name only http://127.0.0.1:<port> or http://localhost:<port>`,
+    };
+  }
   /**
    Explicit `--project`, possibly the image project.
    */
@@ -118,6 +150,16 @@ export async function readGcloudOverHttps({
   const imageProject = ((resource === 'images') && (verb === 'describe-from-family')) || (explicitProject !== '');
   try {
     /**
+     Active configuration, to see whether a setting changes who asks.
+     */
+    const configured = await readGcloudCoreConfiguration();
+    if (configured.authSetting !== '') {
+      return {
+        kind: 'fallback',
+        reason: `gcloud's ${configured.authSetting} setting changes who asks, so gcloud runs it`,
+      };
+    }
+    /**
      Project the request path names.
      */
     const project = imageProject ? explicitProject : await projectIdOf();
@@ -130,12 +172,14 @@ export async function readGcloudOverHttps({
      Context every request of this read shares.
      */
     const context: ReadContext = {
-      baseUrl: (process.env[GCLOUD_COMPUTE_API_URL_ENV] ?? '').trim() || COMPUTE_API_URL,
+      baseUrl: localServer ? apiUrlValue : COMPUTE_API_URL,
       ...((deadlineMs === undefined) ? {} : {
         deadlineAt: Date.now() + deadlineMs,
         deadlineMs,
       }),
-      provider: createGcloudAccessTokenProvider(),
+      provider: localServer
+        ? createLocalGcloudAccessTokenProvider()
+        : createGcloudAccessTokenProvider(),
       ...((signal === undefined) ? {} : { callerSignal: signal, }),
     };
     /**
@@ -149,55 +193,23 @@ export async function readGcloudOverHttps({
     /**
      Name filter a machine-types listing carries, when any.
      */
-    const nameFilter: readonly string[] = (function namesOfFilter(): readonly string[] {
-      /**
-       Raw filter word.
-       */
-      const filter = flagValue({
-        args,
-        name: 'filter',
-      });
-      if (filter === '')
-        return [];
-      /**
-       Prefix of the only name filter mvm writes.
-       */
-      const prefix = 'name=(';
-      if ((!filter.startsWith(prefix,)) || (!filter.endsWith(')',)))
-        return [];
-      /**
-       Names collected from the filter.
-       */
-      const names: string[] = [];
-      /**
-       Name collected so far.
-       */
-      let name = '';
-      for (const c of filter.slice(
-        prefix.length,
-        -1,
-      )) {
-        /**
-         Whether this character separates two names.
-         */
-        const isSeparator = (c === ' ')
-          || (c === '\t')
-          || (c === '\n')
-          || (c === '\r');
-        if (isSeparator) {
-          if (name !== '') {
-            names.push(name,);
-            name = '';
-          }
-        }
-        else {
-          name += c;
-        }
-      }
-      if (name !== '')
-        names.push(name,);
-      return names;
-    })();
+    const filter = flagValue({
+      args,
+      name: 'filter',
+    });
+    /**
+     Parsed machine type names, or that the filter is not understood.
+     */
+    const parsedNames = parseMachineTypeFilter(filter,);
+    if (parsedNames.kind === 'not-understood')
+      return {
+        kind: 'fallback',
+        reason: 'the machine-types list read carries a --filter this HTTPS path does not understand',
+      };
+    /**
+     Machine type names the listing filters by.
+     */
+    const nameFilter = parsedNames.value;
     return await readComputeOperation({
       args,
       context,

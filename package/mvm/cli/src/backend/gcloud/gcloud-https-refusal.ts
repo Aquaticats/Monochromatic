@@ -4,10 +4,18 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { isRecord, } from './record-fields.ts';
 import { UNAUTHORIZED_STATUS, } from './gcloud-https-requests.ts';
 import type { GcloudAccessTokenProvider, } from './gcloud-access-token.ts';
 import type { GcloudAnswer, } from './runner.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 /**
  Extracts the provider's own message and error reasons from an error body,
@@ -74,7 +82,7 @@ function providerWords({
   }
   catch (error: unknown) {
     // A body that is not JSON is quoted as it arrived below.
-    if (Error.isError(error,)) lines.push('',);
+    l.debug(`a provider refusal body could not be parsed as JSON: ${caughtValueText(error,)}`,);
   }
   if (lines.length === 0)
     lines.push(inBody.trim(),);
@@ -83,6 +91,52 @@ function providerWords({
       return line !== '';
     },)
     .join('; ',),);
+}
+
+/**
+ Whether a refusal body names one of Google Cloud's rate-limit reasons, which
+ gcloud asks again by itself.
+
+ @param inBody - response body
+
+ @returns whether the body carries rateLimitExceeded or userRateLimitExceeded
+
+ @example
+ ```ts
+ isRateLimitRefusal('{"error":{"errors":[{"reason":"rateLimitExceeded"}]}}'); // true
+ ```
+ */
+export function isRateLimitRefusal(inBody: string,): boolean {
+  try {
+    /**
+     Parsed refusal body.
+     */
+    const parsed: unknown = JSON.parse(inBody,);
+    if ((!isRecord(parsed,)) || (!isRecord(parsed.error,)))
+      return false;
+    /**
+     Error object of the refusal body.
+     */
+    const {error} = parsed;
+    /**
+     Errors array of the error object.
+     */
+    const {errors} = error;
+    /**
+     Errors array of the refusal body, empty when it names none.
+     */
+    const entries = Array.isArray(errors) ? errors : [];
+    return entries.some(function rateLimited(entry,) {
+      if (!isRecord(entry,))
+        return false;
+      return (entry.reason === 'rateLimitExceeded')
+        || (entry.reason === 'userRateLimitExceeded');
+    },);
+  }
+  catch (error: unknown) {
+    l.debug(`a provider refusal body could not be parsed as JSON: ${caughtValueText(error,)}`,);
+    return false;
+  }
 }
 
 /**
