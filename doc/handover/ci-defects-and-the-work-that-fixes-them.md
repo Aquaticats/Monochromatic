@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T15:49-05:00.
+as of 2026-12-25T15:52-05:00.
 
 With a writer:
 
@@ -172,10 +172,6 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     (on `main` since 2026-12-25T15:25-05:00),
     and what is left are `js-sys` and the `wasm-bindgen` family,
     younger than the minimum release age until 2026-12-25T16:22-05:00;
-  - the browser picker:
-    two tests of its desktop entry,
-    three files over 300 lines of code,
-    and 36 places `rustfmt` would change in the hidden KWin session;
   - the music player:
     one test of its reader for slow drives,
     one of 2,624 Android tests,
@@ -188,8 +184,11 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   - two files of the Git wrapper over 300 lines of code.
   Mended on `main` since that run started:
   the test of the `cargo-shadow` suite's stop signal (15:19),
-  the comparison program of the start-time tests (15:22)
-  and the ledger of container starts (15:25).
+  the comparison program of the start-time tests (15:22),
+  the ledger of container starts (15:25),
+  and everything of the browser picker and the hidden KWin session
+  (15:50,
+  green in run 51843168633 before the merge).
 - **A whole push run of `main` takes 35 minutes** (51828763379),
   where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
   What it waits for,
