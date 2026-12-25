@@ -544,13 +544,10 @@ fn run_worker(shared: Arc<SweepShared>) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (shared.gate.isQuitting() || SweepGate.shared().isQuitting()) break;
+        // if (shared.gate.isQuitting()) break;
         // ```
-        if shared.gate.is_quitting() || crate::sweep_gate::SweepGate::shared().is_quitting() {
-            tracing::info!(
-                generation = shared.generation,
-                "warming worker stops: the player is quitting"
-            );
+        if shared.gate.is_quitting() {
+            tracing::info!(generation = shared.generation, "warming worker stops: the player is quitting");
             break;
         }
         if shared.gate.admit() == Admission::Stop {
@@ -583,9 +580,9 @@ fn run_worker(shared: Arc<SweepShared>) {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (shared.gate.isQuitting() || SweepGate.shared().isQuitting()) { leave(); break; }
+        // if (shared.gate.isQuitting()) { leave(); break; }
         // ```
-        if shared.gate.is_quitting() || crate::sweep_gate::SweepGate::shared().is_quitting() {
+        if shared.gate.is_quitting() {
             paced_reads::leave();
             break;
         }
@@ -618,11 +615,7 @@ fn run_worker(shared: Arc<SweepShared>) {
             while !measure_one(path, &shared, &turn) {
                 paced_reads::leave();
                 drop(turn);
-                if shared.gate.admit() == Admission::Stop
-                    || shared.gate.is_quitting()
-                    || crate::sweep_gate::SweepGate::shared().is_quitting()
-                    || shared.sweeps.taken.taken_over(shared.generation)
-                {
+                if shared.gate.admit() == Admission::Stop || shared.sweeps.taken.taken_over(shared.generation) {
                     return;
                 }
                 turn = paced_reads::read_in_turn(shared.sweeps.turns.take(shared.number));

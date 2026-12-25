@@ -412,16 +412,6 @@ fn a_folder_no_listing_named_leaves_every_other_folder_its_place() {
     }
 }
 
-/// A walk's listener that asks the held drive in memory.
-struct OnTheHeldDrive(Arc<DriveWithAHeldFolder>);
-
-impl BatchListener for OnTheHeldDrive {
-    fn how_folders_are_asked(&self) -> HowFoldersAreAsked {
-        return HowFoldersAreAsked { drive: self.0.clone(), ..Default::default() };
-    }
-
-    fn on_batch(&mut self, _batch: &[PathBuf]) {}
-}
 
 /// A walk's listener that asks the drive in memory.
 struct OnTheDriveInMemory(Arc<DriveInMemory>);
@@ -545,7 +535,12 @@ fn a_quit_while_folders_are_walked_starts_no_next_folder() {
     let asked_drive: Arc<DriveWithAHeldFolder> = Arc::clone(&drive);
     let (done_in, done) = std::sync::mpsc::channel::<Vec<PathBuf>>();
     let _walk = std::thread::spawn(move || {
-        let mut listener = OnTheHeldDrive(drive);
+        let mut listener = OnTheHeldDrive {
+            drive,
+            abandoned: Arc::new(AtomicBool::new(false)),
+            heard: Arc::new(HeardFirst::default()),
+            batches: Arc::default(),
+        };
         let found: Vec<PathBuf> = scan_streaming(Path::new("/in-memory"), usize::MAX, &mut listener);
         let _ = done_in.send(found);
     });

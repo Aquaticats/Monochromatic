@@ -424,16 +424,6 @@ impl Shared {
                 questions = self.lock();
                 continue;
             };
-            // What: check the quit again after taking the folder and before asking the drive.
-            // Why: the quit may have been asked for while this asker waited for the lock.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (SweepGate.shared().isQuitting()) return;
-            // ```
-            if crate::sweep_gate::SweepGate::shared().is_quitting() {
-                return;
-            }
             questions.in_flight.insert(folder.clone(), Instant::now());
             // `drop` unlocks before the drive is asked.
             drop(questions);
