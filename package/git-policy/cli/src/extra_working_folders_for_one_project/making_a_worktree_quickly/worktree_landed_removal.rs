@@ -180,10 +180,7 @@ use std::collections::{
     HashMap,
     HashSet,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// What:
 ///  The worktrees whose branch this merge landed,
