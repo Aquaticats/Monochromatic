@@ -11,7 +11,6 @@
 
 import { runCommitScriptOf, } from './commit-checkout.ts';
 import {
-import {
   runCommitCommandScriptOf,
   runCommitSetupScriptOf,
 } from './run-commit-phase-scripts.ts';
