@@ -418,13 +418,21 @@ with the query in its headline.
 #### Settings on the cover display
 
 Settings shows a preview of each template.
+The list opens with the notice that the player reads Android's media library,
+with its **Learn more** action.
 Playback holds **Auto-play on select**,
 Appearance holds **Invert theme** and Memory holds **Memory for track levels**.
 The Memory row shows Automatic and its limit in MB,
 with minus,
 the chosen number,
 plus and **Reset to Automatic** in the row itself.
+About holds **Permissions** above **Licenses**.
 Android uses the phone's text size.
+
+Tap **Permissions** under About to see what the app may do.
+Each entry says what the permission is for,
+what goes without it,
+and whether it is **Allowed** or **Not allowed**.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/2884b750ed5a3904f3c3f1352a0885b1263d7e4f496d2a98f3a4583148ae43e1/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display with the Memory group in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/e4e478a349efb7268ea6214b9b8baee12481a47d4b75ba535eaed810c771a6be/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display with the Memory group in dark appearance">
 
@@ -492,11 +500,15 @@ with the deck under the track list.
 Turned on its side,
 the phone is 640 dp wide,
 so the app draws its two panes.
-While the top bar is shown on this short screen,
-the deck scrolls vertically and its second row of mode buttons starts below the bottom edge.
-In Search,
-the top bar is hidden so all four mode buttons fit,
-with the folder shuffle label shortened to make room.
+Its height leaves less room than two track rows beside the full deck,
+so the deck becomes a round button over the list.
+The button shows four quarters:
+the album letter,
+the track letter,
+play or pause,
+and the current mode.
+Pressing it opens the full deck over the list,
+and a press or scroll beside it closes it again and acts.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/ce6beaa780b66a2406e4e59accc251e0df31936457a97276e84d6a7505f72670/package/music-player/asset/readme/android-player-phone-landscape-light.avif" width="500" alt="The phone in landscape in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/ab7e5f28cfe64b91f0fdffd03ddb5cff6eb130809bba1eede86a9d27774ef635/package/music-player/asset/readme/android-player-phone-landscape-dark.avif" width="500" alt="The phone in landscape in dark appearance, with a track playing">
 

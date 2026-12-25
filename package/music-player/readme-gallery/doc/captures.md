@@ -1925,6 +1925,28 @@ drawn from the same session and cropped to the app's own card
   68201 bytes,
   SSIMULACRA 2 87.63 at `q50 s6 420 ssim`
 
+### `android-permissions-fold-cover-light.avif`
+
+- View:
+  the Permissions page of Settings with Music on this device and Notifications and their allowed or not allowed states
+- Setup:
+  fold-cover,
+  1080 by 2424 pixels
+- Colour scheme:
+  light
+- Crop:
+  `1080x2213+0+152`,
+  which removes the status bar,
+  the display cutout and the navigation bar
+- README width:
+  360 CSS px,
+  which the README gives the image as its width attribute,
+  because 1080 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture and AVIF:
+  not taken yet;
+  the next round's capture and AVIF search fill these numbers
+
 ### `android-details-fold-cover-light.avif`
 
 - View:
@@ -2190,6 +2212,28 @@ drawn from the same session and cropped to the app's own card
 - AVIF:
   82124 bytes,
   SSIMULACRA 2 87.15 at `q60 s6 444 ssim`
+
+### `android-permissions-fold-cover-dark.avif`
+
+- View:
+  the Permissions page of Settings with Music on this device and Notifications and their allowed or not allowed states
+- Setup:
+  fold-cover,
+  1080 by 2424 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `1080x2213+0+152`,
+  which removes the status bar,
+  the display cutout and the navigation bar
+- README width:
+  360 CSS px,
+  which the README gives the image as its width attribute,
+  because 1080 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture and AVIF:
+  not taken yet;
+  the next round's capture and AVIF search fill these numbers
 
 ### `android-details-fold-cover-dark.avif`
 
@@ -2985,6 +3029,28 @@ drawn from the same session and cropped to the app's own card
   19876 bytes,
   SSIMULACRA 2 85.59 at `q50 s6 444 ssim`
 
+### `android-deck-button-phone-landscape-light.avif`
+
+- View:
+  the round button that stands for the deck in a short window and the playing track and mode in its quarters
+- Setup:
+  phone-landscape,
+  1920 by 1080 pixels
+- Colour scheme:
+  light
+- Crop:
+  `1920x936+0+72`,
+  which removes the status bar,
+  the display cutout and the navigation bar
+- README width:
+  640 CSS px,
+  which the README gives the image as its width attribute,
+  because 1920 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture and AVIF:
+  not taken yet;
+  the next round's capture and AVIF search fill these numbers
+
 ### `android-search-phone-landscape-light.avif`
 
 - View:
@@ -3035,6 +3101,28 @@ drawn from the same session and cropped to the app's own card
 - AVIF:
   23402 bytes,
   SSIMULACRA 2 85.05 at `q60 s6 422 ssim`
+
+### `android-deck-button-phone-landscape-dark.avif`
+
+- View:
+  the round button that stands for the deck in a short window and the playing track and mode in its quarters
+- Setup:
+  phone-landscape,
+  1920 by 1080 pixels
+- Colour scheme:
+  dark
+- Crop:
+  `1920x936+0+72`,
+  which removes the status bar,
+  the display cutout and the navigation bar
+- README width:
+  640 CSS px,
+  which the README gives the image as its width attribute,
+  because 1920 pixels cannot fill the column:
+  no Android display is 3036 pixels across
+- PNG capture and AVIF:
+  not taken yet;
+  the next round's capture and AVIF search fill these numbers
 
 ### `android-search-phone-landscape-dark.avif`
 
