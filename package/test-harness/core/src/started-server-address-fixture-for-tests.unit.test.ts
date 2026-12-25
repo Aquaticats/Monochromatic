@@ -6,8 +6,12 @@
  */
 
 import {
+  PassThrough,
   Readable,
 } from 'node:stream';
+import {
+  setImmediate as nextTurn,
+} from 'node:timers/promises';
 
 import {
   describe,
@@ -17,7 +21,7 @@ import {
 
 import {
   addressPrintedAfter,
-} from './address-a-server-prints.ts';
+} from './started-server-address-fixture-for-tests.ts';
 
 await describe({
   name: addressPrintedAfter.name,
@@ -25,10 +29,15 @@ await describe({
     it({
       name: 'takes the address written after the words and keeps reading what follows',
       fn: async () => {
-        const output = Readable.from(['starting\n', '[info] Listening on http://[::]:4321/\n', 'served one\n',],);
-        const address = await addressPrintedAfter({ output, words: 'Listening on ', },);
+        const output = new PassThrough();
+        const waiting = addressPrintedAfter({ output, words: 'Listening on ', },);
+        output.write('starting\n[info] Listening on http://[::]:4321/\n',);
+        const address = await waiting;
+        output.write('served one\n',);
+        await nextTurn();
         expect(address.port,).toBe('4321',);
-        expect(output.isPaused(),).toBe(false,);
+        expect(output.readableLength,).toBe(0,);
+        output.end();
       },
     },),
     it({

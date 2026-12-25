@@ -1,7 +1,7 @@
 /** Actual-browser acceptance of the text contrast reader that browser tests share. @module */
 import { expect, test, } from '@playwright/test';
 
-import { textContrastAgainstItsBackground, } from './text-contrast-against-its-background.ts';
+import { textContrastAgainstItsBackground, } from './text-contrast-fixture-for-browser-tests.ts';
 
 /**
  Contrast ratio of black text on white, the highest WCAG 2 knows.

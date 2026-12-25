@@ -50,7 +50,7 @@ definition.
 
 ## Text contrast in a browser test
 
-`@monochromatic-dev/test-harness-core/ts/text-contrast-against-its-background.ts`
+`@monochromatic-dev/test-harness-core/ts/text-contrast-fixture-for-browser-tests.ts`
 is for Playwright tests that ask whether a person can read a page.
 `textContrastAgainstItsBackground` is handed to `locator.evaluate`;
 it answers the WCAG 2 contrast ratio of the element's text
@@ -59,7 +59,7 @@ following slots and shadow roots and mixing translucent backgrounds.
 It reads background colours only,
 and refuses an element with nothing opaque behind it.
 
-`@monochromatic-dev/test-harness-core/ts/address-a-server-prints.ts`
+`@monochromatic-dev/test-harness-core/ts/started-server-address-fixture-for-tests.ts`
 is for tests that start a server:
 `addressPrintedAfter` reads its output up to the line that names the address,
 keeps reading afterwards,

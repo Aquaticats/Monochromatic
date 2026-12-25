@@ -38,6 +38,10 @@ export async function addressPrintedAfter({
   readonly words: string;
 },): Promise<URL> {
   /**
+   Lines of the output, one at a time.
+   */
+  const lines = createInterface({ input: output, },);
+  /**
    Lines read so far, shown when the address never comes.
    */
   const printed: string[] = [];
@@ -45,20 +49,29 @@ export async function addressPrintedAfter({
    The address, once a line has held it.
    */
   const found: URL[] = [];
-  for await (const line of createInterface({ input: output, },)) {
+  for await (const line of lines) {
     printed.push(line,);
     /**
-     Where the words start in this line.
+     What the line holds after the words, absent when it does not hold them.
      */
-    const at = line.indexOf(words,);
-    if (at !== -1) {
-      found.push(new URL(line.slice(at + words.length,).trim(),),);
+    const [, after,] = line.split(words,);
+    if (after !== undefined) {
+      /**
+       The address those characters spell.
+       */
+      const spelled = new URL(after.trim(),);
+      found.push(spelled,);
       break;
     }
   }
+  /**
+   Absent when the output ended first.
+   */
   const [address,] = found;
   if (address === undefined)
     throw new Error(`the output ended before a line held "${words}":\n${printed.join('\n',)}`,);
+  // Stop splitting lines, which pauses the stream, and let the rest of the output flow away.
+  lines.close();
   output.resume();
   return address;
 }
