@@ -26,6 +26,7 @@ import { tellOwnerAllFull, } from './create-all-full.ts';
 import {
   offersLeftOpen,
   quotaReachOf,
+  type QuotaDraw,
 } from './offers-a-full-quota-leaves-open.ts';
 import {
   everyPlaceFull,
@@ -70,6 +71,28 @@ type OfferPass = {
    */
   readonly ended: boolean;
 };
+
+/**
+ What says which quota one attempt draws on.
+
+ @param attempt - offer of the queue
+
+ @returns its provider and create arguments
+
+ @example
+ ```ts
+ whatAnAttemptDrawsOn(attempt).provider; // 'gcloud'
+ ```
+ */
+function whatAnAttemptDrawsOn({
+  create,
+  provider,
+}: RunCommitAttempt,): QuotaDraw {
+  return {
+    create,
+    provider,
+  };
+}
 
 /**
  Asks the offers in order until one makes the machine. A refusal for a quota
@@ -232,10 +255,8 @@ async function askOffers({
       if (reach === 'none')
         continue;
       quotaRefused.add(attempt.provider,);
-      state.queue = offersLeftOpen<RunCommitAttempt>({
-        drawOf: function ofAnAttempt(other,) {
-          return other;
-        },
+      state.queue = offersLeftOpen({
+        drawOf: whatAnAttemptDrawsOn,
         reach,
         refused: attempt,
         rest,

@@ -12,20 +12,15 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
-import { kindOfAwsCreateFailure, } from '../aws/refusal-kinds.ts';
-import { kindOfBeamCreateFailure, } from '../beam/failure.ts';
-import { kindOfGcloudCreateFailure, } from '../gcloud/failure.ts';
 import {
   machineKindForNeeds,
   validateVirtualMachineNeeds,
   type MachineKind,
 } from '../machine-kind.ts';
-import { kindOfContainerRouteFailure, } from '../route-failure.ts';
 import {
   allProvidersFull,
   tellOwnerAllFull,
@@ -35,40 +30,19 @@ import {
   ensureNameIsFree,
   NO_ADOPTED_MACHINE,
 } from './create-existing-machine.ts';
-import {
-  machineInsteadOfContainerLines,
-  offerPriceLine,
-} from './create-offer-lines.ts';
-import {
-  isNotAboutRoom,
-  movesToNextOffer,
-  providerWords,
-  type OfferFailureKind,
-} from './create-failure-kinds.ts';
+import { createOnACloudOffer, } from './create-on-a-cloud-offer.ts';
 import { stepsOnThisWorkstation, } from './create-this-workstation.ts';
 import {
   askOrder,
   type WorkstationStanding,
 } from './creation-order.ts';
-import { gatherCloudOffers, } from './gather-offers.ts';
 import {
   imageExclusions,
   refuseImageNoPlaceMakes,
 } from './image-exclusions.ts';
+import type { VirtualCreateRequest, } from './create-attempt.ts';
 import {
-  offersLeftOpen,
-  quotaReachOf,
-} from './offers-a-full-quota-leaves-open.ts';
-import type { CloudOffer, } from './cloud-offer.ts';
-import {
-  tryProvider,
-  type VirtualCreateRequest,
-} from './create-attempt.ts';
-import {
-  attemptMayStandSentence,
-  discardFailedAttempt,
   localOnlyReason,
-  providerLabel,
   validateNameAcrossChain,
 } from './chain.ts';
 import type { VirtualContext, } from './chain-types.ts';
@@ -223,226 +197,31 @@ export async function createOverChain({
    */
   const workstationLast = order.at(-1,) === 'this-workstation';
   /**
-   Fallback notes of the price lists the offers were read from.
+   What asking the cloud offers came to.
    */
-  const notes: string[] = [];
-  /**
-   Failure kinds collected per provider, so the all-full notification fires only
-   when every offer of every provider refused for capacity or full quota.
-   */
-  const kinds: {
-    readonly aws: OfferFailureKind[];
-    readonly beam: OfferFailureKind[];
-    readonly gcloud: OfferFailureKind[];
-  } = {
-    aws: [],
-    beam: [],
-    gcloud: [],
-  };
-  /**
-   Every fitting offer, cheapest first.
-   */
-  const plan = await gatherCloudOffers({
+  const clouds = await createOnACloudOffer({
     args: {
       ...args,
       needs,
     },
     ctx,
     exclusions,
-    listingFailed: function noteRefusal({
-      provider,
-      reason,
-    },) {
-      /**
-       What the listing refused with.
-       */
-      const failure = `${
-        (provider === 'gcloud')
-          ? 'Google Cloud'
-          : (provider === 'aws' ? 'AWS' : 'Cloud Run')
-      } offer listing failed: ${reason}`;
-      if (provider === 'aws') {
-        rl.info(`leaving AWS out of this create: ${failure}`,);
-        return;
-      }
-      refusals.push(failure,);
-      notAboutRoom.push(failure,);
-    },
+    kind,
+    name,
+    notAboutRoom,
+    refusals,
+    rl,
+    workstationLast,
   },);
-  for (const text of plan.notes) {
-    notes.push(text,);
-    rl.info(text,);
-  }
+  if (clouds.kind === 'made')
+    return clouds.made;
   /**
-   Offers still to ask, and the first one a quota refused that the caller allowed
-   to wait for room.
+   Kinds of their refusals, and the notes about the price lists.
    */
-  const line: {
-    open: readonly CloudOffer[];
-    waitAt?: CloudOffer;
-  } = { open: plan.offers, };
-  for (;;) {
-    /**
-     Whether no offer is left to ask, so the allowed wait is spent now.
-     */
-    const waitsNow = line.open
-      .length
-      === 0;
-    /**
-     The offer asked now.
-     */
-    const offer = waitsNow ? line.waitAt : line.open[0];
-    if (offer === undefined)
-      break;
-    /**
-     The offers behind it.
-     */
-    const behind = line.open
-      .slice(1,);
-    /**
-     Whether the caller allowed this offer a wait it is not given yet.
-     */
-    const waitHeldBack = (!waitsNow) && (!workstationLast)
-      && ((offer.args
-        .quotaWaitSeconds
-        ?? 0) > 0);
-    if (waitsNow)
-      delete line.waitAt;
-    /**
-     Provider this offer would make the machine on.
-     */
-    const { provider, } = offer;
-    /**
-     What this priced offer's provider attempt answered.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- offers are asked one at a time, stopping at the first that answers
-    const attempt = await tryProvider({
-      // Nobody waits at one place while another may have room, and a job this workstation was passed over for has it to fall back on.
-      args: (workstationLast || waitHeldBack)
-        ? {
-          ...offer.args,
-          quotaWaitSeconds: 0,
-        }
-        : offer.args,
-      ctx,
-      name,
-      provider,
-      rl,
-    },);
-    if (attempt.kind === 'created') {
-      /**
-       The line naming the price, region and read date of the chosen offer.
-       */
-      const line = offerPriceLine(offer,);
-      rl.info(line,);
-      return {
-        ...attempt.made,
-        notes: [
-          ...(attempt.made
-            .notes
-            ?? []),
-          ...notes,
-          line,
-          ...machineInsteadOfContainerLines({
-            kind,
-            offer,
-          },),
-        ],
-      };
-    }
-    /**
-     What the provider refused with, in words a person reads.
-     */
-    const reason = caughtValueText(attempt.error,);
-    /**
-     Kind of refusal this offer ended with.
-     */
-    const failureKind: OfferFailureKind = (provider === 'beam')
-      ? kindOfBeamCreateFailure(attempt.error,)
-      : (provider === 'gcloud')
-        ? kindOfGcloudCreateFailure(attempt.error,)
-        : (provider === 'aws')
-          ? kindOfAwsCreateFailure(attempt.error,)
-          : kindOfContainerRouteFailure(attempt.error,);
-    /**
-     Whether the refusal said another caller holds the name.
-     */
-    const nameTaken = failureKind === 'name-taken';
-    /**
-     The listing check after the failed offer.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one refused machine is confirmed gone before the next offer is asked
-    const cleanup = await discardFailedAttempt({
-      ctx,
-      name,
-      nameTaken,
-      placedBy: offer.args,
-      provider,
-    },);
-    if (!cleanup.gone) {
-      throw new Error(
-        `creating ${name} failed on ${providerLabel(provider,)}: ${reason}. ${
-          attemptMayStandSentence({
-            failure: cleanup.failure,
-            name,
-            provider,
-          },)
-        }`,
-      );
-    }
-    if (nameTaken) {
-      throw new Error(
-        `creating ${name} failed on ${providerLabel(provider,)}: ${reason}; no machine was removed because the name belongs to another caller`,
-      );
-    }
-    refusals.push(`${providerWords(provider,)} ${offer.description}: ${reason}`,);
-    if (isNotAboutRoom(failureKind,))
-      notAboutRoom.push(`${providerWords(provider,)} ${offer.description}: ${reason}`,);
-    if ((provider === 'beam') || (provider === 'beam-container'))
-      kinds.beam
-        .push(failureKind,);
-    else if (provider === 'aws')
-      kinds.aws
-        .push(failureKind,);
-    else
-      kinds.gcloud
-        .push(failureKind,);
-    // Whoever interrupted the create wants the machine nowhere else, this workstation included.
-    if (failureKind === 'interrupted')
-      throw new Error(`creating ${name} was interrupted on ${providerLabel(provider,)}: ${reason}`,);
-    if (!movesToNextOffer(failureKind,)) {
-      if (workstationLast) {
-        rl.info(`${offer.description} was refused (${failureKind}): ${reason}; no dearer machine is asked`,);
-        break;
-      }
-      throw new Error(
-        `creating ${name} failed on ${providerLabel(provider,)}: ${reason}; this ${failureKind} refusal is not a capacity, quota or outage refusal, so it was not moved to a dearer machine`,
-      );
-    }
-    /**
-     How far the quota that refused reaches.
-     */
-    const reach = quotaReachOf({
-      error: attempt.error,
-      provider,
-    },);
-    line.open = offersLeftOpen<CloudOffer>({
-      drawOf: function ofAnOffer(other,) {
-        return {
-          create: other.args,
-          provider: other.provider,
-        };
-      },
-      reach,
-      refused: offer,
-      rest: behind,
-    },);
-    if (waitHeldBack && (reach !== 'none'))
-      line.waitAt ??= offer;
-    rl.info(
-      `${offer.description} was refused (${failureKind}); trying the next price up`,
-    );
-  }
+  const {
+    kinds,
+    notes,
+  } = clouds;
   /**
    What the local step came to in the end: a machine passed over only for its
    load takes the job now that no other place did.

@@ -435,12 +435,12 @@ function googleMachinesIn(zones: readonly string[],): () => Promise<readonly Gcl
 
  @returns the zones
  */
-function zonesAsked(world: World,): readonly (string | undefined)[] {
+function zonesAsked(world: World,): readonly string[] {
   return world.providers
     .gcloud
     .creates
     .map(function zoneOf({ location, },) {
-      return location;
+      return location ?? 'no zone';
     },);
 }
 
@@ -451,12 +451,13 @@ function zonesAsked(world: World,): readonly (string | undefined)[] {
 
  @returns the waits in seconds
  */
-function waitsAsked(world: World,): readonly (number | undefined)[] {
+function waitsAsked(world: World,): readonly number[] {
   return world.providers
     .gcloud
     .creates
     .map(function waitOf({ quotaWaitSeconds, },) {
-      return quotaWaitSeconds;
+      // Google Cloud's own create waits with no end when it is given no number.
+      return quotaWaitSeconds ?? Number.POSITIVE_INFINITY;
     },);
 }
 
