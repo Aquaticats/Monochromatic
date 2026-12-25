@@ -826,35 +826,38 @@ usually the night before's.
   `rust-lint` (Clippy and rustfmt of every crate),
   and `oxlint-packages` (`lint:oxlint` of every package).
   Each names the packages it found red in its record step,
-  and the update finds the newest record the way the workflow's own plan does (`src/ci-push-checks-records.ts`).
-- A package gets an issue when it is red in a result that holds the update's commit
-  and was not red in the record of the run before.
-  A package already red is never reported again.
-  A check with no result yet that holds the commit is looked at again by the next run,
+  which the update reads with the workflow plan's own readers
+  (`src/ci-push-checks-records-run-list.ts` and `src/ci-push-checks-records-run-read.ts`).
+- A run records its own commits as waiting for each check.
+  A later run judges them by the first listed push that holds them
+  and whose job recorded a result of its own.
+- A package gets an issue when that result names it red
+  and the last push from before the update did not.
+  A check with no such result yet is looked at again by the next run,
   and the notification says so.
-  A package a job had no time left to start waits the same way;
-  a package whose build cannot run on GitHub's runner is remembered and never reported.
-- The record of the run before is `.cache/chromapm-daily-update-github-checks.json`,
+  A package a job had no time left to start is asked of the next push;
+  a package whose build cannot run on GitHub's runner is never reported.
+- What waits is in `.cache/chromapm-daily-update-github-checks.json`,
   written by renaming a fresh file into place after the issues are published or kept.
   When it is missing,
-  the run records what GitHub says and opens no issue,
-  because nothing tells which packages were red before;
+  nothing waits;
   when it cannot be read,
-  the run does the same and tells the owner.
+  the run tells the owner and judges nothing of what it held.
+  A night with nothing waiting reads nothing from GitHub.
 - Each issue is opened through `gh` in this repository,
   labeled `needs-triage` (`doc/agent/triage-labels.md`).
   It names the update commits,
   what moved in the package's lock,
   in the toolchain lock and in the root of the workspace,
   the lines of the job log that name the package,
-  other commits on the branch since (the newest twenty by name),
+  the other commits between the passing push and the red one (the newest twenty by name),
   and the `gh workflow run` command that runs the check again on GitHub.
   An open issue of the same package and check gets a comment instead.
 - A `gh` failure is logged with its reason and the issue is kept in
   `.cache/chromapm-daily-update-pending-issues.json` for the next run;
   it never changes the exit status.
 - The journal says on every run where the checks run
-  and what the newest result of each check is.
+  and what came of each check's waiting commits.
   The owner gets at most one desktop notification per run,
   and only when there is a problem of the update to tell,
   an issue opened or not published,
@@ -886,6 +889,7 @@ and the checks it ran here until 2026-12-25 did:
   whose GitHub check keeps no list of red packages;
 - a break that shows only with this computer's own tools and system,
   a move of the machine-global toolchain among them;
+- a package that breaks only in a later push than the first one that holds the update;
 - a result on the night of the update itself.
 
 Tests never reach a real desktop or a real GitHub:

@@ -749,33 +749,43 @@ not the update's.
 
 ### What a run reports
 
-- A package gets an issue when it is red in a result whose commit holds the update's commit
-  and it was not red in the record of the run before
-  (`src/daily-update-github-judgment.ts`).
-  A package already red is never reported again.
-- A check with no result that holds the update's commit is looked at again by the next run,
+A run records its own commits as waiting for each of the three checks,
+and a later run judges them (`src/daily-update-github-judgment.ts`):
+
+- The result read is that of the first listed push that holds the commits
+  and whose job recorded a result of its own.
+  A later push is not read,
+  because every push adds other people's commits.
+- A package gets an issue when that result names it red
+  and the last push from before the update did not.
+  A package already red is never reported.
+- A check with no such result yet is looked at again by the next run,
   and the notification says which check and which commit.
   Each check waits on its own.
-- A package a job had no time left to start waits the same way.
-  A package whose build cannot run on GitHub's runner is remembered and never reported.
-- The record is `.cache/chromapm-daily-update-github-checks.json`:
-  the red packages of each check,
-  and the commits each check has no result of.
-  It is renamed into place after the issues are published or kept,
-  so a run that dies in between judges the same results again,
-  and needs no lock.
-  When it is missing or cannot be read,
-  the run records what GitHub says and opens no issue,
-  because nothing tells which packages were red before;
-  a record it cannot read is told to the owner.
-- A check phase that fails (`gh`,
-  a log,
-  the record) is logged and told to the owner,
-  and never changes the exit status of the update.
+- A package the job had no time left to start is asked of the next push.
+  A package whose build cannot run on GitHub's runner is let go.
+- When no listed push from before the update holds a result of a check,
+  nothing tells what the update broke there;
+  the owner is told once and the commits stop waiting.
 
-Reading the three records and the log lines took four `gh` calls and 13 seconds on 2026-12-25,
-of which the two lists of runs took 10 seconds side by side.
-Each `gh` call is bounded to 60 seconds.
+The record of what waits is `.cache/chromapm-daily-update-github-checks.json`.
+It is renamed into place after the issues are published or kept,
+so a run that dies in between judges the same results again,
+and needs no lock.
+When it is missing,
+nothing waits.
+When it cannot be read,
+the owner is told and what it held is not judged.
+A read of GitHub that fails leaves the commits waiting,
+is logged and told to the owner,
+and never changes the exit status of the update.
+
+GitHub runs one push run of `main` at a time and keeps only the newest waiting one
+(`concurrency` in `.github/workflows/push-checks.yml`),
+so the first push that holds the update's commits often holds others' commits too.
+The runs are read from the two newest lists of finished push runs,
+a hundred of them together,
+which reached back about two and a half days on 2026-12-25.
 
 ### The issue
 
@@ -798,9 +808,9 @@ The title is `<package>: the GitHub check <check> fails after the daily update`.
 The body holds:
 
 - the update's commits,
-  the commit the repository was at before them
-  and the commit the result is of;
-- the other commits on the branch since,
+  the commit of the push that passed the package before them
+  and the commit of the push that found it red;
+- the other commits between those two pushes,
   the newest twenty by name and the rest counted;
 - what moved in the package's lock,
   in `chromapm.lock.json` and,
@@ -823,8 +833,12 @@ Limits:
 GitHub's search index can lag by minutes;
 an issue is not closed when the package recovers;
 and the result is read a day after the update,
-so another commit of that day can be the cause,
+and holds other commits than the update's,
+so one of those can be the cause,
 which the reader judges from what moved and from the commits named.
+A night with no night after it,
+because the timer is off,
+reports nothing of its own commits until a run follows.
 
 ### What is not seen
 
@@ -833,12 +847,14 @@ What that saw and GitHub's three records do not:
 
 - The Clippy of `package/music-player/android-app`,
   which the `music-player-android-app` check runs without keeping a list of red packages.
+- A package that breaks only in a later push than the first one that holds the update.
 - A break that only this computer's tools and system show,
   a move of the machine-global toolchain among them.
 - A result on the night of the update itself.
 
-The daily run of the workflow on GitHub checks every package and writes no record,
+The workflow's own daily run on GitHub checks every package and writes no record,
 so the update does not read it.
+A manual run of one check is not read either.
 
 ### What else in the update can compile here
 
@@ -914,7 +930,7 @@ moved verbatim on 2026-11-23:
 In `package/monorepo-task/core-exec`:
 
 - `src/daily-update-github-checks.unit.test.ts`:
-  what is read from GitHub's records and logs,
+  which push is judged against which,
   which packages get an issue and which wait,
   and that the run starts only the update's own commands.
 - `src/daily-update-issues.unit.test.ts`:
