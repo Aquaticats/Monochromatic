@@ -127,7 +127,7 @@ which in winit 0.30.13 has no such method.
   `release_name` does nothing.
 - When the class `WinitApplicationDelegate` or the application's delegate is not there under that
   name (for example after a winit upgrade),
-  `install_macos_open_handler` logs one warning line and returns `None`.
+  `install_macos_open_handler` logs one warning line and returns without changing anything.
   The player still starts as before;
   it never panics for it.
 - A headless test builds a class of its own and a delegate instance,
@@ -135,7 +135,7 @@ which in winit 0.30.13 has no such method.
   sends `application:openURLs:` with spaces,
   non-ASCII labels and a folder,
   and checks the paths and their order after the callback is registered.
-  Another test checks that a missing class or delegate gives `None` without a panic.
+  Another test checks that a missing class or delegate reports failure without a panic.
 
 What was not shown on the Mac:
 Finder starting the signed bundle,
@@ -149,5 +149,5 @@ the steps are in the plan's list "To be tried on the Mac".
 On Windows and every other system without Linux's bus or macOS's AppKit
 the crate has no bus and no dependencies beyond `tracing`.
 `hand_over_or_serve` returns `Started::Alone` without looking at its arguments,
-`install_macos_open_handler` returns `None`,
+`install_macos_open_handler` does nothing,
 and `Holder`'s methods do nothing.

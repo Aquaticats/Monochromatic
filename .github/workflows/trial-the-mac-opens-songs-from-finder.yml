@@ -41,11 +41,8 @@ jobs:
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-toolchain
 
-    - name: Add the clippy component
-      shell: bash
-      run: rustup component add clippy --toolchain "$RUSTUP_TOOLCHAIN"
-
     - name: Restore cargo and target caches
+      id: cache
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
       with:
         path: |
@@ -57,14 +54,41 @@ jobs:
         restore-keys: |
           music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.TARGET }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
+    - name: Prepare trial output folder
+      shell: bash
+      run: |
+        set -euo pipefail
+        OUT="$RUNNER_TEMP/trial-out"
+        mkdir -p "$OUT"
+        {
+          echo "started"
+          sw_vers
+          id
+          ps -ax | grep -E 'WindowServer|Finder' | grep -v grep || true
+        } > "$OUT/environment.txt" 2>&1
+
     - name: Build the release player
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts build-binary
 
+    - name: Save cargo and target caches
+      if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+      continue-on-error: true
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.TARGET }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+
     - name: Assemble, sign and install the app bundle
       shell: bash
       run: |
+        set -x
         set -euo pipefail
+        LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
         mkdir -p package/music-player/desktop-app/dist
         cp package/music-player/desktop-app/target/aarch64-apple-darwin/release/music-player package/music-player/desktop-app/dist/music-player
         MP_MACOS_BINARY=dist/music-player pants --no-pantsd export-codegen //package/music-player/desktop-app:bundle.macos
@@ -74,17 +98,19 @@ jobs:
         plutil -p "$APP_SRC/Contents/Info.plist"
         rm -rf "/Applications/Music Player.app"
         cp -R "$APP_SRC" "/Applications/Music Player.app"
-        lsregister -f "/Applications/Music Player.app"
+        "$LSREGISTER" -f "/Applications/Music Player.app"
+        lsappinfo front || true
         sleep 2
 
     - name: Run the trial scenarios
       shell: bash
       run: |
+        set -x
         set +e
         OUT="$RUNNER_TEMP/trial-out"
         MUSIC="$RUNNER_TEMP/trial-music"
         APP="/Applications/Music Player.app"
-        BIN="$APP/Contents/MacOS/music-player"
+        LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
         mkdir -p "$OUT" "$MUSIC/Trial Folder One" "$MUSIC/Trial Folder Two"
 
         python3 - "$MUSIC" <<'PY'
@@ -129,6 +155,7 @@ jobs:
             if [ -f "$file" ] && grep -q "$pattern" "$file"; then return 0; fi
             sleep 0.5
           done
+          echo "timed out waiting for '$pattern' in $file after ${timeout}s"
           return 1
         }
         wait_for_new_pattern() {
@@ -137,10 +164,23 @@ jobs:
             if [ -f "$file" ] && tail -n +$((before + 1)) "$file" | grep -q "$pattern"; then return 0; fi
             sleep 0.5
           done
+          echo "timed out waiting for new '$pattern' in $file after ${timeout}s"
           return 1
         }
         player_pid() {
           pgrep -f "/Applications/Music Player.app/Contents/MacOS/music-player" | head -n 1 || true
+        }
+        run_open() {
+          local label="$1"
+          shift
+          open "$@" 2>"$OUT/$label-open-error.txt"
+          local status=$?
+          echo "$label open exit=$status" | tee -a "$OUT/open-status.txt"
+          if [ -s "$OUT/$label-open-error.txt" ]; then
+            echo "$label open stderr:" | tee -a "$OUT/open-status.txt"
+            cat "$OUT/$label-open-error.txt" | tee -a "$OUT/open-status.txt"
+          fi
+          return 0
         }
         front_info() {
           local label="$1"
@@ -179,8 +219,7 @@ jobs:
         echo "=== a: closed, open one song ==="
         quit_player
         : > "$OUT/a.log"
-        open -a "$APP" --env RUST_LOG=debug --stdout "$OUT/a.stdout" --stderr "$OUT/a.log" "$S1"
-        echo "a open exit=$?"
+        run_open a -a "$APP" --env RUST_LOG=debug --stdout "$OUT/a.stdout" --stderr "$OUT/a.log" "$S1"
         wait_for_file_pattern "$OUT/a.log" "the running player took songs from a later start" 45 || echo "a did not see open in log"
         wait_for_file_pattern "$OUT/a.log" "now playing emitted" 20 || echo "a did not see now playing"
         sleep 2
@@ -192,8 +231,7 @@ jobs:
 
         echo "=== b: running, open another song ==="
         BEFORE_B="$(wc -l < "$OUT/a.log")"
-        open -a "$APP" "$S2"
-        echo "b open exit=$?"
+        run_open b -a "$APP" "$S2"
         wait_for_new_pattern "$OUT/a.log" "$BEFORE_B" "the running player took songs from a later start" 40 || echo "b did not see open in log"
         wait_for_new_pattern "$OUT/a.log" "$BEFORE_B" "now playing emitted" 20 || echo "b did not see now playing"
         sleep 2
@@ -206,8 +244,7 @@ jobs:
 
         echo "=== c1: running, three songs of one folder at once ==="
         BEFORE_C1="$(wc -l < "$OUT/a.log")"
-        open -a "$APP" "$S1" "$S2" "$S3"
-        echo "c1 open exit=$?"
+        run_open c1 -a "$APP" "$S1" "$S2" "$S3"
         wait_for_new_pattern "$OUT/a.log" "$BEFORE_C1" "files=3" 40 || echo "c1 did not see files=3 in log"
         sleep 2
         tail -n +$((BEFORE_C1 + 1)) "$OUT/a.log" > "$OUT/c1.log"
@@ -215,8 +252,7 @@ jobs:
 
         echo "=== c2: running, one song of each of two folders ==="
         BEFORE_C2="$(wc -l < "$OUT/a.log")"
-        open -a "$APP" "$S1" "$T1"
-        echo "c2 open exit=$?"
+        run_open c2 -a "$APP" "$S1" "$T1"
         wait_for_new_pattern "$OUT/a.log" "$BEFORE_C2" "files=2" 40 || echo "c2 did not see files=2 in log"
         sleep 2
         tail -n +$((BEFORE_C2 + 1)) "$OUT/a.log" > "$OUT/c2.log"
@@ -226,8 +262,7 @@ jobs:
         echo "=== d: closed, open a folder ==="
         quit_player
         : > "$OUT/d.log"
-        open -a "$APP" --env RUST_LOG=debug --stdout "$OUT/d.stdout" --stderr "$OUT/d.log" "$MUSIC/Trial Folder Two"
-        echo "d open exit=$?"
+        run_open d -a "$APP" --env RUST_LOG=debug --stdout "$OUT/d.stdout" --stderr "$OUT/d.log" "$MUSIC/Trial Folder Two"
         wait_for_file_pattern "$OUT/d.log" "the running player took songs from a later start" 45 || echo "d did not see open in log"
         sleep 3
         PID_D="$(player_pid)"
@@ -236,8 +271,7 @@ jobs:
 
         echo "=== e: open a name with spaces, umlaut and CJK ==="
         BEFORE_E="$(wc -l < "$OUT/d.log")"
-        open -a "$APP" "$S3"
-        echo "e open exit=$?"
+        run_open e -a "$APP" "$S3"
         wait_for_new_pattern "$OUT/d.log" "$BEFORE_E" "the running player took songs from a later start" 40 || echo "e did not see open in log"
         wait_for_new_pattern "$OUT/d.log" "$BEFORE_E" "now playing emitted" 20 || echo "e did not see now playing"
         sleep 2
@@ -246,17 +280,19 @@ jobs:
 
         echo "=== f: open song without -a after setting default handler ==="
         quit_player
-        defaults write com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers -array-add '{ LSHandlerContentType = "com.microsoft.waveform-audio"; LSHandlerRoleAll = "dev.monochromatic.musicplayer"; }'
+        defaults write com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers -array-add '{ LSHandlerContentType = "com.microsoft.waveform-audio"; LSHandlerRoleAll = "dev.monochromatic.musicplayer"; }' 2>"$OUT/f-defaults-error.txt"
+        echo "f defaults write exit=$?" | tee -a "$OUT/open-status.txt"
         defaults read com.apple.LaunchServices/com.apple.launchservices.secure > "$OUT/default-handler.txt" 2>&1 || true
         killall cfprefsd 2>/dev/null || true
-        lsregister -u "$APP" >/dev/null 2>&1 || true
-        lsregister -f "$APP"
+        killall lsd 2>/dev/null || true
         sleep 2
-        lsregister -dump > "$OUT/lsregister-dump.txt" 2>&1 || true
+        "$LSREGISTER" -u "$APP" 2>&1 | tee "$OUT/f-lsregister-unregister.txt" || true
+        "$LSREGISTER" -f "$APP" 2>&1 | tee "$OUT/f-lsregister-register.txt" || true
+        sleep 2
+        "$LSREGISTER" -dump > "$OUT/lsregister-dump.txt" 2>&1 || true
         grep -n -E "dev\.monochromatic\.musicplayer|/Applications/Music Player\.app|com\.microsoft\.waveform-audio|public\.folder|org\.xiph\.flac|org\.xiph\.ogg-audio|public\.mp3|com\.apple\.m4a-audio" "$OUT/lsregister-dump.txt" > "$OUT/lsregister-lines.txt" 2>&1 || true
         : > "$OUT/f.log"
-        open --env RUST_LOG=debug --stdout "$OUT/f.stdout" --stderr "$OUT/f.log" "$T1"
-        echo "f open exit=$?"
+        run_open f --env RUST_LOG=debug --stdout "$OUT/f.stdout" --stderr "$OUT/f.log" "$T1"
         wait_for_file_pattern "$OUT/f.log" "the running player took songs from a later start" 45 || echo "f did not see open in log"
         wait_for_file_pattern "$OUT/f.log" "now playing emitted" 20 || echo "f did not see now playing"
         sleep 3
@@ -270,7 +306,7 @@ jobs:
           echo "log files:"; ls -l "$OUT"
           echo "player process:"; ps -ax -o pid,comm | grep -E 'music-player|Music Player' | grep -v grep || true
         } > "$OUT/final-state.txt" 2>&1
-        kill "$PID_F" 2>/dev/null || true
+        if [ -n "$PID_F" ]; then kill -TERM "$PID_F" 2>/dev/null || true; fi
         sleep 1
         exit 0
 
