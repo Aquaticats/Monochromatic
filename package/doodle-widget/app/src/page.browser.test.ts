@@ -317,6 +317,35 @@ test('the undo key still works after a tool, a page or the width was chosen', as
   }
 },);
 
+test('the undo key takes back a note once it is set, and leaves the drawing alone while a note is typed', async ({ page, },) => {
+  const ink = channels(await page.getByLabel('Stroke color',).inputValue(),);
+  await drag(page, LINE_START, LINE_END,);
+  await pickTool(page, 'Text',);
+  const point = await onSheet(page, { x: 0.3, y: 0.7, },);
+  await page.mouse.click(point.x, point.y,);
+  await page.keyboard.type('Ask',);
+  await page.keyboard.press('Control+z',);
+  expectColour(await seen(page, LINE_MIDDLE,), ink,);
+
+  await page.keyboard.press('Escape',);
+  await writeNote(page, { x: 0.3, y: 0.7, }, 'Ask a grown-up',);
+  await page.keyboard.press('Control+z',);
+  expect(await notes(page,),).toEqual([],);
+  expectColour(await seen(page, LINE_MIDDLE,), ink,);
+},);
+
+test('Escape drops the note being typed without a trace, typed or empty', async ({ page, },) => {
+  await pickTool(page, 'Text',);
+  const point = await onSheet(page, { x: 0.3, y: 0.7, },);
+  for (const typed of ['Never mind', '',]) {
+    await page.mouse.click(point.x, point.y,);
+    await page.keyboard.type(typed,);
+    await page.keyboard.press('Escape',);
+    await expect(page.locator('#text-layer input',),).toHaveCount(0,);
+    await expect(page.getByRole('button', { name: 'Undo', },),).toBeDisabled();
+  }
+},);
+
 test('draws in the chosen colour and width, and the eraser cuts the line in two', async ({ page, },) => {
   await page.getByLabel('Stroke color',).fill(CHOSEN_COLOUR,);
   await page.getByLabel('Stroke width',).fill(String(CHOSEN_WIDTH,),);

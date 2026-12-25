@@ -172,10 +172,17 @@ export function setupUndoHandlers(deps: UndoHandlerDeps,): {
     'keydown',
     function handleUndoRedoKey(event: KeyboardEvent,): void {
       /**
-       Skip when focus is inside a text input to preserve native text undo
+       Skip while a note is being typed, to preserve native text undo.
+       Radios, the colour well and the width slider keep focus after use and have no undo of their own,
+       and a note that has been set is read only.
        */
-      if (event.target
+      if ((event.target
         instanceof HTMLInputElement)
+        && (event.target
+          .type
+          === 'text')
+        && (!event.target
+          .readOnly))
         return;
 
       /**
