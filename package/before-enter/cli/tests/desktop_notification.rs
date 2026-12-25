@@ -249,9 +249,8 @@ fn check_on(
 /// Looks again and again until `look` finds something,
 /// and gives it.
 /// `<T>` is the type of what is found,
-/// chosen by the caller,
-/// and `impl Fn() -> Option<T>`
-/// is "a function that gives the thing or nothing".
+/// chosen by the caller.
+/// `impl Fn() -> Option<T>` is "a function that gives the thing or nothing".
 /// Why:
 /// The notification is posted by a process of its own,
 /// which may still be running when the check has ended.

@@ -254,7 +254,8 @@ fn arrived(calls: Option<&Calls>) -> usize {
 /// The least and the middle of some times,
 /// in milliseconds,
 /// worded for the log.
-/// `&mut Vec<Duration>` lends a list so that it can be sorted.
+/// `&mut [Duration]` lends the items of a list so that they can be sorted where they are;
+/// its sibling `Vec<Duration>` owns them.
 /// Why:
 /// The least is the cost with nothing in the way,
 /// and the middle what a person usually meets.
@@ -263,7 +264,7 @@ fn arrived(calls: Option<&Calls>) -> usize {
 /// ```ts
 /// const worded = (times: number[]) => `least ${Math.min(...times)} ms, middle ${median(times)} ms`;
 /// ```
-fn worded(times: &mut Vec<Duration>) -> String {
+fn worded(times: &mut [Duration]) -> String {
     times.sort();
     return format!(
         "least {:.2} ms, middle {:.2} ms",
