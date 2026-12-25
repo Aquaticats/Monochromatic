@@ -1749,6 +1749,49 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The release suite and the smoke test on Alpine, 2026-12-24
+
+- **Asked:**
+  two failures seen only on GitHub.
+- **Time:**
+  about 159 minutes,
+  509 tool calls,
+  a history of 366,000 tokens.
+- **Done:**
+  it asked whether the sound or only its log line was missing,
+  and found the test's first song to have no sound at all.
+  The container tasks mount the whole folder now,
+  so a new crate needs no line.
+- **Report against diff:**
+  it says what a rootful container does not show,
+  and that arm64 was not tried.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  well past the size at which a run is to be handed over.
+
+### The deck as a round button on Android, 2026-12-24
+
+- **Asked:**
+  the desktop's design,
+  and the owner's choices made while it ran.
+- **Time:**
+  about 150 minutes in three runs,
+  a history of up to 284,000 tokens each.
+- **Done:**
+  every rule was seen failing without its code,
+  and nothing of the motion lays the page out again.
+- **Report against diff:**
+  it lists what a tap or a screen reader does not do.
+- **Found by the session:**
+  the opened controls stood as a floating card in the middle of the window,
+  which the owner turned down at first sight:
+  they belong where the deck always stands.
+  The brief of the session had said "at the bottom" and no more.
+- **Rounds:**
+  two hand-overs.
+
 ### The media keys on the Mac, 2026-12-24
 
 - **Asked:**
@@ -6139,5 +6182,170 @@ which did the same for the container tests.
   Nothing calls the sending code,
   so the watcher could not hang there and has never shown a finding.
   It proved that with a run instead of only building what was asked.
+- **Rounds:**
+  one.
+
+### The mvm tests hold on a busy computer, 2026-12-24
+
+- **Asked:**
+  Find every test of mvm whose outcome the speed of the computer can decide,
+  and make it wait for its event instead.
+- **Time:**
+  Four hours and three minutes,
+  2,137 tool calls:
+  four times the hour a task should take.
+- **Done:**
+  Four commits over 111 files.
+  One switch slows every stand-in program,
+  and a run of all 164 test files with it found the cases that time decides.
+  Limits stand in one file,
+  answers wait to be released by the case,
+  and a deadline that has to run out is tried again with twice the time.
+  On the way it found two tests that had started a real background job on this computer in every run,
+  and a program limit of five seconds that ignored its own setting.
+  Fourteen breaks on purpose,
+  each with the test that fails.
+- **Report against diff:**
+  They agree.
+  It names a first full run that ended red and whose output it had cut off,
+  so nobody knows which test that was.
+- **Found by the session:**
+  Read by the session,
+  the shared parts and the largest test files.
+  One line mended after the merge:
+  a test written on `main` meanwhile used a constant this change removes,
+  and the type check named it.
+- **Rounds:**
+  "Every test of the package" was too large a task for one agent;
+  the slow run that finds them and the mending of each file would have been two.
+
+### A command removes a dead index lock as a commit does, 2026-12-24
+
+- **Asked:**
+  Let a merge,
+  an add and a pull remove a dead empty `index.lock` at once,
+  by the proof a commit already uses.
+- **Time:**
+  Three rounds,
+  the last of 47 minutes.
+- **Done:**
+  Four commits.
+  The proof is moved to where both the service and the commands may use it,
+  not copied.
+  Asked for a condition on the process namespace,
+  it built it and named what that condition still leaves open:
+  a command in a user namespace of its own cannot read the open files of a Git outside.
+  The second condition was added for that.
+  Each condition is shown red without it.
+- **Report against diff:**
+  They agree.
+  It says which wider set of tests it did not run again after the last round.
+- **Found by the session:**
+  Two conditions were added by the session,
+  the second one from the writer's own remark.
+- **Rounds:**
+  It found a test that waits three seconds by the clock and fails under load,
+  and showed the cause by setting the wait to nothing.
+
+### The sweep of lock records looks at every worktree, 2026-12-24
+
+- **Asked:**
+  Before a record of a lock's holder is removed,
+  look for a standing lock in the common Git directory and in each linked worktree,
+  however full the common one is.
+- **Time:**
+  37 minutes,
+  152 tool calls.
+- **Done:**
+  Two commits.
+  Each Git directory counts for itself,
+  and a directory that cannot be seen whole keeps every record.
+  The number of folders read for a hundred worktrees is counted in a test:
+  204.
+  The limit has its measured reason beside it.
+- **Report against diff:**
+  They agree.
+  It names one skipped folder as its own choice,
+  and one guard it did not break on purpose.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It found the same weakness in the pass a command makes itself,
+  in a file it was not to touch,
+  and said so instead of reaching for it.
+
+### A pack that arrives within one clock tick is seen, 2026-12-24
+
+- **Asked:**
+  Find an object whose pack arrived in the same clock tick as the last recorded change,
+  and do not let one unreadable pack index end the whole listing.
+- **Time:**
+  38 minutes,
+  110 tool calls.
+- **Done:**
+  One commit.
+  A folder time younger than a tenth of a second is not trusted,
+  as Git treats its own index.
+  An index is passed over exactly where Git refuses it,
+  read from Git's source and quoted;
+  one that only Git can read still hands the store to Git.
+  An older test expected the opposite for a junk index,
+  and it says so.
+- **Report against diff:**
+  They agree,
+  with a table of each guard,
+  the tests that fail without it and the log.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Small tasks with one result took half an hour each and needed no second round.
+
+### The TypeScript package for notifications, 2026-12-24
+
+- **Asked:**
+  TypeScript programs post through the Rust notification crate,
+  shown by a test on a private bus.
+- **Time:**
+  61 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  in two packages after the shape of `package/fs-id`,
+  with each difference explained in the README.
+  It also fixed the crate,
+  which called a missing bus an unknown failure.
+- **Report against diff:**
+  the diff bore it out,
+  and the package built and passed its tests from `main`.
+- **What to watch:**
+  it read 585,000 tokens,
+  far past the mark at which a fresh agent is cheaper.
+  The library and the package could have been two tasks.
+- **Rounds:**
+  one.
+
+### Notification channels tried on a real Plasma, 2026-12-24
+
+- **Asked:**
+  run five statements that had only been read in Plasma's source,
+  in a container,
+  and change nothing in the repository.
+- **Time:**
+  93 minutes,
+  ended after the session said the report was enough.
+- **Done:**
+  all five,
+  each with a control that popped up.
+  It found what the source reading had missed:
+  only a channel file with an `Event` group keeps a notification in the history,
+  and `kwriteconfig6 --notify` loses its signal at times.
+- **What to watch:**
+  its first interim answer said `--notify` works,
+  after one run.
+  Counting 120 tries corrected it.
+  The session had used the command on the owner's machine by then.
+  It also went on repeating runs after the report answered the question.
 - **Rounds:**
   one.

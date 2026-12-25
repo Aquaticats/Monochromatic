@@ -73,7 +73,7 @@ export function wasNeverSent(messages: string,): boolean {
 }
 
 /**
- Longest the `true` may take, from the environment or the default.
+ Longest the `true` or an `ssh -O` may take, from the environment or the default.
 
  @returns milliseconds
  */
@@ -190,7 +190,7 @@ export async function endKeptConnection({
       operation,
       KEPT_DESTINATION,
     ],
-    deadlineMs: PROBE_TIMEOUT_MS,
+    deadlineMs: probeTimeoutMs(),
     forwardStdin: false,
     // A run that removes its machine after an interrupt keeps its `gcloud`
     // out of the reach of the next one; ending the connection stays out too.

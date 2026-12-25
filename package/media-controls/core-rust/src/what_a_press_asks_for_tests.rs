@@ -5,6 +5,16 @@ use std::time::Duration;
 use playwire::Event;
 use playwire::Repeat;
 
+/// What:
+///     A second import from the file under test.
+/// Why:
+///     Its reading of a position is tested here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askedPosition } from './what_a_press_asks_for.ts';
+/// ```
+use super::asked_position;
 use super::request_for;
 use crate::what_the_app_says_and_hears::NowPlaying;
 use crate::what_the_app_says_and_hears::Request;
@@ -112,4 +122,16 @@ fn what_the_app_does_not_offer_asks_nothing() {
     for event in events {
         assert_eq!(request_for(&event, &last(Some(DURATION))), None);
     }
+}
+
+/// The system's number for a position:
+/// only a real position comes through,
+/// the conversion never panics.
+#[test]
+fn a_number_that_is_no_position_gives_none() {
+    for refused in [-1.0, f64::NAN, f64::NEG_INFINITY, f64::INFINITY, 1e300] {
+        assert_eq!(asked_position(refused), None, "{refused}");
+    }
+    assert_eq!(asked_position(0.0), Some(Duration::ZERO));
+    assert_eq!(asked_position(12.5), Some(Duration::from_millis(12_500)));
 }

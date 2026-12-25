@@ -104,18 +104,12 @@ export function packageTestsShardCountOf({ packages, }: { readonly packages: str
     },
     0,
   );
-  // More shards than packages would leave a shard with nothing to test, which the step refuses.
-  return Math.min(
-    shardCountOfWork({
-      estimatedMilliseconds: estimated,
-      targetMilliseconds: PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
-      setupMilliseconds: PACKAGE_TESTS_SETUP_MILLISECONDS,
-    },),
-    Math.max(
-      1,
-      folders.length,
-    ),
-  );
+  return shardCountOfWork({
+    estimatedMilliseconds: estimated,
+    targetMilliseconds: PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
+    setupMilliseconds: PACKAGE_TESTS_SETUP_MILLISECONDS,
+    packageCount: folders.length,
+  },);
 }
 
 /**

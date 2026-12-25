@@ -18,12 +18,6 @@
 //! export function syncTools(ctx: Context, only?: string[]): SyncReport;
 //! ```
 
-/// Imports the recovery of a killed install and the newest-only rule applied to an older repository tool.
-use super::recovering_a_killed_install::{
-    older_version_rule,
-    recover_a_killed_install,
-    settle_the_newest_only_rule,
-};
 /// Imports the root that holds the winning copy of a repository-published tool.
 use super::super::across_roots::winning_root;
 /// Imports what a recovery that failed answers.
@@ -65,6 +59,12 @@ use super::super::observe::{
 };
 /// Imports `write_tool_env` from `super::super::tool_env`.
 use super::super::tool_env::write_tool_env;
+/// Imports the recovery of a killed install and the newest-only rule applied to an older repository tool.
+use super::recovering_a_killed_install::{
+    older_version_rule,
+    recover_a_killed_install,
+    settle_the_newest_only_rule,
+};
 /// Imports what the run says about a declared bin the exposure folder links nowhere.
 use super::the_bins_that_did_not_resolve::the_bins_that_did_not_resolve;
 /// Imports the order the tools are installed in.

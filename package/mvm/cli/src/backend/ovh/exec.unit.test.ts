@@ -19,7 +19,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { ovhRun, } from '../../../dist/final/node/index.mjs';
@@ -41,6 +40,7 @@ import {
   type RecordedCall,
   type StandIn,
 } from './fixture.ovh-api-stand-in.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Stand-in answers
 

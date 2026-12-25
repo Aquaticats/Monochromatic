@@ -138,10 +138,7 @@ fn run_systemctl(arguments: &[&str]) -> Result<String, String> {
                     return Ok(String::from_utf8_lossy(&output.stdout).to_string());
                 }
                 let complaint = String::from_utf8_lossy(&output.stderr).trim().to_string();
-                return Err(format!(
-                    "systemctl {} failed: {complaint}",
-                    words.join(" ")
-                ));
+                return Err(format!("systemctl {} failed: {complaint}", words.join(" ")));
             }
             Ok(None) => {
                 if Instant::now() >= deadline {
@@ -392,16 +389,10 @@ pub fn install_and_report(
 ) -> i32 {
     match install_watch_service(repository, binary, unit_directory, enable) {
         Ok(lines) => {
-            let mut event = Event::new(
-                "result",
-                "watch-service-installed",
-                &lines.join("; "),
-            );
+            let mut event = Event::new("result", "watch-service-installed", &lines.join("; "));
             event.set_field(
                 "unit",
-                serde_json::Value::from(
-                    unit_directory.join(SERVICE_NAME).display().to_string(),
-                ),
+                serde_json::Value::from(unit_directory.join(SERVICE_NAME).display().to_string()),
             );
             event.set_field("lines", serde_json::Value::from(lines));
             sink.emit(event);

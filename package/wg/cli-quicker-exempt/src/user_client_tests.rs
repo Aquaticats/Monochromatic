@@ -304,10 +304,7 @@ fn a_pipe_held_open_by_a_grandchild_does_not_stall_the_client() {
     let pid_file = directory.join("grandchild.pid");
     let fake = script(
         &directory,
-        &format!(
-            "sleep 5 & echo $! > '{}'; echo 'u 42'",
-            pid_file.display()
-        ),
+        &format!("sleep 5 & echo $! > '{}'; echo 'u 42'", pid_file.display()),
     );
     let client = UserClient {
         program: fake.to_string_lossy().into_owned(),

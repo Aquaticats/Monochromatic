@@ -40,6 +40,8 @@ use crate::view_types::{
     Observed,
     Planned,
 };
+/// Imports `clock_lost` from `crate::watch`.
+use crate::watch::clock_lost;
 /// Imports `CachedDir`,
 /// `CachedFile`,
 /// `WatchCache` from `crate::watch_cache`.
@@ -56,20 +58,18 @@ use crate::watch_changes::{
     events_lost,
     needs_full_rescan,
 };
-/// Imports `clock_lost` from `crate::watch`.
-use crate::watch::clock_lost;
-/// Imports `Event`,
-/// `EventKind` from `notify`.
-use notify::{
-    Event,
-    EventKind,
-};
 /// Imports notify event kinds.
 use notify::event::{
     Flag,
     ModifyKind,
     RemoveKind,
     RenameMode,
+};
+/// Imports `Event`,
+/// `EventKind` from `notify`.
+use notify::{
+    Event,
+    EventKind,
 };
 /// Imports `BTreeSet` from `std::collections`.
 use std::collections::BTreeSet;
@@ -118,7 +118,9 @@ impl Rule for CopyRule {
         view: &mut View,
     ) -> Result<RulePlan, Diagnostic> {
         self.calls.fetch_add(1, Ordering::SeqCst);
-        let mut content = view.read_bytes_at_most(self.input, u64::MAX)?.unwrap_or_default();
+        let mut content = view
+            .read_bytes_at_most(self.input, u64::MAX)?
+            .unwrap_or_default();
         content.extend_from_slice(b"!");
         return Ok(RulePlan {
             changes: vec![Change::Write {
@@ -166,10 +168,7 @@ fn planned_bytes(
 #[test]
 fn one_changed_input_replans_only_its_rule() {
     let dir = scratch_dir();
-    write_files(
-        dir.path(),
-        &[("a.txt", "a\n"), ("b.txt", "b\n")],
-    );
+    write_files(dir.path(), &[("a.txt", "a\n"), ("b.txt", "b\n")]);
     let first_calls = Arc::new(AtomicUsize::new(0));
     let second_calls = Arc::new(AtomicUsize::new(0));
     let rules: Vec<Box<dyn Rule>> = vec![
@@ -186,11 +185,7 @@ fn one_changed_input_replans_only_its_rule() {
             calls: second_calls.clone(),
         }),
     ];
-    let mut first_report = plan_run_with_cache(
-        dir.path(),
-        &rules,
-        Some(WatchCache::default()),
-    );
+    let mut first_report = plan_run_with_cache(dir.path(), &rules, Some(WatchCache::default()));
     assert!(first_report.errors.is_empty(), "{:?}", first_report.errors);
     assert_eq!(first_calls.load(Ordering::SeqCst), 1);
     assert_eq!(second_calls.load(Ordering::SeqCst), 1);
@@ -210,7 +205,10 @@ fn one_changed_input_replans_only_its_rule() {
     let third_report = plan_run_with_cache(dir.path(), &rules, Some(cache));
     assert_eq!(first_calls.load(Ordering::SeqCst), 2);
     assert_eq!(second_calls.load(Ordering::SeqCst), 1);
-    assert_eq!(planned_bytes(&third_report, "out-a.txt"), b"changed a\n!".to_vec());
+    assert_eq!(
+        planned_bytes(&third_report, "out-a.txt"),
+        b"changed a\n!".to_vec()
+    );
     assert_eq!(planned_bytes(&third_report, "out-b.txt"), b"b\n!".to_vec());
 }
 
@@ -268,9 +266,7 @@ fn changed_directory_listing_invalidates_the_copy() {
     let mut second_view = View::new_cached(dir.path(), cache);
     let second = second_view.list("pkg").expect("the directory is listable");
     assert_eq!(second.len(), 2, "{second:?}");
-    assert!(second
-        .iter()
-        .any(|(name, _)| return name == "two.txt"));
+    assert!(second.iter().any(|(name, _)| return name == "two.txt"));
 }
 
 /// What:
@@ -289,8 +285,8 @@ fn lost_events_require_a_full_rescan() {
     let overflow = Event::new(EventKind::Other).set_flag(Flag::Rescan);
     assert!(events_lost(&Ok(overflow.clone())));
     assert!(needs_full_rescan(&Ok(overflow), &watched));
-    let replaced = Event::new(EventKind::Remove(RemoveKind::Folder))
-        .add_path(PathBuf::from("/repo/pkg"));
+    let replaced =
+        Event::new(EventKind::Remove(RemoveKind::Folder)).add_path(PathBuf::from("/repo/pkg"));
     assert!(!events_lost(&Ok(replaced.clone())));
     assert!(needs_full_rescan(&Ok(replaced.clone()), &watched));
     assert_eq!(
@@ -337,9 +333,7 @@ fn changed_paths_invalidate_their_copies_and_parent_listings() {
         content: None,
         has_markers: false,
     };
-    cache
-        .files
-        .insert("pkg/a.txt".to_string(), absent.clone());
+    cache.files.insert("pkg/a.txt".to_string(), absent.clone());
     cache.files.insert("other.txt".to_string(), absent);
     let listing = CachedDir {
         stamp: None,
@@ -368,11 +362,19 @@ fn changed_paths_invalidate_their_copies_and_parent_listings() {
 /// ```
 #[test]
 fn clock_jump_requests_rescan() {
-    assert!(clock_lost(Duration::from_secs(60), Duration::from_millis(500)));
-    assert!(clock_lost(Duration::from_millis(500), Duration::from_secs(60)));
-    assert!(!clock_lost(Duration::from_millis(500), Duration::from_millis(510)));
+    assert!(clock_lost(
+        Duration::from_secs(60),
+        Duration::from_millis(500)
+    ));
+    assert!(clock_lost(
+        Duration::from_millis(500),
+        Duration::from_secs(60)
+    ));
+    assert!(!clock_lost(
+        Duration::from_millis(500),
+        Duration::from_millis(510)
+    ));
 }
-
 
 /// What:
 ///  A plain plan without a watch cache calls every rule on every call.

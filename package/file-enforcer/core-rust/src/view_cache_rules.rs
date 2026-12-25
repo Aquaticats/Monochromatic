@@ -181,7 +181,8 @@ impl View {
             self.unsettled_sources.insert(path.clone());
         }
         for (path, (stamp, digest)) in dirs {
-            self.checked_dirs.insert(path.clone(), (*stamp, digest.clone()));
+            self.checked_dirs
+                .insert(path.clone(), (*stamp, digest.clone()));
             if !self.dirs.contains_key(path)
                 && let Some(cache) = &self.cache
                 && let Some(entry) = cache.dirs.get(path)
