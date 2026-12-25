@@ -149,7 +149,9 @@ internal fun rowsOfFileList(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (pairs instanceof PackedFileList && facts instanceof FactsInRows && facts.fillInto(pairs.tracks, unit)) return new LibraryRows(pairs.tracks);
+    // if (pairs instanceof PackedFileList && facts instanceof FactsInRows && facts.fillInto(pairs.tracks, unit)) {
+    //   return new LibraryRows(pairs.tracks);
+    // }
     // ```
     if (pairs is PackedFileList && facts is FactsInRows && facts.fillInto(pairs.tracks, unit)) {
         return LibraryRows(pairs.tracks)
@@ -235,7 +237,8 @@ private fun rowsOfFileListWithMissing(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const factsInRows = packedFile?.factsInRows || facts.isEmpty() || (facts instanceof FactsInRows && facts.fillInto(packed, unit));
+    // const factsInRows = packedFile?.factsInRows || facts.isEmpty() ||
+    //   (facts instanceof FactsInRows && facts.fillInto(packed, unit));
     // ```
     /** Whether the facts stand in the kept rows already, or none are known. */
     val factsInRows: Boolean = packedFile?.factsInRows == true || facts.isEmpty() ||

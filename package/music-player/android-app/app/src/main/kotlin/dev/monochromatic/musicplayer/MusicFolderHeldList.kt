@@ -441,7 +441,10 @@ internal class MusicFolderHeldListFiles(
      * ```ts
      * read(folder: string): HeldList {
      *   let shared = reads.get(folder);
-     *   if (!shared) { shared = new SharedHeldRead(); reads.set(folder, shared); shared.list = readFile(folder); shared.done.countDown(); }
+     *   if (!shared) {
+     *     shared = new SharedHeldRead(); reads.set(folder, shared);
+     *     shared.list = readFile(folder); shared.done.countDown();
+     *   }
      *   else shared.done.await();
      *   return shared.list;
      * }
@@ -509,7 +512,10 @@ internal class MusicFolderHeldListFiles(
      *
      * In TS you'd write (pseudocode):
      * ```ts
-     * stamp(folder: string): HeldListStamp | undefined { const d = sha256(); if (!scan(folder, d, () => {})) return undefined; return { digest: hex(d), sealed }; }
+     * stamp(folder: string): HeldListStamp | undefined {
+     *   const d = sha256();
+     *   return scan(folder, d, () => {}) ? { digest: hex(d), sealed } : undefined;
+     * }
      * ```
      */
     override fun stamp(folder: String): HeldListStamp? {

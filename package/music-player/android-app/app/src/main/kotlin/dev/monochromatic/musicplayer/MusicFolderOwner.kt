@@ -322,7 +322,10 @@ internal class MusicFolderOwner(
      *
      * In TS you'd write (pseudocode):
      * ```ts
-     * heldRowsOf(folder: string): Promise<PackedTracks | undefined> { return use(folder).then((c) => c.held.then((h) => h instanceof PackedFileList && h.tracks.size > 0 ? h.tracks : undefined)); }
+     * async heldRowsOf(folder: string): Promise<PackedTracks | undefined> {
+     *   const held = await (await use(folder)).held;
+     *   return held instanceof PackedFileList && held.tracks.size > 0 ? held.tracks : undefined;
+     * }
      * ```
      */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -501,10 +504,11 @@ internal class MusicFolderOwner(
     private fun readAnswers(current: OpenFolder) {
         try {
             current.facade.start()
-            // What:     `if (heldLists.keeps(current.folder)) runBlocking { current.held.await() }` waits for the one read.
+            // What:     `if (heldLists.keeps(current.folder)) runBlocking { current.held.await() }`
+            //           waits for the one read.
             // Why:      the address of a provider whose ids are not paths comes from the kept list; waiting for that
-            //           same read lets the opening's rows match the list in memory instead of holding a level and length
-            //           by path for every song.
+            //           same read lets the opening's rows match the list in memory
+            //           instead of holding a level and length by path for every song.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -561,13 +565,16 @@ internal class MusicFolderOwner(
                 unit = current.folder,
             ).also { begun ->
                 current.reading = begun
-                // What:     `known.takeColumns(current.folder, installed, ticket)` makes the installed rows the columns.
+                // What:     `known.takeColumns(current.folder, installed, ticket)`
+                //           makes the installed rows the columns.
                 // Why:      each run's levels then stand in the list in memory rather than in a map by address.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
                 // const rows = known.listHeld() ?? heldRowsOfOpen(current);
-                // if (rows !== null && !answer.failed && !begun.levelsInRows) known.takeColumns(current.folder, rows, ticket);
+                // if (rows !== null && !answer.failed && !begun.levelsInRows) {
+                //   known.takeColumns(current.folder, rows, ticket);
+                // }
                 // ```
                 /** Rows the opening compares with, or null. */
                 val installedRows: PackedTracks? = known.listHeld() ?: heldRowsOfOpen(current)
@@ -768,7 +775,8 @@ internal class MusicFolderOwner(
         } catch (expectedFailure: Exception) {
             reportFailure(expectedFailure)
         } finally {
-            // The kept file's stamp stands beside the list, so comparing a later walk asks neither the file nor a hash pass.
+            // The kept file's stamp stands beside the list,
+            // so comparing a later walk asks neither the file nor a hash pass.
             current.held.complete(held)
             kept?.let { found -> heldNow = current.folder to found }
         }
@@ -836,7 +844,7 @@ internal class MusicFolderOwner(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const before = remembered ?? (() => { const s = heldLists.stamp(folder); return s ? { digest: s.digest, sealed: s.sealed } : undefined; })();
+        // const before = remembered ?? heldLists.stamp(folder);
         // ```
         /** What stands in the file now, from memory or read piece by piece. */
         val before: HeldKept? = remembered ?: heldLists.stamp(folder)?.let { stamp ->

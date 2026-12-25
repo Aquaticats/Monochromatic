@@ -103,7 +103,10 @@ internal class OpeningRead(
      * ```ts
      * function buildMatched() {
      *   const found = matched; if (!found) return; matched = null;
-     *   if (installed) { if (!continued) { built.continueFrom(installed.rows); continued = true; } matchedWhenBuilt = found; }
+     *   if (installed) {
+     *     if (!continued) { built.continueFrom(installed.rows); continued = true; }
+     *     matchedWhenBuilt = found;
+     *   }
      * }
      * ```
      */
@@ -134,9 +137,10 @@ internal class OpeningRead(
         if (rows != null && matched?.cardinality() == rows.size) {
             return rows
         }
+        // First the building, which says what matched: a song gone from the file matched nothing and is left out.
+        buildMatched()
         /** The matched positions kept when the comparing ended, or null. */
         val keptPositions: BitSet? = matchedWhenBuilt
-        buildMatched()
         if (rows != null && keptPositions != null) {
             /** The rows that stand, the installed rows and the added ones after them. */
             val after: PackedRows = built.rowsAdded()

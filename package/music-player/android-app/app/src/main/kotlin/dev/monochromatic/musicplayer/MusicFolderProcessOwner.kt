@@ -262,7 +262,9 @@ object MusicFolderProcessOwner {
      *
      * In TS you'd write (pseudocode):
      * ```ts
-     * heldRowsOf(context: Context, folder: Uri): Promise<PackedTracks | undefined> { return of(context).heldRowsOf(folder.toString()); }
+     * heldRowsOf(context: Context, folder: Uri): Promise<PackedTracks | undefined> {
+     *   return of(context).heldRowsOf(folder.toString());
+     * }
      * ```
      */
     internal fun heldRowsOf(context: Context, folder: Uri): Deferred<PackedTracks?> =

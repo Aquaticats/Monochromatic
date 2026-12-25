@@ -62,7 +62,9 @@ internal class FactsInRows(private val rows: PackedTracks) : AbstractMap<String,
      *
      * In TS you'd write (pseudocode):
      * ```ts
-     * isEmpty(): boolean { return !this.rows.indices.some((at) => this.rows.sizeBytesAt(at) !== 0n || this.rows.modifiedMsAt(at) !== 0n); }
+     * isEmpty(): boolean {
+     *   return !this.rows.indices.some((at) => this.rows.sizeBytesAt(at) !== 0n || this.rows.modifiedMsAt(at) !== 0n);
+     * }
      * ```
      */
     override fun isEmpty(): Boolean =
@@ -102,15 +104,7 @@ internal class FactsInRows(private val rows: PackedTracks) : AbstractMap<String,
             target.rows.fill(here, target.order[right])
             /** Which path comes first; equal ones give zero. */
             val order: Int = source.compareTo(here)
-            if (order < 0) {
-                left += 1
-                continue
-            }
-            if (order > 0) {
-                right += 1
-                continue
-            }
-            if (target.isNotKnownYet(right)) {
+            if (order == 0 && target.isNotKnownYet(right)) {
                 /** Size these rows hold for the file. */
                 val size: Long = rows.sizeBytesAt(left)
                 /** Time these rows hold for the file. */
@@ -119,8 +113,13 @@ internal class FactsInRows(private val rows: PackedTracks) : AbstractMap<String,
                     target.rows.setFirstFacts(target.order[right], number, size, time)
                 }
             }
-            left += 1
-            right += 1
+            // The list whose path comes first goes on; at equal paths both do.
+            if (order <= 0) {
+                left += 1
+            }
+            if (order >= 0) {
+                right += 1
+            }
         }
         return true
     }
