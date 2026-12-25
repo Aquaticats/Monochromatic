@@ -1041,7 +1041,8 @@ await describe({
               'bin',
             );
             /**
-             Signal Node blocks in itself; macOS has no `env` that unblocks it.
+             Signal Node leaves blocked when its inspector is off, as the option below turns it; macOS has no `env` that
+             unblocks it.
              */
             const signal = ON_LINUX ? 'USR1' : 'TERM';
             standIn({
@@ -1069,6 +1070,7 @@ await describe({
                     GUARD_FOLDER,
                     bin,
                   ],),
+                  extra: { NODE_OPTIONS: '--disable-sigusr1', },
                 },),
               },
             );
@@ -1145,8 +1147,9 @@ await describe({
               searchPath: searchPathOf([],),
             },);
             /**
-             What a start through the guard inherits, with a Node warning on the way as well. The preload waits after it,
-             so Node prints the warning before the guard runs, and printing it is what leaves a stream non-blocking.
+             What a start through the guard inherits, with Node's inspector off, so that it leaves `SIGUSR1` blocked, and a
+             Node warning on the way. The preload waits after the warning, so Node prints it before the guard runs, and
+             printing it is what leaves a stream non-blocking.
              */
             const guarded = started({
               words,
@@ -1156,7 +1159,7 @@ await describe({
                 bin,
               ],),
               extra: {
-                NODE_OPTIONS: '--import=data:text/javascript,process.emitWarning(String(1));await(new(Promise)((done)=>setTimeout(done,10)))',
+                NODE_OPTIONS: '--disable-sigusr1 --import=data:text/javascript,process.emitWarning(String(1));await(new(Promise)((done)=>setTimeout(done,10)))',
               },
             },);
             expect(guarded.stderr,).toContain('could not check //unreadable:task',);

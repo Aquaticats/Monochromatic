@@ -2,9 +2,12 @@
  Turns the guard's own process into Pants, so that signals, the exit status, the terminal and standard streams are
  Pants' own, with no process in between.
 
- Node blocks `SIGUSR1` and ignores `SIGPIPE` and `SIGXFSZ` in itself, and a replaced process keeps both, down to the
- tasks Pants runs. GNU `env` puts all three back. Where `env` cannot (macOS), `SIGPIPE` and `SIGXFSZ` are put back by
- listening to them, and `SIGUSR1` stays blocked. Imports only `node:` modules.
+ Node ignores `SIGPIPE` and `SIGXFSZ` in itself, and blocks `SIGUSR1` until its inspector's signal handler starts,
+ which it never does under the permission model (agent sessions here set `NODE_OPTIONS=--permission-audit`) or with
+ `--disable-sigusr1`. A replaced process keeps all of it, down to the tasks Pants runs. GNU `env` puts all three back.
+ Where `env` cannot (macOS), `SIGPIPE` and `SIGXFSZ` are put back by listening to them, and a blocked `SIGUSR1` stays
+ blocked. Record: `doc/troubleshooting/node-execve-hands-on-nodes-own-signal-state-and-non-blocking-streams.md`.
+ Imports only `node:` modules.
 
  @module
  */
