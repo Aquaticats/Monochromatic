@@ -57,7 +57,7 @@
     "buildMemory": "13g",
     "buildContainerLimits": {
       "memory": "13g",
-      "cpus": 2,
+      "cpus": 4,
       "pidsLimit": 512
     },
     "limitsOff": [
@@ -71,7 +71,7 @@
       "--init",
       "--network=none",
       "--memory=13g",
-      "--cpus=2",
+      "--cpus=4",
       "--pids-limit=512"
     ]
   },
@@ -92,7 +92,7 @@
     "--init",
     "--network=none",
     "--memory=13g",
-    "--cpus=2",
+    "--cpus=4",
     "--pids-limit=512",
     "--blkio-weight=10",
     "--cgroup-conf=io.weight=10"

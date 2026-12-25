@@ -111,9 +111,12 @@ const GITHUB_RUNNER_MEMORY_BYTES: u64 = 16 * 1024 * 1024 * 1024;
 /// The part of the GitHub runner's memory left to its own system and Podman,
 /// two gibibytes.
 const RUNNER_SYSTEM_RESERVE: &str = "2g";
+/// The number of processors a GitHub runner has,
+/// four.
+const GITHUB_RUNNER_PROCESSORS: u32 = 4;
 
 #[test]
-fn the_build_image_takes_one_job_inside_a_bound_that_fits_the_runner() {
+fn the_build_image_uses_the_runner_processors_inside_a_bound_that_fits_the_runner() {
     let containerfile: String = build_image_containerfile_text();
     let jobs_line: &str = containerfile
         .lines()
@@ -125,8 +128,21 @@ fn the_build_image_takes_one_job_inside_a_bound_that_fits_the_runner() {
         .next()
         .expect("the job count is a token");
     assert_eq!(
-        jobs, "1",
-        "one Cargo job keeps one large compiler resident at a time"
+        jobs,
+        GITHUB_RUNNER_PROCESSORS.to_string().as_str(),
+        "the build image's Cargo jobs cover every runner processor"
+    );
+    let project = make_project("runner-bounds");
+    let environment = environment_for(&project, &Value::Null);
+    let bounds = fuzz_command_bounds(&environment);
+    let cpu_argument: String = format!("--cpus={GITHUB_RUNNER_PROCESSORS}");
+    assert!(
+        bounds
+            .build_limits
+            .iter()
+            .any(|argument| return argument == &cpu_argument),
+        "the compile and lint containers may use every runner processor: {:?}",
+        bounds.build_limits
     );
     both_containers_fit(
         BUILD_MEMORY,
