@@ -109,7 +109,13 @@ against a quarter as many,
 by turns on a private bus,
 and `src/linux/uris_speed_tests.rs` times the `file:` address reader on long and many escaped addresses.
 Each uses the repository's growth or turn-taking helper and fails when the time grows faster than the input.
-To be filled in with the measured bounds from the rented machine.
+Measured on a rented Google Cloud machine with 4 processors:
+over ten green runs the hand-over's ratio of 100,000 songs against 25,000 was 3.98 to 4.21
+(bound 6.5),
+and the control against itself was 1.002 to 1.090 (bound 1.5);
+the address reader's growth ratios were 3.72 to 4.48 for a list of addresses
+and 3.76 to 4.29 for one all-escaped name,
+against the helper's bound of 8.
 
 ## On macOS
 

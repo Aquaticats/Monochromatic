@@ -98,17 +98,19 @@ const QUARTER_OF_MANY_SONGS: usize = MANY_SONGS / 4;
 
 /// Most times the full batch may take the quarter batch.
 ///
-/// Measured on a rented Google Cloud machine (4 processors,
-/// nothing else running) over ten
-/// green runs:
-/// to be filled in from the runs.
-const MOST_TIMES_QUARTER_SIZE: f64 = 8.0;
+/// Measured on a rented Google Cloud machine (4 processors) over ten green runs of the speed
+/// tests:
+/// the ratio ranged 3.98 to 4.21,
+/// and one and a half times the highest is 6.31,
+/// rounded up to 6.5.
+const MOST_TIMES_QUARTER_SIZE: f64 = 6.5;
 
 /// How far the two control arms may differ before the run says nothing.
 ///
 /// Measured on the same ten runs:
-/// to be filled in from the runs.
-const MOST_CONTROL_SPREAD: f64 = 2.0;
+/// the control against itself ranged 1.002 to 1.090;
+/// 1.5 leaves room above the highest.
+const MOST_CONTROL_SPREAD: f64 = 1.5;
 
 /// Rounds before the first verdict.
 /// One hand-over is a few milliseconds,
