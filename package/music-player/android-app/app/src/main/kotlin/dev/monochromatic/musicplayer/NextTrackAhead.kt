@@ -4,6 +4,18 @@
 
 package dev.monochromatic.musicplayer
 
+/** What of a track the engine has in memory when the track is to start. */
+internal enum class TrackInMemory {
+    /** It is the next track and its file was read ahead whole. */
+    NEXT_WHOLE,
+
+    /** It is the track that plays or played last, whose file the engine may still hold. */
+    PLAYING,
+
+    /** Nothing that a start could use. */
+    NO,
+}
+
 /** The next track's address and the state of its file, kept on the main thread. */
 internal class NextTrackAhead {
     /** Address of the track the controller says follows the playing one, or null when none does. */
@@ -48,6 +60,24 @@ internal class NextTrackAhead {
         generation += 1
         return hadHeld
     }
+
+    /** Whether [uri] is the next track and the engine holds its file, whole or not. */
+    fun holds(uri: String): Boolean = held && token != 0L && uri == desiredUri
+
+    /**
+     * What of [uri] a start can take from memory, whoever asks for the start: a tap, a skip or the end of the song
+     * before. [playingUri] is the track the engine has, and [nextIsWhole] asks the engine about a held next track.
+     */
+    fun inMemory(
+        uri: String,
+        playingUri: String?,
+        nextIsWhole: (Long) -> Boolean,
+    ): TrackInMemory =
+        when {
+            holds(uri) && nextIsWhole(token) -> TrackInMemory.NEXT_WHOLE
+            uri == playingUri -> TrackInMemory.PLAYING
+            else -> TrackInMemory.NO
+        }
 
     /** Whether the poller should open the next track's descriptor now. */
     fun shouldOpen(

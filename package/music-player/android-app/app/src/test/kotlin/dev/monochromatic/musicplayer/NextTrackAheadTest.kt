@@ -86,4 +86,28 @@ class NextTrackAheadTest {
         assertEquals("content://x/other", next.desiredUri)
         assertFalse(next.held)
     }
+
+    /** Whoever starts it, a track that was read ahead whole needs no file, and one read in part does. */
+    @Test
+    fun aStartTakesTheNextTrackFromMemoryOnceItIsWhole() {
+        assertEquals(TrackInMemory.NO, next.inMemory("content://x/next", "content://x/playing") { _ -> true })
+        openedAndHeld(61L)
+        /** Tokens the engine was asked about. */
+        val asked: MutableList<Long> = mutableListOf()
+        assertEquals(
+            TrackInMemory.NEXT_WHOLE,
+            next.inMemory("content://x/next", "content://x/playing") { token -> asked.add(token) },
+        )
+        assertEquals(listOf(61L), asked)
+        assertEquals(TrackInMemory.NO, next.inMemory("content://x/next", "content://x/playing") { _ -> false })
+        assertTrue("the bytes read so far still become the playing ones", next.holds("content://x/next"))
+        assertEquals(TrackInMemory.NO, next.inMemory("content://x/other", "content://x/playing") { _ -> true })
+    }
+
+    /** The song on repeat starts again from the bytes it was played from. */
+    @Test
+    fun aStartOfThePlayingTrackTakesItAgain() {
+        assertEquals(TrackInMemory.PLAYING, next.inMemory("content://x/playing", "content://x/playing") { _ -> true })
+        assertEquals(TrackInMemory.NO, next.inMemory("content://x/playing", null) { _ -> true })
+    }
 }

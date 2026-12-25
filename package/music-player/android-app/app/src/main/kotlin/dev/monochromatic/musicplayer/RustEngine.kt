@@ -1065,11 +1065,8 @@ class RustEngine(context: Context) : AudioEngine {
         // ```
         /** Gain that stands in memory for this track, or null on a miss. */
         val tableGain: Float? = MusicFolderMeasuring.gainInMemory(appContext, uri)
-        /** Whether the next track's held file is this load's track. */
-        val promotingNext: Boolean =
-            !keepsCurrent && nextAhead.held && nextAhead.token != 0L && uri == nextAhead.desiredUri
         /** Token of this load, so bytes read ahead for its track become the playing ones. */
-        val loadToken: Long = if (promotingNext) nextAhead.token else freshToken()
+        val loadToken: Long = if (nextAhead.holds(uri)) nextAhead.token else freshToken()
         pendingLoad = PendingLoad(
             generation = generation,
             uri = uri,
@@ -1085,18 +1082,18 @@ class RustEngine(context: Context) : AudioEngine {
         if (gainLookupNeeded(tableGain)) {
             launchGainLookup(generation = generation, uri = uri)
         }
-        if (!keepsCurrent && nextAhead.held && nextAhead.token != 0L && uri == nextAhead.desiredUri &&
-            NativeBridge.nativeEngineNextIsWhole(handle, nextAhead.token)
-        ) {
-            /** Token of the whole next track held in memory. */
-            val heldToken: Long = nextAhead.token
-            poller.post {
-                finishLoad(generation = generation, uri = uri, start = LoadStart.FromHeld(token = heldToken))
-            }
-            return
+        /** What of this track the engine has in memory. */
+        val inMemory: TrackInMemory = nextAhead.inMemory(uri = uri, playingUri = engineUri) { token ->
+            NativeBridge.nativeEngineNextIsWhole(handle, token)
         }
-        if (!keepsCurrent && uri == engineUri) {
-            poller.post { finishLoad(generation = generation, uri = uri, start = LoadStart.Again) }
+        /** The start that needs no file, or null; [finishLoad] opens the file after all when the engine says no. */
+        val withoutFile: LoadStart? = when (inMemory) {
+            TrackInMemory.NEXT_WHOLE -> LoadStart.FromHeld(token = loadToken)
+            TrackInMemory.PLAYING -> LoadStart.Again
+            TrackInMemory.NO -> null
+        }
+        if (withoutFile != null) {
+            poller.post { finishLoad(generation = generation, uri = uri, start = withoutFile) }
             return
         }
         descriptorOpener.open(uri) { outcome ->
@@ -1305,14 +1302,23 @@ class RustEngine(context: Context) : AudioEngine {
      * or from the playing track's held bytes again.
      */
     private sealed interface LoadStart {
+        /** Word for where the track's bytes come from, for the log. */
+        val from: String
+
         /** Starts from the descriptor an open answered with. */
-        class FromDescriptor(val outcome: DescriptorOutcome<ParcelFileDescriptor>) : LoadStart
+        class FromDescriptor(val outcome: DescriptorOutcome<ParcelFileDescriptor>) : LoadStart {
+            override val from: String = "file"
+        }
 
         /** Starts from the whole bytes held ahead under [token]. */
-        class FromHeld(val token: Long) : LoadStart
+        class FromHeld(val token: Long) : LoadStart {
+            override val from: String = "memory, read ahead"
+        }
 
         /** Starts again from the bytes held for the playing track. */
-        data object Again : LoadStart
+        data object Again : LoadStart {
+            override val from: String = "memory, played before"
+        }
     }
 
     /**
@@ -1412,6 +1418,7 @@ class RustEngine(context: Context) : AudioEngine {
             failOpening(load = load, reason = LoadFailure.UNREADABLE)
             return
         }
+        Log.i(LOG_TAG, "track start from=${start.from}")
         loadStarted(
             generation = generation,
             load = load,
