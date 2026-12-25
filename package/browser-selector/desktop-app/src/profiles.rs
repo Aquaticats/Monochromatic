@@ -79,11 +79,8 @@ impl Drop for CopiedDatabase {
 /// function copiedDatabase(original: string): CopiedDatabase | undefined;
 /// ```
 fn copied_database(original: &Path) -> Option<CopiedDatabase> {
-    // `var_os` reads a variable as operating system text; `unwrap_or_else` supplies the system temporary folder.
-    let base = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("monochromatic-browser-selector-reads");
+    // `user_runtime_dir` is GLib's answer for the login's runtime folder, from `XDG_RUNTIME_DIR`.
+    let base = gio::glib::user_runtime_dir().join("monochromatic-browser-selector-reads");
     fs::create_dir_all(&base).ok()?;
     // `fetch_add` reserves one number for this copy.
     let number = READS.fetch_add(1, Ordering::Relaxed);
@@ -94,11 +91,11 @@ fn copied_database(original: &Path) -> Option<CopiedDatabase> {
     fs::copy(original, &path).ok()?;
     let mut source_wal = original.as_os_str().to_os_string();
     source_wal.push("-wal");
-    let source_wal = PathBuf::from(source_wal);
-    if source_wal.is_file() {
+    let source_wal_path = PathBuf::from(source_wal);
+    if source_wal_path.is_file() {
         let mut target_wal = path.as_os_str().to_os_string();
         target_wal.push("-wal");
-        fs::copy(&source_wal, PathBuf::from(target_wal)).ok()?;
+        fs::copy(&source_wal_path, PathBuf::from(target_wal)).ok()?;
     }
     return Some(copied);
 }
@@ -248,19 +245,10 @@ fn single_component(name: &str) -> bool {
 }
 
 /// What:
-/// Reads a Firefox profile catalog and overlays its Selectable Profiles names and paths.
+/// Reads a Firefox profile catalog and overlays its Selectable Profiles names and paths,
+/// telling `follow` of each folder before reading it.
 /// Why:
 /// The picker needs current profiles from either storage format without duplicate paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function firefoxProfilesAt(root: Path): FirefoxProfile[];
-/// ```
-pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
-    return firefox_profiles_at_following(root, &mut |_| {});
-}
-
-/// Reads a Firefox profile catalog and tells `follow` of each folder before reading it.
 pub(crate) fn firefox_profiles_at_following(
     root: &Path,
     follow: &mut dyn FnMut(&Path),
@@ -356,20 +344,11 @@ pub(crate) fn firefox_profiles_at_following(
 }
 
 /// What:
-/// Reads the Firefox catalogs of every given folder into one list.
+/// Reads the Firefox catalogs of every given folder into one list,
+/// telling `follow` of each folder before reading it.
 /// Why:
 /// Firefox keeps catalogs in more than one place;
 /// a profile listed in two of them appears once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function firefoxProfilesIn(folders: Path[]): FirefoxProfile[];
-/// ```
-pub(crate) fn firefox_profiles_in(folders: &[PathBuf]) -> Vec<FirefoxProfile> {
-    return firefox_profiles_in_following(folders, &mut |_| {});
-}
-
-/// Reads the Firefox catalogs of every given folder and tells `follow` of each folder before reading it.
 pub(crate) fn firefox_profiles_in_following(
     folders: &[PathBuf],
     follow: &mut dyn FnMut(&Path),
@@ -431,19 +410,10 @@ pub(crate) fn profiles_for_firefox(
 }
 
 /// What:
-/// Reads display names and directory keys from Helium's `Local State` file.
+/// Reads display names and directory keys from Helium's `Local State` file,
+/// telling `follow` of the folder before reading it.
 /// Why:
 /// Passing a name in place of the directory key can create a new Chromium profile.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function heliumProfiles(root: Path): Profile[];
-/// ```
-pub(crate) fn helium_profiles(root: &Path) -> Vec<Profile> {
-    return helium_profiles_following(root, &mut |_| {});
-}
-
-/// Reads Helium's profile list and tells `follow` of the folder before reading it.
 pub(crate) fn helium_profiles_following(
     root: &Path,
     follow: &mut dyn FnMut(&Path),

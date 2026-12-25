@@ -44,19 +44,6 @@ use std::path::{
     PathBuf,
 };
 
-/// The methods GIO adds to a registered application.
-/// What:
-///     `AppInfoExt` is the trait (a set of methods,
-///     like a TS interface) that gives an application `commandline`.
-///     A method of a trait can be called only where the trait is imported.
-/// Why:
-///     A profile row is made from the entry's command line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { AppInfo } from 'gio';
-/// ```
-use gio::prelude::AppInfoExt;
 
 /// A row of the picker,
 /// from this crate.
@@ -158,18 +145,18 @@ fn is_firefox(id: &str) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function profileLauncher(application: AppInfo): ProfileLauncher | undefined;
+/// function profileLauncher(commandline: string | undefined): ProfileLauncher | undefined;
 /// ```
-fn profile_launcher(application: &gio::AppInfo) -> Option<ProfileLauncher> {
-    // What:     `.commandline()?` takes the command line, or leaves with "nothing". `shell_parse_argv` splits it
+fn profile_launcher(commandline: Option<&Path>) -> Option<ProfileLauncher> {
+    // What:     `commandline?` takes the command line, or leaves with "nothing". `shell_parse_argv` splits it
     //           into arguments as a shell would; `.ok()?` leaves with "nothing" on a failure.
     // Why:      GLib reads the quoting already parsed from the desktop entry.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const argv = shellParse(application.getCommandline()); if (argv === undefined) return undefined;
+    // const argv = shellParse(commandline); if (argv === undefined) return undefined;
     // ```
-    let mut arguments = gio::glib::shell_parse_argv(application.commandline()?).ok()?;
+    let mut arguments = gio::glib::shell_parse_argv(commandline?).ok()?;
     // `.pop()` takes the last argument off the list.
     let address_field = arguments.pop()?;
     // `&&` is "and": neither of the two address fields, so no launcher.
@@ -319,7 +306,7 @@ pub fn find_choices_following(
     let mut firefox = BTreeMap::new();
     for (id, application) in &browsers {
         if is_firefox(id)
-            && let Some(launcher) = profile_launcher(application.information())
+            && let Some(launcher) = profile_launcher(application.commandline())
             && launcher.fixed_arguments.is_empty()
         {
             firefox.insert(id.clone(), launcher);
@@ -347,7 +334,7 @@ pub fn find_choices_following(
                 choices.push(profile_choice(label, launcher.clone(), profile));
             }
         } else if id == "helium.desktop"
-            && let Some(launcher) = profile_launcher(application.information())
+            && let Some(launcher) = profile_launcher(application.commandline())
         {
             for profile in profiles::helium_profiles_following(&helium_root(), follow) {
                 let label = format!("{name} · {}", profile.name);

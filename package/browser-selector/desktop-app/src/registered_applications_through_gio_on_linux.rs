@@ -15,6 +15,20 @@
 /// // Built in, so there is nothing to import: `new Map()`, sorted by key before walking.
 /// ```
 use std::collections::BTreeMap;
+/// An owned path.
+/// What:
+///     `PathBuf` is a command line's text GIO gives as a path.
+/// Why:
+///     A desktop entry's command line travels with the row made from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The methods GIO adds to a registered application.
 /// What:
@@ -56,7 +70,7 @@ const SELECTOR_ID: &str = "monochromatic.browser-selector.desktop";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type RegisteredApplication = { identifier: string; application: AppInfo };
+/// export type RegisteredApplication = { identifier: string; name: string; commandline?: string };
 /// ```
 #[derive(Clone)]
 pub struct RegisteredApplication {
@@ -66,12 +80,11 @@ pub struct RegisteredApplication {
     ///     `String` is owned UTF-8 text,
     ///     the sibling of the borrowed `&str`.
     identifier: String,
-    /// What the desktop knows about it.
-    /// What:
-    ///     `gio::AppInfo` is GIO's object for a registered application;
-    ///     `::` walks a path of names,
-    ///     as `.` walks an object.
-    application: gio::AppInfo,
+    /// The name shown to people.
+    name: String,
+    /// The command line its desktop entry declares,
+    /// when it has one.
+    commandline: Option<PathBuf>,
 }
 
 /// What a picker asks of a registered application.
@@ -102,21 +115,22 @@ impl RegisteredApplication {
     /// name(): string
     /// ```
     pub fn name(&self) -> String {
-        return self.application.display_name().to_string();
+        return self.name.clone();
     }
 
     /// What:
-    ///     Lends GIO's own object.
+    ///     Lends the command line its desktop entry declared.
     ///     `pub(crate)` offers it to the other files of this crate only.
     /// Why:
-    ///     Finding profiles reads the application's command line.
+    ///     The row is kept in memory and crossed between threads;
+    ///     a GIO object cannot cross a thread.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// information(): AppInfo
+    /// commandline(): string | undefined
     /// ```
-    pub(crate) fn information(&self) -> &gio::AppInfo {
-        return &self.application;
+    pub(crate) fn commandline(&self) -> Option<&Path> {
+        return self.commandline.as_deref();
     }
 
     /// What:
@@ -146,8 +160,10 @@ impl RegisteredApplication {
         // ```ts
         // this.application.launchUris([address]);
         // ```
-        self.application
-            .launch_uris(&[address], gio::AppLaunchContext::NONE)?;
+        let application = app_info_with_identifier(&self.identifier).ok_or_else(|| {
+            return anyhow::anyhow!("The application {} is no longer registered.", self.identifier);
+        })?;
+        application.launch_uris(&[address], gio::AppLaunchContext::NONE)?;
         // What:     `if let Ok(bus) = ...` runs the block only when the session bus could be reached.
         //           `gio::Cancellable::NONE` passes no way to cancel. `flush_sync` returns once every waiting
         //           message has been written to the bus.
@@ -163,6 +179,30 @@ impl RegisteredApplication {
         }
         return Ok(());
     }
+}
+
+/// What:
+///     GIO's own object for the application registered under `identifier`.
+/// Why:
+///     Opening through the desktop needs GIO's object,
+///     which cannot be kept in a list shared between threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appInfoWithIdentifier(identifier: string): AppInfo | undefined;
+/// ```
+fn app_info_with_identifier(identifier: &str) -> Option<gio::AppInfo> {
+    for scheme in ["x-scheme-handler/http", "x-scheme-handler/https"] {
+        for candidate in gio::AppInfo::all_for_type(scheme) {
+            if candidate
+                .id()
+                .is_some_and(|id| return id.as_str() == identifier)
+            {
+                return Some(candidate);
+            }
+        }
+    }
+    return None;
 }
 
 /// What:
@@ -210,11 +250,14 @@ pub fn web_browsers() -> BTreeMap<String, RegisteredApplication> {
             // ```ts
             // browsers.set(id, { identifier: id, application });
             // ```
+            let name = application.display_name().to_string();
+            let commandline = application.commandline();
             browsers.insert(
                 id.to_string(),
                 RegisteredApplication {
                     identifier: id.to_string(),
-                    application,
+                    name,
+                    commandline,
                 },
             );
         }
