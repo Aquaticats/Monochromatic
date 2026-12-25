@@ -104,6 +104,11 @@ const LOOK_INTERVAL_MS = 10;
  @param answerWithinMs - how long a stand-in waits for its answer
 
  @returns lines to put ahead of a stand-in's own program
+
+ @example
+ ```ts
+ const program = [stepStandInPreamble({ state, },), "daemon.ask('leave');",].join('\n',);
+ ```
  */
 export function stepStandInPreamble({
   state,

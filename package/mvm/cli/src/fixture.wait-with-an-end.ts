@@ -125,6 +125,8 @@ export async function finishedInTime<const Result,>({
 },): Promise<Result> {
   /**
    Puts the bound on the child once it has started.
+
+   @returns the bound put on it
    */
   async function bounded(): Promise<LastResort> {
     return endAtTheLastResort({
