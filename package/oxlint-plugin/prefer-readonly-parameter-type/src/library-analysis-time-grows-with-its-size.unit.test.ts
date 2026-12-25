@@ -387,7 +387,7 @@ await describe({
         /**
          Consumer callable declaration named by the entry export.
          */
-        const declaration = opened.session.nodeAtOffset(CONSUMER_SOURCE.indexOf('function entry',),)
+        const declaration = opened.session.nodeAtOffset(CONSUMER_SOURCE.indexOf('entry',),)
           .parent;
         if (!isFunctionLikeDeclaration(declaration,))
           throw new Error('Expected consumer entry declaration.',);
