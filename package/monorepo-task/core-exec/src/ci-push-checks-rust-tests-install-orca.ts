@@ -114,6 +114,24 @@ async function installedOrcaMajor(): Promise<number> {
   return Number.isSafeInteger(value,) ? value : 0;
 }
 
+/**
+ What a reading of the installed Orca says, in words.
+
+ @param major - Major version read, or 0 when no orca said one
+
+ @returns the clause a message puts after its colon or its "and"
+
+ @example
+ ```ts
+ whatIsInstalled(50,); // 'the orca on PATH has major version 50'
+ ```
+ */
+function whatIsInstalled(major: number,): string {
+  if (major === 0)
+    return 'no orca on PATH says its version';
+  return `the orca on PATH has major version ${String(major,)}`;
+}
+
 //endregion Reading the installed Orca
 
 //region Building and installing
@@ -234,7 +252,7 @@ async function buildAndInstall(): Promise<void> {
   const installed = await installedOrcaMajor();
   if (installed < ORCA_MAJOR) {
     failWith({
-      message: `::error::Orca ${ORCA_VERSION} was installed under ${INSTALL_PREFIX}, and the orca on PATH still reports major version ${String(installed,)}. Put ${INSTALL_PREFIX}/bin before every other folder that holds an orca.`,
+      message: `::error::Orca ${ORCA_VERSION} was installed under ${INSTALL_PREFIX}, and still ${whatIsInstalled(installed,)}. Put ${INSTALL_PREFIX}/bin before every other folder that holds an orca.`,
       status: 1,
     },);
   }
@@ -269,7 +287,7 @@ async function installOrca(): Promise<void> {
       status: 1,
     },);
   }
-  say(`Building Orca ${ORCA_VERSION}: the machine's orca has major version ${String(major,)}.`,);
+  say(`Building Orca ${ORCA_VERSION}: ${whatIsInstalled(major,)}.`,);
   await buildAndInstall();
 }
 

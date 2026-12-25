@@ -269,6 +269,19 @@ await describe({
       },
     },),
     it({
+      name: 'says that no orca gives a version when the one on PATH prints none',
+      fn: async function printsNoVersion() {
+        await using fixture = await runnerWithOrca(OLD_VERSION,);
+        await fixture.writeProgram({ name: 'orca', source: 'process.exit(1);', },);
+        const run = await runInstaller({ fixture, inActions: 'false', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('on a GitHub runner only',);
+        await serveRelease({ fixture, },);
+        const onRunner = await runInstaller({ fixture, inActions: 'true', },);
+        expect(onRunner.stdout,).toContain(`Building Orca ${RELEASE}: no orca on PATH says its version.`,);
+      },
+    },),
+    it({
       name: 'downloads and checks the release, builds it, and installs it under /usr/local with sudo',
       fn: async function buildsOnARunner() {
         await using fixture = await runnerWithOrca(OLD_VERSION,);
@@ -307,7 +320,7 @@ await describe({
         await serveRelease({ fixture, },);
         const run = await runInstaller({ fixture, inActions: 'true', installed: OLD_VERSION, },);
         expect(run.status,).toBe(1,);
-        expect(run.stderr,).toContain('still reports major version 50',);
+        expect(run.stderr,).toContain('still the orca on PATH has major version 50',);
       },
     },),
   ],
