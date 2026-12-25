@@ -410,14 +410,18 @@ pub fn status() -> Result<i32, String> {
     };
     say(&format!("The service works. It is version {version}."));
     if version != env!("CARGO_PKG_VERSION") {
-        say(&format!("This command is version {}. To bring them together, type: sudo secret install",
-            env!("CARGO_PKG_VERSION")));
+        say(&format!(
+            "This command is version {}. To bring them together, type: sudo secret install",
+            env!("CARGO_PKG_VERSION")
+        ));
     }
     if stand_ins.is_empty() {
         say("No rule gives a shell a stand-in.");
     } else {
-        say(&format!("A secret shell gets stand-ins for {}.",
-            stand_ins.join(", ")));
+        say(&format!(
+            "A secret shell gets stand-ins for {}.",
+            stand_ins.join(", ")
+        ));
     }
     return Ok(0);
 }

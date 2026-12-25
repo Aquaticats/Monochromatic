@@ -52,7 +52,7 @@ use crate::telling_the_person::lines_for_a_person::say;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { look, ruleFor } from './looking_at_the_store.ts';
-import { MARK } from './starting_a_shell.ts';
+/// import { MARK } from './starting_a_shell.ts';
 /// ```
 use crate::doing_what_is_asked::{
     looking_at_the_store::{
