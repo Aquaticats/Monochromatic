@@ -1131,6 +1131,11 @@ run the real Git unchanged.
   When a comparison found nothing and only the second clone will not go,
   Git's own checkout finishes the worktree,
   and the commit service removes that clone and the origin snapshot later.
+  A second clone the root handler has not yet answered about is not one that will not go:
+  the add then ends,
+  says so,
+  and keeps what it made,
+  and running it again finishes it as a ZFS clone.
   Before the add's origin snapshot is destroyed,
   a second clone that a killed comparison left of it is removed,
   also when the add's own clone is already gone.

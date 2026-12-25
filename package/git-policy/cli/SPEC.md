@@ -6816,6 +6816,15 @@ When the comparison found nothing and only the removal of the second clone fails
 the add finishes the worktree with Git's own checkout,
 and keeps the binding and the second clone's record under `left-over-comparisons/<nonce>`
 for the commit service to remove the clone and the origin snapshot later.
+A removal that stays because the root handler has not answered is not such a failure:
+while a request about the second clone is still filed in `zfs-unanswered-requests`,
+the retry ends the add with the second clone,
+the origin snapshot and the records kept,
+and the next run of the add goes on as a ZFS clone.
+A silent handler cannot be told from one that is not running,
+so the add waits for each request's receipt for its deadline and does not wait forever
+(issue 7309).
+An add that takes Git's own checkout because its proof refused twice hands the clone over either way.
 Each reason for going on to the proof is said on standard error
 and noted in the add's timing record as `zfsCompareReason`.
 A service settling a clone whose worktree is gone asks only for the recorded written space
