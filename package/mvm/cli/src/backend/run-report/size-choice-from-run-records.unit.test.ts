@@ -25,7 +25,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
-  MEMORY_AFTER_KILL_GROWTH_GIB,
+  MEMORY_AFTER_KILL_FACTOR,
   MINIMUM_CHOSEN_VCPUS,
   NEARLY_EQUAL_COST_SHARE,
   RUN_RECORD_VERSION,
@@ -85,7 +85,7 @@ function madeUpRecord(fields: {
   /**
    Memory the made-up machine has, in gibibytes.
    */
-  const memoryGiB = fields.memoryGiB ?? (fields.vcpus ?? 4) * 2;
+  const memoryGiB = fields.memoryGiB ?? ((fields.vcpus ?? 4) * 2);
   return {
     commandSeconds: fields.commandSeconds ?? 10,
     cost: {
@@ -109,7 +109,7 @@ function madeUpRecord(fields: {
       highestProcessors: fields.highestProcessors ?? 1,
       machineCreateSeconds: 5,
       memoryKills: fields.memoryKills ?? 0,
-      peakMemoryBytes: fields.peakMemoryBytes ?? BYTES_PER_GIBIBYTE / 2,
+      peakMemoryBytes: fields.peakMemoryBytes ?? (BYTES_PER_GIBIBYTE / 2),
       setupSeconds: fields.setupSeconds ?? 20,
     },
     version: RUN_RECORD_VERSION,
@@ -290,7 +290,7 @@ await describe({
                 madeUpRecord({
                   averageProcessors: 1,
                   commandSeconds: 10,
-                  costAmount: 0.01 * (1 + NEARLY_EQUAL_COST_SHARE / 2),
+                  costAmount: 0.01 * (1 + (NEARLY_EQUAL_COST_SHARE / 2)),
                   highestProcessors: 1.5,
                   setupSeconds: 20,
                   vcpus: 2,
@@ -324,7 +324,7 @@ await describe({
           name: 'raises memory above the machine that lost a process to the memory killer',
           fn: async () => {
             /**
-             A run killed for memory at eight gibibytes asks for nine.
+             A run that lost a process at eight gibibytes, and still ended well.
              */
             const choice = chooseSizeFromRunRecords({
               providerSizes: OFFERED_TWO_SIZES,
@@ -335,8 +335,46 @@ await describe({
                 vcpus: 4,
               },),],
             },);
-            expect(choice.memoryGiB,).toBe(8 + MEMORY_AFTER_KILL_GROWTH_GIB,);
+            expect(choice.memoryGiB,).toBe(8 * MEMORY_AFTER_KILL_FACTOR,);
             expect(choice.line,).toContain('memory killer',);
+          },
+        },),
+        it({
+          name: 'asks for more memory after a run that failed for want of it',
+          fn: async () => {
+            /**
+             The run that ran out of memory, which ends as a failure.
+             */
+            const failed = madeUpRecord({
+              memoryGiB: 8,
+              memoryKills: 1,
+              peakMemoryBytes: 8 * BYTES_PER_GIBIBYTE,
+              status: 137,
+              vcpus: 4,
+            },);
+            /**
+             Choice when no run of the job ever went well.
+             */
+            const alone = chooseSizeFromRunRecords({ records: [failed,], },);
+            expect(alone.reason,).toBe('no-history',);
+            expect(alone.memoryGiB,).toBe(8 * MEMORY_AFTER_KILL_FACTOR,);
+            expect(alone.line,).toContain('memory killer',);
+            /**
+             Choice when an earlier run went well on the same size.
+             */
+            const besideASuccess = chooseSizeFromRunRecords({
+              records: [
+                failed,
+                madeUpRecord({
+                  averageProcessors: 2,
+                  highestProcessors: 3,
+                  memoryGiB: 8,
+                  vcpus: 4,
+                },),
+              ],
+            },);
+            expect(besideASuccess.vcpus,).toBe(4,);
+            expect(besideASuccess.memoryGiB,).toBe(8 * MEMORY_AFTER_KILL_FACTOR,);
           },
         },),
         it({

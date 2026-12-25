@@ -9,8 +9,14 @@
  @module
  */
 
-import type { ProviderSize, RunSizeChoice } from './run-size-choice-types.ts';
-import { DEFAULT_FLOOR_MEMORY_GIB, DEFAULT_FLOOR_VCPUS } from '../size-request.ts';
+import type {
+  ProviderSize,
+  RunSizeChoice
+} from './run-size-choice-types.ts';
+import {
+  DEFAULT_FLOOR_MEMORY_GIB,
+  DEFAULT_FLOOR_VCPUS
+} from '../size-request.ts';
 import {
   LARGER_SIZE_AVERAGE_SHARE,
   SMALLER_SIZE_HIGHEST_SHARE,
@@ -20,6 +26,7 @@ import {
   BYTES_PER_GIBIBYTE,
   MINIMUM_CHOSEN_VCPUS,
   cheapestObservation,
+  isRunThatRanOutOfMemory,
   isUsableRunRecord,
   medianOf,
   memoryFloorOf,
@@ -31,9 +38,12 @@ import {
   type SizeObservation,
 } from './size-choice-from-run-records-parts.ts';
 
-export type { ProviderSize, RunSizeChoice } from './run-size-choice-types.ts';
+export type {
+  ProviderSize,
+  RunSizeChoice
+} from './run-size-choice-types.ts';
 export {
-  MEMORY_AFTER_KILL_GROWTH_GIB,
+  MEMORY_AFTER_KILL_FACTOR,
   MEMORY_HEADROOM_SHARE,
   MINIMUM_CHOSEN_VCPUS,
   NEARLY_EQUAL_COST_SHARE,
@@ -75,10 +85,12 @@ function processorReasonOf({
   readonly chosen: SizeObservation;
 }): string {
   if (choice.reason === 'smaller-neighbour') {
-    return `the cheapest recorded size had at most half its processors busy at the highest (highest median ${chosen.medianHighestProcessors.toFixed(2,)} of ${String(chosen.vcpus,)}), so trying half`;
+    return `the cheapest recorded size had at most half its processors busy at the highest (highest median ${chosen.medianHighestProcessors
+      .toFixed(2,)} of ${String(chosen.vcpus,)}), so trying half`;
   }
   if (choice.reason === 'larger-neighbour') {
-    return `the cheapest recorded size kept nearly all its processors busy on average (median ${chosen.medianAverageProcessors.toFixed(2,)} of ${String(chosen.vcpus,)}), so trying double`;
+    return `the cheapest recorded size kept nearly all its processors busy on average (median ${chosen.medianAverageProcessors
+      .toFixed(2,)} of ${String(chosen.vcpus,)}), so trying double`;
   }
   return 'the cheapest recorded size';
 }
@@ -113,19 +125,26 @@ function choiceLineOf({
    */
   const nameAnother = 'pass --vcpus and --memory to name another size';
   if ((choice.reason === 'no-history') || (chosen === undefined)) {
-    return `mvm: no successful measured run of this job with a cost is recorded, so taking the default ${String(choice.vcpus,)} vCPUs and ${String(choice.memoryGiB,)} GiB; ${nameAnother}`;
+    return `mvm: no successful measured run of this job with a cost is recorded, so taking the default ${String(choice.vcpus,)} vCPUs and ${String(choice.memoryGiB,)} GiB${memoryReason}; ${nameAnother}`;
   }
   /**
    Cost clause with the median and the run count it rests on.
    */
   const costClause = `median cost ${
     formatAmount(chosen.medianCost,)
-  } ${currency} over ${String(chosen.records.length,)} run${
-    (chosen.records.length === 1) ? '' : 's'
+  } ${currency} over ${String(chosen.records
+    .length,)} run${
+    (chosen.records
+      .length
+      === 1) ? '' : 's'
   } (setup included), median whole-run time ${
-    chosen.medianDurationSeconds.toFixed(2,)
+    chosen.medianDurationSeconds
+      .toFixed(2,)
   } s`;
-  return `mvm: taking ${String(choice.vcpus,)} vCPUs and ${String(choice.memoryGiB,)} GiB because ${processorReasonOf({ choice, chosen, })}: ${costClause}${memoryReason}; ${nameAnother}`;
+  return `mvm: taking ${String(choice.vcpus,)} vCPUs and ${String(choice.memoryGiB,)} GiB because ${processorReasonOf({
+    choice,
+    chosen,
+  })}: ${costClause}${memoryReason}; ${nameAnother}`;
 }
 
 /**
@@ -178,20 +197,30 @@ export function chooseSizeFromRunRecords({
   readonly records: readonly RunRecord[];
 },): RunSizeChoice {
   /**
+   Runs that lost a process to the memory killer, whether they succeeded or not.
+   */
+  const outOfMemory = records.filter(isRunThatRanOutOfMemory,);
+  /**
    Records that succeeded, were measured and stated a cost.
    */
   const usable = records.filter(isUsableRunRecord,);
   /**
    Currency compared in: the caller's, else the newest usable record's.
    */
-  const usedCurrency = currency ?? usable[0]?.cost?.currency ?? '';
+  const usedCurrency = currency
+    ?? usable[0]
+      ?.cost
+      ?.currency
+    ?? '';
   /**
    Usable records stated in that currency.
    */
   const inCurrency = (usedCurrency === '')
     ? []
     : usable.filter(function sameCurrency(record,) {
-      return record.cost?.currency === usedCurrency;
+      return record.cost
+        ?.currency
+        === usedCurrency;
     },);
   if (inCurrency.length === 0) {
     /**
@@ -199,7 +228,13 @@ export function chooseSizeFromRunRecords({
      */
     const fallback: RunSizeChoice = {
       line: '',
-      memoryGiB: DEFAULT_FLOOR_MEMORY_GIB,
+      memoryGiB: Math.max(
+        DEFAULT_FLOOR_MEMORY_GIB,
+        memoryFloorOf({
+          chosen: [],
+          records: outOfMemory,
+        },),
+      ),
       reason: 'no-history',
       vcpus: DEFAULT_FLOOR_VCPUS,
     };
@@ -208,7 +243,9 @@ export function chooseSizeFromRunRecords({
       line: choiceLineOf({
         choice: fallback,
         currency: '',
-        memoryReason: '',
+        memoryReason: (outOfMemory.length === 0)
+          ? ''
+          : ', with more memory than the run that lost a process to the memory killer',
       },),
     };
   }
@@ -224,7 +261,10 @@ export function chooseSizeFromRunRecords({
    Observations by processor count for neighbour tests.
    */
   const byVcpus = new Map(observations.map(function pair(item,) {
-    return [item.vcpus, item,] as const;
+    return [
+      item.vcpus,
+      item,
+    ] as const;
   },),);
   /**
    Offered processor counts the provider's list states.
@@ -290,7 +330,10 @@ export function chooseSizeFromRunRecords({
        */
       const capped = (maximumOffered === undefined)
         ? wanted
-        : Math.min(wanted, maximumOffered);
+        : Math.min(
+          wanted,
+          maximumOffered
+        );
       /**
        Wanted count mapped onto the provider's offered counts.
        */
@@ -298,11 +341,15 @@ export function chooseSizeFromRunRecords({
         ? capped
         : (offered.find(function atLeast(count,) {
           return count >= capped;
-        },) ?? maximumOffered ?? capped);
+        },) ?? maximumOffered
+          ?? capped);
       /**
        Target, never below the cheapest size.
        */
-      const target = Math.max(chosen.vcpus, targetCandidate,);
+      const target = Math.max(
+        chosen.vcpus,
+        targetCandidate,
+      );
       /**
        Neighbour already tried at the target size, when any.
        */
@@ -328,32 +375,46 @@ export function chooseSizeFromRunRecords({
   /**
    Records the chosen processor count was observed at.
    */
-  const chosenRecords = byVcpus.get(selected.vcpus,)?.records ?? chosen.records;
+  const chosenRecords = byVcpus.get(selected.vcpus,)
+    ?.records
+    ?? chosen.records;
+  /**
+   Records that say something about the memory the job needs: the ones the choice
+   rests on, and every run that ran out of it.
+   */
+  const memoryRecords = [
+    ...inCurrency,
+    ...outOfMemory,
+  ];
   /**
    Memory floor the selected size asks for.
    */
   const memoryGiB = memoryFloorOf({
     chosen: chosenRecords,
-    records: inCurrency,
+    records: memoryRecords,
   },);
   /**
    Memory the chosen size's machines were made with, median when several differed.
    */
   const recordedMemory = medianOf(chosenRecords.flatMap(function memoryOf(record,) {
-    return (record.size?.memoryGiB === undefined) ? [] : [record.size.memoryGiB];
+    return (record.size
+      ?.memoryGiB
+      === undefined) ? [] : [record.size
+      .memoryGiB];
   },),);
   /**
    Highest measured peak in gibibytes, for the line.
    */
-  const peakGiB = inCurrency.reduce(function highestPeak(best, record,) {
+  const peakGiB = memoryRecords.reduce(
+    function highestPeak(best, record,) {
     return Math.max(best, record.usage.peakMemoryBytes,);
-  }, 0,) / BYTES_PER_GIBIBYTE;
+  },
+    0,
+  ) / BYTES_PER_GIBIBYTE;
   /**
-   Whether any usable record lost a process to the memory killer.
+   Whether any run lost a process to the memory killer.
    */
-  const lostToMemory = inCurrency.some(function killed(record,) {
-    return record.usage.memoryKills >= 1;
-  },);
+  const lostToMemory = outOfMemory.length > 0;
   /**
    Memory explanation clause, empty when the chosen size's own memory was enough.
    */

@@ -46,7 +46,7 @@ export {
 } from './recorded-size-choice.ts';
 export {
   MINIMUM_CHOSEN_VCPUS,
-  MEMORY_AFTER_KILL_GROWTH_GIB,
+  MEMORY_AFTER_KILL_FACTOR,
   MEMORY_HEADROOM_SHARE,
   NEARLY_EQUAL_COST_SHARE,
   chooseSizeFromRunRecords,

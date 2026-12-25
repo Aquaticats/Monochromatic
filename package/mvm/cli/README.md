@@ -2281,7 +2281,8 @@ and double one whose average use reached nearly all of them,
 never below 2 vCPUs or above what the provider's own list offers,
 skipping a neighbour already tried at no better cost;
 its memory is never below the job's highest measured peak with room to spare,
-and rises above the previous machine after a run that lost a process to the memory killer.
+and is twice that of a machine on which a run lost a process to the memory killer,
+also when that run failed.
 A caller naming either number always wins,
 both numbers and each alone,
 and containers and local machines (`podman`,

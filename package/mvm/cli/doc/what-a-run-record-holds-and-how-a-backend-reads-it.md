@@ -145,8 +145,9 @@ is not tried again while those records stand.
 
 Memory is at least the memory the cheapest recorded size had,
 at least the highest measured `usage.peakMemoryBytes` plus `MEMORY_HEADROOM_SHARE` (25%),
-and more than the machine of any run whose `usage.memoryKills` grew (`MEMORY_AFTER_KILL_GROWTH_GIB`,
-1 GiB more),
+and twice the memory of the largest machine on which `usage.memoryKills` grew (`MEMORY_AFTER_KILL_FACTOR`),
+whether that run succeeded or failed:
+a run that dies for want of memory says nothing about its cost and everything about the memory,
 rounded up to whole gibibytes.
 
 One plain line on standard error says which size was taken,

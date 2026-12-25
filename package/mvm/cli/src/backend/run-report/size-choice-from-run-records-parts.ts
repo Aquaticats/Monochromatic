@@ -30,10 +30,11 @@ export const NEARLY_EQUAL_COST_SHARE = 0.05;
 export const MEMORY_HEADROOM_SHARE = 0.25;
 
 /**
- Gibibytes added above the memory of the last run that lost a process to the
- memory killer, so the next run asks for strictly more than that one had.
+ What the memory of a machine is multiplied by after a run on it lost a process
+ to the memory killer. How much such a run needed is unknown, and every step
+ that is still too small costs a whole failed run, so the step is large.
  */
-export const MEMORY_AFTER_KILL_GROWTH_GIB = 1;
+export const MEMORY_AFTER_KILL_FACTOR = 2;
 
 /**
  Bytes in one gibibyte for converting measured memory peaks.
@@ -50,9 +51,9 @@ const MINIMUM_CHOSEN_MEMORY_GIB = 1;
  */
 export type SizeChoiceReason =
   | 'no-history'
-  | 'cheapest-record'
-  | 'smaller-neighbour'
-  | 'larger-neighbour';
+    | 'cheapest-record'
+    | 'smaller-neighbour'
+    | 'larger-neighbour';
 
 //endregion Constants
 
@@ -95,7 +96,10 @@ export function medianOf(values: readonly number[],): number {
   /**
    Values in ascending order.
    */
-  const sorted = values.toSorted(function ascending(left, right,) {
+  const sorted = values.toSorted(function ascending(
+    left,
+    right,
+  ) {
     return left - right;
   },);
   /**
@@ -113,6 +117,41 @@ export function medianOf(values: readonly number[],): number {
    */
   const upper = sorted[middle] ?? 0;
   return (lower + upper) / 2;
+}
+
+/**
+ Whether a record is a run that lost a process to the memory killer, however it
+ ended. Such a run mostly ends as a failure, and its cost says nothing, but the
+ next run must not take the same memory again.
+
+ The parameter is unknown because a record file can hold any JSON.
+
+ @param record - record under test
+
+ @returns whether the record says that its machine had too little memory
+ */
+export function isRunThatRanOutOfMemory(record: unknown,): record is RunRecord {
+  if (((typeof record) !== 'object') || (record === null))
+    return false;
+  /**
+   Usage seen as possibly malformed, checked before use.
+   */
+  const { usage, } = record as { readonly usage?: unknown; };
+  if (((typeof usage) !== 'object') || (usage === null))
+    return false;
+  /**
+   The two numbers of the usage that are read.
+   */
+  const {
+    memoryKills,
+    peakMemoryBytes,
+  } = usage as {
+    readonly memoryKills?: unknown;
+    readonly peakMemoryBytes?: unknown;
+  };
+  return isFiniteNumber(memoryKills,)
+    && (memoryKills >= 1)
+    && isFiniteNumber(peakMemoryBytes,);
 }
 
 /**
@@ -140,9 +179,12 @@ export function isUsableRunRecord(record: unknown,): record is RunRecord {
     readonly usage?: unknown;
   };
   if ((candidate.status !== 0)
-    || ((typeof candidate.cost) !== 'object') || (candidate.cost === null)
-    || ((typeof candidate.size) !== 'object') || (candidate.size === null)
-    || ((typeof candidate.usage) !== 'object') || (candidate.usage === null))
+    || ((typeof candidate.cost) !== 'object')
+    || (candidate.cost === null)
+    || ((typeof candidate.size) !== 'object')
+    || (candidate.size === null)
+    || ((typeof candidate.usage) !== 'object')
+    || (candidate.usage === null))
     return false;
   /**
    Price fields seen as possibly malformed, checked before use.
@@ -203,7 +245,8 @@ export function observationsOf(records: readonly RunRecord[],): readonly SizeObs
     /**
      Processor count this record ran at.
      */
-    const vcpus = record.size?.vcpus;
+    const vcpus = record.size
+      ?.vcpus;
     if (vcpus === undefined)
       continue;
     /**
@@ -211,14 +254,20 @@ export function observationsOf(records: readonly RunRecord[],): readonly SizeObs
      */
     const list = grouped.get(vcpus,);
     if (list === undefined)
-      grouped.set(vcpus, [record,]);
+      grouped.set(
+        vcpus,
+        [record,]
+      );
     else
       list.push(record,);
   }
   /**
    Processor counts observed, ascending.
    */
-  const keys = [...grouped.keys()].toSorted(function ascending(left: number, right: number,): number {
+  const keys = [...grouped.keys()].toSorted(function ascending(
+    left: number,
+    right: number,
+  ): number {
     return left - right;
   },);
   return keys.map(function observe(vcpus: number,): SizeObservation {
@@ -228,16 +277,20 @@ export function observationsOf(records: readonly RunRecord[],): readonly SizeObs
     const list = grouped.get(vcpus,) ?? [];
     return {
       medianAverageProcessors: medianOf(list.map(function averageOf(record,) {
-        return record.usage.averageProcessors;
+        return record.usage
+          .averageProcessors;
       },),),
       medianCost: medianOf(list.map(function costOf(record,) {
-        return record.cost?.amount ?? 0;
+        return record.cost
+          ?.amount
+          ?? 0;
       },),),
       medianDurationSeconds: medianOf(list.map(function timeOf(record,) {
         return record.setupSeconds + record.commandSeconds;
       },),),
       medianHighestProcessors: medianOf(list.map(function highestOf(record,) {
-        return record.usage.highestProcessors;
+        return record.usage
+          .highestProcessors;
       },),),
       records: list,
       vcpus,
@@ -276,7 +329,8 @@ export function cheapestObservation(observations: readonly SizeObservation[],): 
     if (left.medianCost !== right.medianCost)
       return left.medianCost - right.medianCost;
     return left.vcpus - right.vcpus;
-  },)[0] ?? observations[0] ?? {
+  },)[0] ?? observations[0]
+    ?? {
     medianAverageProcessors: 0,
     medianCost: 0,
     medianDurationSeconds: 0,
@@ -303,7 +357,10 @@ export function offeredVcpusOf(providerSizes: readonly ProviderSize[],): readonl
     if (Number.isInteger(size.vcpus,) && (size.vcpus >= MINIMUM_CHOSEN_VCPUS))
       offered.add(size.vcpus,);
   }
-  return [...offered].toSorted(function ascending(left, right,) {
+  return [...offered].toSorted(function ascending(
+    left,
+    right,
+  ) {
     return left - right;
   },);
 }
@@ -366,12 +423,12 @@ export function neighbourWasNoBetter({
 
 /**
  Computes the memory floor a chosen size must ask for: the memory the cheapest
- recorded size already had, the highest measured peak plus headroom, and a bump
- above any run that lost a process to the memory killer.
+ recorded size already had, the highest measured peak plus headroom, and a large
+ step above any machine on which a run lost a process to the memory killer.
 
  @param chosen - records of the chosen size, empty when none matched
 
- @param records - usable records the choice rests on
+ @param records - usable records the choice rests on, and every run that ran out of memory
 
  @returns memory floor in whole gibibytes
  */
@@ -386,14 +443,20 @@ export function memoryFloorOf({
    Memory the chosen size's machines were made with, median when several differed.
    */
   const recordedMemory = medianOf(chosen.flatMap(function memoryOf(record,) {
-    return (record.size?.memoryGiB === undefined) ? [] : [record.size.memoryGiB];
+    return (record.size
+      ?.memoryGiB
+      === undefined) ? [] : [record.size
+      .memoryGiB];
   },),);
   /**
    Highest measured memory peak in bytes across the records.
    */
-  const peakBytes = records.reduce(function highestPeak(best, record,) {
+  const peakBytes = records.reduce(
+    function highestPeak(best, record,) {
     return Math.max(best, record.usage.peakMemoryBytes,);
-  }, 0,);
+  },
+    0,
+  );
   /**
    Peak memory plus headroom, rounded up to whole gibibytes.
    */
@@ -401,9 +464,10 @@ export function memoryFloorOf({
     (peakBytes / BYTES_PER_GIBIBYTE) * (1 + MEMORY_HEADROOM_SHARE),
   );
   /**
-   Memory of any run that lost a process to the memory killer, plus growth.
+   Memory asked for after the largest machine on which a run lost a process to the memory killer.
    */
-  const killFloor = records.reduce(function highestKillFloor(best, record,) {
+  const killFloor = records.reduce(
+    function highestKillFloor(best, record,) {
     if (record.usage.memoryKills < 1)
       return best;
     /**
@@ -411,8 +475,10 @@ export function memoryFloorOf({
      */
     const had = record.size?.memoryGiB
       ?? Math.ceil(record.usage.peakMemoryBytes / BYTES_PER_GIBIBYTE);
-    return Math.max(best, had + MEMORY_AFTER_KILL_GROWTH_GIB,);
-  }, 0,);
+    return Math.max(best, had * MEMORY_AFTER_KILL_FACTOR,);
+  },
+    0,
+  );
   return Math.ceil(Math.max(
     recordedMemory,
     peakFloor,
