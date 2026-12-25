@@ -24,8 +24,7 @@ use slint::PhysicalSize;
 
 /// The closed button shows as a disc:
 /// the corner of its box is the window's own background,
-/// not the button's color and
-/// not the deck's,
+/// not the button's color and not the deck's,
 /// because the circle clips the card under it.
 #[test]
 fn clips_the_closed_button_to_a_circle() {

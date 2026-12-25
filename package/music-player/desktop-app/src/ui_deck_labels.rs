@@ -156,6 +156,21 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
 }
 
 /// What:
+///     `fn first_character_callback(name: SharedString) -> SharedString` takes Slint's own string type (`SharedString`,
+///     not Rust's `String`) and returns one:
+///     `.as_str()` borrows the text and `SharedString::from` copies the result.
+/// Why:
+///     The round button asks for the first character of the album and of the track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// labels.firstCharacter = (name) => firstCharacter(name);
+/// ```
+fn first_character_callback(name: SharedString) -> SharedString {
+    return SharedString::from(first_character::first_character(name.as_str()));
+}
+
+/// What:
 /// `wire_deck_labels` installs the Shuffle-label split callback on `labels`.
 /// Why:
 /// the app window,
@@ -173,17 +188,7 @@ pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
     labels.on_heading(heading::heading);
     labels.on_even_headline(headline::even_headline);
     labels.on_inter_clock(clock::inter_clock);
-    // What:     `|name: SharedString| { ... }` is a closure, an unnamed function; `.as_str()` borrows the text and
-    //           `SharedString::from` copies the result into Slint's own string type, which the UI keeps.
-    // Why:      The round button asks for the first character of the album and of the track.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // labels.firstCharacter = (name) => firstCharacter(name);
-    // ```
-    labels.on_first_character(|name: SharedString| {
-        return SharedString::from(first_character::first_character(name.as_str()));
-    });
+    labels.on_first_character(first_character_callback);
 }
 
 /// The heading adapter lays out the title and folder names through Slint's shared Parley context.

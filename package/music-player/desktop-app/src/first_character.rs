@@ -20,8 +20,7 @@ use icu_segmenter::GraphemeClusterSegmenter;
 
 /// What:
 ///     `pub(crate) fn first_character(shown: &str) -> &str` takes a borrowed view of a name (`&str`,
-///     not the owned
-///     `String`) and returns a borrowed view of part of it:
+///     not the owned `String`) and returns a borrowed view of part of it:
 ///     the first character that shows,
 ///     or the empty view when none does.
 /// Why:

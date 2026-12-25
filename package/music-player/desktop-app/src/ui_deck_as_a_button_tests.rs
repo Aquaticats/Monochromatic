@@ -5,8 +5,7 @@
 
 /// What:
 ///     `use std::cell::Cell` imports a box whose value can change while it is shared,
-///     and `use std::rc::Rc` a value with
-///     several owners on one thread.
+///     and `use std::rc::Rc` a value with several owners on one thread.
 /// Why:
 ///     A callback counts its calls in one and the test reads the count.
 ///
@@ -95,8 +94,7 @@ const BUTTON: f32 = 80.0;
 const EDGE: f32 = 16.0;
 /// The most of its whole way anything moves in one millisecond:
 /// the radius on closing,
-/// whose curve
-/// cubic-bezier(0,
+/// whose curve cubic-bezier(0,
 /// 0,
 /// 0.2, 1) starts at 1 / 0.2 = 5 times its mean speed over its 183 ms,
 /// and a tenth of slack.
@@ -190,8 +188,7 @@ fn pass(milliseconds: u64) {
 
 /// What:
 ///     `fn sample` sets `open` and reads the shape every millisecond until the motion is over,
-///     the first read before
-///     any time has passed.
+///     the first read before any time has passed.
 ///     `Vec<Shape>` is a growable list (an array `[Shape; N]` would need the count in advance).
 /// Why:
 ///     A jump or a frame outside the window shows only between the ends.
@@ -219,8 +216,7 @@ fn near(one: f32, other: f32) -> bool {
 /// the circle is the button,
 /// `EDGE` from the right and bottom edges;
 /// open,
-/// the card stands in the middle and
-/// the circle covers all of it;
+/// the card stands in the middle and the circle covers all of it;
 /// closing ends where it began.
 #[test]
 fn starts_at_the_button_ends_at_the_card_and_comes_back() {
@@ -242,8 +238,7 @@ fn starts_at_the_button_ends_at_the_card_and_comes_back() {
 }
 
 /// At no moment of either way does the card leave the window,
-/// and the centre stays on the quarter ellipse between the
-/// button's place and the card's.
+/// and the centre stays on the quarter ellipse between the button's place and the card's.
 #[test]
 fn keeps_the_card_in_the_window_and_the_centre_on_the_arc() {
     for (width, height) in SIZES {
@@ -263,8 +258,7 @@ fn keeps_the_card_in_the_window_and_the_centre_on_the_arc() {
 }
 
 /// No step of one millisecond moves anything further than the steepest of the measured motions could,
-/// also when the
-/// motion is turned back half-way.
+/// also when the motion is turned back half-way.
 /// A jump moves a whole way at once.
 #[test]
 fn never_jumps() {
@@ -307,8 +301,7 @@ fn does_not_travel_with_reduced_motion() {
 }
 
 /// The card keeps one size through the whole motion and the deck's heading is planned no more while it travels,
-/// so
-/// nothing in the deck is laid out anew from frame to frame.
+/// so nothing in the deck is laid out anew from frame to frame.
 #[test]
 fn does_not_lay_the_deck_out_anew_while_it_travels() {
     let (width, height) = SIZES[1];
@@ -368,8 +361,7 @@ fn asks_to_open_and_leaves_the_list_alone_when_closed() {
 
 /// Open,
 /// a press or a turn of the wheel beside the card reaches the list and asks to close;
-/// on the card it reaches
-/// neither.
+/// on the card it reaches neither.
 #[test]
 fn closes_and_lets_the_list_act_beside_the_open_card() {
     let (width, height) = SIZES[2];
