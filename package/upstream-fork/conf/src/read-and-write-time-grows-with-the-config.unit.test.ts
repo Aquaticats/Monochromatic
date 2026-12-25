@@ -204,6 +204,7 @@ await describe({
           grow: stores,
           run: (store,) => store.get('key0',),
           size: 30_000,
+          repeats: 15,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
@@ -243,6 +244,7 @@ await describe({
             values,
           },) => store.set({ values, },),
           size: 4_000,
+          repeats: 15,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
