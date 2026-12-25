@@ -126,17 +126,14 @@ impl Asking {
         stalled_after: Duration,
         moment: Duration,
     ) -> Option<Duration> {
-        // What:     `let Some(holder) = ... else` runs the first block only when there is a holder,
-        //           and the `else` block returns early otherwise.
+        // What:     `?` returns no value when there is no holder.
         // Why:      no holder means the turn is free at once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!holder) return undefined;
+        // const holder = this.measuring; if (!holder) return undefined;
         // ```
-        let Some(holder) = self.measuring.as_ref() else {
-            return None;
-        };
+        let holder = self.measuring.as_ref()?;
         // What:     `match` on a two-variant enum picks the time the holder may keep the turn.
         // Why:      a read out is waited for longer than a pause between two reads.
         //
@@ -188,7 +185,7 @@ impl Asking {
         let left = self.time_left(now, stalled_after, moment);
         return match left {
             None => true,
-            Some(left) => left.is_zero(),
+            Some(remaining) => remaining.is_zero(),
         };
     }
 }

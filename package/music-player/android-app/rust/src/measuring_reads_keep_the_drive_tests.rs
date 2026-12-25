@@ -346,7 +346,7 @@ impl Card {
         // ```ts
         // const first = seen.asked.findIndex(a => !a.measuring);
         // ```
-        let Some(first) = seen.asked.iter().position(|measuring| return !**measuring) else {
+        let Some(first) = seen.asked.iter().position(|measuring| return !*measuring) else {
             return 0;
         };
         // What:     `rposition` finds the last playing read.
@@ -356,7 +356,7 @@ impl Card {
         // ```ts
         // const last = seen.asked.findLastIndex(a => !a.measuring);
         // ```
-        let Some(last) = seen.asked.iter().rposition(|measuring| return !**measuring) else {
+        let Some(last) = seen.asked.iter().rposition(|measuring| return !*measuring) else {
             return 0;
         };
         return seen.asked[first..last]
