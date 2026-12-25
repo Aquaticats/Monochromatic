@@ -104,7 +104,7 @@ export /**
         };
       }
       catch (error: unknown) {
-        if (Error.isError(error,))  error.message;
+        if (Error.isError(error,)) context.provider.redact(error.message);
         return {
           answer: {
             status: 0,
