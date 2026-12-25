@@ -1918,12 +1918,16 @@ fn add_that_compares(
     );
     while_comparing(fixture, key.as_str());
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the comparison");
+    // The look at the set-aside clone writes its attempt record while it runs,
+    // and ends with that record gone or in `asked` or `stays`.
+    // `a_try_is_owed` names only the tries to settle unfinished adds,
+    // so it answers false while the look still runs.
     serve_the_services_look(
         fixture,
         key.as_str(),
         fixture.clone(name).as_str(),
         "the end of the service's pass",
-        &|| return !fixture.a_try_is_owed(),
+        &|| return !the_look_at(fixture, key.as_str()).contains("state=running"),
     );
     return (output, key);
 }
