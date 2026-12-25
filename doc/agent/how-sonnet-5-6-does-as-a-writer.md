@@ -6984,3 +6984,23 @@ which did the same for the container tests.
   that compares every target.
 - **Rounds:**
   one.
+
+### `file-enforcer` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice that a hand edit was put back goes through the notification crate,
+  in the engine and in its command.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  A notification that was not shown is now a warning with the file and the reason.
+- **Report against diff:**
+  the diff bore it out.
+- **Found by the writer:**
+  the brief said that the program logs a failed `notify-send`,
+  and it had logged nothing.
+- **Rounds:**
+  one.
