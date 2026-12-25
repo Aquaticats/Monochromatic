@@ -666,10 +666,25 @@ fn a_long_list_is_opened_in_runs_and_the_next_answer_waits_behind_them() {
 }
 
 pub(crate) fn report(worker: &Arc<MusicFolderLibraryWorker>) -> Report {
-    return match next(worker) {
+    let mut whole = match next(worker) {
         Some(Event::Reported(report)) => report,
         _ => panic!("expected the answer to a look or a write"),
     };
+    while whole.more_follows {
+        let next_run = match next(worker) {
+            Some(Event::Reported(report)) => report,
+            _ => panic!("expected the next run of the answer"),
+        };
+        whole.rows.extend(next_run.rows);
+        whole.changed.extend(next_run.changed);
+        whole.kept.extend(next_run.kept);
+        whole.looked = whole.looked || next_run.looked;
+        if whole.problem.is_none() {
+            whole.problem = next_run.problem;
+        }
+        whole.more_follows = next_run.more_follows;
+    }
+    return whole;
 }
 
 /// The levels an answer's rows carry,

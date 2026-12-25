@@ -285,7 +285,7 @@ private const val LEAD_THREE: Int = 0xE0
 private const val LEAD_FOUR: Int = 0xF0
 
 /** Most bytes one `Char` of a string can need. */
-private const val MOST_BYTES_PER_CHAR: Int = 3
+internal const val MOST_BYTES_PER_CHAR: Int = 3
 
 /**
  * What:     turns a string into bytes like UTF-8, except that half of a surrogate pair standing alone is written
@@ -318,7 +318,7 @@ internal fun packText(text: String): ByteArray {
  * Writes the bytes of the part of `text` from `from` up to `to` into `out`, beginning at `start`. The part must not
  * cut a surrogate pair in two; a path cut at a slash never does. Answers where the next byte goes.
  */
-private fun packInto(text: String, from: Int, to: Int, out: ByteArray, start: Int): Int {
+internal fun packInto(text: String, from: Int, to: Int, out: ByteArray, start: Int): Int {
     /** Next byte to write. */
     var size: Int = start
     /** Next `Char` to read. */
