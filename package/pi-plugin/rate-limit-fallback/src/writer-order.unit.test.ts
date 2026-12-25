@@ -16,6 +16,7 @@ import {
 } from '../dist/final/node/index.mjs';
 import {
   NEURALWATT_DEEPSEEK_STANDARD_MODEL,
+  OPENFERENCE_FREE_DEEPSEEK_MODEL,
   VERCEL_AI_GATEWAY_EMBER_MODEL,
   WRITER_AND_REVIEWER_MODELS,
 } from '@monochromatic-dev/pi-shared-model-pool/ts';
@@ -75,9 +76,10 @@ function labelsOf(modelId: string,): readonly string[] {
 }
 
 /**
- Exact member labels the writer pool asks, in the owner's order, with Ember last.
+ Exact member labels the writer pool asks, in the owner's order, with `openference-free` first and Ember last.
  */
 const WRITER_LABELS: readonly string[] = [
+  labelOf(OPENFERENCE_FREE_DEEPSEEK_MODEL,),
   ...WRITER_TARGETS.map(function labelOfTarget(target,) {
     return labelOf(target,);
   },),
@@ -88,6 +90,7 @@ const WRITER_LABELS: readonly string[] = [
  Exact member labels the reviewer pool asks, which the writer's list matches.
  */
 const REVIEWER_LABELS: readonly string[] = [
+  labelOf(OPENFERENCE_FREE_DEEPSEEK_MODEL,),
   ...REVIEWER_TARGETS.map(function labelOfTarget(target,) {
     return labelOf(target,);
   },),

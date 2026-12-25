@@ -2,14 +2,15 @@
 
 ## Status
 
-Under discussion since 2026-12-24,
-and not settled:
-"We're not confident enough to settle on the design now."
-The answers on this page are what the owner has said so far,
-not a decision to build.
-No code,
-dependency or store has changed.
-The accepted design is still
+Discussed on 2026-12-24.
+The owner then said:
+"Build it.
+Make your own choices."
+What is being built is in
+[the decision about the first version](../decision/secret-store-first-version.md).
+This page keeps what was said and tried before that.
+The present store and sops are unchanged;
+their design is
 [`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
 The research and the leanings on this page are **Written by Claude**.
 
@@ -592,9 +593,6 @@ Stand-ins fit secrets that are sent to a website:
 
 They do not work for:
 
-- programs that only speak HTTP/2,
-  since the prototype does not;
-- programs that ignore the service or bring their own certificates;
 - a program that still runs after its shell has closed;
 - scheduled jobs and services that have no shell,
   which is not solved.
@@ -617,10 +615,73 @@ Other secrets need the real value in the program:
   The same is possible for other kinds,
   but has to be built for each.
 
-Not tried:
-certificates with a private key,
-keys kept in a file,
-and this version in a container or on another computer.
+Tried after that:
+
+- A certificate with a private key worked when the service showed it.
+- A key in a file worked in the shell that wrote the file,
+  not in the next one.
+- A container worked when it shared the computer's network
+  and was given the stand-in and the certificate.
+- One real website,
+  `postman-echo.com`,
+  received a made-up key only when its rule allowed it.
+
+#### HTTP/2, HTTP/3, websocket and programs that do not cooperate
+
+The owner asked on 2026-12-24:
+"Can we support http 2,
+3,
+and ws properly?"
+and:
+"On 'properly' - 'properly' sometimes means loosening
+(within limits,
+declarations,
+defaults,
+by us or user).
+Can we also support programs that ignore the service,
+or bring their own list of certificates properly?"
+
+Claude wrote a service in Rust and tried it with `curl`,
+`grpcurl`,
+Node.js and a small Rust program.
+How exceptions are written is a proposal,
+not decided.
+
+- HTTP/2,
+  gRPC in all its forms and websocket work the usual way.
+  Answers and uploads in parts are passed on as they come.
+- HTTP/3 does not pass through a go-between that programs are pointed at.
+  Programs that also speak HTTP/2 use that.
+  For the others there is `secret run`.
+- `secret run` starts a program in a network of its own
+  where every name leads to the service.
+  A program that ignored the service got its key swapped that way,
+  and HTTP/3 worked.
+  It can then only reach websites,
+  so it is not for a whole shell.
+- A program with its own list of certificates can be declared with `realValueFor`,
+  for one secret.
+  It gets the real value,
+  and its connections go unopened to the sites of that secret and nowhere else.
+  Another site and an address by number were blocked,
+  and a program that asked the service for the value itself was refused.
+  If the program can be made to print its key,
+  a thief can still get it.
+
+From strict to loose:
+a stand-in;
+a stand-in with all connections led to the service;
+the real value with only its sites;
+the real value without limits.
+The first is the default,
+and the last two have to be written in the rules.
+
+`secret run` uses network and user namespaces of Linux.
+It worked on Alpine too,
+with a real website.
+macOS and Windows have nothing as simple:
+there such programs stay without a key,
+or get the real one without limits.
 
 #### What Gemini Neon found
 

@@ -128,7 +128,7 @@ pub struct AnnouncedFlags {
 /// fd,
 /// bfs,
 /// tree,
-/// GNU du,
+/// GNU du and uutils du,
 /// ncdu,
 /// tokei,
 /// cloc),
@@ -171,8 +171,14 @@ pub fn announced_flags(name: &str) -> Option<AnnouncedFlags> {
             version: &["--version", "-version"],
             help: &["--help", "-help"],
         }),
-        "ack" | "tree" | "du" | "cloc" => Some(AnnouncedFlags {
+        "ack" | "tree" | "cloc" => Some(AnnouncedFlags {
             version: &["--version"],
+            help: &["--help"],
+        }),
+        // `du` is two programs: GNU's rejects `-V`, and uutils', which Ubuntu 26.04 ships as `du`, prints its
+        // version for it. After GNU's refusal the added line only names the shadow.
+        "du" => Some(AnnouncedFlags {
+            version: &["--version", "-V"],
             help: &["--help"],
         }),
         _ => None,

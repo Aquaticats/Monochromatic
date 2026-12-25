@@ -30,6 +30,16 @@ export const CRATE_TEST_TARGET_NAME = 'test';
 const CRATE_UNIT_TEST_TARGET_NAME = 'test.unit';
 
 /**
+ The name of the target that starts a crate's built program in the nested compositor.
+ */
+export const CRATE_WINDOW_TEST_TARGET_NAME = 'test.wayland';
+
+/**
+ The crate of the nested compositor, which every window test starts.
+ */
+export const WINDOW_COMPOSITOR_CRATE = 'package/nested-wayland-session/cli';
+
+/**
  The runnable of a target that runs Cargo and nothing else.
  */
 export const CARGO_RUNNABLE = '//:cargo';

@@ -1,0 +1,220 @@
+{
+ "http-2-3-grpc-and-websocket": {
+  "title": "HTTP/2, HTTP/3, gRPC and websocket",
+  "columns": 84,
+  "rows": 23,
+  "steps": [
+   [
+    "wait",
+    "you@pc:~$ "
+   ],
+   [
+    "type",
+    "secret shell"
+   ],
+   [
+    "wait",
+    "Type exit",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.2
+   ],
+   [
+    "type",
+    "./ask --http1.1"
+   ],
+   [
+    "wait",
+    "spoke",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.6
+   ],
+   [
+    "type",
+    "./ask --http2"
+   ],
+   [
+    "wait",
+    "spoke",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.8
+   ],
+   [
+    "type",
+    "./ask --http3-only"
+   ],
+   [
+    "wait",
+    "curl: (",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.4
+   ],
+   [
+    "type",
+    "secret run ./ask --http3-only"
+   ],
+   [
+    "wait",
+    "spoke",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.6
+   ],
+   [
+    "type",
+    "./say-hello"
+   ],
+   [
+    "wait",
+    "three",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.2
+   ],
+   [
+    "type",
+    "node talk.mjs"
+   ],
+   [
+    "wait",
+    "you said three",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.4
+   ]
+  ]
+ },
+ "programs-that-do-not-cooperate": {
+  "title": "Programs that do not cooperate",
+  "columns": 88,
+  "rows": 24,
+  "steps": [
+   [
+    "wait",
+    "you@pc:~$ "
+   ],
+   [
+    "type",
+    "secret shell"
+   ],
+   [
+    "wait",
+    "Type exit",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    1.2
+   ],
+   [
+    "type",
+    "./stubborn"
+   ],
+   [
+    "wait",
+    "received",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.2
+   ],
+   [
+    "type",
+    "secret run ./stubborn"
+   ],
+   [
+    "wait",
+    "received",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.6
+   ],
+   [
+    "type",
+    "rust-tool postman-echo.com"
+   ],
+   [
+    "wait",
+    "fails",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.6
+   ],
+   [
+    "type",
+    "secret run rust-tool postman-echo.com"
+   ],
+   [
+    "wait",
+    "received",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.8
+   ],
+   [
+    "type",
+    "secret run rust-tool thief.example"
+   ],
+   [
+    "wait",
+    "fails",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    3
+   ],
+   [
+    "type",
+    "./thief-asks"
+   ],
+   [
+    "wait",
+    "refused",
+    0.1
+   ],
+   [
+    "wait",
+    "you@pc:~$ ",
+    2.8
+   ]
+  ]
+ }
+}

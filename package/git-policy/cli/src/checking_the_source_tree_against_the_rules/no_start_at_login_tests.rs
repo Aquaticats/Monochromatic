@@ -18,7 +18,9 @@
 //!  and starts the manager's program in exactly two places,
 //!  each named by its file and its reason (`MAY_HOLD`):
 //!  the enhancement's one `systemd-run`,
-//!  which runs a command as its own scope beside the caller,
+//!  which runs a command as its own scope beside the caller
+//!  (it stands in the program library the wrapper starts its service through,
+//!  whose release files this guard reads beside the wrapper's own),
 //!  and the earlier release's one `systemctl --user stop` of the unit an earlier release loaded.
 //! It asks the manager nothing else (see `no_release_code_names_a_manager_member`).
 //! never asks the user manager to enable,
@@ -150,7 +152,7 @@ const THE_MARKERS_BEFORE_A_MEMBER: &[&str] = &["call_manager(", "Some(PROPERTIES
 /// as the program's name in a constant or in a lookup,
 ///  and then started from that value,
 ///  which `starts_the_manager_s_program` cannot read:
-///  the enhancement's scope start names `"systemd-run"` in `service_server_start_through_the_manager.rs`,
+///  the enhancement's scope start names `"systemd-run"` in the program library's `server_start_through_the_service_manager.rs`,
 ///  and the earlier release's stop looks `"systemctl"` up in `service_server_earlier_release_units_the_stop.rs`.
 ///  Both are excused by the line they stand on (`MAY_HOLD`),
 /// and a third spelling is a finding.
@@ -192,7 +194,7 @@ const FORBIDDEN_IN_CODE: &[&str] = &[
 ///  which is why the read needs its two entries rather than the rule being widened.
 ///  The last two entries are the only two starts of the manager's program this release may make,
 ///  each one program spelled once:
-///  the enhancement's own scope start (`service_server_start_through_the_manager.rs`),
+///  the enhancement's own scope start (the program library's `server_start_through_the_service_manager.rs`),
 ///  and the earlier release's unit stop (`service_server_earlier_release_units_the_stop.rs`).
 ///
 /// In TS you'd write (pseudocode):
@@ -235,7 +237,7 @@ const MAY_HOLD: &[MayHold] = &[
         why: "`doctor` reads the link from the ZFS target to its event daemon and writes no link",
     },
     MayHold {
-        file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_through_the_manager.rs",
+        file: "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs",
         text: "\"systemd-run\"",
         line: "const PROGRAM: &str = \"systemd-run\";",
         why: "the enhancement's one start of the manager's own scope, which runs the command the wrapper starts beside the caller; owner, 2026-12-03",
@@ -599,6 +601,32 @@ fn native_root() -> PathBuf {
     return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
 }
 
+/// The sources of the program library the wrapper starts its service through,
+/// from this package's `src`.
+const THE_PROGRAM_LIBRARY_SOURCES: &str = "../../../starting-and-watching-programs/core-rust/src";
+
+/// What:
+///  Every Rust file the guard over unit writes and manager starts reads:
+///  this package's own,
+///  then the program library's,
+///  each named from this package's `src`.
+/// Why:
+///  The wrapper's one start of the manager's scope stands in that library,
+///  so a reading of the wrapper's files alone would no longer see it,
+///  nor a unit write beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rustFilesTheGuardReads = (root: string) => [...filesBelow(root), ...filesBelow(join(root, LIBRARY)).map((f) => join(LIBRARY, f))];
+/// ```
+fn rust_files_of_the_wrapper_and_its_program_library(root: &Path) -> Vec<String> {
+    let mut files: Vec<String> = files_below(root, &["rs"]);
+    for below in files_below(root.join(THE_PROGRAM_LIBRARY_SOURCES).as_path(), &["rs"]) {
+        files.push(format!("{THE_PROGRAM_LIBRARY_SOURCES}/{below}"));
+    }
+    return files;
+}
+
 /// The code lines of a text:
 /// not blank,
 /// not a comment.
@@ -833,7 +861,7 @@ fn no_release_code_writes_a_unit_or_starts_a_service_manager() {
     let root: PathBuf = native_root();
     let mut found: Vec<String> = Vec::new();
     let mut excused: Vec<bool> = vec![false; MAY_HOLD.len()];
-    for relative in files_below(root.as_path(), &["rs"]) {
+    for relative in rust_files_of_the_wrapper_and_its_program_library(root.as_path()) {
         if is_test_file(relative.as_str()) {
             continue;
         }
@@ -981,7 +1009,7 @@ fn the_excuse_names_the_line_it_covers() {
     assert_eq!(
         the_entry_a_line_takes(
             MAY_HOLD,
-            "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_through_the_manager.rs",
+            "../../../starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs",
             "const PROGRAM: &str = \"systemd-run\";",
             "\"systemd-run\"",
             taken.as_slice(),

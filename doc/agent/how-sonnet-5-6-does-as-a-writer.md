@@ -1749,6 +1749,87 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The deck of the desktop player as a round button in a short window, 2026-12-25
+
+- **Asked:**
+  decision D162:
+  the deck becomes a round button in a short window and opens in its usual place,
+  with the motion of the owner's video and a page for the owner.
+  The owner's correction of the opened deck's place arrived while it ran.
+- **Time:**
+  three hours,
+  and 47 minutes for the second round,
+  each ended by itself.
+- **Done:**
+  everything that was asked,
+  the correction included,
+  with the geometry checked at every millisecond of the motion,
+  the frames of an opening counted,
+  and tall windows compared with the build before to the pixel.
+  The owner approved the page.
+- **Report against diff:**
+  held in both rounds.
+  It named the one place where a pointer could not close the deck and left it to the owner,
+  though the owner's sentence already answered it.
+- **Found by the session:**
+  in the smallest window the open deck covered the top row,
+  so nothing was left beside it to press;
+  sent back,
+  and mended with a fault of the keyboard found on the way.
+  It closed a browser session that another run was using,
+  and said so.
+- **Rounds:**
+  two.
+
+### A start with a million songs fits the heap of a phone, 2026-12-25
+
+- **Asked:**
+  steps of `package/music-player/design/plan-a-million-tracks-on-android.md`:
+  a start with a kept folder holds one list of songs,
+  shown by a test at a million.
+- **Time:**
+  two hours and 18 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  each of its mends undone once with a test seen failing,
+  and what it did not reach named with figures
+  (the folder pane,
+  a second list of other songs,
+  one changed file).
+- **Report against diff:**
+  held.
+  It marked what was computed and not measured,
+  and gave the one step that became slower.
+- **Found by the session:**
+  one sentence of the plan without its joining word;
+  corrected by hand.
+- **Rounds:**
+  one.
+
+### The next missing piece of a held file is found without looking at each held one, 2026-12-25
+
+- **Asked:**
+  `next_wanted` in `package/file-read-ahead/core-rust` no longer walks the held pieces,
+  shown by the known-red growth test turning green,
+  built on the owner's Mac.
+- **Time:**
+  58 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked:
+  held pieces are also kept as runs of neighbours,
+  and a test plays a thousand invented courses and compares each choice with the way of looking it replaced.
+  It weighed three other forms and said why each was not taken.
+- **Report against diff:**
+  held.
+  It named by itself what it had not measured (`make_room` still walks the held pieces it chooses among).
+- **Found by the session:**
+  one comment naming twice as many courses as the test plays;
+  corrected by hand.
+- **Rounds:**
+  one.
+
 ### The release suite and the smoke test on Alpine, 2026-12-24
 
 - **Asked:**
@@ -6347,5 +6428,364 @@ which did the same for the container tests.
   Counting 120 tries corrected it.
   The session had used the command on the owner's machine by then.
   It also went on repeating runs after the report answered the question.
+- **Rounds:**
+  one.
+
+### A server's start moved out of the Git wrapper into a library, 2026-12-24
+
+- **Asked:**
+  move the detached start and the start through the service manager into `starting-and-watching-programs`,
+  with unchanged behavior.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  the move,
+  the wrapper's callers and its source rules,
+  and a timing fault it met in two library tests.
+- **Report against diff:**
+  the diff bore it out,
+  and it named what it could not compile.
+- **What to watch:**
+  it read 719,000 tokens.
+  The brief left a part of the start in the wrapper that the second user needs too,
+  which it said plainly.
+- **Rounds:**
+  one.
+
+### A record of KService's repeated rebuilds, 2026-12-24
+
+- **Asked:**
+  a troubleshooting page with a reproduction that needs no window.
+- **Time:**
+  68 minutes,
+  ended by itself.
+- **Done:**
+  the page,
+  with three reproductions and a control for each.
+- **Report against diff:**
+  the session ran the main reproduction from the page and got the same output line for line.
+- **What to watch:**
+  nothing in the page.
+  It corrected the brief twice:
+  the cause was narrower,
+  and two figures came from two runs.
+- **Rounds:**
+  one.
+
+### Every option of a worktree add is read, 2026-12-24
+
+- **Asked:**
+  Let no spelling of an option send a new worktree to the slow way that copies every build folder.
+- **Time:**
+  112 minutes,
+  554 tool calls.
+- **Done:**
+  Six commits.
+  One reader made from Git's own table of options replaces two lists kept by hand,
+  and a test fails when Git's table gains an option nobody placed.
+  It found two faults of the same kind on the way:
+  a typed `--checkout` undid the wrapper's own `--no-checkout`,
+  and `--no-lock` would have undone the lock a ZFS clone needs.
+  What still goes the slow way says first how much it copies.
+- **Report against diff:**
+  They agree.
+  It did not leave build folders out of the slow way,
+  as asked,
+  because a decision of the owner from 2026-11-02 forbids it,
+  quoted it,
+  and finished the rest.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  A brief that contradicts a recorded decision was met as it should be:
+  the part stopped,
+  the decision quoted,
+  the rest done.
+
+### The bench package passes on GitHub, 2026-12-24
+
+- **Asked:**
+  Let the tests of `package/git-policy/cli.bench` pass on a machine whose file system has no reflinks,
+  without letting a real measurement copy byte by byte.
+- **Time:**
+  40 minutes,
+  132 tool calls.
+- **Done:**
+  One commit.
+  The way of copying is a value its caller hands in;
+  a measurement hands in the reflink and is refused with a sentence where none can be made.
+  Shown by a run on GitHub,
+  78 of 78,
+  and on this computer with the test folder in memory.
+  Four breaks on purpose.
+- **Report against diff:**
+  They agree.
+  It names what is no longer shown:
+  no test sees a reflink copy succeed.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It started one run on GitHub,
+  when everything passed here,
+  as asked.
+
+### One leftover record of a worktree blocks nothing else, 2026-12-24
+
+- **Asked:**
+  Let a registration that names no folder keep no other worktree from being removed
+  (the owner,
+  2026-12-24:
+  "even if there is a leftoverrrrrrrrrrr worktree record,
+  it should still not block everything").
+- **Time:**
+  97 minutes,
+  573 tool calls.
+- **Done:**
+  Seven commits.
+  A worktree is kept only when a `.git` file below it names the leftover registration,
+  read off a walk the removal makes anyway.
+  The leftover is named once,
+  with the commands that settle it.
+  Six tests of the built program.
+- **Report against diff:**
+  They agree.
+  It says that eight tests failed in its last whole run and passed alone,
+  that it does not know why,
+  and which guards no test shows.
+  One of its commits carried a fault it had planted for a control;
+  the next commit took it out,
+  and it says so.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  A control planted in the working tree was committed with the rest:
+  a commit names its paths,
+  and the file with the fault was one of them.
+
+### Doctor says first what needs a person, 2026-12-24
+
+- **Asked:**
+  Let `doctor` print what needs a person first and count the rest.
+- **Time:**
+  177 minutes,
+  797 tool calls,
+  nearly three times the hour a task may take.
+- **Done:**
+  Eight commits.
+  57 lines in place of 884 on the owner's computer,
+  and `--every-line` for the rest.
+- **Report against diff:**
+  They agree.
+  It named two drivers of the guest tests that read lines the short report leaves out,
+  and did not touch them because they stood outside its files.
+- **Found by the session:**
+  The session changed both drivers,
+  and the recorded cases of both,
+  which the report had not named.
+- **Rounds:**
+  The size of the task was misjudged in the brief:
+  sorting some nine hundred lines into two kinds,
+  with a reason for each,
+  was more than one hour's work.
+  Plain `cargo` called outside the repository's environment started an update of the shared toolchain,
+  which broke two builds of other sessions;
+  every brief forbids it since.
+
+### A saved merge whose target moved is made again, 2026-12-24
+
+- **Asked:**
+  Let a merge that was saved behind a held index lock land after its target branch moved.
+- **Time:**
+  173 minutes,
+  705 tool calls.
+- **Done:**
+  Nine commits.
+  The typed branch is recorded with the saved merge,
+  the next command makes the merge again on what the target holds,
+  and where it cannot,
+  both worktrees are told why.
+  Twelve tests of the built program,
+  ten guards switched off one after another.
+- **Report against diff:**
+  They agree.
+  It names what is never made again,
+  what it did not test,
+  and that it split the files after the switch-off runs without repeating them.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Nearly three times the hour.
+  The change itself stood after the second commit;
+  the rest went into the package's rules for its sources and the guards.
+
+### The gate reads its crates from the manifests, 2026-12-24
+
+- **Asked:**
+  Let the release gate copy the crates the wrapper depends on without a list kept by hand.
+- **Time:**
+  144 minutes,
+  455 tool calls.
+- **Done:**
+  Five commits.
+  The crates are read from the manifests,
+  starting at the wrapper's;
+  one old table stays for recorded cases that name it.
+- **Report against diff:**
+  They agree.
+  It showed that the test the brief asked for would have passed on the broken state,
+  and wrote the one that does not.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It ran the whole package several times on this computer though the brief asked for rented machines,
+  and says so.
+
+### One red check of the gate stops no other, 2026-12-24
+
+- **Asked:**
+  Let each check of the release gate end by itself and say its result.
+- **Time:**
+  63 minutes,
+  317 tool calls.
+- **Done:**
+  Four commits.
+  Each check is its own command,
+  because Pants cancels what still runs at the first failure;
+  it read that in the source of Pants.
+- **Report against diff:**
+  They agree.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  The task was one hour's work and took one hour.
+
+### A machine made for one command has an end, 2026-12-24
+
+- **Asked:**
+  Let no machine run on when the program that rented it is killed.
+- **Time:**
+  79 minutes,
+  467 tool calls.
+- **Done:**
+  Five commits.
+  Google Cloud ends every such machine after a day by itself,
+  and the next run of the same worktree removes what a killed one left.
+  Shown on a real machine:
+  the program killed,
+  the machine deleted by Google at the second it had named.
+- **Report against diff:**
+  They agree.
+  The brief asked for one real machine in one place and for none in another;
+  it followed the first and named the contradiction.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  A brief that contradicts itself costs the writer a decision:
+  the common rules said "rent nothing" and the task did not lift it.
+
+### A full provider sends the run to the next, 2026-12-24
+
+- **Asked:**
+  Let `run-commit` go on to Beam when Google Cloud is full,
+  and name every provider in a refusal.
+- **Time:**
+  67 minutes,
+  238 tool calls.
+- **Done:**
+  Three commits.
+  A provider whose quota refuses gives way to the others,
+  and once all are full the run waits for whichever has room first and tells the owner once.
+  Eight tests,
+  all red with the old order.
+- **Report against diff:**
+  They agree.
+  It had left a removed guard in the build when it ran the whole suite,
+  found it,
+  and says which runs count.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It found the cause in the code before it wrote anything,
+  with the lines,
+  as asked.
+
+### A fetch that would make the shared repository shallow is refused, 2026-12-24
+
+- **Asked:**
+  Refuse `git fetch --depth` and its kin in a repository whose history worktrees share,
+  and name `.git/shallow` where the wrapper stands down because of it.
+- **Time:**
+  79 minutes,
+  463 tool calls.
+- **Done:**
+  Seven commits.
+  A check that reads the options with Git's own table,
+  with its own override,
+  and a sentence that names the cause in place of "a layout the reader does not know".
+  Shown with the built program in the main checkout and a linked worktree.
+- **Report against diff:**
+  They agree.
+  It names what is not covered:
+  `git fetch-pack`,
+  a push into such a repository,
+  submodules.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It added three options Git hides from its help,
+  because an unknown one before `--depth` would have hidden that too.
+
+### One library call that starts a server and waits until it answers, 2026-12-25
+
+- **Asked:**
+  move the order of the Git wrapper's two starts into `starting-and-watching-programs`,
+  so that the browser picker's client needs one call.
+- **Time:**
+  41 minutes,
+  ended by itself.
+- **Done:**
+  the call,
+  the wrapper on it,
+  and a source rule that finds such a call on the wrapper's runtime.
+- **Report against diff:**
+  the call bore it out,
+  and the wrapper's checks passed on a rented machine at the first try,
+  though the writer could not compile it.
+- **What to watch:**
+  it read 709,000 tokens.
+  An earlier start of the same agent met a half-made worktree,
+  because its brief named the wrong sign of a finished one.
+- **Rounds:**
+  one.
+
+### A picker server that opens a window for each request, 2026-12-25
+
+- **Asked:**
+  a server program for the browser picker,
+  with tests in the nested session.
+- **Time:**
+  159 minutes,
+  ended after the session closed its scope.
+- **Done:**
+  all of it,
+  a record of a GLib fault it met,
+  and a mend of an older test that read the owner's browser profiles.
+- **Report against diff:**
+  the parts the session read bore it out;
+  the review of the whole is still to come.
+- **What to watch:**
+  it ran far past an hour and read 785,000 tokens.
+  Program,
+  tests and record could have been three tasks.
 - **Rounds:**
   one.
