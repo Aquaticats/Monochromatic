@@ -115,7 +115,7 @@ async function destroyMachineAndDisk({
    */
   const unclaimed = (state !== undefined)
     && state.diskWasCreatedThisRun
-    && (!templateSaved);
+    && ((state.templateDropped === true) || (!templateSaved));
   /**
    Machines the listing holds under this name, also when an unrelated zone did not
    answer.
@@ -165,7 +165,7 @@ async function destroyMachineAndDisk({
     },);
   }
   if ((state !== undefined) && state.diskWasCreatedThisRun
-    && (!templateSaved)) {
+    && ((state.templateDropped === true) || (!templateSaved))) {
     await removeThisRunsCandidateDisks({
       hostMark: state.hostMark,
       project,
