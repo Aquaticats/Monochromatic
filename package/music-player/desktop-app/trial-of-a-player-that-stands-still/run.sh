@@ -38,13 +38,13 @@ lane() {
     local run="l$lane-r$round-p$player_cpus-s$server_cpus"
     local out="$work/out/$run"
     mkdir -p "$out" "$work/mp-$run"
-    as_root podman run -d --name "srv-$run" --cpus "$server_cpus" --memory 2g --pids-limit 512 --blkio-weight 10 \
+    as_root podman run -d --name "srv-$run" --cpus "$server_cpus" --memory 2g --pids-limit 512 \
       -v "$work/mp-$run:/run/mp" -v "$out:/out" -v "$work/server.sh:/server.sh:ro" stall-trial bash /server.sh "$renderer" >/dev/null
     for _ in $(seq 200); do [ -S "$work/mp-$run/wayland-1" ] && [ -S "$work/mp-$run/pipewire-0" ] && break; sleep 0.1; done
     sleep 2
     local root=""
     [ "$(id -u)" = 0 ] || root=sudo
-    timeout 400 $root podman run --rm --name "ply-$run" --cpus "$player_cpus" --memory 3g --pids-limit 1024 --blkio-weight 10 --cap-add SYS_PTRACE \
+    timeout 400 $root podman run --rm --name "ply-$run" --cpus "$player_cpus" --memory 3g --pids-limit 1024 --cap-add SYS_PTRACE \
       -v "$work/mp-$run:/run/mp" -v "$work/out:/out" -v "$work/player:/player:ro" -v "$work/trial.py:/trial.py:ro" \
       stall-trial python3 /trial.py "$run" >"$out/trial.log" 2>&1
     local code=$?
