@@ -500,9 +500,8 @@ fn a_quit_before_the_saved_folder_is_read_keeps_the_stored_place() {
 }
 
 #[test]
-fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
+fn a_quit_before_a_named_folder_is_read_keeps_the_chosen_folder_and_its_place() {
     let (mut rig, _switch) = measured_rig("quit-before-chosen", Drive::Fast);
-    let song: PathBuf = rig.root().join(SONGS[2]);
     rig.play_and_keep(2);
     rig.worker_done();
     let first: Weak<DesktopTestHooks> = Arc::downgrade(
@@ -529,10 +528,11 @@ fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
         written_at_nanos: u64::MAX / 2,
     });
     stored.save().expect("the session is written");
-    // A folder chosen in the window is written into the session as it is chosen. A named one is not.
-    let named = Command::OpenPath {
-        path: tree.path("music"),
-        play: false,
+    // A folder chosen in the window is written into the session as it is chosen. A named one is a visit (D171).
+    let named = Command::OpenNamed {
+        paths: vec![tree.path("music")],
+        start_playing: false,
+        auto_play: false,
         volume: LEVEL,
         playback_mode: crate::command::PlaybackMode::InOrder,
     };
@@ -540,20 +540,9 @@ fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
     gate.release();
     worker_ended(&worker);
     let next = crate::session::Session::load();
-    assert_eq!(
-        next.source_root,
-        Some(tree.path("music")),
-        "the named folder is the saved one"
-    );
-    let (mut again, _updates) = controller_of(&tree);
-    again.handle_command(restore_of(&next));
-    let deadline = Instant::now() + PROMPT;
-    while again.queue.current_path() != Some(&song) {
-        assert!(
-            Instant::now() < deadline,
-            "the place this folder records did not come back"
-        );
-        turn(&mut again);
-    }
-    quit(again);
+    assert_eq!(next.source_root, stored.source_root, "the chosen folder stays the saved one");
+    assert_eq!(next.selected_sealed, stored.selected_sealed);
+    assert_eq!(next.position_secs, stored.position_secs);
+    assert_eq!(next.position_written_at_nanos, stored.position_written_at_nanos);
+    assert_eq!(next.last_place, stored.last_place);
 }

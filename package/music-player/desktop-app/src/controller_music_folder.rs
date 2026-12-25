@@ -137,6 +137,8 @@ pub(crate) struct SessionPlace {
     pub position_secs: f64,
     /// Writing time of the saved position.
     pub written_at_nanos: Option<u64>,
+    /// Whether a visit may have written a newer place than this into a shared record (D171).
+    pub visited_since: bool,
 }
 
 /// Methods of the session place.
@@ -151,6 +153,7 @@ impl SessionPlace {
             holds_sealed_track: session.selected_sealed.is_some(),
             position_secs: session.position_secs,
             written_at_nanos: session.position_written_at_nanos,
+            visited_since: session.visited_since_the_place,
         };
     }
 
@@ -353,6 +356,17 @@ pub(crate) struct MusicFolderStart {
     /// that were to be chosen and that the list kept in the folder did not hold.
     /// Chosen once the walk has listed the track.
     pub(crate) place_awaiting_the_walk: Option<(AwaitedTrack, f64, bool)>,
+    /// What:
+    ///     `bool` is true or false.
+    /// Why:
+    ///     During a visit (D171) the folder shown is not the one the person chose,
+    ///     so the session keeps the chosen folder and the place in it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// awayFromTheChosenFolder: boolean;
+    /// ```
+    pub(crate) away_from_the_chosen_folder: bool,
     /// Test-only gate called before the look walks.
     #[cfg(test)]
     pub(crate) look_gate: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -422,6 +436,7 @@ impl MusicFolderStart {
             listing_settling: None,
             first_restore: None,
             place_awaiting_the_walk: None,
+            away_from_the_chosen_folder: false,
             #[cfg(test)]
             look_gate: None,
         };
