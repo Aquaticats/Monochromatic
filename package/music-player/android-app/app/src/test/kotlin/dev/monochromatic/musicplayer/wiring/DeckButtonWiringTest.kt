@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -113,7 +114,7 @@ class DeckButtonWiringTest {
     /** Holds focus as the host's root does, so keys have somewhere to go. */
     private val focus = FocusRequester()
 
-    private val state = DeckButtonState(restoredShort = null, restoredOpen = false)
+    private var state = DeckButtonState(restoredShort = null, restoredOpen = false)
 
     private fun model(title: String = "Night Tide"): PlayerContentModel = PlayerContentModel(
         sections = emptyList(),
@@ -221,7 +222,7 @@ class DeckButtonWiringTest {
     @Config(qualifiers = UPRIGHT)
     fun largeTextMakesAnUprightPhoneShort() {
         fontScale = 2f
-        heightDp = 700
+        heightDp = 600
         show()
         assertTrue(buttonIsPlaced())
     }
@@ -261,13 +262,12 @@ class DeckButtonWiringTest {
     fun aScrollBesideTheDeckClosesItAndMovesTheList() {
         show()
         openDeck()
-        val before: Float = rule.onNodeWithText(titleOf(1)).fetchSemanticsNode().boundsInRoot.top
         rule.onNodeWithTag(TRACK_LIST_TAG).performTouchInput {
             swipeUp(startY = 20f, endY = -200f)
         }
         assertClosed()
-        val after: Float = rule.onNodeWithText(titleOf(3)).fetchSemanticsNode().boundsInRoot.top
-        assertTrue("the list moved: row 3 at $after, row 1 was at $before", after < before + 2 * 48f)
+        val first = rule.onAllNodes(hasText(titleOf(0))).fetchSemanticsNodes()
+        assertTrue("the list moved", first.none { node -> node.layoutInfo.isPlaced })
     }
 
     @Test
@@ -352,6 +352,26 @@ class DeckButtonWiringTest {
         assertTrue("the button is on its way", buttonIsPlaced())
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         assertTrue(deckIsPlaced() && !buttonIsPlaced())
+    }
+
+    @Test
+    @Config(qualifiers = UPRIGHT)
+    fun theSameHeightAtNormalTextKeepsTheDeck() {
+        heightDp = 600
+        show()
+        assertTrue(deckIsPlaced())
+    }
+
+    @Test
+    fun aWindowRebuiltShorterStillTravelsFromTheDeck() {
+        // Split screen builds the activity anew; what the old one saved says where the motion starts.
+        state = DeckButtonState(restoredShort = false, restoredOpen = false)
+        rule.mainClock.autoAdvance = false
+        show()
+        rule.mainClock.advanceTimeBy(96)
+        assertTrue("the deck is on its way", deckIsPlaced())
+        rule.mainClock.advanceTimeBy(SETTLED_MS)
+        assertTrue(buttonIsPlaced() && !deckIsPlaced())
     }
 
     @Test
