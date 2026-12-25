@@ -199,7 +199,10 @@ const WORKTREE_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 /// ```ts
 /// function shouldStop(shared: Shared, worktreeCheckedAt: { value: number }): boolean
 /// ```
-fn should_stop(shared: &Shared, worktree_checked_at: &mut Instant) -> bool {
+fn should_stop(
+    shared: &Shared,
+    worktree_checked_at: &mut Instant,
+) -> bool {
     if shared.shutdown.load(Ordering::SeqCst) {
         return true;
     }
