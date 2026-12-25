@@ -45,16 +45,18 @@ import {
 export const BROWSER_TESTS_CHECK_ID = 'browser-tests';
 
 /**
- The paths that select every suite: what selects every package's unit tests, and what the browser run alone reads. That
- is the programs of the job, the image's file, the suites' configuration, the harness server with its page and the
- suites' discovery, and the two files the root task `//:test.browser` loads beside them to start its container. They are
- named here even where the package tests' list holds them, so that narrowing that list narrows no suite's selection.
+ The paths that select every suite: what selects every package's unit tests, and what the browser runs alone read. That
+ is the programs of the job, the image's file, the suites' configurations, the harness server with its page and the
+ suites' discovery, and the two files the root tasks `//:test.browser` and `//:test.e2e` load beside them to start their
+ container. They are named here even where the package tests' list holds them, so that narrowing that list narrows no
+ suite's selection.
  */
 export const BROWSER_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
   ...PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   'package/monorepo-task/',
   'playwright.Dockerfile',
   'playwright.browser.config.ts',
+  'playwright.e2e.config.ts',
   'playwright/',
   'package/container-limit/core/src/',
   'package/test-harness/core-matrix/src/pnpm-store-mount.ts',
