@@ -1,0 +1,475 @@
+/**
+ A checkout with a pushed commit and a `mvm --backend aws run-commit` case: the
+ AWS stand-in, the `ssh` and `scp` stand-ins, and a pretend guest whose `/root`
+ only its stand-in `sudo` opens.
+
+ Every provider answer comes from the stand-ins; nothing here is a claim about
+ what Amazon or its guest do.
+
+ @module
+ */
+
+import {
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import spawn from 'nano-spawn';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+
+import { RUN_COMMIT_REPOSITORY_DIR, } from '../../../dist/final/node/index.mjs';
+import {
+  runCli,
+  type CliResult,
+  type Sandbox,
+} from '../../fixture.cli-harness.ts';
+import { prepareStandInGuest, } from '../gcloud/fixture.gcloud-guest-files.ts';
+import {
+  awsCalls,
+  awsEnv,
+  prepareAwsWorld,
+  type AwsWorld,
+  type MachineWorld,
+  type WorldRegion,
+} from './fixture.aws-world.ts';
+
+/**
+ Directory of the host's plain `git`.
+ */
+const GIT_DIRECTORY = '/usr/bin';
+
+/**
+ Remote URL the post-checkout script fetches, rewritten to the fixture's bare
+ repository.
+ */
+const REMOTE_URL = 'https://example.invalid/owner/repo.git';
+
+//region World
+
+/**
+ One region where the account may run 32 processors of either market, with a
+ small spot type and a KVM-capable one.
+
+ @param options - what the case changes
+
+ @returns the region
+ */
+export function awsRegionOf({
+  kvmPrice = '0.0900',
+  smallPrice = '0.0400',
+}: {
+  readonly kvmPrice?: string;
+  readonly smallPrice?: string;
+} = {},): WorldRegion {
+  return {
+    onDemand: {
+      'c8i.xlarge': '0.4032000000',
+      'm7i.large': '0.1008000000',
+      'm7i.xlarge': '0.2016000000',
+    },
+    quotas: { 'L-1216C47A': 32, 'L-34B43A08': 32, },
+    spot: [
+      { type: 'm7i.large', usd: smallPrice, zone: 'us-east-1a', },
+      { type: 'm7i.xlarge', usd: '0.0800', zone: 'us-east-1a', },
+      { type: 'c8i.xlarge', usd: kvmPrice, zone: 'us-east-1a', },
+    ],
+    types: [
+      { memoryMiB: 4_096, name: 'm7i.large', vcpus: 2, },
+      { memoryMiB: 16_384, name: 'm7i.xlarge', vcpus: 4, },
+      { memoryMiB: 16_384, name: 'c8i.xlarge', vcpus: 4, },
+    ],
+  };
+}
+
+/**
+ One case's world: one region in `us-east-1`, its spot prices and machines.
+
+ @param machines - what goes on with machines
+
+ @param region - what the region answers, defaulting to {@link awsRegionOf}
+
+ @returns the world
+ */
+export function awsWorldOf(
+  machines: MachineWorld = {},
+  region: WorldRegion = awsRegionOf(),
+): AwsWorld {
+  return {
+    machines,
+    regions: { 'us-east-1': region, },
+  };
+}
+
+//endregion World
+
+//region Git and guest
+
+/**
+ Quotes one word for a POSIX shell.
+
+ @param word - word to quote
+
+ @returns the quoted word
+ */
+function shellQuoted(word: string,): string {
+  return `'${word.replaceAll(
+    "'",
+    `'\\''`,
+  )}'`;
+}
+
+/**
+ Makes a checkout whose remote is rewritten to a local bare repository, with one
+ pushed commit.
+
+ @param sandbox - sandbox holding it
+
+ @returns the checkout folder and its commit
+ */
+async function prepareWorktree(sandbox: Sandbox,): Promise<{
+  readonly bare: string;
+  readonly commit: string;
+  readonly work: string;
+}> {
+  /**
+   Bare remote.
+   */
+  const bare = join(
+    sandbox.home,
+    'bare.git',
+  );
+  /**
+   Checkout the run starts in.
+   */
+  const work = join(
+    sandbox.home,
+    'work',
+  );
+  /**
+   Git environment isolated from this computer.
+   */
+  const gitEnv = {
+    ...fixtureGitEnvironment(),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    HOME: sandbox.home,
+  };
+  /**
+   Runs Git commands one after another.
+
+   @param commands - words after `git` of each
+   */
+  async function git(commands: readonly (readonly string[])[]): Promise<void> {
+    for (const args of commands) {
+      // oxlint-disable-next-line no-await-in-loop -- each command builds on the one before
+      await spawn(
+        standingGitProgram,
+        args,
+        { env: gitEnv, },
+      );
+    }
+  }
+  await git([
+    [
+      'init',
+      '--bare',
+      '--quiet',
+      bare,
+    ],
+    [
+      'init',
+      '--quiet',
+      '--initial-branch=main',
+      work,
+    ],
+    [
+      '-C',
+      work,
+      'config',
+      'user.email',
+      'test@example.invalid',
+    ],
+    [
+      '-C',
+      work,
+      'config',
+      'user.name',
+      'Test',
+    ],
+    [
+      '-C',
+      work,
+      'remote',
+      'add',
+      'origin',
+      REMOTE_URL,
+    ],
+    [
+      '-C',
+      work,
+      'config',
+      `url.${bare}.insteadOf`,
+      REMOTE_URL,
+    ],
+  ],);
+  await writeFile(
+    join(
+      work,
+      'file.txt',
+    ),
+    'one\n',
+  );
+  await git([
+    [
+      '-C',
+      work,
+      'add',
+      'file.txt',
+    ],
+    [
+      '-C',
+      work,
+      'commit',
+      '--quiet',
+      '--message',
+      'first',
+    ],
+    [
+      '-C',
+      work,
+      'push',
+      '--quiet',
+      'origin',
+      'main',
+    ],
+  ],);
+  /**
+   Full hash of the pushed commit.
+   */
+  const commit = (await spawn(
+    standingGitProgram,
+    [
+      '-C',
+      work,
+      'rev-parse',
+      'HEAD',
+    ],
+    { env: gitEnv, },
+  ),).stdout.trim();
+  return {
+    bare,
+    commit,
+    work,
+  };
+}
+
+/**
+ The stand-in `git` the pretend guest runs: the host's Git with the remote URL
+ rewritten to the fixture's bare repository, since the guest checkout runs with
+ no global config.
+
+ @param bare - bare repository
+ */
+function guestGitScript(bare: string,): string {
+  return [
+    '#!/bin/sh',
+    `exec ${shellQuoted(standingGitProgram,)} -c ${shellQuoted(`url.${bare}.insteadOf=${REMOTE_URL}`,)} "$@"`,
+    '',
+  ].join('\n',);
+}
+
+//endregion Git and guest
+
+//region Case
+
+/**
+ One prepared case.
+
+ @example
+ ```ts
+ await using made = await awsRunCommitCase({ sandbox, world: awsWorldOf() });
+ ```
+ */
+export type AwsRunCommitCase = {
+  readonly env: Readonly<Record<string, string>>;
+  readonly sandbox: Sandbox;
+  readonly state: string;
+  readonly work: string;
+  readonly commit: string;
+  /**
+   Calls the stand-in `aws` command recorded.
+   */
+  readonly calls: () => Promise<readonly (readonly string[])[]>;
+  /**
+   Runs the built `mvm` in the fixture worktree.
+   */
+  readonly mvm: (
+    args: readonly string[],
+    more?: Readonly<Record<string, string>>,
+  ) => Promise<CliResult>;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Prepares one AWS `run-commit` case: stand-in world, keypair, worktree and
+ pretend guest.
+
+ @param sandbox - disposable home and programs
+
+ @param files - files the pretend guest's checkout holds
+
+ @param world - scenario of the stand-in
+
+ @returns the prepared case
+
+ @example
+ ```ts
+ const made = await awsRunCommitCase({ sandbox, world: awsWorldOf() });
+ ```
+ */
+export async function awsRunCommitCase({
+  sandbox,
+  world = awsWorldOf(),
+  files = {},
+}: {
+  readonly sandbox: Sandbox;
+  readonly world?: AwsWorld;
+  readonly files?: Readonly<Record<string, Uint8Array>>;
+},): Promise<AwsRunCommitCase> {
+  /**
+   Pretend guest holding the checkout files.
+   */
+  const guest = await prepareStandInGuest({
+    files,
+    folder: join(
+      sandbox.state,
+      'guest',
+    ),
+    repository: RUN_COMMIT_REPOSITORY_DIR,
+  },);
+  /**
+   Worktree and pushed commit.
+   */
+  const {
+    bare,
+    commit,
+    work,
+  } = await prepareWorktree(sandbox,);
+  await writeFile(
+    join(
+      guest.folder,
+      'bin',
+      'git',
+    ),
+    guestGitScript(bare,),
+    { mode: 0o755, },
+  );
+  /**
+   State directory of the stand-in `aws` command.
+   */
+  const state = await prepareAwsWorld({
+    sandbox,
+    world: {
+      ...world,
+      guestFolder: guest.folder,
+    },
+  },);
+  /**
+   Folder of this backend's keypair.
+   */
+  const data = join(
+    sandbox.state,
+    'aws-data',
+  );
+  await mkdir(
+    data,
+    { recursive: true, },
+  );
+  await Promise.all([
+    writeFile(
+      join(
+        data,
+        'id_ed25519',
+      ),
+      'a stand-in private key',
+    ),
+    writeFile(
+      join(
+        data,
+        'id_ed25519.pub',
+      ),
+      'ssh-ed25519 AAAAstandin mvm\n',
+    ),
+  ],);
+  /**
+   The ssh stand-in, as one program or the other.
+
+   @param tool - which
+
+   @returns the command words
+   */
+  function sshStandIn(tool: string,): string {
+    return JSON.stringify([
+      process.execPath,
+      join(
+        import.meta.dirname,
+        'fixture.aws-ssh-stand-in.ts',
+      ),
+      tool,
+    ],);
+  }
+  /**
+   What every call of `mvm` in this case gets.
+   */
+  const env: Readonly<Record<string, string>> = {
+    ...awsEnv({ state, },),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    MVM_AWS_DATA_DIR: data,
+    MVM_AWS_RETRY_MS: '10',
+    MVM_AWS_SCP_COMMAND: sshStandIn('scp',),
+    MVM_AWS_SESSION_PLUGIN: JSON.stringify([
+      process.execPath,
+      '--eval',
+      '0',
+    ],),
+    MVM_AWS_SSH_COMMAND: sshStandIn('ssh',),
+    MVM_PROVIDER_RECORDS_DIR: join(
+      sandbox.home,
+      'provider-records',
+    ),
+    PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
+  };
+  return {
+    calls: async function calls() {
+      return await awsCalls({ state, },);
+    },
+    commit,
+    env,
+    async mvm(args: readonly string[], more: Readonly<Record<string, string>> = {},): Promise<CliResult> {
+      return await runCli({
+        args,
+        backendWords: ['--backend', 'aws',],
+        cwd: work,
+        env: {
+          ...env,
+          ...more,
+        },
+        sandbox,
+      },);
+    },
+    sandbox,
+    state,
+    work,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await guest[Symbol.asyncDispose]();
+      await sandbox[Symbol.asyncDispose]();
+    },
+  };
+}
+
+//endregion Case

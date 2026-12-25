@@ -35,6 +35,7 @@ import {
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
 import {
+  pullRunCommitMetrics,
   reportRunCommit,
   runCommitJobOf,
 } from './run-commit-report.ts';
@@ -437,6 +438,16 @@ async function runOnChosenPort({
   const exitCode = ((failures.length > 0) && (commandExitCode === 0))
     ? 1
     : commandExitCode;
+  /**
+   Metrics text pulled while the machine still stands, since a port destroys it
+   before the report is printed.
+   */
+  const metricsText = ((job !== undefined) && !quietReport)
+    ? await pullRunCommitMetrics({
+      machineName,
+      port,
+    },)
+    : '';
   await teardownOnce();
   if (job !== undefined) {
     await reportRunCommit({
@@ -444,6 +455,7 @@ async function runOnChosenPort({
       job,
       machineCreateMilliseconds,
       machineName,
+      metricsText,
       port,
       provider: chosen.attempt
         .provider,

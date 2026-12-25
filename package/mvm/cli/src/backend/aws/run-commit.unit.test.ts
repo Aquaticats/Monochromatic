@@ -1,0 +1,600 @@
+/**
+ Controls for `mvm --backend aws run-commit`: the shared promises of the core on
+ a fresh AWS machine with the stand-ins of `backend/aws`, its size choice and
+ KVM need, its refusal kinds, and what it leaves behind.
+
+ Every provider answer comes from the stand-ins; nothing here is a claim about
+ what Amazon or its guest do.
+
+ @module
+ */
+
+import {
+  spawn as startProcess,
+  type ChildProcess,
+} from 'node:child_process';
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
+
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  AWS_DEFAULT_DELETE_AFTER,
+  durationSeconds,
+} from '../../../dist/final/node/index.mjs';
+import {
+  checkedSandboxEnvironment,
+  createSandbox,
+  type Sandbox,
+} from '../../fixture.cli-harness.ts';
+import {
+  filesIn,
+  standInMachines,
+} from './fixture.aws-machines-stand-in.ts';
+import {
+  awsRunCommitCase,
+  awsWorldOf,
+  type AwsRunCommitCase,
+} from './fixture.aws-run-commit.ts';
+import {
+  it,
+  LAST_RESORT_MS,
+} from '../../fixture.test-limits.ts';
+
+//region Helpers
+
+/**
+ One field of the first recorded `create-launch-template` call of a run.
+
+ @param made - the case
+
+ @returns the parsed template data
+ */
+async function templateDataOf(made: AwsRunCommitCase,): Promise<{
+  readonly CpuOptions?: { readonly NestedVirtualization?: string; };
+  readonly InstanceInitiatedShutdownBehavior: string;
+  readonly UserData: string;
+}> {
+  /**
+   The first template call.
+   */
+  const call = (await made.calls()).find(function isTemplate(candidate,) {
+    return (candidate[0] === 'ec2') && (candidate[1] === 'create-launch-template');
+  },) ?? [];
+  return JSON.parse(call[call.indexOf('--launch-template-data',) + 1] ?? '{}',) as {
+    readonly CpuOptions?: { readonly NestedVirtualization?: string; };
+    readonly InstanceInitiatedShutdownBehavior: string;
+    readonly UserData: string;
+  };
+}
+
+/**
+ The instance types the first fleet request named.
+
+ @param made - the case
+
+ @returns the type names
+ */
+async function firstFleetTypesOf(made: AwsRunCommitCase,): Promise<readonly string[]> {
+  /**
+   The first fleet call.
+   */
+  const call = (await made.calls()).find(function isFleet(candidate,) {
+    return (candidate[0] === 'ec2') && (candidate[1] === 'create-fleet');
+  },) ?? [];
+  /**
+   Launch configuration of that call.
+   */
+  const configs = JSON.parse(call[call.indexOf('--launch-template-configs',) + 1] ?? '[]',) as readonly {
+    readonly Overrides?: readonly { readonly InstanceType?: string; }[];
+  }[];
+  return (configs[0]?.Overrides ?? []).flatMap(function typeOf(entry,) {
+    return ((typeof entry.InstanceType) === 'string') ? [entry.InstanceType,] : [];
+  },);
+}
+
+/**
+ Names of the machines the stand-in still has in a state that runs and bills.
+
+ @param made - the case
+
+ @returns the full machine names
+ */
+async function runningMachinesOf(made: AwsRunCommitCase,): Promise<readonly string[]> {
+  return (await standInMachines(made.state,))
+    .filter(function runs(machine,) {
+      return (machine.state === 'running') || (machine.state === 'pending');
+    },)
+    .map(function nameOf(machine,) {
+      return machine.tags.find(function isName(tag,) {
+        return tag.Key === 'Name';
+      },)?.Value ?? '';
+    },);
+}
+
+/**
+ Waits until a condition holds, failing after a deadline.
+
+ @param holds - whether it holds now
+
+ @param what - what was waited for
+ */
+async function until({
+  holds,
+  what,
+}: {
+  readonly holds: () => boolean | Promise<boolean>;
+  readonly what: string;
+},): Promise<void> {
+  /**
+   When the wait gives up.
+   */
+  const deadline = Date.now() + LAST_RESORT_MS;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time
+    if (await holds())
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- the pause between looks
+    await delay(20,);
+  }
+  throw new Error(`never seen: ${what}`,);
+}
+
+/**
+ Whether the stand-in `ssh` has been handed a command line holding a text.
+
+ @param made - the case
+
+ @param text - text of the command line
+
+ @returns whether it has
+ */
+async function sshCommandSeen(made: AwsRunCommitCase, text: string,): Promise<boolean> {
+  try {
+    return (await readFile(
+      join(
+        made.state,
+        'ssh-calls.jsonl',
+      ),
+      'utf8',
+    )).split('\n',)
+      .some(function holds(line,) {
+        return line.includes(text,);
+      },);
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
+}
+
+/**
+ Starts `mvm --backend aws run-commit` in a process group of its own so a case
+ can send it a signal.
+
+ @param made - the case
+
+ @param args - words after the backend words
+
+ @returns the started process and a promise of its ending
+ */
+async function startRunCommit(
+  made: AwsRunCommitCase,
+  args: readonly string[],
+): Promise<{
+  readonly child: ChildProcess;
+  readonly ended: Promise<{
+    readonly code: unknown;
+    readonly signal: unknown;
+    readonly stderr: string;
+    readonly stdout: string;
+  }>;
+}> {
+  /**
+   The built command leading its own process group.
+   */
+  const child = startProcess(
+    process.execPath,
+    [
+      join(
+        import.meta.dirname,
+        '..',
+        '..',
+        'dist',
+        'final',
+        'node',
+        'cli.mjs',
+      ),
+      '--backend',
+      'aws',
+      ...args,
+    ],
+    {
+      cwd: made.work,
+      detached: true,
+      env: checkedSandboxEnvironment({
+        env: made.env,
+        home: made.sandbox.home,
+      },),
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   Standard error written so far.
+   */
+  const stderr: Buffer[] = [];
+  /**
+   Standard output written so far.
+   */
+  const stdout: Buffer[] = [];
+  child.stderr
+    ?.on('data', function onErr(chunk: Buffer,) {
+      stderr.push(chunk,);
+    },);
+  child.stdout
+    ?.on('data', function onOut(chunk: Buffer,) {
+      stdout.push(chunk,);
+    },);
+  /**
+   Resolves once both streams closed.
+   */
+  const ended = new Promise<{
+    readonly code: unknown;
+    readonly signal: unknown;
+    readonly stderr: string;
+    readonly stdout: string;
+  }>((resolve,) => {
+    const timer = setTimeout(
+      function giveUp() {
+        resolve({
+          code: 'timed out',
+          signal: null,
+          stderr: Buffer.concat(stderr,).toString('utf8',),
+          stdout: Buffer.concat(stdout,).toString('utf8',),
+        },);
+      },
+      LAST_RESORT_MS,
+    );
+    child.once('close', function onClose(code: unknown, signal: unknown,) {
+      clearTimeout(timer,);
+      resolve({
+        code,
+        signal,
+        stderr: Buffer.concat(stderr,).toString('utf8',),
+        stdout: Buffer.concat(stdout,).toString('utf8',),
+      },);
+    },);
+  },);
+  return {
+    child,
+    ended,
+  };
+}
+
+//endregion Helpers
+
+await describe({
+  name: 'mvm --backend aws run-commit',
+  concurrency: 4,
+  children: [
+    //region Promises of run-commit
+
+    it({
+      name: 'checks out the pushed commit, brings back a named file, reports the Amazon price and leaves nothing',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        /**
+         Run whose command prints the commit, writes a file and fails.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--prefix',
+          'ac',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--pull',
+          'report.txt',
+          '--',
+          `git log -1 --format=%h; printf 'the report\\n' > report.txt; exit 7`,
+        ],);
+        expect(result.exitCode,).toBe(7,);
+        expect(result.stdout.trim(),).toBe(made.commit.slice(0, 7,),);
+        expect(await readFile(join(made.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
+        expect(result.stderr,).toContain('ran on aws: virtual-machine, 2 vCPUs, 4.00 GiB, m7i.large',);
+        expect(result.stderr,).toContain('cost ',);
+        expect(result.stderr,).not.toContain('cost unknown',);
+        expect(result.stderr,).toContain(' USD;');
+        expect(result.stderr,).toContain('try a smaller size next time (about 1 vCPUs)',);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+        expect(await filesIn(join(made.state, 'schedules', 'us-east-1',),),).toEqual([],);
+        expect(await filesIn(join(made.state, 'templates', 'us-east-1',),),).toEqual([],);
+        expect(await filesIn(join(made.sandbox.state, 'aws-data', 'machines',),),).toEqual([],);
+        /**
+         What stands after the run.
+         */
+        const leftovers = await made.mvm(['leftovers',],);
+        expect(leftovers.stdout,).toContain('security group mvm-no-inbound',);
+        expect(leftovers.stdout,).not.toContain('left by a create',);
+        expect(leftovers.stdout,).not.toContain('whose machine is gone',);
+        expect(leftovers.stdout,).not.toContain('record of mvm-',);
+        /**
+         What the listing shows.
+         */
+        const list = await made.mvm(['list',],);
+        expect(list.stdout,).not.toContain('mvm-ac-',);
+      },
+    },),
+    it({
+      name: 'destroys the machine after a failing command and leaves no record, schedule or launch template',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        /**
+         Run whose command fails.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--',
+          'exit 9',
+        ],);
+        expect(result.exitCode,).toBe(9,);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+        expect(await filesIn(join(made.state, 'schedules', 'us-east-1',),),).toEqual([],);
+        expect(await filesIn(join(made.state, 'templates', 'us-east-1',),),).toEqual([],);
+        expect(await filesIn(join(made.sandbox.state, 'aws-data', 'machines',),),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'ends the machine when SIGINT interrupts the running command',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        /**
+         A world whose guest stays reachable and runs the command.
+         */
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        const started = await startRunCommit(
+          made,
+          [
+            'run-commit',
+            '--location',
+            'us-east-1',
+            '--',
+            'sleep 300',
+          ],
+        );
+        await until({
+          holds: () => sshCommandSeen(made, 'sleep 300',),
+          what: 'the guest command to start',
+        },);
+        expect((await runningMachinesOf(made,)).length,).toBe(1,);
+        if (started.child.pid === undefined)
+          throw new Error('the run never started',);
+        process.kill(
+          -started.child.pid,
+          'SIGINT',
+        );
+        const ended = await started.ended;
+        expect(ended.signal,).toBe('SIGINT',);
+        await until({
+          holds: async () => (await runningMachinesOf(made,)).length === 0,
+          what: 'the machine to be terminated',
+        },);
+        expect(await filesIn(join(made.state, 'schedules', 'us-east-1',),),).toEqual([],);
+        expect(await filesIn(join(made.state, 'templates', 'us-east-1',),),).toEqual([],);
+        expect(await filesIn(join(made.sandbox.state, 'aws-data', 'machines',),),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'leaves a machine killed by SIGKILL with both ends set, and destroy ends it',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        const started = await startRunCommit(
+          made,
+          [
+            'run-commit',
+            '--location',
+            'us-east-1',
+            '--',
+            'sleep 300',
+          ],
+        );
+        await until({
+          holds: () => sshCommandSeen(made, 'sleep 300',),
+          what: 'the guest command to start',
+        },);
+        if (started.child.pid === undefined)
+          throw new Error('the run never started',);
+        process.kill(
+          -started.child.pid,
+          'SIGKILL',
+        );
+        await started.ended;
+        /**
+         The machine the killed run left running.
+         */
+        const running = await runningMachinesOf(made,);
+        expect(running,).toHaveLength(1,);
+        /**
+         Its launch template data.
+         */
+        const template = await templateDataOf(made,);
+        expect(template.InstanceInitiatedShutdownBehavior,).toBe('terminate',);
+        expect(Buffer.from(template.UserData, 'base64',).toString('utf8',),)
+          .toContain(`OnBootSec=${String(durationSeconds(AWS_DEFAULT_DELETE_AFTER,),)}`,);
+        expect(await filesIn(join(made.state, 'schedules', 'us-east-1',),),).toHaveLength(1,);
+        /**
+         Short name of that machine, without the mvm- prefix.
+         */
+        const shortName = (running[0] ?? '').replace(
+          /^mvm-/,
+          '',
+        );
+        /**
+         What destroy of that name answers.
+         */
+        const destroyed = await made.mvm(['destroy', shortName,],);
+        expect(destroyed.exitCode,).toBe(0,);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+
+    //endregion Promises of run-commit
+
+    //region Size and needs
+
+    it({
+      name: 'takes the cheapest type the floors fit, and asks for a kvm-fitted type when the job needs kvm',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        /**
+         Run asking for two processors and four gibibytes.
+         */
+        const small = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(small.exitCode,).toBe(0,);
+        expect(await firstFleetTypesOf(made,),).toEqual(['m7i.large',],);
+        await using kvmSandbox: Sandbox = await createSandbox({},);
+        await using kvmMade = await awsRunCommitCase({
+          sandbox: kvmSandbox,
+          world: awsWorldOf(),
+        },);
+        /**
+         Run whose job needs KVM.
+         */
+        const kvm = await kvmMade.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--needs-vm',
+          'kvm',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(kvm.exitCode,).toBe(0,);
+        expect(await firstFleetTypesOf(kvmMade,),).toEqual(['c8i.xlarge',],);
+        expect((await templateDataOf(kvmMade,)).CpuOptions,).toEqual({ NestedVirtualization: 'enabled', },);
+      },
+    },),
+
+    //endregion Size and needs
+
+    //region Refusal kinds
+
+    ...[
+      {
+        expected: 'capacity',
+        market: 'capacity',
+        world: awsWorldOf({
+          fleet: {
+            'us-east-1 on-demand': 'InsufficientInstanceCapacity',
+            'us-east-1 spot': 'InsufficientCapacity',
+          },
+        },),
+      },
+      {
+        expected: 'quota',
+        market: 'quota',
+        world: awsWorldOf({
+          fleet: {
+            'us-east-1 on-demand': 'VcpuLimitExceeded',
+            'us-east-1 spot': 'VcpuLimitExceeded',
+          },
+        },),
+      },
+    ].map(function refusalCase({
+      expected,
+      market,
+      world,
+    },) {
+      return it({
+        name: `reports a ${market} refusal with the kind another provider can act on`,
+        fn: async () => {
+          await using sandbox: Sandbox = await createSandbox({},);
+          await using made = await awsRunCommitCase({
+            sandbox,
+            world,
+          },);
+          /**
+           Child asking the port for a machine no offer can make.
+           */
+          const child = startProcess(
+            process.execPath,
+            [
+              join(
+                import.meta.dirname,
+                'fixture.aws-run-commit-refusal-child.ts',
+              ),
+            ],
+            {
+              env: checkedSandboxEnvironment({
+                env: made.env,
+                home: made.sandbox.home,
+              },),
+              stdio: [
+                'ignore',
+                'pipe',
+                'pipe',
+              ],
+            },
+          );
+          /**
+           Standard output of the child.
+           */
+          let out = '';
+          child.stdout
+            ?.on('data', function onData(chunk: Buffer,) {
+              out += chunk.toString('utf8',);
+            },);
+          await new Promise((resolve,) => child.once('close', resolve,),);
+          expect(out,).toContain(`failure kind: ${expected} recoverable: true`,);
+        },
+      },);
+    },),
+
+    //endregion Refusal kinds
+  ],
+},);

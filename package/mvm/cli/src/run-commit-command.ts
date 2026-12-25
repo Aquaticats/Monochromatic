@@ -43,7 +43,7 @@ export async function runCommitInAMachine({
 },): Promise<void> {
   if (backend.runCommit === undefined) {
     throw new Error(
-      'mvm run-commit runs on the beam, gcloud, libvirt and local-beam-gcloud backends: select one with --backend beam, --backend gcloud, --backend libvirt, --backend local-beam-gcloud or MVM_BACKEND naming one of them',
+      'mvm run-commit runs on the aws, beam, gcloud, libvirt and local-beam-gcloud backends: select one with --backend aws, --backend beam, --backend gcloud, --backend libvirt, --backend local-beam-gcloud or MVM_BACKEND naming one of them',
     );
   }
   /**
@@ -51,6 +51,7 @@ export async function runCommitInAMachine({
    */
   const outcome = await backend.runCommit({
     ...(args.name === undefined ? {} : { name: args.name, }),
+    ...(args.location === undefined ? {} : { location: args.location, }),
     ...(args.needs === undefined ? {} : { needs: args.needs, }),
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
     ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),

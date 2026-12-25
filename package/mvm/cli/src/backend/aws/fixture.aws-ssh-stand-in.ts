@@ -30,6 +30,11 @@ import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
+import {
+  answerStandInGuestCommand,
+  answerStandInGuestCopy,
+  answerStandInGuestPush,
+} from '../gcloud/fixture.gcloud-guest-files.ts';
 
 /**
  How long the plugin that never ends by itself stays: one hour, far above the ten seconds a test gives it to go.
@@ -312,6 +317,12 @@ async function main(): Promise<void> {
   const machines: Readonly<Record<string, unknown>> = isRecord(parsed.machines,)
     ? parsed.machines
     : {};
+  /**
+   Folder standing for the guest's files, when the case names one.
+   */
+  const guestFolder = ((typeof parsed.guestFolder) === 'string')
+    ? parsed.guestFolder
+    : undefined;
 
   /**
    The proxy command among the options.
@@ -381,16 +392,32 @@ async function main(): Promise<void> {
       from = '',
       to = '',
     ] = argv.slice(-2,);
-    await copyFile(
-      placeOf({
-        guest,
-        word: from,
-      },),
-      placeOf({
-        guest,
-        word: to,
-      },),
-    );
+    if (guestFolder !== undefined) {
+      if (to.startsWith('ubuntu@i-',))
+        await answerStandInGuestPush({
+          destination: to,
+          folder: guestFolder,
+          source: from,
+        },);
+      else
+        await answerStandInGuestCopy({
+          destination: to,
+          folder: guestFolder,
+          source: from,
+        },);
+    }
+    else {
+      await copyFile(
+        placeOf({
+          guest,
+          word: from,
+        },),
+        placeOf({
+          guest,
+          word: to,
+        },),
+      );
+    }
   }
   else {
     if ((machines.leavesProcess === true) || (machines.pluginNeverEnds === true)) {
@@ -414,6 +441,12 @@ async function main(): Promise<void> {
         process.stdout
           .write('us-east-1a',);
       }
+    }
+    else if (guestFolder !== undefined) {
+      await answerStandInGuestCommand({
+        command,
+        folder: guestFolder,
+      },);
     }
     else {
       /**

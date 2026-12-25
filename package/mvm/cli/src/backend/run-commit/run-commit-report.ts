@@ -97,34 +97,32 @@ export async function runCommitJobOf({
 //region Metrics and report
 
 /**
- Pulls this run's guest metrics file, answering an empty object when it cannot
- be read.
+ Pulls this run's guest metrics file while its machine still stands, answering
+ empty text when it cannot be read.
 
  @param machineName - ephemeral machine name without mvm's prefix
 
  @param port - chosen provider port
 
- @returns metrics text when pulled, absent otherwise
+ @returns metrics text, or empty text when it was not pulled
 
  @example
  ```ts
- const { text } = await runCommitMetricsTextOf({ machineName: 'wt-1', port });
+ const text = await pullRunCommitMetrics({ machineName: 'wt-1', port });
  ```
  */
-async function runCommitMetricsTextOf({
+export async function pullRunCommitMetrics({
   machineName,
   port,
 }: {
   readonly machineName: string;
   readonly port: RunCommitPort;
-},): Promise<{ readonly text?: string }> {
+},): Promise<string> {
   try {
-    return {
-      text: (await port.pullFile({
-        guestPath: RUN_COMMIT_METRICS_PATH,
-        name: machineName,
-      },)).toString('utf8',),
-    };
+    return (await port.pullFile({
+      guestPath: RUN_COMMIT_METRICS_PATH,
+      name: machineName,
+    },)).toString('utf8',);
   }
   catch (error: unknown) {
     tagged({
@@ -132,7 +130,7 @@ async function runCommitMetricsTextOf({
       l,
     },)
       .debug(`could not pull the guest metrics of ${machineName}: ${caughtValueText(error,)}`,);
-    return {};
+    return '';
   }
 }
 
@@ -147,6 +145,8 @@ async function runCommitMetricsTextOf({
  @param machineCreateMilliseconds - host time spent making and connecting the machine
 
  @param machineName - ephemeral machine name without mvm's prefix
+
+ @param metricsText - metrics text pulled before the machine ended, or omitted to pull it now
 
  @param port - chosen provider port
 
@@ -166,6 +166,7 @@ export async function reportRunCommit({
   job,
   machineCreateMilliseconds,
   machineName,
+  metricsText,
   port,
   provider,
   quietReport,
@@ -175,6 +176,7 @@ export async function reportRunCommit({
   readonly job: RunJob;
   readonly machineCreateMilliseconds: number;
   readonly machineName: string;
+  readonly metricsText?: string;
   readonly port: RunCommitPort;
   readonly provider: string;
   readonly quietReport: boolean;
@@ -183,13 +185,15 @@ export async function reportRunCommit({
   if (quietReport)
     return;
   /**
-   Pulled metrics text, absent when the file could not be read.
+   Metrics text pulled before the machine ended, or pulled now when the caller
+   named none.
    */
-  const { text, } = await runCommitMetricsTextOf({
-    machineName,
-    port,
-  },);
-  if (text === undefined)
+  const text = metricsText
+    ?? await pullRunCommitMetrics({
+      machineName,
+      port,
+    },);
+  if (text === '')
     return;
   /**
    Guest metrics the pulled text stated.
