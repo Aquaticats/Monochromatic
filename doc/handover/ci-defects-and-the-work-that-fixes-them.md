@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T15:41-05:00.
+as of 2026-12-25T15:49-05:00.
 
 With a writer:
 
@@ -73,19 +73,21 @@ With a writer:
   eight shims and shared helpers,
   and the first web page,
   which is the model for six others.
-- `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
-  speed tests for twenty Pi plugins,
-  each held to 2 to 11.5 times an empty plugin with the time of the host's own modules taken off;
-  `openai-fast` and `guardrail` are the slowest.
-  All its tests are green on GitHub;
-  it lands when two findings of style are gone.
 - `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`:
-  the smoke run of the scanner deleted files of its corpus that Pants lists;
-  it works on a copy now,
-  and lands when it ends green from a clean checkout.
-- `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`:
-  the campaign over `deepmerge-ts` has no end,
-  so the night leaves it out until it has one that ends.
+  the smoke run of the scanner deleted files of its corpus that Pants lists,
+  and Pants started it again each time.
+  It works on a copy now,
+  which ended most restarts;
+  four are left (run 51841068519),
+  and a writer measures what still changes.
+- `fix/forbidden-strings-cli-fuzz-the-reference-knows-one-path-under-two-spellings`:
+  in that same run libFuzzer reported its first crash,
+  in the check and not in the scanner:
+  the scanner refuses `foo` and `./foo` in one list as one path,
+  on purpose,
+  and the check's own reference did not know that.
+  Until both land,
+  `forbidden-strings/cli.fuzz:smoke` can end the night red.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -114,7 +116,9 @@ no job ran them but for two short ones.
 In the first whole run (51808412880) no property and no campaign failed.
 The night leaves out two,
 each with its reason beside it:
-the campaign without an end,
+the endless campaign over `deepmerge-ts`,
+in whose place it runs one that ends after ten rounds
+(175 seconds in run 51843612031),
 and the Git wrapper's smoke run,
 whose instrumented build needs more memory than a hosted machine has
 (with its session).
@@ -177,8 +181,10 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     one of 2,624 Android tests,
     and three findings of the linter;
   - `mvm/cli`:
-    six test files,
-    and 1,188 of the 1,200 seconds its suite may take;
+    five of its red test files are mended on `main` since 2026-12-25T15:44-05:00;
+    `backend/ovh/exec` and `dev-tools-podman-image` follow,
+    and so does a start that loads one backend,
+    because the suite takes 1,188 of the 1,200 seconds it may;
   - two files of the Git wrapper over 300 lines of code.
   Mended on `main` since that run started:
   the test of the `cargo-shadow` suite's stop signal (15:19),
@@ -319,7 +325,7 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **91 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **72 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
