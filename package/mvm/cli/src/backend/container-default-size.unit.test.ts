@@ -179,10 +179,10 @@ await describe({
           },
         },),
         it({
-          name: 'fills the missing number from the default floors',
+          name: 'gives each named processor the rented ratio and keeps memory the caller named',
           fn: async () => {
             expect(beamContainerAllocation({ vcpus: 2, },),).toEqual({
-              memoryMiB: DEFAULT_MEMORY_MIB,
+              memoryMiB: 4 * MEBIBYTES_PER_GIBIBYTE,
               vcpus: 2,
             },);
             expect(beamContainerAllocation({ memoryGiB: 2, },),).toEqual({

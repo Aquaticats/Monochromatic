@@ -1129,6 +1129,36 @@ await describe({
           },
         },),
         it({
+          name: 'runs whole a named check that cannot be narrowed to packages, beside one that can',
+          fn: async () => {
+            /**
+             The plan of a run that names a check of each kind and one package.
+             */
+            const decisions = await namedRun({
+              namedChecks: [
+                PACKAGE_TESTS_CHECK_ID,
+                'music-player-android-app',
+              ],
+              namedPackages: ['package/or-throw/core',],
+            },);
+            /**
+             The checks the plan starts.
+             */
+            const running = decisions
+              .filter(function runs(decision: CheckDecision,): boolean {
+                return decision.run;
+              },)
+              .map(function idOf(decision: CheckDecision,): string {
+                return decision.id;
+              },)
+              .toSorted();
+            expect(running,).toStrictEqual([
+              'music-player-android-app',
+              PACKAGE_TESTS_CHECK_ID,
+            ],);
+          },
+        },),
+        it({
           name: 'lints only the named crates in a run that names the Rust lint check, and records nothing',
           fn: async () => {
             const decisions = await namedRun({
@@ -1146,7 +1176,7 @@ await describe({
           },
         },),
         it({
-          name: 'fails the plan for a folder no named check can check, for names without a check, and for a check that decides as one',
+          name: 'fails the plan for a folder no named check can check, for names without a check, and for checks of which none can be narrowed',
           fn: async () => {
             for (const [namedChecks, namedPackages, word,] of [
               [
@@ -1162,7 +1192,7 @@ await describe({
               [
                 ['lint',],
                 ['package/or-throw/core',],
-                'the check lint',
+                'none of the checks it names (lint)',
               ],
             ] as const) {
               /**

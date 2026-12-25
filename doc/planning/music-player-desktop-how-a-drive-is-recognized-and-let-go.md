@@ -1116,7 +1116,118 @@ Do not keep any trial's output in a committed file.
   Use a snapshot or Restart Manager scan to check what the player holds open.
   Repeat with a folder-mounted volume (no drive letter) for `fs-id` serial reading and reverse lookup.
 
+## What was seen in a Windows guest, 2026-12-25
+
+Written by Claude.
+Unapproved and non-final.
+The owner has said nothing about it.
+
+- Guest:
+  Windows Server 2025 Standard Evaluation with Desktop Experience,
+  version 10.0.26100.1742,
+  made with `mvm --backend libvirt` from image `windows-desktop` (4 vCPUs,
+  8 GiB),
+  with Administrator logged on in session 1.
+- Player:
+  release build of commit `30db2dd2678`,
+  cross-built on rented Linux for `x86_64-pc-windows-gnullvm` with llvm-mingw,
+  sha256 `efc21cf66bced7c75528cbda975b460572ff087c5cb52b7d61ad960d6887128a`.
+  That is not the toolchain of a release.
+- Sound output:
+  VB-CABLE driver pack 46 was installed in the guest only.
+- Songs:
+  invented silent WAV files of 300 seconds on a mounted VHDX
+  (`C:\mp\music.vhdx`,
+  NTFS,
+  drive letter D:).
+- Which removal asks the question:
+  a mounted VHDX does not answer `CM_Request_Device_EjectW`.
+  On its disk node (capabilities `0x62`,
+  `CM_DEVCAP_EJECTSUPPORTED` set)
+  the call returned 23 (`CR_REMOVE_VETOED`) with veto type 8
+  (`PNP_VetoIllegalDeviceRequest`,
+  "The device does not support the specified operation")
+  ([Microsoft `CM_Request_Device_EjectW`][win-eject]).
+  Its PnP removal query came from `CM_Query_And_Remove_SubTreeW` with flags 3
+  (`CM_REMOVE_UI_NOT_OK | CM_REMOVE_NO_RESTART`),
+  which needs `SeLoadDriverPrivilege`:
+  a SYSTEM process succeeded,
+  a filtered Administrator token in session 1 got 51 (`CR_ACCESS_DENIED`)
+  ([Microsoft `CM_Query_And_Remove_SubTreeW`][win-remove-subtree]).
+  A `diskpart detach vdisk` sent no query remove,
+  only `DBT_DEVICEREMOVECOMPLETE` (0x8004).
+  A virtual USB disk was not tried:
+  `mvm` offers no way to attach one to its guest.
+  Microsoft's page says a driver with `SurpriseRemovalOK` is removed through
+  `CM_Request_Device_Eject` instead ([Microsoft `CM_Query_And_Remove_SubTreeW`][win-remove-subtree]).
+- Case a,
+  a song plays and the drive is ejected:
+  while `D:\Music\01 Alpha tide.wav` played,
+  `CM_Query_And_Remove_SubTreeW` returned 0 at the first try in 672 ms.
+  The player logged `the drive is leaving; letting go of it`,
+  `let go of the drive; answering the system clear=true still_open=0 microseconds=230`,
+  and `the opened folder is gone; the list and the music in memory stay`.
+  The process stayed alive and responding;
+  the track was whole in memory
+  and kept sounding at 21 seconds.
+- Case b,
+  measuring:
+  with 48 songs and no facts,
+  the drive was ejected 50 ms after `warming sweep started` generation 2.
+  The query returned 0;
+  sweep workers parked at the gate;
+  `let go` answered with `still_open=0`;
+  the drive went;
+  the player stayed alive.
+- Case c,
+  same letter:
+  after attaching the VHDX as D:
+  again the watch reported `Mounted`,
+  the folder was walked again and every track reported `skip: already exact`,
+  so the saved levels came from the hidden folder's facts file.
+  Its hash stayed `360AA04798CBAB1505ACDC96D37D0C51791B69E72B3CC4A8A866E677FA299E2D`,
+  and the position continued in the track that had sounded from memory.
+- Case c,
+  another letter:
+  not shown cleanly.
+  The attach script let Windows assign D:
+  first and then changed the letter to N;
+  the player saw `Mounted` at D:,
+  walked `D:\Music`,
+  and did not follow to N:
+  before the run ended.
+  A retry,
+  and whether folder presence misses a letter that moves away,
+  is left to a person.
+- Case d,
+  another program calls the eject off:
+  a program holding a file answered `BROADCAST_QUERY_DENY`;
+  the query returned 23 with veto type 3 (`PNP_VetoWindowsApp`) naming `HoldTool.exe`.
+  The player had logged leaving and let go at once,
+  then after about 6.5 seconds logged `the drive stays; going on`.
+  The delay was the package's five second quiet deadline:
+  neither that program saw a
+  `DBT_DEVICEQUERYREMOVEFAILED` (0x8002) nor did the player get an earlier one.
+  The drive stayed and the player stayed alive;
+  whether playback resumed was not observed
+  because the track was already whole in memory.
+- Case e,
+  control:
+  a program holding the file open with no notification made the same query return 23
+  with veto type 6 (`PNP_VetoDevice`) naming the volume.
+  The drive stayed and that program stayed alive.
+
+Still left for a person:
+Windows 11,
+a real USB stick through Explorer's and the taskbar's Eject,
+a release-toolchain build,
+the another-letter return above,
+and sound through a real output device rather than VB-CABLE.
+
 ## Sources and references
+
+[win-eject]: https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_request_device_ejectw
+[win-remove-subtree]: https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_query_and_remove_subtreew
 
 [apple-101248]: https://support.apple.com/en-ie/101248
 [apple-101830]: https://support.apple.com/en-ie/101830

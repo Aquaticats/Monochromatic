@@ -13,6 +13,8 @@ export component DeckGeometryWindow inherits Window {
     in property <float> text-scale: 1.0;
     // Typeface of the deck's labels; an empty string selects the platform default.
     in property <string> font-family: "";
+    // The bundled font the deck is drawn with, so texts that take the window default use it too.
+    default-font-family: "Inter Variable";
 
     // Heading and clock inputs for checking the actual visible edges on a full and a short line.
     in property <string> playing-folder;

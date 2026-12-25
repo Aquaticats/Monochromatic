@@ -25,9 +25,6 @@ internal const val ANALYSIS_CHANNEL_ID: String = "analysis"
 /** Channel name that the system settings show to the user. */
 private const val ANALYSIS_CHANNEL_NAME: String = "True-peak analysis"
 
-/** Id of the channel that earlier builds created, which is deleted so settings does not list a stale one. */
-private const val LEGACY_CHANNEL_ID: String = "peak-sweep"
-
 /** Fixed id of the single analysis notification. */
 internal const val ANALYSIS_NOTIFICATION_ID: Int = 4201
 
@@ -40,44 +37,22 @@ private const val PAUSE_LABEL: String = "Pause"
 /** Label of the button that resumes a paused analysis. */
 private const val RESUME_LABEL: String = "Resume"
 
-// What:     `fun deleteLegacyAnalysisChannel(context)` removes the channel that builds before D107 created.
-// Why:      A person who upgrades after the first analysis finished never starts another sweep, so the sweep
-//           service never runs its channel setup and the old "Indexing audio levels" entry would stay in the
-//           system settings for good. The activity calls this on every launch; deleting a missing channel is a
-//           no-op.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function deleteLegacyAnalysisChannel(context) { manager.deleteChannel("peak-sweep"); }
-// ```
-/**
- * Deletes the `peak-sweep` notification channel of earlier builds, so the system settings list only the current
- * analysis channel. Safe to call when the channel does not exist.
- *
- * @param context any context of this app
- */
-internal fun deleteLegacyAnalysisChannel(context: Context) {
-    context.getSystemService(NotificationManager::class.java).deleteNotificationChannel(LEGACY_CHANNEL_ID)
-}
-
-// What:     `fun ensureAnalysisChannel(context)` creates the silent low-importance channel and drops the old one.
+// What:     `fun ensureAnalysisChannel(context)` creates the silent low-importance channel.
 // Why:      D107 wants a silent, low-priority notification on its own channel. Importance low already means no
 //           sound; the explicit sound and vibration settings keep it silent whatever the system default is.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function ensureAnalysisChannel(context) {
-//   manager.deleteChannel("peak-sweep");
 //   manager.createChannel({ id: "analysis", ... });
 // }
 // ```
 /**
- * Creates the `analysis` notification channel when it is missing and deletes the channel of earlier builds.
+ * Creates the `analysis` notification channel when it is missing.
  *
  * @param context any context of this app
  */
 internal fun ensureAnalysisChannel(context: Context) {
-    deleteLegacyAnalysisChannel(context)
     /** The system notification service that owns the channels. */
     val manager: NotificationManager = context.getSystemService(NotificationManager::class.java)
     if (manager.getNotificationChannel(ANALYSIS_CHANNEL_ID) != null) {

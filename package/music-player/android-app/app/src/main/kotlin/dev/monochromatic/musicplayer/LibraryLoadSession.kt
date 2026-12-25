@@ -64,7 +64,7 @@ internal class LibraryLoadSession(
     suspend fun restoreWhenUnlocked(): DeferredSelectionRestore {
         // What:     `val sealed: ByteArray = read.sealedSelection ?: return ...` returns when the store holds no
         //           sealed selection to wait for.
-        // Why:      a plain legacy selection or an empty store has nothing deferred to open.
+        // Why:      an empty store has nothing deferred to open.
         //
         // In TS you'd write (pseudocode):
         // ```ts

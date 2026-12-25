@@ -102,9 +102,41 @@ single-writer attachment and reported as a busy template without deleting the di
 The local lock under `~/.local/share/mvm/run-commit-locks/` keeps two callers on
 one host apart before either asks a provider.
 
-`mvm --backend gcloud leftovers` names kept template disks with their zone and label,
+A kept template disk expires 24 hours after it was made,
+the owner's decision of 2026-12-23
+("We make every such image expire in 24h - this is also to ensure the image never gets too stale.")
+that stored dev-tools images also follow.
+Any `mvm --backend gcloud` command that lists disks ends expired kept disks it
+sees,
+also those of other names,
+in the background of its own work;
+nobody waits for that removal and a refused removal never fails the command.
+A disk attached to a machine,
+one without both `mvm=true` and a non-empty `mvm-template` label,
+or one whose template name a live local `run-commit` holds the lock for is never
+touched by the background sweep;
+a run holding its own template's lock still replaces its own disk older than a
+day.
+A failed background removal appears once on standard error of the next disk-listing command,
+and the next
+command that lists disks says once how many failed and the last reason.
+From another computer a run whose kept disk was deleted just before it attaches
+it meets a template whose disk is gone and prepares a new one.
+When a region's disk limit is near
+(less than one disk's room left under the quota `gcloud compute regions describe`
+reports),
+a run goes on without keeping its new template disk,
+removes it with
+its machine and says so in one line;
+when a region's disk limit refuses the new boot disk,
+the run removes the oldest
+unused kept disk in that region and keeps the new one in its place.
+`mvm --backend gcloud leftovers` names kept template disks with their zone,
+label
+and age,
 ending each line with `mvm --backend gcloud remove-template <template name>`,
-and `mvm --backend gcloud destroy --all` reports them as kept templates rather than deleting a warm cache.
+and `mvm --backend gcloud destroy --all` reports fresh ones as kept templates
+and ends expired ones.
 `mvm --backend gcloud remove-template <template name>` removes a disk carrying
 `mvm=true` and `mvm-template=<template name>` that no machine has attached,
 says what it removed,

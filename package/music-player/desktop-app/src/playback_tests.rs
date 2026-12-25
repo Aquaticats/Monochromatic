@@ -251,3 +251,153 @@ fn process_sample_applies_gain_then_clamps() {
     // Why:      Clamp is symmetric.
     assert!(approx_eq(process_sample(-2.0, 1.0), -1.0));
 }
+
+// What:     `MACOS_SYSTEM_EXTENSIONS_BY_TYPE` maps each UTI the bundle declares to
+//           the filename extensions macOS itself gives it.
+// Why:      The plist names UTIs, not extensions, so the test translates them to compare
+//           with `AUDIO_EXTENSIONS`.
+// Source:   copied from `/System/Library/CoreServices/CoreTypes.bundle/Contents/Info.plist`
+//           on macOS 27.2.1 (UTExportedTypeDeclarations' public.filename-extension tags).
+const MACOS_SYSTEM_EXTENSIONS_BY_TYPE: &[(&str, &[&str])] = &[
+    ("org.xiph.flac", &["flac"]),
+    ("com.microsoft.waveform-audio", &["wav", "wave"]),
+    ("public.mp3", &["mp3"]),
+    ("org.xiph.ogg-audio", &["ogg", "oga", "opus"]),
+    ("com.apple.m4a-audio", &["m4a"]),
+    ("com.apple.protected-mpeg-4-audio-b", &["m4b"]),
+    ("public.mpeg-4-audio", &["mp4"]),
+    ("public.mpeg-4", &["mp4"]),
+    ("public.aac-audio", &["aac"]),
+    ("public.aiff-audio", &["aiff", "aif"]),
+    ("public.aifc-audio", &["aifc"]),
+];
+
+// What:     `declared_content_types` reads every UTI listed under a
+//           `LSItemContentTypes` key in the plist text.
+// Why:      The test compares what Finder will be told the player opens with the code's list.
+fn declared_content_types(plist: &str) -> Vec<String> {
+    // What:     `types` collects the UTI strings in the order the plist lists them.
+    // Why:      The test needs all of them.
+    let mut types: Vec<String> = Vec::new();
+    // What:     `in_item_types` is true between `<key>LSItemContentTypes</key>` and its `</array>`.
+    // Why:      Only the strings in that array are UTIs; names and roles are other strings.
+    let mut in_item_types = false;
+    // What:     `for line in plist.lines()` visits each line of the plist text.
+    // Why:      The plist is written one key or value per line.
+    for line in plist.lines() {
+        // What:     `let trimmed = line.trim();` drops surrounding whitespace.
+        // Why:      XML indentation differs between keys and strings.
+        let trimmed = line.trim();
+        // What:     `if trimmed == "<key>LSItemContentTypes</key>"` starts reading a UTI array.
+        // Why:      The UTIs follow this key inside its array.
+        if trimmed == "<key>LSItemContentTypes</key>" {
+            in_item_types = true;
+            continue;
+        }
+        // What:     `if !in_item_types { continue; }` skips lines outside that array.
+        // Why:      Other document-type strings are not UTIs.
+        if !in_item_types {
+            continue;
+        }
+        // What:     `if trimmed == "</array>"` ends the UTI array.
+        // Why:      The next document type starts after this close tag.
+        if trimmed == "</array>" {
+            in_item_types = false;
+            continue;
+        }
+        // What:     `if let Some(inner) = trimmed.strip_prefix("<string>")` reads a value line's text;
+        //           `.and_then(|rest| rest.strip_suffix("</string>"))` removes the closing tag.
+        // Why:      Each UTI is one `<string>` line in the array.
+        if let Some(inner) = trimmed
+            .strip_prefix("<string>")
+            .and_then(|rest| return rest.strip_suffix("</string>"))
+        {
+            types.push(inner.to_string());
+        }
+    }
+    // What:     `return types;` hands back the collected UTIs.
+    // Why:      The caller compares them with the code's extensions.
+    return types;
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      The macOS Info.plist cannot share AUDIO_EXTENSIONS, so this guard checks they agree.
+#[test]
+fn macos_document_types_cover_exactly_the_players_audio_extensions() {
+    // What:     `let plist = include_str!("../macos/Info.plist");` inlines the plist at compile time.
+    // Why:      The test reads the committed document types.
+    let plist = include_str!("../macos/Info.plist");
+    // What:     `let types = declared_content_types(plist);` lists every declared UTI.
+    // Why:      It is the plist's side of the comparison.
+    let types = declared_content_types(plist);
+    // What:     `assert!(plist.contains("<key>CFBundleDocumentTypes</key>"), ...)` checks the key exists.
+    // Why:      Without it, Finder offers the player for no file.
+    assert!(
+        plist.matches("<key>CFBundleDocumentTypes</key>").count() == 1,
+        "macos/Info.plist must declare CFBundleDocumentTypes once"
+    );
+    // What:     `LSHandlerRank`, `Alternate`, `CFBundleTypeRole` and `Viewer` counts must all be two.
+    // Why:      Both the audio and folder document types must be Alternate viewers.
+    assert_eq!(
+        plist.matches("<key>LSHandlerRank</key>").count(),
+        2,
+        "each document type must have an LSHandlerRank"
+    );
+    assert_eq!(
+        plist.matches("<string>Alternate</string>").count(),
+        2,
+        "each document type must rank Alternate"
+    );
+    assert_eq!(
+        plist.matches("<key>CFBundleTypeRole</key>").count(),
+        2,
+        "each document type must have a role"
+    );
+    assert_eq!(
+        plist.matches("<string>Viewer</string>").count(),
+        2,
+        "each document type must be Viewer"
+    );
+    // What:     `assert!(types.iter().any(|name| name == "public.folder"), ...)` checks folders are declared.
+    // Why:      Finder offers the player for folders dropped on the Dock icon or Open With.
+    assert!(
+        types.iter().any(|name| return name == "public.folder"),
+        "macos/Info.plist must declare public.folder"
+    );
+    // What:     `declared_extensions` collects the extensions the macOS system tags give the declared UTIs,
+    //           other than the folder UTI.
+    // Why:      It lets the test compare the plist with the code's `AUDIO_EXTENSIONS`.
+    let mut declared_extensions: Vec<&str> = Vec::new();
+    for name in &types {
+        if name == "public.folder" {
+            continue;
+        }
+        // What:     `entry` finds the system tags of this UTI; `match` fails the test for an unknown UTI.
+        // Why:      Every declared audio UTI must be one macOS itself declares.
+        match MACOS_SYSTEM_EXTENSIONS_BY_TYPE
+            .iter()
+            .find(|(known, _extensions)| return *known == name)
+        {
+            Some((_name, extensions)) => {
+                for extension in *extensions {
+                    declared_extensions.push(extension);
+                }
+            }
+            None => panic!("macos/Info.plist declares an unknown UTI: {name}"),
+        }
+    }
+    // What:     Sort and deduplicate the extensions the plist covers.
+    // Why:      `public.mpeg-4-audio` and `public.mpeg-4` both carry `mp4`, so one extension repeats.
+    declared_extensions.sort();
+    declared_extensions.dedup();
+    // What:     `expected` is the sorted copy of `AUDIO_EXTENSIONS`.
+    // Why:      Comparing sorted lists checks both directions: nothing extra and nothing missing.
+    let mut expected: Vec<&str> = AUDIO_EXTENSIONS.to_vec();
+    expected.sort();
+    // What:     `assert_eq!(declared_extensions, expected, ...)` compares both lists.
+    // Why:      A new audio extension in code or a dropped plist type fails here.
+    assert_eq!(
+        declared_extensions, expected,
+        "macos/Info.plist document types must cover exactly AUDIO_EXTENSIONS"
+    );
+}

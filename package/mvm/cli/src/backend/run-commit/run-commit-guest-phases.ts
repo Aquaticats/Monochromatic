@@ -8,6 +8,7 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import type { GuestCommandOutcome, } from './connection-lost.ts';
 import { runCommitTwoPhaseGuestScripts, } from '../run-report/run-commit-two-phase-metrics.ts';
 import type { RunCommitPort, } from './port.ts';
@@ -20,8 +21,8 @@ import type { RunCommitPort, } from './port.ts';
  */
 export type GuestPhasesResult = {
   /**
-   Exit status of the command, or 1 when setup or the connection failed, or the
-   setup phase's own status.
+   Exit status of the command, or the setup phase's own status; for a lost
+   connection the status its transport names for that loss, or 1.
    */
   readonly code: number;
   /**
@@ -166,7 +167,7 @@ export async function runRunCommitGuestPhases({
   if (setup.kind === 'connection-lost') {
     rl.error(`the connection to the machine was lost during setup (${setup.detail}), so no template is saved from this run`,);
     return {
-      code: 1,
+      code: setup.code ?? 1,
       lost: true,
     };
   }
@@ -176,7 +177,12 @@ export async function runRunCommitGuestPhases({
       lost: false,
     };
   }
-  if ((!templatePresent) && (!interrupted.flag)) {
+  /**
+   Whether this run may save its state: a port that keeps no new template takes a save only over one that stood.
+   */
+  const savesATemplate = templatePresent || (port.keepsNoNewTemplate !== true);
+  if (savesATemplate && (!templatePresent)
+    && (!interrupted.flag)) {
     try {
       await port.createTemplate({
         machineName,
@@ -216,7 +222,7 @@ export async function runRunCommitGuestPhases({
       }
     }
   }
-  else {
+  else if (savesATemplate) {
     try {
       if (port.templateIsStaged !== true) {
         /**
@@ -243,14 +249,19 @@ export async function runRunCommitGuestPhases({
     }
   }
   return {
-    code: (ran.kind === 'connection-lost') ? 1 : ran.code,
+    code: ran.code ?? 1,
     lost: lost.happened,
   };
 }
 
 /**
- Saves the worktree template after the command of a provider that keeps the
- one-script flow; a failure leaves the command's own status and output alone.
+ Saves this run's prepared root as the worktree's template after the command, for a
+ provider that keeps the one-script flow, replacing the one it booted from; a
+ failure leaves the command's own status and output alone. A provider that saved
+ its template before the command saves none here, and a run whose guest ended
+ before its command started keeps none.
+
+ @param commandExitCode - status the command ended with
 
  @param machineName - ephemeral machine name without mvm's prefix
 
@@ -268,10 +279,11 @@ export async function runRunCommitGuestPhases({
 
  @example
  ```ts
- await saveRunCommitTemplateAfterCommand({ machineName, port, rl, signal, templateName, templatePresent, templateState });
+ await saveRunCommitTemplateAfterCommand({ commandExitCode: 0, machineName, port, rl, signal, templateName, templatePresent, templateState });
  ```
  */
 export async function saveRunCommitTemplateAfterCommand({
+  commandExitCode,
   machineName,
   port,
   rl,
@@ -280,6 +292,7 @@ export async function saveRunCommitTemplateAfterCommand({
   templatePresent,
   templateState,
 }: {
+  readonly commandExitCode: number;
   readonly machineName: string;
   readonly port: RunCommitPort;
   readonly rl: PhaseLogger;
@@ -288,6 +301,8 @@ export async function saveRunCommitTemplateAfterCommand({
   readonly templatePresent: boolean;
   readonly templateState: { saved: boolean; };
 },): Promise<void> {
+  if ((port.templateBeforeCommand === true) || (commandExitCode === RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS))
+    return;
   try {
     /**
      Whether this provider removes the old template before saving the new one.
