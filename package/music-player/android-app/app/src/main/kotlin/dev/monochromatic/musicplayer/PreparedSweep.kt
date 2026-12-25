@@ -343,8 +343,6 @@ internal suspend fun prepareSweep(
     // ```
     /** The list to measure and why it is or is not a whole look. */
     val list: SweepList = theListToMeasure(held, wholeLookConfirmed) { walkLibrary(context) }
-    // Failing control: hold the old second walk's list beside the held rows.
-    val oldSecondWalk: FolderWalkResult = walkLibrary(context)
     // What:     `chosenKey?.let { ... }` asks the folder where its levels belong, or null without one.
     // Why:      a folder that left takes its songs with it before any level is planned.
     //
