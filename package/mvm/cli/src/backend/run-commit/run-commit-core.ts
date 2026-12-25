@@ -15,7 +15,6 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { isRecordProviderName, } from '../provider-records.ts';
 import { ownedRunRecordPort, } from '../run-owned-machines.ts';
-import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { runCommitCommandWasLost, } from './command-was-lost.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import {
@@ -27,9 +26,13 @@ import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
   type RunCommitArguments,
+  type RunCommitAttemptsInput,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
-import { readWhatTheCommandLeft, } from './read-what-the-command-left.ts';
+import {
+  exitStatusWithWhatCameBack,
+  readWhatTheCommandLeft,
+} from './read-what-the-command-left.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
@@ -49,26 +52,6 @@ import type { RunJob, } from '../run-report/job.ts';
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
-
-//region Shapes
-
-/**
- Inputs that produce the ordered provider attempts for one preflight.
- */
-export type RunCommitAttemptsInput = {
-  /**
-   Records one offer that cannot run the job, with why it was passed over.
-   */
-  readonly notePassover: (reason: string,) => void;
-  readonly plan: {
-    readonly machineName: string;
-    readonly templateName: string;
-    readonly root: string;
-  };
-  readonly args: RunCommitArguments;
-};
-
-//endregion Shapes
 
 //region Core
 
@@ -396,9 +379,6 @@ async function runOnChosenPort({
   /**
    The command's own exit code.
    */
-  /**
-   The command's own exit code.
-   */
   const commandExitCode = await runChosenPortCommand({
     commandScript,
     interrupted,
@@ -430,19 +410,9 @@ async function runOnChosenPort({
     quietReport,
     results,
   },);
-  for (const failure of left.failures) {
-    rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
-  }
-  /**
-   Saves this run's prepared root as the worktree's template, replacing the one
-   it booted from; a failure leaves the command's own status and output alone.
-   A run whose guest ended before its command started keeps no template.
-   */
-  if ((port.templateBeforeCommand !== true)
-    && (!interrupted.flag)
-    && (!commandWasLost)
-    && (commandExitCode !== RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS)) {
+  if ((!interrupted.flag) && (!commandWasLost)) {
     await saveRunCommitTemplateAfterCommand({
+      commandExitCode,
       machineName,
       port,
       rl,
@@ -455,11 +425,11 @@ async function runOnChosenPort({
   /**
    The command's status, or 1 when it succeeded but a named file did not come back.
    */
-  const exitCode = ((left.failures
-    .length
-    > 0) && (commandExitCode === 0))
-    ? 1
-    : commandExitCode;
+  const exitCode = exitStatusWithWhatCameBack({
+    commandExitCode,
+    failures: left.failures,
+    rl,
+  },);
   await teardownOnce();
   if (job !== undefined) {
     await reportRunCommit({

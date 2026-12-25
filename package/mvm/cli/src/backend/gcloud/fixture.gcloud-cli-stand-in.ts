@@ -41,6 +41,11 @@ import {
 } from '../../fixture.test-limits-values.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 
+/**
+ Exit status OpenSSH ends with when the connection itself failed, as `man ssh` says.
+ */
+const SSH_FAILED = 255;
+
 //region State
 
 /**
@@ -2822,10 +2827,25 @@ async function computeSsh({
         return command.includes(entry.contains,);
       },);
     if (reply !== undefined) {
-      process.stdout
-        .write(reply.stdout,);
       process.stderr
         .write(reply.stderr,);
+      // The detached runner frames what its command printed and how it ended, unless the connection itself is lost.
+      if (command.includes('mvm-detached-runner',) && (reply.exit_code !== SSH_FAILED)) {
+        if (reply.stdout !== '')
+          process.stdout
+            .write(`MVM1 OUT ${
+              Buffer.from(
+                reply.stdout,
+                'utf8',
+              )
+                .toString('base64',)
+            }\n`,);
+        process.stdout
+          .write(`MVM1 END ${String(reply.exit_code,)}\n`,);
+        return;
+      }
+      process.stdout
+        .write(reply.stdout,);
       process.exitCode = reply.exit_code;
       return;
     }
@@ -2874,6 +2894,12 @@ async function computeSsh({
   // output; a guest folder runs it for real, any other world answers the
   // frame with its configured streams and status.
   if (command.includes('mvm-detached-runner',)) {
+    // The setup phase fetches a commit and installs tools, which no pretend guest can: it went well.
+    if (command.includes('mvm-run-commit-setup-phase',)) {
+      process.stdout
+        .write('MVM1 END 0\n',);
+      return;
+    }
     if (world.guestFolder !== undefined) {
       await answerStandInGuestCommand({
         command,

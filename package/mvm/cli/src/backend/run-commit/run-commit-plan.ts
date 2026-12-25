@@ -49,6 +49,22 @@ export type RunCommitArguments = {
 };
 
 /**
+ Inputs that produce the ordered provider attempts for one preflight.
+ */
+export type RunCommitAttemptsInput = {
+  /**
+   Records one offer that cannot run the job, with why it was passed over.
+   */
+  readonly notePassover: (reason: string,) => void;
+  readonly plan: {
+    readonly machineName: string;
+    readonly templateName: string;
+    readonly root: string;
+  };
+  readonly args: RunCommitArguments;
+};
+
+/**
  Everything the local preflight decides before a provider is chosen.
  */
 export type RunCommitPlan = {
