@@ -322,7 +322,7 @@ async function startDoneServer(): Promise<RunningDoneServer> {
   try {
     const printed = await addressPrintedAfter({
       output: server.stdout,
-      words: 'Listening on ',
+      words: 'Listening on: ',
     },);
     if (printed.hostname !== LOOPBACK_HOST)
       throw new Error(`the Done server printed a non-loopback address: ${printed.href}`,);

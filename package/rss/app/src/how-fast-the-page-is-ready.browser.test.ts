@@ -431,11 +431,14 @@ async function startRssServer(): Promise<RunningRssServer> {
       await workFolder[Symbol.asyncDispose]();
     },
   };
+  let printed: URL;
   try {
-    await addressPrintedAfter({
+    printed = await addressPrintedAfter({
       output: server.stdout,
-      words: 'listening on ',
+      words: 'Listening on: ',
     },);
+    if (printed.hostname !== LOOPBACK_HOST)
+      throw new Error(`the rss server printed a non-loopback address: ${printed.href}`,);
   }
   catch (error) {
     await stopped[Symbol.asyncDispose]();
@@ -445,7 +448,7 @@ async function startRssServer(): Promise<RunningRssServer> {
     );
   }
   return {
-    pageUrl: `http://${LOOPBACK_HOST}:${String(port,)}/`,
+    pageUrl: printed.href,
     ignoreFile: join(
       ignoreDirectory,
       'api.jsonl',
