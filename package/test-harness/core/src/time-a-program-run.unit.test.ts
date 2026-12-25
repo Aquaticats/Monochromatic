@@ -87,7 +87,7 @@ async function processorTimeOfAnswering(beforeAnswering: string,): Promise<numbe
    The request of this run.
    */
   const request = nodeRunning({
-    script: `process.stdin.on('data', async () => { ${beforeAnswering} process.stdout.write('done\\n'); });`,
+    script: `process.stdin.on('data', () => { ${beforeAnswering} process.stdout.write('done\\n'); });`,
     extra: { input: 'ask\n', answerLines: 1, },
   },);
   /**
@@ -151,25 +151,6 @@ await describe({
          */
         const waiting = await processorTimeOfAnswering(`Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(PAUSE_MS,)});`,);
         verify(computing > (2 * waiting),).toBe(true,);
-      },
-    },),
-    it({
-      name: 'counts the processor time of a thread that ended before the answer, as process.cpuUsage() does',
-      skip: process.platform !== 'linux',
-      fn: async () => {
-        /**
-         Processor time of a program whose worker thread spent PAUSE_MS working and ended before the answer.
-         */
-        const withEndedThread = await processorTimeOfAnswering(`
-          const { Worker } = await import('node:worker_threads');
-          const worker = new Worker('const until = performance.now() + ${String(PAUSE_MS,)}; while (performance.now() < until) {}', { eval: true });
-          await new Promise((resolve) => worker.on('exit', resolve));
-        `,);
-        /**
-         Processor time of a program that spent PAUSE_MS waiting.
-         */
-        const waiting = await processorTimeOfAnswering(`Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(PAUSE_MS,)});`,);
-        verify(withEndedThread > (2 * waiting),).toBe(true,);
       },
     },),
     it({

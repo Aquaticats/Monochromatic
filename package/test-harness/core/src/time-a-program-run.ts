@@ -11,7 +11,10 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import { readFile, } from 'node:fs/promises';
+import {
+  readdir,
+  readFile,
+} from 'node:fs/promises';
 
 /**
  Longest one run may take before it is killed, so a program that hangs fails its test.
@@ -27,15 +30,9 @@ const HANG_BOUND_MS = 60_000;
 const loggerForTimedRuns = tagged({ tag: 'timed-program-run', },);
 
 /**
- Processor clock ticks in a second, the unit `/proc/<pid>/stat` counts a process's user and system time in.
- Linux calls it USER_HZ, which `getconf CLK_TCK` answers as 100 on this machine.
+ Nanoseconds in a millisecond, since the scheduler counts in nanoseconds.
  */
-const CLOCK_TICKS_PER_SECOND = 100;
-
-/**
- Milliseconds in a second.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
+const NANOSECONDS_PER_MILLISECOND = 1_000_000;
 
 /**
  Thrown when a timed run ends with a failure, hangs, or ends without what the caller waited for,
@@ -124,9 +121,8 @@ export type TimedProgramRun = {
   readonly elapsedMs: number;
 
   /**
-   Milliseconds of processor time the process had used when the last awaited line had arrived,
-   counting every thread it ever had, including one that has ended.
-   Present only for a run that waits for lines, on a system with `/proc/<pid>/stat`, as Linux.
+   Milliseconds of processor time the threads of the process had used when the last awaited line had arrived.
+   Present only for a run that waits for lines, on a system with `/proc/<pid>/task/<tid>/schedstat`, as Linux.
    Other work on the computer stretches this far less than it stretches the time on the clock,
    and it holds no time the process spent waiting.
    */
@@ -227,14 +223,11 @@ type Heard = {
 };
 
 /**
- Reads what a process has used of the processor, from the whole process's own counts.
-
- `/proc/<pid>/stat` counts user and system time across every thread the process ever had, including one that ended,
- which is the scope of `process.cpuUsage()`; summing the live threads' `schedstat` would miss a thread that ended.
+ Reads what the live threads of a process have used of the processor, from the scheduler's own count.
 
  @param pid - process that is still running
 
- @returns the process's processor time, or nothing where the system keeps no such count
+ @returns the sum over its threads, or nothing where the system keeps no such count
 
  @example
  ```ts
@@ -244,18 +237,41 @@ type Heard = {
 async function processorTimeOf(pid: number,): Promise<{ readonly processorMs?: number; }> {
   try {
     /**
-     One line of fields, whose process name in parentheses may hold spaces.
+     Folder holding one folder per live thread.
      */
-    const stat = await readFile(`/proc/${String(pid,)}/stat`, 'utf8',);
+    const threads = `/proc/${String(pid,)}/task`;
     /**
-     Fields after the closing parenthesis of the process name, starting at the state field.
+     Nanoseconds on a processor of each thread, the first number of its `schedstat`.
      */
-    const fields = stat.slice(stat.lastIndexOf(')',) + 2,).split(' ',);
+    const perThread = await Promise.all(
+      (await readdir(threads,))
+        .map(async function nanosecondsOf(thread,): Promise<number> {
+          /**
+           The three counts of one thread.
+           */
+          const counts = await readFile(
+            `${threads}/${thread}/schedstat`,
+            'utf8',
+          );
+          return Number(counts.slice(
+            0,
+            counts.indexOf(' ',),
+          ),);
+        },),
+    );
     /**
-     Ticks of user time, field 14, and system time, field 15, at indexes 11 and 12 after the state field.
+     Sum over the threads.
      */
-    const ticks = Number(fields[11],) + Number(fields[12],);
-    return { processorMs: ticks * MILLISECONDS_PER_SECOND / CLOCK_TICKS_PER_SECOND, };
+    const nanoseconds = perThread.reduce(
+      function add(
+        total: number,
+        one: number,
+      ): number {
+        return total + one;
+      },
+      0,
+    );
+    return { processorMs: nanoseconds / NANOSECONDS_PER_MILLISECOND, };
   }
   catch (error: unknown) {
     // A system without this count still times a run by the clock; a caller that needs the count refuses.
