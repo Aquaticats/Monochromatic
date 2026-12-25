@@ -55,6 +55,12 @@ A successful run removes the work folder;
 a failed run keeps it and prints its path,
 so a crash reproducer survives without writing into the checkout
 and the tracked seeds are never written.
+A smoke or run writes only that work folder:
+its corpus copy,
+corpus growth and crash reproducers.
+It writes nothing in the checkout,
+because each target's `artifacts/<target>/` holds a tracked `.gitkeep`
+so cargo-fuzz finds its default artifact directory already present.
 `corpus/<target>/` remains an ignored scratch directory for a person's direct use.
 
 ### `fuzz_literal_roundtrip`: syntax-boundary transformer
@@ -189,8 +195,9 @@ for exact campaign results and limitations.
    Wholly ignored.
    The smoke and run tasks never use it:
    they copy `seed/<target>/` into their own work folder under the cache and pass only that directory to libFuzzer.
-- `artifacts/` -- libFuzzer's crash reproducers from a direct invocation.
-   Always ignored.
+- `artifacts/<target>/` -- libFuzzer's crash reproducers from a direct invocation.
+   Each target directory holds a tracked `.gitkeep` so cargo-fuzz creates no new directory inside the checkout during a Pants workspace run;
+   crash artifacts written there stay untracked.
    The smoke and run tasks instead keep crash artifacts in their work folder,
    whose path a failed run prints.
    Open one with `cat <path>/crash-*` ONLY in a private session;
