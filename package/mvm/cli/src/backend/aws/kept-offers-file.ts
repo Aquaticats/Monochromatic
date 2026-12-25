@@ -312,35 +312,6 @@ function isKeptInstanceTypes(value: unknown,): value is {
 }
 
 /**
- Whether every section a file carries has its whole shape; unknown extra fields
- are allowed so two builds of mvm can share one file.
-
- @param file - parsed file
-
- @returns whether every known section is whole
- */
-function isKeptOffersSections(file: Record<string, unknown>,): boolean {
-  if ((file.instanceTypes !== undefined) && (!isKeptInstanceTypes(file.instanceTypes,)))
-    return false;
-  if ((file.quotas !== undefined)
-    && ((!isRecord(file.quotas,))
-      || (!Object.values(file.quotas,)
-        .every(isKeptQuotas,))))
-    return false;
-  if ((file.spotPrices !== undefined)
-    && ((!isRecord(file.spotPrices,))
-      || (!Object.values(file.spotPrices,)
-        .every(isKeptSpotPrices,))))
-    return false;
-  if ((file.onDemandPrices !== undefined)
-    && ((!isRecord(file.onDemandPrices,))
-      || (!Object.values(file.onDemandPrices,)
-        .every(isKeptOnDemandPrices,))))
-    return false;
-  return true;
-}
-
-/**
  Reads one profile's kept answers. A file that is absent, damaged or of another
  shape is read as holding nothing, and every answer is asked anew.
 
@@ -362,18 +333,62 @@ export async function readKeptOffers(path: string,): Promise<KeptAwsOffers> {
       path,
       'utf8',
     ),);
-    if ((!isRecord(file,))
-      || (!isKeptOffersSections(file,)))
+    if (!isRecord(file,))
       return {};
+    /**
+     The answers read whole, section by section.
+     */
     const offers: KeptAwsOffers = {};
-    if (file.instanceTypes !== undefined)
-      offers.instanceTypes = file.instanceTypes as NonNullable<KeptAwsOffers['instanceTypes']>;
-    if (file.quotas !== undefined)
-      offers.quotas = file.quotas as NonNullable<KeptAwsOffers['quotas']>;
-    if (file.spotPrices !== undefined)
-      offers.spotPrices = file.spotPrices as NonNullable<KeptAwsOffers['spotPrices']>;
-    if (file.onDemandPrices !== undefined)
-      offers.onDemandPrices = file.onDemandPrices as NonNullable<KeptAwsOffers['onDemandPrices']>;
+    if (file.instanceTypes !== undefined) {
+      if (!isKeptInstanceTypes(file.instanceTypes,))
+        return {};
+      offers.instanceTypes = {
+        readAt: file.instanceTypes.readAt,
+        types: file.instanceTypes.types,
+      };
+    }
+    if (file.quotas !== undefined) {
+      if (!isRecord(file.quotas,))
+        return {};
+      /**
+       Quota records read whole.
+       */
+      const quotas: Record<string, KeptQuotas> = {};
+      for (const [region, entry,] of Object.entries(file.quotas,)) {
+        if (!isKeptQuotas(entry,))
+          return {};
+        quotas[region] = entry;
+      }
+      offers.quotas = quotas;
+    }
+    if (file.spotPrices !== undefined) {
+      if (!isRecord(file.spotPrices,))
+        return {};
+      /**
+       Spot price records read whole.
+       */
+      const spotPrices: Record<string, KeptSpotPrices> = {};
+      for (const [region, entry,] of Object.entries(file.spotPrices,)) {
+        if (!isKeptSpotPrices(entry,))
+          return {};
+        spotPrices[region] = entry;
+      }
+      offers.spotPrices = spotPrices;
+    }
+    if (file.onDemandPrices !== undefined) {
+      if (!isRecord(file.onDemandPrices,))
+        return {};
+      /**
+       On-demand price records read whole.
+       */
+      const onDemandPrices: Record<string, KeptOnDemandPrices> = {};
+      for (const [region, entry,] of Object.entries(file.onDemandPrices,)) {
+        if (!isKeptOnDemandPrices(entry,))
+          return {};
+        onDemandPrices[region] = entry;
+      }
+      offers.onDemandPrices = onDemandPrices;
+    }
     return offers;
   }
   catch (error: unknown) {

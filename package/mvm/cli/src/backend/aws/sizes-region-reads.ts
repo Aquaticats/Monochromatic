@@ -11,10 +11,12 @@ import type { AwsInstanceType, } from './records.ts';
 import {
   readInstanceTypes,
   readLimits,
-  readOnDemandPrices,
   readRegions,
-  readSpotPrices,
 } from './reads.ts';
+import {
+  readOnDemandPrices,
+  readSpotPrices,
+} from './reads-kept-prices.ts';
 import {
   requestableTypes,
   type AwsRegionRead,

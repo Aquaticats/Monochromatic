@@ -42,7 +42,7 @@ export {
   forgetAwsKeptQuota,
   forgetAwsKeptSpotPrices,
   noteAwsFleetRefusals,
-} from './kept-offers.ts';
+} from './forget-aws-kept-offers.ts';
 export { createFleetOfOne, } from './fleet-request.ts';
 export { AWS_DEFAULT_DELETE_AFTER, } from './machine-settings.ts';
 export { maskAwsText, } from './masking.ts';

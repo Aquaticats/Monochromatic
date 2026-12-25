@@ -100,6 +100,35 @@ export function isKeptAnswerFresh({
   return (age >= 0) && (age < maxAgeMs);
 }
 
+/**
+ Whether a kept answer was read at or before this moment, so a time in the
+ future or unreadable is not used as a fallback.
+
+ @param readAt - ISO time the answer was read
+
+ @param now - moment of this read
+
+ @returns whether the time is readable and not after now
+
+ @example
+ ```ts
+ isKeptAnswerFromBefore({ now: new Date('2026-12-25T12:00:00Z'), readAt: '2026-12-25T11:00:00Z' }); // true
+ ```
+ */
+export function isKeptAnswerFromBefore({
+  readAt,
+  now,
+}: {
+  readonly readAt: string;
+  readonly now: Date;
+},): boolean {
+  /**
+   Milliseconds the time names.
+   */
+  const readAtMs = Date.parse(readAt,);
+  return Number.isFinite(readAtMs,) && (readAtMs <= now.getTime());
+}
+
 //endregion Paths and freshness
 
 //region Writing

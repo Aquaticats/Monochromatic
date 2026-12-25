@@ -47,6 +47,48 @@ const REGION = {
 //endregion World
 
 /**
+ Sets variables of this process for the duration of a using block and restores
+ them after.
+
+ @param values - variables to set, the profile variable left unset
+
+ @returns a cleanup that puts back every variable the case reads
+
+ @example
+ ```ts
+ await using restored = await withProcessEnvironment({ MVM_AWS_DATA_DIR: dir });
+ ```
+ */
+async function withProcessEnvironment(values: Readonly<Record<string, string>>,): Promise<{
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+}> {
+  /**
+   Values as they stood before.
+   */
+  const saved = Object.fromEntries(Object.keys(values,)
+    .map(function savedValue(name,) {
+      return [
+        name,
+        process.env[name],
+      ] as const;
+    },),);
+  for (const [name, value,] of Object.entries(values,))
+    process.env[name] = value;
+  delete process.env.MVM_AWS_PROFILE;
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      for (const [name, value,] of Object.entries(saved,)) {
+        if (value === undefined)
+          delete process.env[name];
+        else
+          process.env[name] = value;
+      }
+      delete process.env.MVM_AWS_PROFILE;
+    },
+  };
+}
+
+/**
  A refusal of Amazon's and the section of the kept file it must drop.
 
  @param code - Amazon's refusal code
@@ -94,7 +136,7 @@ await describe({
             /**
              Disposable home and stand-ins.
              */
-            const sandbox = await createSandbox({},);
+            await using sandbox = await createSandbox({},);
             /**
              The AWS data folder of this case.
              */
@@ -112,102 +154,69 @@ await describe({
               machines: { fleet: { 'us-east-1 spot': code, }, },
               regions: { 'us-east-1': REGION, },
             };
-            try {
-              /**
-               State of the stand-ins.
-               */
-              const state = await prepareAwsWorld({
-                sandbox,
-                world,
-              },);
-              /**
-               Environment every call of this case gets.
-               */
-              const env: Readonly<Record<string, string>> = {
-                ...awsEnv({ state, },),
-                MVM_AWS_DATA_DIR: data,
-              };
-              /**
-               First listing, which keeps every kind of answer.
-               */
-              const seed = await runCli({
-                args: ['sizes',],
-                backendWords: ['--backend', 'aws',],
-                env,
-                sandbox,
-              },);
-              expect(seed.exitCode,).toBe(0,);
-              /**
-               The kept offers file.
-               */
-              const path = keptOffersPath({
-                dir: data,
-                profile: AWS_OWN_PROFILE,
-              },);
-              /**
-               Kept answers before the refusal.
-               */
-              const before = await readKeptOffers(path,);
-              expect(before.instanceTypes,).toBeDefined();
-              expect(before.quotas?.['us-east-1'],).toBeDefined();
-              expect(before.spotPrices?.['us-east-1'],).toBeDefined();
-              /**
-               Environment as it stood before this case.
-               */
-              const saved = {
-                command: process.env.MVM_AWS_COMMAND,
-                data: process.env.MVM_AWS_DATA_DIR,
-                fake: process.env.MVM_FAKE_AWS_DIR,
-                profile: process.env.MVM_AWS_PROFILE,
-              };
-              process.env.MVM_AWS_COMMAND = env.MVM_AWS_COMMAND;
-              process.env.MVM_AWS_DATA_DIR = data;
-              process.env.MVM_FAKE_AWS_DIR = state;
-              delete process.env.MVM_AWS_PROFILE;
-              try {
-                /**
-                 What the fleet answered.
-                 */
-                const outcome = await createFleetOfOne({
-                  instanceTypes: ['m7i.xlarge',],
-                  market: 'spot',
-                  region: 'us-east-1',
-                  templateId: 'lt-0',
-                },);
-                expect(outcome.instanceId,).toBe('',);
-                expect(outcome.refusals.map(function codeOf(refusal,) {
-                  return refusal.code;
-                },),).toContain(code,);
-              }
-              finally {
-                if (saved.command === undefined)
-                  delete process.env.MVM_AWS_COMMAND;
-                else
-                  process.env.MVM_AWS_COMMAND = saved.command;
-                if (saved.data === undefined)
-                  delete process.env.MVM_AWS_DATA_DIR;
-                else
-                  process.env.MVM_AWS_DATA_DIR = saved.data;
-                if (saved.fake === undefined)
-                  delete process.env.MVM_FAKE_AWS_DIR;
-                else
-                  process.env.MVM_FAKE_AWS_DIR = saved.fake;
-                if (saved.profile === undefined)
-                  delete process.env.MVM_AWS_PROFILE;
-                else
-                  process.env.MVM_AWS_PROFILE = saved.profile;
-              }
-              /**
-               Kept answers after the refusal.
-               */
-              const after = await readKeptOffers(path,);
-              expect(keptAfter(after,),).toBeUndefined();
-              // The other kinds of answer stand.
-              expect(Object.keys(after,).length,).toBeGreaterThan(0,);
-            }
-            finally {
-              await sandbox[Symbol.asyncDispose]();
-            }
+            /**
+             State of the stand-ins.
+             */
+            const state = await prepareAwsWorld({
+              sandbox,
+              world,
+            },);
+            /**
+             Environment every call of this case gets.
+             */
+            const env: Readonly<Record<string, string>> = {
+              ...awsEnv({ state, },),
+              MVM_AWS_DATA_DIR: data,
+            };
+            /**
+             First listing, which keeps every kind of answer.
+             */
+            const seed = await runCli({
+              args: ['sizes',],
+              backendWords: ['--backend', 'aws',],
+              env,
+              sandbox,
+            },);
+            expect(seed.exitCode,).toBe(0,);
+            /**
+             The kept offers file.
+             */
+            const path = keptOffersPath({
+              dir: data,
+              profile: AWS_OWN_PROFILE,
+            },);
+            /**
+             Kept answers before the refusal.
+             */
+            const before = await readKeptOffers(path,);
+            expect(before.instanceTypes,).toBeDefined();
+            expect(before.quotas?.['us-east-1'],).toBeDefined();
+            expect(before.spotPrices?.['us-east-1'],).toBeDefined();
+            await using _profile = await withProcessEnvironment({
+              MVM_AWS_COMMAND: env.MVM_AWS_COMMAND ?? '',
+              MVM_AWS_DATA_DIR: data,
+              MVM_FAKE_AWS_DIR: state,
+            },);
+            /**
+             What the fleet answered.
+             */
+            const outcome = await createFleetOfOne({
+              instanceTypes: ['m7i.xlarge',],
+              market: 'spot',
+              region: 'us-east-1',
+              templateId: 'lt-0',
+            },);
+            expect(outcome.instanceId,).toBe('',);
+            expect(outcome.refusals.map(function codeOf(refusal,) {
+              return refusal.code;
+            },),).toContain(code,);
+            /**
+             Kept answers after the refusal.
+             */
+            const after = await readKeptOffers(path,);
+            expect(keptAfter(after,),).toBeUndefined();
+            // The other kinds of answer stand.
+            expect(Object.keys(after,).length,).toBeGreaterThan(0,);
           },
         },);
       },),
