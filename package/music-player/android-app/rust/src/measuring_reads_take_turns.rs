@@ -5,8 +5,7 @@
 //! The charging job measures with as many threads as the phone has cores.
 //! A drive that answers one read after another
 //! (a slow card,
-//! a provider of a cloud folder)
-//! would otherwise hold the playing song's next piece behind one read of every thread.
+//! a provider of a cloud folder) would otherwise hold the playing song's next piece behind one read of every thread.
 //! With the turn here it waits behind one read at most,
 //! as it does with one thread.
 //! The desktop player has the same sign (`what_is_heard_goes_first.rs`).
@@ -110,6 +109,8 @@ pub(crate) struct Turn {
 /// The one order of the app's process.
 static SHARED: LazyLock<Arc<ReadingTurns>> = LazyLock::new(|| return Arc::new(ReadingTurns::new(STALLED_AFTER)));
 
+/// Making,
+/// raising and taking turns.
 impl ReadingTurns {
     /// Turns that stop waiting for a measuring read after `stalled_after`.
     pub(crate) fn new(stalled_after: Duration) -> Self {
@@ -172,6 +173,7 @@ impl ReadingTurns {
     }
 }
 
+/// The end of a reading of what is heard.
 impl Drop for Heard {
     /// Takes the sign down and wakes the waiting readers.
     fn drop(&mut self) {
@@ -180,6 +182,7 @@ impl Drop for Heard {
     }
 }
 
+/// The end of a measuring read.
 impl Drop for Turn {
     /// Gives the turn up and wakes the waiting readers.
     fn drop(&mut self) {
@@ -226,6 +229,7 @@ pub(crate) struct TakingTurns<F> {
     turns: Arc<ReadingTurns>,
 }
 
+/// Making one.
 impl<F> TakingTurns<F> {
     /// `file`,
     /// read in `turns`.
@@ -295,6 +299,7 @@ impl<F: Drive> Drive for TakingTurns<F> {
     }
 }
 
+/// Tests on an imitated slow drive.
 #[cfg(test)]
 #[path = "measuring_reads_take_turns_tests.rs"]
 mod tests;
