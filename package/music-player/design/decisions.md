@@ -5761,3 +5761,29 @@ That stands:
 the app binds none of these keys itself,
 the system receives them and passes them on.
 Volume stays with the system altogether (D43).
+
+### D161. Every font size is in the catalog (2026-12-24T19:34:48-05:00)
+
+The owner,
+about the 11 pixels typed straight into the key badge in `ui/focus.slint`:
+"Fix that.
+And add a decision to music player saying every font size must be cataloged."
+Asked for with it,
+instead of a new entry for 11:
+"Make it use our 12 instead."
+
+So every font size in the player comes from the catalog,
+and none is typed in where a text is drawn.
+The key badge takes `Theme.body-small`,
+which is 12.
+
+How that is read here (**Written by Claude**):
+
+- On the desktop the catalog is the type scale in `ui/theme.slint`
+  and the four sizes a person can change in `ui/text_size.slint` (D145).
+  What a person sets there is their own choice and needs no entry.
+- On Android it is the typography of the app's Material theme.
+- A catalog size multiplied by the system's text scale is still that size.
+- A new entry is a new text size,
+  which D150 rules out for now.
+  A text that seems to need one takes the nearest size there is.

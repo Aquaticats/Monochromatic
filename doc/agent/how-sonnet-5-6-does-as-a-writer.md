@@ -1749,6 +1749,49 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android keyring notices only when true, 2026-12-24
+
+- **Asked:**
+  three notices,
+  each to be shown false first and then mended.
+- **Time:**
+  about 29 minutes,
+  152 tool calls,
+  a history of 186,000 tokens.
+- **Done:**
+  two mended,
+  the third shown to be impossible on Android and left alone.
+  Four of 34 tests seen failing without the mends.
+- **Report against diff:**
+  it names the calls in `PlaybackService` that no test drives,
+  and a case it only read.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Found songs show while a folder is slow, 2026-12-24
+
+- **Asked:**
+  songs already found must not wait for the next folder.
+- **Time:**
+  about 53 minutes,
+  271 tool calls,
+  a history of 238,000 tokens.
+- **Done:**
+  it found a second cause the brief had wrong:
+  the window lists only when the songs have doubled.
+  It counted the lists it causes,
+  187 without its bound where 12 were allowed.
+- **Report against diff:**
+  it corrects the brief,
+  says the test named there passed in its own run,
+  and names the one start where a silent folder still shows nothing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### A plan for media keys on three systems, 2026-12-24
 
 - **Asked:**
@@ -5387,5 +5430,95 @@ which did the same for the container tests.
   asked in the brief,
   gave the most useful paragraph of the report:
   the wrapper's gate counts these lines.
+- **Rounds:**
+  None.
+
+### podman-lean installs its own hourly timer, 2026-12-24
+
+- **Asked:**
+  A command that writes and enables a service and an hourly timer without ever reloading the user manager,
+  with the steps `cargo-shadow` already had taken into a package both use,
+  and an answer from a real guest on whether a pass ends Podman's pause process.
+- **Time:**
+  80 minutes,
+  516 tool calls:
+  over the hour one task is meant to take.
+- **Done:**
+  Nine commits,
+  a new package,
+  17 guards each with the test that fails without it,
+  the units tried in a rented guest with real Podman.
+- **Report against diff:**
+  They agree.
+  It names what a second install cannot do,
+  what was not tried and one existing fault it did not touch.
+- **Found by the session:**
+  One entry of the container list stood twice,
+  because another writer had added the same file on `main` meanwhile;
+  the test for it stopped the landing.
+- **What to watch:**
+  Its first unit file doubled a `$` as the manual says,
+  and the run in the guest showed that this breaks the program's path.
+  Reading alone would have shipped it.
+- **Rounds:**
+  None.
+
+### Two cargo-shadow tests hold on a busy computer, 2026-12-24
+
+- **Asked:**
+  Repair two tests that failed when the drive was slow,
+  without load made for it and without losing what they guard.
+- **Time:**
+  80 minutes,
+  303 tool calls.
+- **Done:**
+  Three commits in one file;
+  two more tests of the same file repaired,
+  because the delayed syncs showed that they fail too.
+- **Report against diff:**
+  They agree.
+  It says that none of the four repaired tests ran at Google and why,
+  and names one pair of runs it could not explain.
+- **Found by the session:**
+  Nothing to change.
+- **What to watch:**
+  It delayed each sync with `strace` in place of making load,
+  and broke the program on purpose for every guard.
+  On the way it met a fault of `mvm`
+  (a folder nobody makes on a fresh machine),
+  went round it and reported it.
+- **Rounds:**
+  None.
+
+### Lock-holder records of a boot that is over go, 2026-12-24
+
+- **Asked:**
+  Let 564,000 records of an earlier machine ID go
+  without ever removing one that could still explain a lock,
+  and find out whether the rule the issue proposed is sound.
+- **Time:**
+  168 minutes,
+  538 tool calls:
+  far over the hour one task is meant to take.
+- **Done:**
+  Twelve commits:
+  a sweep by the commit service in slices,
+  a file in which a person states that a boot is over,
+  the guards each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It says first what is not met:
+  the old records stay until a person writes one line.
+- **Found by the session:**
+  Nothing to change.
+  The linter script the session kept in its scratch folder had been cleaned away after a day,
+  which stopped the landing once.
+- **What to watch:**
+  It refused the rule of the issue
+  ("written before this boot began means ended")
+  with three cases in which it is wrong,
+  instead of building it.
+  The task was too large for one agent:
+  the finding and the sweep would have been two.
 - **Rounds:**
   None.

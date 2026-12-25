@@ -1,0 +1,239 @@
+/**
+ How a person runs one push check again at the repository root, which the last step of the check's job prints beside its
+ name.
+
+ Three answers, in this order. A check step that runs a list of Pants tasks publishes the commands of the ones that failed
+ (`repeat`, a JSON array, from `ci-push-checks-check-tasks.ts`). A task of the fast subsets is the catalogue's own task;
+ the `task` of any other check names only one of the things its step runs, so it is not used. Every other check has its
+ command written here, and `push-checks-workflow.unit.test.ts` compares each with the step that runs the check and fails
+ for a check none of the three answers for.
+
+ Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's Node.
+
+ @module
+ */
+
+import { fastSubsetTasksOf, } from './ci-push-checks-heavy-linux-logic.ts';
+import {
+  WHOLE_TREE_START,
+  type PushCheck,
+} from './ci-push-checks-types.ts';
+import { pantsCommandLineOf, } from './pants-task-invocation.ts';
+
+//region The commands written here
+
+/**
+ Where a check's range start stands in a command, which the run's own plan fills in.
+ */
+const SINCE_PLACEHOLDER = '<since>';
+
+/**
+ How one of this package's own programs is started from the repository root.
+ */
+const RUN_OWN_PROGRAM = 'node package/monorepo-task/core-exec/src/';
+
+/**
+ How one of the drift checks is started, without the name of the check.
+ */
+const RUN_DRIFT_CHECK = `${RUN_OWN_PROGRAM}ci-push-checks-drift-check.ts`;
+
+/**
+ The host evidence program of the filesystem identity package, which every system's check runs.
+ */
+const RUN_FS_ID_EVIDENCE = 'node package/fs-id/core/bin/run-host-evidence.ts';
+
+/**
+ The semantic bridge program the macOS and Windows jobs run.
+ */
+const RUN_SEMANTIC_BRIDGE = `${RUN_OWN_PROGRAM}ci-push-checks-semantic-bridge-host.ts`;
+
+/**
+ The command of every check that no published output and no catalogue task answers for, by the check's id.
+ */
+export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
+  [
+    'forbidden-strings',
+    'git monochromatic-git-policy-cli check --policy security/forbidden-strings --all',
+  ],
+  [
+    'committed-file-drift',
+    `DRIFT_CHECK=committed-file-outputs ${RUN_DRIFT_CHECK}`,
+  ],
+  [
+    'toolchain-lock-drift',
+    `DRIFT_CHECK=toolchain-plan-and-lock ${RUN_DRIFT_CHECK}`,
+  ],
+  [
+    'local-file-drift',
+    `DRIFT_CHECK=local-file-outputs ${RUN_DRIFT_CHECK}`,
+  ],
+  [
+    'pnpr-config-drift',
+    `DRIFT_CHECK=pnpr-server-config ${RUN_DRIFT_CHECK}`,
+  ],
+  [
+    'lint',
+    `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}ci-push-checks-lint-changed.ts`,
+  ],
+  [
+    'plugin-bundles',
+    `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}ci-push-checks-plugin-bundles-changed.ts`,
+  ],
+  [
+    'catalog-specifiers',
+    'git monochromatic-git-policy-cli check --all --policy mono/catalog-specifiers',
+  ],
+  [
+    'unit-container-limit-core',
+    'pants --no-pantsd export-codegen //package/container-limit/core:test.unit',
+  ],
+  [
+    'rust-frozen-lockfile',
+    'cargo-shadow install --frozen-lockfile',
+  ],
+  [
+    'cargo-shadow-suite',
+    'pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check',
+  ],
+  [
+    'bash-poke-tui',
+    'pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:test.tui',
+  ],
+  [
+    'tsrs-filter',
+    'pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.tsrs-filter',
+  ],
+  [
+    'rust-cli-fy',
+    'pants --no-pantsd export-codegen //package/fy/cli-rust:test',
+  ],
+  [
+    'fs-id-linux',
+    RUN_FS_ID_EVIDENCE,
+  ],
+  [
+    'fs-id-macos',
+    RUN_FS_ID_EVIDENCE,
+  ],
+  [
+    'fs-id-windows',
+    RUN_FS_ID_EVIDENCE,
+  ],
+  [
+    'semantic-bridge-macos',
+    RUN_SEMANTIC_BRIDGE,
+  ],
+  [
+    'semantic-bridge-windows',
+    RUN_SEMANTIC_BRIDGE,
+  ],
+  [
+    'package-test-kinds',
+    `${RUN_OWN_PROGRAM}package-test-kinds.ts`,
+  ],
+  [
+    'music-player-android-app',
+    `${RUN_OWN_PROGRAM}ci-push-checks-android-app-checks.ts`,
+  ],
+  [
+    'linter-kotlin',
+    'pants --no-pantsd export-codegen //package/linter/kotlin:test',
+  ],
+  [
+    'oxlint-packages',
+    'pants --no-pantsd export-codegen //package/<category>/<name>:lint.oxlint (for each package the log of the check step names)',
+  ],
+  [
+    'closure-rust',
+    'monochromatic-lint package/<category>/<name> (for each package the log of the check step names)',
+  ],
+],);
+
+//endregion The commands written here
+
+//region One check's commands
+
+/**
+ The commands a step published as a JSON array, or none when it published something else.
+
+ @param text - the step's `repeat` output
+
+ @returns each command line
+
+ @example
+ ```ts
+ publishedCommandsOf('["pants --no-pantsd export-codegen //package/logger/core:build"]');
+ ```
+ */
+function publishedCommandsOf(text: string,): readonly string[] {
+  if (text === '') return [];
+  try {
+    /**
+     What the step wrote, parsed.
+     */
+    const parsed: unknown = JSON.parse(text,);
+    return Array.isArray(parsed,)
+      ? parsed.filter(function isText(command: unknown,): command is string {
+        return (typeof command) === 'string';
+      },)
+      : [];
+  }
+  catch (error) {
+    // The check is still named and the gate still red; only its command falls back to the other answers.
+    process.stderr
+      .write(`::warning::A check step published a repeat output that is not JSON: ${String(error,)}\n`,);
+    return [];
+  }
+}
+
+/**
+ The commands that run one check again.
+
+ @param check - the check that did not pass
+
+ @param published - the `repeat` output of the check's own step, or an empty string
+
+ @param since - the start of the check's range as the plan wrote it, or an empty string when this job was not given it
+
+ @returns each command line, or none when nothing answers for the check
+
+ @example
+ ```ts
+ repeatCommandsOf({ check, published: '', since: 'whole-tree' });
+ ```
+ */
+export function repeatCommandsOf({
+  check,
+  published,
+  since,
+}: {
+  readonly check: PushCheck;
+  readonly published: string;
+  readonly since: string;
+},): readonly string[] {
+  /**
+   What the check's own step said would repeat it.
+   */
+  const own = publishedCommandsOf(published,);
+  if (own.length > 0) return own;
+  /**
+   The check as a task of the fast subsets, when it is one.
+   */
+  const subsetTask = fastSubsetTasksOf()
+    .find(function isCheck(task,): boolean {
+      return task.id === check.id;
+    },);
+  if (subsetTask !== undefined) return [pantsCommandLineOf({ task: subsetTask.task, },),];
+  /**
+   The command written for this check.
+   */
+  const written = WRITTEN_REPEAT_COMMANDS.get(check.id,);
+  return written === undefined
+    ? []
+    : [written.replace(
+      SINCE_PLACEHOLDER,
+      since === '' ? WHOLE_TREE_START : since,
+    ),];
+}
+
+//endregion One check's commands

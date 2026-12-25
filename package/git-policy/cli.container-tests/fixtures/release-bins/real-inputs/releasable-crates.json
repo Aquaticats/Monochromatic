@@ -28,7 +28,13 @@
     "dispatchGate": ["node", "bin/native-release-host-controls.ts"],
     "pinFiles": ["package/git-policy/cli.fuzz/Cargo.toml"],
     "checkBins": ["monochromatic-git-policy-cli"],
-    "lockDirs": ["package/git-policy/cli.fuzz"]
+    "lockDirs": ["package/git-policy/cli.fuzz"],
+    "githubRelease": {
+      "builds": {
+        "x86_64-unknown-linux-gnu": "ubuntu-24.04",
+        "aarch64-unknown-linux-gnu": "ubuntu-24.04-arm"
+      }
+    }
   },
   "monochromatic-chromapm": {
     "crateDir": "package/chromapm/cli",
