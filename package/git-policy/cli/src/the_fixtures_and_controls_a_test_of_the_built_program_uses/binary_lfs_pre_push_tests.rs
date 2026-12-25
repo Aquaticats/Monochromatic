@@ -944,6 +944,8 @@ fn commit_pointer(
 ) -> String {
     let pointer: String =
         format!("version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize 10\n");
+    let target: PathBuf = repo.join(name);
+    std::fs::create_dir_all(target.parent().expect("a parent")).expect("parent directories");
     commit_directly(fixture, repo, name, pointer.as_str());
     store_lfs_object(repo, oid);
     return git_text(fixture, repo, &["rev-parse", "HEAD"])
