@@ -225,8 +225,8 @@ export const DEFAULT_CONTAINER_ALLOCATION: {
   readonly memoryGiB: number;
   readonly vcpus: number;
 } = {
-  memoryGiB: 1,
-  vcpus: 1,
+  memoryGiB: DEFAULT_FLOOR_MEMORY_GIB,
+  vcpus: DEFAULT_FLOOR_VCPUS,
 };
 
 /**
