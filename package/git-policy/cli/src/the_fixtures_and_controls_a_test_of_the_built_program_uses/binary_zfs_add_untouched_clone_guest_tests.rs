@@ -193,9 +193,11 @@ fn start_a_held_add_with(
 const LOOK_TAKES_SWITCH: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_LOOK_AT_EVERY_ENTRY_TAKES_MS";
 
 /// How long the timed control makes such a look take:
-/// longer than the fixture's add takes from the refused proof to its end,
-/// which is a few seconds.
-const LOOK_TAKES: Duration = Duration::from_secs(30);
+/// longer than the fixture's add takes from the refused proof to its end.
+/// On a rented guest whose pool took 9 seconds for two snapshots and 12 for two clones,
+/// an add that looked ran 107 seconds after the refused proof with looks of 30 seconds,
+/// so the bound leaves a slow guest's snapshot and clone several times over.
+const LOOK_TAKES: Duration = Duration::from_secs(90);
 
 /// The runtime folder of the commit service one arm's add starts.
 fn arm_runtime(name: &str) -> PathBuf {
