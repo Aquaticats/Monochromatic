@@ -264,6 +264,11 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/linter/monochromatic-lint:build',
     alwaysRun: false,
     job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/linter/monochromatic-lint/',
+      // Its growth test compiles the timing of this crate into itself, and every task of the package declares it.
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'unit-logger-core',
@@ -314,6 +319,11 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/linter/monochromatic-lint:test',
     alwaysRun: false,
     job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/linter/monochromatic-lint/',
+      // Its growth test compiles the timing of this crate into itself.
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'unit-git-policy-cli',
