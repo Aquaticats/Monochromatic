@@ -92,7 +92,8 @@ pub fn print_a_link(
     // ```
     println!(
         "{name}: shown after {} ms; judged {} ms; waited for a processor {} ms (client {}, server {}, KWin {}, \
-         starting the client {}); ran {} ms (client {}, server {}, KWin {}); KWin took the frame {} ms after its commit",
+         starting the client {}); ran {} ms (client {}, server {}, KWin {}); KWin took the frame {} ms after its commit; \
+         major page faults: client {}, server {}",
         ms(link.elapsed),
         ms(link.judged()),
         ms(link.waited()),
@@ -105,6 +106,8 @@ pub fn print_a_link(
         ms(link.server.ran),
         ms(link.kwin.ran),
         ms(link.drawing_by_kwin),
+        link.client_major_faults,
+        link.server_major_faults,
     );
 }
 

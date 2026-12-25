@@ -11,6 +11,8 @@
 //!
 //! - `scheduler_times.rs`:
 //!   how long each thread ran and waited for a processor.
+//! - `major_page_faults.rs`:
+//!   how often a process waited for memory to come from the disk.
 //! - `messages_of_wayland_debug.rs`:
 //!   the lines of `WAYLAND_DEBUG` as records.
 //! - `window_seen_in_messages.rs`:
@@ -36,6 +38,8 @@
 
 /// How long threads ran and waited.
 pub mod scheduler_times;
+/// Waits for memory from the disk.
+pub mod major_page_faults;
 /// The lines of `WAYLAND_DEBUG`.
 pub mod messages_of_wayland_debug;
 /// One new window.

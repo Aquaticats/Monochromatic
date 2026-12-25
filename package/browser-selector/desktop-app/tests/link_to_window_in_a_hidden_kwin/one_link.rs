@@ -116,6 +116,18 @@ use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::scheduler_ti
 /// import { threadsOf } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
 /// ```
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::scheduler_times::threads_of;
+/// A process's waits for memory from the disk.
+/// What:
+///     `major_page_faults_of` reads a process's count.
+/// Why:
+///     This computer swaps idle programs out,
+///     and a link then waits for the disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { majorPageFaultsOf } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
+/// ```
+use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::major_page_faults::major_page_faults_of;
 /// The record of a window.
 /// What:
 ///     `NewWindow` of the same crate.
@@ -200,6 +212,15 @@ pub struct Link {
     /// From the server's commit of the first frame until KWin's answer:
     /// KWin's part.
     pub drawing_by_kwin: Duration,
+    /// The client's major page faults from its start until the frame;
+    /// `u64` is an unsigned 64 bit number.
+    /// Printed,
+    /// not judged.
+    pub client_major_faults: u64,
+    /// The server's major page faults during the link,
+    /// printed,
+    /// not judged.
+    pub server_major_faults: u64,
     /// The permission to take the focus the client was given,
     /// if any.
     pub token: Option<String>,
@@ -371,6 +392,8 @@ pub fn show_one_link(
     // const serverBefore = server ? threadsOf(server) : [];
     // ```
     let server_before = server.map(threads_of).unwrap_or_default();
+    // `.and_then(f)` applies `f` when there is a server; a server that starts now had no faults before.
+    let faults_before = server.and_then(major_page_faults_of).unwrap_or(0);
     let kwin_before = threads_of(kwin);
     let mine_before = this_thread();
     let started = SystemTime::now();
@@ -411,6 +434,9 @@ pub fn show_one_link(
     let server_after = threads_of(server_now);
     let kwin_after = threads_of(kwin);
     let client_after = threads_of(client.id());
+    // `.unwrap_or(0)` gives zero for a process that is gone, which a client waiting for its choice is not.
+    let client_major_faults = major_page_faults_of(client.id()).unwrap_or(0);
+    let faults_after = major_page_faults_of(server_now).unwrap_or(0);
     let seen = started.elapsed().expect("the wall clock went back during a link");
     // What:     `.and_then(|w| w.first_frame_shown)` takes the stamp out of the window, and `.and_then(|m|
     //           m.since(started))` turns it into a time after the start; `.expect` fails when there is none.
@@ -472,6 +498,9 @@ pub fn show_one_link(
         kwin: sum(&kwin_main, |_| return true),
         starting: mine_after.waited.saturating_sub(mine_before.waited),
         drawing_by_kwin: elapsed.saturating_sub(committed),
+        client_major_faults,
+        // `.saturating_sub` subtracts and stops at zero.
+        server_major_faults: faults_after.saturating_sub(faults_before),
         token,
         window: window_in_log(&log, from).expect("the window's messages are in the log"),
     };
