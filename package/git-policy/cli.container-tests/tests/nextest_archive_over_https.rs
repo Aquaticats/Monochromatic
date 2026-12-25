@@ -52,13 +52,15 @@ fn fetch(
             } else {
                 ("404 Not Found", b"no such file")
             };
-            write!(
-                stream,
+            // One write for the whole answer: the client may close once it has read a redirect's head,
+            // and a second write would then end this server with a broken pipe (red on GitHub now and then).
+            let mut whole = format!(
                 "HTTP/1.1 {head}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                 body.len()
             )
-            .expect("the answer's head");
-            stream.write_all(body).expect("the answer's body");
+            .into_bytes();
+            whole.extend_from_slice(body);
+            stream.write_all(&whole).expect("the whole answer");
         }
     });
     let answer = HttpsNextestArchive.fetch(format!("http://{address}{path}").as_str());

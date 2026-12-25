@@ -16,10 +16,7 @@
  @module
  */
 
-import {
-  glob,
-  readFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
@@ -28,24 +25,14 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 
 //region The check's constants
 
 /**
- The repository root the scan walks from.
+ The repository root the scan reads from.
  */
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
-
-/**
- The folders the scan leaves out: installed dependencies, built output and caches that hold no authored source.
- */
-const EXCLUDED_FOLDERS: readonly string[] = [
-  '**/.cache/**',
-  '**/coverage/**',
-  '**/dist/**',
-  '**/node_modules/**',
-  '**/target/**',
-];
 
 /**
  The GitHub Actions step that is no test and whose fixture gives its process an environment of its own: the step runs
@@ -422,7 +409,8 @@ function usesThrowawayGitWithoutFixtureEnvironment({
 /**
  Every authored TypeScript file of the repository, in path order.
 
- @returns the repository-relative paths of every `.ts` file outside the excluded folders
+ @returns the repository-relative paths of every `.ts` file Git tracks, so a file counts once it is added;
+ installed dependencies, built output and caches are ignored and never among them
 
  @example
  ```ts
@@ -430,11 +418,11 @@ function usesThrowawayGitWithoutFixtureEnvironment({
  ```
  */
 async function repositoryTypeScriptFiles(): Promise<readonly string[]> {
-  const files = await Array.fromAsync(glob('package/**/*.ts', {
-    cwd: REPOSITORY_ROOT,
-    exclude: [...EXCLUDED_FOLDERS,],
-  },),);
-  return files.toSorted();
+  return await listFilesWithGit({
+    repositoryRoot: REPOSITORY_ROOT,
+    filesAskedFor: 'tracked',
+    pathspecs: [':(glob)package/**/*.ts',],
+  },);
 }
 
 //endregion Reading source text
