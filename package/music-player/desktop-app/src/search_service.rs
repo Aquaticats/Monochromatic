@@ -45,8 +45,6 @@ use std::thread::{
     JoinHandle,
 };
 
-use crate::wine_hang_trace::trace;
-
 /// Imports the parts-backed index that the service reads and publishes.
 use search_core::search_index_parts::SearchIndexParts;
 /// Imports the prepared batch that a feeder hands to the service.
@@ -100,7 +98,6 @@ impl SearchService {
     /// the caller decides how an answer reaches the window,
     /// such as posting it to the event loop.
     pub fn start(deliver: impl Fn(SearchAnswer) + Send + 'static) -> SearchService {
-        trace("service:start");
         let (requests, receiver) = mpsc::channel::<Request>();
         let (stream, stream_receiver) = mpsc::channel::<StreamRequest>();
         let shared: Arc<Shared> = Arc::new(Shared {
@@ -112,22 +109,11 @@ impl SearchService {
             stream,
         });
         let worker_shared: Arc<Shared> = Arc::clone(&shared);
-        trace("service:before-spawn-worker");
         let worker: JoinHandle<()> =
-            thread::spawn(move || {
-                trace("worker:closure-start");
-                work(worker_shared, receiver, Box::new(deliver));
-                trace("worker:closure-after-work");
-            });
-        trace("service:after-spawn-worker");
+            thread::spawn(move || work(worker_shared, receiver, Box::new(deliver)));
         let streamer_shared: Arc<Shared> = Arc::clone(&shared);
         let streamer: JoinHandle<()> =
-            thread::spawn(move || {
-                trace("stream:closure-start");
-                stream_loop(streamer_shared, stream_receiver);
-                trace("stream:closure-after-loop");
-            });
-        trace("service:after-spawn-streamer");
+            thread::spawn(move || stream_loop(streamer_shared, stream_receiver));
         return SearchService {
             shared,
             sequence: AtomicU64::new(0),
@@ -144,13 +130,11 @@ impl SearchService {
         &self,
         text: &str,
     ) -> u64 {
-        trace("service:query:before");
         let sequence: u64 = self.sequence.fetch_add(1, Ordering::AcqRel) + 1;
         let _sent = self
             .shared
             .requests
             .send(Request::Query(sequence, text.to_string()));
-        trace("service:query:after");
         return sequence;
     }
 
@@ -385,20 +369,13 @@ impl SearchService {
     /// then an abort with exit code 0xC0000409).
     /// `main` calls this while every thread is still alive.
     pub fn shutdown(&self) {
-        trace("service:shutdown:before-stop");
         let _worker_stop = self.shared.requests.send(Request::Stop);
         let _streamer_stop = self.shared.stream.send(StreamRequest::Stop);
-        trace("service:shutdown:before-lock");
         let running: Vec<JoinHandle<()>> =
             std::mem::take(&mut *self.threads.lock().unwrap_or_else(PoisonError::into_inner));
-        trace("service:shutdown:after-lock");
-        for (index, handle) in running.into_iter().enumerate() {
-            eprintln!("[trace] joining handle {index} id={:?}", handle.thread().id());
-            trace("service:shutdown:before-join");
+        for handle in running {
             let _joined = handle.join();
-            trace("service:shutdown:after-join");
         }
-        trace("service:shutdown:done");
     }
 }
 
@@ -410,7 +387,6 @@ impl Drop for SearchService {
     /// Why:
     /// none of the threads may outlive the callback target.
     fn drop(&mut self) {
-        trace("service:drop");
         self.shutdown();
     }
 }

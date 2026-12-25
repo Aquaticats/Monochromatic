@@ -873,10 +873,6 @@ pub mod player_content;
 /// ```
 pub mod search_service;
 
-/// Temporary trace for locating the Wine hang;
-/// removed before the last commit.
-pub mod wine_hang_trace;
-
 /// What:
 ///      `mod search_worker;` the query worker and shared state behind the Search service (`src/search_worker.rs`).
 /// Why:

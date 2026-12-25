@@ -43,7 +43,6 @@ use search_core::search_index_batch::{
 };
 /// Imports the shared state and the writer helpers that the stream thread uses.
 use crate::search_worker::Shared;
-use crate::wine_hang_trace::trace;
 
 /// What:
 ///      `pub(crate) const FLUSH_PATIENCE: Duration`.
@@ -235,24 +234,13 @@ pub(crate) fn stream_loop(
     shared: Arc<Shared>,
     inbox: Receiver<StreamRequest>,
 ) {
-    trace("stream:loop-start");
-    loop {
-        trace("stream:before-recv");
-        let received = inbox.recv();
-        trace("stream:after-recv");
-        let Ok(request) = received else {
-            trace("stream:recv-ended");
-            return;
-        };
+    for request in inbox {
         match request {
             StreamRequest::Batch(first_index, names) => apply_batch(&shared, first_index, &names),
             StreamRequest::Flush(done) => {
                 let _answered = done.send(());
             }
-            StreamRequest::Stop => {
-                trace("stream:stop");
-                return;
-            }
+            StreamRequest::Stop => return,
         }
     }
 }

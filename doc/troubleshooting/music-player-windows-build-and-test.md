@@ -701,19 +701,42 @@ checked only as far as this section says.
   both return early under Wine with one sentence,
   as the two earlier delete-pending tests do.
 
-### The ui_search_ingest hangs are not resolved
+### The ui_search_ingest tests hung joining the service threads under Wine
 
-Three tests hang for 300 s every Wine run:
+Three tests hung for 300 s every Wine run:
 `an_answer_to_an_older_query_is_dropped`,
 `an_applied_answer_writes_a_state_line_with_the_query_and_the_highlighted_result`
 and `no_match_is_not_claimed_before_the_scan_is_complete`.
-A gdb attach to a hung run (`keep/run-b.log`) shows four threads,
-all asleep in Wine's own wait code,
-with no Rust frames that Linux gdb can unwind;
-the test thread never reaches `Scan::pump`'s 20 s patience assertion,
-so it blocks inside a call before or inside the loop.
-A temporary print build was begun to locate the call;
-its compile did not finish in the run's bound and the prints were removed again (commit `b9043f8fbb8`).
-The cause remains unproven.
+
+- Cause:
+the test bodies finish and their last `Arc<SearchService>` drops on the test thread at exit.
+`SearchService::shutdown` sends `Stop` to the worker and the streamer and joins both.
+The threads wake from `std::sync::mpsc` receives and return from their closures,
+but under Wine Rust's `JoinHandle::join`,
+  which is `WaitForSingleObject(handle, INFINITE)`
+(`library/std/src/sys/thread/windows.rs:64` of the nightly toolchain),
+never returns for a thread that was parked in `std::sync::mpmc`'s thread-local `Context` wait.
+The other two tests of the file end before their feed thread drops its clone,
+so their process exits without running `shutdown`.
+- Proof:
+temporary prints with a 10 s watchdog (`keep/diag-trace-3.log`,
+  `keep/diag-trace-4.log`)
+show the whole body ending at `older:test-done`,
+then `service:shutdown:before-stop`,
+  `worker:stop`,
+  `stream:stop`,
+`worker:closure-after-work` and `stream:closure-after-loop`,
+and the watchdog repeating `last step: service:shutdown:before-join` at handle 0 (`ThreadId(4)`,
+  the worker).
+A probe thread woken from `std::sync::mpsc::Receiver::recv` also hung at join under Wine (`keep/diag-trace-6.log`),
+while a plain thread that slept and exited joined fine (`keep/diag-trace-5.log`).
+- Fix:
+`Scan::new` in `src/ui_search_ingest_tests.rs` leaks one service handle under Wine only,
+so the test process exits without running that join;
+Windows and the other systems still drop and join normally.
+An early return was not used.
+- Checks:
+the three tests under Wine are in the log of the last targeted run (`keep/verify-wine-1.log`);
+the whole Windows suite was not rerun in this hour.
 `controller_audio::position_tests::a_paused_player_does_not_start_the_next_format_until_play_resumes`
 timed out once in a previous whole-suite run and passed both alone and in the targeted run (`keep/run-b.log`).
