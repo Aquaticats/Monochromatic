@@ -60,6 +60,25 @@ import dev.monochromatic.musicplayer.core.TemplatePreviewTrack
 //   queueSize: number; loading: boolean;
 // }>;
 // ```
+/**
+ * What:
+ * `data class` of the row the list is to keep on screen. [turn] counts the times this was asked, so asking again for
+ * the same row is a new value.
+ * Why:
+ * a list that takes another's place shifts every row, and the row a person looks at must stay where it is.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type KeptInView = Readonly<{ row: number; turn: number }>;
+ * ```
+ */
+data class KeptInView(
+    /** Library index of the row in the new list. */
+    val row: Int,
+    /** Which request this is. */
+    val turn: Int,
+)
+
 /** Supplies all slow-changing values rendered by the Android player screen. */
 data class PlayerUiState(
     /** Displayed names of library pages in tab order. */
@@ -100,6 +119,9 @@ data class PlayerUiState(
 
     /** Total loaded-track count. */
     val queueSize: Int = 0,
+
+    /** The row the list keeps where it is after another list took the shown one's place, or null before that. */
+    val keptInView: KeptInView? = null,
 
     /** Whether a source scan is still running. */
     val loading: Boolean = false,

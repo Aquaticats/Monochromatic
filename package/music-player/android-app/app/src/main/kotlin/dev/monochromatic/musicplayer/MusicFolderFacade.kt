@@ -59,6 +59,16 @@ internal data class MusicFolderWriteFailureReport(
 )
 
 /**
+ * What the folder's file holds of one file besides its path: what a walk would say of it.
+ */
+internal data class FileFacts(
+    /** Size in bytes. */
+    val sizeBytes: Long,
+    /** Modification time in milliseconds since 1970, the unit a walk gives. */
+    val modifiedMs: Long,
+)
+
+/**
  * What:
  * `sealed interface` is a closed union: an answer is one of the two classes inside and nothing else.
  * Why:
@@ -76,6 +86,8 @@ internal sealed interface MusicFolderAnswer {
         val paths: List<String>,
         /** Levels that stand in the file. */
         val levels: List<MusicFolderLevel>,
+        /** Size and time by path of every file the list holds. */
+        val facts: Map<String, FileFacts> = emptyMap(),
         /** Length in seconds by path, for every track the file holds one of. */
         val seconds: Map<String, Double> = emptyMap(),
         /** Whether the library could not be opened, so that no further answer comes. */
