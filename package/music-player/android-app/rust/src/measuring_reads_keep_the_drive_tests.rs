@@ -139,6 +139,10 @@ const PIECE_BYTES: usize = 1024;
 const ONE_READ: Duration = Duration::from_millis(3);
 /// Time the imitated card takes to change file.
 const CHANGE_FILE: Duration = Duration::from_millis(6);
+/// A reader's work between two pieces,
+/// shorter than the millisecond a reader keeps its turn without asking.
+/// It lets a waiting reader go first in the old order of one turn per read.
+const BETWEEN_PIECES: Duration = Duration::from_micros(100);
 /// Time one piece's decoding takes in the fast-drive model:
 /// twice the time four readers' turns need to go round,
 /// counting the turn's moment as a millisecond.
@@ -504,14 +508,14 @@ fn read_one_song(drive: &mut dyn Drive) {
     // ```
     for _ in 0..PIECES {
         drive.read_at(0, &mut piece).expect("the drive answers");
-        // What:     `yield_now()` gives another waiting thread the processor for a turn.
+        // What:     `sleep(BETWEEN_PIECES)` rests the reader for a moment between pieces.
         // Why:      a reader's work between pieces lets a waiting reader ask, as decoding does.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // await new Promise((resolve) => setTimeout(resolve, 0));
         // ```
-        std::thread::yield_now();
+        std::thread::sleep(BETWEEN_PIECES);
     }
 }
 
