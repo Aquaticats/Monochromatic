@@ -567,6 +567,97 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
 }
 
 #[test]
+fn levels_measured_before_the_private_cache_opens_are_written_once_it_opens() {
+    let tree = TempTree::new("opened-levels-before-cache");
+    let private: PathBuf = tree.path("private");
+    put_song(&tree.path("one"), "a.flac");
+    put_song(&tree.path("two"), "b.flac");
+    std::fs::create_dir_all(tree.path("home")).expect("home");
+    let asks = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let cache = CacheHandle::open_counting_answering_when_released(
+        private,
+        Arc::clone(&asks),
+        truepeak_core::KeystoreAnswer::Opened([0xA5_u8; 32]),
+        crate::peakcache_events::keystore_notice_sink_from(|_event| {}),
+        release_rx,
+    );
+    let (mut first, _first_updates, first_reports) = controller_with(&tree, cache);
+    let measured: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let sink = Arc::clone(&measured);
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "Arc::new stores the callback past the call and the dyn Fn needs a static closure"
+        )
+    )]
+    let notify: crate::sweep_report::MeasureNotify = Arc::new(move |path: &Path, _stamp, _decision| {
+        sink.lock().expect("measured").push(path.to_path_buf());
+    });
+    first.music_folder_start.measure_notify = Some(notify);
+    let song_a: PathBuf = tree.path("one/a.flac");
+    let song_b: PathBuf = tree.path("two/b.flac");
+    first.named_paths_how = Some(HowToLook {
+        mount_points: vec![tree.path("one"), tree.path("two")],
+        ask: Arc::new(crate::named_paths::kind_of) as Ask,
+        wait: Duration::from_secs(5),
+    });
+    first.handle_command(Command::OpenNamed {
+        paths: vec![song_a.clone(), song_b.clone()],
+        start_playing: false,
+        auto_play: true,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let deadline = Instant::now() + PROMPT;
+    loop {
+        drain_reports(&mut first, &first_reports);
+        first.poll_folder_wait();
+        first.poll_music_folder_events();
+        first.poll_restore_events();
+        first.poll_pending_peak();
+        let seen = measured.lock().expect("measured");
+        if seen.iter().any(|path| return path == &song_a) && seen.iter().any(|path| return path == &song_b) {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the songs were not measured while the cache waited for the keystore"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(
+        first.peaks.get_path(&song_a).is_none(),
+        "no level is in the cache before the keystore answered"
+    );
+    assert!(
+        first.peaks.get_path(&song_b).is_none(),
+        "no level is in the cache before the keystore answered"
+    );
+    release_tx.send(()).expect("the keystore waits");
+    let after = Instant::now() + PROMPT;
+    while !(first.peaks.get_path(&song_a).is_some() && first.peaks.get_path(&song_b).is_some()) {
+        assert!(
+            Instant::now() < after,
+            "levels measured before the cache opened were dropped"
+        );
+        drain_reports(&mut first, &first_reports);
+        first.poll_folder_wait();
+        first.poll_music_folder_events();
+        first.poll_restore_events();
+        first.poll_pending_peak();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(
+        asks.load(std::sync::atomic::Ordering::SeqCst) >= 1,
+        "the keystore was asked"
+    );
+    let cache_handle = first.peaks.clone();
+    first.close();
+    cache_handle.close();
+}
+
+#[test]
 fn the_next_ordinary_start_shows_the_chosen_folder_at_its_place_after_opened_songs() {
     let rig = Rig::new("opened-next-start");
     let music: PathBuf = rig.tree.path("one");
