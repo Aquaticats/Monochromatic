@@ -483,7 +483,9 @@ await describe({
               'package/linter/monochromatic-lint',
               'package/fy/cli-rust',
               'package/cargo-shadow/cli',
-              'package/windows-firewall/pop-up-app',
+              'package/windows-firewall/rule-core-rust',
+              'package/windows-firewall/service-messages-rust',
+              'package/windows-firewall/windows-access-rust',
             ]) {
               expect(TESTABLE.leftOut,).toContain(folder,);
               expect(TESTABLE.tested
@@ -510,7 +512,7 @@ await describe({
           },
         },),
         it({
-          name: 'tests the crates of this checkout that no other check runs, the git-policy fuzz sidecar among them',
+          name: 'tests the crates of this checkout that no other check runs, the git-policy fuzz sidecar among them, and the firewall crates with tests of their own for other systems',
           fn: async () => {
             for (const folder of [
               'package/jsonc-edit/core-rust',
@@ -518,6 +520,11 @@ await describe({
               'package/music-player/desktop-app',
               'package/terminal/app',
               'package/linter/monochromatic-lint-closure',
+              'package/media-controls/core-rust',
+              'package/wg/cli-quicker-exempt',
+              'package/windows-firewall/command-app',
+              'package/windows-firewall/pop-up-app',
+              'package/windows-firewall/service-app',
             ]) expect(TESTABLE.tested
               .has(folder,),).toBe(true,);
           },

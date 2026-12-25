@@ -71,6 +71,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its Cargo settings link with dylint-link, and its tests build and load a Dylint library',
   },
   {
+    folder: 'package/media-controls/core-rust',
+    needs: ['apt:dbus',],
+    reason: 'its tests start a private dbus-daemon',
+  },
+  {
     folder: 'package/nested-wayland-session/cli',
     needs: [
       'apt:at-spi2-core',
