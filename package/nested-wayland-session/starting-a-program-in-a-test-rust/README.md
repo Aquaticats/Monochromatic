@@ -69,12 +69,15 @@ The `test.wayland` task needs what the compositor's build needs (`pkg-config` fi
 and at run time Mesa's EGL with its software renderer and `dbus-daemon`.
 The sockets go under `XDG_RUNTIME_DIR`,
 and under `~/temp/agent` where that is not set.
+The second works only for a short home path,
+because D-Bus limits the length of a socket path;
+a start that fails for it names `XDG_RUNTIME_DIR`.
 
 ## Why it is not the throwaway-folder library
 
 `package/disposable-test-folders/core-rust` makes test folders too.
-This crate does not use it,
-because the terminal's container tasks mount only what a crate needs beside its package,
+This crate does not use it.
+Each dependency outside the terminal's package needs one more mount in each of the terminal's container tasks,
 and that library's watchdog and child-process helpers are more than these tests use.
 
 ## Licence
