@@ -63,8 +63,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 - **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
   enabled 2026-12-24 at 20:05.
   **`cargo-shadow`** `0.1.5-alpha.66`,
-  without its Podman part and with the working `cargo fetch`
-  of issue 7213,
+  without its Podman part and with the working `cargo fetch` of issue 7213,
   is installed since 2026-12-24 at 21:10.
   Issues 7277 and 7213 close when both have been seen in use.
 - **`mvm`.**
@@ -91,8 +90,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
   ([why it did not][tmpfiles-clean]).
   The home drive filled on 2026-12-23;
-  its causes and the build-folder cleanup stand in
-  [their page][build-folders].
+  its causes and the build-folder cleanup stand in [their page][build-folders].
   Dependabot alerts 109 and 110 (`tokio` 0.2 in
   `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
   that crate only prefetches a test fixture's `tokio` 0.2 for offline tests.
@@ -103,8 +101,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 - **Unchanged earlier:**
   branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` stands unmerged on `origin`;
   `@monochromatic-dev/type-guard-core` is not on npm;
-  the unit `github-refusal-watch-20261218` stands in
-  [what to check after the owner's next reboot][next-reboot].
+  the unit `github-refusal-watch-20261218` stands in [what to check after the owner's next reboot][next-reboot].
 
 ## Open work and what blocks it
 
@@ -153,8 +150,7 @@ The items hold the state of 2026-12-25 10:25.
   Done when a GitHub lint of `main` is green.
   Added:
   twelve findings in three files of `monorepo-task/core-exec`,
-  under
-  `the-test-runner-passes-the-linter` on `fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named`.
+  under `the-test-runner-passes-the-linter` on `fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named`.
 - **Shorten what the gate does before its first stage** (task 92).
   Measured in `rg-r22` on 2026-12-24:
   local build 66 s,
@@ -196,8 +192,7 @@ The items hold the state of 2026-12-25 10:25.
 - **Refuse Git in a worktree still being made** (task 146,
   issue 7300 family),
   **let a restarted add wait for a busy copy** (task 147,
-  issue 7301)
-  and **record one worktree removal once** (task 186,
+  issue 7301) and **record one worktree removal once** (task 186,
   issue 7318):
   all three are joined into the test-helpers branch and green;
   red proofs stand;
@@ -238,8 +233,7 @@ The items hold the state of 2026-12-25 10:25.
 - **Take the next zone when one has no disk room** (task 175,
   issue 7312).
   On `main`;
-  close the issue when a real run printed
-  "has no room for the boot disk;
+  close the issue when a real run printed "has no room for the boot disk;
   trying the next" and ended well.
 - **Put the new Git at `/usr/bin/git` on rented machines** (task 204).
   With the wrapper's whole suite on a run-commit machine,
@@ -249,8 +243,7 @@ The items hold the state of 2026-12-25 10:25.
   while `mvm`'s tools put 2.56.1 in `/usr/local/bin`.
   The dev tools recipe must make `/usr/bin/git` the new one,
   with a control.
-  Run `the-new-git-stands-at-usr-bin-git` since 10:11 on
-  `feat/mvm-cli-the-new-git-stands-where-programs-look-for-it`.
+  Run `the-new-git-stands-at-usr-bin-git` since 10:11 on `feat/mvm-cli-the-new-git-stands-where-programs-look-for-it`.
 - **A restarted worktree add that takes seconds for real** (task 97,
   issue 7264).
   Branch `fix/git-policy-cli-an-add-that-starts-again-compares-nothing-it-need-not`
@@ -261,8 +254,7 @@ The items hold the state of 2026-12-25 10:25.
   Done when it takes seconds with the released wrapper;
   repeat once after the install.
   The slot `music-player-android-a-rescan-needs-no-second-list`,
-  its clone and
-  `cli-git-recovery-5971d18fc3d6ed46` still stand;
+  its clone and `cli-git-recovery-5971d18fc3d6ed46` still stand;
   the session tries and removes them.
 - **Keep images a new worktree already holds** (task 155).
   Branch `perf/git-policy-cli-an-add-does-not-write-again-the-lfs-files-the-clone-holds` (`91a9afa83fd`)
@@ -388,8 +380,7 @@ The items hold the state of 2026-12-25 10:25.
   Keep using the [post-merge start][post-merge-start] after driver changes.
 - The file index,
   stopped containers,
-  test-build debug information and the Git report
-  were answered on 2026-12-24 ([the record][owner-answers-2026-12-24]).
+  test-build debug information and the Git report were answered on 2026-12-24 ([the record][owner-answers-2026-12-24]).
 
 ### chromapm and the toolchain
 
@@ -442,8 +433,7 @@ The items hold the state of 2026-12-25 10:25.
   which waits until the account's only card is free.
 - **Build machines on the Windows computer** (task 170).
   The four trials worked;
-  the design stands in [the plan][windows-mac-plan]
-  and its evidence in [the evidence page][windows-mac-evidence].
+  the design stands in [the plan][windows-mac-plan] and its evidence in [the evidence page][windows-mac-evidence].
   Next:
   the three questions to the owner,
   then the tasks in the design's order.
@@ -640,7 +630,6 @@ Each is the owner's and stays in force until the owner changes it.
 [libvirt-daemon]: ../../package/pi-shared/subagent-driver/doc/how-ending-a-run-stopped-another-clients-libvirt-guest.md
 [post-merge-start]: ../../package/pi-shared/subagent-driver/README.md#check-a-start-after-a-merge-to-the-drivers-source
 [aws-plan]: ../planning/mvm-aws-backend-what-it-needs-and-what-the-owner-decides.md
-[installed-repairs-checks]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
 [add-cost]: ../../package/git-policy/cli/doc/what-the-steps-of-a-worktree-add-cost-after-alpha-143.md
 [pool-write-cycle]: ../../package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md
 [container-test-build]: ../../package/git-policy/cli.container-tests/doc/what-makes-one-build-four-gigabytes.md
