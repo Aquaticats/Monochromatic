@@ -1,5 +1,5 @@
 /**
- One package's unit test task: running it through Pants, and judging what it left.
+ One package's unit test and type check tasks: running them through Pants, and judging what they left.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -28,6 +28,12 @@ const MILLISECONDS_PER_SECOND = 1_000;
  test.
  */
 export const PANTS_RAN_NOTHING = 'No codegen files/targets matched';
+
+/**
+ What starts the line the TypeScript compiler prints for each file it writes, which every type check does for its build
+ information (`listEmittedFiles` of the shared compiler options). A run without it shows no sign that the compiler ran.
+ */
+const COMPILER_WROTE_MARK = 'TSFILE: ';
 
 /**
  How many of a red package's failing lines the run's last lines repeat.
@@ -436,6 +442,39 @@ export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): strin
   if (run.status !== 0) return `its test task ended with exit status ${String(run.status,)}`;
   if (run.output
     .includes(PANTS_RAN_NOTHING,)) return 'its test task ran no target';
+  return '';
+}
+
+/**
+ Why one type check run is red, or an empty string when it passed: it ended with a status of its own, Pants ran no
+ target, or a compiler that prints what it wrote printed nothing of having run.
+
+ @param run - the task's status and output
+
+ @param prints - whether a passing run of the target prints a line of the compiler
+
+ @returns the reason, or an empty string
+
+ @example
+ ```ts
+ typeCheckRedReasonOf({ run: { status: 2, output: '' }, prints: true }); // 'its type check ended with exit status 2'
+ ```
+ */
+export function typeCheckRedReasonOf({
+  run,
+  prints,
+}: {
+  readonly run: PackageTestRun;
+  readonly prints: boolean;
+},): string {
+  if (run.stoppedAfterMilliseconds !== undefined) {
+    return `its type check was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
+  }
+  if (run.status !== 0) return `its type check ended with exit status ${String(run.status,)}`;
+  if (run.output
+    .includes(PANTS_RAN_NOTHING,)) return 'its type check ran no target';
+  if (prints && (!run.output
+    .includes(COMPILER_WROTE_MARK,))) return 'its type check printed no line of the TypeScript compiler';
   return '';
 }
 

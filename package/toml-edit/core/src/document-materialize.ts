@@ -20,6 +20,7 @@ import type {
   Block,
   TableNode,
 } from './document.ts';
+import { headerKeysOf, } from './path.ts';
 import type {
   TomlEditState,
   TomlPath,
@@ -135,9 +136,11 @@ function foldTable(
   },
 ): Record<string, unknown> {
   /**
-   Header path both kinds fold their body entries under.
+   Header keys both kinds fold their body entries under. Element indices are
+   left out: blocks fold in document order, so the last element of each array
+   passed through is the one this table belongs to, as in the printed text.
    */
-  const header = table.headerSegments;
+  const header = headerKeysOf({ headerSegments: table.headerSegments, },);
   /**
    Root with the target container established: a fresh appended instance for an
    array-of-tables header, else an ensured (kept-or-created) standard record.

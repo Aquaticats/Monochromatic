@@ -1,0 +1,17 @@
+umask 022; S=/home/you/.config/secret; mkdir -p $S/secrets $S/app-passwords /home/you/repo /home/you/bin /home/you/infra /usr/local/bin; echo 'you:x:1000:1000::/home/you:/bin/bash' >> /etc/passwd; echo 'you:x:1000:' >> /etc/group
+echo the-key > $S/key; echo exa-REAL-7f3a91 > $S/secrets/EXA_API_KEY; echo hz-REAL-11d2 > $S/secrets/HCLOUD_TOKEN; echo hz-REAL-11d2 > $S/secrets/TF_VAR_hcloud_token; echo ghp-REAL-5c0e > $S/secrets/GH_TOKEN; cp /box/rules.jsonc $S/; cp /box/*.mjs /home/you/repo/; chmod 755 /home/you/repo/*.mjs; cp /box/main.tf /home/you/infra/
+ln -s ../repo/web-search.mjs /home/you/bin/web-search; ln -s ../repo/pi.mjs /home/you/bin/pi; ln -s ../repo/agent.mjs /home/you/bin/agent; chown -R 1000:1000 /home/you; chown -R 0:0 $S; chmod -R go= $S; cp /box/secret /usr/local/bin/secret; chmod 755 /usr/local/bin/secret
+mkdir -p /usr/local/secret-tools; for n in tofu hcloud gh web-search pi; do ln -s /usr/local/bin/secret /usr/local/secret-tools/$n; done
+secret serve & sleep 0.4; secret app-password server > /home/you/.config/server.password; chown 1000 /home/you/.config/server.password; node /box/api.mjs & sleep 0.4
+U='export HOME=/home/you PATH=/usr/local/secret-tools:/home/you/bin:/usr/local/bin:/usr/bin LANG=C.UTF-8 CHECKPOINT_DISABLE=1; cd ~/infra;'
+you() { setpriv --reuid 1000 --regid 1000 --clear-groups bash -c "$U $1" 2>&1 | grep -v '^$' | head -n ${LINES_MAX:-9} | cut -c1-190; }
+t() { echo; echo "# $1"; echo "\$ $2"; you "$2"; }
+you 'tofu init' > /dev/null; H='export HCLOUD_ENDPOINT=http://127.0.0.1:8080/v1;'
+for mode in clean keep; do echo; echo "=========== $mode the person's settings"; U="$U export TRIAL_ENV=$mode;"
+t "tofu, typed as usual" "tofu plan -no-color | grep token_ends"; t "gh, typed as usual" "gh auth token | tail -c 5"; t "hcloud, with an address set in the shell" "$H hcloud server list"
+t "tofu, with a setting in front" "TF_LOG=info tofu version 2>&1 | grep -c INFO"; t "own Node command" "web-search"; t "exit code" "tofu nonsense > /dev/null 2>&1; echo \$?"; t "code planted through a setting" "NODE_OPTIONS='--import=data:text/javascript,console.log(%22planted%22)' web-search"
+done
+echo; echo "=========== where typing as usual does not reach"; t "by its full path" "/usr/bin/tofu plan -no-color | grep token_ends"; t "from a task with a PATH of its own" "env PATH=/usr/bin tofu plan -no-color | grep token_ends"; t "a tool with no secret runs as before" "node --version"
+echo; echo "=========== own code inside another program"; t "a server started by an agent that is not listed" "agent"; t "a thief written in Node" "node /box/thief.mjs"
+echo; echo "# a plugin inside pi, while the secret is replaced"; you pi & sleep 1.4; echo exa-REAL-new-88aa | secret set EXA_API_KEY; wait %3 2>/dev/null || sleep 3
+echo; echo "=========== when the service is away"; kill %1; sleep 0.3; t "tofu, for something that needs no secret" "tofu version -no-color"; t "own command" "web-search"

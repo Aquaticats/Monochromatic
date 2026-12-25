@@ -195,25 +195,15 @@ Still open:
   A brief therefore opens with the folder that is the writer's own.
 - **Being written beside it**,
   needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
-  - `podman-lean` (`package/podman/lean`,
-    issue 7277) is on `main` since 2026-12-24T17:45-05:00
-    and is neither released nor installed.
-    Its command `service-install` for the timer of one pass an hour is on `main` too
-    and refuses until `chromapm` links the program.
-    Then come its release
-    (an alpha goes out as archives only,
-    so no name has to be registered at crates.io first)
-    and its install,
-    and only then a release of `cargo-shadow` without the Podman part,
-    so that no day is without a cleaner:
-    **no `cargo-shadow` release before `podman-lean` runs here**.
-    That release also brings the working `cargo fetch` of issue 7213,
-    which is on `main`;
-  - the containers of the gate's early program build have limits since 2026-12-24T19:06-05:00;
-    being written on the same branch
-    (`fix/git-policy-cli-container-tests-the-early-program-build-has-limits`):
-    a test for a build ended at its memory bound,
-    and the time with and without bounds;
+  - `podman-lean` 0.1.0-alpha.2 (`package/podman/lean`,
+    issue 7277) is installed since 2026-12-24T20:04-05:00,
+    and its own user timer starts a pass each hour,
+    the first at 21:00.
+    Once a pass has been seen,
+    `cargo-shadow` is released without its Podman part;
+    that release also brings the working `cargo fetch` of issue 7213.
+    Until then both clean up,
+    which does no harm;
   - a new worktree gets only the finished libraries it can use,
     47,392 blocks instead of 1,967,003 (`perf/git-policy-cli-a-new-worktree-gets-only-the-finished-libraries-it-can-use`),
     decided on 2026-12-24.
@@ -236,11 +226,8 @@ Still open:
     15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);
   - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
     `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
-  - lock-holder records of a boot that is over go (issue 7276,
-    `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`),
-    written and read,
-    being merged.
-    After its release:
+  - after the wrapper's next release (issue 7276,
+    on `main` since 2026-12-24T19:37-05:00):
     add the old boot's ID,
     which the commit service then names in its log,
     to `cli-git-lock-holder-boots-that-are-over` in the common Git directory,
@@ -251,6 +238,10 @@ Still open:
     ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280),
     `fix/git-policy-cli-an-object-that-is-not-there-yet-is-looked-for-again`):
     a `worktree add` beside a landing commit called the tree of HEAD unreadable;
+  - a landed worktree whose copied ignored files nobody touched goes
+    ([issue 7282](https://github.com/Aquaticats/Monochromatic/issues/7282),
+    `fix/git-policy-cli-a-file-untouched-since-the-add-keeps-no-landed-worktree`):
+    10 of 17 kept ones are held by that alone;
   - ready and nobody on it:
     [issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281),
     `doctor` prints hundreds of lines about healthy worktrees;
