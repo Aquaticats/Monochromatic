@@ -156,18 +156,6 @@ use windows_core::{
     BOOL,
 };
 
-/// Imports the class id the running player registers and the setup file writes.
-/// What:
-///     `DROP_TARGET_CLASS_ID` is the string form of the one class id.
-/// Why:
-///     The crate root exports it for the setup-script identity test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DROP_TARGET_CLASS_ID } from '../lib';
-/// ```
-use crate::DROP_TARGET_CLASS_ID;
-
 /// What:
 ///     `DROP_TARGET_CLASS_GUID` is the same class id in the binary form COM calls take.
 /// Why:
