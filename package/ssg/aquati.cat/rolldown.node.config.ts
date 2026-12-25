@@ -6,6 +6,8 @@ import {
   type NodeFlavorConfig,
 } from '@monochromatic-dev/config-rolldown/.node.ts';
 
+import { SITE_BUILD_FOLDER, } from './src/build/site-build-folder.ts';
+
 /**
  Codepoints table the icon module reads beside itself at import time.
  */
@@ -39,6 +41,8 @@ const ICON_CODEPOINTS_SOURCE = join(
  exercise a bundle instead of sibling source.
  */
 const config: NodeFlavorConfig = nodeConfig({
+  // `dist/final/node`, or the same place in the folder a whole-site build collects in.
+  outputDir: join(SITE_BUILD_FOLDER, 'final/node',),
   extraPlugins: [copiedAssetsPlugin({
     files: [{
       source: ICON_CODEPOINTS_SOURCE,
