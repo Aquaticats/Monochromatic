@@ -341,7 +341,7 @@ fn measure_notification_copy(
     tree: &TempTree,
     count: usize,
 ) {
-    let identity = crate::analysis_notification::Identity {
+    let identity: crate::analysis_notification::Identity = crate::analysis_notification::Identity {
         bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
         windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
         icon_file: None,

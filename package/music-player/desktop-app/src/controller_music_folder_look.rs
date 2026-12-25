@@ -148,7 +148,6 @@ impl Controller {
             gaps,
         } = event;
         // The facts mark a file as gone only after a look that was answered everywhere.
-        let crate::drive_answer::Gaps { ended_without_error, unread, .. } = gaps;
         // A walk that found nothing, or could not ask about something, may have met a folder that left.
         if tracks.is_empty() || !unanswered.is_empty() {
             self.look_at_the_folder();
@@ -210,11 +209,41 @@ impl Controller {
             crate::prepared_track_list::free_elsewhere((tracks, list, observed));
             return;
         } else {
-            let again = plan_of_a_look(self.queue.tracks(), &tracks, &unanswered);
-            // The list kept changing under the look: this one time it is rebuilt here.
-            let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(self.queue.tracks(), &root, &again);
-            the_list_changed = rebuilt.is_some();
-            self.apply_look_plan(&root, &again, rebuilt);
+            // The list kept changing under the look: the last result is planned against the list
+            // as it stands on a thread of its own, so no turn of the controller walks the library.
+            // What the look thread made for the older list is freed elsewhere too.
+            crate::prepared_track_list::free_elsewhere((plan, list));
+            self.music_folder_start.look_id = self.music_folder_start.look_id.wrapping_add(1);
+            let plan_id: u64 = self.music_folder_start.look_id;
+            let (tx, rx) = mpsc::channel::<LookEvent>();
+            let current: Arc<Vec<PathBuf>> = self.queue.shared_tracks();
+            let wake: Thread = thread::current();
+            let generation: u64 = self.music_folder_start.rescan_generation;
+            let planned_root: PathBuf = root.clone();
+            let _ = thread::spawn(move || {
+                let again = plan_of_a_look(current.as_slice(), tracks.as_slice(), &unanswered);
+                let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(current.as_slice(), &planned_root, &again);
+                let event = LookEvent::Done {
+                    id: plan_id,
+                    root: planned_root,
+                    tracks,
+                    listed: current,
+                    plan: again,
+                    list: rebuilt,
+                    observed,
+                    unanswered,
+                    gaps,
+                };
+                if tx.send(event).is_ok() {
+                    wake.unpark();
+                }
+            });
+            self.music_folder_start.look = Some(LookRun {
+                id: plan_id,
+                generation,
+                events: rx,
+            });
+            return;
         }
         // A visit's song held while the look ran keeps its place, its sound and its position.
         if self.folder_questions.pressed.take().is_some() {
@@ -230,6 +259,7 @@ impl Controller {
             self.answer_what_was_held(held);
         }
         self.choose_the_place_that_awaited_the_walk(&root, true);
+        let crate::drive_answer::Gaps { ended_without_error, unread, .. } = gaps;
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
