@@ -104,8 +104,7 @@ const FILES: u32 = 40;
 ///     Counts what one start does to the files of its start folder until its first window.
 /// Why:
 ///     A slow drive makes every extra look at an entry show before the window does,
-///     and a runner's fast drive
-///     hides it from a time.
+///     and a runner's fast drive hides it from a time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

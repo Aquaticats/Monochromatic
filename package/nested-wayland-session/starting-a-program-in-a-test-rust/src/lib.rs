@@ -173,8 +173,8 @@ pub use comparing_first_windows::Side;
 pub use comparing_first_windows::TURNS;
 /// The counted turns at most.
 pub use comparing_first_windows::TURNS_AT_MOST;
-/// The comparison itself.
-pub use comparing_first_windows::compare_in_turns;
+/// The turns of a comparison while they are taken.
+pub use comparing_first_windows::TurnsSoFar;
 /// The speed test's assertion.
 pub use comparing_first_windows::expect_first_window_within_times_of;
 /// The line a comparison is written as.

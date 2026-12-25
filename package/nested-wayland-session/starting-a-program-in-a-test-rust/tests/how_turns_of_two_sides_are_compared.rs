@@ -56,24 +56,28 @@ fn compare_written(
     let mut control_times = control.iter().copied();
     // Which side each turn was for, in order.
     let mut asked: Vec<headless::Side> = Vec::new();
-    // What:     The closure records the side and answers its next time; `.expect` fails a turn past the written ones.
+    // What:     `while let Some(side) = ...` repeats while a side is next. Each turn is recorded with its side and takes
+    //           that side's next written time; `.expect` fails a turn past the written ones.
     // Why:      The comparison sees only times.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const comparison = compareInTurns((side) => { asked.push(side); return next(side); }, mostTimes);
+    // for (let side = turns.nextSide(); side !== undefined; side = turns.nextSide()) { turns.record(side, next(side)); }
     // ```
-    let comparison: headless::Comparison = headless::compare_in_turns(
-        |side| {
-            asked.push(side);
-            let written: Option<u64> = match side {
-                headless::Side::Subject => subject_times.next(),
-                headless::Side::Control => control_times.next(),
-            };
-            return Duration::from_millis(written.expect("a written time for this turn"));
-        },
-        most_times,
-    );
+    let mut turns: headless::TurnsSoFar = headless::TurnsSoFar::new(most_times);
+    while let Some(side) = turns.next_side() {
+        asked.push(side);
+        let written: Option<u64> = match side {
+            headless::Side::Subject => subject_times.next(),
+            headless::Side::Control => control_times.next(),
+        };
+        turns.record(
+            side,
+            Duration::from_millis(written.expect("a written time for this turn")),
+        );
+    }
+    // What the turns came to.
+    let comparison: headless::Comparison = turns.comparison();
     // Both are handed back as a pair.
     return (comparison, asked);
 }

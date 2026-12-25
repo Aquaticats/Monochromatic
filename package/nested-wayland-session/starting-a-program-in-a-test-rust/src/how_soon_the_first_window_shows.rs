@@ -300,7 +300,7 @@ impl CompositorForTimedStarts {
         // ```ts
         // const session = start(folder, script, []);
         // ```
-        let mut session: Session = start(
+        let session: Session = start(
             folder,
             script
                 .to_str()
@@ -309,16 +309,24 @@ impl CompositorForTimedStarts {
         );
         // Where the script writes the display and the bus.
         let told: PathBuf = folder.home().join("session-variables");
-        // What:     `|_| told.is_file()` is a closure, an arrow function, that takes the session and ignores it (`_`).
+        // What:     `while !told.is_file()` repeats until the file is there; `!` is "not". `session.logs()` is what
+        //           the program and the compositor wrote.
         // Why:      The script has run once its file is there.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // await session.waitUntil("word of the compositor's session", () => existsSync(told));
+        // while (!existsSync(told)) { assert(elapsed < limit, logs); await wait(1); }
         // ```
-        session.wait_until("word of the compositor's session", |_| {
-            return told.is_file();
-        });
+        let began: Instant = Instant::now();
+        while !told.is_file() {
+            assert!(
+                began.elapsed() < session.step_limit,
+                "no word of the compositor's session within {:?}\n{}",
+                session.step_limit,
+                session.logs()
+            );
+            std::thread::sleep(LOOK_EVERY_WHILE_TIMING);
+        }
         // What:     `read_to_string` reads the whole file as text.
         // Why:      It holds the two values, one a line.
         //

@@ -113,82 +113,202 @@ pub struct Comparison {
 }
 
 /// What:
-///     Takes turns of both sides and compares their fastest.
-///     `impl FnMut(Side) -> Duration` is any function that takes a side,
-///     may change what it holds,
-///     and answers a time.
-///     One turn of each side is taken first and not counted.
+///     The turns of a comparison while they are taken:
+///     the caller asks which side is next,
+///     takes that turn,
+///     and records what it took,
+///     until no side is next.
+///     `usize` is a whole number sized for counting (siblings:
+///     `u32`,
+///     `i64`).
 /// Why:
-///     The first start of a program fills font and code caches that later starts read.
+///     The caller takes each turn in its own loop,
+///     so a turn can use whatever the caller holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function compareInTurns(turn: (side: Side) => number, mostTimes: number): Comparison
+/// class TurnsSoFar { nextSide(): Side | undefined; record(side: Side, took: number): void; comparison(): Comparison }
 /// ```
-pub fn compare_in_turns(
-    mut turn: impl FnMut(Side) -> Duration,
+pub struct TurnsSoFar {
+    /// Most the fastest subject turn may take,
+    /// as a multiple of the fastest control turn.
     most_times: f64,
-) -> Comparison {
-    // The turns that warm the caches, which are not counted.
-    turn(Side::Subject);
-    turn(Side::Control);
-    // What:     `Vec::new()` is an empty list; `mut` lets it grow.
-    // Why:      Each counted turn is added.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const subject: number[] = [];
-    // ```
-    let mut subject: Vec<Duration> = Vec::new();
-    // The control's counted turns.
-    let mut control: Vec<Duration> = Vec::new();
-    // What:     The loop goes on while there are too few turns, or the bound is passed and turns are left.
-    //           `||` stops at its first true side, so the ratio is read only once there are turns.
-    //           `&subject` lends the list.
-    // Why:      A passing comparison stops early; a failing one gets more turns first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // while (subject.length < TURNS || (subject.length < TURNS_AT_MOST && ratioOfFastest() > mostTimes)) { ... }
-    // ```
-    while subject.len() < TURNS
-        || (subject.len() < TURNS_AT_MOST && ratio_of_fastest(&subject, &control) > most_times)
-    {
-        // What:     `%` is the remainder of a division, as in TS.
-        // Why:      Each side goes first in every other round, so neither always runs after the other.
+    /// Turns recorded,
+    /// the two that warm caches among them.
+    recorded: usize,
+    /// The counted turns of the program under test.
+    subject: Vec<Duration>,
+    /// The counted turns of the control.
+    control: Vec<Duration>,
+}
+
+/// What:
+///     `impl` adds functions to the type,
+///     as methods of a class.
+/// Why:
+///     Which side is next follows from the turns recorded so far.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The methods of class TurnsSoFar.
+/// ```
+impl TurnsSoFar {
+    /// What:
+    ///     No turns yet,
+    ///     with the bound the comparison is held to.
+    ///     `Self` is the type being built.
+    /// Why:
+    ///     A comparison over its bound takes more turns,
+    ///     so the bound is known from the start.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// constructor(mostTimes: number)
+    /// ```
+    pub fn new(most_times: f64) -> Self {
+        // What:     `Vec::new()` is an empty list; a field written alone takes the local or parameter of its name.
+        // Why:      Each counted turn is added later.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (subject.length % 2 === 0) { ... }
+        // return { mostTimes, recorded: 0, subject: [], control: [] };
         // ```
-        if subject.len() % 2 == 0 {
-            // What:     `.push(x)` appends to a list.
-            // Why:      The turn is counted.
+        return Self {
+            most_times,
+            recorded: 0,
+            subject: Vec::new(),
+            control: Vec::new(),
+        };
+    }
+
+    /// What:
+    ///     The side whose turn is next,
+    ///     or nothing when the comparison is over.
+    ///     `Option<Side>` is a side or nothing (`Some(side)` or `None`);
+    ///     `&self` lends the turns to read.
+    /// Why:
+    ///     One turn of each side warms caches first and is not counted;
+    ///     after those each round takes one turn
+    ///     of each side,
+    ///     and the side that goes first alternates,
+    ///     so neither always runs after the other.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// nextSide(): Side | undefined
+    /// ```
+    pub fn next_side(&self) -> Option<Side> {
+        // What:     `Some(x)` is the "a value is there" form of `Option`.
+        // Why:      The two warming turns come first, subject then control.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.recorded === 0) return 'subject';
+        // ```
+        if self.recorded == 0 {
+            return Some(Side::Subject);
+        }
+        if self.recorded == 1 {
+            return Some(Side::Control);
+        }
+        // What:     `/` divides whole numbers and drops the remainder; `%` is that remainder.
+        // Why:      Which round this is, and whether its first turn has been taken.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const round = Math.floor((this.recorded - 2) / 2);
+        // ```
+        let round: usize = (self.recorded - 2) / 2;
+        // Whether the round's first turn has been taken.
+        let second: bool = (self.recorded - 2) % 2 == 1;
+        if !second && !self.wants_another_round() {
+            // What:     `None` is the "nothing" form of `Option`.
+            // Why:      The comparison is over.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // subject.push(turn('subject'));
+            // return undefined;
             // ```
-            subject.push(turn(Side::Subject));
-            control.push(turn(Side::Control));
-        } else {
-            control.push(turn(Side::Control));
-            subject.push(turn(Side::Subject));
+            return None;
+        }
+        // The subject goes first in every other round, starting with the first.
+        let subject_first: bool = round % 2 == 0;
+        if subject_first != second {
+            return Some(Side::Subject);
+        }
+        return Some(Side::Control);
+    }
+
+    /// What:
+    ///     Records what the turn of `side` took.
+    ///     `&mut self` lends the turns to change.
+    /// Why:
+    ///     The warming turns are only counted as taken.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// record(side: Side, took: number): void
+    /// ```
+    pub fn record(
+        &mut self,
+        side: Side,
+        took: Duration,
+    ) {
+        // What:     `+=` adds to a number in place. `match` picks by the side; `.push(x)` appends to a list.
+        // Why:      Turns after the first two are counted for their side.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.recorded += 1; if (this.recorded > 2) (side === 'subject' ? this.subject : this.control).push(took);
+        // ```
+        self.recorded += 1;
+        if self.recorded <= 2 {
+            return;
+        }
+        match side {
+            Side::Subject => self.subject.push(took),
+            Side::Control => self.control.push(took),
         }
     }
-    // What:     `Comparison { ... }` makes the value, and without a `;` it is what the function answers.
-    //           `ratio_of_fastest` is read before the lists move into it.
-    // Why:      Hand back the turns and their ratio.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { ratio: ratioOfFastest(), subject, control };
-    // ```
-    return Comparison {
-        ratio: ratio_of_fastest(&subject, &control),
-        subject,
-        control,
-    };
+
+    /// What:
+    ///     What the counted turns came to.
+    ///     `self` without `&` takes the turns over,
+    ///     and they end here.
+    ///     `ratio_of_fastest` reads them before the lists move into the answer.
+    /// Why:
+    ///     Asked once,
+    ///     when no side is next.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// comparison(): Comparison
+    /// ```
+    pub fn comparison(self) -> Comparison {
+        // The ratio of the two fastest turns.
+        let ratio: f64 = ratio_of_fastest(&self.subject, &self.control);
+        // Without a `;` the value is what the function answers.
+        return Comparison {
+            subject: self.subject,
+            control: self.control,
+            ratio,
+        };
+    }
+
+    /// Whether there are too few counted rounds,
+    /// or the bound is passed and rounds are left.
+    fn wants_another_round(&self) -> bool {
+        // What:     `||` stops at its first true side, so the ratio is read only once there are turns.
+        // Why:      A passing comparison stops early; a failing one gets more turns first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return subject.length < TURNS || (subject.length < TURNS_AT_MOST && ratioOfFastest() > mostTimes);
+        // ```
+        return self.subject.len() < TURNS
+            || (self.subject.len() < TURNS_AT_MOST
+                && ratio_of_fastest(&self.subject, &self.control) > self.most_times);
+    }
 }
 
 /// What:
@@ -247,21 +367,31 @@ pub fn expect_first_window_within_times_of(
     control: &TimedProgram,
     most_times: f64,
 ) {
-    // What:     `|side| ...` is a closure, an arrow function, which borrows the compositor and both programs.
-    //           `match` picks by the side.
-    // Why:      `compare_in_turns` asks for one turn at a time.
+    // The turns as they are taken.
+    let mut turns: TurnsSoFar = TurnsSoFar::new(most_times);
+    // What:     `while let Some(side) = ...` repeats while a side is next, naming it `side`.
+    // Why:      Each turn is taken here, where the compositor and the programs are at hand.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const comparison = compareInTurns((side) => compositor.timeToFirstWindow(side === 'subject' ? subject : control), mostTimes);
+    // for (let side = turns.nextSide(); side !== undefined; side = turns.nextSide()) { ... }
     // ```
-    let comparison: Comparison = compare_in_turns(
-        |side| match side {
-            Side::Subject => return compositor.time_to_first_window(subject),
-            Side::Control => return compositor.time_to_first_window(control),
-        },
-        most_times,
-    );
+    while let Some(side) = turns.next_side() {
+        // What:     `match` as an expression picks the program of the side.
+        // Why:      Both are timed the same way.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const program = side === 'subject' ? subject : control;
+        // ```
+        let program: &TimedProgram = match side {
+            Side::Subject => subject,
+            Side::Control => control,
+        };
+        turns.record(side, compositor.time_to_first_window(program));
+    }
+    // What the turns came to.
+    let comparison: Comparison = turns.comparison();
     // What:     `println!` writes a line, which the test runner shows for a failed test and with `--no-capture`.
     // Why:      The numbers stand in the log.
     //
