@@ -119,56 +119,66 @@ so it never publishes itself.
 
 ## Publishing
 
-`.github/workflows/pnpr-publish.yml` runs `pants --no-pantsd export-codegen //package/config/pnpr:publish`
+`.github/workflows/pnpr-publish.yml` publishes every configured version pnpr lacks,
 on pushes to `main` that change a manifest,
 `config.yaml`,
-the script,
+the publish programs,
 or the workflow.
 An enabled `mono/changed-package-version-bump` policy writes raised versions into registry package manifests on `main`,
 which triggers this same workflow,
 so no separate automatic-version path is needed.
 The concurrency group keeps one publish running and lets a newer push replace an older queued run;
 the latest run reads every manifest and publishes every missing version.
-`src/publish-missing-versions.ts` then:
 
-1.   reads the trusted names from `config.yaml`,
-2.   reads each package's published versions anonymously,
-3.   probes each missing package name in the running registry before any build:
-      a malformed publish body with a workload credential answers HTTP 400 for a name the loaded
-      `config.yaml` trusts and HTTP 403 for one it does not,
-      so a refused name is reported before the first build,
-      the other missing versions publish first,
-      and the refused name is retried until the redeploy window closes without building or packing
-      it (a dry run has no credential and skips the probe),
-4.   builds (`pants --no-pantsd export-codegen //<dir>:build` when the committed `BUILD` declares `build`;
-      the `BUILD` file is read as Starlark to decide that,
-      so a package whose `BUILD` does not parse fails with a diagnostic
-      instead of publishing a tarball without its `dist`,
-      as does a package whose manifest points at built files while `BUILD` declares no build target),
-      packs with pnpm,
-      rewrites the packed manifest for every missing version in dependency order
-      (refusing before upload when every command in `bin` names TypeScript source and none would remain,
-      unless the package and every dropped command are in `PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS`,
-      naming the package,
-      its commands,
-      the built file the manifest should name,
-      and that record as the second way out;
-      and printing each command dropped when another command remains or that record accepts going without it),
-      and inspects the rewritten archive:
-      a tarball whose packed manifest names an absent `exports`,
-      `main`,
-      `module`,
-      `types`,
-      `typings`,
-      or `bin` target,
-      or whose packed manifest still exports the `./ts` source subpaths,
-      fails before upload,
-5.   runs the package's own tests (see "Tests before upload"),
-6.   publishes each tarball with a fresh OIDC workload token,
-      moving `latest` only forward (older versions get `backfill`).
+The workflow has three jobs.
+Only the last one may ask GitHub for an ID token.
 
-A failed package fails the run and blocks its dependents.
-The job sets `pnpm_config_dedupe_direct_deps=false`,
+1.  `plan` runs `src/plan-publish.ts`:
+    it reads the trusted names from `config.yaml` and each package's published versions anonymously,
+    and passes on the versions the registry lacks.
+2.  `test`,
+    in as many shards as the push checks would size for those packages,
+    runs `package/monorepo-task/core-exec/src/ci-pnpr-publish-package-tests.ts`
+    (see "Tests before upload") and hands on one tarball per green package with its results.
+3.  `publish` installs only this package's dependencies,
+    builds nothing,
+    and runs `src/publish-tested-versions.ts`:
+    it probes each green package name in the running registry before any upload
+    (a malformed publish body with a workload credential answers HTTP 400 for a name the loaded
+    `config.yaml` trusts and HTTP 403 for one it does not;
+    a refused name is reported first,
+    the other versions publish,
+    and the refused name is retried until the redeploy window closes;
+    a dry run has no credential and skips the probe),
+    then uploads the tested tarballs in dependency order with a fresh OIDC workload token each,
+    moving `latest` only forward (older versions get `backfill`).
+
+`src/pack-tested-package.ts` packs one package for a `test` shard.
+It first builds it (`pants --no-pantsd export-codegen //<dir>:build` when the committed `BUILD` declares `build`;
+the `BUILD` file is read as Starlark to decide that,
+so a package whose `BUILD` does not parse fails with a diagnostic instead of publishing a tarball without its `dist`,
+as does a package whose manifest points at built files while `BUILD` declares no build target),
+unless the package's tests already built it by that target.
+It packs with pnpm,
+rewrites the packed manifest
+(refusing when every command in `bin` names TypeScript source and none would remain,
+unless the package and every dropped command are in `PNPR_PUBLISHED_WITHOUT_TYPESCRIPT_COMMANDS`,
+naming the package,
+its commands,
+the built file the manifest should name,
+and that record as the second way out;
+and printing each command dropped when another command remains or that record accepts going without it),
+and inspects the rewritten archive:
+a tarball whose packed manifest names an absent `exports`,
+`main`,
+`module`,
+`types`,
+`typings`,
+or `bin` target,
+or whose packed manifest still exports the `./ts` source subpaths,
+fails before upload.
+
+The workflow sets `pnpm_config_dedupe_direct_deps=false`,
 because pnpm 12.3.4 ignores the `--config.` form
 (`doc/troubleshooting/pnpm-pack-dedupe-direct-deps.md`).
 After packing and before upload,
@@ -184,22 +194,35 @@ Run a named subset from **Actions**,
 **pnpr-publish**,
 **Run workflow**,
 with a comma-separated **only** input.
-Locally,
-`PNPR_REGISTRY_ORIGIN`
-and `PNPR_PUBLISH_ONLY` point the same script at a test registry;
-`PNPR_PUBLISH_TOKEN` is read from the environment or the repository's encrypted `.env.local.json`
-through `@monochromatic-dev/env-local-json-core`;
-`pants --no-pantsd export-codegen //package/config/pnpr:publish.dry-run` builds,
-packs and tests without publishing or probing trust.
+Its `rebuild_check` input runs the same three jobs against an empty disposable registry;
+the last one then only says what it would upload.
 
-The workflow's `rebuild_check` input runs that same build,
-pack and test path against an empty disposable registry.
-Its `verify_image` input tests a digest-pinned image with real GitHub workload credentials
+Locally,
+the three programs run one after another from the repository root,
+and `PNPR_REGISTRY_ORIGIN`
+and `PNPR_PUBLISH_ONLY` point the plan at a test registry or a few names:
+
+```sh
+# package/config/pnpr/README.md
+# Prints packages=... and plan=...
+PNPR_PUBLISH_ONLY=@monochromatic-dev/or-throw-core node package/config/pnpr/src/plan-publish.ts
+# PACKAGES is the printed packages value
+PACKAGES='package/or-throw/core' TESTED_DIRECTORY="$HOME/temp/agent/pnpr-tested" \
+  node package/monorepo-task/core-exec/src/ci-pnpr-publish-package-tests.ts
+# PNPR_PLAN is the printed plan value; --dry-run uploads nothing
+PNPR_PLAN='[...]' PNPR_TESTED_DIRECTORY="$HOME/temp/agent/pnpr-tested" \
+  node package/config/pnpr/src/publish-tested-versions.ts --dry-run
+```
+
+`PNPR_PUBLISH_TOKEN` is read from the environment or the repository's encrypted `.env.local.json`
+through `@monochromatic-dev/env-local-json-core`.
+
+The workflow's `verify_image` input tests a digest-pinned image with real GitHub workload credentials
 and an isolated trust configuration.
 That check also exercises anonymous-write refusal,
 off-target workload refusal,
 and exact archive download.
-Neither mode publishes to production.
+Neither `rebuild_check` nor `verify_image` publishes to production.
 
 These rewritten workflow lines have not run in GitHub Actions yet,
 so the next real release tries them:
@@ -208,51 +231,62 @@ so the next real release tries them:
 `pnpm --filter "./package/$NPM_PACKAGE" pack --pack-destination "$NPM_PACK_DIR"`,
 `pants --no-pantsd export-codegen //package/config/pnpr:inspect.tarballs`,
 `pants --no-pantsd export-codegen //package/config/pnpr:smoke.tarballs`,
-`npm publish "$NPM_PACK_DIR"/*.tgz --access public --provenance --registry=https://registry.npmjs.org`,
-`pants --no-pantsd export-codegen //package/config/pnpr:publish`,
-and `pants --no-pantsd export-codegen //package/config/pnpr:publish.dry-run`.
+and `npm publish "$NPM_PACK_DIR"/*.tgz --access public --provenance --registry=https://registry.npmjs.org`.
 Locally,
 the build,
 test,
 pack,
 inspect and smoke invocations ran for `fs-path/core`;
-the npm publish line and the pnpr publish and dry-run lines were not run,
-because they publish or build against a registry.
+the npm publish line was not run,
+because it publishes.
 
 ## Tests before upload
 
-A version is uploaded only after the package's own tests pass on the files just built.
-Only packages about to be published are tested.
+A version is uploaded only from a tarball a `test` shard reported green.
+Only packages about to be published are tested,
+and they are tested as a push to `main` tests them:
+the shard calls the push checks' own `testPackages`,
+so the builds are the same,
+the type check runs before `test.unit`,
+and what each package needs of the runner comes from
+`package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts`.
+A publish differs from a push in these ways.
 
--   The task is `test.unit` in the package's `BUILD`,
-    or `test` when there is no `test.unit`.
-    Other test targets (`test.integration`,
-    `test.container`,
-    `test.browser` and the like) do not run here.
--   An `adhoc_tool` target runs with `pants export-codegen` and a `run_shell_command` target with `pants run`,
-    because `export-codegen` on the second kind runs nothing and exits 0.
-    A test target of any other kind holds its package back.
--   A test task builds nothing itself,
-    so the publisher first builds what the tests need from other workspace packages:
-    the runtime dependencies the package's built files load,
-    and the dependencies its sources reach by a relative path into their `dist`.
--   A package whose tests fail is not published.
-    Neither is any package depending on it through `dependencies`,
-    `peerDependencies` or `optionalDependencies`:
-    installing that one would ask the registry for a version it does not have.
-    Every other package still publishes,
-    and the run ends red,
-    naming each held-back package and each failing test.
--   A package that declares no test,
-    or whose test task runs no test file,
-    is published,
+-   It also runs the tests a push leaves to another of its checks
+    (`env-local-json-core`,
+    `logger-core`,
+    `toml-edit-core`,
+    `upstream-fork-p-map`).
+-   A package with neither a type check nor a unit test task is packed and published,
     with a warning starting `<package name>: untested:`.
--   The next run publishes a held-back version once its tests pass.
-    A push starts a run only when it changes a manifest,
-    `config.yaml`,
-    the publisher or the workflow;
-    after a fix that changes none of these,
-    start the workflow by hand.
+    So is a package with only a type check,
+    or whose test task runs no test file.
+-   The tarball is packed after the builds and before the tests,
+    and its built files are compared with the package folder after them.
+    A package whose tests leave other built files is held back.
+
+A package whose build,
+type check,
+tests
+or packing fails is not published.
+Neither is any planned package depending on it through `dependencies`,
+`peerDependencies`
+or `optionalDependencies`:
+`pnpm pack` writes the dependency's new version into the dependent's manifest,
+and the registry would not have it.
+Every other package still publishes,
+and the run ends red,
+naming each held-back package and the lines that say what failed.
+A shard holds back the packages it does not reach within `START_LIMIT_MINUTES`,
+and a shard that dies holds back all of its own.
+
+The next run publishes a held-back version once its tests pass.
+A push starts a run only when it changes a manifest,
+`config.yaml`,
+the publish programs
+or the workflow;
+after a fix that changes none of these,
+start the workflow by hand.
 
 ## Pants task environment declarations
 
@@ -260,16 +294,9 @@ Only packages about to be published are tested.
 because a generated `BUILD` target receives only its `extra_env_vars` names.
 `inspect:tarballs` and `smoke:tarballs` declare `NPM_PACK_DIR` and `RUNNER_TEMP`
 for the packed-tarball locations the workflow and runner provide.
-`publish` and `publish:dry-run` declare `PNPR_PUBLISH_ONLY`,
-`PNPR_REGISTRY_ORIGIN`
-and `pnpm_config_dedupe_direct_deps`
-for the workflow's filters,
-registry origin and pnpm setting.
-`FORBIDDEN_STRINGS_RULES`,
-`PNPM_CONFIG_STORE_DIR`,
-`SLINT_EMIT_DEBUG_INFO`
-and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` are repository task settings that the existing package tasks already declare.
-`PNPR_PUBLISH_TOKEN` is not in that list:
+The publish programs are no Pants tasks:
+the workflow runs them with `node`.
+`PNPR_PUBLISH_TOKEN` is not a task input:
 `src/publish-steps.ts` reads it from the environment or the repository's encrypted `.env.local.json`
 through `@monochromatic-dev/env-local-json-core`.
 `ACTIONS_ID_TOKEN_REQUEST_TOKEN` comes from the GitHub Actions job minting an OIDC request bearer
