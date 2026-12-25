@@ -235,15 +235,15 @@ fn the_opt_out_and_unknown_forms_keep_git_s_ordinary_directory() {
             ],
         ),
         (
-            "forced",
+            "orphan",
             vec![
                 "worktree",
                 "add",
-                "--force",
+                "--orphan",
                 "--quiet",
                 "-b",
-                "forced",
-                "../forced",
+                "orphan",
+                "../orphan",
             ],
         ),
         (
@@ -834,6 +834,63 @@ fn a_plain_add_says_first_what_it_copies_and_leaves_out_what_a_clone_leaves_out(
         !stderr_of(&quiet).contains(NOT_A_CLONE),
         "{}",
         stderr_of(&quiet)
+    );
+    remove(&fixture);
+}
+
+/// Each option that leaves the files to the commit-ish gives a snapshot with that commit's files
+/// and nothing uncommitted:
+/// among them `--checkout`,
+/// which must not stand behind the
+/// `--no-checkout` a rung adds,
+/// a forced second checkout of `main`,
+/// and the relative link files.
+#[test]
+fn every_clone_option_makes_a_snapshot_with_a_clean_status() {
+    let fixture: Fixture = fixture("ladder-add-options");
+    if !on_btrfs_or_acknowledged(&fixture, "ladder-add-options") {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = populated_repository(&fixture, false);
+    let main_before: Vec<u8> = git(&fixture, repo.as_path(), &["rev-parse", "main"]).stdout;
+    for (name, options) in [
+        ("checkout", ["--checkout", "-bcheckout"].as_slice()),
+        ("forced", ["--force"].as_slice()),
+        ("reset", ["-B", "reset-branch"].as_slice()),
+        (
+            "locked",
+            ["--lock", "--reason", "kept", "-blocked"].as_slice(),
+        ),
+        ("tracked", ["--track", "-btracking"].as_slice()),
+        ("guessed", ["--guess-remote", "-bguessing"].as_slice()),
+        ("relative", ["--relative-paths", "-brelated"].as_slice()),
+        ("bundled", ["-fdq"].as_slice()),
+    ] {
+        let destination: String = format!("../{name}");
+        let mut arguments: Vec<&str> = vec!["worktree", "add"];
+        arguments.extend_from_slice(options);
+        arguments.push(destination.as_str());
+        arguments.push("main");
+        let created: Observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
+        let said: String = stderr_of(&created);
+        assert_eq!(created.code, Some(0), "{name}: {said}");
+        let root: PathBuf = fixture.root.join(name);
+        assert!(
+            is_subvolume_root(root.as_path()).expect("probe"),
+            "{name}: {said}"
+        );
+        assert_eq!(
+            std::fs::read(root.join("README.md")).expect("tracked"),
+            b"readme\n",
+            "{name}"
+        );
+        let status: Vec<u8> = git(&fixture, root.as_path(), &["status", "--porcelain"]).stdout;
+        assert_eq!(String::from_utf8_lossy(&status), "", "{name}: {said}");
+    }
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["rev-parse", "main"]).stdout,
+        main_before
     );
     remove(&fixture);
 }
