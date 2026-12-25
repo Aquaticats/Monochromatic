@@ -435,6 +435,8 @@ async function createClone({ second, }: { readonly second: Readonly<Record<strin
     await mkdir(path,);
   },),);
   await writeFile(join(standIn, 'monochromatic-lint',), STAND_IN_LINTER, { mode: 0o755, },);
+  // Empty until the stand-in runs, so a step that starts no linter reads as no run.
+  await writeFile(recorded, '',);
   /**
    Runs one Git command that must succeed, and answers what it printed.
    */
@@ -535,8 +537,8 @@ async function createClone({ second, }: { readonly second: Readonly<Record<strin
       return {
         status: done.status ?? 1,
         runs: (await readFile(recorded, 'utf8',))
-          .trim()
           .split('\n',)
+          .filter(Boolean,)
           .map(function argumentsOf(line: string,): readonly string[] {
             return JSON.parse(line,) as readonly string[];
           },),
