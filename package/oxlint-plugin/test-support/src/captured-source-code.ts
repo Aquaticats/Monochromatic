@@ -623,7 +623,7 @@ export function createCapturedSourceCode({
       if (variable === undefined || variable.defs.length > 0)
         return false;
       return variable.references.some(function referencesNode(reference,) {
-        return reference.identifier === node;
+        return Object.is(reference.identifier, node,);
       },);
     },
     getDeclaredVariables(): readonly [] {

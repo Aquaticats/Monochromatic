@@ -319,10 +319,13 @@ const CAPTURE_RULE: CreateRule = {
         );
         const scopeByNode = new Map<Node, Scope>();
         for (const node of nodes) {
+          /* oxlint-disable typescript/no-unsafe-type-assertion -- Oxlint's SourceCode getScope takes its concrete AST node union while the captured node list is the shared span shape */
+          const scopedNode = node as unknown as Parameters<SourceCode['getScope']>[0];
+          /* oxlint-enable typescript/no-unsafe-type-assertion */
           try {
             scopeByNode.set(
               node,
-              sourceCode.getScope(node,),
+              sourceCode.getScope(scopedNode,),
             );
           }
           catch {
@@ -408,9 +411,9 @@ export function captureLintSource({
     },
   );
   const data = captureState.current;
-  captureState.current = null;
   if (data === null)
     throw new Error(`Oxlint parser captured no Program for ${filename}`,);
+  captureState.current = null;
   return {
     ...data,
     sourceCode: createCapturedSourceCode({

@@ -231,10 +231,10 @@ export function runPluginRule({
 }: {
   readonly source: CapturedLintSource;
   readonly rule: Rule;
-  readonly ruleName?: string;
-  readonly pluginName?: string;
-  readonly optionsByRule?: RuleOptionsByRule;
-  readonly cwd?: string;
+  readonly ruleName?: string | undefined;
+  readonly pluginName?: string | undefined;
+  readonly optionsByRule?: RuleOptionsByRule | undefined;
+  readonly cwd?: string | undefined;
 },): number {
   const reported = { count: 0, };
   const options = optionsForRule({
@@ -323,9 +323,9 @@ export function runPluginRules({
 }: {
   readonly source: CapturedLintSource;
   readonly plugin: Pick<Plugin, 'rules' | 'meta'>;
-  readonly pluginName?: string;
-  readonly optionsByRule?: RuleOptionsByRule;
-  readonly cwd?: string;
+  readonly pluginName?: string | undefined;
+  readonly optionsByRule?: RuleOptionsByRule | undefined;
+  readonly cwd?: string | undefined;
 },): number {
   let reported = 0;
   for (const [ruleName, rule,] of Object.entries(plugin.rules,)) {
