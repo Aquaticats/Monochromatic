@@ -81,6 +81,12 @@ export { readConversationContext, } from './read-conversation-context.ts';
 export { findSessionTranscriptFileWithToolCall, } from './find-session-transcript-file-with-tool-call.ts';
 export { ConversationEndRecordNotFoundError, } from './conversation-end-record-not-found-error.ts';
 export { compareSessionTranscriptAgainstRequestLog, } from './conversation-against-request-log.ts';
+// Exposed per `XPT` so the growth test can time each comparison on its own.
+export {
+  compareContextTexts,
+  compareExtraTexts,
+} from './request-log-texts-comparison.ts';
+export { compareRequestToolResults, } from './request-log-tool-results-comparison.ts';
 export type { CompareSessionTranscriptOptions, } from './conversation-against-request-log.ts';
 export type {
   ComparisonCountsReport,
