@@ -467,21 +467,41 @@ fun switchLibrarySites() {
         } else if (path.endsWith(".pom")) {
             log.lifecycle("$lead neither site has $path: $answers")
         }
-        // What:     `size` is the length of a list. `return null` is Gradle's own "not there".
-        // Why:      A site that answered "not there" settles it: the two hold the same files, so a file one of them has
-        //           not got is taken to be missing even when the other refused. Gradle asks some files only to see
-        //           whether there are any, and failing those on a refusal would break a build that needs nothing. Gradle
-        //           goes on to the next repository the build declares, or says the library was not found.
+        // What:     `path.endsWith(...)` asks how the text ends; `||` means "or".
+        // Why:      These three kinds of file say whether a library exists and what it needs.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (refusals.length < sites.length) return undefined;
+        // const describesALibrary = ['.pom', '.module', 'maven-metadata.xml'].some((end) => path.endsWith(end));
         // ```
-        if (refusals.size < sites.size) {
+        val describesALibrary = path.endsWith(".pom") || path.endsWith(".module") || path.endsWith("maven-metadata.xml")
+        // What:     `none { ... }` is true when no entry matches; `it.first` is the pair's first value, the site. `&&`
+        //           means "and", `!` "not".
+        // Why:      Maven Central is where the files come from, and its copy may lag behind. So Maven Central saying "not
+        //           there" settles it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const originRefused = refusals.some(([refusedBy]) => refusedBy === secondSite);
+        // ```
+        val originRefused = !refusals.none { it.first == secondSite }
+        // What:     `size` is the length of a list. `return null` is Gradle's own "not there".
+        // Why:      "Not there" is the answer when a site said so and either Maven Central was the one, or the file
+        //           describes no library. When only the copy said so about a library's description and Maven Central
+        //           refused, nobody knows whether it exists, and Gradle would go on without it and remember that. A file
+        //           that describes nothing is often asked only to see whether there is one, as the `.jar` beside a
+        //           plugin's description, and failing on that would break a build that needs nothing. On "not there"
+        //           Gradle goes on to the next repository the build declares, or says the library was not found.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (refusals.length < sites.length && (!originRefused || !describesALibrary)) return undefined;
+        // ```
+        if (refusals.size < sites.size && (!originRefused || !describesALibrary)) {
             return null
         }
         // What:     `throw ResourceException(message, cause)` raises Gradle's public error for a download, keeping the
-        //           first refusal as its cause. `.second` is the pair's second value.
+        //           first refusal as its cause. `.first()` is the list's first entry, `.second` the pair's second value.
         // Why:      Gradle reads the cause to decide whether to try again. It prints the message of this kind of error
         //           among the causes of a failed build, and leaves out the message of a plain `GradleException`.
         //
@@ -490,7 +510,7 @@ fun switchLibrarySites() {
         // throw new Error(`Neither library site served ${path}: ${answers}`, { cause: refusals[0][1] });
         // ```
         throw org.gradle.api.resources.ResourceException(
-            "Neither library site served $path: $answers",
+            "No library site served $path: $answers",
             refusals.first().second,
         )
     }

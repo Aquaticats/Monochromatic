@@ -348,6 +348,9 @@ function casesOf({
               extra: [`-Dstandin.alsoAsk=${NEWER}`,],
             },);
             expect(ended.passed,).toBe(false,);
+            // Refused, and not "not found": the copy's "not there" about a release it may not have yet settles nothing.
+            expect(ended.output,).not
+              .toContain(`Could not find ${NEWER}`,);
             for (const named of [NEWER, 'test/standin/newer/1.0/newer-1.0.pom', ...addresses,])
               expect(ended.output,).toContain(named,);
           },
@@ -401,7 +404,7 @@ function casesOf({
             secondBehaves: 'refuses files',
           },);
           expect(ended.passed,).toBe(false,);
-          expect(ended.output,).toContain('Neither library site served test/standin/',);
+          expect(ended.output,).toContain('No library site served test/standin/',);
         },
       },),
       it({

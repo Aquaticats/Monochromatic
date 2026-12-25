@@ -33,6 +33,9 @@ The addresses the build declares stay as they are,
 so Gradle's caches stay valid.
 Every other host passes through untouched,
 and so does a repository declared with credentials.
+A dynamic version or a snapshot is answered by the site asked first,
+and the copy may lag behind;
+neither build declares one.
 
 - One site does not serve (429,
   500,
@@ -44,8 +47,14 @@ and so does a repository declared with credentials.
   the other is asked.
   A release the copy has not taken over comes from Maven Central.
 - One site does not have it and the other refuses:
-  the file is taken to be missing,
-  and Gradle goes on to its next repository.
+  Maven Central's "not there" is believed.
+  When only the copy says so and Maven Central refused,
+  a library's description (`.pom`,
+  `.module`,
+  `maven-metadata.xml`) is reported as refused,
+  since the copy may lag behind,
+  and any other file is taken to be missing,
+  since Gradle asks some only to see whether there are any.
 - Neither has a library:
   the build fails,
   and a line names the library's file and both sites.
