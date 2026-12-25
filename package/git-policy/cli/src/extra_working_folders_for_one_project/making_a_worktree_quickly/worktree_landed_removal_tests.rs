@@ -17,7 +17,10 @@ use super::{
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::holds_its_own_commits;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::take_reads;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    take_bytes_read,
+    take_reads,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,
     examine_and_remove,
@@ -5259,6 +5262,128 @@ fn one_merge_of_several_branches_lands_only_what_was_made_for_the_receiving_one(
         landed_by("receiver", &["upper"]),
         Vec::<String>::new(),
         "nothing there was made for receiver"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The bytes one sweep over three hundred landed branches takes,
+///  with a main reflog of the measured size,
+///  counted by the test's own counters.
+/// Why:
+///  The repository's main reflog is 2,285,957 bytes and a merge can land hundreds of branches;
+///  the sweep asks the witness question of every landed branch beside every candidate.
+///  A sweep that reads the main reflog again for every candidate reads hundreds of megabytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = takeBytesRead(); const opens = takeReads();
+/// candidatesLandedByMerge(...);
+/// console.log({ bytes: takeBytesRead() - before, opens: takeReads().length });
+/// ```
+#[test]
+fn a_sweep_over_three_hundred_branches_reads_the_main_reflog_once() {
+    let root: PathBuf = fixture("landed-three-hundred-reflogs");
+    let main: PathBuf = repository(root.as_path(), "main");
+    let common: PathBuf = main.join(".git");
+    let base: String = head_of(main.as_path()).trim().to_string();
+    let tree: String = git_text(main.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    let branch_count: usize = 300;
+    let main_reflog_bytes: usize = 2_285_957;
+    let zero: String = "0".repeat(40);
+    let mut branch_tips: Vec<String> = Vec::new();
+    let mut branch_reflog_total: u64 = 0;
+    for index in 0..branch_count {
+        let tip: String = git_text(
+            main.as_path(),
+            &[
+                "commit-tree",
+                tree.as_str(),
+                "-p",
+                base.as_str(),
+                "-m",
+                format!("work {index}").as_str(),
+            ],
+        );
+        let branch: String = format!("refs/heads/landed-{index:03}");
+        git(
+            main.as_path(),
+            &["update-ref", branch.as_str(), tip.as_str()],
+        );
+        let reflog: PathBuf = common.join("logs/refs/heads").join(format!("landed-{index:03}"));
+        let text: String = format!(
+            "{zero} {base} Fixture <fixture@example.invalid> 1796410458 +0000\tbranch: Created from main\n{base} {tip} Fixture <fixture@example.invalid> 1796410459 +0000\tcommit: work\n"
+        );
+        std::fs::write(reflog.as_path(), text.as_bytes()).expect("the branch's reflog");
+        branch_reflog_total += text.len() as u64;
+        branch_tips.push(tip);
+    }
+    let mut parent_arguments: Vec<String> = vec![
+        "commit-tree".to_owned(),
+        tree.clone(),
+        "-p".to_owned(),
+        base.clone(),
+    ];
+    for tip in &branch_tips {
+        parent_arguments.push("-p".to_owned());
+        parent_arguments.push(tip.clone());
+    }
+    parent_arguments.push("-m".to_owned());
+    parent_arguments.push("land".to_owned());
+    let parent_arguments_refs: Vec<&str> = parent_arguments.iter().map(String::as_str).collect();
+    let merge: String = git_text(main.as_path(), &parent_arguments_refs);
+    git(
+        main.as_path(),
+        &["update-ref", "refs/heads/main", merge.as_str()],
+    );
+    let main_reflog: PathBuf = common.join("logs/refs/heads/main");
+    let first_line: String = format!(
+        "{zero} {base} Fixture <fixture@example.invalid> 1796410458 +0000\tcommit (initial): initial\n"
+    );
+    let filler_line: String = format!(
+        "{base} {base} Fixture <fixture@example.invalid> 1796410459 +0000\tcommit: filler\n"
+    );
+    let mut main_text: String = first_line;
+    while main_text.len() + filler_line.len() <= main_reflog_bytes {
+        main_text.push_str(filler_line.as_str());
+    }
+    while main_text.len() < main_reflog_bytes {
+        main_text.push('x');
+    }
+    std::fs::write(main_reflog.as_path(), main_text.as_bytes()).expect("the main reflog");
+    let context = git_context();
+    let _ignored_reads: Vec<PathBuf> = take_reads();
+    let _ignored_bytes: u64 = take_bytes_read();
+    let lineage: Lineage<'_> = Lineage::read(&context, common.as_path());
+    let found = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge(
+        &context,
+        main.as_path(),
+        common.as_path(),
+        base.as_str(),
+        merge.as_str(),
+        "main",
+        &lineage,
+    )
+    .expect("the landed branches");
+    let reads: Vec<PathBuf> = take_reads();
+    let bytes: u64 = take_bytes_read();
+    assert_eq!(found.len(), branch_count, "every branch landed: {found:?}");
+    let expected_limit: u64 = main_reflog_bytes as u64
+        + branch_reflog_total * 2
+        + 4096 * (branch_count as u64 + 2);
+    eprintln!(
+        "measurement: branches={branch_count} main_reflog_bytes={main_reflog_bytes} opens={} bytes={bytes}",
+        reads.len()
+    );
+    assert!(
+        bytes <= expected_limit,
+        "one sweep took {bytes} bytes, which is more than the {expected_limit} a first-line sweep costs"
+    );
+    let branch_opens_limit: usize = 2 * branch_count + 4;
+    assert!(
+        reads.len() <= branch_opens_limit,
+        "one sweep opened {} files, more than the {branch_opens_limit} a remembering sweep opens",
+        reads.len()
     );
     remove(root.as_path());
 }

@@ -528,16 +528,16 @@ thread_local! {
     static READS: std::cell::RefCell<Vec<std::path::PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// What:
-///  The bytes the reads on this thread took since the last control took them.
-/// Why:
-///  A control that says a read stops at a reflog's first line counts bytes rather than time,
-///  and the count must not grow with the rest of the file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BYTES_READ = 0;
-/// ```
+// What:
+//  The bytes the reads on this thread took since the last control took them.
+// Why:
+//  A control that says a read stops at a reflog's first line counts bytes rather than time,
+//  and the count must not grow with the rest of the file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const BYTES_READ = 0;
+// ```
 #[cfg(test)]
 thread_local! {
     /// The bytes read on this thread since the last control took them.
