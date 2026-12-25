@@ -370,6 +370,10 @@ fn standing_of_a_slot(
     if record.phase == Phase::Filled {
         return Standing::Usual;
     }
+    // A worktree listing is read-only about worktrees, and no refusal may stop it.
+    if a_worktree_list {
+        return Standing::Usual;
+    }
     // `claim_prefix(slot).as_os_str()` lends the claim's file-name start.
     let holder: Option<BusyOwner> = match live_owner_of(
         home_folder(common_dir).as_path(),
@@ -386,6 +390,10 @@ fn standing_of_a_slot(
     };
     // `if let Some(owner)` runs only while a process holds the claim.
     if let Some(owner) = holder {
+        // The second question reads the claim again, and only the add's own commands reach it.
+        if runs_under(owner.pid) && is_seen_running_here(owner.path.as_path()) {
+            return Standing::TheAddsOwn;
+        }
         let home: PathBuf = home_folder(common_dir);
         if the_live_owner_is_a_try_to_settle(
             home.as_path(),
@@ -393,7 +401,7 @@ fn standing_of_a_slot(
             owner.pid,
             Some(record.nonce.as_str()),
         ) {
-            return Standing::Refused(still_being_made(slot_path, &owner));
+            return Standing::Refused(the_service_settles_it(common_dir, slot_path, &owner));
         }
         return Standing::Refused(still_being_made(slot_path, &owner));
     }
