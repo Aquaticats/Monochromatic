@@ -120,10 +120,11 @@ so it never publishes itself.
 ## Publishing
 
 `.github/workflows/pnpr-publish.yml` publishes every configured version pnpr lacks,
-once the push checks passed its type check and tests at a commit of `main`
+once the push checks passed its type check and tests at a commit of `main`,
+browser tests included,
 ([decision](../../../doc/decision/a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md)).
 `.github/workflows/push-checks.yml` starts it for every push to `main`:
-after the package tests,
+after the package tests and browser tests,
 or,
 when the push also ran a check of a package those tests leave to others
 (`logger-core`,
@@ -272,10 +273,12 @@ because it publishes.
 
 A check passed at a commit when its run holds the check's record step,
 or a carried pass that names that commit.
-A package publishes when every check that runs its type check or unit tests passed there:
+A package publishes when every check that runs its type check or tests passed there:
 the package tests record,
-and for a package whose tasks that check leaves to others,
-the checks that run them.
+the browser tests record for a package that holds browser tests,
+and,
+for a task the package tests leave to others,
+the check that runs it.
 A package with neither task is published with a warning starting `<package name>: untested:`;
 so is one with only a type check,
 or one `unit_test_exempt_packages.json` excuses from unit tests.
