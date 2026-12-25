@@ -643,6 +643,14 @@ fn run_private_pages_on_main_thread() -> Result<(), String> {
         std::cmp::min(limit.rlim_max as u64, LARGE_LOCK_LIMIT_BYTES)
     };
     set_soft_lock_limit(initial_limit, limit.rlim_max)?;
+    // What:     `touch_lowest_stack_page()?` makes the `[stack]` mapping's lowest page present before the pass.
+    // Why:      The probe needs the unfixed pass to lock that page, so stack growth must go through the kernel's limit check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // touchLowestStackPage();
+    // ```
+    touch_lowest_stack_page()?;
     // `let mut pages = PrivatePages::new();` builds the private-page keeper for this process.
     let mut pages = PrivatePages::new();
     // What:     `pages.lock_present_private_pages()` locks this process's present private pages;
@@ -684,6 +692,79 @@ fn run_private_pages_on_main_thread() -> Result<(), String> {
     // ```
     let _checksum = use_one_mebibyte_more_stack(ONE_MEBIBYTE / STACK_FRAME_BYTES);
     return Ok(());
+}
+
+/// What:
+///     Touches the lowest page of this process's `[stack]` mapping while keeping its byte.
+/// Why:
+///     The mapping's lowest page must be present so the unfixed pass locks it and the kernel refuses stack growth.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function touchLowestStackPage(): void;
+/// ```
+fn touch_lowest_stack_page() -> Result<(), String> {
+    // What:     `std::fs::read_to_string("/proc/self/maps")` reads this process's mappings.
+    // Why:      Its `[stack]` line names the stack mapping's lowest address.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const maps = fs.readFileSync('/proc/self/maps', 'utf8');
+    // ```
+    let maps = std::fs::read_to_string("/proc/self/maps")
+        .map_err(|error| return format!("the probe could not read its mappings: {error}"))?;
+    // `for line in maps.lines()` visits each mapping's line.
+    for line in maps.lines() {
+        // What:     `if !line.ends_with("[stack]") { continue; }` keeps only the stack mapping's line.
+        // Why:      The probe must touch that mapping's lowest page.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!line.endsWith('[stack]')) continue;
+        // ```
+        if !line.ends_with("[stack]") {
+            continue;
+        }
+        // What:     `line.split_whitespace().next()` takes the address range field.
+        // Why:      Its first part is the mapping's lowest address.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const range = line.split(/\s+/)[0];
+        // ```
+        let Some(range) = line.split_whitespace().next() else {
+            return Err(String::from("the stack mapping's line has no address range"));
+        };
+        // `range.split_once('-')` cuts the range at its hyphen into start and end text.
+        let Some((start_text, _end_text)) = range.split_once('-') else {
+            return Err(format!("the stack mapping's range {range:?} has no hyphen"));
+        };
+        // What:     `u64::from_str_radix(start_text, 16)` reads the lowest address as hexadecimal.
+        // Why:      `/proc/self/maps` writes addresses in hexadecimal.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const start = parseInt(startText, 16);
+        // ```
+        let start = u64::from_str_radix(start_text, 16)
+            .map_err(|error| return format!("the stack mapping's start {start_text:?} is not hexadecimal: {error}"))?;
+        // What:     `let pointer = start as *mut u8;` views the lowest address as a byte pointer;
+        //           reading and writing it back with volatile operations makes the page present without changing it.
+        // Why:      The stack's lowest page must be present for the pass to lock it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pointer = start;
+        // ```
+        let pointer = start as *mut u8;
+        // `unsafe { let old = std::ptr::read_volatile(pointer); std::ptr::write_volatile(pointer, old); }` touches the page.
+        unsafe {
+            let old = std::ptr::read_volatile(pointer);
+            std::ptr::write_volatile(pointer, old);
+        }
+        return Ok(());
+    }
+    return Err(String::from("the maps file has no [stack] mapping"));
 }
 
 /// What:
