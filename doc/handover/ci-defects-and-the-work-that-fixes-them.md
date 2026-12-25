@@ -58,10 +58,6 @@ With a writer:
   and `refactor/file-enforcer-core-rust-the-shell-path-kind-under-the-length-limit`.
 - `fix/test-harness-core-expect-the-growth-check-measures-again-before-it-fails`:
   the TypeScript sibling of the Rust growth check.
-- `test/forbidden-strings-cli-the-time-of-a-scan-grows-with-its-input`:
-  a growth test for `forbidden-strings/cli`,
-  and the growth check of Rust measures a second time before it fails;
-  its tests run on GitHub.
 - speed tests for the DSH plugins,
   four lint plugins,
   the forked libraries and thirteen small ones;
