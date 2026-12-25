@@ -307,16 +307,15 @@ impl Controller {
             // Why:      The settings apply at once; the folder is restored when the looking thread finds it.
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.takeSavedMode(mode); this.restoreWhenThere(root, selected, position);
+            // this.takeSavedMode(mode); this.restoreWhenThere(root, position);
             // ```
             Command::RestoreWhenThere {
                 root,
-                selected,
                 position,
                 playback_mode,
             } => {
                 self.take_saved_mode(playback_mode);
-                self.restore_when_there(root, selected, position);
+                self.restore_when_there(root, position);
             }
             // The same for a player that never had a folder.
             Command::RestoreDefault {

@@ -30,6 +30,7 @@ import {
   folderSomeProcessWorksIn,
 } from './finished-worktrees.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
+import { WORKTREE_CLEAR_TIMEOUT_MILLISECONDS, } from './worktree-of-a-run.ts';
 import {
   type SightingToDrop,
   dropStaleSightings,
@@ -450,6 +451,7 @@ export async function sightingOf({
       worktree,
     ],
     folder: checkoutFolder,
+    timeoutMilliseconds: WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
   },);
   if (removal.status === 0) {
     await dropSighting({

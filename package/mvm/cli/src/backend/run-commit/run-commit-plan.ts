@@ -11,9 +11,11 @@
 
 import { runCommitScriptOf, } from './commit-checkout.ts';
 import {
+  RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
   runCommitCommandScriptOf,
   runCommitSetupScriptOf,
 } from './run-commit-phase-scripts.ts';
+import type { RunCommitPort, } from './port.ts';
 import {
   commitSourceOf,
   type CommitSource,
@@ -38,6 +40,7 @@ import type { VirtualMachineNeed, } from '../machine-kind.ts';
  */
 export type RunCommitArguments = {
   readonly name?: string;
+  readonly location?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
@@ -92,6 +95,10 @@ export type RunCommitPlan = {
    Guest script checking out the commit, preparing the toolchain and running the command.
    */
   readonly script: string;
+  /**
+   Toolchain preparation lines the setup script runs after the checkout.
+   */
+  readonly preparation: readonly string[];
   /**
    Setup phase script for providers that save the template before the command.
    */
@@ -195,6 +202,7 @@ export async function prepareRunCommitPlan({
   return {
     commandScript: runCommitCommandScriptOf({ words: args.words, },),
     machineName,
+    preparation: preparationLines,
     results,
     root,
     script,
@@ -205,6 +213,43 @@ export async function prepareRunCommitPlan({
     source,
     templateName,
   };
+}
+
+/**
+ The setup script one provider attempt runs: the plan's own script, or one
+ giving the command a fresh temporary folder when that provider's template is a
+ snapshot of a running machine.
+
+ @param plan - local preflight of this run
+
+ @param port - chosen provider port
+
+ @returns the setup phase script
+
+ @example
+ ```ts
+ const setup = setupScriptForPortOf({ plan, port: beamRunCommitPort });
+ ```
+ */
+export function setupScriptForPortOf({
+  plan,
+  port,
+}: {
+  readonly plan: RunCommitPlan;
+  readonly port: RunCommitPort;
+},): string {
+  /**
+   Whether this provider's template restores a running machine rather than
+   booting afresh.
+   */
+  const snapshotTemplate = port.templateIsSnapshotOfRunningMachine === true;
+  if (!snapshotTemplate)
+    return plan.setupScript;
+  return runCommitSetupScriptOf({
+    freshTemporary: RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
+    preparation: plan.preparation,
+    source: plan.source,
+  },);
 }
 
 //endregion Plan

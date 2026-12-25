@@ -575,6 +575,9 @@ export async function removeWorktree({
       'remove',
       worktree,
     ],
+    // Its own limit, as the clearing of a killed add has: on a busy disk a removal takes minutes, and one killed at the limit of an
+    // ordinary question leaves the worktree standing and says nothing (2026-12-25, status -1 after 30 seconds).
+    timeoutMilliseconds: WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
   },);
   return `worktree remove status ${String(removed.status,)}${(removed.status === 0) ? '' : `: ${removed.stderr
     .trim()}`}`;

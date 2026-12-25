@@ -90,6 +90,18 @@ The walk's batch callback (`scan_stream::BatchListener`) and the search feed's s
 with named implementations,
 and a blanket implementation lets a test pass a plain callable.
 
+## The token activation callback in `ui_window_focus.rs`
+
+`front_for_a_later_start` passes a closure to `with_winit_window` that captures the later start's token.
+The lint reports it because `WinitWindowAccessor::with_winit_window` takes `impl FnOnce(&winit::window::Window) -> T` with no `'static` bound,
+so the lint sees a closure a named function could replace.
+The callee passes only the window,
+and the token is that open's state,
+so a named function needs a thread-local slot beside it (more lines and a hidden global);
+the caller keeps the direct closure with the `expect` attribute and this reason.
+The rule has no allow-list (this document's section "Why configuration cannot do it"),
+so configuration cannot exempt this callee.
+
 ## Clap's derive in `cli.rs`
 
 `#[derive(Parser)]` generates the missing-argument closures of clap's `FromArgMatches` implementation,
