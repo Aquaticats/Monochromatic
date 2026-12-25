@@ -113,23 +113,26 @@ export function createGcloudRunCommitPort({
           message: `no Google Cloud run-commit machine named ${machineName} was recorded, so its disk cannot be saved as the template ${templateName}`,
         },);
       }
-      if ((!templatePresent) || state.diskWasCreatedThisRun) {
-        await markGcloudRunCommitTemplateDisk({
-          disk: {
-            name: state.diskName,
-            zone: state.zone,
-          },
+      state.saving = (async function saveTheDiskAsTemplate(): Promise<void> {
+        if ((!templatePresent) || state.diskWasCreatedThisRun) {
+          await markGcloudRunCommitTemplateDisk({
+            disk: {
+              name: state.diskName,
+              zone: state.zone,
+            },
+            project: state.project,
+            templateName,
+          },);
+        }
+        await removeOtherGcloudRunCommitTemplateDisks({
+          keepZone: state.zone,
           project: state.project,
+          rl,
           templateName,
+          zones: state.zones,
         },);
-      }
-      await removeOtherGcloudRunCommitTemplateDisks({
-        keepZone: state.zone,
-        project: state.project,
-        rl,
-        templateName,
-        zones: state.zones,
-      },);
+      })();
+      await state.saving;
       state.templateSaved = true;
     },
     async destroyMachine({

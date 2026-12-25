@@ -149,6 +149,8 @@ impl Worker {
             if let Some(path) = self.to_opened_path(&entry.path) {
                 out.push(LaunchEntry {
                     path,
+                    size: entry.size,
+                    time_nanos: entry.time_nanos,
                     duration_secs: entry.duration_secs,
                     level: entry.level,
                 });

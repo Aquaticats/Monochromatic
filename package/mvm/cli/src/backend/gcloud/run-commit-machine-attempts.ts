@@ -1,6 +1,7 @@
 /**
  The ordered create attempts of one Google Cloud `run-commit` create: candidate
- disk creation, instance create, next priced option fallback on one family's
+ disk creation and leaving out a zone or region that has no room for that disk
+ for the rest of the pass, instance create, next priced option fallback on one family's
  regional quota refusal while leaving out that family's other options in that
  region asking at least as many processors for the rest of the pass, quota wait
  when a pass refused at least one option for a quota and repeats every option,
@@ -28,6 +29,7 @@ import type {
   GcloudQuotaWaitState,
 } from './quota-wait.ts';
 import type { GcloudRunCommitSetup, } from './run-commit-machine-setup.ts';
+import { NO_RUN_COMMIT_TEMPLATE_DISK, } from './run-commit-templates.ts';
 import type { GcloudIapNatGate, } from './iap-nat-gate.ts';
 import { passesIapNatGate, } from './iap-nat-gate-pass.ts';
 import type { GcloudAnswer, } from './runner.ts';
@@ -42,8 +44,6 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
  @param abort - abort signal handed to each running command
 
  @param candidate - candidate disk state this run mutates
-
- @param detachSignals - removes this create's signal listeners
 
  @param dropCandidate - deletes the candidate disk and confirms it gone
 
@@ -61,13 +61,12 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @example
  ```ts
- await runGcloudRunCommitAttempts({ abort, candidate, detachSignals, dropCandidate, quotaWait, request, rl, setup, state });
+ await runGcloudRunCommitAttempts({ abort, candidate, dropCandidate, quotaWait, request, rl, setup, state });
  ```
  */
 export async function runGcloudRunCommitAttempts({
   abort,
   candidate,
-  detachSignals,
   dropCandidate,
   iapNatGate,
   quotaWait,
@@ -78,7 +77,6 @@ export async function runGcloudRunCommitAttempts({
 }: {
   readonly abort: AbortController;
   readonly candidate: GcloudRunCommitCandidate;
-  readonly detachSignals: () => void;
   readonly dropCandidate: () => Promise<void>;
   readonly iapNatGate?: GcloudIapNatGate;
   readonly quotaWait: GcloudQuotaWaitState;
@@ -108,9 +106,28 @@ export async function runGcloudRunCommitAttempts({
      named in the waiting line.
      */
     let nonQuotaOutcomes = 0;
+    /**
+     Zones and regions that had no room for the boot disk in this pass.
+     */
+    const placesWithoutDiskRoom = new Set<string>();
     for (const option of setup.ordered) {
       if ((state.interrupted !== undefined) || (state.made !== undefined))
         break;
+      /**
+       Whether this option boots from the kept disk and so needs no new one.
+       */
+      const usesKept = (setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
+        && (option.attempt
+          .zone
+          === setup.keptDisk
+            .zone);
+      if ((!usesKept)
+        && (placesWithoutDiskRoom.has(option.attempt
+          .zone,) || placesWithoutDiskRoom.has(option.attempt
+          .region,))) {
+        nonQuotaOutcomes += 1;
+        continue;
+      }
       if (gcloudFamilyQuotaLeavesOptionOut({
         option,
         refused: pass.familyQuota
@@ -143,7 +160,6 @@ export async function runGcloudRunCommitAttempts({
       const answer = await tryGcloudRunCommitOption({
         abort,
         candidate,
-        detachSignals,
         dropCandidate,
         familyQuota: pass.familyQuota,
         option,
@@ -162,6 +178,8 @@ export async function runGcloudRunCommitAttempts({
         };
         break;
       }
+      if (answer.noDiskRoomIn !== undefined)
+        placesWithoutDiskRoom.add(answer.noDiskRoomIn,);
       /**
        Quota refusal this answer carries, when it was for one family and region.
        */

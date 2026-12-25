@@ -60,6 +60,25 @@ import dev.monochromatic.musicplayer.core.TemplatePreviewTrack
 //   queueSize: number; loading: boolean;
 // }>;
 // ```
+/**
+ * What:
+ * `data class` of the row the list is to keep on screen. [turn] counts the times this was asked, so asking again for
+ * the same row is a new value.
+ * Why:
+ * a list that takes another's place shifts every row, and the row a person looks at must stay where it is.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type KeptInView = Readonly<{ row: number; turn: number }>;
+ * ```
+ */
+data class KeptInView(
+    /** Library index of the row in the new list. */
+    val row: Int,
+    /** Which request this is. */
+    val turn: Int,
+)
+
 /** Supplies all slow-changing values rendered by the Android player screen. */
 data class PlayerUiState(
     /** Displayed names of library pages in tab order. */
@@ -70,6 +89,15 @@ data class PlayerUiState(
 
     /** Rows belonging to the displayed page. */
     val pageItems: List<PageEntry> = emptyList(),
+    // What:     `val installedList: Int` counts the lists the player has installed.
+    // Why:      Compose keeps the state it has when a new one equals it, and `pageItems` of two lists with the same
+    //           names are equal row for row: the older list would stay in memory, about 110 bytes a song.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // installedList: number; // makes the two states unequal
+    // ```
+    val installedList: Int = 0,
 
     /** Current track's load-order index, or null when nothing is selected. */
     val currentIndex: Int? = null,
@@ -100,6 +128,9 @@ data class PlayerUiState(
 
     /** Total loaded-track count. */
     val queueSize: Int = 0,
+
+    /** The row the list keeps where it is after another list took the shown one's place, or null before that. */
+    val keptInView: KeptInView? = null,
 
     /** Whether a source scan is still running. */
     val loading: Boolean = false,

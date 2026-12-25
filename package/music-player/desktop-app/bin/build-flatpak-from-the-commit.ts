@@ -6,8 +6,11 @@ into a repository folder and into a single file beside it (design decision D153)
 Usage, from the package folder or anywhere in the checkout:
 
 ```sh
-node package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts [--notices <file>]
+node package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts [--notices <file>] [--keep-build-dirs]
 ```
+
+`--keep-build-dirs` keeps the folder `flatpak-builder` built the player in, below `target/flatpak/state/build/`,
+with its sources and vendored crates, for the release job's tests inside the runtime.
 
 Needs `git`, `flatpak`, `flatpak-builder` and a network for the runtime and the crates.
 Compiling itself has none: the crates are those of `Cargo.lock`, fetched and checked before it starts.
@@ -219,7 +222,7 @@ function run(
 Builds the repository folder and the single file.
 */
 function main(): void {
-  const { values, } = parseArgs({ options: { notices: { type: 'string', }, }, },);
+  const { values, } = parseArgs({ options: { notices: { type: 'string', }, 'keep-build-dirs': { type: 'boolean', }, }, },);
   const packageFolder = resolve(import.meta.dirname, '..',);
   const root = execFileSync('git', ['-C', packageFolder, 'rev-parse', '--show-toplevel',], { encoding: 'utf8', },)
     .trim();
@@ -257,6 +260,7 @@ function main(): void {
       // Its FUSE mount of the cache is refused ("failed to access mountpoint") on Fedora 43 with SELinux enforcing,
       // and the build ends there; without it flatpak-builder copies instead.
       '--disable-rofiles-fuse',
+      ...(values['keep-build-dirs'] === true ? ['--keep-build-dirs',] : []),
       `--default-branch=${BRANCH}`,
       `--state-dir=${join(work, 'state',)}`,
       `--repo=${repository}`,

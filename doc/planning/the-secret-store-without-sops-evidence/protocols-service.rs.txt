@@ -1,0 +1,87 @@
+// Throwaway service in Rust: swaps stand-ins in HTTP/1.1, HTTP/2, HTTP/3 and websocket connections. Encryption is left out.
+use bytes::{Buf, Bytes};
+use hmac::{Hmac, Mac};
+use http_body_util::{BodyExt, Full, StreamBody, combinators::BoxBody};
+use hyper::{HeaderMap, Method, Request, Response, StatusCode, Version, body::{Frame, Incoming}, header, service::service_fn};
+use hyper_util::{rt::{TokioExecutor, TokioIo}, server::conn::auto};
+use regex::Regex;
+use rustls::{ClientConfig, RootCertStore, ServerConfig, pki_types::{CertificateDer, PrivateKeyDer, ServerName, pem::PemObject}, server::{ClientHello, ResolvesServerCert}, sign::CertifiedKey};
+use std::{convert::Infallible, error::Error, fs, sync::{Arc, LazyLock}};
+use tokio::{io::{AsyncRead, AsyncWrite, copy_bidirectional}, net::{TcpListener, TcpStream}};
+use tokio_rustls::{TlsAcceptor, TlsConnector, client::TlsStream};
+type E = Box<dyn Error + Send + Sync>; type B = BoxBody<Bytes, E>;
+const D: &str = "/home/you/.config/secret"; const C: &str = "/opt/secret/c";
+
+struct Rule { name: String, goes: Vec<String>, header: Vec<String>, address: Vec<String>, text: Vec<String> }
+fn rules() -> Vec<Rule> { let v: serde_json::Value = fs::read_to_string(format!("{D}/rules.jsonc")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default(); let list = |r: &serde_json::Value, k: &str| r[k].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+    v["secrets"].as_object().map(|o| o.iter().map(|(n, r)| Rule { name: n.clone(), goes: list(r, "goesTo"), header: list(r, "sentIn"), address: list(r, "sentInAddress"), text: list(r, "sentInText") }).collect()).unwrap_or_default() }
+fn whole(p: &str, t: &str) -> bool { Regex::new(&format!("^(?i:{p})$")).is_ok_and(|r| r.is_match(t)) }
+fn any(ps: &[String], t: &str) -> bool { ps.iter().any(|p| whole(p, t)) }
+fn for_host(h: &str) -> Vec<Rule> { rules().into_iter().filter(|r| any(&r.goes, h)).collect() }
+fn real(n: &str) -> String { fs::read_to_string(format!("{D}/secrets/{n}")).unwrap_or_default().trim().to_string() }
+fn proof(t: &str) -> String { let mut m = Hmac::<sha2::Sha256>::new_from_slice(&fs::read(format!("{D}/key")).unwrap_or_default()).unwrap(); m.update(t.as_bytes()); m.finalize().into_bytes().iter().map(|b| format!("{b:02x}")).collect::<String>()[..20].to_string() }
+fn born(pid: &str) -> String { fs::read_to_string(format!("/proc/{pid}/stat")).ok().and_then(|s| s.rsplit(") ").next().and_then(|t| t.split(' ').nth(19).map(String::from))).unwrap_or("ended".into()) }
+fn stand_in(n: &str, pid: &str) -> String { let t = format!("standin_{n}_{pid}_{}", born(pid)); format!("{t}_{}", proof(&t)) }
+static STAND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"standin_([A-Za-z0-9_]+?)_(\d+)_(\d+)_([0-9a-f]{20})").unwrap());
+fn swap(t: &str, n: &str) -> String { STAND.replace_all(t, |c: &regex::Captures| if &c[1] == n && proof(&format!("standin_{}_{}_{}", &c[1], &c[2], &c[3])) == c[4] && born(&c[2]) == c[3] { real(n) } else { c[0].to_string() }).into_owned() }
+fn swap_headers(host: &str, h: &mut HeaderMap) { let rs = for_host(host); for (k, v) in h.iter_mut() { if let Ok(t) = v.to_str() { let mut n = t.to_string(); for r in rs.iter().filter(|r| any(&r.header, k.as_str())) { n = swap(&n, &r.name) } if n != t { if let Ok(x) = n.parse() { *v = x } } } } }
+fn swap_address(host: &str, p: &str) -> String { let Some((path, query)) = p.split_once('?') else { return p.into() }; let rs = for_host(host); format!("{path}?{}", query.split('&').map(|kv| match kv.split_once('=') { Some((k, v)) => rs.iter().filter(|r| any(&r.address, k)).fold(format!("{k}={v}"), |x, r| swap(&x, &r.name)), None => kv.into() }).collect::<Vec<_>>().join("&")) }
+fn swap_text(rs: &[Rule], ty: &str, b: Bytes) -> Bytes { let t = String::from_utf8_lossy(&b).into_owned();
+    if ty.contains("json") { let Ok(mut v) = serde_json::from_str::<serde_json::Value>(&t) else { return b }; if let Some(o) = v.as_object_mut() { for (k, x) in o.iter_mut() { for r in rs.iter().filter(|r| any(&r.text, k)) { if let Some(s) = x.as_str() { *x = swap(s, &r.name).into() } } } } return v.to_string().into(); }
+    t.split('&').map(|kv| match kv.split_once('=') { Some((k, v)) => rs.iter().filter(|r| any(&r.text, k)).fold(format!("{k}={v}"), |x, r| swap(&x, &r.name)), None => kv.into() }).collect::<Vec<_>>().join("&").into() }
+fn text(s: StatusCode, t: String) -> Response<B> { let mut r = Response::new(Full::new(Bytes::from(t)).map_err(|e: Infallible| match e {}).boxed()); *r.status_mut() = s; r }
+
+// ---- exceptions the person declared
+
+/// What one program may have: normally stand-ins; if declared, the real value, and then only the sites of that secret.
+fn declared(path: &str) -> String { let v: serde_json::Value = fs::read_to_string(format!("{D}/rules.jsonc")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default(); let (mut sites, mut env) = (vec![], String::new());
+    for (n, r) in v["secrets"].as_object().into_iter().flatten() { if r["realValueFor"].as_array().is_some_and(|a| a.iter().filter_map(|x| x.as_str()).any(|p| Regex::new(&format!("^(?:{})$", p.replace("~/", "/home/you/"))).is_ok_and(|x| x.is_match(path)))) { sites.extend(r["goesTo"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from))); env += &format!("{n}={}\n", real(n)); } }
+    if env.is_empty() { "open\n".into() } else { format!("only {}\n{env}", sites.join("|")) } }
+async fn exceptions() -> Result<(), E> { use std::os::unix::fs::{MetadataExt, PermissionsExt}; use tokio::io::{AsyncReadExt, AsyncWriteExt}; let at = "/run/secret.sock"; let _ = fs::remove_file(at); let l = tokio::net::UnixListener::bind(at)?; fs::set_permissions(at, fs::Permissions::from_mode(0o666))?;
+    loop { let (mut s, _) = l.accept().await?; tokio::spawn(async move { let id = |p: String| fs::metadata(p).map(|m| (m.dev(), m.ino())).ok(); let pid = s.peer_cred().ok().and_then(|c| c.pid()).unwrap_or(0); let mut b = vec![0u8; 4096]; let n = s.read(&mut b).await.unwrap_or(0);
+        // Only the secret command itself may ask, since it is what keeps the program to its sites.
+        let ours = id("/usr/local/bin/secret-run".into()); let a = if ours.is_some() && id(format!("/proc/{pid}/exe")) == ours { declared(String::from_utf8_lossy(&b[..n]).trim()) } else { "refused, only the secret command may ask\n".into() }; let _ = s.write_all(a.as_bytes()).await; }); } }
+
+// ---- towards the site
+
+static OUT: LazyLock<ClientConfig> = LazyLock::new(|| { let mut roots = RootCertStore::empty(); for f in [format!("{C}/real-ca.crt"), "/etc/ssl/certs/ca-certificates.crt".into()] { if let Ok(i) = CertificateDer::pem_file_iter(f) { roots.add_parsable_certificates(i.flatten()); } } ClientConfig::builder().with_root_certificates(roots).with_no_client_auth() });
+async fn dial(host: &str, alpn: &[&[u8]]) -> Result<TlsStream<TcpStream>, E> { let mut c = OUT.clone(); c.alpn_protocols = alpn.iter().map(|a| a.to_vec()).collect(); Ok(TlsConnector::from(Arc::new(c)).connect(ServerName::try_from(host.to_string())?, TcpStream::connect((host, 443)).await?).await?) }
+async fn forward(host: String, mut req: Request<B>) -> Result<Response<B>, E> {
+    let ws = req.headers().contains_key(header::UPGRADE); let modern = req.version() >= Version::HTTP_2;
+    swap_headers(&host, req.headers_mut()); let path = swap_address(&host, req.uri().path_and_query().map(|p| p.as_str()).unwrap_or("/"));
+    let rs = for_host(&host); let ty = req.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string(); let near = ws.then(|| hyper::upgrade::on(&mut req));
+    let (mut p, mut body) = req.into_parts();
+    // Only text that may hold a key is read whole. Everything else streams through.
+    if rs.iter().any(|r| !r.text.is_empty()) && (ty.contains("json") || ty.contains("form-urlencoded")) { let b = swap_text(&rs, &ty, body.collect().await?.to_bytes()); p.headers.insert(header::CONTENT_LENGTH, b.len().into()); p.headers.remove(header::TRANSFER_ENCODING); body = Full::new(b).map_err(|e: Infallible| match e {}).boxed(); }
+    let tls = dial(&host, if modern { &[b"h2", b"http/1.1"] } else { &[b"http/1.1"] }).await?; let two = tls.get_ref().1.alpn_protocol() == Some(b"h2"); p.headers.remove("proxy-connection");
+    if two { for k in ["connection", "keep-alive", "transfer-encoding", "host"] { p.headers.remove(k); } p.uri = format!("https://{host}{path}").parse()?; p.version = Version::HTTP_2;
+        let (mut tx, conn) = hyper::client::conn::http2::Builder::new(TokioExecutor::new()).handshake(TokioIo::new(tls)).await?; tokio::spawn(conn); return Ok(tx.send_request(Request::from_parts(p, body)).await?.map(|b| b.map_err(Into::into).boxed())); }
+    p.uri = path.parse()?; p.version = Version::HTTP_11; p.headers.insert(header::HOST, host.parse()?);
+    let (mut tx, conn) = hyper::client::conn::http1::handshake(TokioIo::new(tls)).await?; tokio::spawn(conn.with_upgrades()); let mut res = tx.send_request(Request::from_parts(p, body)).await?;
+    if res.status() == StatusCode::SWITCHING_PROTOCOLS { if let Some(near) = near { let far = hyper::upgrade::on(&mut res); tokio::spawn(async move { if let (Ok(a), Ok(b)) = tokio::join!(near, far) { let _ = copy_bidirectional(&mut TokioIo::new(a), &mut TokioIo::new(b)).await; } }); } }
+    if modern { for k in ["connection", "keep-alive", "transfer-encoding"] { res.headers_mut().remove(k); } }
+    Ok(res.map(|b| b.map_err(Into::into).boxed()))
+}
+
+// ---- towards the program
+
+#[derive(Debug)] struct Certs;
+impl ResolvesServerCert for Certs { fn resolve(&self, h: ClientHello) -> Option<Arc<CertifiedKey>> { let n = h.server_name()?.to_string(); if for_host(&n).is_empty() { return None } let chain = CertificateDer::pem_file_iter(format!("{C}/local-{n}.crt")).ok()?.flatten().collect(); let key = PrivateKeyDer::from_pem_file(format!("{C}/local-{n}.key")).ok()?; Some(Arc::new(CertifiedKey::new(chain, rustls::crypto::ring::sign::any_supported_type(&key).ok()?))) } }
+fn near(alpn: &[&[u8]]) -> ServerConfig { let mut c = ServerConfig::builder().with_no_client_auth().with_cert_resolver(Arc::new(Certs)); c.alpn_protocols = alpn.iter().map(|a| a.to_vec()).collect(); c }
+async fn open(host: String, io: impl AsyncRead + AsyncWrite + Unpin + Send + 'static) -> Result<(), E> { let tls = TlsAcceptor::from(Arc::new(near(&[b"h2", b"http/1.1"]))).accept(io).await?;
+    auto::Builder::new(TokioExecutor::new()).serve_connection_with_upgrades(TokioIo::new(tls), service_fn(move |r: Request<Incoming>| { let h = host.clone(); async move { Ok::<_, Infallible>(forward(h, r.map(|b| b.map_err(Into::into).boxed())).await.unwrap_or_else(|e| text(StatusCode::BAD_GATEWAY, format!("the service could not reach the site: {e}\n")))) } })).await }
+async fn asked(req: Request<Incoming>) -> Result<Response<B>, Infallible> {
+    if req.method() == Method::CONNECT { let (host, port) = req.uri().authority().map(|a| (a.host().to_string(), a.port_u16().unwrap_or(443))).unwrap_or_default();
+        tokio::spawn(async move { if let Ok(u) = hyper::upgrade::on(req).await { let mut io = TokioIo::new(u); if !for_host(&host).is_empty() { if let Err(e) = open(host.clone(), io).await { eprintln!("{host}: {e}") } } else if let Ok(mut t) = TcpStream::connect((host.as_str(), port)).await { let _ = copy_bidirectional(&mut io, &mut t).await; } } }); return Ok(text(StatusCode::OK, String::new())); }
+    let pid = req.uri().query().and_then(|q| q.strip_prefix("shell=")).unwrap_or("0").to_string(); Ok(text(StatusCode::OK, rules().iter().map(|r| format!("{}\t{}\t\t{}\n", r.name, r.goes.join(" or "), stand_in(&r.name, &pid))).collect()))
+}
+async fn quic(at: &str) -> Result<(), E> { let end = quinn::Endpoint::server(quinn::ServerConfig::with_crypto(Arc::new(quinn::crypto::rustls::QuicServerConfig::try_from(near(&[b"h3"]))?)), at.parse()?)?;
+    while let Some(inc) = end.accept().await { tokio::spawn(async move { let c = inc.await?; let host = c.handshake_data().and_then(|d| d.downcast::<quinn::crypto::rustls::HandshakeData>().ok()).and_then(|d| d.server_name.clone()).ok_or("no name")?;
+        let mut h = h3::server::Connection::new(h3_quinn::Connection::new(c)).await?;
+        while let Some(r) = h.accept().await? { let host = host.clone(); tokio::spawn(async move { let (req, s) = r.resolve_request().await?; let (mut tx, mut rx) = s.split(); let (to, from) = tokio::sync::mpsc::channel::<Result<Frame<Bytes>, E>>(8);
+            tokio::spawn(async move { while let Ok(Some(mut d)) = rx.recv_data().await { let n = d.remaining(); if to.send(Ok(Frame::data(d.copy_to_bytes(n)))).await.is_err() { return } } if let Ok(Some(t)) = rx.recv_trailers().await { let _ = to.send(Ok(Frame::trailers(t))).await; } });
+            let mut req = req.map(|_| StreamBody::new(tokio_stream::wrappers::ReceiverStream::new(from)).boxed()); *req.version_mut() = Version::HTTP_3;
+            let (mut p, mut b) = forward(host, req).await.unwrap_or_else(|e| text(StatusCode::BAD_GATEWAY, format!("the service could not reach the site: {e}\n"))).into_parts(); p.version = Version::HTTP_3; tx.send_response(Response::from_parts(p, ())).await?;
+            while let Some(f) = b.frame().await { match f?.into_data() { Ok(d) => tx.send_data(d).await?, Err(f) => if let Ok(t) = f.into_trailers() { tx.send_trailers(t).await? } } } tx.finish().await?; Ok::<_, E>(()) }); } Ok::<_, E>(()) }); } Ok(()) }
+#[tokio::main] async fn main() -> Result<(), E> { let _ = rustls::crypto::ring::default_provider().install_default(); tokio::spawn(async { if let Err(e) = quic("127.0.0.1:8443").await { eprintln!("HTTP/3: {e}") } }); tokio::spawn(async { if let Err(e) = exceptions().await { eprintln!("exceptions: {e}") } }); let l = TcpListener::bind("127.0.0.1:8899").await?;
+    loop { let (s, _) = l.accept().await?; tokio::spawn(async move { let _ = hyper::server::conn::http1::Builder::new().serve_connection(TokioIo::new(s), service_fn(asked)).with_upgrades().await; }); } }

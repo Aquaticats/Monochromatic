@@ -227,6 +227,9 @@ class PlayerController(private val engine: AudioEngine) {
     /** Tab-order page of each load-order index, which turns "which page holds this track" into one read. */
     private var pageLookup: IntArray = IntArray(0)
 
+    /** How many lists were installed; see [PlayerUiState.installedList]. */
+    private var installedLists: Int = 0
+
     /** Stable identity of the page currently displayed by the UI. */
     private var selectedPageIdentity: String? = null
 
@@ -484,6 +487,20 @@ class PlayerController(private val engine: AudioEngine) {
     /** Last track the engine could not open, observed by the host to show a message; null before any failure. */
     var loadFailure: LoadFailureNotice? by mutableStateOf(null)
         private set
+
+    // What:     `private var askedAgainSerial: Int = 0` remembers which failure a later tap or Play has overtaken.
+    // Why:      The host words a failure only after asking the folder, which can take seconds; by then the person may
+    //           have asked for the same track again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private askedAgainSerial = 0;
+    // ```
+    /** [LoadFailureNotice.serial] of the newest failure whose track the person has asked for again since. */
+    private var askedAgainSerial: Int = 0
+
+    /** Whether the person has asked for the track of [failure] again since it failed, so its message is stale. */
+    fun askedAgainSince(failure: LoadFailureNotice): Boolean = failure.serial <= askedAgainSerial
 
     /** True from the moment the sound output is told to be gone until it opens again (D150). */
     var outputMissing: Boolean by mutableStateOf(false)
@@ -1187,6 +1204,7 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Adopts the URIs, queue, pages and page lookup of [built]. */
     private fun installParts(built: BuiltLibrary) {
+        installedLists += 1
         libraryUnavailable = false
         // The list's columns are what is known of each song's file; the playing song keeps its facts if it leaves.
         HeldTrackFacts.hold(this, (built.uris as? PackedUris)?.packed, playing = loadedUri)
@@ -1470,6 +1488,41 @@ class PlayerController(private val engine: AudioEngine) {
      */
     fun finishLoad(tracks: List<Track>, session: Session, feedSearch: Boolean = true): FinishLoadResult =
         finishBuilt(buildLibrary(tracks), session, feedSearch)
+
+    // What:     `var lookedAtRow: () -> Int` is a function the screen sets, answering the first track row it shows.
+    // Why:      the controller has no screen, and reads this only when another list takes the shown one's place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lookedAtRow: () => number = () => -1;
+    // ```
+    /** Library index of the first track row on screen, negative without a screen or a row. */
+    var lookedAtRow: () -> Int = { -1 }
+
+    /**
+     * What:
+     * `fun keepingTheLookedAtRow(install: () -> Unit)` runs [install], which puts another list in place, and then
+     * names the new index of the track that was first on screen.
+     * Why:
+     * the list screen scrolls to it, so the song a person looks at stays where it is.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * keepingTheLookedAtRow(install: () => void): void
+     * ```
+     */
+    fun keepingTheLookedAtRow(install: () -> Unit) {
+        /** The track looked at, while the old list still names it. */
+        val looked: String? = uris.getOrNull(lookedAtRow())
+        install()
+        /** Where the new list holds it. */
+        val row: Int = looked?.let { uri -> uris.indexOf(uri) } ?: -1
+        if (row >= 0) {
+            // A walk's first rows can all lie in one folder, which then is one page that the whole list splits.
+            pageOfLibraryIndex(row)?.let { page -> selectPage(page) }
+            uiState = uiState.copy(keptInView = KeptInView(row = row, turn = (uiState.keptInView?.turn ?: 0) + 1))
+        }
+    }
 
     /**
      * Finishes a load with the library already built off the main thread: it keeps a track the user tapped while the
@@ -3191,6 +3244,11 @@ class PlayerController(private val engine: AudioEngine) {
         }
         latestLoadOrigin = origin
         latestLoadPlays = play
+        /** The newest failure, when the person now asks for the track it named. */
+        val asksAgainAfter: LoadFailureNotice? = loadFailure?.takeIf { origin == LoadOrigin.TAP && it.uri == uri }
+        if (asksAgainAfter != null) {
+            askedAgainSerial = asksAgainAfter.serial
+        }
         if (keeps && loadedUri != null && engine.keepsCurrentWhileOpening()) {
             // A held track stays held until the new one has taken over; a failed open leaves it as it was.
             openingUri = uri
@@ -3633,6 +3691,7 @@ class PlayerController(private val engine: AudioEngine) {
         /** Tab-order index of the page that holds the current track, or null when no track is current. */
         val playingPage: Int? = shown?.let { index -> pageOfLibraryIndex(index) }
         uiState = PlayerUiState(
+            installedList = installedLists,
             // What:     `pageLabels = pages.map { it.label }` passes the page-tab labels by
             //           name; `pages.map { it.label }` maps each `Page` to its `label`
             //           (implicit `it`).

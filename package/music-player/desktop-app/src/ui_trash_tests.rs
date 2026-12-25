@@ -36,6 +36,9 @@ use slint::{
     Model,
 };
 
+use music_player::keymap::ShortcutAction;
+use crate::ui_test_shortcuts::press;
+
 /// Imports what is under test.
 use super::{
     QUIT_WAIT,
@@ -193,7 +196,7 @@ fn moved_message() -> (String, String) {
 /// through the function the menu and the Delete key call,
 /// and says how long the window thread was held.
 fn choose_move_on_the_first_row(app: &AppWindow) -> Duration {
-    crate::ui_screen::write_screen().menu_index = Some(0);
+    crate::ui_screen::write_screen().aim_menu(Some(0));
     let asked = Instant::now();
     crate::ui_menu::run_action(app, &RecordingHost::default(), TrackMenuAction::MoveToTrash);
     return asked.elapsed();
@@ -433,4 +436,156 @@ fn the_systems_trash_is_what_the_app_asks() {
     let never = Path::new("/nonexistent-library/never-there.mp3");
     assert!(super::SystemTrash.move_to_trash(never).is_err());
     assert!(super::SystemTrash.put_back(never).is_err());
+}
+
+/// What:
+/// `newer_names` is `LIBRARY` with one song more in front,
+/// what the engine's next list holds.
+/// Why:
+/// every row number counts one further from it on.
+fn newer_names() -> Vec<String> {
+    let mut names: Vec<String> = vec!["Abba/00 Intro.mp3".to_owned()];
+    names.extend(LIBRARY.iter().map(|name| return (*name).to_owned()));
+    return names;
+}
+
+/// What:
+/// `apply_newer_paths` gives the window the newer list's paths and not yet its names,
+/// the first of the two messages the engine sends for a list.
+/// Why:
+/// a press can be answered between the two.
+fn apply_newer_paths(app: &AppWindow) {
+    let paths: Vec<PathBuf> = newer_names()
+        .iter()
+        .map(|name| return PathBuf::from("/nonexistent-library").join(name))
+        .collect();
+    crate::ui_screen::apply_update(app, &Update::Library(paths.into()));
+}
+
+/// What:
+/// `apply_newer_list` gives the window the whole newer list.
+/// Why:
+/// a menu stays open while it arrives.
+fn apply_newer_list(app: &AppWindow) {
+    apply_newer_paths(app);
+    crate::ui_screen::apply_update(app, &Update::Queue(newer_names().into()));
+}
+
+/// What:
+/// `trashed_after` asks for the second row's menu and lets `arrive` happen,
+/// before or after the menu is asked for,
+/// then chooses Move to trash and returns what the trash was asked.
+/// Why:
+/// the wrong file in the trash is the worst a stale row number does.
+fn trashed_after(arrive: fn(&AppWindow), before_the_menu: bool) -> Vec<String> {
+    let rendered = Rendered::new(1000, 700);
+    let (trash, _answer) = play_a_trash();
+    if before_the_menu {
+        arrive(&rendered.app);
+    }
+    rendered.app.invoke_menu_request(1);
+    if !before_the_menu {
+        arrive(&rendered.app);
+    }
+    crate::ui_menu::run_action(&rendered.app, &RecordingHost::default(), TrackMenuAction::MoveToTrash);
+    wait_for_calls(&trash, 1);
+    return trash.calls();
+}
+
+#[test]
+fn a_menu_left_open_over_a_newer_list_trashes_the_song_it_was_opened_on() {
+    let calls = trashed_after(apply_newer_list, false);
+    assert_eq!(calls[0], "move 02 Fernando.mp3 starts");
+}
+
+#[test]
+fn a_menu_opened_between_the_two_messages_of_a_newer_list_trashes_the_song_on_screen() {
+    let calls = trashed_after(apply_newer_paths, true);
+    assert_eq!(calls[0], "move 02 Fernando.mp3 starts");
+}
+
+// What:     A window wired for keys, with a library and one file of it moved to the played trash, its message showing.
+// Why:      D163 binds the Undo chord to that message, so every test of the chord starts from it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function movedWithMessage(): [AppWindow, PlayedTrash, Sender<Played>] { const app = windowWithLibrary(); ask_to_move(app); return [app, trash, answer]; }
+// ```
+fn moved_with_message() -> (AppWindow, Arc<PlayedTrash>, Sender<Played>) {
+    let (app, _host) = crate::ui_test_support::fresh_window_at(1280.0, 800.0);
+    crate::ui_overlays::wire_messages(&app);
+    crate::ui_test_support::load_library(&app);
+    let (trash, answer) = play_a_trash();
+    ask_to_move(&app, LIBRARY[0], &row_path(0));
+    answer.send(Played::Works).expect("the trash waits");
+    deliver_until_shown(&app, &moved_message());
+    return (app, trash, answer);
+}
+
+/// The calls a move that worked leaves in the played trash.
+const MOVED: [&str; 2] = ["move 01 Waterloo.mp3 starts", "move 01 Waterloo.mp3 ends"];
+
+// What:     The Control+Z press as the window reports it to the classifier.
+// Why:      `dispatch` answers whether the player used the key, which is what tells a swallowed key from a passed one.
+fn undo_chord() -> crate::ui_keys::KeyInput {
+    return crate::ui_keys::KeyInput {
+        key: "z".to_string(),
+        ctrl: true,
+        meta: false,
+        alt: false,
+        shift: false,
+        repeat: false,
+        in_popup: false,
+    };
+}
+
+#[test]
+fn the_undo_chord_does_what_the_button_does_and_a_held_one_does_it_once() {
+    crate::ui_test_shortcuts::on_each_keyboard(|| {
+        let (app, trash, answer) = moved_with_message();
+        let held = crate::ui_test_shortcuts::modifier_keys(ShortcutAction::Undo);
+        crate::ui_test_support::key_down(&app, held[0]);
+        crate::ui_test_support::key_down(&app, "z");
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::KeyPressRepeated {
+                text: "z".into(),
+            });
+        crate::ui_test_support::key_up(&app, "z");
+        crate::ui_test_support::key_up(&app, held[0]);
+        assert!(!messages(&app).contains(&moved_message()), "the message goes as with the button");
+        answer.send(Played::Works).expect("the trash waits");
+        wait_for_calls(&trash, 4);
+        std::thread::sleep(OVERTAKING_TIME);
+        assert_eq!(
+            trash.calls()[MOVED.len()..],
+            ["put back 01 Waterloo.mp3 starts", "put back 01 Waterloo.mp3 ends"]
+        );
+    });
+}
+
+#[test]
+fn without_the_message_the_undo_chord_does_nothing_and_is_not_swallowed() {
+    let (app, trash, _answer) = moved_with_message();
+    let host = RecordingHost::default();
+    let id = crate::ui_overlays::offered_undo().expect("the message offers Undo");
+    app.invoke_feedback_dismiss(id.into());
+    assert!(!crate::ui_keys::dispatch(&app, &host, &undo_chord()));
+    std::thread::sleep(OVERTAKING_TIME);
+    assert_eq!(trash.calls(), MOVED);
+}
+
+#[test]
+fn a_text_field_keeps_its_own_undo_while_the_message_shows() {
+    let (app, trash, _answer) = moved_with_message();
+    let typed = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+    let seen = std::rc::Rc::clone(&typed);
+    app.on_search_query_edited(move |query| seen.borrow_mut().push(query.to_string()));
+    press(&app, ShortcutAction::Search);
+    crate::ui_test_support::settle();
+    crate::ui_test_support::tap(&app, "a");
+    press(&app, ShortcutAction::Undo);
+    assert_eq!(typed.borrow().last().map(String::as_str), Some(""), "the field undid its typing");
+    assert!(messages(&app).contains(&moved_message()));
+    std::thread::sleep(OVERTAKING_TIME);
+    assert_eq!(trash.calls(), MOVED);
 }

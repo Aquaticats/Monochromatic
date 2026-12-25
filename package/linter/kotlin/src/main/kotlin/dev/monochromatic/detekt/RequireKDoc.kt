@@ -6,10 +6,61 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.Rule
 import dev.detekt.api.config
+/**
+ * What:
+ *     `PsiElement` is the type of every node of the compiler's syntax tree, which the compiler
+ *     library calls PSI: a file, a declaration, a brace, a comment, a space. A node knows its
+ *     parent, its first child and its next sibling.
+ * Why:
+ *     The walk moves over the tree node by node.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * import type { Node } from "typescript";
+ * ```
+ */
+import com.intellij.psi.PsiElement
+/**
+ * What:
+ *     `KDoc` is the node of a documentation comment, the `/** ... */` form.
+ * Why:
+ *     The rule asks whether a declaration has one.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * import type { JSDoc } from "typescript";
+ * ```
+ */
+import org.jetbrains.kotlin.kdoc.psi.api.KDoc
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtDeclaration
+/**
+ * What:
+ *     `KtDeclarationModifierList` is the node that holds a declaration's modifiers and
+ *     annotations, such as `private` or `@Test`.
+ * Why:
+ *     A comment written after an annotation sits inside this node, not beside it.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * import type { ModifiersArray } from "typescript";
+ * ```
+ */
+import org.jetbrains.kotlin.psi.KtDeclarationModifierList
 import org.jetbrains.kotlin.psi.KtEnumEntry
+/**
+ * What:
+ *     `KtFile` is the root node of the tree for one Kotlin source file.
+ * Why:
+ *     detekt hands the rule a whole file, and the walk starts there.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * import type { SourceFile } from "typescript";
+ * ```
+ */
+import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
@@ -35,6 +86,10 @@ import org.jetbrains.kotlin.psi.KtTypeAlias
  * property accessors (documented by the property), anonymous object literals,
  * destructuring entries, and `init` blocks. These never reach a report because
  * [documentableKind] returns null for them.
+ *
+ * The tree is walked without recursion (see [visit]), so no depth of nesting overflows the stack
+ * in this rule. detekt's own metrics and built-in rules still walk by recursion:
+ * doc/troubleshooting/detekt-stack-overflow-on-deeply-nested-source.md.
  *
  * Test sources and build scripts are skipped by the global excludes hardcoded in
  * this package's `detektCheck` task, the same way `require-tsdoc` skips `.test.ts` files.
@@ -70,28 +125,171 @@ class RequireKDoc(config: Config = Config.empty) : Rule(
     private val allowOverride: Boolean by config(false)
 
     /**
-     * Single choke point: every Kotlin declaration kind delegates to
-     * `visitDeclaration` in the PSI visitor chain, so one override covers them all
-     * without the [KtEnumEntry]-is-a-[KtClass] double-dispatch trap. The `super`
-     * call preserves the tree walk into bodies, which is what reaches local and
-     * nested declarations.
+     * What:
+     *     `override fun visit(root: KtFile)` replaces the walk that `Rule` comes with. It visits
+     *     every node below the file exactly once, children before their parent, which reaches
+     *     local and nested declarations, and hands each declaration to `inspect`.
+     * Why:
+     *     The inherited walk calls itself once for every level of the tree, so source nested a
+     *     few hundred levels deep ended the run with a StackOverflowError. This one holds only
+     *     the node it is at and follows the tree's own links, so depth costs no stack.
      *
-     * @param dcl declaration currently visited; reported only when it is a covered
-     *   kind that carries no KDoc
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * override visit(root: SourceFile): void
+     * ```
      */
-    override fun visitDeclaration(dcl: KtDeclaration) {
-        super.visitDeclaration(dcl)
+    override fun visit(root: KtFile) {
+        /**
+         * What:     `var element: PsiElement` is a variable that can be given another node later;
+         *           its sibling `val` cannot. `deepestFirstChild` goes down to the first leaf.
+         * Why:      The walk starts at the bottom left of the tree.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * let element: Node = deepestFirstChild(root);
+         * ```
+         */
+        var element: PsiElement = deepestFirstChild(root)
+        // What:     `!==` asks whether two names refer to different objects.
+        // Why:      The file node comes last and is no declaration, so the walk stops there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (element !== root) { ... }
+        // ```
+        while (element !== root) {
+            // What:     `is` tests an object's type, and afterwards Kotlin treats it as that type.
+            // Why:      Only declarations are looked at further.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (isDeclaration(element)) inspect(element);
+            // ```
+            if (element is KtDeclaration) {
+                inspect(element)
+            }
+            /**
+             * What:     `val sibling: PsiElement?`: the `?` says the value may be missing (`null`).
+             * Why:      The last child of a node has no next sibling.
+             *
+             * In TS you'd write (pseudocode):
+             * ```ts
+             * const sibling: Node | null = element.nextSibling;
+             * ```
+             */
+            val sibling: PsiElement? = element.nextSibling
+            if (sibling == null) {
+                // Every child of the parent is done, so the parent is next.
+                element = element.parent
+            } else {
+                // The next subtree starts at its own first leaf.
+                element = deepestFirstChild(sibling)
+            }
+        }
+    }
+
+    /**
+     * What:
+     *     Follows first children from `start` down to a node that has none, and returns it.
+     * Why:
+     *     Children are visited before their parent, so this is where each subtree begins.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function deepestFirstChild(start: Node): Node
+     * ```
+     */
+    private fun deepestFirstChild(start: PsiElement): PsiElement {
+        /** The node reached so far. */
+        var current: PsiElement = start
+        // What:     `while (true)` repeats until a `return` leaves it. `a ?: return b` gives `a`, and
+        //           returns `b` from the function when `a` is missing.
+        // Why:      Go down until there is no child.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (true) { const child = current.firstChild; if (!child) return current; current = child; }
+        // ```
+        while (true) {
+            current = current.firstChild ?: return current
+        }
+    }
+
+    /**
+     * Reports one declaration when it is a covered kind that carries no KDoc.
+     * Every Kotlin declaration kind is a [KtDeclaration], and the walk meets each node once,
+     * so there is no [KtEnumEntry]-is-a-[KtClass] double report to avoid.
+     *
+     * @param dcl declaration the walk reached
+     */
+    private fun inspect(dcl: KtDeclaration) {
         /** Finding noun for this declaration, or null when it is a kind to skip. */
         val kind = documentableKind(dcl)
         if (kind != null) {
             /** Whether this override can rely on the supertype's documentation. */
             val overrideMayInherit = allowOverride && dcl.hasModifier(KtTokens.OVERRIDE_KEYWORD)
             /** Whether this declaration already carries its own KDoc. */
-            val hasOwnKDoc = dcl.docComment != null
+            val hasOwnKDoc = hasKDoc(dcl)
             if (!overrideMayInherit && !hasOwnKDoc) {
                 report(Finding(entityOf(dcl), "Missing KDoc on $kind ${displayName(dcl)}."))
             }
         }
+    }
+
+    /**
+     * What:
+     *     Whether a KDoc comment is one of the declaration's own child nodes, or a child of its
+     *     modifier list. These are the two places the compiler's `docComment` property looks.
+     * Why:
+     *     `docComment` first asks the declaration for its file, which climbs one parent after
+     *     another to the top. On nested source that made the run's time grow with the square of
+     *     the depth. Looking only downwards costs the same at any depth.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function hasKDoc(declaration: Node): boolean
+     * ```
+     */
+    private fun hasKDoc(dcl: KtDeclaration): Boolean {
+        /**
+         * What:     The declaration's first child, or `null` when it has none; `PsiElement?` says
+         *           the variable may hold `null`.
+         * Why:      Start of the list of children.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * let child: Node | null = declaration.firstChild;
+         * ```
+         */
+        var child: PsiElement? = dcl.firstChild
+        while (child != null) {
+            // What:     `is` tests the node's type.
+            // Why:      A KDoc comment among the children is the declaration's own.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (isJSDoc(child)) return true;
+            // ```
+            if (child is KDoc) {
+                return true
+            }
+            // What:     `child.children` is the array of a node's child nodes; `any { ... }` asks whether
+            //           the block says yes for at least one; `it` is that child.
+            // Why:      A KDoc comment written after an annotation is inside the modifier list.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (isModifierList(child) && child.children.some(isJSDoc)) return true;
+            // ```
+            if (child is KtDeclarationModifierList && child.children.any { it is KDoc }) {
+                return true
+            }
+            // On to the next child of the declaration.
+            child = child.nextSibling
+        }
+        // No KDoc in either place.
+        return false
     }
 
     /**

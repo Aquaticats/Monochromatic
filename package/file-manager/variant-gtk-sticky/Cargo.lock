@@ -434,6 +434,7 @@ dependencies = [
  "async-channel",
  "file-manager",
  "gtk4",
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "serde_json",
  "tracing",
  "tracing-appender",
@@ -1002,6 +1003,10 @@ dependencies = [
  "adler2",
  "simd-adler32",
 ]
+
+[[package]]
+name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "moxcms"

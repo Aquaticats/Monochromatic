@@ -11,10 +11,6 @@
  @module
  */
 
-import {
-  chmod,
-  copyFile,
-} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -25,6 +21,7 @@ import {
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { unzipProgram, } from './repo-tools-setup-without-tar.ts';
 import {
   checkSha256,
   download,
@@ -58,15 +55,21 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'monochromatic-lint',
   'cargo-dylint',
   'dylint-link',
+  'slint-viewer',
   'nextest',
   'caddy',
   'pagefind',
   'agent-browser',
+  'electron',
   'uv',
   'zig',
   'zizmor',
   'age',
   'sops',
+  'bun',
+  'dprint',
+  'nested-wayland-session',
+  'ripgrep',
 ]);
 
 /**
@@ -112,6 +115,22 @@ const LOCKED_ARCHIVE_ROWS: ReadonlyMap<string, string> = new Map([
     'sops',
     'sops',
   ],
+  [
+    'bun',
+    'bun',
+  ],
+  [
+    'dprint',
+    'dprint',
+  ],
+  [
+    'nested-wayland-session',
+    'cargo:monochromatic-nested-wayland-session',
+  ],
+  [
+    'ripgrep',
+    'ripgrep',
+  ],
 ],);
 
 /**
@@ -132,11 +151,6 @@ export const BARE_PROGRAM_TOOLS: ReadonlyMap<string, readonly string[]> = new Ma
 ],);
 
 /**
- The mode a downloaded program gets, which every user may start.
- */
-const PROGRAM_MODE = 0o755;
-
-/**
  The program a tool's archive holds, for the tools whose program is not named like the tool.
 
  @param tool - A name from {@link KNOWN_TOOLS}
@@ -151,8 +165,12 @@ const PROGRAM_MODE = 0o755;
 export function programOf(tool: string,): string {
   if (tool === 'git-policy-cli')
     return 'monochromatic-git-policy-cli';
+  if (tool === 'nested-wayland-session')
+    return 'monochromatic-nested-wayland-session';
   if (tool === 'nextest')
     return 'cargo-nextest';
+  if (tool === 'ripgrep')
+    return 'rg';
   return tool;
 }
 
@@ -209,6 +227,16 @@ export async function unpack(
     readonly extractWholeFolder?: boolean;
   },
 ): Promise<void> {
+  if (archive.endsWith('.zip',)) {
+    await unzipProgram({
+      archive,
+      binDirectory,
+      program,
+      archiveLabel,
+      versionArguments,
+    },);
+    return;
+  }
   /**
    The compression flag `tar` reads this archive with, chosen by its file name.
    */
@@ -276,58 +304,6 @@ export async function unpack(
   },);
 }
 
-/**
- Puts a checked download that is the program itself into the folder that goes on `PATH`, then prints its version.
-
- @param downloaded - Checked download
-
- @param binDirectory - Folder that receives the program
-
- @param program - Name the program gets there
-
- @param versionArguments - Words that make the program print its version
-
- @throws {@link StepExitError} With the program's own status when it cannot print its version
-
- @example
- ```ts
- await placeProgram({ downloaded, binDirectory, program: 'sops', versionArguments: ['--version',], },);
- ```
- */
-export async function placeProgram(
-  {
-    downloaded,
-    binDirectory,
-    program,
-    versionArguments,
-  }: {
-    readonly downloaded: string;
-    readonly binDirectory: string;
-    readonly program: string;
-    readonly versionArguments: readonly string[];
-  },
-): Promise<void> {
-  /**
-   Where the program stands from now on.
-   */
-  const placed = join(
-    binDirectory,
-    program,
-  );
-  await copyFile(
-    downloaded,
-    placed,
-  );
-  await chmod(
-    placed,
-    PROGRAM_MODE,
-  );
-  await runProgramOrEnd({
-    file: placed,
-    args: versionArguments,
-    cwd: process.cwd(),
-  },);
-}
 
 /**
  Fetches the archive a lock row names for this platform, and checks it against the SHA-256 recorded beside it.
@@ -400,11 +376,16 @@ export async function fetchLockedArchive(
     throw new StepExitError(1,);
   }
   /**
-   Where the archive lands, keeping an xz archive's own extension so `unpack` passes `tar` its compression flag.
+   Where the archive lands, keeping the extension that tells `unpack` how to read it.
    */
   const archive = join(
     work,
-    `${tool}${url.endsWith('.tar.xz',) ? '.tar.xz' : '.tar.gz'}`,
+    `${tool}${[
+      '.tar.xz',
+      '.zip',
+    ].find(function endsUrl(extension: string,): boolean {
+      return url.endsWith(extension,);
+    },) ?? '.tar.gz'}`,
   );
   await download({
     url,

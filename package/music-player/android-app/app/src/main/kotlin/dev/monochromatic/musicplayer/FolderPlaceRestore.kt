@@ -252,6 +252,16 @@ internal suspend fun chooseRestore(
     )
 }
 
+/**
+ * Whether the track of a sealed stored name did not come back to a listed library in which nothing was chosen
+ * meanwhile, which is when the last-track line is true.
+ *
+ * @param stayedSealed whether the stored name did not open and no other record brought the track back
+ * @param requestNumber request number the load started at, which any choice since has moved on
+ */
+internal fun PlayerController.lastTrackStayedSealed(stayedSealed: Boolean, requestNumber: Int): Boolean =
+    stayedSealed && uiState.queueSize > 0 && this.requestNumber == requestNumber
+
 // What:     A class holding the controller, the keeper and a function answering whether the walk ended.
 // Why:      Host tests drive it with a real controller over a recording engine.
 //
@@ -265,6 +275,7 @@ internal class FolderPlaceRestore(
     private val keeper: LastPlaceKeeper,
     private val walkEnded: () -> Boolean,
     private val graceMillis: Long = FOLDER_ANSWER_GRACE_MILLIS,
+    private val tellStayedSealed: () -> Unit = {},
 ) {
     // What:     A suspending method; `find` gives the first matching row or null, and `?.` reads through null.
     // Why:      The caller set `keeper.awaiting` before the first save could remove the stored selection.
@@ -287,6 +298,9 @@ internal class FolderPlaceRestore(
         keeper.awaiting = false
         // A later save is stamped after the app's own stored time, also with a clock set back.
         keeper.seen(question.read.session.placeWrittenAtNanos)
+        if (controller.lastTrackStayedSealed(outcome.keepStoredSelection, question.requestNumber)) {
+            tellStayedSealed()
+        }
         /** What to restore. */
         val session: Session = outcome.session ?: return outcome
         /** Address of the track to restore. */

@@ -48,11 +48,6 @@ The `rg` command reads `endReason`,
 `idle` means that Pi finished by itself with an answer,
 and the last field is that answer.
 
-The recording shows the line an empty scratch folder got before
-[issue 7247](https://github.com/Aquaticats/Monochromatic/issues/7247),
-`held no keep/, so it was removed: nothing was removed`;
-the line now reads `the scratch folder ... was empty, so it was removed`.
-
 See which running runs are past a limit their finished runs set:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run.cast">
@@ -2748,9 +2743,10 @@ The container lifetime control is `src/an-agent-container-ends-when-its-run-ends
 it starts its own named container through the hand-over,
 ends the unit named to the hand-over,
 and checks that the container is gone;
-it skips with the reason it got on a machine with no answering manager,
+on a machine with no answering manager,
 no account podman,
-or the image the container runs.
+or without the image the container runs,
+it fails as [a test without what it needs](#a-test-without-what-it-needs-fails) does.
 
 The rest of the paragraph below is what stood before that program existed,
 kept for the measurements it names.
@@ -3903,11 +3899,8 @@ and `--arcstats-file`.
 
 It starts each waiting brief of a folder's queue as soon as it is queued,
 with no agent count:
-where work runs follows `AGENTS.md` rule `LXO`,
-use local resources first and,
-once 60% or more of any one is in use or when work cannot run locally,
-prefer external ones,
-because work never waits for room.
+a loaded computer holds back no start of an agent,
+only heavy commands here (`AGENTS.md` rules `LXO` and `SNB`).
 Each start stands for itself so a slow start holds up no other.
 It is the scratch script `fill-each-place.py` as a command of this package,
 so the day-old cleaner of `~/temp/agent` cannot remove it mid-session.
@@ -5269,7 +5262,10 @@ and its findings (`review.md`).
 The reviews folder is `$HOME/temp/agent/change-reviews` unless a command is given another,
 and that name says what the folder holds and no model's name.
 
-A review runs on Pi's virtual reviewer,
+A review runs on Claude Sonnet,
+as a native Claude Code subagent outside this driver
+([the owner's decision](../../../doc/decision/deepseek-writes-and-sonnet-reviews.md)).
+A review started through this driver runs on Pi's virtual reviewer,
 which asks DeepSeek's members in the order of the one record of the pools' models,
 `package/pi-shared/model-pool`.
 The pair is written in `src/run-settings-of-one-run.ts` and read through `src/reviewer-of-a-change.ts`.
@@ -8342,14 +8338,25 @@ It is sent from the driver and not from a start of a run:
 the driver holds the set of calls it has already named,
 so the one process that appends a line is also the one that can announce it once,
 while every start of every run prints the same lines again and keeps nothing by which it could leave one out.
-The notification is the kind `package/pi-plugin/agent-settled-notification` sends for a settlement:
-one `notify-send --app-name=Pi "Pi agent stuck?" "<run>: <line>"`,
+The notification is posted through [`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md)
+on a channel of its own,
+`monochromatic-pi-agent-stuck`,
+which System Settings lists as "Pi agent stuck"
+([why each kind has a channel](../../../doc/decision/plain-notify-send-is-deprecated-everywhere.md)).
+It comes from the application `Pi`,
+is titled `Pi agent stuck?`
+and reads `<run>: <line>`,
 with the run named in front of the line because a desktop showing several runs has nothing else to tell them by.
+It has normal urgency,
+pops up,
+and goes away as the notification server's own rule says.
+Switching its pop-up off in System Settings keeps it in the history.
 
 A delivery is started and never awaited,
-and one attempt is bounded the way the plugin bounds its own,
+and the notification package gives up on a bus step after a few seconds,
 so a desktop that is slow,
-refusing or absent neither ends nor delays a run.
+refusing or absent neither ends nor holds a run;
+a driver about to end waits that long for a delivery still under way.
 A delivery that did not go out leaves one line on the driver's standard error,
 which is the run's unit journal,
 and the run goes on as if it had been told;
@@ -8360,13 +8367,19 @@ The call itself is announced as the folder holds it:
 a call the driver names in two starts is in the folder twice,
 and is announced twice for that reason alone.
 
-What the notification needs of the machine is the session bus,
+The notification needs two things of the machine.
+One is the session bus,
 and a driver's unit has it:
 a unit is handed `HOME` and `PATH` of its own and inherits the rest of the user manager's environment,
 which on this machine carries `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR`
-(measured 2026-12-01 in a `systemd-run --user` unit of the shape a launcher makes),
-so `notify-send` reached the session's notification server from inside such a unit and exited zero.
-A machine whose unit cannot reach that server says so in the one line on standard error,
+(measured 2026-12-01 in a `systemd-run --user` unit of the shape a launcher makes).
+The other is the notification library,
+built in the checkout the driver runs from:
+`pants --no-pantsd export-codegen //package/desktop-notification/core:build`.
+The driver's own build does not run that,
+because a start of a batch stops when that build fails or takes over two minutes,
+and a notification is no reason to stop one.
+A machine that lacks either says so in the one line on standard error,
 rather than failing the run.
 
 ### Checking in on one run
@@ -8876,6 +8889,40 @@ and shows that a killed waiter's ticket is cleared so the next waiter takes the 
 one Node process per file,
 and prints one `[PASS]` line for each suite that came back and a `[FAIL]` line for each that did not;
 setting `MONOCHROMATIC_VERBOSE=true` also prints one line per test.
+
+### A test without what it needs fails
+
+Some tests ask this machine's systemd user manager,
+its Podman,
+its `systemctl` and `systemd-run`,
+or this repository's wrapper as its `git`.
+Without one of them such a test fails and names what is missing and what was answered.
+It is passed over only when the run states that it knows of that absence,
+by setting the variable of that thing to anything but the empty text,
+and then the harness prints a `[SKIP]` line naming the test,
+the reason and the variable,
+and the suite lists the test on a `[SKIP]` line of its own,
+never on its `[PASS]` line.
+A variable whose thing is there changes nothing:
+the test runs.
+
+- `PI_SUBAGENT_USER_MANAGER_ABSENT_ACKNOWLEDGED`:
+  no systemd user manager answers `systemd-run --user`.
+- `PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED`:
+  the `git` on the test process's `PATH` is not this repository's wrapper,
+  so no commit service starts.
+- `PI_SUBAGENT_PODMAN_ABSENT_ACKNOWLEDGED`:
+  no account `podman` is on the test process's `PATH`,
+  or it does not answer.
+- `PI_SUBAGENT_CONTAINER_IMAGE_ABSENT_ACKNOWLEDGED`:
+  Podman's store lacks the image the container test runs,
+  which no test pulls.
+- `PI_SUBAGENT_SYSTEM_MANAGER_TOOLS_ABSENT_ACKNOWLEDGED`:
+  `/usr/bin` holds no `systemctl` or `systemd-run` to probe.
+
+A job with a user manager and no Podman sets `PI_SUBAGENT_PODMAN_ABSENT_ACKNOWLEDGED=1`.
+A job with Podman and without the image sets `PI_SUBAGENT_CONTAINER_IMAGE_ABSENT_ACKNOWLEDGED=1`.
+The `test.unit` task forwards these variables.
 
 A file that tests what the package exports imports the package entry,
 `../dist/final/node/index.mjs`,

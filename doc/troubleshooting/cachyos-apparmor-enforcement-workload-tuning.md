@@ -7311,3 +7311,81 @@ include <abstractions/perl>
   programs under the `git` profile may read Perl's modules and start `perl` under the same profile.
 - **To undo it:**
   put back `/etc/apparmor.d/local/git.before-send-email-2026-12-24` and reload `git`.
+
+## `systemd-tmpfiles` may lock the scratch tree of the second drive, loaded 2026-12-24T18:50:52-05:00
+
+The new rule `~/.config/user-tmpfiles.d/scratch-on-the-second-drive.conf` ages `/mnt/encrypted/temp`
+as `temp.conf` ages `~/temp`.
+Its first real run ended after a second with status 0 and had removed only the loose entries at the top.
+`SYSTEMD_LOG_LEVEL=debug` printed for each folder
+"Couldn't acquire exclusive BSD lock on directory,
+skipping:
+Permission denied",
+and `/var/log/audit/audit.log` held the records
+(`profile="systemd-tmpfiles"`,
+`operation="file_lock"`,
+`requested_mask="k"`).
+A dry run takes no lock,
+so it had named ten million entries just before.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 this line was appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/systemd-tmpfiles
+/mnt/encrypted/temp/{,**} rwk,
+```
+
+- **What it opens:**
+  `systemd-tmpfiles` may read,
+  remove and lock below that one folder.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/systemd-tmpfiles.before-the-second-drive-2026-12-24` and reload the profile.
+
+## `gh` may use the agent scratch folder of the second drive, loaded 2026-12-24T20:11:50-05:00
+
+`gh release download` into a folder below `/mnt/encrypted/temp/agent` ended with "permission denied";
+`/var/log/audit/audit.log` held the record
+(`profile="gh"`,
+`operation="open"`,
+`requested_mask="r"`).
+The profile had the same rights in `~/temp/agent` since 2026-11-26.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 this line was appended and the profile reloaded;
+the same download then worked:
+
+```text
+# /etc/apparmor.d/local/gh
+owner /mnt/encrypted/temp/agent/{,**} rw,
+```
+
+- **What it opens:**
+  GitHub CLI may read and write the account's own files below that one folder.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/gh.before-the-second-drive-2026-12-24` and reload the profile.
+
+## `ssh-keygen` may write the key Beam's command makes, loaded 2026-12-25T02:26:38-05:00
+
+`beam vm new` ended with
+`Saving key "~/.beam/ssh/tmp…/identity" failed: Permission denied`
+and "Unable to prepare VM SSH identity",
+although the folder belongs to the account.
+The profile of `ssh-keygen` grants `~/.ssh` and the folders its local file names,
+and `~/.beam/ssh` was none of them.
+`/var/log/audit/audit.log` held no record of it when it was read a few minutes later,
+so the cause rests on the profile's text and on the same command working right after the change.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 this line was appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/ssh-keygen
+owner @{HOME}/.beam/ssh/{,**} rwl,
+```
+
+- **What it opens:**
+  `ssh-keygen` may make,
+  replace and link the account's own files below that one folder.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/ssh-keygen.before-beams-own-key-2026-12-25` and reload the profile.

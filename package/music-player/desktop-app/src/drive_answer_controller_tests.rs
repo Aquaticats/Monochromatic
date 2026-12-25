@@ -316,6 +316,7 @@ fn a_plain_open_with_a_silent_entry_is_not_a_whole_look() {
     link_to(&tree.path("b.flac"), &tree.path("b.flac"));
     let (answers, received) = std::sync::mpsc::channel();
     let reply = crate::folder_question::Reply {
+        known: None,
         answers,
         wake: std::thread::current(),
         abandoned: Arc::new(std::sync::atomic::AtomicBool::new(false)),

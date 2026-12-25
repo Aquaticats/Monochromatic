@@ -24,6 +24,10 @@ description = "Reads a file into memory ahead of whoever reads it, on a thread o
 name = "monochromatic_file_read_ahead"
 path = "src/lib.rs"
 
+[target.'cfg(unix)'.dev-dependencies]
+# The measurement of `src/time_grows_linearly_tests.rs`. This crate goes to no registry, so it can depend on it.
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
+
 [dependencies]
 # The logging facade: a failed open, a failed read and a changed file are each told once where they happen. The
 # program installs the output; this library only emits.

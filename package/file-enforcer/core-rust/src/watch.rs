@@ -36,11 +36,13 @@ use crate::run::{
 use crate::server::Shared;
 /// Imports `RpcSink` from `crate::server_connection`.
 use crate::server_connection::RpcSink;
+/// Imports `Observed` from `crate::view_types`.
+use crate::view_types::Observed;
+/// Imports `WatchCache` from `crate::watch_cache`.
+use crate::watch_cache::WatchCache;
 /// Imports `WatchCacheSlot` from `crate::watch_cache_slot`,
 /// which registers the shared cache handle and releases it when the watch ends.
 use crate::watch_cache_slot::WatchCacheSlot;
-/// Imports `Observed` from `crate::view_types`.
-use crate::view_types::Observed;
 /// Imports the change classification helpers from `crate::watch_changes`.
 use crate::watch_changes::{
     changed_watched_directories,
@@ -68,8 +70,6 @@ use crate::watch_round::{
     sync_watches,
     watch_targets,
 };
-/// Imports `WatchCache` from `crate::watch_cache`.
-use crate::watch_cache::WatchCache;
 /// Imports `BTreeMap`,
 /// `BTreeSet` from `std::collections`.
 ///  `BTreeMap` is a sorted map from owned text to a value
@@ -88,6 +88,12 @@ use std::path::{
 };
 /// Imports `Ordering` from `std::sync::atomic`.
 use std::sync::atomic::Ordering;
+/// Imports `RecvTimeoutError`,
+/// `channel` from `std::sync::mpsc`.
+use std::sync::mpsc::{
+    RecvTimeoutError,
+    channel,
+};
 /// Imports `Arc`,
 /// `Mutex` from `std::sync`.
 /// What:
@@ -105,12 +111,6 @@ use std::sync::atomic::Ordering;
 use std::sync::{
     Arc,
     Mutex,
-};
-/// Imports `RecvTimeoutError`,
-/// `channel` from `std::sync::mpsc`.
-use std::sync::mpsc::{
-    RecvTimeoutError,
-    channel,
 };
 /// Imports `Duration`,
 /// `Instant`,
@@ -210,16 +210,15 @@ pub fn watch_connection(
         &mut last_written,
         cache.as_ref(),
     );
-    let config_relative = config_path
-        .strip_prefix(&root)
-        .ok()
-        .map(path_text);
+    let config_relative = config_path.strip_prefix(&root).ok().map(path_text);
     let mut last_ping = Instant::now();
     let mut last_wall = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
     let mut last_mono = Instant::now();
     loop {
+        // A notification that could not be shown is named as soon as its thread has ended.
+        notifier.report_finished(&mut sink);
         let wall_now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();

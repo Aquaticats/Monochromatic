@@ -597,3 +597,47 @@ fn non_utf8_filesystem_path_stays_byte_exact() {
     let (records, _) = read_all(&file);
     assert_eq!(records, vec![record]);
 }
+
+/// A file held in memory that counts the positioned reads asked of it.
+struct CountedReads {
+    bytes: Vec<u8>,
+    reads: std::cell::Cell<usize>,
+}
+
+impl super::RecordFile for CountedReads {
+    fn len(&self) -> std::io::Result<u64> {
+        return Ok(self.bytes.len() as u64);
+    }
+
+    fn read_exact_at(&self, buffer: &mut [u8], offset: u64) -> std::io::Result<()> {
+        self.reads.set(self.reads.get() + 1);
+        let start = offset as usize;
+        buffer.copy_from_slice(&self.bytes[start..start + buffer.len()]);
+        return Ok(());
+    }
+
+    fn write_all_at(&self, _bytes: &[u8], _offset: u64) -> std::io::Result<()> {
+        return Err(std::io::ErrorKind::Unsupported.into());
+    }
+
+    fn set_len(&self, _length: u64) -> std::io::Result<()> {
+        return Err(std::io::ErrorKind::Unsupported.into());
+    }
+
+    fn sync_all(&self) -> std::io::Result<()> {
+        return Err(std::io::ErrorKind::Unsupported.into());
+    }
+}
+
+/// On Android each positioned read opens a descriptor through the provider,
+/// so a file of many megabytes is read in few large pieces.
+#[test]
+fn a_file_of_many_megabytes_is_read_with_at_most_one_read_a_megabyte() {
+    const FILE_BYTES: usize = 8 * 1024 * 1024;
+    let mut bytes: Vec<u8> = encode_header().to_vec();
+    bytes.resize(FILE_BYTES, 0);
+    let file = CountedReads { bytes, reads: std::cell::Cell::new(0) };
+    read_records(&file, |_| {}).expect("read");
+    let most: usize = FILE_BYTES / (1024 * 1024) + 1;
+    assert!(file.reads.get() <= most, "{} reads of {FILE_BYTES} bytes", file.reads.get());
+}

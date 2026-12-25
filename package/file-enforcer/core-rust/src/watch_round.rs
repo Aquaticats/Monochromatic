@@ -259,9 +259,7 @@ pub(crate) fn emit_waiting(
     path: &str,
     reason: &str,
 ) {
-    let message = format!(
-        "waiting for {path} to settle before writing generated files: {reason}"
-    );
+    let message = format!("waiting for {path} to settle before writing generated files: {reason}");
     let mut event = Event::new("waiting", "source-unsettled", &message);
     event.set_field("path", Value::String(path.to_string()));
     sink.emit(event);
@@ -292,13 +290,7 @@ fn run_locked(
         Ok(guard) => guard,
         Err(poisoned) => poisoned.into_inner(),
     };
-    return run_watch_detailed(
-        request,
-        &shared.registry,
-        sink,
-        paths,
-        &mut cache_guard,
-    );
+    return run_watch_detailed(request, &shared.registry, sink, paths, &mut cache_guard);
 }
 
 /// What:
@@ -358,7 +350,7 @@ pub(crate) fn cycle(
     last_written: &mut BTreeMap<String, Observed>,
     cache: &Mutex<WatchCache>,
 ) {
-    notifier.finish();
+    notifier.finish(sink);
     if !changed.is_empty() {
         // What: Lock the shared watch cache and drop the facts a changed path may have invalidated.
         // Why: A same-tick write can keep its metadata stamp, so an event is what proves the path needs a fresh read.

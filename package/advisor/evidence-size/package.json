@@ -4,7 +4,7 @@
   "description": "Fitting serialized Advisor evidence to a reviewer's size limit",
   "type": "module",
   "private": true,
-  "version": "0.0.11",
+  "version": "0.0.21",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -29,6 +29,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:"
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/advisor/evidence-size"

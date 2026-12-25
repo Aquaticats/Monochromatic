@@ -68,6 +68,13 @@ pub(crate) const LEFT_OUT_CHANGES_SUFFIX: &str = ".left-out-changes";
 /// The suffix of the record of restore changes.
 pub(crate) const RESTORE_CHANGES_SUFFIX: &str = ".restore-changes";
 
+/// The suffix of the record of one recovery's second clone.
+pub(crate) const COMPARE_CLONE_SUFFIX: &str = ".compare-clone";
+
+/// The folder below the record folder that holds what is left for the service,
+/// one folder for each add.
+pub(crate) const LEFT_OVER_FOLDER: &str = "left-over-comparisons";
+
 /// The suffix of the record of the written space a new copy was made with.
 pub(crate) const CLONE_WRITTEN_SUFFIX: &str = ".clone-written";
 

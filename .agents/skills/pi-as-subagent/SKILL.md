@@ -5,8 +5,8 @@ description: >-
   On starting or resuming work, send independent side tasks to agents that turn when they benefit
   from parallel work. Keep decisions, integration and edits cheaper to check directly in the main session.
   Use also before starting any subagent, fork or Pi run, arranging a review or audit, or calling a review
-  independent. A writer is a Claude subagent on Sonnet. Reviews, investigation, routing and brief-writing run on Pi over RPC.
-  Other Claude subagents are for work only this session's context can do.
+  independent. Writing, investigation, routing and brief-writing run on Pi over RPC. A reviewer is a Claude subagent on Sonnet.
+  Other Claude subagents are for a writer Pi's pools refuse or work only this session's context can do.
 ---
 
 # Pi as a subagent
@@ -99,12 +99,11 @@ and name in the brief each package that already does part of it.
 
 A1T:
 One agent gets one task:
-one result that one check shows done.
-A brief that lists results,
-or joins two with "then" or "also",
-is several briefs:
+one question answered or one change made.
+When half of it could go to another agent with nothing lost,
+it is several:
 split it first,
-even when one waits on another.
+even when one file collects the answers.
 
 K1T:
 Building code,
@@ -130,6 +129,13 @@ the branch and what stands on it.
 V1C:
 Each candidate of a vet is its own task and its own agent,
 even when the candidates share one report.
+
+FBR:
+Briefs of one shape start with one run.
+Read its answer as its user would,
+with the source open behind each conclusion.
+Start the rest when the conclusions hold:
+filled-in rows show only that it ran.
 
 SWK:
 On starting or resuming work,
@@ -171,18 +177,20 @@ label it so.
 
 ## Agents at once
 
-Where work runs follows `AGENTS.md` rule `LXO`:
-use local resources first,
-and once 60% or more of any one is in use,
-or when work cannot run locally,
-prefer external ones;
-work never waits for room.
+A loaded computer never holds back the start of an agent:
+it thinks in the cloud,
+and it sends its own heavy commands out as `AGENTS.md` rule `LXO` says.
+Work goes on:
+only the heavy command goes elsewhere,
+the session's own included.
 There is no agent count.
 Pi doesn't have a limit to number of concurrent subagents.
 Start each independent queued item as soon as it is queued,
 each start standing for itself,
 and keep the slots filled,
 because dozens of agents at once is normal operation.
+Runs on briefs of one shape are the exception:
+the others are ready only when the first one's answer has been read and holds.
 Each provider pool's own measured limit still bounds its runs
 (`package/pi-shared/subagent-driver/src/pool-limits.ts`).
 Work that fills free slots is the Git wrapper's and nothing else unless the owner names it (scope in `doc/handover/cli-git-rust-implementation.md`).
@@ -221,22 +229,31 @@ then has its hung process ended by process number.
 
 ## Who writes and who reviews
 
-A writer runs on Claude Sonnet,
-and a reviewer runs on DeepSeek through Pi and this driver.
+A writer runs on DeepSeek through Pi and this driver,
+and a reviewer runs on Claude Sonnet as a native Claude Code subagent.
 This holds for every next launch;
 a run that is going ends on the model it started with.
 The owner's words and what they replaced:
-[Sonnet writes and DeepSeek reviews](../../../doc/decision/sonnet-writes-and-deepseek-reviews.md).
+[DeepSeek writes and Sonnet reviews](../../../doc/decision/deepseek-writes-and-sonnet-reviews.md).
 
 ### A writer
 
 A writer is a run that changes code or documents.
+It runs on Pi's virtual writer,
+`--provider=rate-limit-fallback --model=writer`,
+started as "Start a run" says.
+No branch has two writers.
+
+A writer that every Pi pool refuses runs on Claude Sonnet,
+until Pi takes one again.
+A start that had to wait its turn was not refused.
+Pi comes first because Sonnet draws far more quota.
+
 Pi has no Claude provider,
-so it is a Claude Code subagent the session starts with the Agent tool,
+so a writer on Sonnet is a native Claude Code subagent the session starts with the Agent tool,
 `subagent_type: "general-purpose"` and `model: "sonnet"`.
 
-- Its worktree is made for it under `.claude/worktrees/` before the start,
-  and no branch has two writers.
+- Its worktree is made for it under `.claude/worktrees/` before the start.
 - Its brief names `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md` to be read whole,
   and says in words what the driver enforces for a Pi run:
   no printed environment,
@@ -254,26 +271,27 @@ so it is a Claude Code subagent the session starts with the Agent tool,
   when the context read with an answer passes 250,000 tokens
   (`pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts --mark-tokens=250000 <transcript files>`).
 - When it has ended,
-  add a line to [how Sonnet 5.6 does as a writer](../../../doc/agent/how-sonnet-5-6-does-as-a-writer.md).
-
-A writer Sonnet refuses to run goes to Pi's virtual writer,
-`--provider=rate-limit-fallback --model=writer`,
-until Sonnet takes one again.
+  add a section to [how Sonnet 5.6 does as a writer](../../../doc/agent/how-sonnet-5-6-does-as-a-writer.md).
 
 ### A reviewer
 
-A review belongs to a gate or to an audit:
-an integration pass before main,
-a release,
-a design put to the owner,
-or a long-horizon audit.
-A single change gets none:
+A long review judges a chunk of changes by many writers that interlock,
+all of them together,
+such as an integration pass before main or a release.
+A single change gets no review:
 the session reads the diff itself before it merges.
+Judging code that already stands,
+such as the findings of a tool,
+is investigation and not a review,
+however much of it there is.
+A design still goes to another vendor's model before the owner confirms it,
+as `AGENTS.md` says.
 That holds for good
 ([the owner's answer](../../../doc/decision/sonnet-writes-and-deepseek-reviews.md)).
 
-Every review runs on Pi's virtual reviewer,
-`--provider=rate-limit-fallback --model=reviewer`.
+Every review runs on Claude Sonnet,
+as a native Claude Code subagent the session starts with the Agent tool,
+`subagent_type: "general-purpose"` and `model: "sonnet"`.
 `write-a-brief-for-a-review` writes the brief for a range of commits;
 its options are in `package/pi-shared/subagent-driver/README.md`,
 "Reviewing a change".
@@ -281,7 +299,7 @@ No merge waits for a review
 ([why](../../../doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md)).
 Rerun a reviewer's reproduction before believing a finding.
 
-A DeepSeek review of a change DeepSeek wrote is a second pass,
+A Sonnet review of a change Sonnet wrote is a second pass,
 labelled so.
 
 ### Other work on Pi
@@ -337,7 +355,13 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     such as "`mvm leftovers` deletes nothing,
     shown by its unit test".
     When it needs an "and",
-    split the run now.
+    split the run now,
+    even when one part waits on the other.
+    When it says "each",
+    "every" or a count of things,
+    it is that many tasks:
+    split it,
+    or write into the brief what an agent that saw only half of them would get wrong.
     Compare its size with finished runs of the same kind,
     which `totalMilliseconds` in their `summary.json` gives,
     and split again when it would pass an hour.
@@ -373,8 +397,7 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     slice,
     caps and mount rules itself,
     so this recipe passes no `systemd-run` call and no unit properties.
-    The example starts a reviewer;
-    work that is no review names `--model=writer`.
+    The example starts a writer.
     `--name`,
     `--branch`,
     `--prompt`,
@@ -398,7 +421,7 @@ which `pants --no-pantsd run //:chromapm.install` makes.
       --name=<name> --branch=<branch, or none to work in the checkout> --prompt=<prompt-file> \
       --cpu-percent=<percent> --memory=<size> --tasks=<count> \
       --wall=<seconds, at most the time one task has to fit in> \
-      --provider=rate-limit-fallback --model=reviewer --turn-cap=<sized from past runs>
+      --provider=rate-limit-fallback --model=writer --turn-cap=<sized from past runs>
     ```
 
     Pass `--turn-cap` when you sized it from past runs,

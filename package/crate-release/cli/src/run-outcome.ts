@@ -241,7 +241,7 @@ export function runPassed(outcome: RunOutcome): boolean {
 
  @param outcome - what the run says about itself
 
- @returns texts such as `gpc-build-binary (in_progress)`; empty when no job is going
+ @returns texts such as `build-binary (monochromatic-lint, x86_64-unknown-linux-gnu) (in_progress)`; empty when no job is going
 
  @example
  ```ts

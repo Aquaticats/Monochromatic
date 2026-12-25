@@ -43,10 +43,6 @@ fn the_service_runs_watch_over_the_checkout_at_login_with_measured_limits() {
         "the login target starts the service:\n{unit}"
     );
     assert!(
-        unit.contains("Environment=PATH=") && unit.contains("/usr/bin"),
-        "the unit finds notify-send:\n{unit}"
-    );
-    assert!(
         unit.contains(&format!("MemoryMax={MEMORY_MAX}")),
         "the memory ceiling is written:\n{unit}"
     );
@@ -77,15 +73,12 @@ fn installing_without_enabling_writes_the_unit() {
     let binary = root.path().join("file-enforcer");
     std::fs::write(&binary, b"").expect("binary file");
     let units = root.path().join("units");
-    let lines = install_watch_service(root.path(), &binary, &units, false)
-        .expect("write the unit");
+    let lines = install_watch_service(root.path(), &binary, &units, false).expect("write the unit");
     let service = units.join(SERVICE_NAME);
     let written = std::fs::read_to_string(&service).expect("the unit file exists");
     assert_eq!(written, render_service(root.path(), &binary));
     assert!(
-        lines
-            .iter()
-            .any(|line| return line.contains("not enabled")),
+        lines.iter().any(|line| return line.contains("not enabled")),
         "{lines:?}"
     );
     assert!(

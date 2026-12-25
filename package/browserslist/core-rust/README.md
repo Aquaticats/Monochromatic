@@ -248,6 +248,10 @@ in file order.
 
 - `pants --no-pantsd export-codegen //package/browserslist/core-rust:test` runs everything offline with nextest.
   Network behavior is tested against a fake registry on a loopback port.
+- `tests/command_line_program.rs` starts the built program:
+  for a word it does not know,
+  and for `resolve` on a lock of its own with a filled cache and with an empty one.
+  The registry it names is refused before a connection is opened.
 - `tests/conformance.rs` compares the resolver with the answers npm `browserslist` 4.29.5 gave in a container,
   over the seven lines together and each alone,
   orderings,

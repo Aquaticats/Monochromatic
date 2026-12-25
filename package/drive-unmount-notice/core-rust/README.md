@@ -70,6 +70,16 @@ with no permission beyond reading it.
   The first attempt can still answer "busy".
   GNOME's busy dialog retries every two seconds;
   `udisksctl` does not retry.
+  Listening to the file manager instead gives no real head start.
+  GNOME's file services
+  [emit `mount-pre-unmount` and call `Unmount` right after](https://gitlab.gnome.org/GNOME/gvfs/-/blob/master/monitor/udisks2/gvfsudisks2mount.c),
+  KDE's Solid
+  [broadcasts `teardown` and calls `Unmount` right after](https://invent.kde.org/frameworks/solid/-/blob/master/src/solid/devices/backends/udisks2/udisksstorageaccess.cpp),
+  neither waits for an answer,
+  and UDisks has
+  [no way to ask programs first](https://github.com/storaged-project/udisks/blob/master/src/udiskslinuxfilesystem.c).
+  What the player needs is the time of a read already under way on the drive,
+  which no earlier notice of a few milliseconds covers.
   A failed attempt that nobody retries becomes `RemovalCancelled` after five seconds.
 - A plain `umount` of a drive with an open file:
   no notice at all,
@@ -84,7 +94,16 @@ with no permission beyond reading it.
   or a path on a mount UDisks does not list (network shares,
   `tmpfs`):
   `CannotTell`.
-- Inside Flatpak the bus is reachable only with `--system-talk-name=org.freedesktop.UDisks2`.
+- Inside Flatpak the system bus is reachable only with `--system-talk-name=org.freedesktop.UDisks2`.
+  The mount table inside the sandbox does not name the drive,
+  so the watched drive is the deepest mount point UDisks lists above the folder.
+- A folder the desktop's file dialog shared with a program lies below the document portal's folder.
+  Its path on the system is asked of the portal (`GetHostPaths`,
+  portal version 5,
+  `xdg-desktop-portal` 1.20),
+  which needs no permission.
+  Where the portal does not answer the question,
+  the watch cannot tell.
 
 ### macOS
 

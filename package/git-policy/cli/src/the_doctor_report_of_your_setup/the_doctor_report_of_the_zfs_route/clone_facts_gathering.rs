@@ -352,7 +352,7 @@ fn recorded_outcomes_of(reading: &PlanFileReading) -> Vec<RecordedSnapshot> {
 ///   return undefined;
 /// }
 /// ```
-fn the_last_unmount_request(
+pub(crate) fn the_last_unmount_request(
     plan: &RemovalPlanFacts,
     readings: &SlotReadings,
 ) -> Option<RequestNonce> {

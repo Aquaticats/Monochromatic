@@ -9,6 +9,11 @@ use super::support::repository_root;
 use super::support::string_array;
 use super::support::string_list;
 use git_policy_cli_container_tests::fuzz_options_inputs::SnapshotEntry;
+use git_policy_cli_container_tests::fuzz_options_snapshot::{
+    CRATE_ENTRIES,
+    snapshot_entries_of,
+    wrapper_snapshot_entries,
+};
 use git_policy_cli_container_tests::guest_script_backend_words::{
     GuestHostnameRule,
     GuestScriptBackendWords,
@@ -26,6 +31,7 @@ use git_policy_cli_container_tests::remote_prepare_snapshot_entries::{
     SIDECAR_CRATE,
     SNAPSHOT_ARCHIVE,
     rented_snapshot_entries,
+    rented_snapshot_entries_after,
     repository_root_entries,
     sidecar_entries_of,
     snapshot_entry_names,
@@ -35,7 +41,7 @@ use git_policy_cli_container_tests::remote_prepare_snapshot_host::{
     SnapshotHostCommands,
     SnapshotPushError,
 };
-use git_policy_cli_container_tests::remote_prepare_worktree_snapshot::push_the_worktree_snapshot_with;
+use git_policy_cli_container_tests::remote_prepare_worktree_snapshot::push_the_snapshot_entries_with;
 use serde_json::Value;
 use std::fs;
 use std::os::unix::fs::OpenOptionsExt;
@@ -43,6 +49,15 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
+
+/// The entries a rented machine's snapshot held when the fixtures were recorded:
+/// the crates kept by hand then,
+/// the repository root files and the sidecar.
+pub fn recorded_rented_entries(root: &Path) -> Vec<SnapshotEntry> {
+    let wrapper_entries: Vec<SnapshotEntry> =
+        snapshot_entries_of(CRATE_ENTRIES, root.join("package").as_path(), root);
+    return rented_snapshot_entries_after(root, wrapper_entries).expect("recorded entries");
+}
 
 /// Render one path with forward slashes as the captured paths do.
 pub fn path_text(path: &Path) -> String {

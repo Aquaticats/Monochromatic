@@ -1,0 +1,41 @@
+20
+Alpine Linux v3.25, systemd: none, inetd: /usr/sbin/inetd
+# before anyone asks
+   service: not running
+# first use
+search works   [3332 ms]
+   service: running
+# used again
+search works   [210 ms]
+search works   [423 ms]
+# left alone for five seconds
+   service: not running
+# used again
+search works   [453 ms]
+   service: running
+# a new version is installed
+   service: not running
+search works   [327 ms]
+# it is killed
+   service: not running
+search works   [324 ms]
+# five uses at once, from a stop
+   service: not running
+search works   [411 ms]
+search works   [404 ms]
+search works   [418 ms]
+search works   [422 ms]
+search works   [422 ms]
+# reading a secret as you
+cat: /home/you/.config/secret/secrets/EXA_API_KEY: Permission denied
+# what the service wrote
+started, version 1
+stopped: nobody asked for a while
+started, version 1
+stopped: a new version is there
+started, version 2
+started, version 2
+stopped: nobody asked for a while
+started, version 2
+stopped: nobody asked for a while
+exit 0

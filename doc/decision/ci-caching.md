@@ -395,8 +395,7 @@ but the caches that existed did little.
   nothing;
   it downloads a prebuilt binary.
 - `fs-id.yml`,
-  `scorecard.yml`,
-  `claude.yml`:
+  `scorecard.yml`:
   nothing;
   they build nothing worth caching.
 - `music-player-release.yml`,
@@ -586,7 +585,8 @@ and to any later workflow that stores more than 100 MB.
   Do not store the registry and `target/` twice across jobs of the same lock hash.
 - Each entry stays under 650 MB compressed and each workflow stays inside its share of the "Size budget against the 10 GB cap".
   A new large family needs an edit to this document first.
-- Add the workflow's key families to the `FAMILIES` list of `cache-prune.yml`,
+- Add the workflow's key families to the `FAMILIES` list of
+  `package/monorepo-task/core-exec/src/cache-prune-rules.ts`,
   or its superseded entries stay.
 - Delete the entries a feature branch wrote once the branch has merged or been dropped.
 - Never cache a path whose bytes are shipped,

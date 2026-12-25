@@ -527,6 +527,12 @@ mod merge_saved_behind_index_lock_records;
 #[path = "binary_merge_isolation_tests.rs"]
 mod merge_isolation;
 
+/// A merge saved behind a held `index.lock` whose target moves before the lock is free:
+/// made again on the moved target,
+/// or named in the worktree of the merged branch.
+#[path = "binary_merge_saved_then_target_moved_tests.rs"]
+mod merge_saved_then_target_moved;
+
 #[path = "binary_merge_at_once_endings_tests.rs"]
 mod merge_at_once_endings;
 
@@ -627,6 +633,12 @@ mod pull_isolation;
 /// A merge that waits for a held `index.lock` and lands on a branch that moved underneath it.
 #[path = "binary_merge_never_fails_tests.rs"]
 mod merge_never_fails;
+
+/// An `index.lock` that stands before a command begins:
+/// removed when nothing holds it,
+/// left alone otherwise.
+#[path = "binary_dead_index_lock_tests.rs"]
+mod dead_index_lock;
 
 /// The lines a merge prints about a path it kept whole,
 /// and the commands in them,
@@ -860,6 +872,17 @@ mod worktree_checkout_workers;
 /// and a removal stops when no reference can hold it.
 #[path = "binary_worktree_removal_held_commit_tests.rs"]
 mod worktree_removal_held_commit;
+
+/// A leftover registration whose folder cannot be told:
+/// it keeps only the worktree it may stand in.
+#[path = "binary_unreadable_registration_tests.rs"]
+mod unreadable_registration;
+
+/// A rules file this release refuses,
+/// in a worktree whose base branch holds it repaired:
+/// the refusal names the merge and the merge goes through.
+#[path = "binary_an_old_rules_file_is_repaired_by_a_merge_tests.rs"]
+mod an_old_rules_file_is_repaired_by_a_merge;
 
 /// A merge between a branch and the branch it was made from:
 /// which of the two worktrees the sweep may remove.
@@ -1120,6 +1143,10 @@ mod service_replay;
 /// and the age and the count a record must both pass before it goes.
 #[path = "binary_service_finished_record_retention_tests.rs"]
 mod service_finished_record_retention;
+
+/// A serving service sweeps the folder of lock-holder records of its repository.
+#[path = "binary_service_sweeps_lock_holder_records_tests.rs"]
+mod service_sweeps_lock_holder_records;
 
 /// A commit whose branch write meets a reference lock:
 /// the wait for a live holder,
@@ -1501,6 +1528,8 @@ mod zfs_adoption_guest;
 /// and the pool's full answer at the clone.
 #[path = "binary_zfs_add_guest_tests.rs"]
 mod zfs_add_guest;
+#[path = "binary_zfs_landed_untouched_ignored_file_guest_tests.rs"]
+mod zfs_landed_untouched_ignored_file_guest;
 #[path = "binary_zfs_sweep_guest_tests.rs"]
 mod zfs_sweep_guest;
 

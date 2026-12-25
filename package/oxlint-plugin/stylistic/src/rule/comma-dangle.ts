@@ -285,7 +285,8 @@ export const commaDangle: CreateOnceRule = {
      Checks tuple element types.
      
      Delegates to {@link checkTrailingComma}, locating the last element type via
-     {@link lastFieldNode}.
+     {@link lastFieldNode}, with the tuple's own penultimate token as the anchor:
+     an element type wrapped in parentheses ends before the one that closes it.
      
      @param node - tuple type node
      */
@@ -297,6 +298,7 @@ export const commaDangle: CreateOnceRule = {
           node,
           fieldName: 'elementTypes',
         },),
+        useContainerPenultimateToken: true,
       },);
     }
     //endregion Enum and type lists

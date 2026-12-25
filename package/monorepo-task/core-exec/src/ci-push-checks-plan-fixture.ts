@@ -11,8 +11,10 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { text as readText, } from 'node:stream/consumers';
+import { fileURLToPath, } from 'node:url';
 import {
   fixtureGitEnvironment,
   standingGitProgram,
@@ -25,7 +27,13 @@ import {
 
  It answers one `actions/workflows/.../runs` path from `answers/runs.json`, one `actions/runs/<id>/jobs` path from
  `answers/jobs-<id>.json`, and every other path by refusing. Every call it is given is appended to the file
- `STAND_IN_GH_CALLS` names, so an arm can prove what the plan asked for and how often.
+ `STAND_IN_GH_CALLS` names, so an arm can prove what the plan asked for and how often. A path that holds the text
+ `STAND_IN_GH_REFUSE_MATCHING` names is refused, and so is every path when `STAND_IN_GH_REFUSE` is `always`.
+
+ A run list is narrowed as this repository's own list was seen to be on 2026-12-24: `status` takes a status or a
+ conclusion, `created` takes `>=` and a moment, `per_page` cuts the page, and `total_count` counts every run the list
+ matched, the ones past the page too. A cancelled run with no jobs file answers no job, as a run replaced while it waited
+ does.
 
  @example
  ```ts
@@ -41,17 +49,32 @@ const path = args.at(-1) ?? '';
 appendFileSync(process.env.STAND_IN_GH_CALLS, path + '\\n');
 const answers = process.env.STAND_IN_GH_ANSWERS;
 if (process.env.STAND_IN_GH_REFUSE === 'always') process.exit(1);
+const refused = process.env.STAND_IN_GH_REFUSE_MATCHING ?? '';
+if (refused !== '' && path.includes(refused)) process.exit(1);
 const runs = /actions\\/workflows\\/[^/]+\\/runs/u;
 const jobs = /actions\\/runs\\/(?<id>[0-9]+)\\/jobs/u;
+const listed = () => JSON.parse(readFileSync(join(answers, 'runs.json'), 'utf8')).workflow_runs;
 if (runs.test(path)) {
-  process.stdout.write(readFileSync(join(answers, 'runs.json'), 'utf8'));
+  const query = new URL(path, 'https://stand-in.invalid/').searchParams;
+  const status = query.get('status');
+  const created = query.get('created');
+  const matched = listed()
+    .filter((run) => status === null || run.status === status || run.conclusion === status)
+    .filter((run) => created === null || Date.parse(run.created_at) >= Date.parse(created.slice('>='.length)));
+  const page = matched.slice(0, Number(query.get('per_page') ?? 30));
+  process.stdout.write(JSON.stringify({ total_count: matched.length, workflow_runs: page }));
   process.exit(0);
 }
 const job = jobs.exec(path);
 if (job?.groups !== undefined) {
   const file = join(answers, 'jobs-' + job.groups.id + '.json');
-  if (!existsSync(file)) process.exit(1);
-  process.stdout.write(readFileSync(file, 'utf8'));
+  if (existsSync(file)) {
+    process.stdout.write(readFileSync(file, 'utf8'));
+    process.exit(0);
+  }
+  const replaced = listed().some((run) => String(run.id) === job.groups.id && run.conclusion === 'cancelled');
+  if (!replaced) process.exit(1);
+  process.stdout.write(JSON.stringify({ total_count: 0, jobs: [] }));
   process.exit(0);
 }
 process.exit(2);
@@ -66,7 +89,8 @@ process.exit(2);
  repos/Aquaticats/Monochromatic/actions/workflows/advisory-core.yml/runs?per_page=2` at 2026-12-06T13:57Z and reduced to
  the three fields `runsOf` reads. The reduction is this fixture's own text, not a claim about the API's shape.
 
- @param runs - each run's identifier, head commit and creation moment, newest first
+ @param runs - each run's identifier, head commit and creation moment, newest first, with its status and conclusion
+ when they are not a completed success
 
  @returns the answer as `gh api` writes it
 
@@ -82,6 +106,8 @@ export function runsAnswerOf({
     readonly id: number;
     readonly headSha: string;
     readonly createdAt: string;
+    readonly status?: string;
+    readonly conclusion?: string;
   }[];
 },): string {
   return JSON.stringify({
@@ -93,8 +119,8 @@ export function runsAnswerOf({
         created_at: run.createdAt,
         head_branch: 'main',
         event: 'push',
-        status: 'completed',
-        conclusion: 'success',
+        status: run.status ?? 'completed',
+        conclusion: run.conclusion ?? 'success',
       };
     },),
   },);
@@ -105,6 +131,8 @@ export function runsAnswerOf({
 
  @param jobs - each job's steps, as the workflow would name them
 
+ @param jobConclusion - what every job of the answer concluded
+
  @returns the answer as `gh api` writes it
 
  @example
@@ -114,11 +142,13 @@ export function runsAnswerOf({
  */
 export function jobsAnswerOf({
   jobs,
+  jobConclusion = 'success',
 }: {
   readonly jobs: readonly (readonly {
     readonly name: string;
     readonly conclusion: string
   }[])[];
+  readonly jobConclusion?: string;
 },): string {
   return JSON.stringify({
     total_count: jobs.length,
@@ -130,7 +160,7 @@ export function jobsAnswerOf({
         id: at + 1,
         name: `job ${String(at,) + 1}`,
         status: 'completed',
-        conclusion: 'success',
+        conclusion: jobConclusion,
         steps: steps.map(function apiStepOf(
           step,
           number,
@@ -148,6 +178,96 @@ export function jobsAnswerOf({
 }
 
 //endregion The two answers the stand-in gives
+
+//region The workflow's own fetch step
+
+/**
+ The workflow whose own fetch step the fixtures run.
+ */
+const WORKFLOW_PATH = join(
+  fileURLToPath(new URL(
+    '../../../../',
+    import.meta.url,
+  ),),
+  '.github',
+  'workflows',
+  'push-checks.yml',
+);
+
+/**
+ The step whose command brings the history the plan measures its ranges against.
+ */
+const FETCH_STEP_NAME = 'Fetch the history the ranges are measured against';
+
+/**
+ The arguments of the step that fetches the history, taken from the workflow file itself.
+
+ The step is one `run:` line of one command with no quote in it, which is what the repository's shell rules ask of a
+ workflow step; a line that stops being one command fails here instead of quietly running something else.
+
+ @returns the arguments after `git`
+
+ @throws {@link Error} when the workflow no longer holds that step as one unquoted command
+
+ @example
+ ```ts
+ await workflowFetchArguments(); // ['fetch', '--no-tags', '--prune', 'origin', '+refs/heads/main:refs/remotes/origin/main']
+ ```
+ */
+export async function workflowFetchArguments(): Promise<readonly string[]> {
+  /**
+   Every line of the workflow file.
+   */
+  const lines = (await readFile(
+    WORKFLOW_PATH,
+    'utf8',
+  ))
+    .split('\n',);
+  /**
+   Where the fetch step's own name stands.
+   */
+  const nameAt = lines.findIndex(function namesFetchStep(line: string,): boolean {
+    return line.trim() === `- name: ${FETCH_STEP_NAME}`;
+  },);
+  if (nameAt === (-1)) throw new Error(`push-checks.yml no longer holds the step named "${FETCH_STEP_NAME}"`,);
+  /**
+   The step's own command, which is the first `run:` line below its name.
+   */
+  const runAt = lines.findIndex(function runsFetchStep(
+    line: string,
+    at: number,
+  ): boolean {
+    return (at > nameAt)
+      && line
+        .trim()
+        .startsWith('run:',);
+  },);
+  if (runAt === (-1)) throw new Error(`the step "${FETCH_STEP_NAME}" runs no command`,);
+  /**
+   The command, as the step writes it.
+   */
+  const command = lines[runAt]
+    ?.trim()
+    .slice('run:'.length,)
+    .trim()
+    ?? '';
+  if ((command.includes('"',)) || (command.includes('\'',))) {
+    throw new Error(`the step "${FETCH_STEP_NAME}" is quoted, so this fixture cannot run it as one command: ${command}`,);
+  }
+  /**
+   The command's own words, which are its program and its arguments.
+   */
+  const words = command.split(' ',)
+    .filter(function hasText(word: string,): boolean {
+      return word !== '';
+    },);
+  if ((words[0] !== 'git') || (words.length < 2)) {
+    throw new Error(`the step "${FETCH_STEP_NAME}" is not one Git command: ${command}`,);
+  }
+  return words.slice(1,);
+}
+
+//endregion The workflow's own fetch step
 
 //region One Git command, and the answers a run wrote
 

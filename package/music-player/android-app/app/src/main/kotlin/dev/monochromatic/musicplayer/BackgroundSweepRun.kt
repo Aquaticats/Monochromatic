@@ -303,7 +303,10 @@ internal enum class BackgroundSweepResult {
  * @param stopped answers whether WorkManager stopped this run before it finished
  * @param folderOf reads the held folder tree URI; defaults to the persisted library root
  * @param markOf reads the media index mark of a folder; defaults to MediaStore's version and generation
- * @param listIndex lists the held folder from the media index; defaults to the one index query
+ * @param listIndex lists the held folder from the media index, comparing with the list it is given; defaults to the
+ *   one index query
+ * @param heldList the list the app holds for the folder, or null; the run reads it in place of its own listing when
+ *   both name the same files with the same sizes and times
  * @param readLedger reads the stored sweep ledger; defaults to the sealed ledger file
  * @param writeLedger saves the sweep ledger; defaults to the sealed ledger file
  * @param showFiles shows the folder's file the tracks about to be measured
@@ -320,7 +323,10 @@ internal class BackgroundSweepRun(
     private val stopped: () -> Boolean = { false },
     private val folderOf: (Context) -> Uri? = LibraryRoot::heldRoot,
     private val markOf: (Context, Uri) -> MediaStoreMark? = FolderIndexSource::mediaStoreMarkOf,
-    private val listIndex: suspend (Context, Uri) -> List<Track>? = FolderIndexSource::query,
+    private val listIndex: suspend (Context, Uri, PackedTracks?) -> List<Track>? = FolderIndexSource::query,
+    private val heldList: (Context) -> PackedTracks? = { appContext ->
+        MusicFolderProcessOwner.of(appContext).known.listHeld()
+    },
     private val readLedger: (Context) -> SweepLedgerRead = ::readSweepLedger,
     private val writeLedger: (Context, SweepLedger) -> Unit = ::writeSweepLedger,
     private val placeOfFolder: suspend (Context, Uri) -> MusicFolderPlace = ::lookAtFolder,
@@ -353,6 +359,26 @@ internal class BackgroundSweepRun(
         } finally {
             HeldTrackFacts.release(this)
         }
+
+    /**
+     * The folder's songs as the media index lists them now, read from the app's own list when that is the same. A
+     * function of its own, so that the fresh listing is let go of with its frame.
+     */
+    private suspend fun listFolder(root: Uri): List<Track>? =
+        listIndex(context, root, heldList(context))?.let(::theAppsCopyOf)
+
+    /** The list the app holds when it equals [fresh], so that the run does not keep a second one beside it. */
+    private fun theAppsCopyOf(fresh: List<Track>): List<Track> {
+        /** The listing's rows. */
+        val listing: PackedTracks = fresh.packedRows() ?: return fresh
+        /** The app's rows. */
+        val held: PackedTracks = heldList(context) ?: return fresh
+        // A listing that was compared row for row is the app's list already.
+        if (listing === held) {
+            return fresh
+        }
+        return if (held.holdsTheSameSignedFiles(listing)) LibraryRows(held) else fresh
+    }
 
     /** The body of [run], which lets the list it holds go afterwards. */
     private suspend fun runHoldingTheList(): BackgroundSweepResult {
@@ -388,7 +414,7 @@ internal class BackgroundSweepRun(
             return BackgroundSweepResult.SKIPPED_UNCHANGED
         }
         /** Tracks the media index lists for the chosen folder, or null when the index could not list it. */
-        val indexed: List<Track>? = listIndex(context, root)
+        val indexed: List<Track>? = listFolder(root)
         if (indexed == null) {
             Log.w(BACKGROUND_TAG, "PeakSweepWorker skipped: the media index did not list the chosen folder")
             return BackgroundSweepResult.INDEX_UNAVAILABLE

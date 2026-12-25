@@ -126,6 +126,8 @@ mod binary_probe_tests;
 // Why:      The whole-file read held one huge Vec per worker and failed an
 //           eight-mebibyte file under a 24 MiB cap instead of reporting its
 //           tail secret.
+// The control caps the scanner's address space, which is a Unix limit, so the module is Unix's alone.
+#[cfg(unix)]
 #[path = "integration/streaming_large_file_tests.rs"]
 mod streaming_large_file_tests;
 // What:     `#[path = "integration/file_selection_tests.rs"]
@@ -170,3 +172,9 @@ mod builtin_baseline_tests;
 //           path, is a product defect; both only show at this boundary.
 #[path = "integration/runtime_cache_and_compile_rules_tests.rs"]
 mod runtime_cache_and_compile_rules_tests;
+// What:     `#[path = "integration/refused_rule_file_tests.rs"]
+//           mod refused_rule_file_tests;` declares the module covering the
+//           rule files the scanner refuses to load and the forms beside them.
+// Why:      A refused file must exit 2 naming the line and nothing of the rule.
+#[path = "integration/refused_rule_file_tests.rs"]
+mod refused_rule_file_tests;

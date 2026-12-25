@@ -22,11 +22,13 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   fixtureGitEnvironment,
@@ -79,6 +81,11 @@ import {
   fixtureBeamPriceListRead,
   fixtureCloudRunPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
+import {
+  it,
+  UNDECIDING_QUOTA_WAIT_SECONDS,
+} from './fixture.test-limits.ts';
+import { releaseStandIns, } from './fixture.stand-in-hold.ts';
 
 //region Helpers
 
@@ -87,12 +94,6 @@ import {
  launcher needs Node on the restricted test `PATH`.
  */
 const GIT_DIRECTORY = '/usr/bin';
-
-/**
- Longest one case of this suite may take; above the slowest measured case, so
- the former 10 s and 20 s bounds do not cut a loaded machine's own work.
- */
-const RUN_COMMIT_CASE_TIMEOUT_MS = 120_000;
 
 /**
  The account processor quota refusal a real shared-tier create answered on
@@ -1277,6 +1278,13 @@ await describe({
             expect(jsText,).toContain('g++');
             expect(jsText,).toContain('pnpm install --frozen-lockfile',);
             expect(jsText,).toContain('prepared-workspace',);
+            // Without the Android part, nothing else makes the folder the marker is written to.
+            const lines = jsText.split('\n',);
+            const writtenAt = lines.findIndex((line,) => line.endsWith('/prepared-workspace',),);
+            const marker = lines[writtenAt]?.split(' ',).at(-1,) ?? '';
+            const madeAt = lines.indexOf(`  mkdir --parents ${dirname(marker,)}`,);
+            expect(madeAt,).toBeGreaterThan(-1,);
+            expect(writtenAt,).toBeGreaterThan(madeAt,);
           },
         },),
         it({
@@ -1826,7 +1834,7 @@ await describe({
             const state = await prepareBeamWorld({
               machines: {},
               sandbox,
-              scenario: { execDelayMs: 8_000, },
+              scenario: { execHeld: true, },
             },);
             /**
              Fixture whose commit is pushed.
@@ -1856,6 +1864,7 @@ await describe({
             expect(second.stderr,).toContain('already running another command',);
             expect(second.stderr,).toContain('wait for that command to finish',);
             expect(second.stderr,).toContain('another `--name`',);
+            await releaseStandIns(state,);
             /**
              First caller finishes and the next call runs.
              */
@@ -1885,7 +1894,7 @@ await describe({
             const state = await prepareBeamWorld({
               machines: {},
               sandbox,
-              scenario: { execDelayMs: 800, },
+              scenario: { execHeld: true, },
             },);
             /**
              Fixture whose commit is pushed.
@@ -1903,6 +1912,8 @@ await describe({
             await waitForAnExecCall({ child: first.child, state, },);
             first.child.kill('SIGKILL',);
             await first.ended;
+            // The killed caller's stand-in outlives it and would hold on.
+            await releaseStandIns(state,);
             /**
              Next caller clears the dead owner's lock and runs.
              */
@@ -2123,7 +2134,7 @@ await describe({
              What the waiting run-commit printed.
              */
             const result = await runCli({
-              args: ['run-commit', '--quota-wait-seconds', '3', '--', 'true',],
+              args: ['run-commit', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS, '--', 'true',],
               backendWords: ['--backend', 'beam',],
               env: cliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
@@ -2146,7 +2157,6 @@ await describe({
             const world = await readBeamWorld({ state, },);
             expect(Object.keys(world.machines,),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'names the destroy command when a refused run-commit create cannot remove its error-state machine',
@@ -2267,7 +2277,7 @@ await describe({
             const state = await prepareBeamWorld({
               machines: {},
               sandbox,
-              scenario: { execDelayMs: 8_000, },
+              scenario: { execHeld: true, },
             },);
             /**
              Fixture whose commit is pushed.
@@ -2433,7 +2443,6 @@ await describe({
             expect(leftovers.exitCode,).toBe(0,);
             expect(leftovers.stdout,).toContain(`run-commit template disk ${disk?.name ?? ''}`,);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'later run attaches the kept template disk without creating another and keeps it after destroy',
@@ -2473,7 +2482,6 @@ await describe({
             expect(world.disks ?? [],).toHaveLength(1,);
             expect((world.disks ?? [])[0]?.labels?.['mvm-template'],).toBe(templateName,);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'asks for no machine type while the kept ones are young, and once when they are not',
@@ -2504,7 +2512,6 @@ await describe({
             expect((await runCli({ ...run, args: ['run-commit', '--', 'true',], },)).exitCode,).toBe(0,);
             expect(await typeQuestions(),).toBe(afterSizes + 1,);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'throws the kept machine types away when Google Cloud does not know a type, and tries the next option',
@@ -2530,7 +2537,6 @@ await describe({
             expect(result.stderr,).toContain('Google Cloud does not know n4-highcpu-4',);
             expect(await keptTypesFiles({ sandbox, },),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'orders a first run by price across the selected zones instead of the zone listing order',
@@ -2562,7 +2568,6 @@ await describe({
             expect(creates,).toHaveLength(1,);
             expect(creates[0]?.join(' ',),).toContain('--zone=northamerica-northeast1-a',);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'takes a slightly dearer option in a region whose NAT pair stands instead of creating a new pair',
@@ -2612,7 +2617,6 @@ await describe({
             expect(world.routers,).toHaveLength(1,);
             expect(await gcloudCallsOf({ first: 'compute', second: 'routers', state, third: 'create', },),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'tries the next priced option when one family and region quota is full in run-commit',
@@ -2654,7 +2658,54 @@ await describe({
             expect(world.disks ?? [],).toHaveLength(1,);
             expect(world.disks?.at(0,)?.zone,).toBe('northamerica-northeast1-a',);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
+          name: 'offers a kept disk to no machine type that cannot boot from it, and makes a disk in another zone instead',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [
+                  {
+                    labels: { 'mvm-template': templateName, mvm: 'true', },
+                    name: `mvm-${templateName}`,
+                    type: 'hyperdisk-balanced',
+                    zone: 'us-central1-a',
+                  },
+                ],
+                familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+                ],
+                zones: [
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                  { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const creates = (await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },))
+              .map(function oneLine(call,) {
+                return call.join(' ',);
+              },);
+            expect(creates,).toHaveLength(2,);
+            expect(creates.at(0,),).toContain('--machine-type=c3-highcpu-4',);
+            expect(creates.at(0,),).toContain('--zone=us-central1-a',);
+            expect(creates.at(1,),).toContain('--machine-type=e2-standard-4',);
+            expect(creates.at(1,),).toContain('--zone=northamerica-northeast1-a',);
+          },
         },),
         it({
           name: 'asks one full family-and-region quota once in a run-commit pass and names the option in the other region it asks next',
@@ -2697,7 +2748,6 @@ await describe({
             expect(creates.at(1,)?.join(' ',),).toContain('--zone=europe-west1-a',);
             expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'says no priced option is left in the run-commit pass when every later option of the refused family and region is left out',
@@ -2727,7 +2777,6 @@ await describe({
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(1,);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'asks a smaller size of the refused family in the same region in run-commit',
@@ -2758,7 +2807,83 @@ await describe({
             expect(creates.at(0,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
             expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-8',);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
+          name: 'takes the next zone in run-commit when one has no room for the boot disk, and asks that zone once',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const fullZone = 'us-central1-a';
+            const roomyZone = 'us-central1-b';
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                diskCapacityZones: [fullZone,],
+                machineTypes: [fullZone, roomyZone,].map(function inZone(zone,) {
+                  return { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone, };
+                },),
+                zones: [fullZone, roomyZone,].map(function named(name,) {
+                  return { name, region: 'us-central1', status: 'UP', };
+                },),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain(`${fullZone} has no room for the boot disk; trying the next zone`,);
+            const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            expect(disks.map(function zoneOf(words,) {
+              return words.find(function isZone(word,) {
+                return word.startsWith('--zone=',);
+              },);
+            },),).toEqual([`--zone=${fullZone}`, `--zone=${roomyZone}`,],);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(1,);
+            expect(creates.at(0,)?.join(' ',),).toContain(`--zone=${roomyZone}`,);
+          },
+        },),
+        it({
+          name: 'takes the next region in run-commit when the disk quota of one is full, and asks that region once',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const fullRegion = 'asia-south2';
+            const roomyRegion = 'us-central1';
+            const zones = [`${fullRegion}-a`, `${fullRegion}-b`, `${roomyRegion}-a`,];
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                diskQuotaRegions: [fullRegion,],
+                machineTypes: zones.map(function inZone(zone,) {
+                  return { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone, };
+                },),
+                zones: zones.map(function named(name,) {
+                  return { name, region: name.startsWith(fullRegion,) ? fullRegion : roomyRegion, status: 'UP', };
+                },),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            // The first zone of the full region is the cheapest place, so it is asked first, and its sister zone never.
+            expect(disks.map(function zoneOf(words,) {
+              return words.find(function isZone(word,) {
+                return word.startsWith('--zone=',);
+              },);
+            },),).toEqual([`--zone=${fullRegion}-a`, `--zone=${roomyRegion}-a`,],);
+            expect(result.stderr,).toContain(`${fullRegion} has no room for the boot disk; trying the next region`,);
+          },
         },),
         it({
           name: 'asks run-commit options left out of the previous pass again after the wait',
@@ -2781,7 +2906,7 @@ await describe({
               },
             },);
             const result = await runCli({
-              args: ['run-commit', '--vcpus', '22', '--quota-wait-seconds', '5', '--', 'true',],
+              args: ['run-commit', '--vcpus', '22', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS, '--', 'true',],
               backendWords: ['--backend', 'gcloud',],
               env: await gcloudCliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
@@ -2795,7 +2920,6 @@ await describe({
             expect(creates.at(1,)?.join(' ',),).toContain('--zone=us-central1-a',);
             expect(creates.at(2,)?.join(' ',),).toContain('--zone=us-central1-b',);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'waits after a family quota refusal and a capacity refusal and takes the machine the second pass offers in run-commit',
@@ -2819,7 +2943,7 @@ await describe({
               },
             },);
             const result = await runCli({
-              args: ['run-commit', '--quota-wait-seconds', '5', '--', 'true',],
+              args: ['run-commit', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS, '--', 'true',],
               backendWords: ['--backend', 'gcloud',],
               env: await gcloudCliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
@@ -2840,7 +2964,6 @@ await describe({
             expect(world.disks ?? [],).toHaveLength(1,);
             expect(world.disks?.at(0,)?.zone,).toBe('us-central1-a',);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'ends at once at zero when run-commit options are refused by a family quota and by capacity',
@@ -2882,7 +3005,6 @@ await describe({
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'stops without waiting when every run-commit option is refused for capacity alone',
@@ -2901,7 +3023,7 @@ await describe({
               },
             },);
             const result = await runCli({
-              args: ['run-commit', '--quota-wait-seconds', '5', '--', 'true',],
+              args: ['run-commit', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS, '--', 'true',],
               backendWords: ['--backend', 'gcloud',],
               env: await gcloudCliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
@@ -2912,7 +3034,6 @@ await describe({
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(2,);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'keeps the command status, pulls a named result, and saves the template disk after a failed command',
@@ -2964,7 +3085,6 @@ await describe({
             const [failedDisk] = failedWorld.disks ?? [];
             expect(isWorktreeTemplateName(failedDisk?.labels?.['mvm-template'] ?? ''),).toBe(true,);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'removes the instance and the unclaimed first-run disk when SIGTERM ends a running run-commit',
@@ -2975,7 +3095,7 @@ await describe({
               sandbox,
               world: {
                 machineTypes: gcloudStandardMachineTypes(),
-                sshDelayMs: 5_000,
+                sshHeld: true,
                 zones: gcloudStandardZones(),
               },
             },);
@@ -2997,7 +3117,6 @@ await describe({
               .toHaveLength(1,);
             expect(env.MVM_GCLOUD_COMMAND,).toContain('fixture.gcloud-cli-stand-in',);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'refuses a busy template lock before asking Google Cloud anything',
@@ -3026,7 +3145,6 @@ await describe({
             expect(result.stderr,).toContain('already running another command',);
             expect(await gcloudCalls({ state, },),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'refuses a full Google Cloud quota at once at zero, removes its candidate disk, and names the quota',
@@ -3057,7 +3175,6 @@ await describe({
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
               .toHaveLength(1,);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'falls back from a spot capacity refusal to the standard model in the same zone on the same candidate disk',
@@ -3094,7 +3211,6 @@ await describe({
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toHaveLength(1,);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'cleans up its candidate disk when the create fails',
@@ -3123,7 +3239,6 @@ await describe({
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
               .toHaveLength(1,);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'refuses a non-transient SSH readiness failure at once and removes the unclaimed machine and disk',
@@ -3152,7 +3267,6 @@ await describe({
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'reports a busy template disk as busy without deleting it',
@@ -3191,7 +3305,6 @@ await describe({
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
               .toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
       ],
     },),
@@ -3273,7 +3386,6 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'runs a virtual-machine job on a cloud virtual-machine offer and never on Podman',
@@ -3339,7 +3451,6 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'runs a virtual-machine job on this workstation libvirt first when the probe admits it, never removing the template it replaces atomically',
@@ -3387,7 +3498,6 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'moves a virtual-machine job past this workstation libvirt when the LXO probe is at or above its threshold',
@@ -3433,7 +3543,6 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'moves a virtual-machine job to the next priced offer when this workstation libvirt refuses for capacity',
@@ -3480,7 +3589,6 @@ await describe({
             expect(calls,).toContain('beam:createMachine',);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
           name: 'keeps a container job on this workstation Podman even when a libvirt port stands in the chain',
@@ -3520,7 +3628,6 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
-          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
       ],
     },),

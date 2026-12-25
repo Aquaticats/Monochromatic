@@ -137,6 +137,9 @@ fn own_records_replace_earlier_for_same_path_and_launch_list_shows_length_and_le
     assert_eq!(list.len(), 2);
     let a = entry_for(&list, b"A/1.flac");
     assert_eq!(a.duration_secs, Some(123.5));
+    // The list carries which file each row is, so a launch asks the folder nothing.
+    assert_eq!(a.size, 100);
+    assert_eq!(a.time_nanos, NON_WHOLE_TIME);
     let level = a.level.expect("level present");
     assert_eq!(level.gain, 0.6);
     assert_eq!(level.kind, DecisionKind::FullScanExact);

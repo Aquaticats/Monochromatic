@@ -7,9 +7,9 @@
  */
 
 import { readCreateAnswer, } from './create-answer.ts';
-import { gcloudLabelsOf, } from './create-arguments.ts';
 import { handleGcloudUnknownRefusal, } from './create-attempt-unknown.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
+import { gcloudOneCommandDeleteAfter, } from './one-command-end.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
 import {
@@ -42,6 +42,10 @@ import {
   isBusyTemplateRefusal,
   runCommitInstanceArgs,
 } from './run-commit-machine-args.ts';
+import {
+  runCommitDiskLabels,
+  runCommitMachineLabels,
+} from './run-commit-disk-owner.ts';
 import { createCandidateDisk, } from './run-commit-machine-disk.ts';
 import {
   classifyCreateFailure,
@@ -66,13 +70,12 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
 /**
  Tries one priced `run-commit` option until it makes the machine, moves on from
- a capacity or family-and-region quota refusal, or returns interrupted.
+ a zone without room for the disk or the machine or from a family-and-region
+ quota refusal, or returns interrupted.
 
  @param abort - abort signal handed to each running command
 
  @param candidate - candidate disk state this run mutates
-
- @param detachSignals - removes this create's signal listeners
 
  @param dropCandidate - deletes the candidate disk and confirms it gone
 
@@ -96,13 +99,12 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @example
  ```ts
- const answer = await tryGcloudRunCommitOption({ abort, candidate, detachSignals, dropCandidate, familyQuota, option, quotaWait, request, rl, setup, state });
+ const answer = await tryGcloudRunCommitOption({ abort, candidate, dropCandidate, familyQuota, option, quotaWait, request, rl, setup, state });
  ```
  */
 export async function tryGcloudRunCommitOption({
   abort,
   candidate,
-  detachSignals,
   dropCandidate,
   familyQuota,
   option,
@@ -114,7 +116,6 @@ export async function tryGcloudRunCommitOption({
 }: {
   readonly abort: AbortController;
   readonly candidate: GcloudRunCommitCandidate;
-  readonly detachSignals: () => void;
   readonly dropCandidate: () => Promise<void>;
   readonly familyQuota: GcloudFamilyQuotaPass;
   readonly option: GcloudCreateOption;
@@ -144,32 +145,45 @@ export async function tryGcloudRunCommitOption({
       await dropCandidate();
     }
     if (!candidate.created) {
-      try {
-        await createCandidateDisk({
-          attempt: option.attempt,
-          project: setup.project,
-          signal: abort.signal,
-          templateDiskName: setup.templateDiskName,
-        },);
-      }
-      catch (error: unknown) {
-        if (state.interrupted === undefined) {
-          detachSignals();
-          try {
-            await dropCandidate();
+      candidate.asked = true;
+      /**
+       What had no room for the disk, or that it was made.
+       */
+      const disk = await createCandidateDisk({
+        attempt: option.attempt,
+        labels: runCommitDiskLabels({
+          hostMark: setup.hostMark,
+          runName: request.templateName,
+        },),
+        project: setup.project,
+        templateDiskName: setup.templateDiskName,
+      },);
+      if (disk !== 'made') {
+        /**
+         Zone or region the disk found no room in.
+         */
+        const place = (disk === 'no-room-in-region')
+          ? option.attempt
+            .region
+          : option.attempt
+            .zone;
+        state.refusals
+          .push(`${place}: no room for the boot disk`,);
+        rl.info(`${place} has no room for the boot disk; trying the next ${(disk === 'no-room-in-region')
+          ? 'region'
+          : 'zone'}`,);
+        return (state.interrupted === undefined)
+          ? {
+            kind: 'next-option',
+            noDiskRoomIn: place,
           }
-          catch (cleanupError: unknown) {
-            rl.info(`could not remove the candidate disk after a failure: ${String(cleanupError)}`,);
-          }
-        }
-        throw error;
+          : { kind: 'interrupted', };
       }
-      if (state.interrupted !== undefined)
-        return { kind: 'interrupted', };
       candidate.created = true;
       candidate.zone = option.attempt
         .zone;
-      candidate.diskName = setup.templateDiskName;
+      if (state.interrupted !== undefined)
+        return { kind: 'interrupted', };
     }
   }
   /**
@@ -198,8 +212,13 @@ export async function tryGcloudRunCommitOption({
         setup.fullName,
         ...runCommitInstanceArgs({
           attempt: option.attempt,
+          deleteAfter: gcloudOneCommandDeleteAfter(),
           diskName,
-          labels: gcloudLabelsOf(request.name,),
+          labels: runCommitMachineLabels({
+            hostMark: setup.hostMark,
+            name: request.name,
+            runName: request.templateName,
+          },),
           model: option.model,
           projectArgs: setup.project
             .projectArgs,
@@ -221,7 +240,6 @@ export async function tryGcloudRunCommitOption({
         project: setup.project,
       },);
       if (read.machine === undefined) {
-        detachSignals();
         // oxlint-disable-next-line no-await-in-loop -- one bounded removal after an unreadable answer
         await removeFailedAttempt({
           fullName: setup.fullName,
@@ -307,7 +325,6 @@ export async function tryGcloudRunCommitOption({
       };
     }
     if ((!answer.timedOut) && isBusyTemplateRefusal(answer,)) {
-      detachSignals();
       throw new GcloudRunCommitFailureError({
         kind: 'busy-template',
         message: `the worktree template disk ${diskName} in ${option.attempt
@@ -357,7 +374,6 @@ export async function tryGcloudRunCommitOption({
       projectId: setup.project
         .id,
     },);
-    detachSignals();
     if (classified.kind !== 'name-taken') {
       // oxlint-disable-next-line no-await-in-loop -- one bounded removal after a refused create
       await removeFailedAttempt({

@@ -58,12 +58,18 @@ pub struct Level {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LaunchEntry = { path: Uint8Array; durationSecs?: number; level?: Level };
+/// type LaunchEntry = { path: Uint8Array; size: bigint; timeNanos: bigint; durationSecs?: number; level?: Level };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct LaunchEntry {
     /// Path below the library root as the file system gave its bytes.
     pub path: Vec<u8>,
+    /// Size in bytes as the last look found it,
+    /// so a launch list needs no look to say which file a row stands for.
+    pub size: u64,
+    /// Modification time in nanoseconds since the Unix epoch,
+    /// as the last look found it.
+    pub time_nanos: i128,
     /// Decoded length in seconds once known.
     pub duration_secs: Option<f64>,
     /// Saved level once known.

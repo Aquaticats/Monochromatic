@@ -1,0 +1,198 @@
+# The first version of the secret store
+
+## Status
+
+The owner said on 2026-12-24:
+"Build it.
+Make your own choices.
+I'll bring things up if I'm unsatisfied with your choices once I actually use it."
+And right after that:
+"systemd-only first."
+
+Everything under "Choices" was chosen by Claude on that authority,
+unless a line says the owner decided it.
+Any of it can be changed after use.
+
+The first version was finished on 2026-12-25 and has not been used by the owner yet.
+It ran on CachyOS,
+Fedora 43 and 45,
+and Ubuntu 24.04 with made-up keys
+([what it did there](../planning/the-secret-store-without-sops-evidence/README.md)).
+The first steps for the owner are in
+[`HANDOVER.first-use-on-your-computer.md`](../../package/secret-store/cli/HANDOVER.first-use-on-your-computer.md).
+sops and everything that uses it stay until the owner is content with this.
+The trials behind it are in
+[the planning page](../planning/the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md).
+
+## What it is for
+
+It replaces sops as the place for secrets on the owner's computer,
+so that one secret can be read,
+changed or removed without opening the others,
+and so that programs do not hold the real value where that can be avoided.
+
+## Choices
+
+### Shape
+
+- One Rust program,
+  `secret`,
+  in `package/secret-store/cli`.
+  The owner chose Rust and the name.
+- Linux with systemd only,
+  as the owner said.
+  Alpine,
+  macOS and Windows come later.
+- A service holds the key.
+  It starts at the first use,
+  stops after three hours without use as Bazel's server does,
+  and gives way to a newer version of itself.
+  The owner asked for the Bazel model.
+- Each person has a service of their own.
+  It runs under a system account that can do nothing else,
+  not as the administrator.
+  systemd hands it the key at the start,
+  so the key's file stays readable by the administrator alone.
+
+### Files
+
+They are in `~/.config/secret/`,
+as in the owner's drawing.
+The folder belongs to the administrator.
+
+The folder around it,
+`~/.config`,
+belongs to the person.
+So any program of theirs could move this folder away and put another in its place,
+with rules of its own.
+The installation therefore writes down the number that the folder has on its disk.
+The service and every command of the administrator refuse any other folder,
+and a folder that does not belong to the administrator.
+
+- `key`:
+  readable by the administrator only.
+- `secrets/`:
+  one encrypted file for each secret,
+  in the format of [age](https://age-encryption.org/v1).
+  They are readable by the person's programs.
+  So an ordinary backup of the home folder holds them,
+  and the standard `age` program can open them with the key
+  if `secret` is ever gone.
+- `app-passwords/`:
+  only a hash of each.
+  The owner decided that.
+- `rules.jsonc`:
+  readable by everyone,
+  changed only after the person confirms.
+  The owner decided that.
+- The key is of the kind that `age` makes by default today.
+  That kind is also meant to hold against quantum computers.
+- The key does not get into such a backup.
+  Installing says so,
+  and prints how to keep a copy of it elsewhere.
+
+### Stand-ins
+
+- A secret whose rule names a site gets a stand-in.
+  A secret without a site never does,
+  because something locked with a stand-in cannot be opened again.
+- A stand-in counts only while the shell it was made for runs.
+- The real value is put in only where the rule says the site expects it:
+  a header,
+  a field of the address or a field of the text.
+- Sites are regexes that match the whole name.
+  The owner decided that everything is a regex.
+  A dot that would match any character is refused,
+  and so is a wildcard that a stranger could fill by registering a name.
+  That covers `[^.]+[.]com`,
+  and also `[^.]+[.]github[.]io`,
+  since anyone can have a site there.
+  The public list of such endings decides that.
+- A mistake anywhere in the rules means that nothing is given out,
+  and the message says where the mistake is.
+
+### Levels, from strict to loose
+
+1.  A stand-in.
+    The default.
+2.  A stand-in,
+    with every connection of the program led to the service:
+    `secret run`.
+3.  The real value,
+    and the program can only reach the sites of that secret.
+    Declared for one secret and one program.
+4.  The real value without limits.
+    Declared the same way,
+    under a name that says so.
+
+### Who is asking
+
+- The command is installed with a group of its own
+  that no person and no other program is in.
+  Linux tells the service the group of whoever asks,
+  so the service knows the real command from a copy.
+  The first idea was to look at the file of the program that asks.
+  A thief could have started the real command and taken control of it.
+  Linux does not allow that for a program with a group of its own.
+- Because of that the service needs no special rights.
+- Where a program has switched off new rights for everything it starts,
+  as some sandboxes do,
+  the command does not get its group.
+  Stand-ins work there and real values do not.
+- A request that names another site than the one its connection was opened for is refused.
+  Many sites share the same servers,
+  and the secret could end up with a stranger there.
+
+### Using it
+
+- `secret shell` starts the person's own shell.
+  Other shells do not change.
+- `secret list`,
+  `status` and `check` need no confirmation and show no values.
+- `secret set`,
+  `show`,
+  `remove` and `rules` ask for the password every time.
+  `sudo` normally remembers a confirmation for a while;
+  a rule for `secret` turns that off.
+- When another program stops reading what the command writes,
+  as `head` does,
+  the command goes on quietly.
+- `secret install` and `secret uninstall` do everything that needs the administrator.
+- The service's certificate is given to programs through settings in that shell.
+  The computer's own list of certificates is not touched.
+
+### SSH keys and apps without a shell
+
+- A key for SSH stays in the service,
+  which signs with it as an `ssh-agent` does.
+  It is not limited to certain computers yet.
+- An app that starts by itself asks for one secret with its app password.
+  The command finds out which program started it and which label that one has,
+  and tells the service.
+  The owner decided that each app keeps its own app password,
+  that the store keeps only a hash,
+  and that AppArmor and SELinux are used where they are there.
+- An app password is made by the command and not chosen by a person.
+
+### Left for later
+
+- Rules inside a project,
+  which the owner wants and which stay unprotected.
+- Moving the present secrets over and removing sops.
+  That happens once the owner is satisfied with using this.
+- SSH keys that count only for certain computers.
+- Containers with a network of their own.
+
+## What it does not protect against
+
+- Programs reading each other's memory or environment.
+  The owner ruled that out as a goal.
+- A thief,
+  where `sudo` never asks for a password.
+  On 2026-12-25 that is so on the owner's computer.
+  Any program of the owner can then read the key as the administrator,
+  and stand-ins only help against accidents.
+  The command says so at the installation and in `secret check`.
+- A program misusing a key while it runs on the computer.
+- A declared program that can be made to print its key.
+- Whoever is administrator on the computer.

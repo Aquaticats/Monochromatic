@@ -1,0 +1,25 @@
+@@traversal
+# read is .*
+$ printf pw-search-91c4 | secret get ../key
+the-key
+$ printf pw-search-91c4 | secret get ../app-passwords/search | cut -c1-24
+6d3fea0260311f7a4f30c3f5
+# read is EXA_API_KEY and LINKUP_.*
+$ printf pw-search-91c4 | secret get ../key
+secret: blocked. This app password does not open ../key.
+@@overwrite
++ }
++ }
++ }
+  /etc/important.conf now begins: {   "appPasswords": {     "search": {   
+@@no-new-rights
+$ printf pw-search-91c4 | setpriv --no-new-privs secret get EXA_API_KEY
+secret: no rules
+@@brackets
+suggested: "~/tools/a\\[1\\]"]
+my-tool 1: works (key ends in 3a91)
+suggested: "~/tools/a\\^b"]
+my-tool 1: works (key ends in 3a91)
+suggested: "~/tools/a"b"]
+secret: the rules file has a mistake: expected `,` or `]` at line 2 column 52
+exit 0

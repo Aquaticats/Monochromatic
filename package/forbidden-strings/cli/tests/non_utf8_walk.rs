@@ -8,6 +8,9 @@
 //! Where the build directory refuses such a name on this host's home file system,
 //! the shared support re-runs this control inside a user and mount namespace with a tmpfs there.
 
+// Only Unix file systems hold a name that is not valid UTF-8, so on any other target this binary is empty.
+#![cfg(unix)]
+
 /// Imports ordinary filesystem operations for isolated fixtures.
 use std::fs;
 /// Imports the absolute path type for disposable fixtures.
@@ -15,7 +18,6 @@ use std::path::PathBuf;
 /// Imports the process runner to exercise the actual CLI.
 use std::process::Command;
 
-#[cfg(unix)]
 #[path = "support/fixture_root_taking_any_name.rs"]
 mod fixture_root_taking_any_name;
 
@@ -26,7 +28,6 @@ const BIN: &str = env!("CARGO_BIN_EXE_forbidden-strings");
 const SENTINEL: &str = "NONUTF8_WALK_NEEDLE_LONG";
 
 /// Runs the scanner from the fixture root with its own cache outside the walked tree.
-#[cfg(unix)]
 fn scan(root: &std::path::Path) -> std::process::Output {
     let cache = root.with_file_name(format!(
         "{}-cache",
@@ -42,7 +43,6 @@ fn scan(root: &std::path::Path) -> std::process::Output {
 }
 
 /// A non-UTF-8 file name is scanned by `--all` and reports its content finding.
-#[cfg(unix)]
 #[test]
 fn non_utf8_named_file_is_scanned_in_all_mode() {
     let fixture_root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));

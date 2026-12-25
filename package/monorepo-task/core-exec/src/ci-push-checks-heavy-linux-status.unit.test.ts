@@ -733,7 +733,8 @@ function resolvedOutputsOf({
 /**
  One run of the comparison program, given what the plan answered and what the jobs gave.
 
- @param options - the fixture, the plan's answers, the heavy Linux job's outputs, and the quick job's own conclusion
+ @param options - the fixture, the plan's answers, the heavy Linux job's outputs, and the conclusions of the quick job
+   and the heavy Linux job
 
  @returns the program's status, its standard output and its standard error
 
@@ -747,11 +748,15 @@ async function runStatus({
   plan,
   loopOutputs,
   quickResult,
+  loopResult = 'success',
+  extraEnvironment = {},
 }: {
   readonly fixture: Fixture;
   readonly plan: Readonly<Record<string, string>>;
   readonly loopOutputs: Readonly<Record<string, string>>;
   readonly quickResult: string;
+  readonly loopResult?: string;
+  readonly extraEnvironment?: Readonly<Record<string, string>>;
 },): Promise<{
   readonly status: number;
   readonly stdout: string;
@@ -779,9 +784,10 @@ async function runStatus({
         ...environmentOf({ fixture, },),
         PLAN: JSON.stringify(plan,),
         QUICK_RESULT: quickResult,
-        [jobVariableOf({ job: LOOP_JOB, suffix: '_RESULT', },)]: 'success',
+        [jobVariableOf({ job: LOOP_JOB, suffix: '_RESULT', },)]: loopResult,
         [jobVariableOf({ job: LOOP_JOB, suffix: '_OUTPUTS', },)]: JSON.stringify(loopOutputs,),
         ...otherJobs,
+        ...extraEnvironment,
       },
     },
   );
@@ -989,14 +995,18 @@ await describe({
           plan: planOf({ selected, },),
           loopOutputs: resolved.outputs,
           quickResult: 'success',
+          // The job's last step turns it red for the one failed task, which must not turn its siblings failed.
+          loopResult: FAILED,
         },);
         expect(status.status,).toBe(1,);
+        // The log starts with what did not pass and the job to read it in.
+        expect(status.stdout.startsWith(`1 check(s) did not pass: ${failed} (job ${LOOP_JOB})\n  ${failed}, in the job "${LOOP_JOB}": `,),).toBe(true,);
         expect(status.stdout,).toContain(`failed     ${failed}:`,);
         expect(status.stdout,).toContain(`Its own step ended "${FAILED}"`,);
         for (const id of passed) {
           expect(status.stdout,).toContain(`passed     ${id}:`,);
         }
-        expect(status.stderr,).toContain('part(s) of this run did not pass',);
+        expect(status.stderr,).toContain(`::error title=Checks that did not pass::${failed} (job ${LOOP_JOB}). This commit's status is red.`,);
       },
     },),
     it({
@@ -1036,9 +1046,43 @@ await describe({
         },);
         expect(status.status,).toBe(1,);
         expect(status.stderr,).toContain(`::error::quick ended "${FAILED}"`,);
+        expect(status.stderr,).toContain('No check is called failed, yet a job did not pass',);
+        expect(status.stdout,).not.toContain('did not pass:',);
         for (const id of selected) {
           expect(status.stdout,).toContain(`passed     ${id}:`,);
         }
+      },
+    },),
+    it({
+      name: 'calls the commit red when a job that starts the registry publish failed, though no check did',
+      fn: async () => {
+        await using fixture = await createFixture();
+        const selected = TASKS.map(function idOf(task: SubsetTask,): string {
+          return task.id;
+        },);
+        const loop = await runLoop({
+          fixture,
+          selected,
+          failingTask: '',
+        },);
+        const resolved = resolvedOutputsOf({
+          answers: loop.output,
+          jobLines: heavyLinuxJobLines(),
+        },);
+        const status = await runStatus({
+          fixture,
+          plan: planOf({ selected, },),
+          loopOutputs: resolved.outputs,
+          quickResult: 'success',
+          extraEnvironment: {
+            START_PUBLISH_AFTER_PACKAGE_TESTS_RESULT: FAILED,
+            START_PUBLISH_AFTER_THE_OTHER_PACKAGE_CHECKS_RESULT: 'skipped',
+          },
+        },);
+        expect(status.status,).toBe(1,);
+        expect(status.stderr,).toContain(`::error::start-publish-after-package-tests ended "${FAILED}"`,);
+        expect(status.stderr,).not
+          .toContain('start-publish-after-the-other-package-checks',);
       },
     },),
     //endregion What the comparison makes of the loop's answers

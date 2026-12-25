@@ -80,12 +80,59 @@
       },
     },
   },
+  // The notification C library's one source folder follows both layout rules from the start
+  // (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-desktop-notification-c-library",
+    "files": [
+      "package/desktop-notification/c-library/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // before-enter's folder tree shows who depends on whom, with no allow list: the crate is new and follows both
   // layout rules from the start (AGENTS.md rules LYD, LYL and LYF).
   {
     "name": "layout-before-enter-cli",
     "files": [
       "package/before-enter/cli/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
+  // The secret command's folder tree follows both layout rules from the start (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-secret-store-cli",
+    "files": [
+      "package/secret-store/cli/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
+  // The crate that starts a program in the nested compositor for a test is new and follows both layout rules from
+  // the start, with no allow list (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-nested-wayland-session-starting-a-program-in-a-test",
+    "files": [
+      "package/nested-wayland-session/starting-a-program-in-a-test-rust/**/*.rs",
     ],
     "rules": {
       "rust/folder-uses-links": {

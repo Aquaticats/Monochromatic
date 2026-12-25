@@ -398,6 +398,8 @@ fn the_same_present_text_has_the_same_joined_text_whether_an_optional_file_was_l
 
 // Whether `work` finished within five seconds, so a read that waits for a writer fails the control
 // instead of hanging the suite; the thread is left behind when it does not finish.
+// Only the controls with a named pipe wait for a writer, and those are Unix's.
+#[cfg(unix)]
 fn finished_within<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     let (sender, receiver) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -526,4 +528,41 @@ fn a_rules_file_that_is_a_directory_fails_at_once_naming_its_path() {
     let error = finished.expect("a directory is not a rules file");
     assert!(error.contains(&path.display().to_string()), "{error}");
     assert!(error.contains("not a plain file"), "{error}");
+}
+
+// A line the loader refuses is named with the file that holds it and that file's own line number,
+// whether it sits in a later file of the list or was appended to an earlier one,
+// and the error never carries the rule's text.
+#[test]
+fn a_refused_line_is_named_with_its_own_file_and_line() {
+    let dir = temp_dir("refused-line");
+    let later = read_ok(&[
+        required(
+            &dir,
+            "a.txt",
+            b"==> qqq-first <==\nFIRST_RULE_LONG_ENOUGH\n",
+        ),
+        required(&dir, "b.txt", b"==> qqq-second <==\n/QQQHIDDEN spaced/\n"),
+    ]);
+    let spaced = compile_err(&later);
+    assert!(spaced.contains("b.txt: line 2: a plain space"), "{spaced}");
+    assert!(!spaced.contains("QQQHIDDEN"), "{spaced}");
+    let earlier = read_ok(&[
+        required(
+            &dir,
+            "c.txt",
+            b"==> qqq-third <==\n/QQQHIDDEN/\nQQQHIDDEN_BARE\n",
+        ),
+        required(
+            &dir,
+            "d.txt",
+            b"==> qqq-fourth <==\nFOURTH_RULE_LONG_ENOUGH\n",
+        ),
+    ]);
+    let shared = compile_err(&earlier);
+    assert!(
+        shared.contains("c.txt: line 2: a '/PATTERN/FLAGS' line"),
+        "{shared}"
+    );
+    assert!(!shared.contains("QQQHIDDEN"), "{shared}");
 }

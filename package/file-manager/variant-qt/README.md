@@ -92,6 +92,15 @@ so `rust/require-rustdoc` exempts its `use` imports and trait-impl methods).
 - `build.rs`:
    registers the QML module and compiles the bridge (pure Cargo,
    no CMake).
+- `tests/`:
+   the window test,
+   which starts the built program in the repository's nested Wayland compositor
+   (`package/nested-wayland-session/cli`),
+   with no window on anybody's screen,
+   and closes its window.
+   Run it with `pants --no-pantsd export-codegen //package/file-manager/variant-qt:test.wayland`.
+   It compiles `src/cxxqt_object.rs` into itself,
+   because the package's build script links its Qt object files into every program of the package.
 - `bench/`:
    QML repro files for the scroll-recycling and teardown investigations,
    with its own `.gitignore` for the generated thumbnail pool.

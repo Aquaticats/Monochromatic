@@ -4,8 +4,9 @@
  container too.
 
  Every container here is named by this test, carries this test's labels, and is removed by this test in its own cleanup if it
- remains. A machine without an answering user manager, without an account podman, or without the image the container runs is
- skipped with the reason it gave, so this test says something there rather than failing.
+ remains. A machine without an answering user manager, without an account podman, or without the image the container runs fails
+ here with what is missing, and is passed over only when the run states that it knows, through that need's variable of
+ `fail-or-skip-a-test-whose-need-is-absent-fixture.ts`.
 
  @module
  */
@@ -24,6 +25,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -33,10 +36,16 @@ import {
   handOverOf,
   runCommandWithChildProcess,
 } from '../dist/final/node/index.mjs';
+import {
+  CONTAINER_IMAGE_ABSENT_VARIABLE,
+  PODMAN_ABSENT_VARIABLE,
+  USER_MANAGER_ABSENT_VARIABLE,
+  howToGoOnWithoutAnAbsentNeed,
+} from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 /**
  The image the test container runs, which was present in this machine's Podman image store on 2026-12-18. A machine that lacks it
- skips this test with the reason podman gave rather than pulling an image.
+ fails this test with the reason podman gave rather than pulling an image.
  */
 const IMAGE_OF_THE_CONTAINER = 'docker.io/library/node:26-slim';
 
@@ -171,14 +180,14 @@ async function ask({
 
  @param unit - the probe unit's name
 
- @returns what it said when it did not answer, and nothing when it did
+ @returns the lack of a manager when it did not answer, and nothing when it did
 
  @example
  ```ts
- const { reason } = await noManagerReason({ unit: 'probe-manager-1.service' });
+ const { lack } = await probeTheManager({ unit: 'probe-manager-1.service' });
  ```
  */
-async function noManagerReason({ unit, }: { readonly unit: string },): Promise<{ readonly reason?: string }> {
+async function probeTheManager({ unit, }: { readonly unit: string },): Promise<NeedProbe> {
   /**
    What the manager answered to the probe unit.
    */
@@ -209,7 +218,12 @@ async function noManagerReason({ unit, }: { readonly unit: string },): Promise<{
     if (detail === '') {
       detail = `status ${String(answered.status,)}`;
     }
-    return { reason: `no user manager answered: ${detail}`, };
+    return {
+      lack: {
+        reason: `no systemd user manager answered systemd-run --user: ${detail}`,
+        variable: USER_MANAGER_ABSENT_VARIABLE,
+      },
+    };
   }
   return {};
 }
@@ -494,6 +508,91 @@ async function stopOurUnit({ unit, }: { readonly unit: string },): Promise<void>
   },);
 }
 
+/**
+ The account's own podman, found beside the run's hand-over link on this process's search path.
+ */
+const ACCOUNT_PODMAN = await accountPodmanOn({ path: process.env.PATH ?? '', },);
+
+/**
+ The status `podman image exists` ends with when the store has no such image, as `podman-image-exists(1)` gives it.
+ */
+const IMAGE_NOT_IN_THE_STORE_STATUS = 1;
+
+/**
+ What the test needs: a manager that answers, an account podman that answers, and the image in its store.
+
+ @returns the first of them that is missing, or nothing when all are there
+
+ @example
+ ```ts
+ const { lack, } = await probeWhatTheContainerTestNeeds();
+ ```
+ */
+async function probeWhatTheContainerTestNeeds(): Promise<NeedProbe> {
+  /**
+   A fresh suffix for the probe units' names.
+   */
+  const suffix = freshSuffix();
+  /**
+   What the manager answered.
+   */
+  const manager = await probeTheManager({ unit: `probe-container-manager-${suffix}.service`, },);
+  if (manager.lack !== undefined) {
+    return manager;
+  }
+  if (ACCOUNT_PODMAN === NO_ACCOUNT_PODMAN) {
+    return {
+      lack: {
+        reason: 'no podman program other than a hand-over link is in any folder of this test process\'s PATH',
+        variable: PODMAN_ABSENT_VARIABLE,
+      },
+    };
+  }
+  await using folder = await makeFolder();
+  /**
+   Whether the image store holds the image the container runs.
+   */
+  const image = await askPodman({
+    podman: ACCOUNT_PODMAN,
+    words: [
+      'image',
+      'exists',
+      IMAGE_OF_THE_CONTAINER,
+    ],
+    unit: `probe-container-image-${suffix}.service`,
+    folder: folder.path,
+  },);
+  if (image.status === 0) {
+    return {};
+  }
+  /**
+   What the question printed, or how it ended when it printed nothing.
+   */
+  const printed = `${image.stdout}${image.stderr}`.trim();
+  /**
+   How the question ended, in words for the reason.
+   */
+  const ending = `podman image exists ${IMAGE_OF_THE_CONTAINER} exited ${String(image.status,)}${
+    (printed === '') ? '' : `: ${printed}`
+  }`;
+  return {
+    lack: (image.status === IMAGE_NOT_IN_THE_STORE_STATUS)
+      ? {
+        reason: `the image ${IMAGE_OF_THE_CONTAINER} is not in this account's Podman store (${ending}); this test pulls no image`,
+        variable: CONTAINER_IMAGE_ABSENT_VARIABLE,
+      }
+      : {
+        reason: `the account podman ${ACCOUNT_PODMAN} did not answer: ${ending}`,
+        variable: PODMAN_ABSENT_VARIABLE,
+      },
+  };
+}
+
+/**
+ Whether the test has what it needs, asked before the test is named.
+ */
+const WHAT_THE_CONTAINER_TEST_NEEDS = await probeWhatTheContainerTestNeeds();
+
 await describe({
   name: '',
   children: [
@@ -503,49 +602,23 @@ await describe({
         it({
           name: 'ends the named container when the unit named to the hand-over ends, and gives the container the service time bound',
           timeout: TEST_TIMEOUT_MILLISECONDS,
-          fn: async () => {
+          ...testWithItsNeeds({ ...WHAT_THE_CONTAINER_TEST_NEEDS, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             /**
              A fresh suffix shared by every name this test makes.
              */
             const suffix = freshSuffix();
             /**
-             What the manager answered to the answer probe, which skips this test when no manager answers.
+             The account's own podman, which the probe of this test's needs found.
              */
-            const { reason: managerReason, } = await noManagerReason({ unit: `probe-container-manager-${suffix}.service`, },);
-            if (managerReason !== undefined) {
-              console.log(`[container lifetime] skipped: ${managerReason}`,);
-              return;
-            }
-            /**
-             The account's own podman, found beside the run's hand-over link on this process's search path.
-             */
-            const podman = await accountPodmanOn({ path: process.env.PATH ?? '', },);
+            const podman = ACCOUNT_PODMAN;
             if (podman === NO_ACCOUNT_PODMAN) {
-              console.log('[container lifetime] skipped: no account podman is on this process\'s search path',);
-              return;
+              throw new Error('the probe of this test\'s needs passed without an account podman',);
             }
             await using folder = await makeFolder();
             /**
              The manager service name prefix shared by the Podman questions this test asks.
              */
             const questionUnitPrefix = `probe-container-question-${suffix}`;
-            /**
-             The image question asked before any container is named.
-             */
-            const imageAnswer = await askPodman({
-              podman,
-              words: [
-                'image',
-                'exists',
-                IMAGE_OF_THE_CONTAINER,
-              ],
-              unit: `${questionUnitPrefix}-image.service`,
-              folder: folder.path,
-            },);
-            if (imageAnswer.status !== 0) {
-              console.log(`[container lifetime] skipped: podman image exists ${IMAGE_OF_THE_CONTAINER} exited ${String(imageAnswer.status,)}`,);
-              return;
-            }
             /**
              The unit the hand-over is told its command belongs to, which this test stops while the container runs.
              */
@@ -666,7 +739,7 @@ await describe({
               patienceMilliseconds: CONTAINER_GONE_PATIENCE_MILLISECONDS,
             },);
             expect({ containerStateAfterTheRunUnitEnded: afterOwnUnitEnded, },).toEqual({ containerStateAfterTheRunUnitEnded: '', },);
-          },
+          }, },),
         },),
       ],
     },),

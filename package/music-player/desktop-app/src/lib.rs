@@ -900,6 +900,8 @@ pub mod search_feed;
 /// Search must work while the library is still being scanned,
 /// so the walk hands out batches as it goes.
 pub(crate) mod scan_stream;
+/// Where a walk gets what each folder holds (`src/folders_read_ahead.rs`).
+pub(crate) mod folders_read_ahead;
 
 /// What:
 ///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).
@@ -1047,19 +1049,6 @@ pub mod list_focus;
 pub mod first_run;
 
 /// What:
-///      `pub mod even_line_break;` breaks a headline into lines of about equal length (`src/even_line_break.rs`).
-/// Why:
-///       Slint breaks greedily (D150),
-///      and the rule is pure,
-///      so it is unit-tested without a font.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as evenLineBreak from "./even_line_break";
-/// ```
-pub mod even_line_break;
-
-/// What:
 ///      `pub mod system_trash_name;` what each system calls the trash (`src/system_trash_name.rs`).
 /// Why:
 ///      The menu and the messages take the word from one place.
@@ -1197,6 +1186,10 @@ pub(crate) mod controller_folder_questions;
 
 /// The controller methods for a press on a row while the folder is walked.
 pub(crate) mod controller_press_during_the_walk;
+
+/// The controller methods for a press on a shown row,
+/// which names its song.
+pub(crate) mod controller_press_on_a_shown_row;
 
 /// The rows a walk that is still running has shown.
 pub(crate) mod walked_rows;

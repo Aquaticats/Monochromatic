@@ -200,8 +200,8 @@ fn trees_first_returns_while_deletion_runs_so_other_steps_are_not_kept_waiting()
             .take(2)
             .copied()
             .collect::<Vec<Mechanism>>(),
-        vec![Mechanism::Trees, Mechanism::Podman],
-        "Podman is the first other step after the build-folder step"
+        vec![Mechanism::Trees, Mechanism::Records],
+        "the run records are the first other step after the build-folder step"
     );
     let root = scratch();
     let base: PathBuf = root.path().join("base");
@@ -236,9 +236,9 @@ fn trees_first_returns_while_deletion_runs_so_other_steps_are_not_kept_waiting()
         .expect("the trash holds the set-aside folder")
         .count();
     assert_eq!(claimed_count, 1, "the claimed folder is still in the trash");
-    // The other steps, Podman first, run here while the last folder is not removed yet.
-    let podman_started_before_removal: bool = tree.exists() == false && claimed_count == 1;
-    assert!(podman_started_before_removal);
+    // The other steps, the run records first, run here while the last folder is not removed yet.
+    let other_steps_start_before_removal: bool = tree.exists() == false && claimed_count == 1;
+    assert!(other_steps_start_before_removal);
     gate.release();
     let finished = background.finish();
     assert_eq!(finished.len(), 1);
@@ -474,6 +474,26 @@ fn one_folder_that_cannot_be_removed_whole_does_not_stop_others_and_is_not_retri
         1,
         "the folder that cannot be removed whole stays named for a person"
     );
+    // What:     The one claim in the trash is the folder this test made, and the folder inside it that nobody may write
+    //           gets its write permission back.
+    // Why:      A folder that cannot be written keeps its file, so the scratch folder could not go with this test,
+    //           and the clean-up after a whole run of the suite would meet it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(join(trash, readdirSync(trash)[0], 'debug', 'theirs'), 0o700);
+    // ```
+    let claim: PathBuf = fs::read_dir(&trash)
+        .expect("trash")
+        .next()
+        .expect("the claim that stayed")
+        .expect("an entry of the trash")
+        .path();
+    fs::set_permissions(
+        claim.join("debug").join("theirs"),
+        fs::Permissions::from_mode(0o700),
+    )
+    .expect("open the folder this test closed");
 }
 
 /// Keep a small start helper used by tests that only need the fast phase.

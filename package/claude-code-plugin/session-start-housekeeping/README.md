@@ -18,7 +18,10 @@ Runs these cleanup steps in parallel on every session startup or resume:
    `hooks`,
    `objects`,
    `refs`) from the workspace root when they are regular files
-- Removes the ephemeral `.mcp.json` file from the workspace root
+- Removes a `.mcp.json` from the workspace root when Git says that it does not track it.
+  A tracked one stays,
+  and so does one in a folder where Git cannot answer.
+  One you have written and not yet added is removed
 
 ## The daily update's state, said at session start
 

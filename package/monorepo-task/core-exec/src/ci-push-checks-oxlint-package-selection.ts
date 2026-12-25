@@ -1,174 +1,112 @@
 /**
- The package selection the Oxlint package check runs each push.
-
- A push lints the packages it changed, the packages whose lint reads a changed package or a shared lint input, and the
- packages that were red at the last run that looked at them. A package that passed and has not changed since is not
- looked at again. A lost, unreadable or malformed record lints every package.
+ The package selection the Oxlint package check runs each push: the shared per-package selection of
+ `ci-push-checks-per-package-selection.ts`, with what only the linter reads.
 
  @module
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
-  decodeOxlintRecordState,
-  isOxlintSharedReadPath,
-  isPackageFolder,
   OXLINT_ALL_PACKAGES,
   OXLINT_PACKAGES_CHECK_ID,
-  PACKAGE_FILE_PATH_MIN_PARTS,
-  PACKAGE_FOLDER_PART_COUNT,
+  OXLINT_SHARED_READ_PATTERNS,
 } from './ci-push-checks-oxlint-record-state.ts';
 import {
-  NOTHING_FOUND,
-  present,
-  type Absence,
+  jobFilesOfRange,
+  sharedPatternsWithJobFiles,
+  type JobFilesReader,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
+import {
+  decidePackageCheck,
+  type PackageDecision,
+} from './ci-push-checks-per-package-decision.ts';
+import {
+  changedFoldersOf,
+  isAmongSharedPaths,
+  orderedFoldersOf,
+  withDependentsOf,
+  type PackageSelection,
+} from './ci-push-checks-per-package-selection.ts';
+import {
+  WHOLE_TREE_START,
   type ChangedPaths,
   type RecordState,
 } from './ci-push-checks-types.ts';
+import {
+  pathsForSharedInputsOf,
+  rootBuildOfRange,
+  type RootBuildImpact,
+  type RootBuildImpactReader,
+} from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
-//region Constants
-
-/**
- How many characters of a commit a reason line names.
- */
-const SHORT_COMMIT_LENGTH = 7;
-
-//endregion Constants
-
-//region The package folder of one changed path
-
-/**
- The package folder one changed path sits in, or {@link NOTHING_FOUND} when it sits outside every package folder.
-
- @param path - repository-relative path
-
- @returns `package/<category>/<name>`, or nothing
-
- @example
- ```ts
- folderOfChangedPath('package/logger/core/src/wait.ts'); // 'package/logger/core'
- ```
- */
-function folderOfChangedPath(path: string,): Absence<string> {
-  /**
-   The path's own parts.
-   */
-  const parts = path.split('/',);
-  if ((parts.length < PACKAGE_FILE_PATH_MIN_PARTS) || (parts[0] !== 'package')) return NOTHING_FOUND;
-  /**
-   The three leading parts, which name the package folder.
-   */
-  const folder = parts.slice(
-    0,
-    PACKAGE_FOLDER_PART_COUNT,
-  )
-    .join('/',);
-  return isPackageFolder(folder,) ? present(folder,) : NOTHING_FOUND;
-}
-
-//endregion The package folder of one changed path
-
-//region Selecting the packages one push lints
+export { dependentFoldersOf, } from './ci-push-checks-per-package-selection.ts';
 
 /**
  The result of selecting the packages one run lints.
  */
-export type OxlintSelection = {
+export type OxlintSelection = PackageSelection;
+
+/**
+ Which folders the Oxlint check can lint and which the commit holds.
+ */
+export type LintableFolders = {
   /**
-   Whether every package is selected, in which case {@link packages} is empty.
+   The folders whose `BUILD` file declares an Oxlint task.
    */
-  readonly all: boolean;
+  readonly linted: ReadonlySet<string>;
   /**
-   The selected package folders, ordered, when {@link all} is false.
+   The folders the commit holds a package in.
    */
-  readonly packages: readonly string[];
+  readonly present: ReadonlySet<string>;
 };
 
 /**
- Every package folder that declares one folder as a dependency, directly or through another folder.
+ The red packages that stay selected: every one the commit still holds, whether or not it still declares the task, so a
+ lost task cannot turn a red package green. One that left the tree is let go.
 
- @param graph - the dependency graph of the commit under test
+ @param redPackages - packages the last record said were red
 
- @returns a map from a folder to the folders whose lint reads it
+ @param lintable - what can be linted, or nothing to keep every red package
 
- @example
- ```ts
- dependentFoldersOf(graph).get('package/logger/core'); // ['package/consumer/core']
- ```
- */
-export function dependentFoldersOf(graph: DependencyGraph,): ReadonlyMap<string, readonly string[]> {
-  /**
-   Every folder that declares another, in the order the graph lists them.
-   */
-  const dependents = new Map<string, string[]>();
-  for (const [folder, declares,] of graph.declares) {
-    for (const dependency of declares) {
-      /**
-       The list of folders that already depend on this one.
-       */
-      const list = dependents.get(dependency,);
-      if (list === undefined) dependents.set(
-        dependency,
-        [folder,],
-      );
-      else if (!list.includes(folder,)) list.push(folder,);
-    }
-  }
-  return dependents;
-}
-
-/**
- Every folder whose lint reads one changed folder, itself included.
-
- @param folder - the changed package folder
-
- @param dependents - reverse dependency map
-
- @returns the folder and every folder that depends on it, directly or transitively
+ @returns the red packages to keep
 
  @example
  ```ts
- foldersReadingChangedPackage({ folder: 'package/logger/core', dependents: dependentFoldersOf(graph) });
+ keptRedPackagesOf({ redPackages: ['package/a/core'] });
  ```
  */
-function withDependentsOf({
-  folder,
-  dependents,
+function keptRedPackagesOf({
+  redPackages,
+  lintable,
 }: {
-  readonly folder: string;
-  readonly dependents: ReadonlyMap<string, readonly string[]>;
+  readonly redPackages: readonly string[];
+  readonly lintable?: LintableFolders;
 },): readonly string[] {
-  /**
-   The folders seen so far, in the order they were reached.
-   */
-  const seen = new Set<string>([folder,],);
-  /**
-   The folders still to follow.
-   */
-  const stack = [folder,];
-  while (stack.length > 0) {
-    /**
-     The folder at the top of the stack, taken off so it is never followed twice.
-     */
-    const current = stack.pop() ?? '';
-    for (const dependent of dependents.get(current,) ?? []) {
-      if (seen.has(dependent,)) continue;
-      seen.add(dependent,);
-      stack.push(dependent,);
-    }
-  }
-  return [...seen,];
+  if (lintable === undefined) return redPackages;
+  return redPackages.filter(function isHeld(folder: string,): boolean {
+    return lintable.present
+      .has(folder,);
+  },);
 }
 
 /**
  The packages one push lints: the changed packages, every package whose lint reads a changed package or a shared lint
- input, and every package that was red at the last run that looked at it.
+ input, and every package that was red at the last run that looked at it. Of the changed ones and their dependents only
+ those that declare an Oxlint task are kept, so a list that resolves to no task is never a normal answer.
 
  @param changed - the check's range, or `start: whole-tree` for every package
 
  @param graph - the dependency graph of the commit under test
 
  @param redPackages - packages the last record said were red
+
+ @param lintable - what can be linted, or nothing to keep every folder
+
+ @param rootBuild - what the range's change of the root `BUILD` reaches, or nothing when it was not read by content, which
+   leaves that file a shared input
+
+ @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
+   a shared input
 
  @returns all packages, or the selected package folders ordered
 
@@ -181,68 +119,130 @@ export function selectOxlintPackages({
   changed,
   graph,
   redPackages,
+  lintable,
+  rootBuild,
+  jobFiles,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
   readonly redPackages: readonly string[];
+  readonly lintable?: LintableFolders;
+  readonly rootBuild?: RootBuildImpact;
+  readonly jobFiles?: readonly string[];
 },): OxlintSelection {
-  if (changed.start === 'whole-tree') {
-    return {
-      all: true,
-      packages: [],
-    };
-  }
   /**
    The changed paths, in the order the range listed them.
    */
   const paths = [...changed.paths,];
-  if (paths.some(function isShared(path: string,): boolean {
-    return isOxlintSharedReadPath(path,);
-  },)) {
+  /**
+   The inputs that select every package.
+   */
+  const shared = sharedPatternsWithJobFiles({
+    patterns: OXLINT_SHARED_READ_PATTERNS,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+  },);
+  if ((changed.start === WHOLE_TREE_START)
+    || pathsForSharedInputsOf({
+      paths,
+      rootBuildWasRead: rootBuild !== undefined,
+    },)
+      .some(function isShared(path: string,): boolean {
+        return isAmongSharedPaths({
+          path,
+          patterns: shared,
+        },);
+      },)) {
     return {
       all: true,
       packages: [],
     };
   }
+  if (rootBuild?.all === true) return {
+    all: true,
+    packages: [],
+    reason: `${rootBuild.reason}, so it lints every package`,
+  };
   /**
-   The folders selected because something they lint reads changed.
+   The changed packages, those whose lint reaches a changed target of the root, and every package that depends on one of
+   them.
    */
-  const selected = new Set<string>(redPackages,);
-  /**
-   The reverse dependency map, read once for this selection.
-   */
-  const dependents = dependentFoldersOf(graph,);
-  for (const path of paths) {
-    /**
-     The package folder this changed path belongs to, when it belongs to one.
-     */
-    const folder = folderOfChangedPath(path,);
-    if (!folder.present) continue;
-    for (const affected of withDependentsOf({
-      folder: folder.value,
-      dependents,
-    },)) selected.add(affected,);
-  }
+  const reached = withDependentsOf({
+    folders: [
+      ...changedFoldersOf(paths,),
+      ...(rootBuild?.reached ?? []),
+    ],
+    graph,
+  },);
   return {
     all: false,
-    packages: [...selected,].toSorted(function byPath(
-      left: string,
-      right: string,
-    ): number {
-      return left.localeCompare(right,);
-    },),
+    packages: orderedFoldersOf([
+      ...keptRedPackagesOf({
+        redPackages,
+        ...(lintable === undefined ? {} : { lintable, }),
+      },),
+      ...[
+        ...reached,
+        ...(rootBuild?.listed ?? []),
+      ].filter(function canBeLinted(folder: string,): boolean {
+        return lintable?.linted
+          .has(folder,)
+          ?? true;
+      },),
+    ],),
   };
 }
 
-//endregion Selecting the packages one push lints
+/**
+ The package list that names every package. It is the mark the linter's own step finds them by, from the tracked TypeScript
+ files, unless a red package no longer declares the task: the step would pass over it, so the packages are then listed.
 
-//region The plan's decision for this check
+ @param redPackages - packages the last record said were red
+
+ @param lintable - what can be linted, or nothing
+
+ @returns the mark for every package, or every lintable folder and the kept red ones
+
+ @example
+ ```ts
+ everyLintedPackage({ redPackages: [] }); // '*'
+ ```
+ */
+function everyLintedPackage({
+  redPackages,
+  lintable,
+}: {
+  readonly redPackages: readonly string[];
+  readonly lintable?: LintableFolders;
+},): string {
+  if (lintable === undefined) return OXLINT_ALL_PACKAGES;
+  /**
+   Whether a red package the commit holds declares no task.
+   */
+  const lostTask = keptRedPackagesOf({
+    redPackages,
+    lintable,
+  },)
+    .some(function lacksTask(folder: string,): boolean {
+      return !lintable.linted
+        .has(folder,);
+    },);
+  return lostTask
+    ? orderedFoldersOf([
+      ...lintable.linted,
+      ...keptRedPackagesOf({
+        redPackages,
+        lintable,
+      },),
+    ],)
+      .join(' ',)
+    : OXLINT_ALL_PACKAGES;
+}
 
 /**
  The plan's decision for the Oxlint package check on one run.
 
- The check runs when it has packages to lint or every package is selected. A push to main reads the state its own record
- carries; a run with no usable record, or one whose read failed, lints every package, which is the coverage-safe answer.
+ The linter reads every package when its record cannot be read, because a commit that was not linted would otherwise
+ stay unlinted until it changes again.
 
  @param record - what the record store answered for this check
 
@@ -253,6 +253,13 @@ export function selectOxlintPackages({
  @param changedPathsFrom - reads the range from one commit to this head, at most once per commit
 
  @param graph - the dependency graph of the commit under test
+
+ @param lintable - what can be linted, or nothing to select by folders alone
+
+ @param rootImpactFrom - reads what the root `BUILD`'s change reaches from one commit, or nothing to keep that file a
+   shared input
+
+ @param jobFilesFrom - reads the files the job runs, or nothing to keep all of the task folder a shared input
 
  @returns the check's decision, with its package list when it runs
 
@@ -267,198 +274,59 @@ export async function decideOxlintCheck({
   requestChanged,
   changedPathsFrom,
   graph,
+  lintable,
+  rootImpactFrom,
+  jobFilesFrom,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
   readonly requestChanged: ChangedPaths;
   readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
   readonly graph: DependencyGraph;
-},): Promise<{
-  readonly id: string;
-  readonly run: boolean;
-  readonly start: string;
-  readonly reason: string;
-  readonly record: 'never' | 'on-success' | 'always';
-  readonly packages: string;
-  readonly fail: false;
-}> {
-  /**
-   The record instruction a run that writes records gives a check it starts, or `never` on a run that writes none.
-   */
-  const whenRunning = kind === 'push-main' ? 'on-success' : 'never';
-  if (kind === 'dispatch') {
-    return {
+  readonly lintable?: LintableFolders;
+  readonly rootImpactFrom?: RootBuildImpactReader;
+  readonly jobFilesFrom?: JobFilesReader;
+},): Promise<PackageDecision> {
+  return await decidePackageCheck({
+    check: {
       id: OXLINT_PACKAGES_CHECK_ID,
-      run: true,
-      start: 'whole-tree',
-      reason: 'a manual dispatch runs every check over the whole tree',
-      record: 'never',
-      packages: OXLINT_ALL_PACKAGES,
-      fail: false,
-    };
-  }
-  if (kind === 'schedule') {
-    return {
-      id: OXLINT_PACKAGES_CHECK_ID,
-      run: true,
-      start: 'whole-tree',
-      reason: 'the daily run starts the whole Linux profile over the whole tree',
-      record: 'never',
-      packages: OXLINT_ALL_PACKAGES,
-      fail: false,
-    };
-  }
-  if (kind === 'request') {
-    /**
-     The packages the request's cumulative range selects.
-     */
-    const selection = selectOxlintPackages({
-      changed: requestChanged,
-      graph,
-      redPackages: [],
-    },);
-    if (selection.all) {
-      return {
-        id: OXLINT_PACKAGES_CHECK_ID,
-        run: true,
-        start: requestChanged.start,
-        reason: 'the request changes what every package\'s lint reads',
-        record: 'never',
-        packages: OXLINT_ALL_PACKAGES,
-        fail: false,
-      };
-    }
-    if (selection.packages
-      .length
-      === 0) {
-      return {
-        id: OXLINT_PACKAGES_CHECK_ID,
-        run: false,
-        start: requestChanged.start,
-        reason: 'nothing the TypeScript packages\' lint reads changed in the request',
-        record: 'never',
-        packages: '',
-        fail: false,
-      };
-    }
-    return {
-      id: OXLINT_PACKAGES_CHECK_ID,
-      run: true,
-      start: requestChanged.start,
-      reason: `lints ${String(selection.packages
-        .length,)} package(s) the request changed`,
-      record: 'never',
-      packages: selection.packages
-        .join(' ',),
-      fail: false,
-    };
-  }
-  if (kind === 'push-other') {
-    return {
-      id: OXLINT_PACKAGES_CHECK_ID,
-      run: true,
-      start: 'whole-tree',
-      reason: 'a push to another branch reads the whole tree',
-      record: 'never',
-      packages: OXLINT_ALL_PACKAGES,
-      fail: false,
-    };
-  }
-  if (record.kind !== 'found') {
-    return {
-      id: OXLINT_PACKAGES_CHECK_ID,
-      run: true,
-      start: 'whole-tree',
-      reason: record.kind === 'unreadable'
-        ? `its record could not be read, so it lints every package: ${record.message}`
-        : 'no record of a passed run, so it lints every package',
-      record: whenRunning,
-      packages: OXLINT_ALL_PACKAGES,
-      fail: false,
-    };
-  }
-  /**
-   The state token the record step carried, or nothing when it carried none.
-   */
-  const recordState = record.state === undefined ? NOTHING_FOUND : present(record.state,);
-  /**
-   The red packages the record's state token holds, or why it cannot be read.
-   */
-  const decoded = decodeOxlintRecordState(recordState,);
-  if (!decoded.present) {
-    return {
-      id: OXLINT_PACKAGES_CHECK_ID,
-      run: true,
-      start: 'whole-tree',
-      reason: `${decoded.reason}, so it lints every package`,
-      record: whenRunning,
-      packages: OXLINT_ALL_PACKAGES,
-      fail: false,
-    };
-  }
-  /**
-   What changed since the commit the record names.
-   */
-  const changed = await changedPathsFrom(record.commit,);
-  /**
-   The packages this push lints.
-   */
-  const selection = selectOxlintPackages({
-    changed,
-    graph,
-    redPackages: decoded.value,
+      words: {
+        does: 'lints',
+        reads: 'lint reads',
+      },
+      everyPackage: function everyPackageOfLint(redPackages: readonly string[],): string {
+        return everyLintedPackage({
+          redPackages,
+          ...(lintable === undefined ? {} : { lintable, }),
+        },);
+      },
+      unreadableStore: 'runs-every-package',
+      select: async function selectForLint({
+        changed,
+        redPackages,
+      }: {
+        readonly changed: ChangedPaths;
+        readonly redPackages: readonly string[];
+      },): Promise<OxlintSelection> {
+        return selectOxlintPackages({
+          changed,
+          graph,
+          redPackages,
+          ...(lintable === undefined ? {} : { lintable, }),
+          ...(await rootBuildOfRange({
+            changed,
+            ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),
+          },)),
+          ...(await jobFilesOfRange({
+            changed,
+            ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
+          },)),
+        },);
+      },
+    },
+    record,
+    kind,
+    requestChanged,
+    changedPathsFrom,
   },);
-  if (selection.all) {
-    return {
-      id: OXLINT_PACKAGES_CHECK_ID,
-      run: true,
-      start: record.commit,
-      reason: 'a change to what every package\'s lint reads selects every package',
-      record: whenRunning,
-      packages: OXLINT_ALL_PACKAGES,
-      fail: false,
-    };
-  }
-  /**
-   The commit in the short form a reason line names.
-   */
-  const shortCommit = record.commit
-    .slice(
-    0,
-    SHORT_COMMIT_LENGTH,
-    );
-  if (selection.packages
-    .length
-    === 0) {
-    return {
-      id: OXLINT_PACKAGES_CHECK_ID,
-      run: false,
-      start: record.commit,
-      reason: `nothing the packages' lint reads changed since ${shortCommit} and no package is red`,
-      record: 'always',
-      packages: '',
-      fail: false,
-    };
-  }
-  /**
-   How many packages the record still carries as red.
-   */
-  const redCount = decoded.value
-    .length;
-  return {
-    id: OXLINT_PACKAGES_CHECK_ID,
-    run: true,
-    start: record.commit,
-    reason: redCount > 0
-      ? `lints ${String(selection.packages
-        .length,)} package(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
-      : `lints ${String(selection.packages
-        .length,)} changed package(s) since ${shortCommit}`,
-    record: whenRunning,
-    packages: selection.packages
-      .join(' ',),
-    fail: false,
-  };
 }
-
-//endregion The plan's decision for this check

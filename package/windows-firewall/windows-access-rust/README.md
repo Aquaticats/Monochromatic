@@ -165,4 +165,9 @@ an App Paths key,
 test certificates and scratch files,
 and start a copied test executable through a junction.
 Tests that change system state restore or delete only what they made.
+They take turns:
+`SYSTEM_TEST_LOCK` sees to that when one process runs them all,
+and `.config/nextest.toml` when cargo-nextest starts a process for each.
+Run at the same time,
+they undo each other's rules and fail.
 Ignored tests measure the folder search and the rule operations.

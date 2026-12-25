@@ -5728,3 +5728,504 @@ which on a drive that knows only whole files comes to more than a terabyte for a
 
 The numbers and the ways that were not taken are in
 [the facts file on a cloud drive](plan-the-levels-file-on-a-cloud-drive.md).
+
+### D160. The desktop player answers media keys and the system's media controls (2026-12-24T18:51:49-05:00)
+
+On 2026-12-24 a trial of the Flatpak showed that media keys,
+headphone buttons and the player panel of the desktop do nothing,
+with and without Flatpak,
+because the player offers no such service on any desktop system.
+Asked whether it should,
+with "All three systems",
+"Linux first" and "Leave it" to choose from,
+the owner chose "All three systems":
+Linux,
+macOS and Windows.
+
+What the question said about it holds:
+
+- The player tells the system the song's title,
+  its folder and whether it plays,
+  and the system sends back play,
+  pause,
+  next,
+  previous and seek.
+- Nothing is stored and no permission is asked for.
+- The title can show in the system's panel and,
+  as the person has set their system,
+  on the lock screen.
+- There are no cover pictures (D19).
+
+D102 says "Media and volume keys stay with the operating system".
+That stands:
+the app binds none of these keys itself,
+the system receives them and passes them on.
+Volume stays with the system altogether (D43).
+
+### D161. Every font size is in the catalog (2026-12-24T19:34:48-05:00)
+
+The owner,
+about the 11 pixels typed straight into the key badge in `ui/focus.slint`:
+"Fix that.
+And add a decision to music player saying every font size must be cataloged."
+Asked for with it,
+instead of a new entry for 11:
+"Make it use our 12 instead."
+
+So every font size in the player comes from the catalog,
+and none is typed in where a text is drawn.
+The key badge takes `Theme.body-small`,
+which is 12.
+
+How that is read here (**Written by Claude**):
+
+- On the desktop the catalog is the type scale in `ui/theme.slint`
+  and the four sizes a person can change in `ui/text_size.slint` (D145).
+  What a person sets there is their own choice and needs no entry.
+- On Android it is the typography of the app's Material theme.
+- A catalog size multiplied by the system's text scale is still that size.
+- A new entry is a new text size,
+  which D150 rules out for now.
+  A text that seems to need one takes the nearest size there is.
+
+### D162. In a short window the deck becomes a round button (2026-12-24T19:57:11-05:00)
+
+At 370 by 427 pixels the playback controls left one track row in view.
+Seven ways out were built and shown;
+the owner took none of them and answered:
+"A short window:
+Deck becomes a FAB.
+[a video]
+Click/scroll anywhere else to dismiss full deck.
+The FAB's 'icon' is 'first char of current album',
+'first char of current track',
+'play pause status',
+'current mode',
+each in a quarter."
+
+The video (`radial-04-radialarc-v5-remapped.webm`) is Material Design's radial transformation:
+a press on the button sends it along an arc to where the card will stand,
+while its circle grows until the card fills it.
+Closing runs the same way back.
+In the video the background darkens;
+here it does not ("No darkening list").
+
+So:
+
+- In a short window a round button floats over the list,
+  and the list has the room the deck took.
+- Pressing it turns it into the full deck,
+  with every control the deck has.
+- A click or a scroll anywhere else turns the deck back into the button.
+- The button shows four things,
+  a quarter each:
+  the first character of the current album,
+  the first character of the current track,
+  whether it plays or is paused,
+  and the current mode.
+
+How the rest is read (**Written by Claude**,
+and the owner can overrule each point):
+
+- A window is short when the full deck would leave less than two track rows in view.
+- The album is the folder the deck names,
+  and both characters are the first ones of what the deck shows,
+  as they stand there.
+  A character is what a reader takes for one,
+  also when it is made of several code points.
+- The quarters stand in the order the owner named them:
+  album and track above,
+  play status and mode below.
+- The button is one target.
+  Its quarters show and are not pressed one by one,
+  because a quarter is smaller than the 48 pixels a target has.
+- Escape closes it too,
+  and the shortcuts work without opening it.
+- With the system's reduced motion the deck appears and goes without travelling.
+- The letters take a size from the catalog (D161).
+
+Asked the same day what a click beside the open deck does,
+and whether Android gets the button too,
+the owner answered (2026-12-24T20:09:08-05:00):
+"No darkening list.
+Close and act."
+And:
+"Both now".
+
+So the list behind the open deck stays as bright as it is,
+a click there closes the deck and does what it does without a deck,
+such as playing the song it hits,
+and a scroll closes it and moves the list.
+The desktop and the Android app are built at the same time.
+
+The owner on the built button and its recording (2026-12-24T21:38:43-05:00):
+
+- The upper right quarter shows "Always the very first character" of the track,
+  also when that is a digit of its number.
+- "56px is enough.
+  You can in fact check the math.
+  assume 16px font size."
+  The math:
+  in a circle of 56 pixels a square of 16 fits into each quarter,
+  with 2 pixels to the middle and 2 to the edge.
+  So letters and marks are 16 pixels,
+  a size of the catalog.
+- The opened controls stand "At the bottom".
+- "No lines between the quarters.
+  Approve everything else."
+  Approved with that:
+  for the mode the marks of what gets played
+  (a numbered list,
+  a folder with the shuffle arrows and so on),
+  sound bars for playing and two bars for paused,
+  a shadow with a thin edge in place of darkening.
+
+The owner on the button built for Android (2026-12-24T23:04:22-05:00),
+which had opened a floating card in the middle of the window:
+
+"This ain't it.
+The FAB and deck should always be at their usual positions
+(so phone held sideways would have the fab on right bottom corner of left half
+and expands into a deck taking up the bottom of left half)."
+
+How that is read (**Written by Claude**):
+
+- The opened deck is the deck of a tall window,
+  at the same place and of the same width,
+  height and shape:
+  in one column across the whole bottom,
+  with two panes across the bottom of the left one.
+  It lies over the list there and takes no room from it.
+  There is no card of its own,
+  so no margin,
+  rounded corner or width limit.
+- The button stands in the lower corner,
+  at the end of the line,
+  of the area that deck takes.
+- Only the list under the button keeps room at its end;
+  with two panes the track list keeps its whole height.
+- Everything outside that deck is "beside it".
+- The opened deck never covers the top row or the header,
+  as in a tall window.
+  Where the rest is too low for the whole deck,
+  as in a window of 360 by 360,
+  the deck scrolls inside.
+  So a click or a finger always finds a place beside it.
+
+What it does when the system asks for less motion is decided in D172:
+it appears and goes at once.
+
+The owner on the page with the pictures and recordings of the desktop's finished button (2026-12-25T01:34:15-05:00):
+"You just opened a page.
+I approve it."
+That covers the desktop as built,
+also the open deck that leaves the top row free.
+The Android button is shown on its own.
+
+The owner on the page with the pictures and recordings of the Android button and deck (2026-12-25T02:28:10-05:00):
+"Right,
+but the message goes to the right half,
+because then it doesn't need to dodge."
+So button and deck are accepted as on that page.
+With two halves side by side a message stands at the bottom of the right half,
+at the same place whether the deck is open or not,
+and nothing lifts it.
+That it holds in a tall window with two halves too,
+such as on an unfolded phone,
+is the owner's answer of 2026-12-25T02:30:21-05:00:
+"Right half there too".
+The desktop app already did so.
+In one column,
+such as in split screen,
+there is no right half:
+there it stays over the button or the opened deck,
+as built (**Written by Claude**).
+
+Turned down with the floating card:
+a smallest window height,
+title lines that give way first,
+one button for the four modes,
+list and controls that scroll as one,
+controls beside the list,
+and the row of these one after another.
+
+### D163. Undo by keyboard works while its message is there (2026-12-24T20:02:24-05:00)
+
+The owner,
+on bringing a deleted track back with the keyboard:
+"Ctrl+Z only while the message is there."
+
+So Ctrl+Z,
+on the Mac ⌘Z,
+does what the button `Undo` in the message does,
+on the desktop and on Android with a keyboard.
+Once the message is gone it does nothing,
+and nothing is remembered longer than the message shows.
+
+### D164. The desktop pauses when the headphones are pulled out (2026-12-24T20:02:24-05:00)
+
+The owner,
+between pausing and going on through the speakers:
+"Pause".
+
+It is what the phone does.
+Music never starts to come out loud because a plug or a radio link was lost.
+
+### D165. Files that are only in the cloud are measured like all others (2026-12-24T20:02:24-05:00)
+
+OneDrive,
+iCloud and Google Drive list files that are not on the computer until something reads them.
+Measuring all of them downloads the whole library.
+The owner,
+asked whether to measure only those already there:
+"We talked about this,
+measure all anyway."
+
+So the background measuring makes no exception for them,
+as the owner had said before
+("Everything,
+in the bg").
+
+### D166. In a narrow window "Open folder" becomes an icon button (2026-12-24T20:02:24-05:00)
+
+The owner,
+on a folder name that is cut beside the button:
+"the button becomes an icon button in this case."
+
+This widens D139.
+There the label went only when the name then fitted whole;
+now it goes whenever the name is cut and gets more room without it.
+Tooltip,
+spoken name and the 48 px target stay as D139 has them,
+on the desktop and on Android.
+
+### D167. Two lines are laid out as well as limits allow (2026-12-24T20:02:24-05:00)
+
+Asked to choose between lines of equal length and letters that are never spaced out,
+the owner took neither:
+"we are using a pretext-like algorithm to layout the text as good as it can be within limits."
+
+So the layout of `paired-text` stays as it is,
+with the limits it has:
+up to 0.022 of the letter size to fit a line,
+and up to 0.088 to give two lines of a name the same right edge.
+The second one comes from the study of 2026-12-18,
+where the owner chose "Rebalance and fit" with letters spaced that far before their eyes
+([the record](HANDOFF.md)).
+A line that would need more stays shorter than the other.
+
+The owner on that second limit when Claude had read the answer as ruling it out:
+"wouldn't that be fine?"
+It is.
+
+### D168. The Flatpak may ask the system about drives (2026-12-24T20:02:24-05:00)
+
+The owner,
+on letting the Flatpak talk to UDisks so that it lets go of a drive that is ejected:
+"yes".
+
+The package names that one permission,
+and what for,
+beside those of D153.
+
+### D169. Other apps on Android see a part of a long queue (2026-12-24T20:03:15-05:00)
+
+The owner,
+on what an app that controls the player gets to see of the queue:
+"a part".
+
+That is up to 1,000 songs around the one playing,
+and the part moves with it.
+With shuffle over everything the whole queue would take more memory than Android gives the app
+from about 180,000 songs on (worked out,
+not seen).
+The notification,
+the lock screen,
+the car,
+watches and headphones show no list,
+so nothing changes there.
+
+### D170. The question about notifications says what they are for (2026-12-24T20:04:27-05:00)
+
+The owner first asked whether the system's own dialog can show the reason,
+and then decided:
+"On systems where we can suggest what we're using the permission for,
+just show it unprompted.
+On systems where we can't,
+display a snackbar saying what the permission is for while the allow/deny system dialog is pending."
+
+So the app asks by itself,
+and nobody has to find a row in the settings first:
+
+- Where the system's dialog takes a text from the app,
+  the reason stands in the dialog and nothing else is shown.
+- Where it takes none,
+  a snackbar says what the permission is for while the dialog waits for an answer,
+  and goes with the answer.
+
+What each system can do,
+looked up on this day:
+
+- macOS takes no text.
+  Apple's list of [reason texts](https://developer.apple.com/documentation/bundleresources/protected-resources) has none for notifications,
+  and the [request](https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/requestauthorization%28options:completionhandler:%29)
+  takes only the kinds of notification.
+- Android shows none either.
+  Android 17 has `android:purposeString` for a permission,
+  which "may appear in the runtime permission grant dialog"
+  (`attrs_manifest.xml` of its SDK).
+  Tried on the emulator the same evening with Android 17 QPR2 (API 37.2) and the newest Canary:
+  an app with the text installs,
+  and the dialog is the same with and without it,
+  for notifications and for the music of the device.
+  The system's switch for it is compiled in as off,
+  no code of the dialog reads it,
+  and the SDK of Android 18 Beta 2 has the attribute no more.
+  Not tried on a phone.
+- Linux and Windows do not ask.
+
+How the rest is read (**Written by Claude**):
+
+- The moment stays that of D151:
+  once in the life of the app,
+  at the first measuring.
+  On the Mac this is new;
+  until now it asked only on a press in Settings.
+- A refusal is final,
+  as D151 has it.
+  The page of D152 is where a person changes their mind.
+- The permission for the music of the device is still asked for only on a press (D151).
+- As no system that asks shows a reason today,
+  the snackbar is the way on Android and on the Mac.
+
+### D171. Songs are opened from a file manager, never from inside the app (2026-12-24T22:06:32-05:00)
+
+The owner:
+"Avoid supporting opening a file or multiple files from a file manager from inside the app,
+ever;
+still properly support opening a file or multiple files from a file manager by clicking inside a file manager invoking our app;
+in situations where we'd have full control of the dir we open the most common parent dir;
+in situations where we'd not have full control of the dir and only have visibility into the opened files,
+we call it a virtual folder."
+
+What this replaces:
+until this day only Linux offered the player for songs,
+several songs at once ended it with "unexpected argument",
+and a song that was opened was selected but not played.
+From inside,
+both apps offer only folders,
+and that stays so.
+
+How the rest is read (**Written by Claude**):
+
+- It holds for Linux,
+  the Flatpak,
+  Windows,
+  the Mac and Android.
+  A virtual folder is what the Flatpak and Android get when the system hands over songs and not their folder.
+- The most common parent is the deepest folder that holds all the opened songs;
+  for one song it is the song's own folder.
+  It is opened like a folder a person chose,
+  except for the next start.
+- The owner on the next ordinary start (2026-12-24T22:42:09-05:00),
+  between "My own folder again" and "The folder of that song":
+  "My own folder again".
+  So what comes in from outside is a visit:
+  the next start shows the folder the person chose with "Open folder",
+  at the place where they stopped there.
+  It holds for a real folder,
+  a virtual one and songs from several drives alike.
+  A folder or song named on the command line comes in the same way and is a visit too
+  (**Written by Claude**).
+- The first of the opened songs is selected,
+  and "Auto-play on select" in Settings decides whether it plays
+  (D129,
+  on by default since D133),
+  as for a song clicked in the list.
+  The owner pointed to that setting (2026-12-24T22:07:18-05:00).
+  Until then the desktop passed it over:
+  only `--start-playing` on the command line made a named song play.
+- A virtual folder lists the opened songs and nothing else.
+  Nothing is written beside them;
+  their levels go to the private cache.
+- A song can be moved to the trash from there only where Undo can put it back:
+  yes for ordinary files on several drives,
+  no for songs the Flatpak or Android was only lent.
+- A player that already runs takes the songs,
+  and no second one starts.
+- Songs from different drives have no folder in common that anybody means,
+  so they make a virtual folder too.
+- The documents used "virtual folder" for the pages named by a letter;
+  those get another word,
+  so the term means one thing.
+
+### D172. Less motion takes away the big movement and leaves the small animations (2026-12-25T01:24:13-05:00)
+
+The owner,
+first about the Mac (2026-12-25T01:22:52-05:00):
+"Mac's reduce motion is different than everyone else's.
+Even with reduce motion,
+Mac only eliminates some animations."
+Then for every system:
+"And what we really should do for reduce motion on every platform:
+as in Android dev settings terminology,
+animator animations are not eliminated,
+unless Android dev settings explicitly turns that one off too."
+
+Asked what the round button of D162 does then,
+which travels and grows into the full controls,
+the owner chose "At once" over a fade and over keeping the movement.
+
+So,
+on every system that asks for less motion:
+
+- The round button and its deck change places at once,
+  with nothing in between.
+- The small animations stay:
+  changes of color,
+  check marks,
+  short fades,
+  a switch that slides over.
+
+How each system says it (**Written by Claude** from the sources linked):
+
+- Android has three scales:
+  for windows,
+  for transitions and for animators.
+  With the scale for windows or for transitions at zero the big movement goes.
+  With the scale for animators at zero everything goes.
+  The accessibility setting `Remove animations`
+  [sets all three to zero](https://android.googlesource.com/platform/packages/apps/Settings/+/refs/heads/main/src/com/android/settings/accessibility/DisableAnimationsPreferenceController.java),
+  so an app cannot tell it from the developer settings,
+  and everything goes there too.
+- macOS asks an app to
+  [avoid large animations](https://developer.apple.com/documentation/appkit/nsworkspace/accessibilitydisplayshouldreducemotion),
+  which is this rule.
+- Linux says it through the
+  [settings portal](https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/main/data/org.freedesktop.portal.Settings.xml).
+- On Windows Slint 1.19 drops every animation by itself when the system's animations are off.
+  The player has to keep the small ones there.
+
+### D173. Measuring uses several cores also while music plays (2026-12-25T03:10:00-05:00)
+
+Android measures with one thread while the phone charges.
+Claude proposed several threads there while no music plays.
+The owner:
+"even when music is playing."
+And on Claude's condition that nobody is using the phone (2026-12-25T03:12:00-05:00):
+"exempt when our app is in the foreground"
+"...and is the only app visible."
+
+It goes with the owner's words of 2026-12-23 on measuring everything in the background:
+"'on a phone it also slows down what you want to hear' - not necessarily true if we are smart."
+
+So several threads measure while nobody uses the phone,
+and while the player itself is in front and the only app visible.
+While another app is visible,
+also beside the player in split screen,
+one thread measures.
+Music never lowers the number:
+what keeps it whole is that what is heard is read and decoded first.
+How many threads,
+and by what Android tells that the phone is in use,
+is found by the run that builds it (**Written by Claude**).

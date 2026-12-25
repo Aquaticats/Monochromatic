@@ -62,6 +62,108 @@ export function gcloudCommand(): readonly [
   },);
 }
 
+/**
+ Environment variable naming the command that runs `ssh`, as a JSON array of
+ non-empty strings.
+ */
+export const GCLOUD_SSH_COMMAND_ENV = 'MVM_GCLOUD_SSH_COMMAND';
+
+/**
+ Environment variable naming the command that runs `scp`, as a JSON array of
+ non-empty strings.
+ */
+export const GCLOUD_SCP_COMMAND_ENV = 'MVM_GCLOUD_SCP_COMMAND';
+
+/**
+ Environment variable naming the seconds a kept SSH connection stays open with no
+ call on it.
+ */
+export const GCLOUD_CONNECTION_IDLE_ENV = 'MVM_GCLOUD_CONNECTION_IDLE_SECONDS';
+
+/**
+ Environment variable naming the milliseconds the `true` that shows a kept
+ connection alive may take.
+ */
+export const GCLOUD_CONNECTION_PROBE_ENV = 'MVM_GCLOUD_CONNECTION_PROBE_MS';
+
+/**
+ Seconds a kept SSH connection stays open with no call on it, unless
+ {@link GCLOUD_CONNECTION_IDLE_ENV} says otherwise: long enough to carry the
+ calls a gate makes in a row, short enough that nothing stays behind.
+ */
+const DEFAULT_CONNECTION_IDLE_SECONDS = 60;
+
+/**
+ The command mvm runs for one OpenSSH program: the executable and any leading
+ arguments.
+
+ @param variable - environment variable that may name the command
+
+ @param program - program run when the variable is unset or empty
+
+ @returns executable followed by its leading arguments
+
+ @throws {@link ToolCommandConfigError} when the variable is not a JSON array of non-empty strings
+
+ @example
+ ```ts
+ gcloudOpenSshCommand({ variable: GCLOUD_SSH_COMMAND_ENV, program: 'ssh' }); // ['ssh']
+ ```
+ */
+export function gcloudOpenSshCommand({
+  variable,
+  program,
+}: {
+  readonly variable: string;
+  readonly program: 'scp' | 'ssh';
+},): readonly [
+  string,
+  ...string[],
+] {
+  /**
+   Value of the variable, empty text when unset.
+   */
+  const value = process.env[variable] ?? '';
+  if (value === '') {
+    return [program,];
+  }
+  return parseToolCommand({
+    example: JSON.stringify([program,],),
+    value,
+    variable,
+  },);
+}
+
+/**
+ Seconds a kept SSH connection stays open with no call on it, from
+ {@link GCLOUD_CONNECTION_IDLE_ENV} or the default.
+
+ @returns the seconds
+
+ @throws Error when the variable is not a whole number above zero
+
+ @example
+ ```ts
+ gcloudConnectionIdleSeconds(); // 60
+ ```
+ */
+export function gcloudConnectionIdleSeconds(): number {
+  /**
+   Value of the variable, empty text when unset.
+   */
+  const value = process.env[GCLOUD_CONNECTION_IDLE_ENV] ?? '';
+  if (value === '')
+    return DEFAULT_CONNECTION_IDLE_SECONDS;
+  /**
+   The number the variable names.
+   */
+  const seconds = Number(value,);
+  if ((!Number.isInteger(seconds,)) || (seconds <= 0)) {
+    throw new Error(`${GCLOUD_CONNECTION_IDLE_ENV} must be a whole number of seconds above zero`,);
+  }
+  return seconds;
+}
+
 //endregion Command
 
 //region Tunables
@@ -465,6 +567,35 @@ export function bootDiskTypeForMachineType(machineType: string,): GcloudBootDisk
    */
   const family = machineType.split('-',)[0] ?? '';
   return HYPERDISK_BOOT_DISK_FAMILIES.has(family,) ? 'hyperdisk-balanced' : 'pd-balanced';
+}
+
+/**
+ Whether a machine type can boot from a disk that stands already, such as the kept disk of `run-commit`.
+
+ Compute Engine answered `hyperdisk-balanced disk type cannot be used by n2-standard-4 machine type` on 2026-12-24, when a
+ full C3 quota had made `run-commit` offer its kept disk to an N2 machine. C3 boots from either type.
+
+ @param diskType - disk type as the listing names it, empty when the listing named none
+
+ @param machineType - Compute Engine machine type name
+
+ @returns whether the type fits, and true for a disk whose type is not known, so that Compute Engine decides
+
+ @example
+ ```ts
+ machineTypeBootsFromDiskType({ diskType: 'hyperdisk-balanced', machineType: 'n2-standard-4' }); // false
+ ```
+ */
+export function machineTypeBootsFromDiskType({
+  diskType,
+  machineType,
+}: {
+  readonly diskType: string;
+  readonly machineType: string;
+},): boolean {
+  return (diskType === '')
+    || (diskType === bootDiskTypeForMachineType(machineType,))
+    || ((diskType === 'pd-balanced') && machineType.startsWith('c3-',));
 }
 
 /**

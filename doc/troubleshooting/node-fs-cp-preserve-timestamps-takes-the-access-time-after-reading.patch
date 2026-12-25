@@ -1,0 +1,83 @@
+--- a/lib/internal/fs/cp/cp.js
++++ b/lib/internal/fs/cp/cp.js
+@@ -252,19 +252,20 @@
+ async function _copyFile(srcStat, src, dest, opts) {
+   await copyFile(src, dest, opts.mode);
+   if (opts.preserveTimestamps) {
+-    return handleTimestampsAndMode(srcStat.mode, src, dest);
++    return handleTimestampsAndMode(srcStat, dest);
+   }
+   return setDestMode(dest, srcStat.mode);
+ }
+
+-async function handleTimestampsAndMode(srcMode, src, dest) {
++async function handleTimestampsAndMode(srcStat, dest) {
++  const srcMode = Number(srcStat.mode);
+   // Make sure the file is writable before setting the timestamp
+   // otherwise open fails with EPERM when invoked with 'r+'
+   // (through utimes call)
+   if (fileIsNotWritable(srcMode)) {
+     await makeFileWritable(dest, srcMode);
+   }
+-  return setDestTimestampsAndMode(srcMode, src, dest);
++  return setDestTimestampsAndMode(srcStat, srcMode, dest);
+ }
+
+ function fileIsNotWritable(srcMode) {
+@@ -275,8 +276,8 @@
+   return setDestMode(dest, srcMode | 0o200);
+ }
+
+-async function setDestTimestampsAndMode(srcMode, src, dest) {
+-  await setDestTimestamps(src, dest);
++async function setDestTimestampsAndMode(srcStat, srcMode, dest) {
++  await setDestTimestamps(srcStat, dest);
+   return setDestMode(dest, srcMode);
+ }
+
+@@ -284,16 +285,14 @@
+   return chmod(dest, srcMode);
+ }
+
+-async function setDestTimestamps(src, dest) {
+-  // The initial srcStat.atime cannot be trusted
+-  // because it is modified by the read(2) system call
+-  // (See https://nodejs.org/api/fs.html#fs_stat_time_values)
+-  const updatedSrcStat = await stat(src);
+-  return utimes(dest, updatedSrcStat.atime, updatedSrcStat.mtime);
++async function setDestTimestamps(srcStat, dest) {
++  // srcStat was taken before the source was read, so its atime is the one the
++  // source carried, not the time of this copy.
++  return utimes(dest, srcStat.atime, srcStat.mtime);
+ }
+
+ async function onDir(srcStat, destStat, src, dest, opts) {
+-  if (!destStat) return mkDirAndCopy(srcStat.mode, src, dest, opts);
++  if (!destStat) return mkDirAndCopy(srcStat, src, dest, opts);
+   if (opts.errorOnExist && !opts.force) {
+     throw new ERR_FS_CP_EEXIST({
+       message: `${dest} already exists`,
+@@ -305,11 +304,12 @@
+   }
+   await copyDir(src, dest, opts);
+   if (opts.preserveTimestamps) {
+-    await setDestTimestamps(src, dest);
++    await setDestTimestamps(srcStat, dest);
+   }
+ }
+
+-async function mkDirAndCopy(srcMode, src, dest, opts) {
++async function mkDirAndCopy(srcStat, src, dest, opts) {
++  const srcMode = Number(srcStat.mode);
+   // A destination directory that does not exist yet is filled in one thread
+   // pool request by the walk fs.cpSync() uses, unless a filter has to run per
+   // entry, links inside the tree must be dereferenced, or the permission model
+@@ -322,7 +322,7 @@
+   await mkdir(dest);
+   await copyDir(src, dest, opts);
+   if (opts.preserveTimestamps) {
+-    await setDestTimestamps(src, dest);
++    await setDestTimestamps(srcStat, dest);
+   }
+   return setDestMode(dest, srcMode);
+ }

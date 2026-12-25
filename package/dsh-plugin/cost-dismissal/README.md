@@ -7,6 +7,11 @@ and `agent/turn-stopping`.
 The Claude Code twin is the `cccd` hook of `package/claude-code-plugin/cost-dismissal`;
 both write one shared log.
 
+The plugin is in no DSH profile,
+and it stays out until the owner says otherwise,
+as do the hook and the Pi extension
+([the owner's answers](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md)).
+
 ## Pi dependency trust
 
 PJL:
@@ -54,8 +59,8 @@ so an append cannot land between a trim's look at the path and its rename.
 The lock directory holds an `owner.json` record naming the process that took it,
 and a lock is taken over only when that process is proven gone,
 never on age;
-a removal compares the entry's inode and owner record with the one judged gone
-before discarding it,
+a removal compares the entry's inode,
+modification time and owner record with the one judged gone before discarding it,
 so a live holder's lock is never deleted by a peer.
 The lock code lives in `shadow-log-lock.cjs` and `shadow-log-lock-owner.cjs`.
 

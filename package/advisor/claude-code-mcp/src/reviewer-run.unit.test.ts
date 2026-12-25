@@ -14,6 +14,7 @@
 import {
   existsSync,
   readFileSync,
+  writeFileSync,
 } from 'node:fs';
 import {
   chmod,
@@ -22,6 +23,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join, } from 'node:path';
+import { setTimeout as realWait, } from 'node:timers/promises';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
@@ -29,6 +31,7 @@ import {
   describe,
   expect,
   it,
+  type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { ADVISOR_SYSTEM_PROMPT, } from '@monochromatic-dev/advisor-reviewer-prompt/ts';
 
@@ -68,6 +71,10 @@ export type StandInBehavior =
      */
     readonly delayMs?: number;
     /**
+     File whose appearance lets the stand-in print, so a case decides when it answers.
+     */
+    readonly releaseFile?: string;
+    /**
      Text written to standard error before printing.
      */
     readonly stderr?: string;
@@ -103,6 +110,10 @@ export type StandInBehavior =
      Also spawn a child process that inherits the runner's process group.
      */
       readonly spawnChild?: boolean;
+    /**
+     Time before the stand-in records its invocation, as a reviewer on a busy machine is slow to start.
+     */
+      readonly startDelayMs?: number;
     };
 
 /**
@@ -183,7 +194,7 @@ export type ReviewerStandInFixture = {
  and appends one JSON line per invocation.
  */
 const STAND_IN_SOURCE = `#!/usr/bin/env node
-const { appendFileSync, readFileSync, writeFileSync } = require('node:fs');
+const { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } = require('node:fs');
 const { spawn } = require('node:child_process');
 const { join } = require('node:path');
 
@@ -196,6 +207,12 @@ for (const [name, value] of Object.entries(process.env)) {
 }
 const modelIndex = args.indexOf('--model');
 const model = modelIndex >= 0 ? args[modelIndex + 1] : '';
+const config = JSON.parse(readFileSync(join(directory, 'standin-config.json'), 'utf8'));
+const behavior = (config.models && config.models[model]) || config.default ||
+  { kind: 'raw', stdout: '', exitCode: 0 };
+if (behavior.startDelayMs) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, behavior.startDelayMs);
+}
 const record = {
   args,
   env: environment,
@@ -205,16 +222,14 @@ const record = {
 };
 appendFileSync(join(directory, 'invocations.jsonl'), JSON.stringify(record) + '\\n');
 
-const config = JSON.parse(readFileSync(join(directory, 'standin-config.json'), 'utf8'));
-const behavior = (config.models && config.models[model]) || config.default ||
-  { kind: 'raw', stdout: '', exitCode: 0 };
-
 if (behavior.kind === 'hang') {
   if (behavior.spawnChild) {
     const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
       stdio: 'ignore',
     });
-    writeFileSync(join(directory, 'child-pids.txt'), String(child.pid));
+    // Renamed into place, so a case that sees the file reads the whole number.
+    writeFileSync(join(directory, 'child-pids.part'), String(child.pid));
+    renameSync(join(directory, 'child-pids.part'), join(directory, 'child-pids.txt'));
   }
   setInterval(() => {}, 1000);
 } else if (behavior.kind === 'raw') {
@@ -230,7 +245,13 @@ if (behavior.kind === 'hang') {
     process.stdout.write(JSON.stringify(behavior.result));
     process.exitCode = behavior.exitCode === undefined ? 0 : behavior.exitCode;
   };
-  if (behavior.delayMs) setTimeout(run, behavior.delayMs); else run();
+  if (behavior.releaseFile) {
+    const look = setInterval(() => {
+      if (!existsSync(behavior.releaseFile)) return;
+      clearInterval(look);
+      run();
+    }, 5);
+  } else if (behavior.delayMs) setTimeout(run, behavior.delayMs); else run();
 } else {
   throw new Error('unknown stand-in behavior');
 }
@@ -374,8 +395,13 @@ export function readInvocations(directory: string,): readonly StandInInvocation[
     path,
     'utf8',
   );
+  // Only whole lines: what follows the last newline is empty, or a record still being written.
   return text
     .split('\n',)
+    .slice(
+    0,
+    -1,
+    )
     .filter(function nonEmpty(line,): boolean {
       return line.trim() !== '';
     },)
@@ -522,14 +548,20 @@ const FIXTURE_WAIT_WINDOW_MS = 5_000;
 const ORDINARY_CALL_WINDOW_MS = 30_000;
 
 /**
- Deadline window for the shared-deadline case.
+ Deadline window for the shared-deadline case, in that case's own clock, which moves only when the case moves it.
  */
 const DEADLINE_WINDOW_MS = 400;
 
 /**
- Delay of the first failing model in the shared-deadline case.
+ How long, in real time, the second stand-in of the shared-deadline case waits before it records itself: longer
+ than the whole window, as a reviewer on a busy machine can be.
  */
-const FIRST_MODEL_DELAY_MS = 10;
+const SLOW_START_MS = DEADLINE_WINDOW_MS * 2;
+
+/**
+ How long, in real time, the shared-deadline case waits for each thing a stand-in does.
+ */
+const STAND_IN_ACTION_WINDOW_MS = 10_000;
 
 /**
  Build a successful JSON result fixture.
@@ -902,6 +934,70 @@ async function waitForStandInReady(
     path: join(directory, 'child-pids.txt',),
     deadlineMs,
   },);
+}
+
+/**
+ Waits in real time until something holds, for a case whose own clock stands still.
+
+ @param what - what is waited for, named in the error
+
+ @param holds - says whether it holds yet
+
+ @throws Error when it does not hold within the window
+
+ @example
+ ```ts
+ await inRealTime({ what: 'the first invocation', holds: () => fixture.invocations().length === 1, });
+ ```
+ */
+async function inRealTime(
+  {
+    what,
+    holds,
+  }: {
+    readonly what: string;
+    readonly holds: () => boolean;
+  },
+): Promise<void> {
+  /**
+   When to give up; `performance.now` is not faked.
+   */
+  const deadline = performance.now() + STAND_IN_ACTION_WINDOW_MS;
+  while (!holds()) {
+    if (performance.now() >= deadline)
+      throw new Error(`waited in vain for ${what}`,);
+    /* oxlint-disable-next-line eslint/no-await-in-loop -- bounded poll; the timers of node:timers/promises are not faked */
+    await realWait(POLL_INTERVAL_MS,);
+  }
+}
+
+/**
+ Holds the event loop until a child has exited and is not yet collected.
+
+ @param pid - process number of the child
+
+ @throws Error when it has not exited within the window
+
+ @example
+ ```ts
+ holdUntilExited(pid,);
+ ```
+ */
+function holdUntilExited(pid: number,): void {
+  /**
+   When to give up; `performance.now` is not faked.
+   */
+  const deadline = performance.now() + STAND_IN_ACTION_WINDOW_MS;
+  /**
+   A cell nothing writes to, waited on as a pause that leaves the event loop held.
+   */
+  const pause = new Int32Array(new SharedArrayBuffer(4,),);
+  // The state letter follows the command name's closing parenthesis; `Z` is exited and not yet collected.
+  while (!readFileSync(`/proc/${String(pid,)}/stat`, 'utf8',).includes(') Z ',)) {
+    if (performance.now() >= deadline)
+      throw new Error(`process ${String(pid,)} did not exit`,);
+    Atomics.wait(pause, 0, 0, POLL_INTERVAL_MS,);
+  }
 }
 
 //endregion Fixtures
@@ -1392,52 +1488,6 @@ await describe({
     //region Deadline and cancellation
 
     it({
-      name: 'shares one deadline across attempts and stops the running process',
-      fn: async () => {
-        await using fixtureDirectory = await mkdtempDisposable(join(
-          scratchRoot(),
-          'advisor-claude-code-mcp-deadline-',
-        ),);
-        const fixture = await createReviewerStandIn({ directory: fixtureDirectory.path, },);
-        await fixture.configure({
-          models: {
-            [FABLE_MODEL]: {
-              kind: 'json',
-              result: outputLimitResult(),
-              exitCode: 1,
-              delayMs: FIRST_MODEL_DELAY_MS,
-            },
-            [OPUS_MODEL]: {
-              kind: 'hang',
-              spawnChild: true,
-            },
-          },
-        },);
-        const error = await reviewerFailureOf(
-          runReviewer(runOptions({
-            fixture,
-            deadlineAtMs: Date.now() + DEADLINE_WINDOW_MS,
-          },),),
-        );
-        expect(error.kind,).toBe('deadline',);
-        expect(error.attempts.length,).toBe(2,);
-        expect(error.attempts[0]?.outcome,).toBe('cut-at-output-limit',);
-        expect(error.attempts[1]?.outcome,).toBe('deadline',);
-        expect(error.attempts[1]?.reason,).toContain('deadline',);
-        expect(fixture.invocations().length,).toBe(2,);
-        const hangingPid = fixture.invocations()[1]?.pid;
-        expect(hangingPid,).toBeDefined();
-        if (hangingPid === undefined)
-          throw new Error('second stand-in invocation carried no pid',);
-        const childPid = readPidFile(join(fixtureDirectory.path, 'child-pids.txt',),);
-        const waitDeadline = Date.now() + FIXTURE_WAIT_WINDOW_MS;
-        await waitForProcessGone({ pid: hangingPid, deadlineMs: waitDeadline, },);
-        await waitForProcessGone({ pid: childPid, deadlineMs: waitDeadline, },);
-      },
-      timeout: 15_000,
-    },),
-
-    it({
       name: 'cancels the running reviewer and leaves no stand-in process behind',
       fn: async () => {
         await using fixtureDirectory = await mkdtempDisposable(join(
@@ -1533,5 +1583,213 @@ await describe({
     },),
 
     //endregion Deadline and cancellation
+  ],
+},);
+
+// Faked clocks are the whole process's, so these cases are a group of their own, run one at a time.
+await describe({
+  name: `${runReviewer.name} at its deadline`,
+  concurrency: 1,
+  children: [
+    it({
+      name: 'shares one deadline across attempts and stops the running process',
+      fn: async ({ sinon, }: TestContext,) => {
+        await using fixtureDirectory = await mkdtempDisposable(join(
+          scratchRoot(),
+          'advisor-claude-code-mcp-deadline-',
+        ),);
+        const fixture = await createReviewerStandIn({ directory: fixtureDirectory.path, },);
+        /**
+         File that lets the first model answer.
+         */
+        const releaseFile = join(fixtureDirectory.path, 'first-model-may-answer',);
+        /**
+         File the second model writes once it runs and has started a child of its own.
+         */
+        const childPidsFile = join(fixtureDirectory.path, 'child-pids.txt',);
+        await fixture.configure({
+          models: {
+            [FABLE_MODEL]: {
+              kind: 'json',
+              result: outputLimitResult(),
+              exitCode: 1,
+              releaseFile,
+            },
+            [OPUS_MODEL]: {
+              kind: 'hang',
+              spawnChild: true,
+              startDelayMs: SLOW_START_MS,
+            },
+          },
+        },);
+        /**
+         This case's clock: the deadline passes only when the case moves it, however long a stand-in takes to
+         start.
+         */
+        const clock = sinon.useFakeTimers({
+          now: Date.now(),
+          toFake: [
+            'Date',
+            'setTimeout',
+            'clearTimeout',
+          ],
+        },);
+        /**
+         The failure the call ends with.
+         */
+        const failure = reviewerFailureOf(
+          runReviewer(runOptions({
+            fixture,
+            deadlineAtMs: Date.now() + DEADLINE_WINDOW_MS,
+          },),),
+        );
+        await inRealTime({
+          what: 'the first model to be asked',
+          holds: () => fixture.invocations().length === 1,
+        },);
+        // The first model takes half of the shared window.
+        await clock.tickAsync(DEADLINE_WINDOW_MS / 2,);
+        await writeFile(releaseFile, '', 'utf8',);
+        await inRealTime({
+          what: 'the second model to run',
+          holds: () => existsSync(childPidsFile,),
+        },);
+        // Only the other half is left: an attempt with a window of its own would still be running after it.
+        await clock.tickAsync(DEADLINE_WINDOW_MS / 2,);
+        const error = await failure;
+        clock.restore();
+        expect(error.kind,).toBe('deadline',);
+        expect(error.attempts.length,).toBe(2,);
+        expect(error.attempts[0]?.outcome,).toBe('cut-at-output-limit',);
+        expect(error.attempts[1]?.outcome,).toBe('deadline',);
+        expect(error.attempts[1]?.reason,).toContain('deadline',);
+        expect(fixture.invocations().length,).toBe(2,);
+        const hangingPid = fixture.invocations()[1]?.pid;
+        expect(hangingPid,).toBeDefined();
+        if (hangingPid === undefined)
+          throw new Error('second stand-in invocation carried no pid',);
+        const childPid = readPidFile(childPidsFile,);
+        const waitDeadline = Date.now() + FIXTURE_WAIT_WINDOW_MS;
+        await waitForProcessGone({ pid: hangingPid, deadlineMs: waitDeadline, },);
+        await waitForProcessGone({ pid: childPid, deadlineMs: waitDeadline, },);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'keeps the answer of a reviewer that had exited when its deadline was reached only later',
+      fn: async ({ sinon, }: TestContext,) => {
+        await using fixtureDirectory = await mkdtempDisposable(join(
+          scratchRoot(),
+          'advisor-claude-code-mcp-late-look-',
+        ),);
+        const fixture = await createReviewerStandIn({ directory: fixtureDirectory.path, },);
+        /**
+         File that lets the model answer.
+         */
+        const releaseFile = join(fixtureDirectory.path, 'model-may-answer',);
+        await fixture.configure({
+          models: {
+            [FABLE_MODEL]: {
+              kind: 'json',
+              result: successfulResult({
+                answer: FALLBACK_ANSWER,
+                reportedModel: OPUS_REPORTED_MODEL,
+              },),
+              releaseFile,
+            },
+          },
+        },);
+        /**
+         This case's clock.
+         */
+        const clock = sinon.useFakeTimers({
+          now: Date.now(),
+          toFake: [
+            'Date',
+            'setTimeout',
+            'clearTimeout',
+          ],
+        },);
+        /**
+         The call, which is answered before its deadline.
+         */
+        const call = runReviewer(runOptions({
+          fixture,
+          deadlineAtMs: Date.now() + DEADLINE_WINDOW_MS,
+        },),);
+        await inRealTime({
+          what: 'the model to be asked',
+          holds: () => fixture.invocations().length === 1,
+        },);
+        /**
+         Process number of the stand-in.
+         */
+        const pid = fixture.invocations()[0]?.pid ?? 0;
+        // From here to the clock's move nothing is awaited, so nothing of the stand-in's end is read first: the
+        // deadline is reached by a process that is late to look, as on a busy machine.
+        writeFileSync(releaseFile, '',);
+        holdUntilExited(pid,);
+        clock.tick(DEADLINE_WINDOW_MS,);
+        const result = await call;
+        clock.restore();
+        expect(result.status,).toBe('answered',);
+        expect(result.status === 'answered' ? result.answer : '',).toBe(FALLBACK_ANSWER,);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'stops at a deadline the first model eats whole, and asks no second model',
+      fn: async ({ sinon, }: TestContext,) => {
+        await using fixtureDirectory = await mkdtempDisposable(join(
+          scratchRoot(),
+          'advisor-claude-code-mcp-whole-window-',
+        ),);
+        const fixture = await createReviewerStandIn({ directory: fixtureDirectory.path, },);
+        /**
+         File the first model writes once it runs and has started a child of its own.
+         */
+        const childPidsFile = join(fixtureDirectory.path, 'child-pids.txt',);
+        await fixture.configure({
+          models: {
+            [FABLE_MODEL]: {
+              kind: 'hang',
+              spawnChild: true,
+            },
+          },
+        },);
+        /**
+         This case's clock.
+         */
+        const clock = sinon.useFakeTimers({
+          now: Date.now(),
+          toFake: [
+            'Date',
+            'setTimeout',
+            'clearTimeout',
+          ],
+        },);
+        /**
+         The failure the call ends with.
+         */
+        const failure = reviewerFailureOf(
+          runReviewer(runOptions({
+            fixture,
+            deadlineAtMs: Date.now() + DEADLINE_WINDOW_MS,
+          },),),
+        );
+        await inRealTime({
+          what: 'the first model to run',
+          holds: () => existsSync(childPidsFile,),
+        },);
+        await clock.tickAsync(DEADLINE_WINDOW_MS,);
+        const error = await failure;
+        clock.restore();
+        expect(error.kind,).toBe('deadline',);
+        expect(error.attempts.map((attempt,) => [attempt.model, attempt.outcome,],),)
+          .toEqual([[FABLE_MODEL, 'deadline',],],);
+        expect(fixture.invocations().length,).toBe(1,);
+      },
+      timeout: 30_000,
+    },),
   ],
 },);

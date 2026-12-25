@@ -179,6 +179,8 @@ and guest agent.
    standing filesystem between executions and refuses file push and pull;
    the refusal names every offer passed over and suggests `--needs-vm` when the
    job needs a virtual machine;
+   when the providers are full it waits for whichever has room first
+   ([A full provider](#a-full-provider-and-run-commit));
    it records the provider that ran the ephemeral machine and names it in the
    answer.
    `--needs-vm` keeps a `run-commit` job on virtual machines.
@@ -490,7 +492,7 @@ with 30 running spot vCPUs in the account,
 a one-vCPU shared create answered
 `Error: concurrency_limit_reached: cpu quota exceeded`.
 So that refusal is not a capacity refusal and mvm asks for no other tier:
-it waits for room and retries the same request on the same tier every second
+it waits for room and retries the same request on the same tier every 20 seconds
 until Beam accepts it or the caller's deadline passes.
 `mvm create`,
 `mvm run` and `mvm run-commit` take `--quota-wait-seconds <SECONDS>`
@@ -510,8 +512,8 @@ No ceiling for shared is written in mvm:
 Beam's own refusal is what tells a size refusal
 apart,
 so a ceiling Beam raises or lowers needs no change here.
-`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the one-second
-quota retry interval and destroy listing poll interval when they hold positive
+`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the 20-second
+quota retry interval and the one-second destroy listing poll interval when they hold positive
 whole numbers,
 for a slow host or a test that supplies its own waits.
 The line a create
@@ -765,6 +767,16 @@ the preparation installs the locked Android SDK and JDK from `chromapm.lock.json
 checking each archive against the lock's SHA-256 digest,
 and exports `ANDROID_HOME`,
 `ANDROID_SDK_ROOT` and `JAVA_HOME` for the command.
+It also writes the repository's [switch of library sites](../../gradle/switch-library-sites/README.md)
+into `init.d` of the machine's Gradle user home,
+on every run,
+as `switch-library-sites.init.gradle.kts`,
+and removes the script earlier releases wrote there:
+each download from Maven Central is asked of Google's copy first
+and of Maven Central second
+(what it covers and does not,
+and the Gradle releases it is tested with,
+is in that README).
 An Android emulator needs KVM,
 which Beam machines do not offer,
 so a Beam run cannot start one.
@@ -835,6 +847,40 @@ it refuses a disk without those labels or a name that is a machine,
 says what it removed,
 and exits nonzero when it removed nothing.
 A `destroy` given a template's name says it is a template and names that command.
+
+A Google Cloud `run-commit` that receives `SIGINT`,
+`SIGTERM` or `SIGHUP`
+removes its machine and the disk it made,
+then ends with a failure;
+a disk already saved as the worktree's template stays.
+A later signal only says that the removal is still going,
+and a gone reader of its output does not stop it.
+A removal that fails is said so,
+with the commands that remove what stands.
+
+A run that is killed outright,
+with `SIGKILL`,
+can leave a disk,
+and a machine.
+The disk carries from its creation the labels `mvm-run-commit=<run name>`
+and `mvm-run-host=<random mark of the data folder>`.
+Every Google Cloud `run-commit` starts by listing the disks of its zones.
+It removes a disk of its own name that no machine uses and that carries its mark,
+because it holds that name's lock.
+It names every other disk labelled `mvm=true` that no machine uses and that is no kept template,
+with the command that removes it,
+and removes none of them.
+It makes no disk in a zone where a disk of its name stays.
+`mvm --backend gcloud remove-template <run name>` removes a disk a run of that name left,
+and refuses while such a run works on this computer.
+
+A service manager's stop signals every process of its unit,
+and kills them when its stop timeout ends.
+A scope that runs `mvm` needs a stop timeout long enough for the removal
+(`--property=TimeoutStopSec=300`).
+When `mvm` removes a machine with a disk the run made,
+it asks Google Cloud to delete both together.
+
 [What a Google Cloud run-commit keeps between runs](doc/what-a-google-cloud-run-commit-keeps-between-runs.md)
 records the template disk,
 lock and disk weight.
@@ -866,6 +912,12 @@ records the template file,
 the hidden backing link and the cleanup.
 
 ## The Google Cloud backend
+
+`exec`,
+`push` and `pull` share one SSH connection to a machine,
+kept open for a short while,
+so only the first of a row of calls asks Google Cloud where the machine stands
+([what a call to a Google Cloud machine travels](doc/what-a-call-to-a-google-cloud-machine-travels.md)).
 
 `mvm --backend gcloud` drives the `gcloud` command,
 never a Compute Engine client library:
@@ -995,7 +1047,7 @@ repeats all options until one is accepted,
 and says in its waiting line when other options had no place,
 reading the quota through `gcloud quotas info describe` and counting running machines.
 `MVM_GCLOUD_QUOTA_RETRY_MS`,
-`MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the one-second quota retry interval,
+`MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the 20-second quota retry interval,
 the one-second destroy listing poll interval and the two-second SSH readiness
 poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
@@ -1026,6 +1078,8 @@ with automatic termination possibly taking up to 30 seconds longer.
 The option's name holds no number and no unit;
 every other backend refuses it,
 saying its provider has no such setting.
+The machines of `run` and `run-commit` get an end without it
+(see [A machine made for one command has an end](#a-machine-made-for-one-command-has-an-end)).
 The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
 with a 50 GiB boot disk,
 the size a guest on this host gets too,
@@ -1214,8 +1268,10 @@ A live,
 billed integration test lives at
 `src/backend/gcloud/provision.expensive.unit.test.ts`.
 It is excluded from `test:unit` (the `.expensive.` marker)
-and runs only with `MVM_GCLOUD_LIVE_TEST=1`,
-which the owner has not authorized:
+and makes a machine only with `MVM_GCLOUD_LIVE_TEST=1`,
+which the owner has not authorized.
+Without it the test fails,
+as [every live billed test](#live-billed-tests-without-what-they-need) does:
 
 ```sh
 # package/mvm/cli: run the expensive gcloud test only after authorization
@@ -1289,6 +1345,7 @@ missing files and an absent `nvidia-smi` count as not available and unreadable
 ones as unknown,
 and neither alone sends work away.
 
+For `create`,
 Beam offers are called with `quotaWaitSeconds: 0` under the virtual provider,
 so a capacity refusal,
 an account vCPU quota refusal,
@@ -1299,6 +1356,9 @@ a name-taken or malformed-config refusal stops the chain.
 Google Cloud offers receive the caller's `--quota-wait-seconds`,
 and zero when the caller names none,
 so a full quota moves to the next priced offer there too.
+For `run-commit` every offer is asked with a quota wait of zero,
+and what a quota refusal does is described under
+[A full provider](#a-full-provider-and-run-commit).
 For `run-commit` the kind filter keeps a container job on container offers:
 this workstation's Podman while `LXO` admits it,
 then Beam's container sandbox,
@@ -1315,6 +1375,7 @@ Every answer names the chosen offer's price,
 region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
 When this workstation and every Beam and Google Cloud offer refuse for capacity or full quota,
+for a `create` or a `run-commit`,
 the provider sends one desktop notification through `notify-send`
 and writes the refusal line into the record,
 including that AWS joins the lineup when the three are all full
@@ -1338,6 +1399,41 @@ then the unread listing of another provider is a warning.
 The round's tests use stand-ins for all three providers and a disposable record
 folder;
 no test creates a real machine.
+
+### A full provider and run-commit
+
+A `run-commit` asks the offers in price order,
+each with a quota wait of zero,
+so no provider is waited for while another has room.
+
+- A Beam account quota refusal leaves every other Beam tier out,
+  and a Google Cloud project quota refusal leaves every other Google Cloud offer out.
+- A Google Cloud quota of one machine family in one region leaves out the other offers
+  of that family,
+  region and provisioning model,
+  and puts Google Cloud's remaining offers behind the other providers'.
+- When no offer made a machine and at least one was refused for a quota,
+  the cloud offers are asked again,
+  after `MVM_GCLOUD_QUOTA_RETRY_MS` or `MVM_BEAM_QUOTA_RETRY_MS` (the shorter;
+  one second by default),
+  until one has room.
+  This workstation is not asked again.
+- `--quota-wait-seconds` bounds that whole wait,
+  and `--quota-wait-seconds 0` ends the run after one pass.
+  Without it the run waits until it receives `SIGINT` or `SIGTERM`.
+- The refusal names every provider asked,
+  with its refusal,
+  and every one passed over,
+  with the reason.
+- The first pass on which this workstation,
+  Beam and Google Cloud are all full
+  sends the owner's notification,
+  once for the run.
+  A container job has no Google Cloud port,
+  so it never sends it.
+
+`create` does not wait for room in this way:
+it walks its offers once and refuses when none made a machine.
 
 ### Named images under the virtual provider
 
@@ -3408,6 +3504,79 @@ A command that itself exits `3` therefore ends its run the same way a machine th
 so the status alone does not settle which of the two a run met:
 the sentence on standard error is what does.
 
+### A machine made for one command has an end
+
+`run` and `run-commit` destroy their machine when the command ends.
+A maker that dies without its teardown
+(`SIGKILL`,
+a service manager's stop that does not wait long enough,
+the out-of-memory killer,
+a power loss)
+leaves the machine to whatever the provider does by itself.
+
+- **Google Cloud** (`gcloud`,
+   and `local-beam-gcloud` when it takes Google Cloud):
+   every machine `run` and `run-commit` make carries `--max-run-duration=24h`
+   with `--instance-termination-action=DELETE`,
+   so Google Cloud deletes it a day after it starts,
+   and `list` shows `gone at <time>`.
+   `MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER` names another end,
+   as the duration Google Cloud's flag takes:
+   `3d` for a job longer than a day,
+   `30m` for one its caller bounds.
+   Compute Engine cannot move the end of a running machine
+   (`gcloud compute instances set-scheduling` is for a stopped one),
+   so the end is set once and far off:
+   mvm itself ends a command after one hour,
+   jobs of two hours are ordinary here,
+   and a forgotten machine of the default size in Montreal costs at most about
+   0.71 USD on spot and 4.05 USD on standard until then
+   (rates read on 2026-12-19).
+   The day is counted from when the machine starts running,
+   so a wait for quota before it takes nothing from it.
+   A `run`'s boot disk goes with its machine.
+   A `run-commit`'s disk stays,
+   and bills as a disk,
+   as the worktree's template or as a leftover that the next run of the worktree
+   or `remove-template` removes.
+   On 2026-12-25 an `e2-micro` spot machine that a `run-commit` with
+   `MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER=8m` made was left by killing `mvm` while
+   its command ran:
+   Google Cloud deleted it eight minutes after it started
+   (`compute.instances.deferredDelete`),
+   and its disk stayed.
+- **Beam machines** (`beam`):
+   every create carries `--ttl` 900 with `--idle-action pause`
+   (see [The Beam backend](#the-beam-backend)),
+   so an abandoned machine pauses once idle and costs no compute.
+   Beam's setting does not delete it.
+- **Beam containers** (`beam-container`):
+   Beam's `--ttl` is the sandbox's lifetime.
+   One made for `run` or `run-commit` lives 4500 seconds,
+   the hour one command may take and fifteen minutes more;
+   one made by `create` lives 900 seconds.
+   That a lifetime ends a container while a command runs in it rests on
+   [Beam's sandbox page](https://docs.beam.cloud/v2/sandbox/configuration),
+   read on 2026-12-24 about the SDK's same setting;
+   neither lifetime was tried on a real container for this.
+- **Google Cloud Run** (`gcloud-run`) makes a job,
+   not a machine,
+   and mvm sets no end on it.
+- **Hetzner Cloud** and **OVHcloud** offer no such setting:
+   no field of the request that creates a server or an instance ends it later
+   (their API descriptions read on 2026-12-24).
+   A machine a killed `run` left there stands and bills until `destroy` ends it.
+- **libvirt** and **Podman** run on this computer,
+   and mvm sets no end on them.
+
+On Google Cloud,
+a `run-commit` also removes the machine that a killed `run-commit` of the same
+worktree and computer left,
+before it makes its own:
+its lock on the worktree shows that run is gone,
+and the machine carries that run's name and this computer's mark.
+No other command looks for abandoned machines.
+
 ## Available images
 
 - **ubuntu** (default):
@@ -4381,8 +4550,10 @@ Notes:
 
 A live,
 billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
-`HCLOUD_TOKEN` is set in the environment or `.env.local.json`:
+It is excluded from `test:unit` (the `.expensive.` marker) and makes a server only when
+`HCLOUD_TOKEN` is set in the environment or `.env.local.json`;
+without it the test fails,
+as [every live billed test](#live-billed-tests-without-what-they-need) does:
 
 ```sh
 pants --no-pantsd export-codegen //package/mvm/cli:test.hetzner
@@ -4951,8 +5122,10 @@ and mvm names none.
 
 A live,
 billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
-all five names are set in the environment or `.env.local.json`.
+It is excluded from `test:unit` (the `.expensive.` marker) and makes an instance only when
+all five names are set in the environment or `.env.local.json`;
+without them it fails,
+as [every live billed test](#live-billed-tests-without-what-they-need) does.
 It creates one instance with at least two vCPUs and 4 GiB of memory,
 runs one command,
 pushes and pulls one file,
@@ -4966,6 +5139,31 @@ pants --no-pantsd export-codegen //package/mvm/cli:test.ovh
 [billing]: https://docs.ovhcloud.com/en/guides/public-cloud/cross-functional/analyze-billing
 [ovh-compute-instances-api]: https://developers.eu.ovhcloud.com/reference/public-cloud/compute/instances/#:~:text=An%20instance%20booted%20from%20a%20volume%20has%20image%20set%20to%20null
 [python-ovh]: https://github.com/ovh/python-ovh
+
+## Live billed tests without what they need
+
+The three tests that make a billed machine are `src/backend/{hetzner,gcloud,ovh}/provision.expensive.unit.test.ts`.
+Without what it needs,
+such a test fails and names what is missing,
+so `test.hetzner`,
+`test.gcloud` and `test.ovh` cannot end with 0 after making no machine.
+Those tasks forward none of the variables of this section.
+A run that reaches the files another way,
+such as running a file with `node` or unit test discovery with `--all` in this package's folder,
+fails too,
+and passes a test over only when it states that it knows of the absence,
+by setting that variable to anything but the empty text.
+The harness then prints a `[SKIP]` line naming the test,
+the reason and the variable,
+and the suite lists the test on a `[SKIP]` line of its own,
+never on its `[PASS]` line.
+
+- `MVM_HCLOUD_TOKEN_ABSENT_ACKNOWLEDGED`:
+  there is no `HCLOUD_TOKEN`.
+- `MVM_GCLOUD_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED`:
+  `MVM_GCLOUD_LIVE_TEST` is not `1`.
+- `MVM_OVH_KEYS_ABSENT_ACKNOWLEDGED`:
+  one of the five OVHcloud names is missing.
 
 ## Custom templates
 

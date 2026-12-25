@@ -360,6 +360,18 @@ class MusicFolderHeldListTest {
         assertEquals(0.5f, owner.known.trackOf("uri:a.flac")?.gain)
     }
 
+    /** The first list is built from them, and then they do not stay in memory beside it. */
+    @Test(timeout = 10_000L)
+    fun theFilesSizesAndTimesAreThereWithItsListAndHandedOutOnce() {
+        owner.follow { OTHER_FOLDER }
+        val facts: Map<String, FileFacts> = mapOf("a.flac" to FileFacts(10L, 5L))
+        facades[0].answer(
+            MusicFolderAnswer.Opened(paths = listOf("a.flac"), levels = emptyList(), facts = facts),
+        )
+        assertEquals(facts, owner.takeFileFacts(OTHER_FOLDER))
+        assertEquals(emptyMap<String, FileFacts>(), owner.takeFileFacts(OTHER_FOLDER))
+    }
+
     /** An empty answer of the folder's file, in before the held list is unsealed, is not the list. */
     @Test(timeout = 10_000L)
     fun anEmptyFileListDoesNotBeatTheHeldList() {
@@ -431,9 +443,10 @@ class MusicFolderHeldListTest {
     @Test
     fun theListIsOnTheDiskOnlySealedAndSurvivesTheProcess() {
         val directory: File = scratch.newFolder()
+        // In path order, which is how the app writes a list and how it is read.
         val tracks: List<Pair<String, String>> = listOf(
-            "content://dev.probe.files.docs/tree/hang/document/x7" to "é\n\tsecret.flac",
             "content://dev.probe.files.docs/tree/hang/document/y" to "c.flac",
+            "content://dev.probe.files.docs/tree/hang/document/x7" to "é\n\tsecret.flac",
         )
         assertTrue(files(directory).write(OTHER_FOLDER, tracks))
         val disk: String = directory.listFiles()!!.single().readBytes().toString(Charsets.ISO_8859_1)

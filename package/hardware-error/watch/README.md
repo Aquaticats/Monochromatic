@@ -83,7 +83,15 @@ whose text after `Started [systemd-run]` is the command line the caller asked to
 
 ## What reaches the owner
 
-A finding reaches the screen as one notification,
+**The running watcher sends no notification yet.**
+`src/bin/watch.ts` hands `watch` no notifier,
+so a finding reaches `matches.jsonl` and the watcher's journal,
+and not the screen.
+It gets one that does not use `notify-send`
+([the decision](../../../doc/decision/plain-notify-send-is-deprecated-everywhere.md)).
+
+As designed,
+a finding reaches the screen as one notification,
 from `notify-send`,
 titled `Hardware error watch`:
 
@@ -183,6 +191,17 @@ and never treated as a clean reading;
 the next pass tries again.
 The counter findings are recorded before this read runs,
 so a buffer command that waits cannot delay them.
+
+The deadline ends a command that is still running;
+it does not throw away an answer that is there.
+A busy machine can reach the deadline's timer before the watcher has read that the command ended,
+so the watcher tells the command to die and waits for its end,
+at most `COMMAND_DRAIN_AFTER_DEADLINE_MS` longer:
+a command that had ended with status 0 has answered.
+The same holds for `zpool status -x`.
+A command that the watcher's own stop ends says nothing about its source:
+nothing is warned,
+and what the last pass knew stands.
 
 Each pass reads the whole buffer and hands each line to the same stamp-and-text key as the journal's copies,
 so a line both sources hold is one finding,

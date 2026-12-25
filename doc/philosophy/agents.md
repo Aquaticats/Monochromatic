@@ -390,6 +390,50 @@ moved rules keep their codes there.
    "Use Win vm locally anyway.
    The rule says only "prefer".
    And enhance the rule."
+   Until 2026-12-25 the line was 60%.
+   That night programs here waited for the disk 72% of the time and for the processor 22%,
+   so whoever looked at the processor saw room that was not there.
+   The owner:
+   "Change the 60% rule to 50% and make it explicitly spell out disk (as in `busy`) too."
+   `busy` is the share of time a disk has work to do,
+   the `%util` of `iostat -x`.
+   Half an hour later the owner added the work itself to what is looked at:
+   "Change the 50% rule to also send out when someeething would push a resource hereee over 75%."
+   [What had filled the computer that night](../decision/owner-answers-of-2026-12-25-on-the-overloaded-computer.md).
+- `SNB`:
+   The limits for this computer were read backwards.
+   The owner,
+   2026-12-25:
+   "subagents are not to be blocked from starting by the rule,
+   because a competent subagent would know to follow the rule too and send work to the cloud.
+   And I'm seeing many agents interpreting that rule backwards,
+   holding on starting subagents but not holding on running more (bash) things on this pc."
+   And minutes later:
+   "And work should always go on,
+   because we have ( soon to be 3 vendors) in mvm."
+   "And mvm's stuff are turing complete."
+   Beam,
+   Google Cloud and AWS rent machines with graphics cards too.
+   So a thing stays here only for this very hardware:
+   a connected device,
+   or a timing that is about this computer.
+   One large build on an idle computer passes the first line and would still fill it.
+- `CPF`:
+   The owner,
+   2026-12-25:
+   "And the cpus we ask for should be suited for each task."
+   A first message to the sessions then said to ask for what a job uses,
+   and the owner answered:
+   "that's not the full picture.
+   Sometimes it's better to ask for a stronger machine because it finishes faster and therefore drains less compute and money overall."
+   Measured before that:
+   77 machines at Google in two hours,
+   6,195 processor-minutes rented and 1,996 used.
+   Low use alone does not say which size was wrong:
+   the idle part of a compile's machine is its setup,
+   which a smaller machine would not shorten,
+   while a job that waits for a person idles on any size.
+   Time times price of the whole job tells them apart.
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
    because its images shorten the next one.
@@ -1184,6 +1228,74 @@ and told of an accidental push only in its final report.
 Its successor got the hooks of three shells and their tests as one task and was on the same course.
 A shorter task commits sooner,
 reports sooner and can be looked at before the next one builds on it.
+
+#### Before briefing an agent: why a task is tested by halving it, and one run goes first (A1T, FBR)
+
+On 2026-12-24 a session cut 3055 clusters of a duplicate-code report into lists of up to 50,
+gave each list to one agent,
+and called a filled list one result.
+The skill was loaded,
+the brief had one result and one check,
+and every run stayed under an hour,
+so `A1T` as it stood was met word for word.
+One agent judged 50 clusters of 43 kinds in 36 turns,
+and the defect it found first had a wrong explanation and a remedy that would not have worked.
+The owner:
+"Didn't you break the rule of one subagent one thing?",
+and later:
+"And the existing one agent many things work has to be discarded."
+
+Naming the kinds of work that slip into one brief had not held before,
+and this was another kind.
+So `A1T` now asks a question that fits any work:
+what is lost when half of it goes to another agent.
+Nothing is lost between two unrelated clusters.
+Something is lost in a long review,
+which judges changes that interlock,
+so that stays one task.
+
+`FBR` is about the second mistake.
+The session counted rows,
+checked a few claims it had picked,
+said the trial had passed and started 62 more runs,
+while the run on the most common kind of code was still going.
+
+#### Writing a rule: why only its characters are limited (RLM)
+
+`RLM` held a rule to 50 words and 200 grapheme clusters.
+On 2026-12-24 the owner typed
+"Also remove the 40 words limit."
+and,
+when the session began to drop both halves:
+"No,
+do not drop the 200 grapheme clusters limit."
+So a rule has no word limit,
+and its length in grapheme clusters is what counts.
+The owner then asked that the rule
+"also say broken caveman English is fine",
+so a rule short of room drops grammar before it drops meaning.
+
+#### Every reply: why a made-up word is explained (VHI)
+
+In the same work the session wrote of "batches" and a "review queue",
+and the owner answered:
+"Batches?
+Review queue?
+Sorry,
+I don't follow."
+`VHI` had asked for plain words in handoffs only.
+
+#### After a failure: why an edit has to fit the step that went wrong (GAP)
+
+The session first proposed a rule about asking before spending money.
+The owner answered:
+"No,
+what?
+That's not the issue here.
+Money well spent is money well spent."
+Its other edit named copied code as one more kind of task.
+Neither would have stopped the next failure of the same sort.
+`GAP` now asks whether the edit would have.
 
 #### Before briefing an agent: why code, vetting and records are separate tasks (A1T, 1FA)
 

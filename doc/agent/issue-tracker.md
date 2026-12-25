@@ -21,6 +21,10 @@ Use the `gh` CLI for all operations.
 - **List issues**:
    `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`
 with appropriate `--label` and `--state` filters.
+   With `--search` or `--label`,
+   use the repository's present name:
+   under a former one the list is empty and `gh` exits 0
+   ([why](../troubleshooting/gh-issue-list-with-search-or-label-is-empty-under-a-renamed-owner.md)).
 - **Comment on an issue**:
    `gh issue comment <number> --body "..."`
 - **Apply / remove labels**:

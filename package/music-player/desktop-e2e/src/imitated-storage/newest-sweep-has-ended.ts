@@ -52,7 +52,55 @@ function tagOf(start: string,): string {
 }
 
 /**
- Tells whether the sweep that started last has ended by itself.
+ Picks the tag of the newest sweep. A sweep's first line can be logged after that of the sweep that replaces it, so the
+ highest number is the newest, not the line logged last.
+
+ @param starts - lines sweeps wrote first, without color codes
+
+ @returns the tag, such as `generation=2`
+
+ @throws Error when a line names no generation, so the app's log changed its form
+ */
+function newestTagOf(starts: readonly string[],): string {
+  /**
+   Numbers of the generations that started.
+   */
+  const numbers = starts.map(function numberOf(start,): number {
+    /**
+     The number, as the line writes it.
+     */
+    const digits = tagOf(start,)
+      .slice(GENERATION.length,);
+    return Number(digits,);
+  },);
+  return `${GENERATION}${Math.max(...numbers,)}`;
+}
+
+/**
+ Counts the lines that say something.
+
+ @param lines - lines to look through
+
+ @param said - words the counted lines hold
+
+ @returns how many hold them
+ */
+function countSaying({
+  lines,
+  said,
+}: {
+  readonly lines: readonly string[];
+  readonly said: string;
+},): number {
+  return lines.filter(function holds(line,): boolean {
+    return line.includes(said,);
+  },)
+    .length;
+}
+
+/**
+ Tells whether every sweep of the newest generation has ended by itself. One generation can have several: beside the
+ full sweep, a small one measures what was listed, and its end says nothing about the full one.
 
  @param lines - log lines without color codes, oldest first
 
@@ -65,33 +113,45 @@ function tagOf(start: string,): string {
  */
 export function newestSweepHasEnded(lines: readonly string[],): boolean {
   /**
-   Start of the newest sweep.
+   Starts of all sweeps.
    */
-  const start = lines.findLast(function starts(line,): boolean {
+  const starts = lines.filter(function begins(line,): boolean {
     return line.includes(SWEEP_STARTED,);
   },);
-  if (start === undefined)
+  if (starts.length === 0)
     return false;
   /**
-   Word that tells the newest sweep apart.
+   Word that tells the newest sweeps apart.
    */
-  const tag = tagOf(start,);
+  const tag = newestTagOf(starts,);
   /**
-   Lines that sweep wrote.
+   Lines those sweeps wrote.
    */
   const own = lines.filter(function ofNewest(line,): boolean {
     return line.split(' ',)
       .includes(tag,);
   },);
   /**
-   Whether it gave the rest to another one.
+   Whether they gave the rest to others.
    */
   const takenOver = own.some(function givesUp(line,): boolean {
     return line.includes(SWEEP_TAKEN_OVER,);
   },);
   if (takenOver)
     return false;
-  return own.some(function ends(line,): boolean {
-    return line.includes(SWEEP_FINISHED,);
+  /**
+   How many of them started.
+   */
+  const begun = countSaying({
+    lines: own,
+    said: SWEEP_STARTED,
   },);
+  /**
+   How many of them finished.
+   */
+  const done = countSaying({
+    lines: own,
+    said: SWEEP_FINISHED,
+  },);
+  return done === begun;
 }

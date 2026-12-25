@@ -187,14 +187,18 @@ use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder
 /// `prompt_input`,
 /// `visible_text_of_row`,
 /// `visible_width_of_row`,
-/// `strip_sgr` and `bash_pty_output` build folders and run checks.
+/// `strip_sgr`,
+/// `bash_pty_output` and `screen_after` build folders and run checks,
+/// and `ShownScreen` is what `screen_after` returns.
 /// Why:
 /// Every test uses the shared scratch folder and shell encoding helpers.
 use crate::render_fixtures::{
     RenderScratch,
+    ShownScreen,
     bash_pty_output,
     configuration_from,
     prompt_input,
+    screen_after,
     strip_sgr,
     visible_text_of_row,
     visible_width_of_row,
@@ -448,9 +452,7 @@ fn an_empty_fresh_result_replaces_the_dimmed_last_value_in_every_shell() {
         // ```ts
         // input.results.set('bun', '');
         // ```
-        input
-            .results
-            .insert(String::from("bun"), String::new());
+        input.results.insert(String::from("bun"), String::new());
         // `cleared_answer` renders the prompt with the fresh empty result present.
         let cleared_answer = render_the_prompt(&input);
         assert_eq!(
@@ -743,7 +745,11 @@ fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
             prompt_input(config.clone(), folder.clone(), shell, window_width);
         // `answer` holds the encoded rows for this shell.
         let answer = render_the_prompt(&input);
-        assert_eq!(answer.rows.len(), 2, "two lines draw two rows for {shell:?}");
+        assert_eq!(
+            answer.rows.len(),
+            2,
+            "two lines draw two rows for {shell:?}"
+        );
         // `clock_row` is the first row decoded as the shell draws it.
         let clock_row: String = visible_text_of_row(shell, &answer.rows[0]);
         assert!(
@@ -850,13 +856,16 @@ fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     // const typed = 'a'.repeat(18);
     // ```
     let typed: String = String::from("aaaaaaaaaaaaaaaaaa");
-    // `styled_output` is bash's real output with render's marked prompt value.
-    let styled_output: Vec<u8> = bash_pty_output(&home, rendered_row, &typed, 20);
-    // `plain_output` is bash's output with the same visible prompt and no styles.
-    let plain_output: Vec<u8> = bash_pty_output(&home, &visible_prompt, &typed, 20);
+    // `styled_screen` is what a terminal shows after bash's real output with render's marked prompt value.
+    // The screens are compared and not the bytes: bash before 5.3 patch 17 (Ubuntu 26.04 ships patch 9) prints the
+    // styled prompt a second time from the first column while the text arrives, and the screen is the same.
+    let styled_screen: ShownScreen =
+        screen_after(&bash_pty_output(&home, rendered_row, &typed, 20), 20);
+    // `plain_screen` is the same with the same visible prompt and no styles.
+    let plain_screen: ShownScreen =
+        screen_after(&bash_pty_output(&home, &visible_prompt, &typed, 20), 20);
     assert_eq!(
-        strip_sgr(&styled_output),
-        strip_sgr(&plain_output),
+        styled_screen, plain_screen,
         "bash counted the marked style bytes differently from the visible text"
     );
     // What:
@@ -872,10 +881,10 @@ fn real_bash_counts_the_prompt_width_as_the_visible_text() {
         .chars()
         .filter(|character| return *character != '\u{1}' && *character != '\u{2}')
         .collect();
-    let wrong_output: Vec<u8> = bash_pty_output(&home, &unmarked, &typed, 20);
+    let wrong_screen: ShownScreen =
+        screen_after(&bash_pty_output(&home, &unmarked, &typed, 20), 20);
     assert_ne!(
-        strip_sgr(&plain_output),
-        strip_sgr(&wrong_output),
+        plain_screen, wrong_screen,
         "the probe must notice a prompt whose style bytes are not marked"
     );
 }
@@ -1286,8 +1295,7 @@ fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
             );
         }
         // `last_visible_row` is the visible text of the last printed row, where typing belongs.
-        let last_visible_row: String =
-            visible_text_of_row(shell, lines[expected_rows - 1]);
+        let last_visible_row: String = visible_text_of_row(shell, lines[expected_rows - 1]);
         assert!(
             last_visible_row.contains(marker) && last_visible_row.contains('❯'),
             "{shell_word} must keep the shell-and-character prompt row last: {stdout:?}"
@@ -1386,7 +1394,9 @@ fn render_command_line_lowers_a_larger_remembered_row_count() {
         "the next prompt must reserve the shrunk two rows: {second_stdout:?}"
     );
     assert!(
-        !visible_text_of_row(PromptShell::Bash, second_lines[0]).trim().is_empty(),
+        !visible_text_of_row(PromptShell::Bash, second_lines[0])
+            .trim()
+            .is_empty(),
         "the shrunk prompt must have no blank row above its content: {second_stdout:?}"
     );
 }
@@ -1484,7 +1494,6 @@ fn render_command_line_uses_the_prompt_appearance_time() {
     );
 }
 
-
 /// The shell names,
 /// clock and duration texts read as the owner chose in every shell.
 #[test]
@@ -1510,8 +1519,7 @@ fn shell_names_clock_and_duration_read_as_the_owner_chose() {
     let now_millis: i64 = 1_700_000_000_000;
     for shell in ALL_SHELLS {
         // `input` renders the three lines for this shell at a wide window.
-        let mut input: PromptRenderInput =
-            prompt_input(config.clone(), folder.clone(), shell, 80);
+        let mut input: PromptRenderInput = prompt_input(config.clone(), folder.clone(), shell, 80);
         input.now_ms = now_millis;
         // `Some(now_millis - 5_000)` sets the command's start five seconds before now for the duration.
         input.command_started_at_ms = Some(now_millis - 5_000);
@@ -1551,8 +1559,7 @@ fn shell_names_clock_and_duration_read_as_the_owner_chose() {
         // ```
         let shell_text: &str = shell_visible.trim_end();
         assert_eq!(
-            shell_text,
-            expected_name,
+            shell_text, expected_name,
             "the shell segment for {shell:?} must read {expected_name:?}"
         );
         // `clock_visible` is the second row's decoded visible text with its trailing gap space.
@@ -1599,8 +1606,7 @@ fn shell_names_clock_and_duration_read_as_the_owner_chose() {
         // `duration_text` is the duration row without its trailing space.
         let duration_text: &str = duration_visible.trim_end();
         assert_eq!(
-            duration_text,
-            "5s",
+            duration_text, "5s",
             "a duration must show the number alone with no `took ` for {shell:?}: {duration_text:?}"
         );
     }

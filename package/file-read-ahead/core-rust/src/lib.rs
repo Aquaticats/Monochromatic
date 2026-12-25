@@ -10,7 +10,10 @@
 //! The files of this crate,
 //! each using only those listed before it:
 //! `drive.rs` (what is read from),
+//! `runs_of_held_pieces.rs` (which pieces are held,
+//! as runs of neighbours),
 //! `held_pieces.rs` (what is held and what to read next),
+//! `making_room.rs` (which held pieces go when the room is full),
 //! `reading_thread.rs` (the thread that reads),
 //! this file (the handle and the reader).
 
@@ -34,6 +37,10 @@ pub use drive::{
     Stamp,
 };
 
+/// Which pieces are held,
+/// as runs of neighbours.
+mod runs_of_held_pieces;
+
 /// What is held,
 /// and the choice of what to read next.
 mod held_pieces;
@@ -43,6 +50,9 @@ pub use held_pieces::{
     PIECE_BYTES,
     Readiness,
 };
+
+/// Which held pieces go when the room is full.
+mod making_room;
 
 /// The thread that reads.
 mod reading_thread;
@@ -478,3 +488,19 @@ impl Seek for HeldReader {
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+/// What:
+///     The tests of how the drive requests and the choosing of pieces grow with a file's length.
+///     `cfg(all(test, unix))` compiles them for tests on Unix only,
+///     where their clock exists.
+/// Why:
+///     They reach the reading thread's state,
+///     which only this crate can.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // time-grows-linearly.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+#[path = "time_grows_linearly_tests.rs"]
+mod time_grows_linearly_tests;

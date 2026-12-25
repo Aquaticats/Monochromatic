@@ -303,3 +303,81 @@ fn an_unlock_the_person_asked_for_that_fails_is_answered_in_the_window() {
     prompt_finished(&app, KeystorePromptResult::Answered(KeystoreAnswer::Opened([1_u8; 32])));
     assert_eq!(texts(&app), unanswered, "an unlock that worked says nothing");
 }
+
+/// What the controller says about the open folder's levels,
+/// heard by the window.
+fn levels_need_keyring(app: &AppWindow, needed: bool) {
+    crate::ui_screen::apply_update(app, &Update::LevelsNeedKeyring(needed));
+}
+
+#[test]
+fn a_folder_that_holds_its_levels_after_a_locked_keyring_waits_for_no_keyring() {
+    let app = window();
+    let reports = super::record();
+    lock_keyring(&app);
+    assert!(app.get_keyring_waiting(), "the refusing folder waits");
+    // A writable folder is chosen: it opens, and the private cache sleeps.
+    observe_event_at(&app, KeystoreNoticeEvent::FolderOpened, Duration::from_secs(3));
+    levels_need_keyring(&app, false);
+    refresh_at(&app, Duration::from_secs(9));
+    assert!(!app.get_keyring_waiting(), "Settings holds no waiting state");
+    assert!(app.get_keyring_waiting_line().is_empty());
+    assert_eq!(names(&reports).len(), 2, "{:?}", names(&reports));
+    assert_eq!(names(&reports)[1], "ended KeyringWaiting");
+    // A folder that needs the keyring again is told so again.
+    observe_event_at(&app, KeystoreNoticeEvent::FolderOpened, Duration::from_secs(10));
+    levels_need_keyring(&app, true);
+    refresh_at(&app, Duration::from_secs(13));
+    assert!(app.get_keyring_waiting(), "the locked keyring is told for the refusing folder");
+}
+
+#[test]
+fn a_folder_that_turns_writable_while_open_takes_the_waiting_notice_down() {
+    let app = window();
+    let reports = super::record();
+    lock_keyring(&app);
+    assert!(app.get_keyring_waiting(), "the folder waits while it needs the keyring");
+    levels_need_keyring(&app, false);
+    assert!(!app.get_keyring_waiting(), "the line in Settings goes");
+    assert!(app.get_keyring_waiting_line().is_empty());
+    assert_eq!(names(&reports)[1], "ended KeyringWaiting");
+}
+
+/// The private cache starts anew while the open folder's rows are measured.
+fn generation_started_anew(app: &AppWindow) {
+    observe_event_at(app, KeystoreNoticeEvent::FolderOpened, Duration::ZERO);
+    observe_event_at(app, KeystoreNoticeEvent::NewGenerationStarted { older_exists: true }, Duration::ZERO);
+}
+
+#[test]
+fn measuring_again_does_not_come_for_the_folder_chosen_next() {
+    let app = window();
+    let reports = super::record();
+    generation_started_anew(&app);
+    observe_event_at(&app, KeystoreNoticeEvent::FolderOpened, Duration::from_secs(1));
+    crate::ui_screen::apply_update(&app, &Update::AnotherFolderOpened);
+    refresh_at(&app, Duration::from_secs(9));
+    assert!(names(&reports).is_empty(), "{:?}", names(&reports));
+}
+
+#[test]
+fn a_shown_measuring_again_goes_with_its_folder() {
+    let app = window();
+    let reports = super::record();
+    generation_started_anew(&app);
+    refresh_at(&app, Duration::from_secs(2));
+    assert_eq!(names(&reports), vec!["began MeasuringAgain: Measuring again"]);
+    crate::ui_screen::apply_update(&app, &Update::AnotherFolderOpened);
+    assert_eq!(names(&reports)[1], "ended MeasuringAgain");
+}
+
+#[test]
+fn a_folder_that_holds_its_levels_measures_nothing_again_for_a_keyring() {
+    let app = window();
+    let reports = super::record();
+    generation_started_anew(&app);
+    crate::keystore_notices::set_test_clock(Duration::from_secs(1));
+    levels_need_keyring(&app, false);
+    refresh_at(&app, Duration::from_secs(9));
+    assert!(names(&reports).is_empty(), "{:?}", names(&reports));
+}

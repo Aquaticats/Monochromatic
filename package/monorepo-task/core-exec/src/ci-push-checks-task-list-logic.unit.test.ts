@@ -15,6 +15,9 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { spawnSync, } from 'node:child_process';
+import { join, } from 'node:path';
+import { environmentAFixtureChildMayInherit, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   runCheckTasks,
@@ -129,5 +132,33 @@ await describe({
       ],
     },),
     //endregion Running the lines
+    //region The step's program
+    describe({
+      name: 'the step program',
+      children: ['', '\n   \n',].map(function failsWithoutATask(tasks,) {
+        return it({
+          name: `fails a step whose TASKS is ${JSON.stringify(tasks,)}, which would otherwise pass having run nothing`,
+          fn: async () => {
+            /**
+             The step program, run as the workflow starts it, with no task in its variable.
+             */
+            const done = spawnSync(
+              process.execPath,
+              [join(import.meta.dirname, 'ci-push-checks-check-tasks.ts',),],
+              {
+                encoding: 'utf8',
+                env: {
+                  ...environmentAFixtureChildMayInherit(),
+                  TASKS: tasks,
+                },
+              },
+            );
+            expect(done.status,).toBe(FAILED_STATUS,);
+            expect(done.stderr,).toContain('TASKS names no task',);
+          },
+        },);
+      },),
+    },),
+    //endregion The step's program
   ],
 },);

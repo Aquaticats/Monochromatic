@@ -59,6 +59,16 @@ internal data class MusicFolderWriteFailureReport(
 )
 
 /**
+ * What the folder's file holds of one file besides its path: what a walk would say of it.
+ */
+internal data class FileFacts(
+    /** Size in bytes. */
+    val sizeBytes: Long,
+    /** Modification time in milliseconds since 1970, the unit a walk gives. */
+    val modifiedMs: Long,
+)
+
+/**
  * What:
  * `sealed interface` is a closed union: an answer is one of the two classes inside and nothing else.
  * Why:
@@ -76,12 +86,18 @@ internal sealed interface MusicFolderAnswer {
         val paths: List<String>,
         /** Levels that stand in the file. */
         val levels: List<MusicFolderLevel>,
+        /** Size and time by path of every file the list holds. */
+        val facts: Map<String, FileFacts> = emptyMap(),
         /** Length in seconds by path, for every track the file holds one of. */
         val seconds: Map<String, Double> = emptyMap(),
         /** Whether the library could not be opened, so that no further answer comes. */
         val failed: Boolean = false,
         /** Last track and position this device wrote there, its track named by path only. */
         val lastPlace: FolderPlace? = null,
+        /** Whether this is the first run of the file's rows; a long list comes in several answers, in its order. */
+        val first: Boolean = true,
+        /** Whether no run of rows follows. */
+        val last: Boolean = true,
     ) : MusicFolderAnswer
 
     /** A look or a write was answered. It carries what changed since the answer before and takes nothing else away. */
@@ -141,6 +157,9 @@ internal interface MusicFolderFacade {
 
     /** Track URI of one path below the opened folder, or null when the provider cannot name it yet. */
     fun trackUriOf(path: String): String?
+
+    /** Told the list the app holds, so that an equal one kept for naming is let go of. */
+    fun appHolds(rows: PackedTracks) {}
 
     /** Holds one measured level for the next write, and returns at once. */
     fun recordMeasured(level: MusicFolderMeasuredLevel) {}

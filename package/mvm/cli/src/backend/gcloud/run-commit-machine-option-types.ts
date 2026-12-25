@@ -33,7 +33,10 @@ export type GcloudRunCommitAttemptState = {
  */
 export type GcloudRunCommitCandidate = {
   created: boolean;
-  diskName: string;
+  /**
+   Whether any disk create was asked for, so a removal has something to look for.
+   */
+  asked: boolean;
   zone: string;
 };
 
@@ -50,6 +53,12 @@ export type GcloudRunCommitOptionAnswer =
     }
     | {
       readonly kind: 'next-option';
+      /**
+       Place that had no room for the boot disk, which every other option there
+       would need too: the option's zone, or its region when the region's disk
+       quota is full.
+       */
+      readonly noDiskRoomIn?: string;
       readonly quota?: {
         /**
          Answer that refused the option.

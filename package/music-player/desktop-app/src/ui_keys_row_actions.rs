@@ -116,7 +116,7 @@ fn run_chord_on_row(
         };
         {
             let mut state = write_screen();
-            state.menu_index = Some(index);
+            state.aim_menu(Some(index));
         }
     }
     host.run_row_action(window, action);

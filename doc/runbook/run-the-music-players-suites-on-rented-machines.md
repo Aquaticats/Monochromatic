@@ -6,6 +6,23 @@ beside each other and without slowing down this computer.
 checks the commit out,
 runs one command and removes the machine;
 the prepared state stays for the next run under the name given with `--name`.
+
+Never name one provider:
+`--backend local-beam-gcloud` takes the cheapest one that has room,
+and goes to the next when one is full.
+A run that named Beam waited 16 minutes for room on 2026-12-24 while Google Cloud was free,
+because `--backend beam` waits without an end.
+
+Not before `mvm` counts how busy the disk is:
+on 2026-12-25 it did not,
+so `--backend local-beam-gcloud` could choose this computer while its disk was overloaded.
+Until then name `--backend beam` with `--quota-wait-seconds 0`,
+and `--backend gcloud` with the same when that refuses.
+
+`--needs-vm own-kernel` belongs to `local-beam-gcloud`:
+without it the job goes into a container,
+which keeps no prepared state.
+
 On Google Cloud that state is a disk of its own,
 which costs money until it is gone:
 use one name for all runs of one piece of work,
@@ -15,22 +32,27 @@ which that command refuses:
 once its name is shown to be your own and no machine uses it,
 delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
 
-## Android, on Beam
+## Android
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend beam run-commit --name mp-android --vcpus 16 --memory 32 -- \
+./node_modules/.bin/launcher exec -- mvm --backend local-beam-gcloud run-commit --needs-vm own-kernel \
+  --name mp-android-1 --vcpus 7 --memory 16 -- \
   "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
 ```
 
 The command line names Gradle,
 so the machine gets the Android SDK and the JDK by itself.
+It also gets a Gradle init script that loads Maven Central's libraries from Google's mirror,
+because Maven Central refuses some downloads to Beam's machines
+([what that costs](../troubleshooting/gradle-compose-plugin-rate-limit.md#googles-mirror-on-a-rented-machine)).
 
-## Desktop, on Google Cloud
+## Desktop
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend gcloud run-commit --name mp-desktop --vcpus 16 --memory 32 -- \
+./node_modules/.bin/launcher exec -- mvm --backend local-beam-gcloud run-commit --needs-vm own-kernel \
+  --name mp-desktop-1 --vcpus 7 --memory 16 -- \
   "sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq \
    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
       build-essential cmake ninja-build clang libclang-dev pkg-config libpipewire-0.3-dev libasound2-dev \
@@ -88,20 +110,35 @@ The end-to-end scenarios need the nested compositor and a graphics card and stay
 Beam and Google Cloud refuse more processors than the account may use at once
 (30 on Beam and 32 on Google Cloud on 2026-12-24,
 for all sessions together),
-and `mvm` waits for room and says so in its output,
+and with `--backend beam` or `--backend gcloud` `mvm` waits for room and says so in its output,
 where nobody looks while a run is taken for a slow one.
-`mvm --backend gcloud list` shows who holds them.
-Take the other backend instead of waiting.
-
-A build on Beam can also end before its first test with `Received status code 429 from server: Too Many Requests`:
-Maven Central refused to hand a library to that machine.
-On 2026-12-24 this ended two Android runs in a row.
-Run the suite on this computer then,
-where Gradle already holds its libraries,
-in a scope of its own.
+`--backend local-beam-gcloud` does not wait:
+it goes to the next provider,
+and ends with a refusal that names every offer only when all are full.
+`mvm --backend beam list` and `mvm --backend gcloud list` show who holds them.
 
 One name (`--name`) carries one run at a time:
 a second run with the same name ends at once and says so.
+
+## Share the prepared state between pieces of work
+
+A new name starts from an empty machine:
+it installs about a hundred packages and builds every library anew,
+which took 8 to 20 minutes on Beam on 2026-12-24,
+against about 3 with a prepared state.
+So several pieces of work share a few names:
+`mp-desktop-1` to `mp-desktop-4`,
+and `mp-android-1` to `mp-android-3`.
+Take the first one that is free,
+go on with it while it is free,
+and do not remove it at the end.
+The checkout is reset to the commit of each run;
+only what Git ignores,
+such as the built libraries,
+stays from the run before.
+A run that lands on Google Cloud keeps its state there as a disk,
+which costs money:
+whoever ends a day of such runs removes those disks.
 
 ## End a run before it is over
 

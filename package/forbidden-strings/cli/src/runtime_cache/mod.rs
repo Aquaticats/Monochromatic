@@ -102,10 +102,14 @@ pub(crate) struct CacheLoad {
 /// Loads compatible artifact or compiles and,
 ///  under [`CacheAccess::ReadWrite`],
 ///  best-effort repairs from one snapshot of the rules files.
+///  Text the rule format refuses never loads,
+///  whatever the cache holds for it.
 pub(crate) fn load_or_compile(
     snapshot: &RulesSnapshot,
     access: CacheAccess,
 ) -> Result<CacheLoad> {
+    // `?` returns the refusal from here at once
+    snapshot.check_rule_lines()?;
     let digest = match source_digest(snapshot.text().as_bytes()) {
         Ok(digest) => digest,
         Err(error) => return Err(anyhow!("rules {}: {}", snapshot.label(), error)),
@@ -269,6 +273,8 @@ fn artifact_not_published<Cause>(_cause: Cause) -> anyhow::Error {
 pub(crate) fn compile_rules_to_cache(entries: &[RulesEntry]) -> Result<Vec<std::path::PathBuf>> {
     let snapshot = RulesSnapshot::read(entries)?;
     snapshot.require_present()?;
+    // A valid artifact below would otherwise answer for text the rule format refuses
+    snapshot.check_rule_lines()?;
     let label = snapshot.label();
     let digest = match source_digest(snapshot.text().as_bytes()) {
         Ok(digest) => digest,

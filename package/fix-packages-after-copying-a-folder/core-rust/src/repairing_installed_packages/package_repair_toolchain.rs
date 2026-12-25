@@ -53,6 +53,10 @@
 //!   the one reading of the launcher directory:
 //!   what is stale,
 //!   and what no install rewrites.
+//! - `package_repair_toolchain_record_set_aside.rs`:
+//!   a record taken aside,
+//!   put back,
+//!   and recovered after a killed pass.
 //! - `package_repair_toolchain_copy_removal.rs`:
 //!   the removal that proves each record and launcher it deletes.
 //! - `package_repair_toolchain_install.rs`:
@@ -74,3 +78,7 @@ pub mod names_and_bounds;
 /// The objects a launcher record names.
 #[path = "package_repair_toolchain_object_identity.rs"]
 pub mod object_identity;
+/// A record taken aside while the removal looks at it,
+/// and put back.
+#[path = "package_repair_toolchain_record_set_aside.rs"]
+mod record_set_aside;

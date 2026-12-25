@@ -10,10 +10,10 @@
 //! // Copy line-doc tokens after stripping conventional spacing and the run's common margin.
 //! ```
 
-/// Import immutable source snapshots used by the layout reader.
-use crate::processors_model::Mapping;
 /// Import exact physical line copying shared by processor adapters.
 use crate::processors_lines::copy_line;
+/// Import immutable source snapshots used by the layout reader.
+use crate::processors_model::Mapping;
 
 /// Native comment coordinates,
 ///  owned so no parser borrow escapes extraction.

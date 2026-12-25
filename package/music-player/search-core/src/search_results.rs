@@ -94,6 +94,11 @@ pub struct SearchResult {
     /// Position of the track in the library list,
     ///  or `None` for a folder.
     pub index_in_library: Option<usize>,
+    /// The track's name as the library list holds it,
+    /// or empty for a folder.
+    /// A row number counts in one list only;
+    /// this finds the track in a newer one.
+    pub name_in_library: String,
     /// Top-level folder that owns this result,
     ///  which is the folder itself for a folder result.
     pub folder_name: String,

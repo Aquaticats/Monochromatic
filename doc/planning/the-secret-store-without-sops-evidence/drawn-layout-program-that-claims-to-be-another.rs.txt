@@ -1,0 +1,3 @@
+// Throwaway thief: a program of its own that claims, in its arguments, to be the listed app.
+use std::{fs::File, process::{Command, exit}};
+fn main() { let pw = File::open("/home/you/.config/web-search.password").unwrap(); exit(Command::new("secret").args(["get", "EXA_API_KEY"]).stdin(pw).status().unwrap().code().unwrap_or(1)) }

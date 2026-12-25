@@ -241,6 +241,33 @@ await describe({
           },
         },),
         it({
+          name: 'keeps only changed packages that declare the task, keeps a red one that lost it and lets go one that left the tree',
+          fn: async () => {
+            expect(selectOxlintPackages({
+              changed: rangeOf({ paths: ['package/logger/core/src/wait.ts',], },),
+              graph: GRAPH,
+              redPackages: [
+                'package/red/core',
+                'package/gone/core',
+              ],
+              lintable: {
+                linted: new Set(['package/logger/core',],),
+                present: new Set([
+                  'package/logger/core',
+                  'package/app/core',
+                  'package/red/core',
+                ],),
+              },
+            },),).toStrictEqual({
+              all: false,
+              packages: [
+                'package/logger/core',
+                'package/red/core',
+              ],
+            },);
+          },
+        },),
+        it({
           name: 'leaves a package whose own lint reads nothing changed alone',
           fn: async () => {
             expect(selectOxlintPackages({
@@ -251,6 +278,30 @@ await describe({
               all: false,
               packages: [],
             },);
+          },
+        },),
+        it({
+          name: 'selects every package on a change to any input the plan shares between all checks, a workflow or an action alone included',
+          fn: async () => {
+            for (const path of [
+              '.github/workflows/push-checks.yml',
+              '.github/actions/pants-setup/action.yml',
+              'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+              'package.json',
+              'chromapm.lock.json',
+            ]) {
+              expect(selectOxlintPackages({
+                changed: {
+                  start: 'a'.repeat(40,),
+                  paths: new Set([path,],),
+                },
+                graph: {
+                  folderOfName: new Map(),
+                  declares: new Map(),
+                },
+                redPackages: [],
+              },).all,).toBe(true,);
+            }
           },
         },),
         it({

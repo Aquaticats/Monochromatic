@@ -258,7 +258,10 @@ fn the_location_table_falls_back_to_the_nearest_existing_ancestor() {
         (3, 5)
     );
     assert_eq!(
-        (table.value_at("").expect("valid").line, table.value_at("").expect("valid").column),
+        (
+            table.value_at("").expect("valid").line,
+            table.value_at("").expect("valid").column
+        ),
         (1, 1)
     );
 }
@@ -275,16 +278,26 @@ fn malformed_pointers_do_not_resolve_to_a_wrong_node() {
         .value_at("rules/rules/0/kind")
         .expect_err("a pointer without its leading slash is refused");
     assert_eq!(missing_slash.code, "pointer-invalid");
-    assert!(missing_slash.message.contains("start with '/'"), "{}", missing_slash.message);
+    assert!(
+        missing_slash.message.contains("start with '/'"),
+        "{}",
+        missing_slash.message
+    );
     let leading_zero = table
         .value_at("/rules/01/kind")
         .expect_err("an array index with a leading zero is refused");
     assert_eq!(leading_zero.code, "pointer-invalid");
-    assert!(leading_zero.message.contains("leading zero"), "{}", leading_zero.message);
+    assert!(
+        leading_zero.message.contains("leading zero"),
+        "{}",
+        leading_zero.message
+    );
     let key_error = table
         .key_at("/rules/01")
         .expect_err("key lookup refuses the same malformed pointer");
     assert_eq!(key_error.code, "pointer-invalid");
-    let valid = table.value_at("/rules/0/kind").expect("a valid pointer resolves");
+    let valid = table
+        .value_at("/rules/0/kind")
+        .expect("a valid pointer resolves");
     assert_eq!((valid.line, valid.column), (3, 14));
 }

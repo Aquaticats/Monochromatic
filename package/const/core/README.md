@@ -130,6 +130,20 @@ Defined in `src/fraction.ts`:
 - `TWO_THIRDS`:
    `THIRD + THIRD`.
 
+### Large numbers
+
+Defined in `src/large-number.ts`,
+on the short scale:
+
+- `THOUSAND`:
+   `1_000`.
+- `MILLION`:
+   `THOUSAND * THOUSAND`.
+- `BILLION`:
+   `MILLION * THOUSAND`.
+- `TRILLION`:
+   `BILLION * THOUSAND`.
+
 ## Usage
 
 ```ts
@@ -214,7 +228,8 @@ rename to `BYTES_PER_KIB`.
    `time.ts`,
    `byte.ts`,
    `http-status.ts`,
-   and `fraction.ts` each own their domain.
+   `fraction.ts`,
+   and `large-number.ts` each own their domain.
   `index.ts` is pure re-exports.
   New categories arrive as new sibling files,
    not as additions to one growing file.

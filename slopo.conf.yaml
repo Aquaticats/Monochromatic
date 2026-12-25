@@ -27,6 +27,8 @@ source_dir_exclude:
 - 'output'
 - 'package-paused'
 - 'package-deprecated'
+# Git's own folder holds source files too: the Git wrapper keeps discarded copies of worktree files there.
+- '.git'
 - '.claude'
 - '.factory'
 - '.serena'
@@ -39,7 +41,8 @@ source_dir_exclude:
 - 'corpus'
 - '*.out'
 - '*.old'
-- 'done-*'
+# The PostCSS copy of package/done/app is kept for comparison and mirrors that package's changes.
+- 'package/done/variant-postcss'
 
 # Approved embedding model in LiteLLM format.
 # For all supported providers see

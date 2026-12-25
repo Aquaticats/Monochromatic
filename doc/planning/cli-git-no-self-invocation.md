@@ -82,6 +82,15 @@ The rule as built:
   `exec-of-a-program`,
   holds every other file to it,
   and the exception is the one `ALLOWED` row beside the ZED one.
+  Note of 2026-12-24T22:52:35-05:00:
+  the start moved into `package/starting-and-watching-programs/core-rust/src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_as_a_process_of_its_own.rs`,
+  so the `ALLOWED` row now names the one wrapper file that calls it,
+  `service_server_start_by_the_wrapper.rs`,
+  and `exec-of-a-program` reads a call of the library's start as it reads `execv`.
+  Note of 2026-12-25:
+  that wrapper file now calls the library's `start_and_wait_until_it_answers`,
+  which makes both starts,
+  so `exec-of-a-program` reads a call of it and of `start_through_the_manager` the same way.
 - The wrapper never writes shell text:
   no `sh -c`,
   no script file,

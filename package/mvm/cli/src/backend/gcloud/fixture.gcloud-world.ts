@@ -17,6 +17,7 @@ import {
 import { join, } from 'node:path';
 
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
+import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
 
 /**
  Absolute path of the stand-in command.
@@ -31,6 +32,7 @@ export const GCLOUD_STAND_IN_PATH: string = join(
  */
 export type WorldInstance = {
   readonly name: string;
+  readonly id?: string;
   readonly zone: string;
   readonly status?: string;
   readonly machineType?: string;
@@ -137,8 +139,7 @@ export type GcloudWorld = {
   readonly haltSshExitCode?: number;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
-  readonly sshCommandDelayContains?: string;
-  readonly sshCommandDelayMs?: number;
+  readonly sshCommandHeldContains?: string;
   readonly machineTypes?: readonly WorldMachineType[];
   readonly zones?: readonly WorldZone[];
   readonly routers?: readonly WorldRouter[];
@@ -162,7 +163,12 @@ export type GcloudWorld = {
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
   readonly diskCreateFails?: string;
+  readonly diskCapacityZones?: readonly string[];
+  readonly diskQuotaRegions?: readonly string[];
   readonly diskUpdateFails?: string;
+  readonly holdAfter?: string;
+  readonly holdBefore?: string;
+  readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
@@ -183,7 +189,14 @@ export type GcloudWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
-  readonly sshDelayMs?: number;
+  readonly maxSessions?: number;
+  readonly sshBindFails?: boolean;
+  readonly closeAfterTrue?: boolean;
+  readonly tunnelRefusals?: number;
+  readonly tunnelDelayMs?: number;
+  readonly tunnelOutlivesMachine?: boolean;
+  readonly controlHeld?: boolean;
+  readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
@@ -249,6 +262,7 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
   readonly MVM_GCLOUD_DESTROY_POLL_MS: string;
   readonly MVM_GCLOUD_QUOTA_RETRY_MS: string;
   readonly MVM_GCLOUD_SSH_READY_POLL_MS: string;
+  readonly XDG_RUNTIME_DIR: string;
 } {
   return {
     MVM_FAKE_GCLOUD_DIR: state,
@@ -259,6 +273,10 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
     MVM_GCLOUD_DESTROY_POLL_MS: '1',
     MVM_GCLOUD_QUOTA_RETRY_MS: '1',
     MVM_GCLOUD_SSH_READY_POLL_MS: '1',
+    // No runtime folder, so no connection is kept and none is made in the
+    // account's own.
+    XDG_RUNTIME_DIR: '',
+    ...standInPauseEnvironment(),
   };
 }
 

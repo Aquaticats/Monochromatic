@@ -46,6 +46,29 @@ use crate::linux::poster::{
 };
 /// Imports the question whether an app listens for that click.
 use crate::what_every_system_shares::body_clicks;
+/// Imports what is remembered of the server of one connection,
+/// which also gives a body the form that server has to get.
+use crate::linux::what_the_server_can_do::ServerAnswer;
+/// What:
+/// `job_server_reads_markup` asks the job server who it is and says yes for Plasma.
+/// Why:
+/// each job view remembers the answer for its texts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { jobServerReadsMarkup } from './what_the_server_can_do';
+/// ```
+use crate::linux::what_the_server_can_do::job_server_reads_markup;
+/// What:
+/// `text_for_a_job_view` encodes a text for a server that reads markup and copies it for another.
+/// Why:
+/// the count and the reason of a failure go through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { textForAJobView } from './what_the_server_can_do';
+/// ```
+use crate::linux::what_the_server_can_do::text_for_a_job_view;
 /// Imports the two bus objects and the builders of what is sent to them.
 use crate::linux::progress_messages::{
     CAPABILITY_SUSPENDABLE,
@@ -80,6 +103,14 @@ impl JobView {
         view: &ProgressView,
     ) -> zbus::Result<JobView> {
         let owner = owner_of(connection, KUISERVER)?;
+        // What:     `&owner` lends the server's unique name to the question.
+        // Why:      Asked before the view is requested, so nothing waits between the grant and the first texts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const readsMarkup = await jobServerReadsMarkup(connection, owner);
+        // ```
+        let reads_markup = job_server_reads_markup(connection, &owner);
         let server = step(Proxy::new(
             connection,
             KUISERVER,
@@ -108,6 +139,7 @@ impl JobView {
             proxy,
             path,
             owner,
+            reads_markup,
         };
         job.update(view, Some(look.title.as_str()))?;
         return Ok(job);
@@ -117,6 +149,9 @@ impl JobView {
     /// `update` sends the properties of `view`;
     /// `NoReply`,
     /// so it never waits for Plasma.
+    /// The count goes in the form the server has to get;
+    /// the title goes as given,
+    /// because Plasma shows it as plain text.
     /// Why:
     /// updates are fire-and-forget in the protocol,
     /// and waiting would stall the thread for no information.
@@ -125,9 +160,22 @@ impl JobView {
         view: &ProgressView,
         title: Option<&str>,
     ) -> zbus::Result<()> {
+        // What:     `ProgressView { .. }` builds a second view that differs from `view` in its text only.
+        //           `&view.text` lends the text to the function, which gives back an owned one.
+        // Why:      The properties are made from a whole view, and the caller's stays as it was.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shown = { ...view, text: textForAJobView(this.readsMarkup, view.text) };
+        // ```
+        let shown = ProgressView {
+            percent: view.percent,
+            text: text_for_a_job_view(self.reads_markup, &view.text),
+            paused: view.paused,
+        };
         return step(
             self.proxy
-                .call_noreply("update", &(job_update_properties(view, title),)),
+                .call_noreply("update", &(job_update_properties(&shown, title),)),
         );
     }
 
@@ -141,11 +189,19 @@ impl JobView {
         end: &ProgressEnd,
     ) -> zbus::Result<()> {
         let (code, message) = terminate_arguments(end);
+        // What:     `&message` lends the reason to the function, which gives back an owned text.
+        // Why:      Plasma reads why a job failed as markup, as it does the count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reason = textForAJobView(this.readsMarkup, message);
+        // ```
+        let reason = text_for_a_job_view(self.reads_markup, &message);
         let hints: HashMap<&str, Variant<'_>> = HashMap::new();
         tracing::info!(path = %self.path, code, "job view terminates");
         return step(
             self.proxy
-                .call_noreply("terminate", &(code, message, hints)),
+                .call_noreply("terminate", &(code, reason, hints)),
         );
     }
 
@@ -168,11 +224,14 @@ impl JobView {
 impl FdoNotification {
     /// What:
     /// `notify` posts or replaces the notification and keeps the id the service returns.
+    /// The view's text is the body,
+    /// in the form `server` says it has to be.
     /// Why:
     /// the first call passes id 0 and gets a new id;
     /// every later call passes it back and the service replaces the notification in place.
     fn notify(
         proxy: &Proxy<'static>,
+        server: &mut ServerAnswer,
         replaces_id: u32,
         look: &ProgressLook,
         view: &ProgressView,
@@ -183,6 +242,8 @@ impl FdoNotification {
             actions.extend([ACTION_OF_THE_BODY, WORDS_FOR_THE_BODY]);
         }
         let hints = notification_hints(&look.identity, view);
+        // The text is plain; a server that reads markup has to get it encoded.
+        let body = server.body_to_send(proxy, &view.text);
         return step(proxy.call(
             "Notify",
             &(
@@ -190,7 +251,7 @@ impl FdoNotification {
                 replaces_id,
                 look.identity.app_icon.as_str(),
                 look.title.as_str(),
-                view.text.as_str(),
+                body.as_str(),
                 actions,
                 hints,
                 0_i32,
@@ -202,10 +263,11 @@ impl FdoNotification {
     /// `open` posts the first notification.
     /// Why:
     /// it records the id and the owner for the later replacements and the signal checks.
-    pub fn open(
+    pub(crate) fn open(
         connection: &Connection,
         look: &ProgressLook,
         view: &ProgressView,
+        server: &mut ServerAnswer,
     ) -> zbus::Result<FdoNotification> {
         let proxy = step(Proxy::new(
             connection,
@@ -213,7 +275,7 @@ impl FdoNotification {
             NOTIFICATIONS_PATH,
             NOTIFICATIONS_INTERFACE,
         ))?;
-        let id = FdoNotification::notify(&proxy, 0, look, view)?;
+        let id = FdoNotification::notify(&proxy, server, 0, look, view)?;
         let owner = owner_of(connection, NOTIFICATIONS_NAME)?;
         tracing::info!(id, owner = %owner, "progress notification posted");
         return Ok(FdoNotification {
@@ -229,12 +291,13 @@ impl FdoNotification {
     /// `update` replaces the notification with `view`.
     /// Why:
     /// the returned id is kept in case a server answers with a different one.
-    pub fn update(
+    pub(crate) fn update(
         &mut self,
         look: &ProgressLook,
         view: &ProgressView,
+        server: &mut ServerAnswer,
     ) -> zbus::Result<()> {
-        let answered = FdoNotification::notify(&self.proxy, self.id, look, view)?;
+        let answered = FdoNotification::notify(&self.proxy, server, self.id, look, view)?;
         if answered != self.id {
             // `Some(..)`: here is one. The person may have dismissed it while this call was under way.
             self.former = Some(self.id);

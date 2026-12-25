@@ -1,9 +1,18 @@
+import { mkdtempDisposable, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import type { DiskWeightOptions, } from '@monochromatic-dev/container-limit-core/ts';
+import {
+  writeControlGroupsWithDiskWeight,
+  writeControlGroupsWithoutDiskWeight,
+} from '@monochromatic-dev/container-limit-core/ts/fixture.control-groups.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   buildLimitArguments,
@@ -38,6 +47,27 @@ const weightArguments = [
   `--blkio-weight=${String(lowestDiskWeight,)}`,
   `--cgroup-conf=io.weight=${String(lowestDiskWeight,)}`,
 ];
+
+/**
+ Made-up control groups whose containers can carry the disk weight, so no case depends on what this machine offers.
+ */
+await using weightedControlGroups = await mkdtempDisposable(join(scratchRoot(), 'cargo-mutants-weighted-',),);
+await writeControlGroupsWithDiskWeight({ folder: weightedControlGroups.path, },);
+
+/**
+ Made-up control groups whose containers can carry no disk weight.
+ */
+await using unweightedControlGroups = await mkdtempDisposable(join(scratchRoot(), 'cargo-mutants-unweighted-',),);
+await writeControlGroupsWithoutDiskWeight({ folder: unweightedControlGroups.path, },);
+
+/**
+ The options that answer the disk weight from the made-up hierarchy that has it.
+ */
+const diskWeight: DiskWeightOptions = {
+  environment: {},
+  controlGroupRoot: weightedControlGroups.path,
+  rootful: true,
+};
 
 /**
  Parse options and return the message the parser threw.
@@ -123,6 +153,7 @@ await describe({
             expect(runLimitArguments({
               limits: defaultContainerLimits,
               withPidsLimit: true,
+              diskWeight,
             },),).toEqual([
               '--memory=2g',
               '--cpus=2',
@@ -137,6 +168,7 @@ await describe({
             expect(runLimitArguments({
               limits: defaultContainerLimits,
               withPidsLimit: false,
+              diskWeight,
             },),).toEqual([
               '--memory=2g',
               '--cpus=2',
@@ -147,7 +179,7 @@ await describe({
         it({
           name: 'disk-weight arguments set both weight files at the lowest weight',
           fn: async () => {
-            expect(diskWeightArguments(),).toEqual(weightArguments,);
+            expect(diskWeightArguments(diskWeight,),).toEqual(weightArguments,);
           },
         },),
         it({
@@ -158,9 +190,28 @@ await describe({
                 expect(runLimitArguments({
                   limits,
                   withPidsLimit,
+                  diskWeight,
                 },).slice(-weightArguments.length,),).toEqual(weightArguments,);
               }
             }
+          },
+        },),
+        it({
+          name: 'run arguments carry no disk weight where the control groups offer none',
+          fn: async () => {
+            expect(runLimitArguments({
+              limits: defaultContainerLimits,
+              withPidsLimit: true,
+              diskWeight: {
+                environment: {},
+                controlGroupRoot: unweightedControlGroups.path,
+                rootful: true,
+              },
+            },),).toEqual([
+              '--memory=2g',
+              '--cpus=2',
+              '--pids-limit=512',
+            ],);
           },
         },),
         it({
@@ -223,6 +274,7 @@ await describe({
             expect(runLimitArguments({
               limits: overridden,
               withPidsLimit: true,
+              diskWeight,
             },),).toEqual([
               '--memory=512m',
               '--cpus=1.5',
@@ -237,6 +289,7 @@ await describe({
             expect(runLimitArguments({
               limits: overridden,
               withPidsLimit: false,
+              diskWeight,
             },),).toEqual([
               '--memory=512m',
               '--cpus=1.5',

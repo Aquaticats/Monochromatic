@@ -671,3 +671,23 @@ fn a_list_prepared_without_names_reads_as_one_prepared_with_them() {
     assert_eq!(*named.names(), *unnamed.names());
     assert_eq!(*named.names().pages(), *unnamed.names().pages());
 }
+
+#[test]
+fn a_page_identity_means_the_same_tracks_to_the_window_and_the_queue() {
+    let root: PathBuf = PathBuf::from("/lib/Music");
+    let tracks: Vec<PathBuf> = ["1.mp3", "Alpha/x.mp3", "Alpha/deep/y.mp3", "apple.mp3", "beta/z.mp3", "Zed.mp3"]
+        .iter()
+        .map(|name| return root.join(name))
+        .collect();
+    let mut q: Queue = Queue::new();
+    q.set_display_root(Some(root.clone()));
+    q.set_tracks(tracks.clone());
+    let names: Vec<String> = crate::relpath::relative_display_paths_in(&tracks, Some(&root));
+    let shown = crate::page_index::PageIndex::build(&names);
+    assert!(shown.pages().count() > 1, "the fixture has pages to tell apart");
+    for page in shown.pages() {
+        q.set_page(&page.identity);
+        let wanted: Vec<usize> = page.indices().iter().map(|index| return *index as usize).collect();
+        assert_eq!(q.page_scope.to_vec(), wanted, "page {}", page.identity);
+    }
+}

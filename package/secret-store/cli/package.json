@@ -1,0 +1,14 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/secret-store-cli",
+  "description": "The secret command: keeps each secret in its own encrypted file and gives programs stand-ins.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/secret-store/cli"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/secret-store/cli"
+}

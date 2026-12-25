@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/pnpm-override-shim-ungap-structured-clone",
   "description": "One-argument default-call shim for @ungap/structured-clone; re-exports globalThis.structuredClone so consumers (mdast-util-to-hast, rehype-autolink-headings) keep working after the deprecated upstream (CWE-502) is overridden out via the pnpm-workspace.yaml overrides block.",
   "private": false,
-  "type": "commonjs",
+  "type": "module",
   "main": "./index.cjs",
   "types": "./index.d.cts",
   "exports": {
@@ -18,10 +18,12 @@
     "LICENSES"
   ],
   "devDependencies": {
-    "@monochromatic-dev/config-typescript": "workspace:*"
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
   },
   "dependencies": {},
-  "version": "0.0.2",
+  "version": "0.0.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

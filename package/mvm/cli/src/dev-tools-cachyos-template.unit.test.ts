@@ -31,13 +31,13 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   describe,
   expect,
-  it,
   type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { waitForStandInCalls, } from './fixture.wait-for-systemd-run-calls.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
 

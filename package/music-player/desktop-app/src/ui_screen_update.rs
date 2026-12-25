@@ -121,7 +121,8 @@ pub(crate) fn apply_update(
             let mut state = write_screen();
             // The engine's own list, shared: a copy of a million paths is a pause a person sees, and so is
             // freeing the list it replaces, which another thread does.
-            free_elsewhere(std::mem::replace(&mut state.paths, std::sync::Arc::clone(paths)));
+            // The names of this list come in the next message, and `set_names` installs both together.
+            free_elsewhere(state.paths_to_come.replace(std::sync::Arc::clone(paths)));
         }
         // The rows a running walk has found, or the queue's own list put back when the walk is given up.
         Update::WalkedList {
@@ -136,6 +137,9 @@ pub(crate) fn apply_update(
             name,
             duration,
         } => {
+            // The position goes back first: `project` publishes the deck to the media controls, and a new track must
+            // not be published with the old one's position.
+            reset_position(app);
             set_now_playing(app, *index, name, *duration);
             follow_playing(*index);
             project(app);
@@ -352,8 +356,8 @@ pub(crate) fn apply_update(
             app.set_playback_mode(playback_mode_to_int(*mode));
             crate::ui_state_log::emit(app, "playback-mode");
         }
-        Update::KeystoreEvent(event) => {
-            crate::keystore_notices::observe_event(app, *event);
+        Update::KeystoreEvent(_) | Update::LevelsNeedKeyring(_) | Update::AnotherFolderOpened => {
+            crate::keystore_notices::apply_update(app, update);
             return;
         }
         Update::FolderWriteNotice(view) => {
@@ -375,6 +379,8 @@ pub(crate) fn apply_update(
         }
     }
     crate::keystore_notices::refresh(app);
+    // Every engine message ends here with the deck as it now is: the media controls get it (D160).
+    crate::media_controls_feed::show(app);
 }
 
 /// What:
