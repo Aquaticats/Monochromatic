@@ -25,6 +25,23 @@ use std::collections::hash_map::RandomState;
 /// // Built into Map, so there is nothing to import.
 /// ```
 use std::hash::BuildHasher;
+/// Import the table that finds a folder's place by its hash and the trait that lends a place's hash.
+/// What:
+///     `PlacesByHash` holds places only,
+///     no keys,
+///     and `HashOfPlace` is what its owner implements to give the hash of the key at a place.
+/// Why:
+///     Folders are kept once here,
+///     and the table asks this list for old places' hashes when it grows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HashOfPlace, PlacesByHash } from "./places_by_hash";
+/// ```
+use super::places_by_hash::{
+    HashOfPlace,
+    PlacesByHash,
+};
 /// Import the span a folder lies at and the helpers that read and add its bytes.
 /// What:
 ///     `Span` says where a run of bytes starts and how long it is,
@@ -33,35 +50,68 @@ use std::hash::BuildHasher;
 ///     and `narrow` turns a length into its 32 bits.
 /// Why:
 ///     A folder's bytes sit in one block,
-/// and a place is looked up by the span kept beside it.
+///     and a place is looked up by the span kept beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Span, added, bytes_of, narrow } from "./block_spans";
+/// import { Span, added, bytes_of, narrow } from "./values_by_path";
 /// ```
-use super::block_spans::{
+use super::{
     Span,
     added,
     bytes_of,
     narrow,
 };
-/// Import the table that finds a folder's place by its hash and its empty-cell mark.
+
 /// What:
-///     `PlacesByHash` holds places only,
-///     no keys;
-///     `EMPTY` is the value of a cell that holds no place.
+///     `pub(super) struct HashOfFolders<'a>` lends the fields that hold folder parts,
+///     so the table can hash the key at a place while it grows.
+///     `'a` is how long it lends those fields;
+///     its sibling is a closure over the same three fields.
 /// Why:
-///     Folders are kept once here,
-///     and a grown table's empty old cells are skipped by reading `EMPTY`.
+///     The table keeps places only and asks for the hash of each old place it moves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlacedByHash, EMPTY } from "./places_by_hash";
+/// class HashOfFolders { constructor(private seeds: RandomState, private bytes: Uint8Array, private spans: Span[]) {} }
 /// ```
-use super::places_by_hash::{
-    EMPTY,
-    PlacesByHash,
-};
+pub(super) struct HashOfFolders<'a> {
+    /// The hashing seed of the folders' table.
+    seeds: &'a RandomState,
+    /// All folder parts,
+    /// one after another.
+    bytes: &'a [u8],
+    /// Where each folder part lies.
+    spans: &'a [Span],
+}
+
+/// What:
+///     `impl HashOfPlace for HashOfFolders<'_>` hashes the folder bytes at one place.
+/// Why:
+///     Growing the table needs the hash of the key at every old place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implements HashOfPlace
+/// ```
+impl HashOfPlace for HashOfFolders<'_> {
+    /// What:
+    ///     `hash_of_place` hashes the bytes of the folder at `place`,
+    ///     with the map's seeded hasher.
+    /// Why:
+    ///     The hasher must be the one the folders' table was filled with.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hashOfPlace(place: number): bigint
+    /// ```
+    fn hash_of_place(
+        &self,
+        place: u32,
+    ) -> u64 {
+        return self.seeds.hash_one(bytes_of(self.bytes, self.spans[place as usize]));
+    }
+}
 
 /// The folders' parts of the paths,
 /// each kept once.
@@ -137,24 +187,16 @@ impl Folders {
         let span: Span = added(&mut self.bytes, folder);
         self.spans.push(span);
         // What:     `let Folders { .. } = self;` names the fields apart.
-        // Why:      The table is changed while the loop reads the other two, which Rust allows only field by field.
+        // Why:      The table is changed while `keys` lends the other two fields, which Rust allows only field by field.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const { bytes, spans, byHash } = this;
-        // const old = byHash.growIfDue();
-        // if (old) for (const moved of old) if (moved !== EMPTY) byHash.putHeld(moved, hashOne(bytesOf(bytes, spans[moved])));
-        // byHash.insert(place, hash);
+        // byHash.insert(place, hash, new HashOfFolders(seeds, bytes, spans));
         // ```
         let Folders { bytes, spans, by_hash } = self;
-        if let Some(old) = by_hash.grown_if_due() {
-            for moved in old {
-                if moved != EMPTY {
-                    by_hash.put_held(moved, seeds.hash_one(bytes_of(bytes, spans[moved as usize])));
-                }
-            }
-        }
-        by_hash.insert(place, hash);
+        let keys: HashOfFolders<'_> = HashOfFolders { seeds, bytes, spans };
+        by_hash.insert(place, hash, &keys);
         return place;
     }
 }
