@@ -1,17 +1,19 @@
 //! What:
-//! The shadow mode:
+//! The shadow mode's run:
 //! when the binary is started as `cargo`,
 //! it warns about manifest problems in the workspace of the current directory,
 //! finds the real `cargo` on PATH,
-//! runs it as a child with the arguments untouched,
-//! waits for it,
-//! and exits with the child's own status.
+//! starts it as a child with the arguments untouched or replaces this process with it,
+//! and returns the child's own status.
 //! Why:
 //! The warning never blocks.
 //! A scan problem,
 //! a missing workspace and a closed standard error all lead to the same thing:
 //! cargo runs.
 //! Only a missing or unstartable cargo is the shadow's own failure.
+//! The child start and the exit status mapping live in `shim_running_the_program.rs`,
+//! and the command line written for rerun errors lives in `shim_rerun_command.rs`,
+//! both re-exported here so callers keep their paths.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
