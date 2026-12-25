@@ -1236,6 +1236,7 @@ await describe({
           'iam get-instance-profile',
           'iam get-role-policy',
           'iam put-role-policy',
+          'iam put-role-policy',
           'pricing get-products',
           'scheduler create-schedule',
           'service-quotas list-service-quotas',

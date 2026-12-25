@@ -268,7 +268,7 @@ await describe({
         const unknown = await made.mvm(['sizes', '--location', 'mars-1',],);
         expect(unknown.exitCode,).toBe(1,);
         expect(said(unknown.stderr,),).toEqual([
-          'mvm: no AWS region enabled for this account is named "mars-1"; the enabled ones are eu-west-1, us-east-1',
+          'mvm: no AWS region enabled for this account is named "mars-1"; the enabled ones are eu-west-1, us-east-1; name one of those with --location',
         ],);
       },
     },),
@@ -292,7 +292,7 @@ await describe({
         const result = await made.mvm(['sizes', '--memory', '4096',],);
         expect(result.exitCode,).toBe(1,);
         expect(said(result.stderr,),).toEqual([
-          'mvm: nothing a request may get at AWS in eu-west-1, us-east-1 meets at least 4096 GiB of memory on X86_64; name a type outright with --server-type or MVM_AWS_INSTANCE_TYPE',
+          'mvm: nothing a request may get at AWS in eu-west-1, us-east-1 meets at least 4096 GiB of memory on X86_64; name a type outright with --server-type or MVM_AWS_INSTANCE_TYPE; lower the floors or ask another region with --location',
         ],);
       },
     },),
@@ -590,7 +590,7 @@ await describe({
         const result = await made.mvm(['sizes', '--vcpus', '8',],);
         expect(result.exitCode,).toBe(1,);
         expect(said(result.stderr,),).toEqual([
-          'mvm: nothing at AWS can be made with at least 8 vCPUs: Amazon\'s limit for Standard instance types is 5 vCPUs for spot and 5 for on-demand in us-east-1; the largest size that fits is m7i.xlarge spot in us-east-1 (4 vCPUs, 16 GiB)',
+          'mvm: nothing at AWS can be made with at least 8 vCPUs: Amazon\'s limit for Standard instance types is 5 vCPUs for spot and 5 for on-demand in us-east-1; the largest size that fits is m7i.xlarge spot in us-east-1 (4 vCPUs, 16 GiB); name a smaller size with --server-type or lower the floors',
         ],);
       },
     },),
@@ -648,7 +648,7 @@ await describe({
         const result = await made.mvm(['sizes',],);
         expect(result.exitCode,).toBe(1,);
         expect(said(result.stderr,),).toEqual([
-          'mvm: nothing may be rented at AWS in ap-south-1: Amazon\'s limit for Standard instance types is 0 vCPUs for spot and 0 for on-demand in ap-south-1',
+          'mvm: nothing may be rented at AWS in ap-south-1: Amazon\'s limit for Standard instance types is 0 vCPUs for spot and 0 for on-demand in ap-south-1; ask Amazon for a larger limit for this account or ask another region with --location',
         ],);
       },
     },),

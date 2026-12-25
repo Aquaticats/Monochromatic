@@ -165,6 +165,11 @@ export function typeOffersKvm(name: string,): boolean {
   /**
    Family letters of the type name.
    */
-  const family = (dot === (-1)) ? name : name.slice(0, dot,);
+  const family = (dot === (-1))
+    ? name
+    : name.slice(
+      0,
+      dot,
+    );
   return KVM_CAPABLE_FAMILIES.has(family,);
 }
