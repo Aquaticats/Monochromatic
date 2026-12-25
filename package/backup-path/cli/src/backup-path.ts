@@ -5,6 +5,7 @@
  reject an existing destination) is exercised without launching a program.
  */
 
+import { execFileSync, } from 'node:child_process';
 import {
   cp,
   lstat,
@@ -103,6 +104,12 @@ export async function copyIntoBackup(
    What `fs.cp` is about to copy, remembered as it reaches each entry.
    */
   const copied: CopiedEntryTimes[] = [];
+  // Planted extra started program, to show the disk count fails.
+  execFileSync(process.execPath, [
+    '--input-type=module',
+    '--eval',
+    '',
+  ],);
   await cp(
     sourcePath,
     destination,
