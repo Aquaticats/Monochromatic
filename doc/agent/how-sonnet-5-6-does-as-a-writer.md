@@ -7177,3 +7177,62 @@ which did the same for the container tests.
   The brief had left out that the client's file must stay in memory.
 - **Rounds:**
   one.
+
+### The subagent driver off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice of a Pi agent that holds one tool call too long goes through the notification package.
+- **Time:**
+  83 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Report against diff:**
+  the diff bore it out.
+- **What the session changed after it:**
+  the writer had made the library's Rust build a step of the driver's own build,
+  and a start of a batch stops when a step fails or takes over two minutes.
+  It named that itself as something to know.
+  The session took the step out of the build and the start,
+  because a notification is no reason to stop a batch.
+- **Rounds:**
+  one.
+
+### The stop hook off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice of a missing key goes through the notification package,
+  in the committed bundle too.
+- **Time:**
+  83 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It looked up in the documentation of Claude Code and the source of Codex
+  that a warning on standard error does not count as a failure of the hook.
+- **Report against diff:**
+  the diff bore it out.
+- **Rounds:**
+  one.
+
+### The daily update off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice of the daily update goes through the notification package.
+- **Time:**
+  87 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It left the library's build out of the update's own steps against its brief,
+  because a broken Rust build would stop the update,
+  and the session agrees.
+- **Report against diff:**
+  the diff bore it out.
+  One sentence was out of date by the time it was read:
+  the library in the main checkout had been built again at 03:17 and takes a channel.
+- **Rounds:**
+  one.
