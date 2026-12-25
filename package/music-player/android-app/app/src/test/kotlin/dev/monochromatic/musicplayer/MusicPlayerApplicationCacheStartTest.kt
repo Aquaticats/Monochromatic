@@ -17,6 +17,7 @@ import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -77,6 +78,12 @@ private class RecordingApplication : MusicPlayerApplication() {
 class MusicPlayerApplicationCacheStartTest {
     /** Application context whose start-up files the warm-up reads. */
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    /** Drops the walk receiver `MusicPlayerApplication.onCreate` set on a case's own application. */
+    @After
+    fun clearWalkReceiver() {
+        ChosenFolderWalks.receiver = null
+    }
 
     /** Process start creates the cache service on the warm-up worker, not on the main thread. */
     @Test(timeout = 10_000L)
