@@ -7,8 +7,6 @@
  @module
  */
 
-import { randomUUID, } from 'node:crypto';
-
 import {
   metricsShellEpilogue,
   metricsShellPreamble,
@@ -61,33 +59,19 @@ export function runCommitTwoPhaseGuestScripts({
   readonly commandScript: string;
 } {
   /**
-   Token shared by both phases so their working files stay apart from another
-   script's on the same machine, while the final metrics file keeps its shared
-   path.
-   */
-  const runToken = randomUUID();
-  /**
-   Checkout mark path of this run, unique on the machine.
-   */
-  const checkoutMark = `${checkoutMarkPath}.${runToken}`;
-  /**
-   Command-start mark path of this run, unique on the machine.
-   */
-  const commandMark = `${markPath}.${runToken}`;
-  /**
    Shell preamble shared by both phases.
    */
   const preamble = metricsShellPreamble({
-    checkoutMarkPath: posixQuotedWord(checkoutMark,),
-    markPath: posixQuotedWord(commandMark,),
+    checkoutMarkPath: posixQuotedWord(checkoutMarkPath,),
+    markPath: posixQuotedWord(markPath,),
     metricsPath: posixQuotedWord(metricsPath,),
   },);
   /**
    Mark paths exported to the inner scripts.
    */
   const exports = [
-    `export ${RUN_METRICS_CHECKOUT_ENV}=${posixQuotedWord(checkoutMark,)}`,
-    `export ${RUN_METRICS_MARK_ENV}=${posixQuotedWord(commandMark,)}`,
+    `export ${RUN_METRICS_CHECKOUT_ENV}=${posixQuotedWord(checkoutMarkPath,)}`,
+    `export ${RUN_METRICS_MARK_ENV}=${posixQuotedWord(markPath,)}`,
   ];
   /**
    Shell lines stopping a phase sampler.
@@ -107,7 +91,7 @@ export function runCommitTwoPhaseGuestScripts({
     commandScript: [
       ...preamble,
       ...exports,
-      'if [ -r "$mvm_metrics_state_file" ]; then . "$mvm_metrics_state_file"; fi',
+      `if [ -r "\${mvm_metrics_file}.state" ]; then . "\${mvm_metrics_file}.state"; fi`,
       `sh -c ${posixQuotedWord(commandScript,)}`,
       'mvm_metrics_status=$?',
       ...epilogue,
@@ -130,7 +114,7 @@ export function runCommitTwoPhaseGuestScripts({
       String.raw`  printf 'mvm_metrics_total_start=%s\n' "$mvm_metrics_total_start"`,
       String.raw`  printf 'mvm_metrics_cpus=%s\n' "$mvm_metrics_cpus"`,
       String.raw`  printf 'mvm_metrics_usec_start=%s\n' "$mvm_metrics_usec_start"`,
-      '} > "$mvm_metrics_state_file"',
+      `} > "\${mvm_metrics_file}.state"`,
       'exit 0',
       '',
     ].join('\n',),
