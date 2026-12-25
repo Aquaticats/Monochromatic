@@ -624,8 +624,8 @@ so a completed run needs one read of its run URL.
 ## Upstream filing decision
 
 Nothing is filed.
-The audit below records why,
-so a later session can re-run it if upstream signal changes.
+The numbered constraints of this section record why,
+so a later session can check them again if upstream signal changes.
 
 Duplicate and prior-art search,
 run 2026-12-25 with raw `gh api -X GET search/issues -f q='<query>'` requests (not `gh search`,
@@ -680,7 +680,7 @@ The 6-constraint check:
    the pull request template asks an AI agent to answer the "Who wrote this" section honestly.
 5. **Will they likely fix it?**
    Not established this session:
-   no maintainer statement about the watch's request count was found in the searches above,
+   no maintainer statement about the watch's request count was found in this section's searches,
    and `#15186` shows the annotation code has had attention,
    with its fix PR closed unmerged.
 6. **Has a minimal fix been prototyped?**
@@ -692,7 +692,7 @@ The 6-constraint check:
 
 Because constraint 1 fails and constraints 5 and 6 are not met,
 there is no fileable draft.
-The draft below is the starting point if a later session finds upstream signal that changes constraint 1.
+The draft that ends this section is the starting point if a later session finds upstream signal that changes constraint 1.
 
 ~~~text
 do not file as-is
