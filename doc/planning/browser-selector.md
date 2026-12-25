@@ -314,7 +314,8 @@ All runs used hidden sessions while other work loaded the machine.
 - A server that takes a link and then hangs leaves the link without a window:
   the client waits for its answer without a limit.
   No run has met this.
-- The installed desktop entry starts the client through `/bin/sh`,
+- The installed desktop entry starts the client directly when the install path needs no quoting.
+  Any other path goes through `/bin/sh`,
   which adds a program start to each link.
 - The waiting probe held 24 MB,
   5.6 MB of it private.
