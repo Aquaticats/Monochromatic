@@ -2905,6 +2905,12 @@ async function computeSsh({
       return;
     }
     if (world.guestFolder !== undefined) {
+      if (world.guestVanishesWithTheCommand === true) {
+        await writeWorld({
+          ...world,
+          instances: [],
+        },);
+      }
       await answerStandInGuestCommand({
         command,
         folder: world.guestFolder,
