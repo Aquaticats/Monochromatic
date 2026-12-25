@@ -8,7 +8,7 @@
  SVGs become transparent.
  
  Requires `pants --no-pantsd export-codegen //package/doodle-widget/app:build.js.client` to have run first so
- `dist/client/main.js` exists.
+ `dist/client/main.js` and `dist/pdf-client/pdf-export-bundle-entry.js` exist.
  */
 import {
   mkdir,
@@ -91,6 +91,19 @@ const js = await readFile(
 );
 
 /**
+ Separately bundled PDF exporter JavaScript, embedded as inert text and loaded on the first PDF export.
+ */
+const pdfExporterJs = await readFile(
+  join(
+    PACKAGE_DIR,
+    'dist',
+    'pdf-client',
+    'pdf-export-bundle-entry.js',
+  ),
+  'utf8',
+);
+
+/**
  Source code URL resolved from git remote and package.json by {@link resolveSourceUrl}
  */
 const sourceUrl = await resolveSourceUrl(PACKAGE_DIR,);
@@ -101,6 +114,7 @@ const sourceUrl = await resolveSourceUrl(PACKAGE_DIR,);
 const html = renderPage({
   css,
   js,
+  pdfExporterJs,
   svgBackgrounds,
   sourceUrl,
 },);

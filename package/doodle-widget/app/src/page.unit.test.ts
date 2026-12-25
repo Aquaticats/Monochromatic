@@ -110,6 +110,7 @@ await describe({
           const html = renderPage({
             css: '',
             js: '',
+            pdfExporterJs: '',
             svgBackgrounds: [background,],
             sourceUrl: 'https://example.com/doodle-widget',
           },);
@@ -132,6 +133,7 @@ await describe({
         const html = renderPage({
           css: '',
           js: '',
+          pdfExporterJs: '',
           svgBackgrounds: backgrounds,
           sourceUrl: 'https://example.com/doodle-widget',
         },);
@@ -149,6 +151,7 @@ await describe({
         const html = renderPage({
           css: '',
           js: '',
+          pdfExporterJs: '',
           svgBackgrounds: ['', ''],
           sourceUrl: 'https://example.com/doodle-widget',
         },);
@@ -173,6 +176,7 @@ await describe({
         const html = renderPage({
           css: '',
           js: '',
+          pdfExporterJs: '',
           svgBackgrounds: ['', ''],
           sourceUrl: 'https://example.com/doodle-widget',
         },);

@@ -53,11 +53,17 @@ await describe({
           fn: async () => {
             await using directory = await mkdtempDisposable(join(scratchRoot(), 'doodle widget build ',),);
             await mkdir(join(directory.path, 'dist', 'client',), { recursive: true, },);
+            await mkdir(join(directory.path, 'dist', 'pdf-client',), { recursive: true, },);
             await symlink(join(PACKAGE_FOLDER, 'src',), join(directory.path, 'src',), 'dir',);
             await symlink(join(PACKAGE_FOLDER, 'package.json',), join(directory.path, 'package.json',), 'file',);
             await writeFile(
               join(directory.path, 'dist', 'client', 'main.js',),
               'console.log("fixture client");\n',
+              'utf8',
+            );
+            await writeFile(
+              join(directory.path, 'dist', 'pdf-client', 'pdf-export-bundle-entry.js',),
+              'export function exportAsPdf() {}\n',
               'utf8',
             );
 
