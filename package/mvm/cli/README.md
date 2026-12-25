@@ -418,11 +418,13 @@ mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
    ([which ones](doc/which-google-machines-can-run-virtual-machines-inside.md)).
    A named machine type of another series is refused before anything is rented,
    because Google Cloud makes such a machine without a word about the missing KVM.
-- **Beam** has no `/dev/kvm` on any machine,
-   so the job is not sent there,
-   and `--backend beam` refuses it.
-- **Hetzner** and **OVHcloud** were not looked at:
-   the need keeps the job on a virtual machine there and promises no KVM.
+- **OVHcloud** is looked at after the machine answers:
+   `mvm` opens `/dev/kvm` to the login account,
+   and deletes a machine that has none and says so.
+   Its `d2-4` was seen to have the device.
+- **Beam** and **Hetzner** have no `/dev/kvm` on any machine that was tried,
+   so `--backend beam` and `--backend hetzner` refuse the job before anything is rented,
+   and `--backend local-beam-gcloud` does not send it to Beam.
 
 ## Prerequisites
 

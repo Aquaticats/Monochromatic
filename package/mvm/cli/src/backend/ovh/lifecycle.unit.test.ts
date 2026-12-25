@@ -30,6 +30,7 @@ import {
   ovhDestroyAll,
   ovhExec,
   ovhList,
+  ovhRun,
   SERVER_TYPE_FLAG,
   walkCreateRegions,
   type OvhRegionStep,
@@ -382,6 +383,49 @@ await describe({
         const [probe,] = await sshCalls({ dir: env.dir, },);
         expect(probe?.at(-2,),).toBe('ubuntu@192.0.2.10',);
         expect(probe?.at(-1,),).toBe('true',);
+      },
+    },),
+    it({
+      name: 'a create whose job needs KVM opens /dev/kvm to the login account once SSH answers, and one without the need runs nothing more',
+      fn: async () => {
+        await using env = await installEnv();
+        {
+          using _standIn = installStandIn(routed(createRoutes(),),);
+          await ovhCreate({ name: 'dev', },);
+        }
+        expect((await sshCalls({ dir: env.dir, },)).map(function lineOf(call,) {
+          return call.at(-1,);
+        },),).toEqual(['true',],);
+        using _standIn = installStandIn(routed(createRoutes(),),);
+        await ovhCreate({ name: 'dev', needs: ['kvm',], },);
+        /**
+         The command after the second create's own readiness probe.
+         */
+        const opening = (await sshCalls({ dir: env.dir, },)).at(-1,);
+        expect(opening?.at(-2,),).toBe('ubuntu@192.0.2.10',);
+        expect(opening?.at(-1,),).toContain('test -e /dev/kvm',);
+        expect(opening?.at(-1,),).toContain('test -w /dev/kvm',);
+      },
+    },),
+    it({
+      name: 'a run whose job needs KVM deletes an instance without the device, runs no command on it and says so',
+      fn: async () => {
+        await using env = await installEnv();
+        using _noKvm = withEnv({ name: 'MVM_FAKE_OVH_SSH_NO_KVM', value: 'true', },);
+        using standIn = installStandIn(routed(createRoutes(),),);
+        const error = await errorFrom({ run: () => ovhRun({ needs: ['kvm',], words: ['echo ran',], },) },);
+        expect(caughtValueText(error,),).toContain('no /dev/kvm',);
+        expect(caughtValueText(error,),).toContain('nothing is left billed',);
+        expect(
+          matching({
+            calls: standIn.calls,
+            method: 'DELETE',
+            path: cloudPath('/instance/instance-1',),
+          },).length,
+        ).toBe(1,);
+        expect((await sshCalls({ dir: env.dir, },)).some(function ranTheJob(call,) {
+          return (call.at(-1,) ?? '').includes('echo ran',);
+        },),).toBe(false,);
       },
     },),
     it({
