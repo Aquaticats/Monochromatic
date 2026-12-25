@@ -370,6 +370,7 @@ export async function runCommitOverChain({
       needs,
     },
     attemptsFor: async function virtualAttempts({
+      args: sizedArgs,
       notePassover,
       plan,
     }) {
@@ -385,7 +386,7 @@ export async function runCommitOverChain({
        Every offer this job may run on, in price order.
        */
       const attempts = await buildRunCommitAttempts({
-        args,
+        args: sizedArgs,
         ctx,
         kind,
         machineName: plan.machineName,
@@ -409,13 +410,14 @@ export async function runCommitOverChain({
           localHadNoRoom: workstation.hadNoRoom,
           machineName: plan.machineName,
           passovers,
-          ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
+          ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
           rl,
           templateName: plan.templateName,
         },),
       ];
     },
     logName: 'runCommitOverChain',
+    ...((kind === 'virtual-machine') ? { recordedSize: {}, } : {}),
     validateName: validateNameAcrossChain,
   },);
 }
