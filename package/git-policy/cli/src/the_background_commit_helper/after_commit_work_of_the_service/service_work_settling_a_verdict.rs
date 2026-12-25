@@ -156,7 +156,8 @@ pub(super) async fn settle_after_the_push(
                     .await;
             }
             // The values go only once the records are settled, for the reason the landed push above gives.
-            let refusal: &str = "the push landed, and what it said could not be recorded for the person";
+            let refusal: &str =
+                "the push landed, and what it said could not be recorded for the person";
             let back: Option<HeldClaims> = settle_all_awaiting_with_last_failure(
                 held,
                 work_dir,
@@ -270,9 +271,8 @@ pub(super) async fn settle_after_the_push(
                     .forget(git_dir, latest.item.branch_ref.as_str())
                     .await;
             }
-            let reason: String = format!(
-                "the push went to `{address}`, which holds no repository: {said}"
-            );
+            let reason: String =
+                format!("the push went to `{address}`, which holds no repository: {said}");
             return settle_all_awaiting_with_last_failure(
                 held,
                 work_dir,

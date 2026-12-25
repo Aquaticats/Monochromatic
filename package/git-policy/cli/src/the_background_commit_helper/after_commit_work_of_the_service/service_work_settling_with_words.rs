@@ -141,9 +141,8 @@ pub(crate) async fn settle_with_the_words(
             // Only a push answers this, and a push is settled by `settle_after_the_push`, which writes the record that names
             //  the address. A kind that answers in words reaches it only if a handler is given a push's verdict shape, which
             //  this module cannot make: the failure and the address are said, so nothing is dropped.
-            let reason: String = format!(
-                "the push went to `{address}`, which holds no repository: {said}"
-            );
+            let reason: String =
+                format!("the push went to `{address}`, which holds no repository: {said}");
             say_it_failed(kind, &item, reason.as_str());
             forget_the_reason(kind, &item);
             return settle_all_awaiting_with_last_failure(

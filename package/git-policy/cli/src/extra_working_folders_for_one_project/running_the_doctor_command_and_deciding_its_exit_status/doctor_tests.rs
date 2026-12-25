@@ -1811,8 +1811,14 @@ fn the_report_summarizes_failed_work_records_one_line_per_kind() {
     std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
     let mut ids: Vec<String> = Vec::new();
     for (oid, reason) in [
-        ("1111111111111111111111111111111111111111", "the first reason"),
-        ("2222222222222222222222222222222222222222", "the first reason"),
+        (
+            "1111111111111111111111111111111111111111",
+            "the first reason",
+        ),
+        (
+            "2222222222222222222222222222222222222222",
+            "the first reason",
+        ),
         ("3333333333333333333333333333333333333333", "another reason"),
     ] {
         let item: WorkItem = WorkItem {
@@ -1856,7 +1862,10 @@ fn the_report_summarizes_failed_work_records_one_line_per_kind() {
         "{stderr}"
     );
     for id in &ids {
-        assert!(!stderr.contains(id.as_str()), "the records are not listed: {stderr}");
+        assert!(
+            !stderr.contains(id.as_str()),
+            "the records are not listed: {stderr}"
+        );
     }
     remove(root.as_path());
 }

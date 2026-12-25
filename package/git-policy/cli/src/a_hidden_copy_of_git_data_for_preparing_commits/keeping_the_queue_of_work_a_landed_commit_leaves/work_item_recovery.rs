@@ -457,8 +457,8 @@ fn recover(
             // What: the last try's answer this record already carries, or the answer the notice also keeps.
             // Why:  a record waiting for another try keeps its words, and a failed record uses the latest answer or falls back to them.
             // In TS: `const previous = failureFieldsOf(text).lastFailure; const lastFailure = destination === FAILED ? tell.lastFailureForTheRecord(item) ?? previous : previous;`
-            let previous: Option<String> = WorkItem::failure_fields_of(text.as_str())
-                .and_then(|(last, _at)| last);
+            let previous: Option<String> =
+                WorkItem::failure_fields_of(text.as_str()).and_then(|(last, _at)| last);
             let last_failure: Option<String> = if destination == FAILED {
                 tell.last_failure_for_the_record(&item).or(previous)
             } else {
@@ -468,8 +468,7 @@ fn recover(
             // Why:  every record keeps why it stopped through waiting and failed states, even when no tool supplied words.
             // In TS: `const bytes = destination === FAILED ? item.encodeFailed(lastFailure ?? GAVE_UP_REASON, nowIso()) : item.encodeWithLastFailure(lastFailure);`
             let bytes: String = if destination == FAILED {
-                let reason: String = last_failure
-                    .unwrap_or_else(|| String::from(GAVE_UP_REASON));
+                let reason: String = last_failure.unwrap_or_else(|| String::from(GAVE_UP_REASON));
                 let failed_at: String = now_iso();
                 item.encode_failed(reason.as_str(), failed_at.as_str())
             } else {

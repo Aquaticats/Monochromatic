@@ -55,19 +55,37 @@ fn a_slice_reads_only_its_bounded_batch_and_counts_its_work() {
     let now: SystemTime = SystemTime::now();
     let first: FailedSlice = sweep.slice(5, now);
     assert_eq!(
-        (first.entries, first.opens, first.stats, first.removals, first.ended),
+        (
+            first.entries,
+            first.opens,
+            first.stats,
+            first.removals,
+            first.ended
+        ),
         (5, 5, 5, 5, false),
         "the first slice handles only its five records"
     );
     let second: FailedSlice = sweep.slice(5, now);
     assert_eq!(
-        (second.entries, second.opens, second.stats, second.removals, second.ended),
+        (
+            second.entries,
+            second.opens,
+            second.stats,
+            second.removals,
+            second.ended
+        ),
         (5, 5, 5, 5, false),
         "the second slice handles only the next five records"
     );
     let last: FailedSlice = sweep.slice(5, now);
     assert_eq!(
-        (last.entries, last.opens, last.stats, last.removals, last.ended),
+        (
+            last.entries,
+            last.opens,
+            last.stats,
+            last.removals,
+            last.ended
+        ),
         (2, 2, 2, 2, true),
         "the last slice handles the two records left"
     );
@@ -125,7 +143,11 @@ fn failed_now(
     item: &WorkItem,
     reason: &str,
 ) {
-    write_failed(work, item, item.encode_failed(reason, now_iso().as_str()).as_str());
+    write_failed(
+        work,
+        item,
+        item.encode_failed(reason, now_iso().as_str()).as_str(),
+    );
 }
 
 #[test]
@@ -164,7 +186,10 @@ fn a_failed_record_whose_worktree_stands_goes_after_the_finished_record_time() {
     failed_now(work.as_path(), &item, "the tool failed");
     let now: SystemTime = SystemTime::now();
     let kept: Vec<String> = sweep_failed_records(work.as_path(), now);
-    assert!(kept.is_empty(), "a young record of a standing worktree stays");
+    assert!(
+        kept.is_empty(),
+        "a young record of a standing worktree stays"
+    );
     let later: SystemTime = now + A_FINISHED_RECORD_IS_READ + Duration::from_secs(1);
     let removed: Vec<String> = sweep_failed_records(work.as_path(), later);
     assert_eq!(removed, vec![item.id()]);
@@ -245,11 +270,15 @@ fn the_doctor_lines_count_each_kind_and_name_the_most_frequent_reason() {
         "one line for each kind that failed lately: {lines}"
     );
     assert!(
-        lines.contains("failed work records: relink: 3 failed lately, most often because: the first reason"),
+        lines.contains(
+            "failed work records: relink: 3 failed lately, most often because: the first reason"
+        ),
         "{lines}"
     );
     assert!(
-        lines.contains("failed work records: push: 1 failed lately, most often because: the push reason"),
+        lines.contains(
+            "failed work records: push: 1 failed lately, most often because: the push reason"
+        ),
         "{lines}"
     );
     assert!(

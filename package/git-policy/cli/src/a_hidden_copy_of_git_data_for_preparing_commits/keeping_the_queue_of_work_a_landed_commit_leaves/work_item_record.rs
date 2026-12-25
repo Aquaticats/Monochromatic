@@ -312,9 +312,7 @@ impl WorkItem {
     /// ```ts
     /// const failureFields = (text) => { const parsed = JSON.parse(text); return { lastFailure: parsed.lastFailure, failedAt: parsed.failedAt }; };
     /// ```
-    pub(crate) fn failure_fields_of(
-        text: &str,
-    ) -> Option<(Option<String>, Option<String>)> {
+    pub(crate) fn failure_fields_of(text: &str) -> Option<(Option<String>, Option<String>)> {
         let value: Value = serde_json::from_str(text).ok()?;
         let last_failure: Option<String> = value
             .get(LAST_FAILURE_FIELD)

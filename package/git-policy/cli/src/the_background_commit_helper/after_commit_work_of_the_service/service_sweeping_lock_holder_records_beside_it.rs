@@ -365,7 +365,8 @@ async fn sweep_failed_once(
         log(format!(
             "failed work records swept: {} entries, {} opens, {} stats, {} removals",
             slice.entries, slice.opens, slice.stats, slice.removals
-        ).as_str());
+        )
+        .as_str());
         if slice.ended {
             break;
         }

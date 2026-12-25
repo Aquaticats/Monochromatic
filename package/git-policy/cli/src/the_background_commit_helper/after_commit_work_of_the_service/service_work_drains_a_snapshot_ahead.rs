@@ -146,12 +146,6 @@ async fn settle(
     state: &'static str,
     last_failure: Option<&str>,
 ) -> Option<HeldClaims> {
-    return settle_all_awaiting_with_last_failure(
-        held,
-        work_dir,
-        vec![item],
-        state,
-        last_failure,
-    )
-    .await;
+    return settle_all_awaiting_with_last_failure(held, work_dir, vec![item], state, last_failure)
+        .await;
 }

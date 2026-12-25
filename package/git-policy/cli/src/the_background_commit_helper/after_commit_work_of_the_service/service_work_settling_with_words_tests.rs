@@ -361,9 +361,12 @@ fn the_other_verdicts_keep_the_state_they_had() {
 #[test]
 fn a_failure_settled_by_a_handler_keeps_the_reason_and_the_time() {
     let reason: &str = "the destroy was refused";
-    let queued: Queued = queued("settling-failed-keeps-words-and-time", move |_attempt: u32| {
-        return Verdict::Failed(String::from(reason));
-    });
+    let queued: Queued = queued(
+        "settling-failed-keeps-words-and-time",
+        move |_attempt: u32| {
+            return Verdict::Failed(String::from(reason));
+        },
+    );
     drained(&queued);
     assert_eq!(
         settled_in(queued.work.as_path(), queued.id.as_str()),
@@ -569,10 +572,12 @@ fn words_survive_waiting_states_and_the_last_are_in_the_failed_record() {
             .as_path(),
     )
     .expect("the failed record");
-    let failed_value: serde_json::Value =
-        serde_json::from_str(failed_text.as_str()).expect("JSON");
+    let failed_value: serde_json::Value = serde_json::from_str(failed_text.as_str()).expect("JSON");
     assert!(
-        failed_value["failedAt"].as_str().and_then(instant_of_iso).is_some(),
+        failed_value["failedAt"]
+            .as_str()
+            .and_then(instant_of_iso)
+            .is_some(),
         "the failed record carries the moment: {failed_text}"
     );
     remove(queued.root.as_path());
