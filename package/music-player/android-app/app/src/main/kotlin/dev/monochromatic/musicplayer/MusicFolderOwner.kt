@@ -102,6 +102,10 @@ private class OpenFolder(
     /** Track URIs and paths of the folder's list; empty when there is none. */
     val list: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
 
+    /** Size and time by path as the file's opening answer gave them, until the first list has taken them. */
+    @Volatile
+    var facts: Map<String, FileFacts> = emptyMap()
+
     /** The place this device's file held when the folder opened; null when it has none. */
     val place: CompletableDeferred<FolderPlace?> = CompletableDeferred()
 
@@ -265,6 +269,19 @@ internal class MusicFolderOwner(
     }
 
     /**
+     * Size and time by path of [folder]'s files as its file gave them, handed out once so that they do not stay in
+     * memory beside the list built from them. Empty before the file answered.
+     */
+    fun takeFileFacts(folder: String): Map<String, FileFacts> {
+        /** The open folder, when it is still [folder]. */
+        val current: OpenFolder = synchronized(lock) { open }?.takeIf { it.folder == folder } ?: return emptyMap()
+        /** What the opening left. */
+        val facts: Map<String, FileFacts> = current.facts
+        current.facts = emptyMap()
+        return facts
+    }
+
+    /**
      * Last track and position of [folder], resolved once the folder answered.
      * It stays unresolved while the folder hangs, so nothing may wait for it alone.
      */
@@ -404,9 +421,36 @@ internal class MusicFolderOwner(
         if (answer.failed) {
             current.ended = true
         }
-        setLevels(current, answer.levels)
+        // What:     A `HashMap` from path to address, like a JS `Map`, filled by the loop below and dropped on return.
+        // Why:      Making an address is the dearest step a song has here, so each is made once
+        //           and the levels look it up.
+        /** Address by path, for this answer only. */
+        val addresses: HashMap<String, String> = HashMap()
+        // What:     `PackedTracksBuilder` packs rows into arrays of bytes and numbers.
+        // Why:      The list stays as long as the folder is open, and a pair a song took hundreds of bytes each.
+        /** The folder's list with the address of each track, in the form the app's own list has. */
+        val rows = PackedTracksBuilder()
+        for (path in answer.paths) {
+            // `?: continue` skips a path that no address is known for yet.
+            /** Address of this path's track. */
+            val uri: String = current.facade.trackUriOf(path) ?: continue
+            addresses[path] = uri
+            // `val held: FileFacts?` is the file's size and time, or null when the answer has none.
+            /** Size and time of the file, when the answer has them. */
+            val held: FileFacts? = answer.facts[path]
+            rows.add(
+                uri = uri,
+                displayPath = path,
+                sizeBytes = held?.sizeBytes ?: 0L,
+                modifiedMs = held?.modifiedMs ?: 0L,
+                unit = if (held == null) "" else current.folder,
+            )
+        }
+        // `addresses::get` passes the map's lookup as the function that names a path.
+        setLevels(current, answer.levels, addresses::get)
         /** What the file holds, by track address. */
-        val tracks: Map<String, KnownTrack> = tracksOf(current, answer.levels, answer.seconds)
+        val tracks: Map<String, KnownTrack> =
+            tracksOf(current, answer.levels, answer.seconds, uriOf = addresses::get)
         // Before the folder counts as read, so that nothing measured already is taken for unmeasured.
         if (!answer.failed) {
             writeAgain(current, tracks)
@@ -415,14 +459,14 @@ internal class MusicFolderOwner(
         /** The last place with its track's address. */
         val place: FolderPlace? =
             answer.lastPlace?.let { last -> last.copy(trackUri = current.facade.trackUriOf(last.path)) }
-        /** The folder's list with the address of each track. */
-        val list: List<Pair<String, String>> = answer.paths.mapNotNull { path ->
-            current.facade.trackUriOf(path)?.let { uri -> uri to path }
-        }
+        /** The list as the callers of [listOf] read it. */
+        val list = PackedFileList(rows.snapshot())
         synchronized(lock) {
             if (open !== current) {
                 return
             }
+            // Before the list, so that whoever waits for the list finds them.
+            current.facts = answer.facts
             current.list.complete(list)
         }
         // With every track named, the whole library's levels do not stay in memory a second time.
@@ -572,6 +616,7 @@ internal class MusicFolderOwner(
         levels: List<MusicFolderLevel>,
         seconds: Map<String, Double>,
         touched: List<String> = emptyList(),
+        uriOf: (String) -> String? = current.facade::trackUriOf,
     ): Map<String, KnownTrack> {
         /** Levels by path, to join them with the lengths. */
         val byPath: Map<String, MusicFolderLevel> = levels.associateBy { level -> level.path }
@@ -579,7 +624,7 @@ internal class MusicFolderOwner(
         val tracks: MutableMap<String, KnownTrack> = HashMap()
         for (path in byPath.keys + seconds.keys + touched) {
             /** Address of the track, when the provider can name it. */
-            val uri: String = current.facade.trackUriOf(path) ?: continue
+            val uri: String = uriOf(path) ?: continue
             /** Level of the path, when it has one. */
             val level: MusicFolderLevel? = byPath[path]
             tracks[uri] = KnownTrack(
@@ -593,10 +638,14 @@ internal class MusicFolderOwner(
     }
 
     /** Puts the levels of the named files into the table of gains. */
-    private fun setLevels(current: OpenFolder, levels: List<MusicFolderLevel>) {
+    private fun setLevels(
+        current: OpenFolder,
+        levels: List<MusicFolderLevel>,
+        uriOf: (String) -> String? = current.facade::trackUriOf,
+    ) {
         /** Levels with the track URI each belongs to. */
         val named: List<Pair<String, MusicFolderLevel>> = levels.mapNotNull { level ->
-            current.facade.trackUriOf(level.path)?.let { uri -> uri to level }
+            uriOf(level.path)?.let { uri -> uri to level }
         }
         if (named.isNotEmpty()) {
             gains.set(named)

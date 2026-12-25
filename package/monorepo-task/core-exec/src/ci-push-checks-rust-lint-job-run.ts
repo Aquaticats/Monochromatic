@@ -16,7 +16,7 @@ import { join, } from 'node:path';
 
 import {
   PANTS_RAN_NOTHING,
-  runTestTask,
+  runStreamed,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
@@ -26,6 +26,10 @@ import {
   say,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 
 //region Constants
 
@@ -247,6 +251,9 @@ export function findingsOfOutput({ output, }: { readonly output: string; },): re
  ```
  */
 export function problemOfRun({ run, }: { readonly run: PackageTestRun; },): string {
+  if (run.stoppedAfterMilliseconds !== undefined) {
+    return `was stopped after ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} seconds`;
+  }
   if (run.status !== 0) return `ended with exit status ${String(run.status,)}`;
   if (run.output
     .includes(PANTS_RAN_NOTHING,)) return 'ran no target';
@@ -472,6 +479,34 @@ async function outcomeOf({
 }
 
 /**
+ Runs one task through Pants under the package tests check's bound on time and on the length of a printed line.
+
+ @param task - the task reference
+
+ @param cwd - the checkout root
+
+ @returns the task's status and output
+
+ @example
+ ```ts
+ await runPantsTask({ task: '//package/fs-id/cli:lint:types', cwd: process.cwd() });
+ ```
+ */
+async function runPantsTask({
+  task,
+  cwd,
+}: {
+  readonly task: string;
+  readonly cwd: string;
+},): Promise<PackageTestRun> {
+  return await runStreamed({
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task, },),
+    cwd,
+  },);
+}
+
+/**
  Lints each crate of one shard, one after another.
 
  @param folders - the shard's crate folders, in the order they run
@@ -506,7 +541,7 @@ export async function lintCrates({
   now = Date.now,
   buildTextOf = crateBuildText,
   fetch = fetchCrate,
-  runTask = runTestTask,
+  runTask = runPantsTask,
   print = say,
   printError = sayOnStandardError,
 }: {

@@ -24,14 +24,17 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  boundedLinesWriter,
   buildLayoutOf,
   failingLinesOf,
   redReasonOf,
+  runStreamed,
   summaryLinesOf,
   testPackages,
   type PackageNeeds,
   type PackageNeedsReader,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import { targetsIn, } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 /**
  Needs that build nothing.
@@ -226,6 +229,9 @@ await describe({
                   stdout: folder === 'package/broken/core' ? 'Error: no such export\n' : '',
                 };
               },
+              targetsOf: async function targets({ folder, },) {
+                return targetsIn(folder === 'package/broken/core' ? 'adhoc_tool(\n    name="build",\n)\n' : '',);
+              },
               runTest: async function test({ folder, },) {
                 tested.push(folder,);
                 return {
@@ -251,8 +257,120 @@ await describe({
               'failed',
               'failed',
             ],);
-            expect(summaryLinesOf({ outcomes, },),).toContain('red package/broken/core: it failed its build with exit status 1',);
+            expect(summaryLinesOf({ outcomes, },),).toContain('red package/broken/core: its build failed with exit status 1',);
             expect(outcomes[1]?.failingLines,).toStrictEqual([' AssertionError: expected 1 to equal 2',],);
+          },
+        },),
+        it({
+          name: 'builds a package as its own build target does, by its exception where one is named, after the tasks it needs, each run once',
+          fn: async () => {
+            /**
+             What was built, run and tested, in order.
+             */
+            const done: string[] = [];
+            /**
+             What became of each package.
+             */
+            const outcomes = await testPackages({
+              folders: [
+                'package/whole/core',
+                'package/apart/core',
+                'package/script/core',
+                'package/unbuilt/core',
+                'package/plain/core',
+                'package/first/core',
+                'package/second/core',
+                'package/refused/core',
+              ],
+              cwd: '/nowhere',
+              needsOf: needsFrom({},),
+              targetsOf: async function targets({ folder, },) {
+                if (folder === 'package/plain/core') return targetsIn('',);
+                // Most packages' whole build runs their JavaScript build; one here builds something else beside it.
+                return targetsIn(folder === 'package/apart/core'
+                  ? 'adhoc_tool(\n    name="build",\n)\nadhoc_tool(\n    name="build.js",\n)\n'
+                  : 'adhoc_tool(\n    name="build",\n    execution_dependencies=[":build.js"],\n)\nadhoc_tool(\n    name="build.js",\n)\n',);
+              },
+              ownBuilds: [
+                {
+                  folder: 'package/script/core',
+                  build: 'build.js',
+                  reason: 'its whole build also makes an image',
+                },
+                {
+                  folder: 'package/unbuilt/core',
+                  build: 'none',
+                  reason: 'its build needs a phone',
+                },
+              ],
+              needs: [
+                {
+                  folder: 'package/first/core',
+                  needs: ['task://package/tool/cli:build',],
+                  reason: 'its tests run the tool',
+                },
+                {
+                  folder: 'package/second/core',
+                  needs: [
+                    'task://package/tool/cli:build',
+                    'image:registry.test/library/thing:1',
+                  ],
+                  reason: 'its tests run the tool in a container',
+                },
+                {
+                  folder: 'package/refused/core',
+                  needs: ['task://package/broken/cli:build',],
+                  reason: 'its tests run a tool that does not build',
+                },
+              ],
+              runNeeded: async function needed({ step, },) {
+                done.push(`${step.kind} ${step.target}`,);
+                return {
+                  status: step.target.includes('broken',) ? 1 : 0,
+                  output: '',
+                };
+              },
+              runBuild: async function build({
+                folder,
+                useFullBuild,
+              },) {
+                done.push(`built ${folder} ${String(useFullBuild,)}`,);
+                return {
+                  status: 0,
+                  stdout: '',
+                };
+              },
+              runTest: async function test({ folder, },) {
+                done.push(`tested ${folder}`,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(done,).toStrictEqual([
+              'built package/whole/core true',
+              'tested package/whole/core',
+              'built package/apart/core false',
+              'built package/apart/core true',
+              'tested package/apart/core',
+              'built package/script/core false',
+              'tested package/script/core',
+              'tested package/unbuilt/core',
+              'tested package/plain/core',
+              'task //package/tool/cli:build',
+              'built package/first/core true',
+              'tested package/first/core',
+              'image registry.test/library/thing:1',
+              'built package/second/core true',
+              'tested package/second/core',
+              'task //package/broken/cli:build',
+            ],);
+            expect(outcomes.at(-1,)?.reason,).toBe(
+              '//package/broken/cli:build, which its tests need, failed with exit status 1',
+            );
           },
         },),
         it({
@@ -292,6 +410,51 @@ await describe({
               'passed',
               'not-looked-at',
             ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: runStreamed.name,
+      children: [
+        it({
+          name: 'stops a task that outlasts its limit, with the process it started, and says so',
+          fn: async () => {
+            /**
+             A program that starts a child of its own and ends for neither.
+             */
+            const run = await runStreamed({
+              file: process.execPath,
+              args: [
+                '--eval',
+                'require("node:child_process").spawn(process.execPath, ["--eval", "setTimeout(() => {}, 60_000)"], { stdio: "inherit" }); setTimeout(() => {}, 60_000)',
+              ],
+              cwd: process.cwd(),
+              limitMilliseconds: 500,
+            },);
+            expect(redReasonOf({ run, },),).toBe('its test task was stopped after running for 0.5 s',);
+          },
+        },),
+        it({
+          name: 'prints a line longer than the limit cut, whichever pieces it arrives in, and the lines around it whole',
+          fn: async () => {
+            /**
+             What was passed on.
+             */
+            const printed: string[] = [];
+            /**
+             A writer that keeps eight characters of a line.
+             */
+            const print = boundedLinesWriter({
+              limit: 8,
+              write: function keep(text: string,) {
+                printed.push(text,);
+              },
+            },);
+            print('short\nabcdef',);
+            print('ghijkl',);
+            print('mnop\nnext\n',);
+            expect(printed.join('',),).toBe('short\nabcdefgh [the rest of this line is not printed]\nnext\n',);
           },
         },),
       ],

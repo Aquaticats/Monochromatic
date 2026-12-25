@@ -17,7 +17,8 @@ export type PackageRunnerNeed = {
    */
   readonly folder: string;
   /**
-   `user-manager`, `tool:<name>` or `apt:<package>`.
+   One of `user-manager`, `user-namespaces`, `history`, `tool:<name>`, `locked:<id>`, `rust:<component>`,
+   `apt:<package>`, `task:<Pants address>` or `image:<container image>`.
    */
   readonly needs: readonly string[];
   /**
@@ -35,9 +36,25 @@ export type LegNeeds = {
    */
   readonly userManager: boolean;
   /**
-   The repository tools to install.
+   Whether one needs unprivileged user namespaces, which Ubuntu's AppArmor restricts.
+   */
+  readonly userNamespaces: boolean;
+  /**
+   Whether one reads the repository's history.
+   */
+  readonly history: boolean;
+  /**
+   The repository tools to install with the workflow's own action.
    */
   readonly tools: readonly string[];
+  /**
+   The other tools of the tool lock to install with `chromapm`.
+   */
+  readonly lockedTools: readonly string[];
+  /**
+   The components of the locked Rust toolchain to install, empty when no package needs that toolchain.
+   */
+  readonly rustComponents: readonly string[];
   /**
    The Ubuntu packages to install.
    */
@@ -45,22 +62,131 @@ export type LegNeeds = {
 };
 
 /**
- The mark of a need for a user manager.
+ The needs that are a single word, each with the field that says it is needed.
  */
-const USER_MANAGER_NEED = 'user-manager';
+const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'history'> = new Map([
+  [
+    'user-manager',
+    'userManager',
+  ],
+  [
+    'user-namespaces',
+    'userNamespaces',
+  ],
+  [
+    'history',
+    'history',
+  ],
+] as const,);
 
 /**
- The mark before a repository tool's name.
+ The mark before the name of each need that names something, with the field its names are listed in.
  */
-const TOOL_NEED = 'tool:';
+const NAMED_NEEDS = [
+  [
+    'tool:',
+    'tools',
+  ],
+  [
+    'locked:',
+    'lockedTools',
+  ],
+  [
+    'rust:',
+    'rustComponents',
+  ],
+  [
+    'apt:',
+    'aptPackages',
+  ],
+] as const;
 
 /**
- The mark before an Ubuntu package's name.
+ The mark of each need the test loop meets itself, right before the package's tests, so that a failure is that package's
+ alone: a Pants task it runs, or a container image it pulls.
  */
-const APT_NEED = 'apt:';
+const STEP_NEEDS = [
+  [
+    'task:',
+    'task',
+  ],
+  [
+    'image:',
+    'image',
+  ],
+] as const;
 
 /**
- What the packages of one leg need of the runner.
+ One thing the test loop does before a package's tests.
+ */
+export type NeededStep = {
+  /**
+   Whether it is a Pants task to run or a container image to pull.
+   */
+  readonly kind: (typeof STEP_NEEDS)[number][1];
+  /**
+   The task's address or the image's reference.
+   */
+  readonly target: string;
+};
+
+/**
+ The step one need asks of the test loop, or nothing for a need the runner's setup meets.
+
+ @param word - the need
+
+ @returns the step, alone in a list, or no step
+
+ @example
+ ```ts
+ stepOfNeed('task://package/a/cli:build'); // [{ kind: 'task', target: '//package/a/cli:build' }]
+ ```
+ */
+function stepOfNeed(word: string,): readonly NeededStep[] {
+  return STEP_NEEDS.filter(function isKindOf([mark,],): boolean {
+    return word.startsWith(mark,);
+  },)
+    .map(function stepOfKind([mark, kind,],): NeededStep {
+      return {
+        kind,
+        target: word.slice(mark.length,),
+      };
+    },);
+}
+
+/**
+ What the test loop does before one package's tests.
+
+ @param folder - the package
+
+ @param needs - the needs data
+
+ @returns the steps, in the data's order
+
+ @example
+ ```ts
+ stepsNeededBy({ folder: 'package/monorepo-task/core-exec', needs: PACKAGE_TEST_RUNNER_NEEDS });
+ ```
+ */
+export function stepsNeededBy({
+  folder,
+  needs,
+}: {
+  readonly folder: string;
+  readonly needs: readonly PackageRunnerNeed[];
+},): readonly NeededStep[] {
+  return needs
+    .filter(function isOfPackage(need: PackageRunnerNeed,): boolean {
+      return need.folder === folder;
+    },)
+    .flatMap(function stepsOfPackage(need: PackageRunnerNeed,): readonly NeededStep[] {
+      return need.needs
+        .flatMap(stepOfNeed,);
+    },);
+}
+
+/**
+ What the packages of one leg need of the runner before any test starts.
 
  @param folders - the leg's packages
 
@@ -68,7 +194,7 @@ const APT_NEED = 'apt:';
 
  @returns the leg's needs, each once and ordered
 
- @throws When a need is none of the three kinds
+ @throws When a need is of no known kind
 
  @example
  ```ts
@@ -83,38 +209,63 @@ export function legNeedsOf({
   readonly needs: readonly PackageRunnerNeed[];
 },): LegNeeds {
   /**
-   Every need of a package of this leg.
+   Every need of a package of this leg, ordered.
    */
-  const wanted = new Set(needs
+  const wanted = [...new Set(needs
     .filter(function isOfLeg(need: PackageRunnerNeed,): boolean {
       return folders.includes(need.folder,);
     },)
     .flatMap(function needsOfPackage(need: PackageRunnerNeed,): readonly string[] {
       return need.needs;
-    },),);
+    },),),].toSorted(function byName(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
   /**
-   The tools found so far.
+   The flags set so far.
    */
-  const tools: string[] = [];
+  const flags = {
+    userManager: false,
+    userNamespaces: false,
+    history: false,
+  };
   /**
-   The Ubuntu packages found so far.
+   The named needs found so far.
    */
-  const aptPackages: string[] = [];
-  for (const need of [...wanted,].toSorted(function byName(
-    left: string,
-    right: string,
-  ): number {
-    return left.localeCompare(right,);
-  },)) {
-    if (need === USER_MANAGER_NEED) continue;
-    if (need.startsWith(TOOL_NEED,)) tools.push(need.slice(TOOL_NEED.length,),);
-    else if (need.startsWith(APT_NEED,)) aptPackages.push(need.slice(APT_NEED.length,),);
-    else throw new Error(`a runner need is neither ${USER_MANAGER_NEED}, ${TOOL_NEED}<name> nor ${APT_NEED}<package>: ${need}`,);
+  const named: Record<(typeof NAMED_NEEDS)[number][1], string[]> = {
+    tools: [],
+    lockedTools: [],
+    rustComponents: [],
+    aptPackages: [],
+  };
+  for (const word of wanted) {
+    if (stepOfNeed(word,)
+      .length
+      > 0) continue;
+    /**
+     The flag this word sets, when it is a word on its own.
+     */
+    const flag = FLAG_NEEDS.get(word,);
+    if (flag !== undefined) {
+      flags[flag] = true;
+      continue;
+    }
+    /**
+     The kind this word names something of.
+     */
+    const kind = NAMED_NEEDS.find(function isKindOf([mark,],): boolean {
+      return word.startsWith(mark,);
+    },);
+    if (kind === undefined) throw new Error(`a runner need is of no known kind: ${word}`,);
+    named[kind[1]]
+      .push(word.slice(kind[0]
+        .length,),);
   }
   return {
-    userManager: wanted.has(USER_MANAGER_NEED,),
-    tools,
-    aptPackages,
+    ...flags,
+    ...named,
   };
 }
 

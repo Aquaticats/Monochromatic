@@ -5,6 +5,7 @@
  @module
  */
 
+import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { fileTextOf, } from './ci-push-checks-git-file-texts.ts';
 import { packageFilesOf, } from './ci-push-checks-manifest-reads.ts';
@@ -61,6 +62,17 @@ function isPackageBuildFile(path: string,): boolean {
 function tasksOfCheck(check: PushCheck,): readonly string[] {
   return check.task === undefined ? [] : [check.task,];
 }
+
+/**
+ The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, and the Android
+ app's host checks, whose list is its own.
+ */
+export const OTHER_CHECKS_TASKS: readonly string[] = [
+  ...CHECK_CATALOGUE.flatMap(tasksOfCheck,),
+  ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
+    return hostCheck.task;
+  },),
+];
 
 /**
  What one run's package-by-package checks read beside its manifests.
@@ -124,7 +136,7 @@ export async function packageInputsOf({
     testablePackages: testedPackagesOf({
       buildFiles,
       rootBuildText: rootBuild.present ? rootBuild.value : '',
-      otherChecksTasks: CHECK_CATALOGUE.flatMap(tasksOfCheck,),
+      otherChecksTasks: OTHER_CHECKS_TASKS,
       exemptions: PACKAGE_TEST_EXEMPTIONS,
     },),
     textAt: async function textAt({

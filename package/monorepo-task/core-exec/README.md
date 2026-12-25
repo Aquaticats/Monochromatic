@@ -1286,6 +1286,91 @@ unapproved and non-final,
 written on 2026-12-24,
 citing no owner acceptance and no review by another vendor.
 
+## The shared setup action
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+citing no owner acceptance and no review by another vendor.
+
+`.github/actions/pants-setup` runs one program,
+`src/pants-setup.ts`,
+once for each step,
+with the step's word:
+
+- `versions`:
+  the Node and pnpm versions,
+  from the action's inputs or else `chromapm.lock.json`.
+- `node`:
+  Node's archive,
+  checked,
+  unpacked and put on `PATH`.
+- `pnpm`:
+  pnpm,
+  in npm's global folder,
+  with its commands `pnpm`,
+  `pn`,
+  `pnpx` and `pnx`.
+- `pants`:
+  the Pants binary,
+  on Linux and macOS,
+  with the workspace's `node_modules/.bin`.
+- `install` and `install-filtered`:
+  `pnpm install --frozen-lockfile`,
+  of the whole workspace or of the selected part.
+
+### What each download is checked against
+
+Nothing is unpacked,
+run or put on `PATH` before its check passed.
+
+- Node,
+  pnpm and Pants of the pinned versions on Linux and macOS:
+  the address and SHA-256 in `chromapm.lock.json`.
+- Node on Windows,
+  which the lock records no archive for,
+  and a Node version the `node-version` input names beside the pinned one:
+  the `SHASUMS256.txt` of that release.
+  It comes from the server the archive comes from,
+  so it catches a damaged download and not a replaced one.
+- pnpm on Windows,
+  and a version the `pnpm-version` input names beside the pinned one:
+  `npm install --global`,
+  which checks the registry's own integrity value.
+
+The four pnpm commands are one binary that reads the name it was started by:
+`pnpx` and `pnx` run `pnpm dlx`.
+Each name is therefore a hard link to the binary;
+a symbolic link to `pnpm` under another name acts as `pnpm`.
+
+### What the program may import and where it must be checked out
+
+The first two steps run on the Node the runner image carries,
+from source.
+The images of 2026-12-24 carry 22.23.5 to 24.24.0,
+by the `Node` line of each image's page in [actions/runner-images](https://github.com/actions/runner-images),
+all of which strip types.
+The program imports only `node:` modules and files of `src/`.
+
+A job that checks out only part of the repository must therefore include `package/monorepo-task/core-exec/src`.
+`src/every-checkout-before-pants-setup-holds-its-programs.unit.test.ts` holds every workflow to that
+and runs the program from a checkout holding that folder alone.
+On 2026-12-24 no workflow runs that suite,
+so the rule is checked only where somebody runs it.
+
+### What zizmor no longer sees
+
+The writes to `GITHUB_PATH` and the `npm install` happen inside the program,
+where zizmor does not look,
+so a run of zizmor without findings says nothing about them.
+What the program puts into an address,
+a folder name,
+a step output or `PATH` it checks first:
+a Node or Pants version names one release,
+a pnpm version is a version or a tag,
+and a folder is one absolute path on one line.
+`src/pants-setup.unit.test.ts` holds these.
+
 ## Why task-depends over mise native `depends`
 
 Mise's built-in `depends` has three problems that make it unsuitable for
@@ -2161,7 +2246,8 @@ No list names the packages.
 The plan reads every package's `BUILD` file from the commit,
 and a package is testable when it declares a `test.unit` target that does not run `cargo`.
 Two things are left out:
-a task another check of the catalogue already runs,
+a task another check already runs,
+which is one the catalogue names or one of the Android app's host checks,
 compared by its Pants address,
 and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names with what keeps it from running on a hosted runner.
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists.
@@ -2173,8 +2259,10 @@ and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names 
   through the manifests or through a task its test target runs first.
 - Every package whose test declares that it reads a changed file:
   the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
-  and the entries of the test target's `workspace_invalidation_sources` beyond what the root `BUILD`'s
-  `sandbox_root_inputs` and `sandbox_tools` give every test.
+  and the `sources` and `workspace_invalidation_sources` of the test target and of every target it runs after,
+  beyond what the root `BUILD`'s `sandbox_root_inputs` and `sandbox_tools` give every test.
+  This is the reading `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the other checks to;
+  `src/ci-push-checks-package-tests.unit.test.ts` holds this check to it.
 - Every package the record names red.
   A red package that no longer declares a test target stays red;
   one that left the tree,
@@ -2207,6 +2295,19 @@ The declared inputs are not complete:
 they were written by a generator that was removed and are kept by hand since.
 A test that reads a file no entry names is started for that file only by the daily run.
 
+#### What counts as a pass
+
+A package passes when its test task ends with status 0 and Pants ran a target.
+The check reads no `[PASS]` line:
+a test file whose top `describe` has the empty name prints nothing when it passes,
+by the harness's design
+(`package/test-harness/core/src/describe.ts`).
+So a pass does not show that a test case ran inside each file.
+The discovery program names each file it ran
+and fails a package with no unit test file,
+except a package `unit_test_exempt_packages.json` names,
+which passes having run nothing and says so in a warning line.
+
 #### The record
 
 The record step's name carries `state=0` or `state=<count>:<folder>,...`,
@@ -2217,6 +2318,14 @@ and a name that reads as malformed tests every package.
 A record store that cannot be read fails the check without running it,
 as for every heavy check.
 
+One task of a package is stopped after twenty minutes,
+with everything it started,
+and the package is red for it,
+so a test that never ends does not take the rest of its leg.
+A printed line is cut after 32,000 characters,
+because a failed test of one package printed a line of a million characters
+that held its leg for minutes (run 51688631828).
+
 A leg stops starting packages after `START_LIMIT_MINUTES` and records the ones it did not start as red,
 so its record step still runs inside the job's time limit and the next push tests them.
 A leg whose package list is empty fails and records nothing.
@@ -2226,15 +2335,39 @@ A leg whose package list is empty fails and records nothing.
 `ci-push-checks-tested-package-runner-needs.data.ts` holds one entry for each package whose tests need something before they start,
 with its reason:
 a lingering user manager,
-a tool of `chromapm.lock.json`
-or an Ubuntu package.
-`ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need.
+unprivileged user namespaces,
+the repository's history,
+a tool of `chromapm.lock.json`,
+a component of the locked Rust toolchain,
+an Ubuntu package,
+a Pants task run first
+or a container image pulled first.
+`ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
+and the test loop runs the tasks and pulls the images,
+so a task that fails or a pull a registry refuses is that package's red alone.
 
-#### Which packages are built first
+A package whose tests fail without what they need is given it,
+and no variable that says an absence is known is set for what a hosted runner can have.
+`package/pi-shared/subagent-driver` needs a user manager,
+Podman,
+which the runner image holds,
+its container test's image and `systemctl` and `systemd-run` in `/usr/bin`,
+which the runner image holds too,
+so it runs with none of its `_ABSENT_ACKNOWLEDGED` variables.
 
-A package is built as far as its TypeScript files import built output,
-with each imported workspace package built before the one that imports it,
+#### What is built first
+
+The workspace packages whose built output a package's TypeScript files import are built first,
+each before the one that imports it,
 read the same way as for the Oxlint check.
+The package is then built by its own `build` target when it declares one,
+as its `buildAndTest` target does,
+because a test that runs the built program imports nothing a scan of imports can see.
+`ci-push-checks-tested-package-runner-needs.data.ts` names the packages built otherwise,
+each with its reason.
+
+Every package of a leg is built and tested in one checkout,
+so a test that walks the repository sees what the leg built before it.
 
 ### The Rust lint check
 
@@ -3054,6 +3187,186 @@ the plugin,
 file and command in a red line,
 and the workflow's step order and record.
 
+### The package test kinds check
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
+citing no owner acceptance of its design;
+no review by another vendor has read it.
+
+`package-test-kinds` is one quick check.
+It fails for a package without a kind of test it needs,
+for an entry of the excuse list that no longer holds,
+and for a test file no task runs.
+Its program is `src/package-test-kinds.ts`,
+and its parts are the `src/package-test-kinds-*.ts` siblings.
+It imports Node builtins only,
+so the step runs before any dependency is installed.
+Run it on a checkout with:
+
+```sh
+# from the repository root
+node package/monorepo-task/core-exec/src/package-test-kinds.ts
+```
+
+It judges the files a commit of everything would hold:
+tracked files still on disk,
+and untracked files Git does not ignore,
+so a new package is judged before it is added.
+
+#### Which packages are judged
+
+Every folder `package/<category>/<name>`,
+except `test-fixture` packages and sidecars.
+A sidecar is `<name>` with `.bench`,
+`.conformance`,
+`.container-tests`,
+`.e2e`,
+`.fixture`,
+`.fuzz`,
+`.matrix` or `.mutation` beside a package `<name>`;
+its tests count toward its sibling where the kind says so.
+
+#### What a package needs and what supplies it
+
+A test file counts only when some task runs it.
+A comment never counts.
+
+- A package with code needs a test of its own (`PKG`).
+  A folder with code and no manifest is refused,
+  because the check cannot tell what it is.
+- Each command needs a test that starts it (`VB1`):
+  each `bin` of `package.json`,
+  each `[[bin]]`,
+  `src/main.rs` and `src/bin/`.
+  A Rust test starts one with `CARGO_BIN_EXE_<name>`,
+  `cargo_bin`,
+  or `Command` on a `target/release/` or `target/debug/` path.
+  A TypeScript test starts one by naming its entry in a string literal and being able to start a process;
+  `index`,
+  `main` entries and built binaries have to be named with their folder.
+  A string an assertion compares with,
+  and an import of the module,
+  do not count.
+- A plugin or a server needs a test that uses the built file its users get (`VB1`,
+  `VUB`):
+  an import or a string under `dist/` or `bundle/`,
+  the source file the manifest ships as it is,
+  `CARGO_BIN_EXE_`,
+  or a hook run as its manifest runs it.
+  A package is one by `pi.extensions`,
+  a plugin manifest,
+  a dependency on `@oxlint/plugins` or on a server library,
+  a `codex-plugin` folder,
+  or a folder named `mcp` or ending `-mcp`.
+- A web page needs a test in a browser (`VB5`):
+  a `*.browser.test.ts` or `*.e2e.test.ts` a task runs,
+  a test that imports Playwright or the Wayland window test,
+  or one that starts `agent-browser`.
+  A package is one by `index.html` at its root or in `src/`,
+  a `rolldown.client.config.ts`,
+  or component sources.
+- A package that reads text of any length needs a test with large or hostile input (`RG2`,
+  `STB`):
+  a test file whose name says so
+  (`adversarial`,
+  `broken`,
+  `deep`,
+  `fuzz`,
+  `growth`,
+  `hostile`,
+  `huge`,
+  `large`,
+  `malformed`),
+  a test that uses `fast-check`,
+  `proptest` or another input generator,
+  a `.fuzz` or `.conformance` sidecar,
+  or a file named in the package's statement.
+  A package is taken to read text by a word of its folder name
+  (`edit`,
+  `lint`,
+  `parse`,
+  `scan`,
+  `toml` and their like).
+
+#### The package's statement
+
+A manifest cannot show that a package reads text.
+`package-kind.json` in the package folder says what the manifests do not:
+
+```jsonc
+// package/<category>/<name>/package-kind.json
+{
+  "alsoIs": ["reads-text"],
+  "largeOrHostileInputTests": ["src/splitting.unit.test.ts"]
+}
+```
+
+`alsoIs` takes `command`,
+`plugin-or-server`,
+`web-page` and `reads-text`.
+An unknown word is refused,
+so a misspelling is never silent.
+
+#### Test files no task runs
+
+A task runs a file when a Pants target names it,
+a folder listing in its script takes it,
+the unit test runner or a Playwright config finds it,
+`cargo` compiles it into a test,
+Gradle runs its class,
+or a test that is run imports it.
+A command a package's `README.md` documents counts for an `.expensive.` test file only.
+
+#### The list of excuses
+
+`unit_test_exempt_packages.json` at the repository root is the one list,
+read by this check and by the unit test runner (`own-tests`).
+
+```jsonc
+// unit_test_exempt_packages.json
+{
+  "package/a/b": {
+    "own-tests": "why there is nothing to test",
+    "starts-the-command": { "the-command": { "closingBranch": "test/a-branch-that-adds-the-test" } },
+    "unrun-test-files": { "app/src/test/**": "why no task runs these" }
+  }
+}
+```
+
+The other kinds are `uses-the-built-file`,
+`runs-in-a-browser` and `large-or-hostile-input`.
+An entry that excuses nothing any more is refused,
+so it goes when its gap closes.
+
+#### What it cannot see
+
+- Whether the program a test names is reached when the test runs,
+  or whether the test checks anything.
+- A test that can start a process and writes a command's entry somewhere else than the start reads as starting it.
+  So does one that spawns a script importing the built entry,
+  where the library entry and the command's entry are one file.
+- A package that reads text without its folder name or statement saying so.
+- A Rust test every task filters out by name,
+  or one marked `#[ignore]`:
+  its file is compiled,
+  so it counts.
+- A module a macro declares.
+- Speed tests (`HFM`) are not asked for.
+
+The controls are in `src/package-test-kinds.unit.test.ts`
+and `src/package-test-kinds-program.unit.test.ts`.
+Seen red with the rule broken:
+comments read in either language,
+a compared string taken as a start,
+no process needed,
+any test taken to use the built file,
+unrun files and stale entries let through,
+untracked files not seen,
+and both rules for `.expensive.` files.
+The browser and hostile-input rules have planted cases and were not broken on purpose.
+
 ### The semantics markers
 
 A marker is the handshake a record must carry.
@@ -3117,6 +3430,8 @@ and the id in the step's name is what tells their records apart:
   `pnpr-config-drift`.
 - `ci-push-checks-plugin-bundles-v1`:
   `plugin-bundles`.
+- `ci-push-checks-package-test-kinds-v1`:
+  `package-test-kinds`.
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
@@ -3195,18 +3510,18 @@ What it reads is the union of three things:
   (`sharedInputs`),
   which `music-player-android-app` and `rust-lint` do
   (see "The Android app check" and "The Rust lint check").
-
-`src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
-a pattern written without a wildcard names a tracked file,
-and every tracked file a check's tasks declare in their `BUILD` files selects the check,
-apart from the declared inputs the suite lists as not read,
-each with its reason.
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
   `oxlint-packages` and `closure-rust` look at every package on such a change,
   `package-tests` reads the workflows,
   the actions and the two lock files more closely (see "The package tests check"),
   and `rust-lint` reads its own shared inputs (see "The Rust lint check").
+
+`src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
+a pattern written without a wildcard names a tracked file,
+and every tracked file a check's tasks declare in their `BUILD` files selects the check,
+apart from the declared inputs the suite lists as not read,
+each with its reason.
 
 Every replaced workflow's own `paths:` list is kept path by path,
 and `src/ci-push-checks-workflow-paths.unit.test.ts` reads those lists out of the workflows and requires each entry to select its check.

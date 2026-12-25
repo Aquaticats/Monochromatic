@@ -36,6 +36,14 @@ import kotlinx.coroutines.CompletableDeferred
 // ```
 import kotlinx.coroutines.awaitCancellation
 
+// What:     `launch` starts a task beside the running one.
+// Why:      a file's answer that comes after the walk's first folder is stood in for by it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// queueMicrotask(answer);
+// ```
+
 // What:     `runBlocking` runs tasks on this thread until they are done.
 // Why:      a JUnit case is not asynchronous.
 //
@@ -84,7 +92,9 @@ class FirstListOfFolderTest {
         fileList: CompletableDeferred<List<Pair<String, String>>>,
         walking: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
     ): FirstListOfFolder = runBlocking {
-        firstListOfFolder(this, fileList, walking) { batch -> shown.addAll(batch.map { track -> track.uri }) }
+        firstListOfFolder(this, fileList, walking) { batch ->
+            shown.addAll(batch.map { track -> track.uri })
+        }
     }
 
     @Test(timeout = 10_000L)
@@ -96,26 +106,76 @@ class FirstListOfFolderTest {
     }
 
     @Test(timeout = 10_000L)
-    fun aFileThatHangsLeavesTheWalkTheFirstList() {
+    fun aListThatIsNotReadYetDoesNotHoldTheWalksFirstRowsBack() {
+        /** Whether the walk's rows were on the screen when its call to show them returned. */
+        var shownAtOnce = false
         val answer = first(CompletableDeferred()) { show ->
             show(walk.tracks)
+            shownAtOnce = shown.isNotEmpty()
             walk
         }
+        assertTrue(shownAtOnce)
         assertEquals(false, answer.fromFile)
         assertEquals(walk, answer.listing)
         assertEquals(listOf("uri:walked"), shown)
     }
 
+    // Size, time and unit are what says which file a row is: a row without them is asked of its folder again and, in
+    // the sweep's eyes, is another file than the one that was measured.
     @Test(timeout = 10_000L)
-    fun aWalkThatShowedTracksKeepsItsPlace() {
+    fun aKeptListCarriesSizeTimeAndUnitSoNothingIsAskedForOrMeasuredAgain() {
+        /** What a walk of the same folder says of the file. */
+        val walkedRows = PackedTracksBuilder()
+        walkedRows.add(uri = "uri:a", displayPath = "album/a.flac", sizeBytes = 123L, modifiedMs = 45_678L, unit = "folder")
+        val byWalk: PackedTracks = walkedRows.snapshot()
+        val answer = runBlocking {
+            firstListOfFolder(
+                walkScope = this,
+                fileList = CompletableDeferred(listOf("uri:a" to "album/a.flac")),
+                walk = { awaitCancellation() },
+                factsOfFile = { mapOf("album/a.flac" to FileFacts(123L, 45_678L)) },
+                unit = "folder",
+            ) { batch -> shown.addAll(batch.map { track -> track.uri }) }
+        }
+        val kept: PackedTracks = requireNotNull(answer.listing.tracks.packedRows())
+        assertEquals(false, kept.isNotKnownYet(0))
+        // Without this the row's page asks the folder's provider about the file.
+        val meta = requireNotNull(cacheMetasOf(answer.listing.tracks)(0))
+        assertEquals(123L, meta.size)
+        assertEquals("folder", meta.unit)
+        // Without this the sweep takes the file for a changed one and measures it again.
+        assertEquals(byWalk.signatureAt(0), kept.signatureAt(0))
+        assertEquals(byWalk.exactSignatureAt(0), kept.exactSignatureAt(0))
+    }
+
+    @Test(timeout = 10_000L)
+    fun aKeptListThatArrivesAfterRowsTakesTheirPlaceAndTheWalkShowsNoMore() {
         val list: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
         val answer = first(list) { show ->
             show(walk.tracks)
-            list.complete(listOf("uri:a" to "a"))
-            walk
+            list.complete(listOf("uri:a" to "a.flac", "uri:walked" to "walked.flac"))
+            awaitCancellation()
         }
-        assertEquals(false, answer.fromFile)
+        assertTrue(answer.fromFile)
+        assertTrue(answer.takesPlace)
+        assertEquals(listOf("uri:a", "uri:walked"), answer.listing.tracks.map { track -> track.uri })
+        // The caller installs the list; nothing is added to the walk's rows.
         assertEquals(listOf("uri:walked"), shown)
+    }
+
+    @Test(timeout = 10_000L)
+    fun aShownSongTheKeptListLacksStaysOnceInItsSortedPlace() {
+        val list: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
+        val added = Track(uri = "uri:new", displayPath = "b.flac")
+        val answer = first(list) { show ->
+            show(listOf(added, walked))
+            list.complete(listOf("uri:c" to "c.flac", "uri:walked" to "walked.flac", "uri:a" to "a.flac"))
+            awaitCancellation()
+        }
+        assertEquals(
+            listOf("uri:a", "uri:new", "uri:c", "uri:walked"),
+            answer.listing.tracks.map { track -> track.uri },
+        )
     }
 
     @Test(timeout = 10_000L)

@@ -144,3 +144,26 @@ So the filling stays for every new worktree and leaves out what the worktree can
 **Written by Claude** from the owner's hint).
 Once it is released,
 the briefs of writers stop naming a build folder of their own.
+
+## The old scratch folder on the second drive goes, and the daily cleanup covers it
+
+Asked at 2026-12-24T18:40:34-05:00,
+answered at 2026-12-24T18:42:01-05:00:
+"A:
+Delete,
+and clean daily (Recommended)"
+(over deleting once and over leaving it).
+
+`/mnt/encrypted/temp` was `~/temp` until that moved to the drive of the home folder,
+and no rule had reached it since:
+5,879 folders,
+nearly all of November,
+314 GB.
+Before the question the session had looked through 1,980 repositories in it for commits that exist nowhere else
+and found one,
+made by a test.
+The question said that reports nobody had copied into the repository would be gone.
+
+The rule is `~/.config/user-tmpfiles.d/scratch-on-the-second-drive.conf`:
+what is older than 24 hours by every timestamp goes,
+as in `~/temp`.
