@@ -16,7 +16,8 @@
  Measured by the session that wrote this rule: the whole suite of the Git
  wrapper (`package/git-policy/cli`) ran well with 16 GiB at 8 processors and
  32 GiB at 16, while small jobs of mvm's own tests peaked at 1.6 GiB on 4
- processors. Records of real runs are kept in `~/.local/share/mvm/run-records`.
+ processors. More records of real runs, one for each job, are kept by mvm's
+ run record store.
 
  @example
  ```ts

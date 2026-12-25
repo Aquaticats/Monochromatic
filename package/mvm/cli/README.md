@@ -2197,7 +2197,9 @@ so 8 vCPUs ask for 16 GiB and 16 vCPUs ask for 32 GiB.
 The ratio comes from measured runs:
 the whole suite of the Git wrapper ran well with 16 GiB at 8 processors and 32 GiB at 16,
 and small jobs of mvm's own tests peaked at 1.6 GiB on 4 processors,
-with more records of real runs in `~/.local/share/mvm/run-records`.
+with more records of real runs,
+one for each job,
+kept by mvm's run record store.
 A caller's `--memory` always wins:
 `--vcpus 16 --memory 4` asks for 16 vCPUs and 4 GiB.
 `--memory` alone sets the memory floor and leaves the vCPU floor to the backend,
