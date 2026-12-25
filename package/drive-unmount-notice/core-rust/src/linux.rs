@@ -8,6 +8,28 @@
 //! one only moves bus messages into a queue,
 //! so that the other may ask the bus questions without the message stream filling up.
 
+/// Import finding the drive of a folder the program does not see where the system has it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mountPointToWatch } from './linux_sandbox.ts';
+/// ```
+use crate::linux_sandbox::mount_point_to_watch;
+/// Import UDisks' names and its list of every object.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UDISKS, FILESYSTEM, managedObjects, mountPoints, type Objects } from './linux_udisks_list.ts';
+/// ```
+use crate::linux_udisks_list::{
+    FILESYSTEM,
+    Objects,
+    Properties,
+    UDISKS,
+    UDISKS_ROOT,
+    managed_objects,
+    mount_points,
+};
 /// Import what a caller is told.
 ///
 /// In TS you'd write (pseudocode):
@@ -166,37 +188,11 @@ use zbus::{
     OwnedVariant,
 };
 
-/// The bus name of UDisks.
-const UDISKS: &str = "org.freedesktop.UDisks2";
-/// The object whose children are every drive,
-/// block device and job.
-const UDISKS_ROOT: &str = "/org/freedesktop/UDisks2";
 /// The interface of a job.
 const JOB: &str = "org.freedesktop.UDisks2.Job";
 /// The interface of a block device,
 /// which carries the filesystem's UUID and its drive.
 const BLOCK: &str = "org.freedesktop.UDisks2.Block";
-/// The interface of a mountable filesystem,
-/// which carries the mount points.
-const FILESYSTEM: &str = "org.freedesktop.UDisks2.Filesystem";
-
-/// What:
-///     A nested map:
-///     object,
-///     then interface name,
-///     then property name,
-///     to value.
-///     `type` only gives it a shorter name.
-/// Why:
-///     This is the shape of the answer to "list every object".
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Properties = Map<string, unknown>; type Objects = Map<string, Map<string, Properties>>;
-/// ```
-type Properties = HashMap<String, OwnedVariant>;
-/// Every object UDisks publishes.
-type Objects = HashMap<OwnedObjectPath, HashMap<String, Properties>>;
 
 /// How the watched volume is recognized among UDisks' objects.
 struct Volume {
@@ -242,39 +238,6 @@ fn object(
     name: &str,
 ) -> Option<OwnedObjectPath> {
     return properties.get(name)?.try_clone().ok()?.try_into().ok();
-}
-
-/// The mount points of an object,
-/// as paths.
-/// UDisks ends each with a zero byte.
-fn mount_points(interfaces: &HashMap<String, Properties>) -> Vec<PathBuf> {
-    let mut points: Vec<PathBuf> = Vec::new();
-    // What: `let ... else` takes the value out, or runs the block, which leaves the function.
-    // Why: an object without a filesystem is mounted nowhere.
-    let Some(value) = interfaces.get(FILESYSTEM).and_then(mount_points_property) else {
-        return points;
-    };
-    // What: `Vec<Vec<u8>>` is a list of byte strings, which the property converts into or not.
-    // Why: that is how D-Bus sends paths that need not be text.
-    let Ok(raw) = Vec::<Vec<u8>>::try_from(value) else {
-        return points;
-    };
-    for bytes in raw {
-        // What: `match` picks by shape; `strip_suffix` gives nothing when there is no zero byte.
-        // Why: callers compare paths, which have none.
-        let bare = match bytes.strip_suffix(&[0]) {
-            Some(without) => without,
-            None => bytes.as_slice(),
-        };
-        points.push(PathBuf::from(std::ffi::OsStr::from_bytes(bare)));
-    }
-    return points;
-}
-
-/// A copy of the mount point property,
-/// if the filesystem has one.
-fn mount_points_property(filesystem: &Properties) -> Option<OwnedVariant> {
-    return filesystem.get("MountPoints")?.try_clone().ok();
 }
 
 /// The volume mounted at `mount_point`,
@@ -364,34 +327,6 @@ fn job_takes_it_away(
     return false;
 }
 
-/// Ask UDisks for every object.
-/// What:
-///     `async fn` returns a promise.
-/// `zbus::Result<X>` is "an X or a bus error",
-/// and `?` returns the error to the caller at once.
-/// `()` is an empty argument list.
-/// Why:
-///     The standard object manager answers everything in one call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function managedObjects(bus: Bus): Promise<Objects>
-/// ```
-async fn managed_objects(connection: &Connection) -> zbus::Result<Objects> {
-    let reply = connection
-        .call_method(
-            Some(UDISKS),
-            UDISKS_ROOT,
-            Some("org.freedesktop.DBus.ObjectManager"),
-            "GetManagedObjects",
-            &(),
-        )
-        .await?;
-    // What: `body().deserialize()` decodes the answer into the type named by the return type.
-    // Why: that is the nested map.
-    return reply.body().deserialize();
-}
-
 /// Ask the bus to hand over every signal UDisks sends.
 /// What:
 ///     A match rule is the bus's filter;
@@ -472,11 +407,23 @@ pub(crate) fn start(
     let Some(holder) = volume_holding(&volumes, &real) else {
         return Err(format!("no mount holds {}", real.display()));
     };
-    let mount_point: PathBuf = holder.mount_point.clone();
     let connection = match zbus::block_on(Connection::system()) {
         Ok(connected) => connected,
         Err(error) => return Err(format!("cannot reach the system bus: {error}")),
     };
+    // What: `?` hands a failure to the caller and otherwise gives the path. `|| ..` is an arrow function without
+    // arguments, which opens the session bus only for a folder that needs it. `Path::exists` asks for the file
+    // Flatpak puts into every sandbox.
+    // Why: inside a sandbox, and below the desktop's folder of shared folders, this program's mount table does not
+    // name the drive.
+    let mount_point: PathBuf = mount_point_to_watch(
+        &connection,
+        || return zbus::block_on(Connection::session()),
+        &holder.mount_point,
+        holder.file_system.as_deref(),
+        &real,
+        Path::new("/.flatpak-info").exists(),
+    )?;
     return start_on(connection, mount_point, deadline, notices);
 }
 
