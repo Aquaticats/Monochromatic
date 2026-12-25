@@ -90,19 +90,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
-      - name: Proof only, list what the restored Gradle entry holds
-        if: ${{ !cancelled() }}
-        shell: node {0}
-        run: |
-          const { readdirSync, statSync, existsSync } = require('node:fs')
-          const { join, relative } = require('node:path')
-          const root = join(process.env.HOME, '.gradle/caches/modules-2')
-          const files = existsSync(root)
-            ? readdirSync(root, { recursive: true, withFileTypes: true }).filter(e => e.isFile())
-                .map(e => join(e.parentPath, e.name)).filter(p => relative(root, p).startsWith('files-'))
-            : []
-          for (const path of files.sort()) console.log('CACHEFILE restored ' + statSync(path).size + ' ' + relative(root, path))
-          console.log('CACHETOTAL restored ' + files.length + ' files ' + files.reduce((sum, path) => sum + statSync(path).size, 0) + ' bytes')
 # Before the app's checks, which take most of the job's time, so that the linter's verdict is in the log early and a job
 # that reaches its time limit has given it.
       - name: Test the Kotlin linter
@@ -113,19 +100,6 @@ jobs:
       - name: record linter-kotlin ci-push-checks-linter-kotlin-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-record == 'on-success' && needs.quick.outputs.check-linter-kotlin-runs == 'true' && steps.linter-kotlin.outcome == 'success' }}
         run: echo The Kotlin linter tests passed at this commit
-      - name: Proof only, list what the Gradle cache holds after the linter tests
-        if: ${{ !cancelled() }}
-        shell: node {0}
-        run: |
-          const { readdirSync, statSync, existsSync } = require('node:fs')
-          const { join, relative } = require('node:path')
-          const root = join(process.env.HOME, '.gradle/caches/modules-2')
-          const files = existsSync(root)
-            ? readdirSync(root, { recursive: true, withFileTypes: true }).filter(e => e.isFile())
-                .map(e => join(e.parentPath, e.name)).filter(p => relative(root, p).startsWith('files-'))
-            : []
-          for (const path of files.sort()) console.log('CACHEFILE after-linter-tests ' + statSync(path).size + ' ' + relative(root, path))
-          console.log('CACHETOTAL after-linter-tests ' + files.length + ' files ' + files.reduce((sum, path) => sum + statSync(path).size, 0) + ' bytes')
       - name: Check the Android music player
         id: music-player-android-app
         if: ${{ needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
@@ -214,6 +188,7 @@ jobs:
           const { spawnSync } = require('node:child_process')
           const { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync } = require('node:fs')
           const { join, relative } = require('node:path')
+          const { createHash } = require('node:crypto')
 
           const pkg = join(process.cwd(), 'package/linter/kotlin')
           const temp = process.env.RUNNER_TEMP
@@ -262,51 +237,75 @@ jobs:
             for (const line of lines.filter(l => /Received status code|What went wrong|Could not (GET|HEAD|resolve)/.test(l)).slice(0, 15)) console.log('ARM ' + name + ' line: ' + line.trim())
           }
 
-          // The checksums every later arm is held to: written from Maven Central's own artifacts, by Gradle.
-          const written = gradle(freshHome('checksums'), ['test', '--write-verification-metadata', 'sha256'])
-          report('write-checksums-central', written)
-          const metadataPath = join(pkg, 'gradle/verification-metadata.xml')
-          const metadata = readFileSync(metadataPath, 'utf8')
-          console.log('CHECKSUMS sha256 entries written: ' + (metadata.split('<sha256 ').length - 1))
-
-          let lastHome = ''
-          for (const name of ['central-1', 'mirror-1', 'central-2', 'mirror-2']) {
-            writeFileSync(settingsPath, name.startsWith('mirror') ? mirrored : central)
-            lastHome = freshHome(name)
-            const ran = gradle(lastHome, ['test', '--info'])
-            report(name, ran)
-            if (name === 'mirror-1') for (const line of ran.output.split('\n').filter(l => l.startsWith('Downloading ')).slice(0, 5)) console.log('SAMPLE ' + line)
+          const block = (name, output) => {
+            const lines = output.split('\n')
+            const at = lines.findIndex(l => l.startsWith('* What went wrong'))
+            if (at >= 0) for (const line of lines.slice(at, at + 30)) if (!line.startsWith('* Try')) console.log('ARM ' + name + ' | ' + line)
+          }
+          // Every file a home holds, as group/artifact/version/file name, with the content hash Gradle files it under.
+          const holdings = (home) => {
+            const root = join(home, 'caches/modules-2/files-2.1')
+            const found = new Map()
+            for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+              if (!entry.isFile()) continue
+              const parts = relative(root, join(entry.parentPath, entry.name)).split('/')
+              const key = [...parts.slice(0, 3), parts[4]].join('/')
+              found.set(key, [...(found.get(key) || []), parts[3].padStart(40, '0')])
+            }
+            return found
+          }
+          const sha1Of = (bytes) => createHash('sha1').update(bytes).digest('hex')
+          const fetched = async (base, key) => {
+            const [group, artifact, version, file] = key.split('/')
+            const url = base + group.split('.').join('/') + '/' + artifact + '/' + version + '/' + file
+            const answer = await fetch(url)
+            return { status: answer.status, sha1: answer.ok ? sha1Of(Buffer.from(await answer.arrayBuffer())) : '' }
           }
 
-          // Positive control: one checksum changed, and the same build must refuse the artifact.
-          const changed = metadata.replace(/(<artifact name="detekt-api-[^"]*\.jar">\s*<sha256 value=")([0-9a-f])/, (_, lead, first) => lead + (first === '0' ? '1' : '0'))
-          console.log('CONTROL checksum changed: ' + (changed !== metadata))
-          writeFileSync(metadataPath, changed)
-          writeFileSync(settingsPath, mirrored)
-          report('control-one-checksum-changed', gradle(lastHome, ['compileKotlin', '--rerun-tasks']))
-          writeFileSync(settingsPath, central)
-          rmSync(metadataPath)
+          const main = async () => {
+            // The checksums later arms are held to: written by Gradle from the repositories the build declares today.
+            report('write-checksums-default', gradle(freshHome('checksums'), ['test', '--write-verification-metadata', 'sha256']))
+            const metadataPath = join(pkg, 'gradle/verification-metadata.xml')
+            const metadata = readFileSync(metadataPath, 'utf8')
+            console.log('CHECKSUMS sha256 entries written: ' + (metadata.split('<sha256 ').length - 1))
 
-          // What the linter's build downloads: everything for its tests (the central-1 home), and the part its detekt check needs,
-          // which the Android app's detekt task needs too.
-          const listOf = (home) => {
-            const root = join(home, 'caches/modules-2')
-            return new Map(readdirSync(root, { recursive: true, withFileTypes: true }).filter(e => e.isFile())
-              .map(e => join(e.parentPath, e.name)).filter(p => relative(root, p).startsWith('files-'))
-              .map(p => [relative(root, p), statSync(p).size]))
+            const homes = {}
+            for (const name of ['default-1', 'mirror-1', 'default-2', 'mirror-2']) {
+              writeFileSync(settingsPath, name.startsWith('mirror') ? mirrored : central)
+              homes[name] = freshHome(name)
+              const ran = gradle(homes[name], ['test', '--info', '--dependency-verification', 'lenient'])
+              report(name, ran)
+              console.log('ARM ' + name + ' build-successful=' + ran.output.includes('BUILD SUCCESSFUL'))
+              for (const line of ran.output.split('\n').filter(l => name.startsWith('mirror') && l.startsWith('Resource missing'))) console.log('ARM ' + name + ' ' + line.trim())
+              if (name === 'mirror-1') for (const line of ran.output.split('\n').filter(l => l.startsWith('Downloading ')).slice(0, 3)) console.log('SAMPLE ' + line)
+            }
+
+            // Byte for byte: what the mirror build holds against what the default build holds.
+            const before = holdings(homes['default-1'])
+            const after = holdings(homes['mirror-1'])
+            const differing = [...after].filter(([key, hashes]) => before.has(key) && !hashes.some(hash => before.get(key).includes(hash)))
+            console.log('BYTES default holds ' + before.size + ' files, mirror-first holds ' + after.size + ', same name: ' + [...after.keys()].filter(key => before.has(key)).length
+              + ', only in default: ' + [...before.keys()].filter(key => !after.has(key)).length + ', only in mirror-first: ' + [...after.keys()].filter(key => !before.has(key)).length
+              + ', different content: ' + differing.length)
+            for (const [key, hashes] of differing) {
+              const fromCentral = await fetched('https://repo.maven.apache.org/maven2/', key)
+              console.log('DIFFERS ' + key + ' default-build=' + before.get(key)[0] + ' mirror-build=' + hashes[0] + ' central-now=' + (fromCentral.sha1 || 'status ' + fromCentral.status))
+            }
+
+            // What a build that enforces the checksums does with the mirror first.
+            writeFileSync(settingsPath, mirrored)
+            const strict = gradle(freshHome('strict'), ['test'])
+            report('mirror-strict', strict)
+            block('mirror-strict', strict.output)
+
+            // Positive control, on the repositories the build declares today: one checksum changed, and the build must refuse that artifact.
+            const changed = metadata.replace(/(<artifact name="detekt-api-[^"]*\.jar">\s*<sha256 value=")([0-9a-f])/, (_, lead, first) => lead + (first === '0' ? '1' : '0'))
+            console.log('CONTROL checksum changed: ' + (changed !== metadata))
+            writeFileSync(metadataPath, changed)
+            writeFileSync(settingsPath, central)
+            const control = gradle(homes['default-2'], ['compileKotlin', '--rerun-tasks'])
+            report('control-one-checksum-changed', control)
+            block('control-one-checksum-changed', control.output)
+            rmSync(metadataPath)
           }
-          const bytes = (list) => [...list.values()].reduce((sum, size) => sum + size, 0)
-          const detektHome = freshHome('detekt')
-          report('detekt-central', gradle(detektHome, ['detektCheck', '-PdetektInput=./src/main/kotlin']))
-          const forTests = listOf(join(temp, 'gradle-central-1'))
-          const forDetekt = listOf(detektHome)
-          const testOnly = new Map([...forTests].filter(([path]) => !forDetekt.has(path)))
-          console.log('SET linter-tests ' + forTests.size + ' files ' + bytes(forTests) + ' bytes')
-          console.log('SET linter-detekt ' + forDetekt.size + ' files ' + bytes(forDetekt) + ' bytes')
-          console.log('SET tests-beyond-detekt ' + testOnly.size + ' files ' + bytes(testOnly) + ' bytes')
-          for (const [path, size] of [...forTests].sort()) console.log('CACHEFILE linter-tests ' + size + ' ' + path)
-          for (const [name, home] of [['linter-tests', join(temp, 'gradle-central-1')]]) {
-            const archive = join(temp, name + '.tar.zst')
-            const packed = spawnSync('tar', ['--create', '--zstd', '--file', archive, '--directory', home, 'caches/modules-2', 'wrapper/dists'])
-            console.log('SET ' + name + ' compressed, with the wrapper: exit=' + packed.status + ' ' + statSync(archive).size + ' bytes')
-          }
+          main().catch(error => { console.log('SCRIPT failed: ' + error.stack); process.exitCode = 1 })
