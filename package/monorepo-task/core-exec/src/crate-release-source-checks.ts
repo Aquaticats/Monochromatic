@@ -214,6 +214,7 @@ export async function requirePublishedFromRunCommit(
       '--silent',
       '--show-error',
       '--fail',
+      ...curlDownloadRetryFlags(),
       '--header',
       USER_AGENT_HEADER,
       '--output',

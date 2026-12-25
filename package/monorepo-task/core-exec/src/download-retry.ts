@@ -98,6 +98,7 @@ function curlRetryFlags({
 export function curlDownloadRetryFlags(options: CurlRetryOptions = {},): readonly string[] {
   return [
     ...curlRetryFlags(options,),
+    '--retry-all-errors',
   ];
 }
 
