@@ -267,9 +267,9 @@ fn probe_join_after_park() {
     handle.thread().unpark();
     std::thread::sleep(Duration::from_millis(300));
     let raw = handle.as_raw_handle();
-    let wait = unsafe { WaitForSingleObject(HANDLE(raw.0), 0) };
+    let wait = unsafe { WaitForSingleObject(HANDLE(raw), 0) };
     let mut code: u32 = 0;
-    let ok = unsafe { GetExitCodeThread(HANDLE(raw.0), &mut code) };
+    let ok = unsafe { GetExitCodeThread(HANDLE(raw), &mut code) };
     eprintln!("[trace] probe5 wait0={wait:?} exit_ok={ok:?} exit_code={code}");
     trace("probe5:before-join");
     let _ = handle.join();
@@ -299,9 +299,9 @@ fn probe_join_after_channel_recv_handle_state() {
     let _ = sender.send(1);
     std::thread::sleep(Duration::from_millis(300));
     let raw = handle.as_raw_handle();
-    let wait = unsafe { WaitForSingleObject(HANDLE(raw.0), 0) };
+    let wait = unsafe { WaitForSingleObject(HANDLE(raw), 0) };
     let mut code: u32 = 0;
-    let ok = unsafe { GetExitCodeThread(HANDLE(raw.0), &mut code) };
+    let ok = unsafe { GetExitCodeThread(HANDLE(raw), &mut code) };
     eprintln!("[trace] probe6 wait0={wait:?} exit_ok={ok:?} exit_code={code}");
     trace("probe6:before-join");
     let _ = handle.join();
