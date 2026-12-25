@@ -372,8 +372,7 @@ fn a_song_below_a_linked_folder_keeps_the_link_name() {
             eprintln!("the volume makes no symbolic link; skipped");
             continue;
         }
-        let stored_link_name: OsString = stored_entry_name(&tree.root);
-        let stored_link: PathBuf = tree.root.join(&stored_link_name);
+        let stored_link: PathBuf = tree.path("Trial-Link");
         let stored_song_name: OsString = stored_entry_name(&stored_link);
         let stored_song: PathBuf = stored_link.join(&stored_song_name);
         let asked: PathBuf = tree.path("TRIAL-LINK").join("song.flac");

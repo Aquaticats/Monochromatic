@@ -163,9 +163,9 @@ fn a_linked_folder_keeps_the_name_it_was_named_with() {
             eprintln!("the volume makes no symbolic link; skipped");
             return;
         }
-        let stored_link_name: OsString = only_name(&scratch.root);
-        let stored_song_name: OsString = only_name(&scratch.root.join(&stored_link_name));
-        let expected: PathBuf = scratch.root.join(&stored_link_name).join(&stored_song_name);
+        let stored_link: PathBuf = scratch.path("Trial-Link");
+        let stored_song_name: OsString = only_name(&stored_link);
+        let expected: PathBuf = stored_link.join(&stored_song_name);
         let asked: PathBuf = scratch.path("TRIAL-LINK").join("song.flac");
         if std::fs::symlink_metadata(&asked).is_err() {
             eprintln!("the volume does not find another case through a link; skipped");
@@ -193,9 +193,9 @@ fn a_linked_folder_spelled_differently_still_keeps_its_link_name() {
             eprintln!("the volume makes no symbolic link; skipped");
             return;
         }
-        let stored_link_name: OsString = only_name(&scratch.root);
-        let stored_song_name: OsString = only_name(&scratch.root.join(&stored_link_name));
-        let expected: PathBuf = scratch.root.join(&stored_link_name).join(&stored_song_name);
+        let stored_link: PathBuf = scratch.path("Trial-Link");
+        let stored_song_name: OsString = only_name(&stored_link);
+        let expected: PathBuf = stored_link.join(&stored_song_name);
         let asked: PathBuf = scratch.path("TRIAL-LINK").join("Lied fu\u{308}r Tokyo.wav");
         if std::fs::symlink_metadata(&asked).is_err() {
             eprintln!("the volume does not find another case and normalization through a link; skipped");
