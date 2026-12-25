@@ -91,6 +91,24 @@ import java.io.DataOutputStream
 // ```
 import java.io.File
 
+// What:     `FileInputStream` reads bytes from the file the app keeps the list in.
+// Why:      the list is read in pieces through one open stream, so its bytes are not copied whole.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createReadStream } from 'node:fs';
+// ```
+import java.io.FileInputStream
+
+// What:     `FileOutputStream` writes bytes into the temporary file beside the old list.
+// Why:      each sealed piece goes straight out, so the whole list is never held in memory.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createWriteStream } from 'node:fs';
+// ```
+import java.io.FileOutputStream
+
 // What:     `IOException` is the error of a failed read or write.
 // Why:      a failure is logged and the app goes on without the list.
 //
@@ -99,6 +117,24 @@ import java.io.File
 // // Built in: Error.
 // ```
 import java.io.IOException
+
+// What:     `InputStream` is a source of bytes, here either a held list file or a test's counting wrapper.
+// Why:      the reader takes any stream, so a test can count the file operations without a real disk.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface Readable {}
+// ```
+import java.io.InputStream
+
+// What:     `OutputStream` is a sink for bytes, here a held list temporary file or a test's counting wrapper.
+// Why:      the writer takes any stream, so a test can count and cut its writes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface Writable {}
+// ```
+import java.io.OutputStream
 
 // What:     `MessageDigest` computes hashes, here SHA-256.
 // Why:      a folder address holds characters a file name may not.
@@ -111,6 +147,19 @@ import java.security.MessageDigest
 
 /** Log source of the held lists. */
 private const val HELD_LOG_TAG: String = "MusicFolderHeldList"
+
+/**
+ * What:     clear bytes one sealed piece holds before the writer starts the next piece.
+ * Why:      one piece must stay small beside a list of any length; one MiB keeps both the memory a write needs and
+ *           the number of writes at a million songs low. The JVM test beside this file states the bar measured for
+ *           one piece.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HELD_PIECE_TARGET_BYTES = 1024 * 1024;
+ * ```
+ */
+internal const val HELD_PIECE_TARGET_BYTES: Int = 1024 * 1024
 
 /**
  * Keeps, for a chosen folder of another provider, the tracks of its last whole walk as pairs of track URI and path
@@ -165,6 +214,12 @@ internal class MusicFolderHeldListFiles(
     private val seal: (ByteArray) -> ByteArray?,
     /** Opens sealed bytes, or null when the key store does not answer or they are not ours. */
     private val unseal: (ByteArray) -> ByteArray?,
+    /** Opens the file the old list is read from; a test passes a stream that counts its reads. */
+    private val openInput: (File) -> InputStream = { file -> FileInputStream(file) },
+    /** Opens the temporary file a new list is written to; a test passes a stream that counts and can cut writes. */
+    private val openOutput: (File) -> OutputStream = { file -> FileOutputStream(file) },
+    /** Clear bytes one piece holds before the writer seals it; a test passes a small target to make several pieces. */
+    private val pieceBytes: Int = HELD_PIECE_TARGET_BYTES,
 ) : MusicFolderHeldLists {
     /** Only for a provider whose addresses no path gives. */
     override fun keeps(folder: String): Boolean =
@@ -180,8 +235,10 @@ internal class MusicFolderHeldListFiles(
         /** The folder's address, parsed to build the tracks' addresses. */
         val tree: Uri = Uri.parse(folder)
         return try {
+            /** The sealed file's bytes, read through the seam so tests can count its opening. */
+            val sealed: ByteArray = openInput(file).use { input -> input.readBytes() }
             /** The list in clear bytes; `?:` answers its right side when the left is null. */
-            val clear: ByteArray = unseal(file.readBytes()) ?: return emptyList()
+            val clear: ByteArray = unseal(sealed) ?: return emptyList()
             // `use` closes the stream however the block ends.
             DataInputStream(clear.inputStream()).use { input ->
                 /** Number of tracks written; `List(n) { }` calls the block n times. */
@@ -228,7 +285,8 @@ internal class MusicFolderHeldListFiles(
             /** The list as it goes to the disk. */
             val sealed: ByteArray = seal(clear.toByteArray()) ?: return false
             directory.mkdirs()
-            next.writeBytes(sealed)
+            // `use` closes the temporary file however the block ends.
+            openOutput(next).use { output -> output.write(sealed) }
             next.renameTo(file)
         } catch (failure: IOException) {
             Log.w(HELD_LOG_TAG, "a folder's held list could not be written", failure)

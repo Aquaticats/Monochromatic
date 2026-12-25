@@ -1,0 +1,122 @@
+// Counting and stand-in stream helpers shared by the kept-list probe and the kept-list piece tests.
+
+// What:     `package dev.monochromatic.musicplayer` places these helpers beside the list's tests.
+// Why:      the kept list's file class is internal to the app package.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `InputStream` is the base type of a byte source the test wraps.
+// Why:      the counting input stream passes every read to a real file stream.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface Readable {}
+// ```
+import java.io.InputStream
+
+// What:     `OutputStream` is the base type of a byte sink the test wraps.
+// Why:      the counting and cutting output streams pass writes to a real file stream.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface Writable {}
+// ```
+import java.io.OutputStream
+
+/** Nonce bytes a real AES-256-GCM seal puts before a piece's clear bytes. */
+private const val STAND_IN_NONCE_BYTES: Int = 12
+
+/** Tag bytes a real AES-256-GCM seal puts after a piece's clear bytes. */
+private const val STAND_IN_TAG_BYTES: Int = 16
+
+/** Bytes a real seal adds to one piece. */
+internal const val STAND_IN_SEAL_BYTES: Int = STAND_IN_NONCE_BYTES + STAND_IN_TAG_BYTES
+
+/** Opens and reads a stream, counting the opens, writes/reads and bytes that pass through it. */
+internal class CountedIo {
+    /** Files opened through the measured seam. */
+    var opens: Int = 0
+
+    /** Write calls made through the measured seam. */
+    var writes: Int = 0
+
+    /** Read calls made through the measured seam. */
+    var reads: Int = 0
+
+    /** Bytes written or read through the measured seam. */
+    var bytes: Long = 0L
+}
+
+/** A stand-in seal with the exact size change of the AES-256-GCM seal the app uses. */
+internal fun standInSeal(clear: ByteArray): ByteArray {
+    /** Bytes the sealed piece carries: a stand-in nonce, the clear bytes and a stand-in tag. */
+    val sealed = ByteArray(clear.size + STAND_IN_SEAL_BYTES)
+    clear.copyInto(sealed, STAND_IN_NONCE_BYTES)
+    return sealed
+}
+
+/** A stand-in open that reverses [standInSeal]. */
+internal fun standInUnseal(sealed: ByteArray): ByteArray? {
+    if (sealed.size < STAND_IN_SEAL_BYTES) {
+        return null
+    }
+    return sealed.copyOfRange(STAND_IN_NONCE_BYTES, sealed.size - STAND_IN_TAG_BYTES)
+}
+
+/** An input stream that counts every read and its bytes before passing it on. */
+internal class CountingInput(
+    /** Stream that really reads the file. */
+    private val inner: InputStream,
+    /** Counts shared with the measured call. */
+    private val io: CountedIo,
+) : InputStream() {
+    override fun read(): Int {
+        /** One byte's value, or -1 at the end. */
+        val value: Int = inner.read()
+        if (value >= 0) {
+            io.reads += 1
+            io.bytes += 1L
+        }
+        return value
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        /** Bytes the inner stream answered, or -1 at the end. */
+        val read: Int = inner.read(buffer, offset, length)
+        if (read > 0) {
+            io.reads += 1
+            io.bytes += read.toLong()
+        }
+        return read
+    }
+
+    override fun close() = inner.close()
+}
+
+/** An output stream that counts every write and its bytes before passing it on. */
+internal class CountingOutput(
+    /** Stream that really writes the file. */
+    private val inner: OutputStream,
+    /** Counts shared with the measured call. */
+    private val io: CountedIo,
+) : OutputStream() {
+    override fun write(byte: Int) {
+        io.writes += 1
+        io.bytes += 1L
+        inner.write(byte)
+    }
+
+    override fun write(buffer: ByteArray, offset: Int, length: Int) {
+        if (length > 0) {
+            io.writes += 1
+            io.bytes += length.toLong()
+        }
+        inner.write(buffer, offset, length)
+    }
+
+    override fun close() = inner.close()
+}
