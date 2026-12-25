@@ -198,8 +198,8 @@ Still open:
   - `podman-lean` (`package/podman/lean`,
     issue 7277) is on `main` since 2026-12-24T17:45-05:00
     and is neither released nor installed.
-    Its command `service-install` for the timer of one pass an hour is being written
-    (`feat/podman-lean-installs-its-own-hourly-timer`).
+    Its command `service-install` for the timer of one pass an hour is on `main` too
+    and refuses until `chromapm` links the program.
     Then come its release
     (an alpha goes out as archives only,
     so no name has to be registered at crates.io first)
@@ -209,12 +209,11 @@ Still open:
     **no `cargo-shadow` release before `podman-lean` runs here**.
     That release also brings the working `cargo fetch` of issue 7213,
     which is on `main`;
-  - the two containers of the gate's early program build get limits,
-    and the unit test of `package/container-limit/core`,
-    red on `main` and one of the push checks,
-    passes again (`fix/git-policy-cli-container-tests-the-early-program-build-has-limits`);
-    then tell the session "CI setup coverage and rule enforcement";
-  - two tests of `cargo-shadow` hold on a busy computer (`test/cargo-shadow-two-tests-hold-on-a-busy-computer`);
+  - the containers of the gate's early program build have limits since 2026-12-24T19:06-05:00;
+    being written on the same branch
+    (`fix/git-policy-cli-container-tests-the-early-program-build-has-limits`):
+    a test for a build ended at its memory bound,
+    and the time with and without bounds;
   - a new worktree gets only the finished libraries it can use,
     47,392 blocks instead of 1,967,003 (`perf/git-policy-cli-a-new-worktree-gets-only-the-finished-libraries-it-can-use`),
     decided on 2026-12-24.
@@ -231,15 +230,23 @@ Still open:
   - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
     `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
   - lock-holder records of a boot that is over go (issue 7276,
-    `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
-  - one helper in the test harness for a test without what it needs,
-    and no skipped test under `[PASS]` (`refactor/test-harness-core-one-helper-for-a-test-without-what-it-needs`);
+    `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`),
+    written and read,
+    being merged.
+    After its release:
+    add the old boot's ID,
+    which the commit service then names in its log,
+    to `cli-git-lock-holder-boots-that-are-over` in the common Git directory,
+    and see the 563,968 records go;
   - the tests of `mvm` hold on a busy computer (`test/mvm-cli-tests-hold-on-a-busy-computer`):
     four landings of 2026-12-24 met a test that only the speed of the computer decided;
   - a Git object that is not there yet is looked for again
     ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280),
     `fix/git-policy-cli-an-object-that-is-not-there-yet-is-looked-for-again`):
     a `worktree add` beside a landing commit called the tree of HEAD unreadable;
+  - ready and nobody on it:
+    [issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281),
+    `doctor` prints hundreds of lines about healthy worktrees;
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
