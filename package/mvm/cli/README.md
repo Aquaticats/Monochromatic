@@ -695,6 +695,15 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 The command runs on `beam`,
 `gcloud`,
 `libvirt` and `local-beam-gcloud`.
+After a measured run on `run` or `run-commit`,
+`mvm` prints one line on standard error naming the machine kind and size,
+setup and command time,
+cost at the create's hourly price,
+and average and highest processors used of the rented vCPUs,
+with an optional second line suggesting a larger or smaller size and saying one run is no proof.
+Pass `--no-run-report` to leave both lines off for a caller that parses standard error;
+the record is still saved under mvm's data folder,
+as [what a run record holds](doc/what-a-run-record-holds-and-how-a-backend-reads-it.md) describes.
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
 or creates a fresh one from the Ubuntu image on the first run;

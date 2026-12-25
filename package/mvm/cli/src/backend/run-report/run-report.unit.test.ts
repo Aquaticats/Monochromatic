@@ -9,6 +9,7 @@
  */
 
 import { spawnSync, } from 'node:child_process';
+import { parseSync, } from '@optique/core/parser';
 import {
   mkdir,
   mkdtempDisposable,
@@ -41,6 +42,7 @@ import {
   jobOfRun,
   normalisedCommand,
   parseGuestMetrics,
+  parser,
   runCommitGuestScript,
   runOneShotGuestScript,
   runUsageFromGuestMetrics,
@@ -504,6 +506,46 @@ await describe({
             expect(job.command,).toBe(`git show ${COMMIT_PLACEHOLDER}`,);
             expect(jobKeyOf(job,),).toBe(jobKeyOf(job,),);
             expect(jobKeyOf(job,),).not.toBe(jobKeyOf({ ...job, command: 'git status', },),);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the --no-run-report option',
+      children: [
+        it({
+          name: 'is read on run and run-commit and stays absent when not given',
+          fn: async () => {
+            /**
+             Parsed run with the option.
+             */
+            const run = parseSync(
+              parser,
+              ['run', '--no-run-report', '--', 'true',],
+            );
+            expect(run.success,).toBe(true,);
+            if (run.success)
+              expect(run.value,).toMatchObject({ cmd: 'run', quietReport: true, words: ['true',], },);
+            /**
+             Parsed run-commit with the option.
+             */
+            const runCommit = parseSync(
+              parser,
+              ['run-commit', '--no-run-report', '--', 'true',],
+            );
+            expect(runCommit.success,).toBe(true,);
+            if (runCommit.success)
+              expect(runCommit.value,).toMatchObject({ cmd: 'runCommit', quietReport: true, words: ['true',], },);
+            /**
+             Parsed run without the option.
+             */
+            const plain = parseSync(
+              parser,
+              ['run', '--', 'true',],
+            );
+            expect(plain.success,).toBe(true,);
+            if (plain.success)
+              expect(plain.value,).not.toHaveProperty('quietReport',);
           },
         },),
       ],
