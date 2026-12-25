@@ -919,6 +919,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+  'package/monorepo-task/core-exec/src/run-one-test-file-under-a-limit.ts',
   // The unit test runner starts every file with the preload that refuses a file that ran no test.
   'package/test-harness/core/src/async-failure-runtime-key.ts',
   'package/test-harness/core/src/mark-the-process-of-a-test-file.ts',
