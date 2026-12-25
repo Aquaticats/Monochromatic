@@ -423,7 +423,7 @@ await describe({
       name: 'another backend refuses the option before contacting its provider',
       fn: async () => {
         await using sandbox = await createSandbox({},);
-        for (const backend of ['libvirt', 'local-beam-gcloud',]) {
+        for (const backend of ['libvirt', 'auto',]) {
           /**
            What this call answered.
            */

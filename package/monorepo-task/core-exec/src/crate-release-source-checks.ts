@@ -134,7 +134,10 @@ function packagedCommit(record: string,): string {
     const parsed: unknown = JSON.parse(record,);
     if (jsonAt({
       value: parsed,
-      keys: ['git', 'dirty',],
+      keys: [
+        'git',
+        'dirty',
+      ],
     },) === true)
       return '';
     /**
@@ -142,7 +145,10 @@ function packagedCommit(record: string,): string {
      */
     const commit = jsonAt({
       value: parsed,
-      keys: ['git', 'sha1',],
+      keys: [
+        'git',
+        'sha1',
+      ],
     },);
     return (typeof commit) === 'string' ? commit : '';
   }

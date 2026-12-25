@@ -367,4 +367,115 @@ export async function spawn(
   return stdout.trim();
 }
 
+/**
+ How one command ran to its exit.
+
+ @example
+ ```ts
+ const ran: ExitedCommand = { status: 0, stderr: '', stdout: 'x\n', timedOut: false };
+ ```
+ */
+export type ExitedCommand = {
+  /**
+   Exit status, absent when a signal ended the command.
+   */
+  readonly status?: number;
+  readonly stderr: string;
+  readonly stdout: string;
+  /**
+   Whether the deadline stopped it.
+   */
+  readonly timedOut: boolean;
+};
+
+/**
+ Runs a command and answers once it has exited, however it ended, with both
+ streams as it wrote them. As {@link spawn}, it does not wait for the streams to
+ close: a process the command leaves behind, such as the Session Manager plugin
+ that the proxy command of `ssh` starts, keeps them open as long as it lives.
+
+ @param args - arguments of the command
+
+ @param command - command name or path
+
+ @param deadlineMs - milliseconds after which a still-running command is stopped
+
+ @param env - variables set on top of this process's own
+
+ @param forwardStdin - whether the command reads this process's standard input
+
+ @param notFoundRemedy - advice added when the executable does not exist
+
+ @returns how it ended and what it wrote
+
+ @throws {@link ExecutableNotFoundError} when the executable does not exist
+
+ @example
+ ```ts
+ const ran = await runToExit({ args: ['-V'], command: 'ssh', deadlineMs: 60_000 });
+ ```
+ */
+export async function runToExit({
+  args,
+  command,
+  deadlineMs,
+  env = {},
+  forwardStdin = false,
+  notFoundRemedy = '',
+}: {
+  readonly args: readonly string[];
+  readonly command: string;
+  readonly deadlineMs: number;
+  readonly env?: Readonly<Record<string, string>>;
+  readonly forwardStdin?: boolean;
+  readonly notFoundRemedy?: string;
+},): Promise<ExitedCommand> {
+  /**
+   Files the command writes to.
+   */
+  await using capture = await openCapture();
+  /**
+   When the command started, to tell a deadline stop from another kill.
+   */
+  const startedAt = Date.now();
+  /**
+   How the command ended.
+   */
+  const ending = await endingOf({
+    child: startProcess(
+      command,
+      [...args,],
+      {
+        env: {
+          ...process.env,
+          ...env,
+        },
+        killSignal: DEADLINE_SIGNAL,
+        stdio: [
+          forwardStdin ? 'inherit' : 'ignore',
+          capture.stdoutFd,
+          capture.stderrFd,
+        ],
+        timeout: deadlineMs,
+      },
+    ),
+    command,
+    notFoundRemedy,
+  },);
+  /**
+   Everything the command printed before it exited.
+   */
+  const {
+    stderr,
+    stdout,
+  } = await capture.read();
+  return {
+    ...((ending.exitCode === undefined) ? {} : { status: ending.exitCode, }),
+    stderr,
+    stdout,
+    timedOut: (ending.signal === DEADLINE_SIGNAL)
+      && ((Date.now() - startedAt) >= deadlineMs),
+  };
+}
+
 //endregion Spawn

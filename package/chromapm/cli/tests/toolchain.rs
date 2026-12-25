@@ -3193,7 +3193,9 @@ fn a_failed_build_from_a_git_source_is_not_installed_and_the_next_install_builds
     let locked = fixture.run(&["install", "--lockfile-only"]);
     assert_eq!(locked.status.code(), Some(0), "{}", text(&locked.stderr));
 
-    let failed = fixture.run_with_programs(&programs, &environment, &["install"]);
+    // A Git source is built here, which this command asks for by name.
+    let build: [&str; 2] = ["install", "--compile-on-this-computer"];
+    let failed = fixture.run_with_programs(&programs, &environment, &build);
     let stdout = text(&failed.stdout);
     assert_eq!(failed.status.code(), Some(1), "{stdout}");
     assert!(
@@ -3218,7 +3220,7 @@ fn a_failed_build_from_a_git_source_is_not_installed_and_the_next_install_builds
     );
 
     fs::write(&works, "the fetch works now").expect("let the stand-in build");
-    let installed = fixture.run_with_programs(&programs, &environment, &["install"]);
+    let installed = fixture.run_with_programs(&programs, &environment, &build);
     let second = text(&installed.stdout);
     assert_eq!(installed.status.code(), Some(0), "{second}");
     assert!(

@@ -165,13 +165,7 @@ fun trashRouteFor(
     trackUri: String,
     treeUri: String?,
     writableGrant: Boolean,
-    visitWithoutFolder: Boolean = false,
 ): TrashRoute {
-    // Songs from outside that lie in no one given folder have no trash: a lent one could not be brought back
-    // (decision D171), and the others get theirs with the virtual folder (step 10 of the plan).
-    if (visitWithoutFolder) {
-        return TrashRoute.UNAVAILABLE
-    }
     // What:     `val authority: String?` is the provider authority of the track URI.
     // Why:      The authority alone separates the media library from a picked folder and from unknown sources.
     //
@@ -218,6 +212,20 @@ private fun safRouteFor(trackUri: String, treeUri: String?, writableGrant: Boole
         return TrashRoute.UNAVAILABLE
     }
     return TrashRoute.SAF_DELETE_WITH_COPY_BACK
+}
+
+/**
+ * Returns the granted tree in [trees] that holds the document address [trackUri], or null when none does.
+ * Both the provider authority and the tree identifier must match, so a prefix or another provider never covers it.
+ */
+fun writableTreeHolding(trackUri: String, trees: List<String>): String? {
+    /** Provider authority of the track address. */
+    val trackAuthority: String? = authorityOf(trackUri) ?: return null
+    /** Tree identifier inside the track address. */
+    val trackTree: String? = treeIdOf(trackUri) ?: return null
+    return trees.firstOrNull { tree ->
+        authorityOf(tree) == trackAuthority && treeIdOf(tree) == trackTree
+    }
 }
 
 // What:     `fun authorityOf(uri: String): String?` reads the authority from a content URI string.
