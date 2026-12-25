@@ -14,7 +14,10 @@ import {
   join,
 } from 'node:path';
 
-import { run, } from './gradle-of-a-build.ts';
+import {
+  jdkProgram,
+  run,
+} from './gradle-of-a-build.ts';
 
 /**
  The POM of a stand-in library.
@@ -148,7 +151,7 @@ async function pluginJar({
    The compile, against every library of the distribution.
    */
   const compiled = await run({
-    file: 'javac',
+    file: jdkProgram('javac',),
     args: [
       '--release',
       '17',
@@ -170,7 +173,7 @@ async function pluginJar({
    The packing.
    */
   const packed = await run({
-    file: 'jar',
+    file: jdkProgram('jar',),
     args: [
       '--create',
       '--file',

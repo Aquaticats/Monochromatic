@@ -114,6 +114,32 @@ export async function run({
 }
 
 /**
+ A program of the JDK the builds run on: the one `JAVA_HOME` names, which Gradle takes too, and otherwise the one on
+ `PATH`.
+
+ @param name - the program, as `javac`
+
+ @returns what to start
+
+ @example
+ ```ts
+ jdkProgram('jar',);
+ ```
+ */
+export function jdkProgram(name: string,): string {
+  /**
+   The JDK's folder, when the environment names one.
+   */
+  const home = process.env
+    .JAVA_HOME;
+  return home === undefined ? name : join(
+    home,
+    'bin',
+    name,
+  );
+}
+
+/**
  Where Gradle keeps what it downloaded for this account.
 
  @returns the folder

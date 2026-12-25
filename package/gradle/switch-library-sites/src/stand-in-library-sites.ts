@@ -210,7 +210,7 @@ function addressOf(server: Server,): string {
    Where the server came to listen.
    */
   const bound = server.address();
-  if ((!bound) || ((typeof bound) === 'string'))
+  if ((bound === null) || ((typeof bound) === 'string'))
     throw new Error(`a stand-in library site listens on no port: ${String(bound,)}`,);
   return `http://127.0.0.1:${String(bound.port,)}/`;
 }
