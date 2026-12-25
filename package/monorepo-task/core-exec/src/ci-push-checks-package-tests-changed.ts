@@ -20,8 +20,7 @@ import {
   testPackages,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
-import { encodePackageRecordState, } from './ci-push-checks-per-package-record-state.ts';
-import { commandLineOfTask, } from './ci-push-checks-task-list-logic.ts';
+import { packageTestsOutputLinesOf, } from './ci-push-checks-package-tests-step-outputs.ts';
 import {
   parsePackageShard,
   shardTokenOf,
@@ -120,46 +119,21 @@ async function runPackageTestsStep(): Promise<void> {
   },);
   for (const line of summaryLinesOf({ outcomes, },)) say(line,);
   /**
-   The packages the next push must look at again.
+   The packages that are red, which end the step red.
    */
   const red = outcomes.filter(function isRed(outcome: PackageTestOutcome,): boolean {
     return outcome.verdict !== 'passed';
-  },)
-    .map(function folderOfOutcome(outcome: PackageTestOutcome,): string {
-      return outcome.folder;
-    },);
+  },);
   if ((process.env
     .GITHUB_OUTPUT
-    ?? '') !== '') {
-    /**
-     The token that names this leg's part of the matrix.
-     */
-    const partToken = shardTokenOf({ shard, },);
-    await appendToRunnerFile({
+    ?? '') !== '') await appendToRunnerFile({
       variable: 'GITHUB_OUTPUT',
-      text: `record-state=${encodePackageRecordState(red,)}${partToken === '' ? '' : ` ${partToken}`}\n`,
-    },);
-    /**
-     The commands that run again what failed, which the job's last step prints beside the check's name.
-     */
-    const again = outcomes.flatMap(function tasksOfOutcome(outcome: PackageTestOutcome,): readonly string[] {
-      return outcome.redTasks;
+      text: `${packageTestsOutputLinesOf({
+      outcomes,
+      shardToken: shardTokenOf({ shard, },),
     },)
-      .map(function commandOfTask(task: string,): string {
-        return commandLineOfTask({ words: [task,], },);
-      },);
-    if (again.length > 0) await appendToRunnerFile({
-      variable: 'GITHUB_OUTPUT',
-      text: `repeat=${JSON.stringify([...new Set(again,),],)}\n`,
+        .join('\n',)}\n`,
     },);
-    // The job's last step prints these beside the check's name, one command for each red package.
-    await appendToRunnerFile({
-      variable: 'GITHUB_OUTPUT',
-      text: `repeat=${JSON.stringify(red.map(function commandOf(folder: string,): string {
-        return `pants --no-pantsd export-codegen //${folder}:test.unit`;
-      },),)}\n`,
-    },);
-  }
   if (red.length > 0) throw new StepExitError(1,);
 }
 
