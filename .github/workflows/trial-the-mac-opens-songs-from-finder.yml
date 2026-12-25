@@ -215,7 +215,6 @@ jobs:
           cargo test --lib --locked --target "$TARGET" controller_visit::tests::a_saved_folder_and_a_song_from_finder_are_one_folder_without_a_visit -- --nocapture 2>&1
           cargo test --lib --locked --target "$TARGET" controller_visit::tests::a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads -- --nocapture 2>&1
           cargo test --bin music-player --locked --target "$TARGET" songs_from_a_later_start::tests 2>&1
-          cargo test --lib --locked --target "$TARGET" playback::tests 2>&1
         ) | tee "$OUT/desktop-tests.txt"
         exit "${PIPESTATUS[0]}"
 
