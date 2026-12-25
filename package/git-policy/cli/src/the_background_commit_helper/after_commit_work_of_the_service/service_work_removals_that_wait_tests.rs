@@ -433,7 +433,8 @@ struct ReleaseTheSlowLook(Arc<(Mutex<bool>, Condvar)>);
 impl Drop for ReleaseTheSlowLook {
     fn drop(&mut self) {
         let (lock, wake) = &*self.0;
-        *lock.lock().expect("the gate") = true;
+        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
+        *released = true;
         wake.notify_all();
     }
 }
@@ -542,8 +543,9 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
     let looks_for_look: Arc<Mutex<Vec<PathBuf>>> = Arc::clone(&looks);
     let observer: Arc<dyn Fn(&Path) + Send + Sync> = Arc::new(move |worktree: &Path| {
         let first: bool = {
-            let mut seen = looks_for_look.lock().expect("the looks");
-            let first = seen.is_empty();
+            let mut seen: std::sync::MutexGuard<'_, Vec<PathBuf>> =
+                looks_for_look.lock().expect("the looks");
+            let first: bool = seen.is_empty();
             seen.push(worktree.to_path_buf());
             first
         };
@@ -554,7 +556,7 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
             let _sent = sender.send(());
         }
         let (lock, wake) = &*gate_for_look;
-        let mut released = lock.lock().expect("the gate");
+        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
         while !*released {
             released = wake.wait(released).expect("the gate wait");
         }
@@ -600,7 +602,8 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
     );
     {
         let (lock, wake) = &*gate;
-        *lock.lock().expect("the gate") = true;
+        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
+        *released = true;
         wake.notify_all();
     }
     let deadline: Instant = Instant::now() + Duration::from_secs(30);
@@ -637,10 +640,14 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
         "the later try looked at the rest and finished"
     );
     let mut seen: Vec<PathBuf> = looks.lock().expect("the looks").clone();
-    seen.sort();
-    seen.dedup();
     let mut expected: Vec<PathBuf> = worktrees;
     expected.sort();
+    assert_eq!(
+        seen.len(),
+        expected.len(),
+        "the later try began where the first stopped and looked at each remaining worktree once"
+    );
+    seen.sort();
     assert_eq!(seen, expected, "every worktree was looked at in the end");
     remove(root.as_path());
 }

@@ -59,10 +59,10 @@ pub(super) struct LandedSweepIsRunning {
 /// Give the right back when the sweep thread ends.
 impl Drop for LandedSweepIsRunning {
     fn drop(&mut self) {
-        let mut running = RUNNING_LANDED_SWEEPS
+        let mut running: std::sync::MutexGuard<'_, Vec<PathBuf>> = RUNNING_LANDED_SWEEPS
             .lock()
             .expect("the landed sweep registry");
-        running.retain(|known| return known != &self.repository);
+        running.retain(|known| return known.as_path() != self.repository.as_path());
     }
 }
 
@@ -77,10 +77,13 @@ impl Drop for LandedSweepIsRunning {
 /// function begin(repository): LandedSweepIsRunning | undefined
 /// ```
 pub(super) fn begin_a_landed_sweep(repository: &Path) -> Option<LandedSweepIsRunning> {
-    let mut running = RUNNING_LANDED_SWEEPS
+    let mut running: std::sync::MutexGuard<'_, Vec<PathBuf>> = RUNNING_LANDED_SWEEPS
         .lock()
         .expect("the landed sweep registry");
-    if running.iter().any(|known| return known == repository) {
+    if running
+        .iter()
+        .any(|known| return known.as_path() == repository)
+    {
         return None;
     }
     running.push(repository.to_path_buf());
