@@ -150,13 +150,19 @@ export function runRecordsDir(): string {
 /**
  Whether two job identities name the same repository, package folder and command.
 
- @param left - one job identity
+ @param left - one job identity, when present
 
  @param right - other job identity
 
  @returns whether all three fields match
  */
-function sameJob(left: RunJob | undefined, right: RunJob,): boolean {
+function sameJob({
+  left,
+  right,
+}: {
+  readonly left?: RunJob;
+  readonly right: RunJob;
+},): boolean {
   return (left !== undefined)
     && (left.repository === right.repository)
     && (left.packageFolder === right.packageFolder)
@@ -199,13 +205,20 @@ async function readRunRecords({
       return [];
     if (('job' in parsed)
       && (((typeof parsed.job) !== 'object') || (parsed.job === null)
-        || (!sameJob(parsed.job as RunJob, job,))))
+        || (!sameJob({ left: parsed.job as RunJob, right: job, }))))
       return [];
     return (parsed.records as readonly RunRecord[])
       .filter(function isThisJob(record,) {
-        return ((typeof record) === 'object')
-          && (record !== null)
-          && ((!('job' in record)) || sameJob(record.job, job,));
+        if (((typeof record) !== 'object') || (record === null))
+          return false;
+        if (!('job' in record))
+          return true;
+        return sameJob({
+          left: (typeof record.job === 'object') && (record.job !== null)
+            ? record.job as RunJob
+            : undefined,
+          right: job,
+        },);
       },);
   }
   catch (error: unknown) {

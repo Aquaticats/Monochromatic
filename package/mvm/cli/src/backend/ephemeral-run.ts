@@ -13,7 +13,6 @@
  @module
  */
 
-import { randomBytes, } from 'node:crypto';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -33,10 +32,8 @@ import type {
   CreatedMachine,
   RunOutcome,
 } from './types.ts';
-import {
-  machineKindForNeeds,
-  type VirtualMachineNeed,
-} from './machine-kind.ts';
+import type { VirtualMachineNeed, } from './machine-kind.ts';
+import { cloneKeepingSourceSize, detachSignals, generateEphemeralName, } from './ephemeral-run-parts.ts';
 import {
   describeSizeRequest,
   isEmptySizeRequest,
@@ -53,8 +50,7 @@ import {
   type ScreenMode,
 } from '../screen-mode.ts';
 import { execWithGuestMetrics, } from './run-report/measured-exec.ts';
-import { chooseSizeForJobFromRunRecords, } from './run-report/recorded-size-choice.ts';
-import { jobOfRun, } from './run-report/job.ts';
+import { recordedSizeForEphemeralRun, } from './run-report/recorded-size-for-ephemeral-run.ts';
 import type { ProviderSize, } from './run-report/run-size-choice-types.ts';
 import {
   NO_GUEST_METRICS,
@@ -78,11 +74,6 @@ const l = tagged({ tag: 'mvm', },);
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
- Number of random bytes used to generate the ephemeral VM name suffix.
- */
-const NAME_RANDOM_BYTES = 4;
-
-/**
  Subset of {@link Backend} operations an ephemeral run needs, together with the
  kind of backend they reach.
  Passing only these avoids a circular import between `run.ts` and the libvirt
@@ -103,79 +94,6 @@ export type EphemeralOps = Pick<
      */
     readonly kind: BackendKind;
   };
-
-/**
- Clones the source machine and answers with no size line, because a clone keeps
- its source's own size and made no size choice of its own.
- 
- @param name - name the clone is given
- 
- @param ops - backend operations the clone runs through
- 
- @param source - machine to clone
- 
- @returns the size line of a clone, which is empty
- 
- @example
- ```ts
- const created = await cloneKeepingSourceSize({ name: 'ephemeral-1', ops, source: 'base-01' });
- ```
- */
-async function cloneKeepingSourceSize({
-  name,
-  ops,
-  source,
-}: {
-  readonly name: string;
-  readonly ops: Pick<EphemeralOps, 'clone'>;
-  readonly source: string;
-},): Promise<CreatedMachine> {
-  await ops.clone({
-    destination: name,
-    forOneCommand: true,
-    source,
-  },);
-  return { sizeLine: '', };
-}
-
-/**
- Generates a unique ephemeral VM name using a random hex suffix.
- 
- @returns name in the format `ephemeral-<hex>`
- 
- @example
- ```ts
- generateEphemeralName(); // => "ephemeral-a1b2c3d4"
- ```
- */
-function generateEphemeralName(): string {
-  /**
-   Hex-encoded random suffix; keeps collision probability negligible across concurrent ephemeral VMs.
-   */
-  const suffix = randomBytes(NAME_RANDOM_BYTES,)
-    .toString('hex',);
-  return `ephemeral-${suffix}`;
-}
-
-/**
- Removes the listeners an ephemeral run registered for the two signals an
- interruption arrives as.
-
- It stands at module level because it closes over nothing: the listener it
- removes is the caller's.
-
- @param listener - handler one run registered for both signals
- */
-function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
-  process.removeListener(
-    'SIGINT',
-    listener,
-  );
-  process.removeListener(
-    'SIGTERM',
-    listener,
-  );
-}
 
 /**
  Creates an ephemeral VM, executes a command inside it, and destroys the VM.
@@ -436,54 +354,25 @@ export async function ephemeralRun(
    only the environment variable.
    */
   /**
-   Whether this kind rents a virtual machine whose size may come from records:
-   containers and local machines keep their defaults, and an auto run that
-   declares no virtual-machine need runs in a container.
-   */
-  const rented = (ops.kind === 'beam') || (ops.kind === 'gcloud')
-    || (ops.kind === 'hetzner') || (ops.kind === 'ovh') || (ops.kind === 'aws')
-    || ((ops.kind === 'auto')
-      && (machineKindForNeeds(needs ?? [],) === 'virtual-machine'));
-  /**
    Size chosen from records when the caller named neither number and the run
    rents a virtual machine, absent otherwise.
    */
-  const recordedChoice = (rented && (from === undefined)
-    && isEmptySizeRequest({ request, },))
-    ? await (async function sizeFromRecords() {
-      /**
-       Job identity the records are keyed by, absent when naming it failed.
-       */
-      const job = await jobOfRun({
-        cwd: process.cwd(),
-        words,
-      },)
-        .catch(function noJob(error: unknown,) {
-          rl.debug(`could not name the job for a size choice: ${caughtValueText(error,)}`,);
-          return undefined;
-        },);
-      /**
-       Chosen size and its line.
-       */
-      const choice = await chooseSizeForJobFromRunRecords({
-        ...((job === undefined) ? {} : { job, }),
-        ...((providerSizesOf === undefined) ? {} : { providerSizesOf, }),
-      },);
-      process.stderr.write(`${choice.line}\n`,);
-      return {
-        memoryGiB: choice.memoryGiB,
-        vcpus: choice.vcpus,
-      };
-    })()
+  const chosenSize = (from === undefined) && isEmptySizeRequest({ request, },)
+    ? (await recordedSizeForEphemeralRun({
+      kind: ops.kind,
+      ...((needs === undefined) ? {} : { needs, }),
+      ...((providerSizesOf === undefined) ? {} : { providerSizesOf, }),
+      words,
+    },)).size
     : undefined;
   /**
    Processors the create asks for: the recorded choice, or the caller's number.
    */
-  const effectiveVcpus = recordedChoice?.vcpus ?? vcpus;
+  const effectiveVcpus = chosenSize?.vcpus ?? vcpus;
   /**
    Memory the create asks for: the recorded choice, or the caller's number.
    */
-  const effectiveMemoryGiB = recordedChoice?.memoryGiB ?? memoryGiB;
+  const effectiveMemoryGiB = chosenSize?.memoryGiB ?? memoryGiB;
   /**
    Start of the host's machine-create measurement, when the run measures.
    */

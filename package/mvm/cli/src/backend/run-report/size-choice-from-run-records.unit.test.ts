@@ -451,38 +451,41 @@ await describe({
              */
             const previous = process.env.MVM_RUN_RECORDS_DIR;
             process.env.MVM_RUN_RECORDS_DIR = dir;
-            try {
-              /**
-               Choice with no job named, which must ask nothing.
-               */
-              const noJob = await chooseSizeForJobFromRunRecords({
-                providerSizesOf: async function sizes() {
-                  asked += 1;
-                  return OFFERED_TWO_SIZES;
-                },
-              },);
-              expect(noJob.reason,).toBe('no-history',);
-              expect(asked,).toBe(0,);
-              /**
-               Choice of this job from its own record.
-               */
-              const choice = await chooseSizeForJobFromRunRecords({
-                job: JOB,
-                providerSizesOf: async function sizes() {
-                  asked += 1;
-                  return OFFERED_TWO_SIZES;
-                },
-              },);
-              expect(choice.vcpus,).toBe(2,);
-              expect(choice.reason,).toBe('smaller-neighbour',);
-              expect(asked,).toBe(1,);
-            }
-            finally {
-              if (previous === undefined)
-                delete process.env.MVM_RUN_RECORDS_DIR;
-              else
-                process.env.MVM_RUN_RECORDS_DIR = previous;
-            }
+            /**
+             Restores the records folder environment when the case ends.
+             */
+            await using _restore = {
+              [Symbol.dispose](): void {
+                if (previous === undefined)
+                  delete process.env.MVM_RUN_RECORDS_DIR;
+                else
+                  process.env.MVM_RUN_RECORDS_DIR = previous;
+              },
+            };
+            /**
+             Choice with no job named, which must ask nothing.
+             */
+            const noJob = await chooseSizeForJobFromRunRecords({
+              providerSizesOf: async function sizes() {
+                asked += 1;
+                return OFFERED_TWO_SIZES;
+              },
+            },);
+            expect(noJob.reason,).toBe('no-history',);
+            expect(asked,).toBe(0,);
+            /**
+             Choice of this job from its own record.
+             */
+            const choice = await chooseSizeForJobFromRunRecords({
+              providerSizesOf: async function sizes() {
+                asked += 1;
+                return OFFERED_TWO_SIZES;
+              },
+              job: JOB,
+            },);
+            expect(choice.vcpus,).toBe(2,);
+            expect(choice.reason,).toBe('smaller-neighbour',);
+            expect(asked,).toBe(1,);
           },
         },),
       ],

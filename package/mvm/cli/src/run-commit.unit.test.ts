@@ -435,14 +435,17 @@ async function writeFixtureRunRecord({
 
  @param flag - flag whose value follows it
 
- @returns the value, or undefined when the flag is absent
+ @returns the value, or empty text when the flag is absent
  */
-function flagValueOf(args: readonly string[], flag: string,): string | undefined {
+function flagValueOf({ args, flag }: {
+  readonly args: readonly string[];
+  readonly flag: string;
+},): string {
   /**
    Position of the flag in the argument vector.
    */
   const at = args.indexOf(flag,);
-  return (at < 0) ? undefined : args[at + 1];
+  return (at === (-1)) ? '' : args[at + 1] ?? '';
 }
 
 /**
@@ -2405,19 +2408,19 @@ await describe({
             expect(noHistory.exitCode,).toBe(0,);
             expect(noHistory.stderr,).toContain('no successful measured run of this job',);
             const defaultArgs = await lastNewArgs();
-            expect(flagValueOf(defaultArgs, '--cpu',),).toBe('4',);
-            expect(flagValueOf(defaultArgs, '--memory',),).toBe('8192',);
+            expect(flagValueOf({ args: defaultArgs, flag: '--cpu', }),).toBe('4',);
+            expect(flagValueOf({ args: defaultArgs, flag: '--memory', }),).toBe('8192',);
             const withHistory = await runWithRecords(withRecords, [],);
             expect(withHistory.exitCode,).toBe(0,);
             expect(withHistory.stderr,).toContain('mvm: taking 2 vCPUs and 4 GiB because',);
             const recordedArgs = await lastNewArgs();
-            expect(flagValueOf(recordedArgs, '--cpu',),).toBe('2',);
-            expect(flagValueOf(recordedArgs, '--memory',),).toBe('4096',);
+            expect(flagValueOf({ args: recordedArgs, flag: '--cpu', }),).toBe('2',);
+            expect(flagValueOf({ args: recordedArgs, flag: '--memory', }),).toBe('4096',);
             const named = await runWithRecords(withRecords, ['--vcpus', '8', '--memory', '16',],);
             expect(named.exitCode,).toBe(0,);
             const namedArgs = await lastNewArgs();
-            expect(flagValueOf(namedArgs, '--cpu',),).toBe('8',);
-            expect(flagValueOf(namedArgs, '--memory',),).toBe('16384',);
+            expect(flagValueOf({ args: namedArgs, flag: '--cpu', }),).toBe('8',);
+            expect(flagValueOf({ args: namedArgs, flag: '--memory', }),).toBe('16384',);
           },
         },),
         it({

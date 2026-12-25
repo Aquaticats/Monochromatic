@@ -43,6 +43,47 @@ export {
 } from './size-choice-from-run-records-parts.ts';
 
 /**
+ Small cost amount below which the line prints more decimals, in the currency
+ stated.
+ */
+const SMALL_AMOUNT = 0.01;
+
+/**
+ Decimals printed for a small cost amount.
+ */
+const SMALL_AMOUNT_DECIMALS = 6;
+
+/**
+ Decimals printed for a cost amount at or above the small threshold.
+ */
+const LARGE_AMOUNT_DECIMALS = 4;
+
+/**
+ Clause saying why the processor count moved or stayed.
+
+ @param choice - reason of the choice
+
+ @param chosen - cheapest observation
+
+ @returns plain clause naming the reason
+ */
+function processorReasonOf({
+  choice,
+  chosen,
+}: {
+  readonly choice: RunSizeChoice;
+  readonly chosen: SizeObservation;
+}): string {
+  if (choice.reason === 'smaller-neighbour') {
+    return `the cheapest recorded size had at most half its processors busy at the highest (highest median ${chosen.medianHighestProcessors.toFixed(2,)} of ${String(chosen.vcpus,)}), so trying half`;
+  }
+  if (choice.reason === 'larger-neighbour') {
+    return `the cheapest recorded size kept nearly all its processors busy on average (median ${chosen.medianAverageProcessors.toFixed(2,)} of ${String(chosen.vcpus,)}), so trying double`;
+  }
+  return 'the cheapest recorded size';
+}
+
+/**
  Builds the one plain line saying which size was taken, why, and how to name
  another.
 
@@ -84,17 +125,7 @@ function choiceLineOf({
   } (setup included), median whole-run time ${
     chosen.medianDurationSeconds.toFixed(2,)
   } s`;
-  /**
-   Clause saying why the processor count moved or stayed.
-   */
-  let processorClause = `the cheapest recorded size`;
-  if (choice.reason === 'smaller-neighbour') {
-    processorClause = `the cheapest recorded size had at most half its processors busy at the highest (highest median ${chosen.medianHighestProcessors.toFixed(2,)} of ${String(chosen.vcpus,)}), so trying half`;
-  }
-  else if (choice.reason === 'larger-neighbour') {
-    processorClause = `the cheapest recorded size kept nearly all its processors busy on average (median ${chosen.medianAverageProcessors.toFixed(2,)} of ${String(chosen.vcpus,)}), so trying double`;
-  }
-  return `mvm: taking ${String(choice.vcpus,)} vCPUs and ${String(choice.memoryGiB,)} GiB because ${processorClause}: ${costClause}${memoryReason}; ${nameAnother}`;
+  return `mvm: taking ${String(choice.vcpus,)} vCPUs and ${String(choice.memoryGiB,)} GiB because ${processorReasonOf({ choice, chosen, })}: ${costClause}${memoryReason}; ${nameAnother}`;
 }
 
 /**
@@ -105,7 +136,9 @@ function choiceLineOf({
  @returns formatted number
  */
 function formatAmount(amount: number,): string {
-  return amount > 0 && amount < 0.01 ? amount.toFixed(6,) : amount.toFixed(4,);
+  return ((amount > 0) && (amount < SMALL_AMOUNT))
+    ? amount.toFixed(SMALL_AMOUNT_DECIMALS,)
+    : amount.toFixed(LARGE_AMOUNT_DECIMALS,);
 }
 
 //endregion Helpers
@@ -202,12 +235,12 @@ export function chooseSizeFromRunRecords({
    */
   const maximumOffered = offered.at(-1,);
   /**
-   Reason and processor count selected by the neighbour rule.
+   Reason and processor count the neighbour rule selects.
    */
-  const selected: {
+  function selectedSizeOf(): {
     readonly reason: SizeChoiceReason;
     readonly vcpus: number;
-  } = (() => {
+  } {
     /**
      Whether at most half of the cheapest size's processors were ever busy.
      */
@@ -229,9 +262,13 @@ export function chooseSizeFromRunRecords({
         offered,
         wanted,
       },);
+      /**
+       Neighbour already tried at the target size, when any.
+       */
+      const neighbour = byVcpus.get(target,);
       if ((target < chosen.vcpus) && (!neighbourWasNoBetter({
         chosen,
-        neighbour: byVcpus.get(target,),
+        ...((neighbour === undefined) ? {} : { neighbour, }),
       },)))
         return {
           reason: 'smaller-neighbour',
@@ -266,9 +303,13 @@ export function chooseSizeFromRunRecords({
        Target, never below the cheapest size.
        */
       const target = Math.max(chosen.vcpus, targetCandidate,);
+      /**
+       Neighbour already tried at the target size, when any.
+       */
+      const neighbour = byVcpus.get(target,);
       if ((target > chosen.vcpus) && (!neighbourWasNoBetter({
         chosen,
-        neighbour: byVcpus.get(target,),
+        ...((neighbour === undefined) ? {} : { neighbour, }),
       },)))
         return {
           reason: 'larger-neighbour',
@@ -279,7 +320,11 @@ export function chooseSizeFromRunRecords({
       reason: 'cheapest-record',
       vcpus: chosen.vcpus,
     };
-  })();
+  }
+  /**
+   Selected reason and processor count.
+   */
+  const selected = selectedSizeOf();
   /**
    Records the chosen processor count was observed at.
    */

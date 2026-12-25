@@ -42,13 +42,10 @@ import type { CreatedMachine, } from '../types.ts';
 import {
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
-import {
-  reportRunCommit,
-  runCommitJobOf,
-} from './run-commit-report.ts';
+import { reportRunCommit, } from './run-commit-report.ts';
 import type { RunJob, } from '../run-report/job.ts';
-import { chooseSizeForJobFromRunRecords, } from '../run-report/recorded-size-choice.ts';
 import type { ProviderSize, } from '../run-report/run-size-choice-types.ts';
+import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -124,50 +121,21 @@ export async function runCommitWithPorts({
     name: plan.templateName,
   },);
   /**
-   Job identity the run's record belongs to, absent when it cannot be derived
-   without failing the run.
+   Job identity the run's record belongs to and arguments every attempt reads:
+   the recorded choice's numbers when the caller named neither and this provider
+   rents a virtual machine, else the caller's own.
    */
-  const { job, } = await runCommitJobOf({
+  const { args: effectiveArgs, job, } = await runCommitJobAndArgs({
+    args,
     commit: plan.source
       .commit,
     cwd: root,
     knownRemoteUrl: plan.source
       .remoteUrl,
+    ...((recordedSize === undefined) ? {} : { recordedSize, }),
     temporaryNames: [plan.machineName,],
     words: args.words,
   },);
-  /**
-   Size chosen from records when the caller named neither number and this
-   provider rents a virtual machine, absent otherwise.
-   */
-  const recordedChoice = (recordedSize === undefined)
-    || (args.vcpus !== undefined)
-    || (args.memoryGiB !== undefined)
-    ? undefined
-    : await (async function sizeFromRecords() {
-      /**
-       Chosen size and its line.
-       */
-      const choice = await chooseSizeForJobFromRunRecords({
-        ...((job === undefined) ? {} : { job, }),
-        ...((recordedSize.providerSizesOf === undefined)
-          ? {}
-          : { providerSizesOf: recordedSize.providerSizesOf, }),
-      },);
-      process.stderr.write(`${choice.line}\n`,);
-      return choice;
-    })();
-  /**
-   Arguments every attempt reads: the recorded choice's numbers when it has
-   them, else the caller's own.
-   */
-  const effectiveArgs: RunCommitArguments = (recordedChoice === undefined)
-    ? args
-    : {
-      ...args,
-      memoryGiB: recordedChoice.memoryGiB,
-      vcpus: recordedChoice.vcpus,
-    };
   /**
    Offers passed over before any create, with why each could not run the job.
    */

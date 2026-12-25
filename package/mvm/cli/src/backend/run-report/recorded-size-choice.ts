@@ -15,12 +15,43 @@ import {
   chooseSizeFromRunRecords,
   isUsableRunRecord,
 } from './size-choice-from-run-records.ts';
-import type { ProviderSize, RunSizeChoice } from './run-size-choice-types.ts';
+import type {
+  ProviderSize,
+  RunSizeChoice,
+} from './run-size-choice-types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
+
+//region Reading
+
+/**
+ Reads the provider's offered sizes, treating a refusal as no fixed catalogue so
+ a missing provider listing never breaks the size choice.
+
+ @param providerSizesOf - reads the provider's offered sizes
+
+ @returns offered sizes, or an empty list when they could not be read
+ */
+async function providerSizesOrNone(
+  providerSizesOf: () => Promise<readonly ProviderSize[]>,
+): Promise<readonly ProviderSize[]> {
+  try {
+    return await providerSizesOf();
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: providerSizesOrNone.name,
+      l,
+    },)
+      .debug(`could not read the provider's sizes for the choice: ${caughtValueText(error,)}`,);
+    return [];
+  }
+}
+
+//endregion Reading
 
 //region Choice
 
@@ -67,20 +98,14 @@ export async function chooseSizeForJobFromRunRecords({
   /**
    Whether any record can contribute to a choice.
    */
-  const hasUsable = records.some(isUsableRunRecord,);
+  const hasUsable = records.some(function usable(record,) {
+    return isUsableRunRecord(record,);
+  },);
   /**
    Provider sizes, read only when a usable record makes them matter.
    */
-  const providerSizes = hasUsable && (providerSizesOf !== undefined)
-    ? await providerSizesOf()
-      .catch(function noCatalogue(error: unknown,): readonly ProviderSize[] {
-        tagged({
-          tag: 'providerSizesOf',
-          l,
-        },)
-          .debug(`could not read the provider's sizes for the choice: ${caughtValueText(error,)}`,);
-        return [];
-      },)
+  const providerSizes = (hasUsable && (providerSizesOf !== undefined))
+    ? await providerSizesOrNone(providerSizesOf,)
     : [];
   return chooseSizeFromRunRecords({
     ...((currency === undefined) ? {} : { currency, }),

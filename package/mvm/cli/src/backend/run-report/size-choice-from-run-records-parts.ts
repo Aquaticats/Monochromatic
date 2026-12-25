@@ -128,40 +128,62 @@ export function medianOf(values: readonly number[],): number {
 export function isUsableRunRecord(record: unknown,): record is RunRecord {
   if (((typeof record) !== 'object') || (record === null))
     return false;
+  /**
+   Record seen as possibly malformed fields, checked before use.
+   */
   const candidate = record as {
     readonly commandSeconds?: unknown;
-    readonly cost?: { readonly amount?: unknown; readonly currency?: unknown; } | null;
+    readonly cost?: unknown;
     readonly setupSeconds?: unknown;
-    readonly size?: { readonly memoryGiB?: unknown; readonly vcpus?: unknown; } | null;
+    readonly size?: unknown;
     readonly status?: unknown;
-    readonly usage?: {
-      readonly averageProcessors?: unknown;
-      readonly highestProcessors?: unknown;
-      readonly memoryKills?: unknown;
-      readonly peakMemoryBytes?: unknown;
-    } | null;
+    readonly usage?: unknown;
   };
-  return (candidate.status === 0)
-    && (candidate.cost !== undefined) && (candidate.cost !== null)
-    && isFiniteNumber(candidate.cost.amount,)
-    && (candidate.cost.amount >= 0)
-    && ((typeof candidate.cost.currency) === 'string')
-    && (candidate.cost.currency !== '')
-    && (candidate.usage !== undefined) && (candidate.usage !== null)
-    && isFiniteNumber(candidate.usage.averageProcessors,)
-    && isFiniteNumber(candidate.usage.highestProcessors,)
-    && isFiniteNumber(candidate.usage.peakMemoryBytes,)
-    && ((candidate.usage.memoryKills === undefined)
-      || isFiniteNumber(candidate.usage.memoryKills,))
+  if ((candidate.status !== 0)
+    || ((typeof candidate.cost) !== 'object') || (candidate.cost === null)
+    || ((typeof candidate.size) !== 'object') || (candidate.size === null)
+    || ((typeof candidate.usage) !== 'object') || (candidate.usage === null))
+    return false;
+  /**
+   Price fields seen as possibly malformed, checked before use.
+   */
+  const price = candidate.cost as {
+    readonly amount?: unknown;
+    readonly currency?: unknown;
+  };
+  /**
+   Size fields seen as possibly malformed, checked before use.
+   */
+  const watchedSize = candidate.size as {
+    readonly memoryGiB?: unknown;
+    readonly vcpus?: unknown;
+  };
+  /**
+   Usage fields seen as possibly malformed, checked before use.
+   */
+  const used = candidate.usage as {
+    readonly averageProcessors?: unknown;
+    readonly highestProcessors?: unknown;
+    readonly memoryKills?: unknown;
+    readonly peakMemoryBytes?: unknown;
+  };
+  return isFiniteNumber(price.amount,)
+    && (price.amount >= 0)
+    && ((typeof price.currency) === 'string')
+    && (price.currency !== '')
+    && isFiniteNumber(used.averageProcessors,)
+    && isFiniteNumber(used.highestProcessors,)
+    && isFiniteNumber(used.peakMemoryBytes,)
+    && ((used.memoryKills === undefined)
+      || isFiniteNumber(used.memoryKills,))
     && isFiniteNumber(candidate.setupSeconds,)
     && isFiniteNumber(candidate.commandSeconds,)
-    && (candidate.size !== undefined) && (candidate.size !== null)
-    && isFiniteNumber(candidate.size.vcpus,)
-    && Number.isInteger(candidate.size.vcpus,)
-    && (candidate.size.vcpus >= 1)
-    && ((candidate.size.memoryGiB === undefined)
-      || (isFiniteNumber(candidate.size.memoryGiB,)
-        && (candidate.size.memoryGiB > 0)));
+    && isFiniteNumber(watchedSize.vcpus,)
+    && Number.isInteger(watchedSize.vcpus,)
+    && (watchedSize.vcpus >= 1)
+    && ((watchedSize.memoryGiB === undefined)
+      || (isFiniteNumber(watchedSize.memoryGiB,)
+        && (watchedSize.memoryGiB > 0)));
 }
 
 /**
@@ -193,28 +215,34 @@ export function observationsOf(records: readonly RunRecord[],): readonly SizeObs
     else
       list.push(record,);
   }
-  return [...grouped.entries()]
-    .toSorted(function byVcpus([left,], [right,],) {
-      return left - right;
-    },)
-    .map(function observe([vcpus, list,],): SizeObservation {
-      return {
-        medianAverageProcessors: medianOf(list.map(function averageOf(record,) {
-          return record.usage.averageProcessors;
-        },),),
-        medianCost: medianOf(list.map(function costOf(record,) {
-          return record.cost?.amount ?? 0;
-        },),),
-        medianDurationSeconds: medianOf(list.map(function timeOf(record,) {
-          return record.setupSeconds + record.commandSeconds;
-        },),),
-        medianHighestProcessors: medianOf(list.map(function highestOf(record,) {
-          return record.usage.highestProcessors;
-        },),),
-        records: list,
-        vcpus,
-      };
-    },);
+  /**
+   Processor counts observed, ascending.
+   */
+  const keys = [...grouped.keys()].toSorted(function ascending(left: number, right: number,): number {
+    return left - right;
+  },);
+  return keys.map(function observe(vcpus: number,): SizeObservation {
+    /**
+     Records observed at this processor count.
+     */
+    const list = grouped.get(vcpus,) ?? [];
+    return {
+      medianAverageProcessors: medianOf(list.map(function averageOf(record,) {
+        return record.usage.averageProcessors;
+      },),),
+      medianCost: medianOf(list.map(function costOf(record,) {
+        return record.cost?.amount ?? 0;
+      },),),
+      medianDurationSeconds: medianOf(list.map(function timeOf(record,) {
+        return record.setupSeconds + record.commandSeconds;
+      },),),
+      medianHighestProcessors: medianOf(list.map(function highestOf(record,) {
+        return record.usage.highestProcessors;
+      },),),
+      records: list,
+      vcpus,
+    };
+  },);
 }
 
 /**
@@ -326,7 +354,7 @@ export function neighbourWasNoBetter({
   neighbour,
 }: {
   readonly chosen: SizeObservation;
-  readonly neighbour: SizeObservation | undefined;
+  readonly neighbour?: SizeObservation;
 },): boolean {
   if (neighbour === undefined)
     return false;
