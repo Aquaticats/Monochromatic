@@ -13,10 +13,7 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import {
-  delimiter,
-  join,
-} from 'node:path';
+import { join, } from 'node:path';
 
 import {
   describe,
@@ -176,20 +173,57 @@ process.exit(0);
 }
 
 /**
- Builds the stand-in `sh` that reports a missing `wg` through the same shape a shell
- reports an executable it could not find.
+ Builds the stand-in `sh` that records the hand-off and runs the stand-in `wg`,
+ or reports a missing `wg` through the same shape a shell reports it.
+
+ @param mode - Whether to run `wg` or report it missing.
+
+ @param shRecordFile - File the stand-in writes its observations to.
 
  @returns Source of the stand-in.
 
  @example
  ```ts
- standInMissingWgShell();
+ standInSh({ mode: 'run', shRecordFile: '/scratch/sh-record.json' });
  ```
  */
-function standInMissingWgShell(): string {
-  return `#!${process.execPath}
+function standInSh(
+  {
+    mode,
+    shRecordFile,
+  }: {
+    readonly mode: 'run' | 'missing-wg';
+    readonly shRecordFile: string;
+  },
+): string {
+  if (mode === 'missing-wg') {
+    return `#!${process.execPath}
+import { writeFileSync } from 'node:fs';
+writeFileSync(${JSON.stringify(shRecordFile)}, JSON.stringify({
+  args: process.argv.slice(2),
+  argHasKey: false,
+  inputHasKey: true,
+}));
 process.stderr.write('sh: 1: wg: not found\\n');
 process.exit(127);
+`;
+  }
+  return `#!${process.execPath}
+import { readFileSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+const args = process.argv.slice(2);
+const input = readFileSync(0, 'utf8');
+const key = ${JSON.stringify(PRIVATE_KEY)};
+writeFileSync(${JSON.stringify(shRecordFile)}, JSON.stringify({
+  args,
+  argHasKey: args.some((word) => word.includes(key)),
+  inputHasKey: input.includes(key),
+}));
+const child = spawn('wg', ['addconf', args[3] ?? '', '/dev/stdin'], {
+  stdio: ['pipe', 'inherit', 'inherit'],
+});
+child.stdin.end(input);
+child.on('close', (code) => process.exit(code ?? 1));
 `;
 }
 
@@ -224,18 +258,27 @@ function configOf(): WireguardConfig {
  What the stand-ins recorded for one run.
  */
 type RunRecord = {
-  readonly args: readonly string[];
-  readonly keyInArgs: boolean;
-  readonly parentArgHasKey: boolean;
-  readonly isFifo: boolean;
-  readonly isSocket: boolean;
-  readonly configMatches: boolean;
+  readonly sh: {
+    readonly args: readonly string[];
+    readonly argHasKey: boolean;
+    readonly inputHasKey: boolean;
+  };
+  readonly wg: {
+    readonly args: readonly string[];
+    readonly keyInArgs: boolean;
+    readonly parentArgHasKey: boolean;
+    readonly isFifo: boolean;
+    readonly isSocket: boolean;
+    readonly configMatches: boolean;
+  };
 };
 
 /**
  Runs `up` with stand-ins and answers what the stand-in programs observed and what `up` threw.
 
- @param options - Fixture mode and whether to capture the process output.
+ @param mode - Whether `wg addconf` succeeds or reports the pipe refusal.
+
+ @param shMode - Whether the shell runs `wg` or reports it missing.
 
  @returns The stand-ins' records, the thrown error and the captured output.
 
@@ -273,6 +316,10 @@ async function runUp(
    File the stand-in `wg` records its observations in.
    */
   const wgRecordFile = join(scratch, 'wg-record.json',);
+  /**
+   File the stand-in `sh` records its observations in.
+   */
+  const shRecordFile = join(scratch, 'sh-record.json',);
   await mkdir(bin,);
   await mkdir(join(scratch, 'run',),);
   /**
@@ -287,9 +334,8 @@ async function runUp(
     ['sysctl', SUCCEEDING_PROGRAM,],
     ['systemd-cat', SUCCEEDING_PROGRAM,],
     ['busctl', SUCCEEDING_PROGRAM,],
+    ['sh', standInSh({ mode: shMode, shRecordFile, },),],
   ];
-  if (shMode === 'missing-wg')
-    programs.push(['sh', standInMissingWgShell(),],);
   await Promise.all(
     programs.map(async function writeOne([name, text,],): Promise<void> {
       const path = join(bin, name,);
@@ -307,7 +353,7 @@ async function runUp(
     [OPENSNITCH_DAEMON_CONFIG_ENVIRONMENT]: process.env[OPENSNITCH_DAEMON_CONFIG_ENVIRONMENT],
     WG_TEST_LINK_STATE: process.env.WG_TEST_LINK_STATE,
   };
-  process.env.PATH = `${bin}${delimiter}${process.env.PATH ?? '/usr/bin:/bin'}`;
+  process.env.PATH = bin;
   process.env.WG_QUICKER_RUNTIME_DIRECTORY = join(scratch, 'run',);
   process.env[OPENSNITCH_CONFIG_ENVIRONMENT] = join(scratch, 'no-system-fw.json',);
   process.env[OPENSNITCH_DAEMON_CONFIG_ENVIRONMENT] = join(scratch, 'no-daemon.json',);
@@ -350,7 +396,8 @@ async function runUp(
   /**
    What the stand-in shell and `wg` recorded.
    */
-  const empty = {
+  const emptySh = { args: [], argHasKey: false, inputHasKey: false, };
+  const emptyWg = {
     args: [],
     keyInArgs: false,
     parentArgHasKey: false,
@@ -358,15 +405,27 @@ async function runUp(
     isSocket: false,
     configMatches: false,
   };
-  let record: RunRecord = empty;
+  let sh: RunRecord['sh'] = emptySh;
   try {
-    record = JSON.parse(await readFile(wgRecordFile, 'utf8',),) as RunRecord;
+    sh = JSON.parse(await readFile(shRecordFile, 'utf8',),) as RunRecord['sh'];
   }
   catch {
-    record = empty;
+    sh = emptySh;
+  }
+  let wg: RunRecord['wg'] = emptyWg;
+  if ((mode === 'succeed') && (shMode !== 'missing-wg')) {
+    try {
+      wg = JSON.parse(await readFile(wgRecordFile, 'utf8',),) as RunRecord['wg'];
+    }
+    catch {
+      wg = emptyWg;
+    }
   }
   return {
-    record,
+    record: {
+      sh,
+      wg,
+    },
     thrown: thrown.error,
     printed: printedChunks.join('',),
   };
@@ -381,12 +440,18 @@ await describe({
       fn: async () => {
         const { record, printed, thrown, } = await runUp({ mode: 'succeed', },);
         expect(thrown?.message,).toBeUndefined();
-        expect(record.args,).toEqual(['addconf', INTERFACE, '/dev/stdin',],);
-        expect(record.keyInArgs,).toBe(false,);
-        expect(record.parentArgHasKey,).toBe(false,);
-        expect(record.isFifo,).toBe(true,);
-        expect(record.isSocket,).toBe(false,);
-        expect(record.configMatches,).toBe(true,);
+        expect(record.sh.args.slice(0, 4,),).toEqual([
+          '-c',
+          'cat | wg addconf "$1" /dev/stdin',
+          'wg-quicker-addconf',
+          INTERFACE,
+        ],);
+        expect(record.sh.argHasKey,).toBe(false,);
+        expect(record.sh.inputHasKey,).toBe(true,);
+        expect(record.wg.args,).toEqual(['addconf', INTERFACE, '/dev/stdin',],);
+        expect(record.wg.keyInArgs,).toBe(false,);
+        expect(record.wg.parentArgHasKey,).toBe(false,);
+        expect(record.wg.configMatches,).toBe(true,);
         expect(printed.includes(PRIVATE_KEY,),).toBe(false,);
       },
     },),
@@ -394,8 +459,8 @@ await describe({
       name: 'explains an AppArmor refusal of the pipe in words a person can act on, without the private key',
       fn: async () => {
         const { record, printed, thrown, } = await runUp({ mode: 'refuse', },);
-        expect(record.keyInArgs,).toBe(false,);
-        expect(record.parentArgHasKey,).toBe(false,);
+        expect(record.sh.argHasKey,).toBe(false,);
+        expect(record.wg.keyInArgs,).toBe(false,);
         expect(thrown?.name,).toBe('PeerConfigReadError',);
         expect(thrown?.message,).toContain('fopen: Permission denied',);
         expect(thrown?.message,).toContain('/dev/stdin',);
@@ -410,7 +475,8 @@ await describe({
     it({
       name: 'names wg and the package that provides it when the shell cannot find wg, instead of blaming the shell',
       fn: async () => {
-        const { thrown, printed, } = await runUp({ mode: 'succeed', shMode: 'missing-wg', },);
+        const { record, thrown, printed, } = await runUp({ mode: 'succeed', shMode: 'missing-wg', },);
+        expect(record.sh.argHasKey,).toBe(false,);
         expect(thrown?.name,).toBe('CommandSpawnError',);
         expect(thrown?.message,).toContain('wg');
         expect(thrown?.message,).toContain('wireguard-tools');

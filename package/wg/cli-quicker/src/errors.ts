@@ -242,6 +242,7 @@ export class UpInterruptedError extends Error {
  Each entry names the program and what wg-quicker needs it for.
  */
 const PROGRAM_PURPOSES: Readonly<Record<string, string>> = {
+  sh: 'sh is the POSIX shell wg-quicker uses to pass the peer configuration to wg over a pipe; install a POSIX shell and run the command again.',
   wg: 'wg is WireGuard\'s userspace tool, which wg-quicker runs to configure and inspect the interface; install wireguard-tools and run the command again.',
 };
 
@@ -452,6 +453,75 @@ export class CommandError extends Error {
       `Command failed (${String(exitCode,)}): ${command} ${rendered.join(' ',)}\n${stderr}`,
     );
     this.exitCode = exitCode;
+    this.stderr = stderr;
+  }
+}
+
+/**
+ Error raised when `wg addconf` refuses to read the peer configuration from the pipe at `/dev/stdin`.
+
+ The message names the interface, the command and the system's error,
+ and every way to allow the read,
+ so the person can act on a confinement profile that refuses the pipe.
+
+ @example
+ ```ts
+ throw new PeerConfigReadError({ interfaceName: 'wg0', stderr: 'fopen: Permission denied' });
+ ```
+ */
+export class PeerConfigReadError extends Error {
+  /**
+   Stable error type name rendered by Node.
+   */
+  override name = 'PeerConfigReadError';
+
+  /**
+   Interface whose peer configuration was refused.
+   */
+  readonly interfaceName: string;
+
+  /**
+   Standard error `wg` printed for the refusal.
+   */
+  readonly stderr: string;
+
+  /**
+   Creates the error with the interface, the command and the system's refusal.
+
+   @param interfaceName - Interface whose configuration was refused.
+
+   @param stderr - Standard error the command printed.
+
+   @example
+   ```ts
+   new PeerConfigReadError({ interfaceName: 'wg0', stderr: 'fopen: Permission denied' });
+   ```
+   */
+  public constructor(
+    {
+      interfaceName,
+      stderr,
+    }: {
+      readonly interfaceName: string;
+      readonly stderr: string;
+    },
+  ) {
+    super(
+      `wg could not read the peer configuration for interface ${interfaceName} from /dev/stdin:\n${stderr}\n`
+        + `wg-quicker gives the configuration to \`wg addconf ${interfaceName} /dev/stdin\` through a pipe. `
+        + 'A system confinement profile for wg, such as AppArmor on Ubuntu 26.04, can refuse to reopen that pipe.\n'
+        + 'Check whether AppArmor denied it:\n'
+        + '  sudo journalctl -k | grep \'apparmor="DENIED"\' | grep \'profile="wg"\'\n'
+        + 'If the log shows an AppArmor denial for dac_read_search or dac_override, allow the capability in the site-specific profile fragment and reload the profile:\n'
+        + '  sudo sh -c \'mkdir -p /etc/apparmor.d/local && printf "%s\\n" "capability dac_read_search," >> /etc/apparmor.d/local/wg\'\n'
+        + '  sudo apparmor_parser --replace /etc/apparmor.d/wg\n'
+        + `Then run \`wg-quicker up ${interfaceName}\` again. `
+        + 'If no AppArmor denial appears, the refusal came from something else; the error above is what wg reported.\n'
+        + 'To disable the wg profile instead, which removes the confinement it provides, link it into the disable directory and unload it:\n'
+        + '  sudo ln --symbolic /etc/apparmor.d/wg /etc/apparmor.d/disable/\n'
+        + '  sudo apparmor_parser --remove /etc/apparmor.d/wg',
+    );
+    this.interfaceName = interfaceName;
     this.stderr = stderr;
   }
 }
