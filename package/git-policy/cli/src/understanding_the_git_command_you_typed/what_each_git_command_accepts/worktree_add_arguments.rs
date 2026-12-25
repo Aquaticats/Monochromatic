@@ -190,6 +190,53 @@ pub fn copy_start_directory(
 }
 
 /// What:
+///  Every fact the words after `git worktree add` state about a creation:
+///  its operands and what its options ask for.
+///  `Vec<&'a OsString>` is a growable list of borrowed words (the sibling `Vec<OsString>` would copy them),
+///  `Option<&'a [u8]>` is a borrowed run of bytes or nothing
+///  (the sibling `Option<String>` would need a branch name that is UTF-8,
+///  which Git does not promise),
+///  and `Vec<usize>` holds positions in the list of words (`usize` is the width the list is indexed with,
+///  not `u32`).
+/// Why:
+///  The plan of an add,
+///  the copy of its ignored files,
+///  the ZFS record of what was asked for and the reason a plain add prints all read this one answer,
+///  so no two of them can disagree about which words were written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AddWords = {
+///   operands: string[]; quiet: boolean; newBranch?: Buffer; detach: boolean;
+///   checkout: boolean; orphan: boolean; checkoutWords: number[];
+/// };
+/// ```
+pub(crate) struct AddWords<'a> {
+    /// The path and,
+    /// when the add names one,
+    /// the commit-ish.
+    pub(crate) operands: Vec<&'a OsString>,
+    /// Whether the last of `-q`,
+    /// `--quiet` and `--no-quiet` asks for quiet.
+    pub(crate) quiet: bool,
+    /// The branch `-b` or `-B` names,
+    /// which makes Git create or reset it and check it out.
+    pub(crate) new_branch: Option<&'a [u8]>,
+    /// Whether the last of `-d`,
+    /// `--detach` and `--no-detach` detaches.
+    pub(crate) detach: bool,
+    /// Whether Git fills the new worktree with files:
+    /// true unless the last word says `--no-checkout`.
+    pub(crate) checkout: bool,
+    /// Whether the last of `--orphan` and `--no-orphan` asks for a branch with no commit.
+    pub(crate) orphan: bool,
+    /// The positions,
+    /// in the words after `add`,
+    /// of each word that says `--checkout` in any spelling.
+    pub(crate) checkout_words: Vec<usize>,
+}
+
+/// What:
 ///  The two successful requests Git recognizes after `worktree add`.
 /// Why:
 ///  Printing help succeeds without registering a worktree.
@@ -197,13 +244,14 @@ pub fn copy_start_directory(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AddRequest = 'help' | { operands: string[] };
+/// type AddRequest = 'help' | AddWords;
 /// ```
-enum AddRequest<'a> {
+pub(crate) enum AddRequest<'a> {
     /// Print usage without creating a directory.
     Help,
-    /// A path and possibly a commit to check out there.
-    Create(Vec<&'a OsString>),
+    /// A creation,
+    /// with everything its words ask for.
+    Create(AddWords<'a>),
 }
 
 /// What:
@@ -237,47 +285,111 @@ pub(crate) fn add_requests_help(region: &[OsString]) -> bool {
 pub(crate) fn copy_add_operands(region: &[OsString]) -> Option<Vec<&OsString>> {
     return match read_add_request(region)? {
         AddRequest::Help => None,
-        AddRequest::Create(operands) => Some(operands),
+        AddRequest::Create(words) => Some(words.operands),
     };
 }
 
 /// What:
-///  Detect a help option or collect the operands of `git worktree add`,
-/// the path and the optional commit-ish,
-/// with every option skipped the way Git's `parse_options` skips it.
+///  Note what one occurrence of an option asks for.
+///  `&mut AddWords` lends the record so this function can change it,
+///  and `unset` is true for the `--no-` form.
 /// Why:
-///   The destination of a copy must be known from the command line.
+///  Git's parser keeps the last occurrence of a switch,
+///  so each occurrence overwrites the one before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function record(words: AddWords, option: AddOption, unset: boolean, value: Buffer | undefined, at: number): void;
+/// ```
+fn record_option<'a>(
+    words: &mut AddWords<'a>,
+    option: &AddOption,
+    unset: bool,
+    value: Option<&'a [u8]>,
+    at: usize,
+) {
+    // What: `match` picks the arm whose pattern equals the pair; `(Some(b'b'), _)` is "short letter b, any long name",
+    //  and `b'b'` is one byte, the number of the character.
+    // Why: the options that change what an add does are named here once, and the rest change nothing this reading keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (option.short ?? option.long) { case 'b': case 'B': words.newBranch = value; break; /* ... */ }
+    // ```
+    match (option.short, option.long) {
+        (Some(b'b'), _) | (Some(b'B'), _) => words.new_branch = value,
+        (_, Some("quiet")) => words.quiet = !unset,
+        (_, Some("detach")) => words.detach = !unset,
+        (_, Some("orphan")) => words.orphan = !unset,
+        (_, Some("checkout")) => {
+            words.checkout = !unset;
+            if !unset {
+                words.checkout_words.push(at);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// What:
+///  Detect a help option or read the words of `git worktree add`,
+/// the path,
+/// the optional commit-ish and what each option asks for,
+/// with every option read the way Git's `parse_options` reads it.
+/// Why:
+///   The destination of a copy,
+///  and whether the add can be a clone,
+///  must be known from the command line.
 /// Long options are resolved by `resolve_long`,
 /// short options bundle (`-fq`,
 /// `-bfeature`,
 /// `-b feature`),
 /// `--` and `--end-of-options` end the options,
 /// and everything Git rejects makes the reading refuse,
-/// so the copy never guesses an operand.
+/// so nothing is guessed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function readAddRequest(region: string[]): AddRequest | undefined;
 /// ```
-fn read_add_request(region: &[OsString]) -> Option<AddRequest<'_>> {
-    let mut operands: Vec<&OsString> = Vec::new();
-    let mut tokens = region.iter();
-    while let Some(token) = tokens.next() {
+pub(crate) fn read_add_request(region: &[OsString]) -> Option<AddRequest<'_>> {
+    let mut words: AddWords<'_> = AddWords {
+        operands: Vec::new(),
+        quiet: false,
+        new_branch: None,
+        detach: false,
+        checkout: true,
+        orphan: false,
+        checkout_words: Vec::new(),
+    };
+    // What: `.iter().enumerate()` walks the words giving each its position; `.by_ref()` further down lends the same
+    //  walk so the words it takes are not seen again.
+    // Why: a `--checkout` is reported by its position.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tokens = region.entries();
+    // ```
+    let mut tokens = region.iter().enumerate();
+    while let Some((at, token)) = tokens.next() {
         let bytes: &[u8] = token.as_encoded_bytes();
         if !bytes.starts_with(b"-") || bytes == b"-" {
-            operands.push(token);
+            words.operands.push(token);
         } else if bytes == b"--" || bytes == b"--end-of-options" {
-            operands.extend(tokens.by_ref());
+            for (_, rest) in tokens.by_ref() {
+                words.operands.push(rest);
+            }
         } else if bytes == b"--help" || bytes == b"--help-all" {
             return Some(AddRequest::Help);
         } else if let Some(long) = bytes.strip_prefix(b"--") {
             let resolved: LongOption<'_> = resolve_long(std::str::from_utf8(long).ok()?)?;
-            take_value(
+            let value: Option<&[u8]> = take_value(
                 resolved.option,
                 resolved.unset,
-                resolved.attached,
+                resolved.attached.map(str::as_bytes),
                 &mut tokens,
             )?;
+            record_option(&mut words, resolved.option, resolved.unset, value, at);
         } else {
             // Bundled short options: flags stand alone, and `b` or `B` takes the rest of the token or the next token.
             let letters: &[u8] = &bytes[1..];
@@ -287,16 +399,21 @@ fn read_add_request(region: &[OsString]) -> Option<AddRequest<'_>> {
                 }
                 let option: &AddOption = option_for_short_letter(*letter)?;
                 if option.takes == Takes::Required {
-                    if position + 1 == letters.len() {
-                        tokens.next()?;
-                    }
+                    let attached: &[u8] = &letters[position + 1..];
+                    let value: &[u8] = if attached.is_empty() {
+                        tokens.next()?.1.as_encoded_bytes()
+                    } else {
+                        attached
+                    };
+                    record_option(&mut words, option, false, Some(value), at);
                     break;
                 }
+                record_option(&mut words, option, false, None, at);
             }
         }
     }
-    return if (1..=2).contains(&operands.len()) {
-        Some(AddRequest::Create(operands))
+    return if (1..=2).contains(&words.operands.len()) {
+        Some(AddRequest::Create(words))
     } else {
         None
     };

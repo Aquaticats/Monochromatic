@@ -1600,14 +1600,28 @@ pending journals wait for the next repository invocation without the flag.
 Design,
 measurements and the reasons for each choice:
 `doc/planning/cli-git-btrfs-worktree.md`.
-The ladder applies to a `git worktree add` that names one path and at most one commit-ish and uses only `-b <branch>`,
-`--detach`,
+The ladder applies to a `git worktree add` that names one path and at most one commit-ish,
+with every option of Git's own list in every spelling Git accepts (shortened long options,
+`--no-` forms,
+bundled short options),
+except the two that leave nothing to clone:
+`--no-checkout` (Git writes no file) and `--orphan` (the new branch has no commit).
+`-f`,
+`-b`,
+`-B`,
 `-d`,
-`--quiet`,
-`-q`,
 `--lock`,
-`--reason` and `--checkout`,
-run through the wrapper from a linked worktree,
+`--reason`,
+`-q`,
+`--track`,
+`--guess-remote` and `--relative-paths` change a ref,
+a message or how the worktree is linked to the repository,
+and the files still come from the commit-ish.
+A typed `--checkout` is taken out of the words before a rung adds `--no-checkout`,
+because Git keeps the last of the two.
+The first `--relative-paths` add of a repository is Git's own checkout,
+because Git writes `extensions.relativeWorktrees` into the repository while the snapshot is being made.
+The add is run through the wrapper from a linked worktree,
 a bare repository or a main checkout,
 without `--no-worktree-copy`,
 without a global option other than `-C`,
@@ -1619,6 +1633,19 @@ without a global option other than `-C`,
 and with an existing parent directory of the destination.
 Any other form is Git's own,
 unchanged.
+Before Git runs,
+such an add that is not quiet and whose source has ignored files writes one line on standard error:
+that it is not made as a clone,
+why,
+the size and count of the ignored files that will be copied from which source
+(counted by the copy's own selection and leave-out rule),
+and the form that is cloned.
+The copy of a plain add is the same selection the clone way gives:
+ignored build folders are copied
+(owner's decision of 2026-11-02,
+"Builds must be copied",
+`doc/planning/cli-git-main-worktree-ignored-copy.md`),
+without caches and run records when the source is the main checkout.
 A refusal of a bound slot's removal or move is not the ladder:
 those read the global options Git's own table lists,
 `-c`,
@@ -6199,7 +6226,9 @@ and every step reads the state a kill at the step before it leaves:
   Every other refusal of the source stops the add with the wrapper's refusal exit code before the claim.
   The person's own `--lock`,
   `--reason`,
-  `--checkout` or `--no-checkout` is refused only after checking the source and ruling out a slot decline,
+  `--checkout` or `--no-checkout`,
+  in any spelling Git accepts (`--no-lock` and `--loc` included),
+  is refused only after checking the source and ruling out a slot decline,
   so a declined add reaches the ladder with the words Git's own `worktree add` takes by itself,
   and only an add the route serves reads the sentence about the managed lock it takes.
 - The slot's claim is the wrapper's own claim file,
