@@ -21,7 +21,7 @@ import kotlin.math.sin
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const DeckButtonValues = { diameterDp: 80, /* ... */ } as const;
+ * const DeckButtonValues = { diameterDp: 56, /* ... */ } as const;
  * ```
  */
 object DeckButtonValues {

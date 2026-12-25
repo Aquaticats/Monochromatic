@@ -375,7 +375,7 @@ private fun coverLayout(
                 onSettings = actions.onSettings,
                 onSearch = actions.onSearch,
             )
-}
+        }
         seamLine(color = seam)
         if (placeholder != null) {
             trackListPlaceholder(

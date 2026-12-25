@@ -19,7 +19,6 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { clickable, LazyColumn } from "compose/foundation";
 // ```
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +91,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 
 // What:     Imports from `dev.monochromatic.musicplayer.core` bring in the entry types the pane draws.
@@ -828,7 +828,8 @@ private fun trackRow(
                 .fillMaxWidth()
                 .onGloballyPositioned { coordinates -> rowBounds = menuAnchorOfRect(coordinates.boundsInWindow()) }
                 .padding(start = columns.boxStartDp.dp, end = columns.boxEndDp.dp)
-                .heightIn(min = ROW_MIN_HEIGHT)                .background(rowBackground)
+                .heightIn(min = ROW_MIN_HEIGHT)
+                .background(rowBackground)
                 .keyboardFocusRing(visible = ringed, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
                 .focusProperties { canFocus = false }
                 .combinedClickable(
