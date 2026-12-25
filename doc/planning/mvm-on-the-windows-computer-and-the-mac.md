@@ -230,8 +230,15 @@ end at the deadline.
   Apple allows two macOS machines at once,
   for testing and development.
 - **Windows for Arm:**
-  works with UTM's QEMU;
-  its trial is being finished.
+  UTM's QEMU,
+  started by our program,
+  with SSH inside;
+  a copy answers after 19 seconds,
+  and QEMU gives the picture of the screen without a window.
+  The installer comes from Microsoft and is checked against Microsoft's checksum.
+  `mvm` activates nothing:
+  whether a licence covers such machines is for the owner to say.
+  Installing it without a click is still to be shown.
 - **One machine at a time,**
   because 16 GB of memory are shared with the owner's work.
 

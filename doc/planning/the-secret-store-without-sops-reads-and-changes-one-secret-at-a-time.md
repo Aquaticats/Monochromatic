@@ -767,10 +767,9 @@ and a service can ask the kernel for the label of whoever connects.
   so the service has to refuse those.
   With all of it in place the attacks failed there too.
 
-On the owner's computer AppArmor is on,
-with the `apparmor.d` collection of rule sets,
-and an ordinary program can claim another label:
-`aa-exec` did it without any extra right.
+Where AppArmor is on but that setting is 0,
+an ordinary program can claim another label:
+`aa-exec` does it without any extra right.
 
 What this does not change:
 

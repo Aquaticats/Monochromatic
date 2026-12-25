@@ -178,6 +178,11 @@ fn the_folders_that_exist(common_dir: &Path) -> SavedCopies {
     return folders;
 }
 
+/// The words every line that only states how much is saved holds,
+/// and no line about a problem does:
+/// such a line a short report only counts.
+pub(crate) const SAVED_COPIES_STATED: &str = " saves; the oldest save is ";
+
 /// What:
 ///  The doctor's text for the saved copies of `common_dir`:
 /// empty when no folder holds a copy and nothing went wrong,
@@ -238,7 +243,7 @@ pub fn doctor_section_with(
         if found.saves > 0 {
             text.push_str(
                 format!(
-                    "git monochromatic-git-policy-cli doctor: discarded copies: {} holds {} bytes in {} copies from {} saves; the oldest save is {}. Copies older than {} days \
+                    "git monochromatic-git-policy-cli doctor: discarded copies: {} holds {} bytes in {} copies from {}{SAVED_COPIES_STATED}{}. Copies older than {} days \
                      are removed, and the oldest are removed past {} bytes, never one younger than a day (`discardedCopies.maxAgeDays` and \
                      `discardedCopies.maxSize` in monochromatic-git-policy-cli.config.jsonc change the limits).\n",
                     common_dir.join(relative.as_str()).display(),
