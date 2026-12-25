@@ -3631,8 +3631,12 @@ await describe({
         );
         expect(channelFile,).toContain('Name=Pi agent stuck\n',);
         expect(channelFile,).toContain('Comment=A tool call stayed open far past what finished calls take\n',);
-        // The channel starts with its pop-up on, so no switch of the person's is written.
-        expect(existsSync(join(person.path, 'config', 'plasmanotifyrc',),),).toBe(false,);
+        /**
+         Where the person's switches are kept, which a channel that starts without a pop-up writes one into.
+         */
+        const switches = join(person.path, 'config', 'plasmanotifyrc',);
+        // This channel starts with its pop-up on, so no switch of the person's is written.
+        expect(existsSync(switches,),).toBe(false,);
       },
     },),
     it({
