@@ -1716,8 +1716,10 @@ On 2026-12-24 the Flatpak of the task `build.flatpak` was used in GNOME 49 and P
 Of the trials in "Trials still owed",
 this answers `Trial T11` for the manifest's `--socket=x11` only:
 "copy file name" reaches another program in both sessions.
-The player offers no MPRIS service,
-so media keys do nothing with or without Flatpak.
+The player offered no MPRIS service then.
+On 2026-12-25 media keys,
+the panels and an ejected drive were tried
+([the same page](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md#media-keys-and-drives-tried-on-2026-12-25)).
 
 ## Trials still owed
 
