@@ -1,0 +1,330 @@
+/**
+ A pretend guest on this host whose `/root` only its stand-in `sudo` may enter,
+ for the cases about files brought back from a `run-commit` machine.
+
+ A stand-in written by hand. The guest's `/root` is a folder with no
+ permissions, `sudo` opens it for one command, and `scp` refuses every path
+ below the guest's `/root` in the words OpenSSH's `scp` had, on 2026-12-25, both
+ for a file in a folder it may not enter and for a file that is not there. The
+ guest's command lines run in this host's `/bin/sh` with this host's coreutils,
+ so it shows what they do, and nothing about Google Cloud.
+
+ @module
+ */
+
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+/**
+ Where the guest's closed folder begins in a path the guest is asked about.
+ */
+const GUEST_ROOT_PREFIX = '/root/';
+
+/**
+ Permissions of the guest's `/root` while no `sudo` command runs.
+ */
+const CLOSED = 0o000;
+
+/**
+ Permissions that open it again.
+ */
+const OPEN = 0o700;
+
+/**
+ One prepared guest.
+
+ @example
+ ```ts
+ await using guest = await prepareStandInGuest({ folder, repository: '/root/work' });
+ ```
+ */
+export type StandInGuest = {
+  /**
+   Folder holding the guest.
+   */
+  readonly folder: string;
+  /**
+   Where the guest's temporary files go.
+   */
+  readonly temporary: string;
+  /**
+   Opens the closed folder again, so the case's folders can be removed.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Words of the stand-in `sudo`. A lock keeps two commands that run at once from
+ closing the folder under each other.
+
+ @param folder - folder holding the guest
+
+ @returns the script
+ */
+function sudoScriptOf(folder: string,): string {
+  return [
+    '#!/bin/sh',
+    'while [ "$1" != "--" ]; do shift; done',
+    'shift',
+    `exec flock '${join(
+      folder,
+      'sudo.lock',
+    )}' sh -c 'chmod u+rwx "$0"; "$@"; status=$?; chmod 000 "$0"; exit "$status"' '${join(
+      folder,
+      'root',
+    )}' "$@"`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ Makes a guest holding the named files below a folder of its `/root`.
+
+ @param folder - folder to make the guest in
+
+ @param repository - the guest's own path of the folder the files stand in
+
+ @param files - contents of each file, by its name in that folder
+
+ @param links - target of each symbolic link, by its name in that folder
+
+ @returns the guest
+
+ @example
+ ```ts
+ await using guest = await prepareStandInGuest({ folder, repository: '/root/work', files: { a: Buffer.from('a') } });
+ ```
+ */
+export async function prepareStandInGuest({
+  folder,
+  repository,
+  files = {},
+  links = {},
+}: {
+  readonly folder: string;
+  readonly repository: string;
+  readonly files?: Readonly<Record<string, Uint8Array>>;
+  readonly links?: Readonly<Record<string, string>>;
+},): Promise<StandInGuest> {
+  /**
+   The folder on this host that stands for the guest's repository.
+   */
+  const onHost = join(
+    folder,
+    repository,
+  );
+  /**
+   Where the guest's temporary files go.
+   */
+  const temporary = join(
+    folder,
+    'tmp',
+  );
+  /**
+   Where the stand-in `sudo` stands.
+   */
+  const sudo = join(
+    folder,
+    'bin',
+    'sudo',
+  );
+  await Promise.all([
+    mkdir(
+      onHost,
+      { recursive: true, },
+    ),
+    mkdir(
+      temporary,
+      { recursive: true, },
+    ),
+    mkdir(
+      dirname(sudo,),
+      { recursive: true, },
+    ),
+  ],);
+  await Promise.all([
+    writeFile(
+      sudo,
+      sudoScriptOf(folder,),
+      { mode: 0o755, },
+    ),
+    ...Object.entries(files,)
+      .map(async function put([
+        name,
+        bytes,
+      ],): Promise<void> {
+        await writeFile(
+          join(
+            onHost,
+            name,
+          ),
+          bytes,
+        );
+      },),
+    ...Object.entries(links,)
+      .map(async function link([
+        name,
+        target,
+      ],): Promise<void> {
+        await symlink(
+          target,
+          join(
+            onHost,
+            name,
+          ),
+        );
+      },),
+  ],);
+  /**
+   The guest's closed folder.
+   */
+  const root = join(
+    folder,
+    'root',
+  );
+  await chmod(
+    root,
+    CLOSED,
+  );
+  return {
+    folder,
+    temporary,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await chmod(
+        root,
+        OPEN,
+      );
+    },
+  };
+}
+
+/**
+ Runs one command line in the guest, as its login account, with this process's
+ own output streams and exit status.
+
+ @param command - line the guest's shell reads
+
+ @param folder - folder holding the guest
+
+ @example
+ ```ts
+ await answerStandInGuestCommand({ command: 'true', folder });
+ ```
+ */
+export async function answerStandInGuestCommand({
+  command,
+  folder,
+}: {
+  readonly command: string;
+  readonly folder: string;
+},): Promise<void> {
+  /**
+   Where the guest's temporary files go.
+   */
+  const temporary = join(
+    folder,
+    'tmp',
+  );
+  /**
+   The command's process.
+   */
+  const child = spawn(
+    '/bin/sh',
+    [
+      '-c',
+      command.replaceAll(
+        GUEST_ROOT_PREFIX,
+        `${join(
+          folder,
+          'root',
+        )}/`,
+      ),
+    ],
+    {
+      cwd: temporary,
+      env: {
+        PATH: `${join(
+          folder,
+          'bin',
+        )}:/usr/bin:/bin`,
+        TMPDIR: temporary,
+      },
+      stdio: [
+        'ignore',
+        'inherit',
+        'inherit',
+      ],
+    },
+  );
+  /**
+   What the close event carried.
+   */
+  const closed: unknown[] = await once(
+    child,
+    'close',
+  );
+  /**
+   Exit status.
+   */
+  const [code,] = closed;
+  process.exitCode = ((typeof code) === 'number') ? code : 1;
+}
+
+/**
+ Answers one copy from the guest, made as its login account.
+
+ @param source - `account@machine:path` word of the copy
+
+ @param destination - host path the file is written to
+
+ @example
+ ```ts
+ await answerStandInGuestCopy({ source: 'ubuntu@mvm-dev:/tmp/a', destination: '/tmp/b' });
+ ```
+ */
+export async function answerStandInGuestCopy({
+  source,
+  destination,
+}: {
+  readonly source: string;
+  readonly destination: string;
+},): Promise<void> {
+  /**
+   Path asked for, after the colon that ends the machine's name.
+   */
+  const guestPath = source.slice(source.indexOf(':',) + 1,);
+  /**
+   What `scp` says of a path it cannot stat.
+   */
+  const refusal = `scp: ${guestPath}: No such file or directory\n`;
+  if (guestPath.startsWith(GUEST_ROOT_PREFIX,)) {
+    process.stderr
+      .write(refusal,);
+    process.exitCode = 1;
+    return;
+  }
+  try {
+    await copyFile(
+      guestPath,
+      destination,
+    );
+  }
+  catch (error: unknown) {
+    process.stderr
+      .write(`${refusal}stand-in: ${caughtValueText(error,)}\n`,);
+    process.exitCode = 1;
+  }
+}

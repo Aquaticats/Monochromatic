@@ -27,6 +27,10 @@ import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
+  answerStandInGuestCommand,
+  answerStandInGuestCopy,
+} from './fixture.gcloud-guest-files.ts';
+import {
   serveStandInTunnel,
   STAND_IN_INSTANCE_ID,
 } from './fixture.stand-in-guest.ts';
@@ -258,6 +262,8 @@ type StandInWorld = {
   readonly sshTransientFailures?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
+  readonly guestFolder?: string;
+  readonly guestVanishesWithTheCommand?: boolean;
 };
 
 //endregion State
@@ -2393,6 +2399,21 @@ async function computeSsh({
   },);
   if (readinessProbe)
     return;
+  if (world.guestFolder !== undefined) {
+    if (!command.includes('systemd-run',)) {
+      await answerStandInGuestCommand({
+        command,
+        folder: world.guestFolder,
+      },);
+      return;
+    }
+    if (world.guestVanishesWithTheCommand === true) {
+      await writeWorld({
+        ...world,
+        instances: [],
+      },);
+    }
+  }
   if (command.includes('systemctl halt',) && (world.guestNeverHalts !== true)) {
     await haltGuest({
       argv,
@@ -2446,6 +2467,13 @@ async function computeScp({
    Destination path of this copy.
    */
   const destination = paths.at(-1,) ?? '';
+  if ((world.guestFolder !== undefined) && source.includes(':',)) {
+    await answerStandInGuestCopy({
+      destination,
+      source,
+    },);
+    return;
+  }
   if (source.includes(':',) && (destination !== '')) {
     await writeFile(
       destination,
