@@ -46,23 +46,30 @@ Two settings folders that both hold no `mimeapps.list` did not cause it in the r
 ### What was seen first
 
 On 2026-12-24 a hidden KWin (`kwin_wayland --virtual` on a private bus) ran with its own `XDG_CONFIG_HOME`
-and the desktop's cache folder.
-The shared database was also written during that run by a program with the desktop's settings.
-The session that ran it recorded:
+and the desktop's cache folder,
+while windows were opened in it.
+The session that ran it recorded two such runs:
 
-- At 36 of 40 window openings the main thread of the hidden KWin was rebuilding the database,
-  with a median of 25 ms and up to 151 ms of work per opening.
-- With an `XDG_CACHE_HOME` of its own:
-  0 of 39 openings,
-  median 9 ms.
+- In one,
+  the main thread of the hidden KWin used a median of 25 ms,
+  and up to 151 ms,
+  of processor time per window opening.
+- In another,
+  with a profiler on a copy of KWin without its real-time privilege,
+  the main thread was rebuilding the database at 36 of 40 openings.
+  A program with the desktop's settings wrote the shared database during this run too.
 
-Checked again from that run's measurements:
-the private-folder median comes out as 8.8 ms over 40 openings,
+In a run of the second kind with an `XDG_CACHE_HOME` of its own,
+no opening of 39 had a rebuild,
+and the median was 9 ms.
+
+Checked again from what those runs left:
+the median with a folder of its own comes out as 8.8 ms over 40 openings,
 with no rebuild inside any of them,
 and the profile of the shared-folder run holds 38 separate bursts of database saving in 24 s.
-The per-opening log of the shared-folder run was not kept,
-so its 25 ms and 151 ms could not be computed again.
-The shared-folder run did not record what started each rebuild.
+The per-opening logs of both shared-folder runs were overwritten by later runs,
+so their figures could not be computed again,
+and neither run recorded what started each rebuild.
 
 ## Root cause
 
@@ -526,6 +533,8 @@ Tradeoffs:
 - Giving the session the desktop's settings folder while it runs with another `XDG_CURRENT_DESKTOP`:
   still different sets (arm `one folder, two desktop names`).
   It also lets the test session change the desktop's settings.
+- Reading the timings of a hidden KWin that shares the cache folder as KWin's own speed:
+  [the browser selector plan](../planning/browser-selector.md) withdraws three such runs.
 
 ## Upstream filing decision
 
