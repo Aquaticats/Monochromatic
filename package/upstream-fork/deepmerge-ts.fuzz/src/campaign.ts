@@ -303,6 +303,7 @@ export async function runCampaign(): Promise<void> {
         console.error(`Smallest failing input and output:\n${outcome.output}`,);
         console.error(`Replay record written to ${recordPath}`,);
         throw new CampaignFailureError(recordPath,);
+      }
     }
     console.log(`round ${String(round,)} passed (seed ${String(seed,)})`,);
     if ((roundLimit !== NO_ROUND_LIMIT) && (round >= roundLimit)) {
