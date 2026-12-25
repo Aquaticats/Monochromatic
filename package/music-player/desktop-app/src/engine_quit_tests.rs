@@ -65,7 +65,9 @@ fn a_quit_waits_for_the_setting_the_window_saved_last() {
     let made = std::process::Command::new("mkfifo").arg(&path).status().expect("mkfifo runs");
     assert!(made.success(), "the named pipe is made");
     // Handed over on a thread of its own, so that a save done on the calling thread fails here instead of hanging.
-    let window = std::thread::spawn(|| Session::update_later("the volume", (), |session, ()| session.volume = 0.25));
+    let window = std::thread::spawn(|| {
+        Session::update_later("the playback mode", (), |session, ()| session.playback_mode = PlaybackMode::Repeat)
+    });
     let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).expect("the pipe opens");
     let release = std::thread::spawn(move || {
         // The disk answers after the quit has begun.
@@ -81,7 +83,7 @@ fn a_quit_waits_for_the_setting_the_window_saved_last() {
     release.join().expect("the release ran");
     window.join().expect("the window's part ran");
     assert!(saved, "the save is finished when the quit returns");
-    assert!((Session::load().volume - 0.25).abs() < f32::EPSILON);
+    assert_eq!(Session::load().playback_mode, PlaybackMode::Repeat);
 }
 
 #[test]
@@ -94,7 +96,7 @@ fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
         move |update| {
             // The callback runs on the engine thread,
             // so blocking here holds that thread as an unanswered file call does.
-            if matches!(update, Update::Volume(volume) if volume < 0.5) {
+            if matches!(update, Update::PlaybackMode(PlaybackMode::Repeat)) {
                 let _ = held_out.send(());
                 let _ = released.recv_timeout(Duration::from_secs(30));
             }
@@ -111,7 +113,7 @@ fn an_engine_held_by_a_drive_does_not_hold_the_quit_and_the_place_is_saved() {
         play: false,
     });
     opened.recv_timeout(Duration::from_secs(10)).expect("the folder opens");
-    engine.send(Command::SetVolume(0.25));
+    engine.send(Command::SetPlaybackMode(PlaybackMode::Repeat));
     held.recv_timeout(Duration::from_secs(10)).expect("the engine thread is held");
     let started = Instant::now();
     engine.quit();
@@ -219,7 +221,6 @@ fn a_place_with_no_folder_leaves_the_saved_folder_and_position() {
         track: None,
         position_secs: 0.0,
         written_at_nanos: 9,
-        volume: 0.5,
         playback_mode: PlaybackMode::Repeat,
         away: false,
     };
@@ -227,7 +228,6 @@ fn a_place_with_no_folder_leaves_the_saved_folder_and_position() {
     assert_eq!(
         next,
         Session {
-            volume: 0.5,
             playback_mode: PlaybackMode::Repeat,
             ..stored
         }
@@ -247,7 +247,6 @@ fn a_name_that_cannot_be_sealed_in_time_keeps_the_stored_place_together() {
         track: Some(PathBuf::from("b.flac")),
         position_secs: 7.0,
         written_at_nanos: 9,
-        volume: stored.volume,
         playback_mode: stored.playback_mode,
         away: false,
     };
@@ -272,7 +271,6 @@ fn a_quit_before_a_track_of_another_folder_leaves_nothing_of_the_folder_left() {
         track: None,
         position_secs: 0.0,
         written_at_nanos: 9,
-        volume: stored.volume,
         playback_mode: stored.playback_mode,
         away: false,
     };
@@ -294,7 +292,6 @@ fn a_place_of_a_visit_gives_only_the_settings() {
         selected_sealed: Some("00ff".to_string()),
         position_secs: 41.0,
         position_written_at_nanos: Some(5),
-        volume: 1.0,
         visited_since_the_place: true,
         ..Session::default()
     };
@@ -303,12 +300,11 @@ fn a_place_of_a_visit_gives_only_the_settings() {
         track: Some(PathBuf::from("b.flac")),
         position_secs: 7.0,
         written_at_nanos: 9,
-        volume: 0.5,
         playback_mode: PlaybackMode::Repeat,
         away: true,
     };
     let next = session_with_place(stored.clone(), &place, Some(Some("aa".to_string())));
-    assert_eq!(next, Session { volume: 0.5, playback_mode: PlaybackMode::Repeat, ..stored.clone() });
+    assert_eq!(next, Session { playback_mode: PlaybackMode::Repeat, ..stored.clone() });
     // A place in the stored folder itself ends what a visit left behind.
     let here = PlaceAtQuit { root: stored.source_root.clone(), away: false, ..place };
     assert!(!session_with_place(stored, &here, Some(Some("aa".to_string()))).visited_since_the_place);

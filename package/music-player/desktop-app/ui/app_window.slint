@@ -26,7 +26,7 @@ import { PermissionsPage } from "permissions_page.slint";
 import { LicensesPage } from "licenses.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "template_editor.slint";
 
-// Root window. Properties named after engine messages (track-name, position, duration, playing, volume,
+// Root window. Properties named after engine messages (track-name, position, duration, playing,
 // playback-mode, current-index) are written from Rust; view models are pushed by the ui_* glue modules.
 export component AppWindow inherits Window {
     icon: @image-url("../asset/icon.svg");
@@ -83,8 +83,6 @@ export component AppWindow inherits Window {
     in property <string> position-text: "0:00";
     in property <string> duration-text: "0:00";
     in property <bool> playing: false;
-    // Kept so the engine's Volume message still lands; no in-app volume control exists (D43).
-    in-out property <float> volume: 1.0;
     // 0 Repeat, 1 In order, 2 Shuffle displayed page, 3 Shuffle all.
     in property <int> playback-mode: 1;
     in property <int> current-index: -1;

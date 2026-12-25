@@ -76,7 +76,7 @@ pub(super) enum QuitStage {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlaceAtQuit = { root?: string; track?: string; positionSecs: number; volume: number; mode: PlaybackMode };
+/// type PlaceAtQuit = { root?: string; track?: string; positionSecs: number; mode: PlaybackMode };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct PlaceAtQuit {
@@ -90,8 +90,6 @@ pub(super) struct PlaceAtQuit {
     /// When that position was true,
     /// in nanoseconds since 1970.
     written_at_nanos: u64,
-    /// Volume.
-    volume: f32,
     /// Playback mode.
     playback_mode: PlaybackMode,
     /// Whether the open folder is a visit (D171),
@@ -110,7 +108,6 @@ impl Controller {
             track,
             position_secs: self.audible_secs(),
             written_at_nanos: self.time_of_the_present_place(),
-            volume: self.volume,
             playback_mode: self.queue.playback_mode(),
             away: self.music_folder_start.away_from_the_chosen_folder,
         }
@@ -208,7 +205,6 @@ fn session_with_place(
     // During a visit only the settings are the player's: the folder and the place in it stay as stored.
     if place.away {
         let mut kept: Session = stored;
-        kept.volume = place.volume;
         kept.playback_mode = place.playback_mode;
         return kept;
     }
@@ -257,10 +253,9 @@ fn session_with_named_place(
     // Why:      Everything the place does not name stays as stored.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const next = { ...stored, volume: place.volume, playbackMode: place.mode };
+    // const next = { ...stored, playbackMode: place.mode };
     // ```
     let mut next: Session = stored.clone();
-    next.volume = place.volume;
     next.playback_mode = place.playback_mode;
     // `let Some(..) = .. else` leaves when no folder is open: the stored one stays.
     let Some(root) = place.root.as_ref() else {
