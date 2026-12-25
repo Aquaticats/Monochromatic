@@ -286,6 +286,7 @@ export function readArgumentFallback({
    */
   const hasName = [
     'describe',
+    'describe-from-family',
     'get',
   ].includes(verb,);
   /**
