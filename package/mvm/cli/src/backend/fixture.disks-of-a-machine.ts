@@ -124,7 +124,10 @@ export function mountLine({
  */
 export function diskstatsText(busy: Readonly<Record<string, number>>,): string {
   return Object.entries(busy,)
-    .map(function line(entry: readonly [string, number],) {
+    .map(function line(entry: readonly [
+      string,
+      number,
+    ],) {
       /**
        Disk and its busy milliseconds.
        */
@@ -156,8 +159,6 @@ function noGraphicsProcessor(): Promise<GpuProbeAnswer> {
 
  @param path - path asked about
 
- @returns a refusal
-
  @example
  ```ts
  await noFileSystem('/a');
@@ -169,8 +170,6 @@ function noFileSystem(path: string,): Promise<never> {
 
 /**
  A wait that takes no time.
-
- @returns at once
 
  @example
  ```ts

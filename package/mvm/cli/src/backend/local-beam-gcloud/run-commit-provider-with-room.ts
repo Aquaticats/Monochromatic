@@ -23,7 +23,6 @@ import { runCommitExhaustedMessage, } from '../run-commit/run-commit-refusal-mes
 import type { CreatedMachine, } from '../types.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import { tellOwnerAllFull, } from './create-all-full.ts';
-import { isCapacityKind, } from './create-failure-kinds.ts';
 import {
   drawsOnSameFamilyQuota,
   everyPlaceFull,
@@ -31,6 +30,7 @@ import {
   quotaReachOf,
   WORKSTATION_PROVIDERS,
   type ProviderRefusalKind,
+  refusalsNotAboutRoom,
 } from './run-commit-quota-refusals.ts';
 
 //region One pass
@@ -361,20 +361,7 @@ export async function attemptWithRoom({
        Refusals of other places that are not about room, such as a bad
        configuration, which the person is told of when the job runs here.
        */
-      const notAboutRoom = WORKSTATION_PROVIDERS.has(attempt.provider,)
-        ? pass.refusals
-          .filter(function isNotAboutRoom(
-            _refusal,
-            index,
-          ) {
-            /**
-             Kind and provider of the same refusal.
-             */
-            const refused = pass.kinds[index];
-            return (refused !== undefined) && (!isCapacityKind(refused.kind,))
-              && (refused.kind !== 'shared-size');
-          },)
-        : [];
+      const notAboutRoom = WORKSTATION_PROVIDERS.has(attempt.provider,) ? refusalsNotAboutRoom(pass,) : [];
       if (notAboutRoom.length > 0)
         rl.info(`a cloud refused for a reason that is not room: ${notAboutRoom.join('; ',)}`,);
       return {

@@ -35,7 +35,7 @@ import {
 } from './create-existing-machine.ts';
 import { offerPriceLine, } from './create-offer-lines.ts';
 import {
-  isCapacityKind,
+  isNotAboutRoom,
   movesToNextOffer,
   providerWords,
   type OfferFailureKind,
@@ -304,7 +304,7 @@ export async function createOverChain({
       );
     }
     refusals.push(`${providerWords(provider,)} ${offer.description}: ${reason}`,);
-    if ((!isCapacityKind(failureKind,)) && (failureKind !== 'shared-size'))
+    if (isNotAboutRoom(failureKind,))
       notAboutRoom.push(`${providerWords(provider,)} ${offer.description}: ${reason}`,);
     if ((provider === 'beam') || (provider === 'beam-container'))
       kinds.beam

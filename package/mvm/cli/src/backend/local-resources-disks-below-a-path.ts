@@ -363,7 +363,8 @@ async function devicesOfMount({
     /**
      Pool of the dataset the mount names.
      */
-    const [pool = '',] = mount.source.split('/',);
+    const [pool = '',] = mount.source
+      .split('/',);
     /**
      Every block device of the computer.
      */
