@@ -108,6 +108,7 @@ import dev.monochromatic.musicplayer.core.SweepPlan
 // ```ts
 // const PREPARE_TAG = "PeakSweep";
 // ```
+/** Log tag shared with the rest of the sweep code. */
 private const val PREPARE_TAG: String = "PeakSweep"
 
 // What:     `PreparedSweep` holds everything the service needs before it measures a song.
