@@ -706,7 +706,14 @@ await describe({
             wanted: ROOT_LOCKED,
             installed: ROOT_LOCKED,
             importers: { '.': { pkg: '0.9.0', }, },
-            says: 'and pkg@0.9.0 differs',
+            says: 'and the install has pkg@0.9.0',
+          },
+          {
+            name: 'is refused when it has nothing under that name for the importer, as for a package new on main',
+            wanted: ROOT_LOCKED,
+            installed: ROOT_LOCKED,
+            importers: { 'package/other': { pkg: '1.0.0', }, },
+            says: 'and the install has no pkg for it',
           },
         ].map(function refusal({
           name,

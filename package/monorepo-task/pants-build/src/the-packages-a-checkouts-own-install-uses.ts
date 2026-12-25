@@ -150,6 +150,14 @@ export function openCheckoutInstall({
     checkoutRoot,
   },);
   /**
+   How every refusal of a stale install begins.
+   */
+  const behind = `the install of ${checkoutRoot} is not the one its lockfile describes`;
+  /**
+   How every refusal of a stale install ends.
+   */
+  const repair = 'run pnpm install there, and if sandbox-deps.json is behind pnpm-lock.yaml write it again';
+  /**
    What is read out of the two lockfiles, only when they differ.
    */
   const compared = wantedText === installedText
@@ -195,23 +203,30 @@ export function openCheckoutInstall({
      Snapshot key of the dependency: its own name and version, or for an alias the version alone.
      */
     const ownName = `${name}@${version}`;
+    if (installedVersion !== version) {
+      /**
+       What the install has instead.
+       */
+      const has = installedVersion === undefined
+        ? `has no ${name} for it`
+        : `has ${name}@${installedVersion}`;
+      throw new Error(`${behind}: ${importer} takes ${name}@${version} and the install ${has}; ${repair}`,);
+    }
     /**
      First entry that is not the same in both lockfiles.
      */
-    const differs = installedVersion === version
-      ? firstDifference({
-        start: compared.wanted
-          .snapshots
-          .has(ownName,)
-          ? ownName
-          : version,
-        wanted: compared.wanted,
-        installed: compared.installed,
-        seen: compared.seen,
-      },)
-      : `${name}@${installedVersion ?? 'not installed'}`;
+    const differs = firstDifference({
+      start: compared.wanted
+        .snapshots
+        .has(ownName,)
+        ? ownName
+        : version,
+      wanted: compared.wanted,
+      installed: compared.installed,
+      seen: compared.seen,
+    },);
     if (differs !== NO_DIFFERENCE) {
-      throw new Error(`the install of ${checkoutRoot} is not the one its lockfile describes: ${importer} takes ${name}@${version}, and ${differs} differs; run pnpm install there, and if sandbox-deps.json is behind pnpm-lock.yaml write it again`,);
+      throw new Error(`${behind}: ${importer} takes ${name}@${version}, and ${differs} differs; ${repair}`,);
     }
   }
 
