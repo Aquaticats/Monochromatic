@@ -166,6 +166,24 @@ It does not show which part of the browser made it.
 
 ## Verified workarounds
 
+### Remove the package
+
+```bash
+sudo pacman --remove plasma-browser-integration
+```
+
+Done on this computer on 2026-12-25,
+on the owner's choice "Remove it (Recommended)".
+Nothing depended on the package,
+and no Helium,
+Firefox or Zen profile had its extension.
+The reproduction then showed only Helium's own disabled address.
+The tradeoffs:
+Plasma loses its media controls,
+tabs and downloads for browsers that do have the extension,
+installing the `plasma` package group again brings the package back,
+and a file from another package still gets through.
+
 ### Hide the folder from Helium alone
 
 ```text
