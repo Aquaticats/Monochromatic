@@ -78,6 +78,15 @@ and fails loudly on:
     a dry run (see "Dry run") on the branch gives the same build without a tag or a release.
 5.  Watch the run:
     `gh run list --workflow ide-release.yml` and `gh run watch <run id>`.
+    The `detect` job waits until a push checks run of `main` has passed the IDE's tests at this commit,
+    so the builds start an hour or more after the push
+    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md));
+    its log and the run's summary name the run that passed them.
+    If it gives up waiting,
+    run `gh run rerun <run id> --failed` once a push checks run has passed them.
+    If it says `main` has moved on with changes to the IDE,
+    this commit can no longer be proven:
+    dispatch a real run from a newer commit of `main` once its push checks passed.
     The build job is the long one,
     because it builds the container images and the program from empty.
 6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/ide-v<version>` and check that

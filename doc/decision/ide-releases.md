@@ -265,9 +265,10 @@ Local results are in the section "Checks run before landing".
   they compile the debug profile again (the local debug target directory is 23 GB,
   the release one 3.5 GB),
   and the native ones render on the hardware GPU with `/dev/dri`.
-  They are the development gate,
-  run before a change lands,
-  and not part of a release.
+  The release runs none of them.
+  Since 2026-12-25 it builds only a commit whose `test` suite the push checks passed
+  ([a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md));
+  the native ones run nowhere in CI.
 - `inspect:bundle-guards`:
   it damages copies and observes the checks fail,
   which proves the checks and not the executable.

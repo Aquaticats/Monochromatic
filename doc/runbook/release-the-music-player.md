@@ -197,6 +197,15 @@ and fails loudly on:
 
 5.  Watch the run:
     `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
+    The `detect` job waits until a push checks run of `main` has passed the player's tests at this commit,
+    so the builds start an hour or more after the push
+    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md));
+    its log and the run's summary name the run that passed them.
+    If it gives up waiting,
+    run `gh run rerun <run id> --failed` once a push checks run has passed them.
+    If it says `main` has moved on with changes to the player,
+    this commit can no longer be proven:
+    dispatch a real run from a newer commit of `main` once its push checks passed.
     Check the platform plan in the `detect` summary and confirm the release job actually ran.
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.
