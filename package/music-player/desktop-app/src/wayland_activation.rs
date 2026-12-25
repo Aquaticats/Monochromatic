@@ -27,6 +27,18 @@ use i_slint_backend_winit::winit::raw_window_handle::{
     RawDisplayHandle,
     RawWindowHandle,
 };
+/// Import winit's window type.
+/// What:
+///     `Window` is winit's handle of one window on the window system.
+///     The sibling `AppWindow` is Slint's window that wraps it.
+/// Why:
+///     The function is handed winit's window to read its display and surface handles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Window } from 'winit';
+/// ```
+use i_slint_backend_winit::winit::window::Window;
 /// Import the Wayland backend that borrows winit's foreign display.
 /// What:
 ///     `Backend` is the protocol transport of the `wayland-backend` crate;
@@ -92,18 +104,6 @@ use wayland_client::{
 /// import { XdgActivationV1 } from 'wayland-protocols/xdg-activation';
 /// ```
 use wayland_protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActivationV1;
-/// Import winit's window type.
-/// What:
-///     `Window` is winit's handle of one window on the window system.
-///     The sibling `AppWindow` is Slint's window that wraps it.
-/// Why:
-///     The function is handed winit's window to read its display and surface handles.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Window } from 'winit';
-/// ```
-use i_slint_backend_winit::winit::window::Window;
 
 /// The handler of events on the connection that only binds `xdg_activation_v1`.
 ///
@@ -290,8 +290,8 @@ pub(crate) fn activate_standing_window(
     // ```ts
     // const { globals, queue } = registryQueueInit(connection);
     // ```
-    let (globals, queue) = registry_queue_init::<QueueState>(&connection)
-        .map_err(|error| error.to_string())?;
+    let (globals, queue) =
+        registry_queue_init::<QueueState>(&connection).map_err(|error| error.to_string())?;
     // What:     `queue.handle()` borrows the queue's handle.
     // Why:      `globals.bind` needs the queue handle that receives the new object's events.
     //
