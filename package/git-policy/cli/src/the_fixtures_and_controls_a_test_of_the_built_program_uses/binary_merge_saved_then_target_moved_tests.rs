@@ -962,3 +962,51 @@ fn a_saved_merge_that_was_signed_is_not_made_again() {
     assert!(text.contains("is signed"), "{text}");
     remove_settled(&fixture);
 }
+
+/// What:
+///  A waiting saved merge is named by a real `commit`,
+///  `merge`,
+///  `pull` and `push` beside it,
+///  and by another command only once for its cause.
+/// Why:
+///  The checkout is shared,
+///  and each command that moves or publishes the branch must tell its person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await status(); expect(says('still waits')).toBe(true); await status(); expect(says('still waits')).toBe(false);
+/// for (const args of [['commit','--allow-empty','-m','next'], ['merge','--abort'], ['pull'], ['push','--dry-run']]) expect((await run(args)).stderr).toContain('still waits');
+/// ```
+#[test]
+fn a_waiting_saved_merge_is_said_by_commit_merge_pull_and_push() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-moving-verbs");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let _moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "f.txt", "f.txt of main\n");
+    let first: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        first.contains("still waits"),
+        "the first status says it: {first}"
+    );
+    let second: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        !second.contains("still waits"),
+        "a second status does not repeat it: {second}"
+    );
+    for arguments in [
+        vec!["commit", "--allow-empty", "--message=next"],
+        vec!["merge", "--abort"],
+        vec!["pull", "--no-rebase"],
+        vec!["push", "--dry-run"],
+    ] {
+        let observed: Observed = run_commit(&fixture, repo.as_path(), arguments.as_slice());
+        let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+        assert!(
+            text.contains("still waits"),
+            "the command {arguments:?} names the waiting merge: {text}"
+        );
+    }
+    remove_settled(&fixture);
+}
