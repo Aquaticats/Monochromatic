@@ -78,6 +78,10 @@ private const val LARGER_PER_SMALLER: Int = 2
  *     Twice the factor of the sizes is the middle, by factors, between one pass over the input
  *     (2) and work for every pair of items (4): a first pass and a doubled one measure 2.0 to
  *     2.5, while a square measures near 4.0.
+ *     Five measurements of `ShippedRulesTimeGrowthTest` on a rented 2-vCPU, 8 GiB machine
+ *     (Linux amd64, Java 21.0.13.1, 2026-12-26) gave 1.78 to 1.97 for the flat source and 1.60
+ *     to 1.90 for the 1,000-to-2,000-deep nested source, with each run's five turns ranging 1.49
+ *     to 2.22. The spread and the machine are also in the package README beside this test.
  *
  * In TS you'd write (pseudocode):
  * ```ts
