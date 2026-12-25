@@ -318,6 +318,7 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
      Whether the turn cap's last stretch is due, counted on turns that are not Pi's own automatic retries.
      */
     const atTurnStretch = (!done.turnSteered)
+      && (turnCap < 0)
       && (watch.record
         .turnCount()
         > 0)
