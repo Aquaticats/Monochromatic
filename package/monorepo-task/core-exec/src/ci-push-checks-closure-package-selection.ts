@@ -205,7 +205,11 @@ export function selectClosurePackages({
       changed,
       graph,
       cargoFolders,
-      redPackages,
+      // A red package the tree no longer holds a crate in is let go: there is nothing left to check, and the step could
+      // only fail on it for ever.
+      redPackages: redPackages.filter(function holdsACrate(folder: string,): boolean {
+        return cargoFolders.has(folder,);
+      },),
       isOwnCrate: isClosurePackageFolder,
       reachOf: closureReachOf,
     },),
