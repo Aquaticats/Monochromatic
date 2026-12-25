@@ -15,7 +15,8 @@ import type { TimeAgainstControl, } from '@monochromatic-dev/test-harness-core-e
 import { mkdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { expectWithinTimesOfControl, } from './time-against-control-with-report.ts';
-import { timeAProgramRun, type TimedProgramRun, } from './time-a-program-run.ts';
+import { timeAProgramRun, } from './time-a-program-run.ts';
+import type { TimedProgramRun, } from './time-a-program-run.ts';
 
 //region Errors
 
@@ -64,39 +65,81 @@ export async function commandStartEnvironment({
   /**
    Home of the child, in which every per-user store it writes lands.
    */
-  const home = join(folder, 'home',);
+  const home = join(
+    folder,
+    'home',
+  );
   /**
    Temporary folder of the child.
    */
-  const temporary = join(folder, 'tmp',);
+  const temporary = join(
+    folder,
+    'tmp',
+  );
   /**
    Cache folder of the child, kept away from the account's own.
    */
-  const cache = join(folder, 'cache',);
+  const cache = join(
+    folder,
+    'cache',
+  );
   /**
    Configuration folder of the child, kept away from the account's own.
    */
-  const config = join(folder, 'config',);
+  const config = join(
+    folder,
+    'config',
+  );
   /**
    Data folder of the child.
    */
-  const data = join(folder, 'data',);
+  const data = join(
+    folder,
+    'data',
+  );
   /**
    Runtime folder of the child, so no session bus or runtime socket of the account is reachable.
    */
-  const runtime = join(folder, 'runtime',);
+  const runtime = join(
+    folder,
+    'runtime',
+  );
   /**
    State folder of the child.
    */
-  const state = join(folder, 'state',);
+  const state = join(
+    folder,
+    'state',
+  );
   await Promise.all([
-    mkdir(home, { recursive: true, },),
-    mkdir(temporary, { recursive: true, },),
-    mkdir(cache, { recursive: true, },),
-    mkdir(config, { recursive: true, },),
-    mkdir(data, { recursive: true, },),
-    mkdir(runtime, { recursive: true, },),
-    mkdir(state, { recursive: true, },),
+    mkdir(
+      home,
+      { recursive: true, },
+    ),
+    mkdir(
+      temporary,
+      { recursive: true, },
+    ),
+    mkdir(
+      cache,
+      { recursive: true, },
+    ),
+    mkdir(
+      config,
+      { recursive: true, },
+    ),
+    mkdir(
+      data,
+      { recursive: true, },
+    ),
+    mkdir(
+      runtime,
+      { recursive: true, },
+    ),
+    mkdir(
+      state,
+      { recursive: true, },
+    ),
   ],);
   return {
     HOME: home,
@@ -246,7 +289,35 @@ export type CommandRunAgainstEmptyNodeRequest = {
  Starts a built command with Node, on small input, and fails when that takes more of the processor than the bound's
  multiple of what Node takes to write the same lines and do nothing else, timed in turns with it.
 
- @param request - command, fixture environment, answer, bound and options
+ @param what - what is timed, in words that finish "<what> took 3 times the control"
+
+ @param mostTimes - most the command may take as a multiple of the control
+
+ @param scriptPath - built command to start with Node
+
+ @param args - arguments of the command
+
+ @param input - text written to standard input
+
+ @param env - whole environment of the command
+
+ @param cwd - folder the command works in
+
+ @param answerLines - lines the command answers with
+
+ @param answerStream - stream the command answers on
+
+ @param stopSignalAfterAnswer - signal sent after the answer to a command that keeps running
+
+ @param acceptedStatuses - exit statuses a good run may end with
+
+ @param nodeFlags - Node options placed before the program on both sides
+
+ @param rounds - counted turns of each side before the first verdict
+
+ @param checkAnswer - checks one finished run of the command before timed turns
+
+ @param beforeSubject - runs before each turn of the command
 
  @returns what was measured, when the bound holds
 

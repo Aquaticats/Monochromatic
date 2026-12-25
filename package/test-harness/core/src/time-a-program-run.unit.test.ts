@@ -171,7 +171,7 @@ await describe({
       fn: async () => {
         const run = await timeAProgramRun(nodeRunning({
           script: `process.stdin.on('data', () => { process.stderr.write('refused\\n'); });`,
-          extra: { answerLines: 1, answerStream: 'stderr', input: 'ask\\n', },
+          extra: { answerLines: 1, answerStream: 'stderr', input: 'ask\n', },
         },),);
         verify(run.errorText,).toContain('refused',);
         verify(run.exitCode,).toBe(0,);
@@ -184,7 +184,7 @@ await describe({
           script: `process.on('SIGTERM', () => { process.exit(0); }); process.stdout.write('done\\n'); setInterval(() => {}, 1000);`,
           extra: { answerLines: 1, deadlineMs: 5_000, stopSignalAfterAnswer: 'SIGTERM', },
         },),);
-        verify(run.outputText,).toBe('done\\n',);
+        verify(run.outputText,).toBe('done\n',);
         verify(run.exitCode,).toBe(0,);
       },
     },),

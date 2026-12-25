@@ -441,8 +441,18 @@ export async function timeAProgramRun(
     ],);
     if (heard.answeredAfterMs === undefined)
       return {};
+    /**
+     Processor time read at the answer.
+     */
     const atAnswer = await processorTimeOf(pid,);
-    const processorMs = atAnswer.processorMs ?? samples.latest().processorMs;
+    /**
+     Newest sampled reading taken while the process ran.
+     */
+    const sampledAtAnswer = samples.latest();
+    /**
+     Processor time at the answer, or the sampled one when the process already ended.
+     */
+    const processorMs = atAnswer.processorMs ?? sampledAtAnswer.processorMs;
     return processorMs === undefined ? {} : { processorMs, };
   }
   /**
@@ -477,7 +487,7 @@ export async function timeAProgramRun(
   const [code, signal,] = closeArguments;
   if (bound.hasKilled())
     throw failure(`was killed after ${String(deadlineMs,)} ms without ending`,);
-  if ((typeof code !== 'number') || (!acceptedStatuses.includes(code,)))
+  if (((typeof code) !== 'number') || (!acceptedStatuses.includes(code,)))
     throw failure(`ended with status ${String(code,)} and signal ${String(signal,)}`,);
   if ((answerLines !== undefined) && (heard.answeredAfterMs === undefined))
     throw failure(`ended before it had written ${String(answerLines,)} lines`,);

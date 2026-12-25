@@ -131,7 +131,11 @@ export function processorTimeSamplesOf({
   /**
    Newest reading and whether one read is in flight or the sampler has ended.
    */
-  const sampled: { processorMs?: number; reading: boolean; done: boolean; } = {
+  const sampled: {
+    processorMs?: number;
+    reading: boolean;
+    done: boolean;
+  } = {
     reading: false,
     done: false,
   };
@@ -144,17 +148,21 @@ export function processorTimeSamplesOf({
         if (sampled.reading || sampled.done)
           return;
         sampled.reading = true;
-        void processorTimeOf(pid,)
-          .then(
-            function keepReading({ processorMs, },): void {
-              if (processorMs !== undefined)
-                sampled.processorMs = processorMs;
-              sampled.reading = false;
-            },
-            function finishReading(): void {
-              sampled.reading = false;
-            },
-          );
+        /**
+         Reads the processor time once and records it.
+
+         @returns nothing
+         */
+        async function readOnce(): Promise<void> {
+          /**
+           Processor time of the live process at this read.
+           */
+          const reading = await processorTimeOf(pid,);
+          if (reading.processorMs !== undefined)
+            sampled.processorMs = reading.processorMs;
+          sampled.reading = false;
+        }
+        void readOnce();
       },
       PROCESSOR_SAMPLE_INTERVAL_MS,
     )

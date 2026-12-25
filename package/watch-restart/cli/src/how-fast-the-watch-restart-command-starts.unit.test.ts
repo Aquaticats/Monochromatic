@@ -37,7 +37,7 @@ const COMMAND_PATH = fileURLToPath(new URL('../dist/final/node/cli.mjs', import.
 /**
  Child program the watcher starts, which writes one line and exits.
  */
-const CHILD_PROGRAM = 'process.stdout.write("ready\\n")';
+const CHILD_PROGRAM = String.raw`process.stdout.write("ready\n")`;
 
 /**
  Most processor time the command may take, as a multiple of an empty Node program, timed in turns.
