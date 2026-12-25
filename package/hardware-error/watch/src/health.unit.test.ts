@@ -11,7 +11,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { MILLISECONDS_PER_SECOND, } from './constants.ts';
+import {
+  MILLISECONDS_PER_SECOND,
+  POOL_COMMAND_DEADLINE_MS,
+} from './constants.ts';
 import {
   DENIED,
   NOT_FOUND,
@@ -24,6 +27,7 @@ import {
   type PassContext,
 } from './pass.ts';
 import { resolvePaths, } from './paths.ts';
+import { poolPass, } from './pool-health.ts';
 import type {
   TreeEntry,
   TreeReader,
@@ -1001,6 +1005,33 @@ await describe({
           },
         },),
       ],
+    },),
+  ],
+},);
+
+await describe({
+  name: poolPass.name,
+  children: [
+    it({
+      name: 'says nothing about a pool command that the stop of the watch ended, and keeps what it knew',
+      fn: async function stopped() {
+        const controller = new AbortController();
+        /**
+         The read, whose command is running when the stop comes.
+         */
+        const reading = poolPass({
+          words: ['/bin/sleep', '30',],
+          previous: { lastLine: HEALTHY_POOL_LINE, },
+          at: '2026-11-29T06:00:00-05:00',
+          signal: controller.signal,
+          deadlineMs: POOL_COMMAND_DEADLINE_MS,
+        },);
+        controller.abort();
+        expect(await reading,).toEqual({
+          snapshot: { lastLine: HEALTHY_POOL_LINE, },
+          finding: NOT_FOUND,
+        },);
+      },
     },),
   ],
 },);
