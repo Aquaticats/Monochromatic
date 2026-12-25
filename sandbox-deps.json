@@ -2792,6 +2792,18 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
+      },
+      "remark-parse": {
+        "kind": "store",
+        "version": "11.0.0"
+      },
+      "remark-rehype": {
+        "kind": "store",
+        "version": "11.1.2"
+      },
+      "unified": {
+        "kind": "store",
+        "version": "11.0.5"
       }
     },
     "package/forbidden-strings/cli.fuzz": {
