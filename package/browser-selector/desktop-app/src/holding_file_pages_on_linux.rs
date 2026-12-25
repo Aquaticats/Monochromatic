@@ -466,8 +466,20 @@ impl HelperState {
                 };
             }
         };
-        // `if end > metadata.len()` checks the range lies within the file now; a shorter file is not this mapping.
-        if end > metadata.len() {
+        // What:     `page_size() as u64` is one page's byte length as a 64-bit number;
+        //           `metadata.len().div_ceil(page_size_bytes) * page_size_bytes` rounds the file's length up
+        //           to whole pages.
+        // Why:      A file's last mapping covers its last partial page, whose end lies past the file's length;
+        //           that page is still a file page the mapper can hold.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const page = pageSizeBytes(); const filePagesEnd = Math.ceil(metadata.size / page) * page;
+        // ```
+        let page_size_bytes = page_size() as u64;
+        let file_pages_end = metadata.len().div_ceil(page_size_bytes) * page_size_bytes;
+        // `if end > file_pages_end` checks the range lies within the file's own pages.
+        if end > file_pages_end {
             return FileRangeAnswer {
                 held_bytes: 0,
                 outcome: HoldingOutcome::NotHeldFileChanged,
@@ -491,14 +503,6 @@ impl HelperState {
                 reason: String::new(),
             };
         }
-        // What:     `page_size() as u64` is one page's byte length as a 64-bit number.
-        // Why:      The lock limit is spent in whole pages.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const page = pageSizeBytes();
-        // ```
-        let page_size_bytes = page_size() as u64;
         // What:     `if self.limit == u64::MAX` takes the unlimited branch; otherwise `self.limit -
         //           self.locked_total` is left, rounded down to whole pages.
         // Why:      The helper locks whole pages up to its remaining limit.

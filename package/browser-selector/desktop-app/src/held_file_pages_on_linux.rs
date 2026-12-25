@@ -81,6 +81,18 @@ use std::io::{
     BufReader,
     Write,
 };
+/// The device and inode of a file on Unix.
+/// What:
+///     `MetadataExt` adds `dev` and `ino` to file metadata.
+/// Why:
+///     The server compares the file at a mapping's path with the device and inode the kernel listed for the
+///     mapping before it asks a helper for its pages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::MetadataExt;
 /// Starting another program with control over its files.
 /// What:
 ///     `CommandExt` adds `pre_exec`,
@@ -761,7 +773,7 @@ impl HeldFilePages {
     /// ```ts
     /// scanPresentFileRanges(): FilePageRange[];
     /// ```
-    fn scan_present_file_ranges(&self) -> io::Result<Vec<FilePageRange>> {
+    fn scan_present_file_ranges(&mut self) -> io::Result<Vec<FilePageRange>> {
         // Reads the mappings, opens the pagemap and reads the page size.
         let mappings = mapped_pages::read_mappings()?;
         let pagemap = File::open("/proc/self/pagemap")?;
@@ -835,6 +847,56 @@ impl HeldFilePages {
             } else {
                 (stripped.to_owned(), file_page_priority(stripped))
             };
+            // What:     `std::fs::metadata(&open_path)` reads the file's metadata through the path a helper opens;
+            //           `match` on the `Result` takes `Ok(metadata)` or `Err(error)`.
+            // Why:      On overlayfs the device `/proc/self/maps` lists is the mapped file's own filesystem's,
+            //           while `stat` of the same path reports the overlay's device; the inode is the same.
+            //           Sending the device `stat` reports makes the helper's comparison match that file, while a
+            //           replaced file still differs by its inode.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let metadata; try { metadata = statSync(openPath); } catch (error) { ... }
+            // ```
+            let metadata = match std::fs::metadata(&open_path) {
+                Ok(metadata) => metadata,
+                Err(error) => {
+                    self.report_file_failure(
+                        stripped,
+                        &format!("the file at the path could not be read: {error}"),
+                    );
+                    continue;
+                }
+            };
+            // What:     `if metadata.ino() != mapping.inode` runs when the path now names another file than the
+            //           one the server mapped; `metadata.ino()` is the file's inode.
+            // Why:      A library replaced on disk since the server mapped it must be left out and named in the
+            //           log.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (metadata.ino !== mapping.inode) { this.reportFileFailure(stripped, `...`); continue; }
+            // ```
+            if metadata.ino() != mapping.inode {
+                self.report_file_failure(
+                    stripped,
+                    &format!(
+                        "the file at the path is not the one the server mapped (inode {}, not inode {})",
+                        metadata.ino(),
+                        mapping.inode
+                    ),
+                );
+                continue;
+            }
+            // What:     `let (stat_device, stat_inode) = (metadata.dev(), metadata.ino());` are the identity the
+            //           request carries to the helper.
+            // Why:      Both the server's scan and the helper's open see the same `stat` device.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const statDevice = metadata.dev; const statInode = metadata.ino;
+            // ```
+            let (stat_device, stat_inode) = (metadata.dev(), metadata.ino());
             // `mapped_pages::present_pages(mapping.start, mapping.end, &pagemap, true)?` returns the present
             // file pages' addresses.
             let pages = mapped_pages::present_pages(mapping.start, mapping.end, &pagemap, true)?;
@@ -889,8 +951,8 @@ impl HeldFilePages {
                             // ```
                             grouped
                                 .entry((
-                                    mapping.device,
-                                    mapping.inode,
+                                    stat_device,
+                                    stat_inode,
                                     open_path.clone(),
                                     stripped.to_owned(),
                                     priority,
@@ -909,8 +971,8 @@ impl HeldFilePages {
             if let (Some(start), Some(end)) = (run_start.take(), run_end.take()) {
                 grouped
                     .entry((
-                        mapping.device,
-                        mapping.inode,
+                        stat_device,
+                        stat_inode,
                         open_path.clone(),
                         stripped.to_owned(),
                         priority,

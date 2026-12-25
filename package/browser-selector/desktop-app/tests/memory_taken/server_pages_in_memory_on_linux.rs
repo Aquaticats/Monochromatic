@@ -124,6 +124,19 @@ use std::path::{
 /// // Built in, so there is nothing to import: a mutable array in an outer scope.
 /// ```
 use std::cell::RefCell;
+/// A sender and receiver for one value across threads.
+/// What:
+///     `mpsc::sync_channel` makes a bounded channel between threads;
+///     `recv_timeout` waits for a value only up to a limit.
+/// Why:
+///     A kernel call that blocks can be given a deadline by running it on another thread and waiting for
+///     its answer with a limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MessageChannel } from 'node:worker_threads';
+/// ```
+use std::sync::mpsc;
 /// A started program.
 /// What:
 ///     `Child` is the handle of a program this test started.
@@ -444,19 +457,114 @@ fn swap_is_active() -> bool {
 /// function dropPageCache(): void { sync(); writeFileSync('/proc/sys/vm/drop_caches', '3\n'); }
 /// ```
 fn drop_page_cache() {
-    // What:     `unsafe { libc::sync() }` writes dirty pages to storage; it is unsafe because it is a C call.
-    // Why:      `drop_caches` drops only clean pages.
+    // What:     `run_with_deadline(what, work)` runs `work` on another thread and fails naming `what` when it
+    //           does not finish within `WAIT_LIMIT`.
+    // Why:      Both `sync` and `drop_caches` are kernel calls that can block; every wait in the test ends by
+    //           itself and says what it waited for.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // sync();
+    // withDeadline('sync before dropping the page cache', () => sync());
     // ```
-    unsafe {
-        libc::sync();
-    }
-    // `std::fs::write("/proc/sys/vm/drop_caches", "3\n").expect(...)` drops the page cache or stops the test.
-    std::fs::write("/proc/sys/vm/drop_caches", "3\n")
-        .expect("drop the page cache before the trial");
+    run_with_deadline("sync before dropping the page cache", || {
+        // `unsafe { libc::sync() }` writes dirty pages to storage; it is unsafe because it is a C call.
+        unsafe {
+            libc::sync();
+        }
+    });
+    // What:     `run_with_deadline(...)` writes `3` to `/proc/sys/vm/drop_caches`, or fails naming the write.
+    // Why:      `drop_caches` drops the clean page cache.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // withDeadline('writing to /proc/sys/vm/drop_caches', () => writeFileSync('/proc/sys/vm/drop_caches', '3\n'));
+    // ```
+    let dropped = run_with_deadline("writing 3 to /proc/sys/vm/drop_caches", || {
+        return std::fs::write("/proc/sys/vm/drop_caches", "3\n");
+    });
+    dropped.expect("drop the page cache before the trial");
+}
+
+/// What:
+///     Runs `work` on a thread of its own and answers its value,
+///     failing with `what` when it does not finish within `WAIT_LIMIT`.
+///     `work` is taken over by the thread.
+/// Why:
+///     A blocking kernel call cannot be interrupted from the caller,
+///     and the test must fail naming what it
+///     waited for rather than hang.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runWithDeadline<T>(what: string, work: () => T): T;
+/// ```
+fn run_with_deadline<T: Send + 'static>(
+    what: &str,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> T {
+    // What:     `mpsc::sync_channel(1)` makes a channel with room for one value.
+    // Why:      The worker sends its answer once and ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { port1: sender, port2: receiver } = new MessageChannel();
+    // ```
+    let (sender, receiver) = mpsc::sync_channel(1);
+    // `what.to_owned()` copies the description into owned text for the worker's thread.
+    let description = what.to_owned();
+    // What:     `std::thread::spawn(closure)` starts a thread running the closure.
+    // Why:      Only another thread lets the caller stop waiting on a blocked kernel call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // new Worker(() => sender.postMessage(work()));
+    // ```
+    std::thread::spawn(move || {
+        let result = work();
+        // What:     `let _ = sender.send(result)` hands the answer over and discards a failure when the wait gave
+        //           up already.
+        // Why:      Nothing else receives the value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // sender.postMessage(work());
+        // ```
+        let _ = sender.send(result);
+    });
+    // What:     `receiver.recv_timeout(WAIT_LIMIT)` waits for the answer up to the limit; `match` on its `Result`
+    //           takes `Ok(value)` or handles timeout and a worker that ended without a value.
+    // Why:      The test must fail saying what it waited for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = receiver.receiveWithTimeout(WAIT_LIMIT); if (answer === timeout) throw new Error(`${what} did not finish`); return answer;
+    // ```
+    return match receiver.recv_timeout(WAIT_LIMIT) {
+        Ok(value) => value,
+        Err(mpsc::RecvTimeoutError::Timeout) => {
+            panic!("{description} did not finish within {WAIT_LIMIT:?}");
+        }
+        Err(mpsc::RecvTimeoutError::Disconnected) => {
+            panic!("{description} ended without an answer");
+        }
+    };
+}
+
+/// What:
+///     Prints one phase's elapsed milliseconds on standard error.
+///     `started` is when the test began and `phase` names what it is about to do.
+/// Why:
+///     A slow or failing run shows in its log where the test spent its time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function notePhase(started: number, phase: string): void { console.error(`[${performance.now() - started} ms] ${phase}`); }
+/// ```
+fn note_phase(
+    started: Instant,
+    phase: &str,
+) {
+    eprintln!("[{} ms] {phase}", started.elapsed().as_millis());
 }
 
 /// What:
@@ -662,17 +770,27 @@ fn wait_for_keep_passes(
     desk: &Desk,
     wanted: usize,
 ) {
-    // What:     `wait_without_a_session(what, closure)` calls the closure until it answers true, with a limit.
-    // Why:      The keeper writes the line from its own thread a moment after the window closes.
+    // What:     `let began = Instant::now();` starts the wait's clock; the loop reads the server's log until it
+    //           holds `wanted` keep-pass lines, and fails within `WAIT_LIMIT` printing that log.
+    // Why:      The keeper writes the line from its own thread a moment after the window closes, and a failure
+    //           must say what the server was doing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // waitUntil(() => count(desk.serverLog(), KEEPING_THE_PAGES) >= wanted);
+    // waitUntil(() => count(desk.serverLog(), KEEPING_THE_PAGES) >= wanted, `the server's ${wanted} keep pass`);
     // ```
-    wait_without_a_session(
-        "the server to keep the pages its next window needs",
-        || return desk.server_log().matches(KEEPING_THE_PAGES).count() >= wanted,
-    );
+    let began = Instant::now();
+    loop {
+        let log = desk.server_log();
+        if log.matches(KEEPING_THE_PAGES).count() >= wanted {
+            return;
+        }
+        assert!(
+            began.elapsed() < WAIT_LIMIT,
+            "the server did not write keep pass {wanted} within {WAIT_LIMIT:?}; its log is:\n{log}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 /// What:
@@ -694,8 +812,12 @@ fn reclaim_until_stable(cgroup: &TrialCgroup) {
     // let stable = 0;
     // ```
     let mut stable = 0;
-    // `for _ in 0..16` allows up to sixteen writes.
-    for _ in 0..16 {
+    // `let began = Instant::now();` starts the wait's clock;
+    // `let mut current = 0_u64;` keeps the last bytes read from memory.current.
+    let began = Instant::now();
+    let mut current = 0_u64;
+    // `for iteration in 0..16` allows up to sixteen writes.
+    for iteration in 0..16 {
         // What:     `std::fs::read_to_string(cgroup.file("memory.current")).expect(...).trim().parse::<u64>().
         //           expect(...)` reads the bytes of memory the group uses.
         // Why:      The amount written is what the kernel reclaims up to.
@@ -709,22 +831,48 @@ fn reclaim_until_stable(cgroup: &TrialCgroup) {
             .trim()
             .parse::<u64>()
             .expect("a memory.current number");
-        // What:     `write_cgroup_file(&cgroup.file("memory.reclaim"), &format!("{before}\n"))` asks the kernel to
-        //           reclaim; `if let Err(error) = ... && error.raw_os_error() != Some(libc::EAGAIN)` ignores the
-        //           normal shortfall answer, and retries `1G` on `EINVAL`.
-        // Why:      The measurement page records `EAGAIN` after partial reclaim as progress.
+        current = before;
+        // What:     `assert!(began.elapsed() < WAIT_LIMIT, ...)` fails naming what was waited for when the whole
+        //           settling has taken too long.
+        // Why:      A missing lock means more memory has to be swapped out, and the wait must still end by
+        //           itself with a message.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // try { writeFileSync(reclaimPath, `${before}\n`); } catch (error) { if (error.code !== 'EAGAIN') { ... } }
+        // if (began.elapsed() >= WAIT_LIMIT) throw new Error(`memory.reclaim did not settle: ${before} bytes after ${iteration} writes`);
         // ```
-        if let Err(error) = write_cgroup_file(
-            &cgroup.file("memory.reclaim"),
-            &format!("{before}\n"),
-        ) && error.raw_os_error() != Some(libc::EAGAIN)
-        {
+        assert!(
+            began.elapsed() < WAIT_LIMIT,
+            "memory.reclaim did not settle within {WAIT_LIMIT:?}: memory.current is {before} bytes after {iteration} writes"
+        );
+        // What:     `run_with_deadline(what, work)` runs the blocking write on another thread and fails naming
+        //           `what` and the bytes asked for when it does not finish within `WAIT_LIMIT`.
+        // Why:      A write to `memory.reclaim` swaps pages and can block on a slow disk.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // withDeadline(`writing ${before} bytes to memory.reclaim`, () => writeReclaim(before));
+        // ```
+        let reclaim_path = cgroup.file("memory.reclaim");
+        let request = format!("{before}\n");
+        let written = run_with_deadline(
+            &format!("writing {before} bytes to memory.reclaim"),
+            move || return write_cgroup_file(&reclaim_path, &request),
+        );
+        // What:     `if let Err(error) = written && error.raw_os_error() != Some(libc::EAGAIN)` ignores the normal
+        //           shortfall answer, and retries `1G` on `EINVAL` with its own deadline.
+        // Why:      `EAGAIN` after partial reclaim is progress.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (writeFailed && error.code !== 'EAGAIN') { ... }
+        // ```
+        if let Err(error) = written && error.raw_os_error() != Some(libc::EAGAIN) {
             if error.raw_os_error() == Some(libc::EINVAL) {
-                let _ = write_cgroup_file(&cgroup.file("memory.reclaim"), "1G\n");
+                let reclaim_path = cgroup.file("memory.reclaim");
+                let _ = run_with_deadline("writing 1G to memory.reclaim", move || {
+                    return write_cgroup_file(&reclaim_path, "1G\n");
+                });
             } else {
                 panic!("memory.reclaim failed: {error}");
             }
@@ -751,16 +899,27 @@ fn reclaim_until_stable(cgroup: &TrialCgroup) {
         // ```ts
         // if (before - after < 32 * 1024) stable++; else stable = 0;
         // ```
+        current = after;
         if before.saturating_sub(after) < 32 * 1024 {
             stable += 1;
         } else {
             stable = 0;
         }
-        // `if stable >= 2 { break; }` stops after two quiet writes.
+        // `if stable >= 2 { return; }` ends after two quiet writes.
         if stable >= 2 {
-            break;
+            return;
         }
     }
+    // What:     A loop that ended without two quiet writes says what it waited for.
+    // Why:      A missing lock must fail the test and never hang or pass silently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // throw new Error(`memory.reclaim did not settle after 16 writes: memory.current is ${current}`);
+    // ```
+    panic!(
+        "memory.reclaim did not settle within {WAIT_LIMIT:?} or 16 writes: memory.current is {current} bytes"
+    );
 }
 
 /// What:
@@ -1217,6 +1376,8 @@ fn check_helpers(server_pid: i32) -> Vec<i32> {
 #[test]
 #[ignore = "needs the nested-wayland-session release binary, root, swap and a writable cgroup; run via the test.memory-taken Pants target"]
 fn the_waiting_server_holds_the_pages_its_next_window_needs() {
+    // `let started = Instant::now();` starts the phase timing printed in the log.
+    let started = Instant::now();
     // Makes the trial's cgroup or fails naming the missing requirement.
     let cgroup = require_trial_cgroup();
     // What:     `drop_page_cache();` drops the system's clean page cache.
@@ -1227,6 +1388,7 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // dropPageCache();
     // ```
     drop_page_cache();
+    note_phase(started, "page cache dropped");
     // What:     `Desk::new("server-pages-in-memory")` starts the compositor with fixtures and no server.
     // Why:      The test starts the server itself inside the cgroup.
     //
@@ -1235,6 +1397,7 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // const desk = new Desk('server-pages-in-memory');
     // ```
     let mut desk = Desk::new("server-pages-in-memory");
+    note_phase(started, "compositor started");
     // What:     `start_server_in_cgroup(&mut desk, &cgroup, Path::new(SERVER_PROGRAM), 300)` starts the real
     //           server with a five-minute idle time; `desk.listening_server()` waits until it listens and
     //           returns its process number.
@@ -1246,6 +1409,7 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // ```
     let mut server = start_server_in_cgroup(&mut desk, &cgroup, Path::new(SERVER_PROGRAM), 300);
     let server_pid = desk.listening_server();
+    note_phase(started, "server listening");
     assert_eq!(
         server_pid,
         i32::try_from(server.child.id()).expect("a process number")
@@ -1268,7 +1432,9 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // openAndClose(desk, firstLink); waitForKeepPasses(desk, 1); reclaimUntilStable(cgroup);
     // ```
     let _ = open_window_and_count_faults(&mut desk, server_pid, first_link);
+    note_phase(started, "first window opened and closed");
     wait_for_keep_passes(&desk, 1);
+    note_phase(started, "first keep pass written");
     // What:     Waits for a helper and checks it is in the server's cgroup and has only its two pipes and
     //           `/dev/null` open.
     // Why:      The helper must inherit no other file and its memory must count in the server's group.
@@ -1278,7 +1444,9 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // const helpers = checkHelpers(serverPid); assert.ok(helpers.length > 0);
     // ```
     let _helpers = check_helpers(server_pid);
+    note_phase(started, "helpers checked");
     reclaim_until_stable(&cgroup);
+    note_phase(started, "server memory reclaimed");
     // What:     Measures the second ASCII link's major faults and requires at most the bound.
     // Why:      The locked pages must keep its disk reads away.
     //
@@ -1288,6 +1456,7 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // assert(secondFaults <= MAXIMUM_MAJOR_FAULTS, ...);
     // ```
     let second_faults = open_window_and_count_faults(&mut desk, server_pid, second_link);
+    note_phase(started, "second window opened and closed");
     // What:     `eprintln!` prints the measured count to the test's standard error; the `!` marks a macro.
     // Why:      A reader of the run's log sees what the window took beside the bound.
     //
@@ -1314,8 +1483,11 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // ```
     let cyrillic_first_link = "https://example.test/Привет";
     let _ = open_window_and_count_faults(&mut desk, server_pid, cyrillic_first_link);
+    note_phase(started, "cyrillic window opened and closed");
     wait_for_keep_passes(&desk, 3);
+    note_phase(started, "third keep pass written");
     reclaim_until_stable(&cgroup);
+    note_phase(started, "server memory reclaimed again");
     // What:     Another Cyrillic link of the same kind measures faults and requires at most the bound.
     // Why:      The pages the Cyrillic window loaded must be kept for the next one.
     //
@@ -1326,6 +1498,7 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // ```
     let cyrillic_second_link = "https://example.test/Проверка";
     let fourth_faults = open_window_and_count_faults(&mut desk, server_pid, cyrillic_second_link);
+    note_phase(started, "fourth window opened and closed");
     eprintln!("the fourth window took {fourth_faults} major faults");
     assert_eq!(
         fourth_faults, MAXIMUM_MAJOR_FAULTS,
@@ -1343,6 +1516,7 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // ```
     desk.ask_the_server_to_leave();
     server.wait_until_ended();
+    note_phase(started, "server ended");
     wait_until_cgroup_empty(&cgroup);
     drop(cgroup);
 }
