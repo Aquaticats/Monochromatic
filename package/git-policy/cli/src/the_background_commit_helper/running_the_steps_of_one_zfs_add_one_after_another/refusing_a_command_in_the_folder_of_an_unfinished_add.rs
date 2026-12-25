@@ -1,0 +1,279 @@
+//! What:
+//!  Whether a command typed in the folder of an add that has not filled its worktree may run there,
+//!  and the one line it ends with when it may not.
+//! Why:
+//!  Until the add has ended,
+//!  the folder holds no worktree Git can use:
+//!  the clone's copied Git administration stands there as `.git`,
+//!  or a registration without an index,
+//!  where Git lists every file as deleted,
+//!  or nothing,
+//!  where Git acts on the main checkout (issue 7300).
+//!  Everything asked here is on disk already:
+//!  the add's record names its phase,
+//!  and the slot's claim names the process still at work.
+//!  A record at phase `filled` answers with no further reading,
+//!  so a finished worktree costs nothing more.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const standing = standingOfASlot({ commonDir, slot, record, slotPath });
+//! ```
+
+use crate::converting_the_main_checkout::single_owner_claim::{
+    BusyOwner,
+    live_owner_of,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_and_pointer_readings::read_the_slot_pointer;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::reading_a_bounded_file::Reading;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    claim_prefix,
+    home_folder,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::stamp_of_a_file_time;
+use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_git_directory_a_pointer_file_names::git_directory_of_a_pointer_file::directory_named_by;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git_the_process_chain::parent_of;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use std::path::Path;
+
+/// What:
+///  How many processes above this one are asked whether one of them holds the slot's claim.
+/// Why:
+///  A process table that answered a loop would otherwise be walked for ever.
+///  An add's children stand a few processes under it
+///  (Git,
+///  a shell,
+///  a filter),
+///  far inside this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_PROCESSES_ABOVE = 64;
+/// ```
+const MOST_PROCESSES_ABOVE: u32 = 64;
+
+/// What:
+///  What a command in one slot's folder is told.
+///       An `enum` is one of the listed cases;
+///       `Refused(String)` carries the line with it.
+/// Why:
+///  "Run it" has two meanings here:
+///  an ordinary command goes on to the settling of unfinished adds,
+///  and a command the add itself started must not meet it,
+///  because the add holds the claim the settling asks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Standing = { kind: 'usual' } | { kind: 'the-adds-own' } | { kind: 'refused'; line: string };
+/// ```
+#[derive(Debug, Eq, PartialEq)]
+pub(super) enum Standing {
+    /// Nothing here keeps the command out;
+    /// it goes on as it would anywhere.
+    Usual,
+    /// The running add,
+    /// or a program it started,
+    /// typed this command.
+    TheAddsOwn,
+    /// The command does not run,
+    /// and this line says why and what to do.
+    Refused(String),
+}
+
+/// What:
+///  Whether one of the processes above this one has the given number.
+///       `for _step in 0..N` repeats at most N times;
+///       `let ... else` leaves at once when the value is absent.
+/// Why:
+///  A Git hook or filter the add starts reaches this program through `PATH`,
+///  with the add's process somewhere above it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (let pid = process.pid, step = 0; step < MOST; step++) { pid = parentOf(pid); if (pid === holder) return true; }
+/// ```
+fn runs_under(holder: i64) -> bool {
+    let mut process: u32 = std::process::id();
+    for _step in 0..MOST_PROCESSES_ABOVE {
+        let Some(parent) = parent_of(process) else {
+            return false;
+        };
+        // `i64::from` widens the unsigned number to the claim's signed one.
+        if i64::from(parent) == holder {
+            return true;
+        }
+        // Process 1 has no parent worth asking, and no add is process 1's ancestor.
+        if parent <= 1 {
+            return false;
+        }
+        process = parent;
+    }
+    return false;
+}
+
+/// What:
+///  Whether the slot holds a worktree Git can use:
+///  a `.git` file naming a registration that has its index.
+/// Why:
+///  A record can outlive its add,
+///  for example when the worktree was later made by another route.
+///  Git's checkout writes the index last,
+///  so a registration without one holds no finished checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const registration = directoryNamedBy(slot, readFile(`${slot}/.git`)); return exists(`${registration}/index`);
+/// ```
+fn holds_a_usable_worktree(slot: &Path) -> bool {
+    // The reader that cannot wait: a named pipe at `.git` is refused rather than opened.
+    let Reading::Bytes(bytes) = read_the_slot_pointer(slot) else {
+        return false;
+    };
+    // `&bytes` lends the bytes to the reader of Git's `gitdir:` line.
+    let Some(registration) = directory_named_by(slot, &bytes) else {
+        return false;
+    };
+    return registration.join("index").is_file();
+}
+
+/// What:
+///  The line for an add a running process still holds.
+/// Why:
+///  A person or an agent waiting for the folder needs to know that it will be ready,
+///  who is making it,
+///  since when,
+///  and which answer means ready:
+///  `git rev-parse HEAD` answering does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = `the worktree ${slot} is still being made by process ${pid} since ${since} ...`;
+/// ```
+fn still_being_made(
+    slot: &Path,
+    owner: &BusyOwner,
+) -> String {
+    // The claim file is written when its owner takes the slot, so its time is since when.
+    // `.ok()` and `.and_then` carry "the file answered no time" through as the absent value.
+    let since: String = match std::fs::metadata(&owner.path)
+        .and_then(|facts| return facts.modified())
+        .ok()
+        .and_then(stamp_of_a_file_time)
+    {
+        Some(stamp) => format!(" since {stamp}"),
+        None => String::new(),
+    };
+    return format!(
+        "the worktree {} is still being made: process {} has held its `git worktree add`{since}, and until that ends \
+         Git here would act on a copy or on an unfilled folder, so this command did not run. The worktree is ready when \
+         `git worktree add` has ended with 0",
+        slot.display(),
+        owner.pid
+    );
+}
+
+/// What:
+///  The line for a folder an ended add left unfilled.
+/// Why:
+///  Nothing will fill it unless somebody asks,
+///  so the line names both commands,
+///  and where to type them:
+///  here they would not run.
+///  Either command says for itself what else it needs,
+///  for example when a clone still stands.
+///  Before Git registered the worktree there is nothing for `git worktree remove` to remove,
+///  so that case names the add alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = registered ? finishOrRemove(slot, main) : finish(slot, main);
+/// ```
+fn left_unfilled(
+    slot: &Path,
+    main: &Path,
+    registered: bool,
+) -> String {
+    // `.as_os_str().as_encoded_bytes()` lends the path's raw bytes to the shell quoting.
+    let quoted_slot: String = shell_quote(slot.as_os_str().as_encoded_bytes());
+    let removal: String = if registered {
+        format!(", or `git worktree remove {quoted_slot}` to remove it")
+    } else {
+        String::new()
+    };
+    return format!(
+        "the folder {} is left from a `git worktree add` that did not finish and holds no worktree Git can use, so this \
+         command did not run there. From {}, run the same `git worktree add` again to finish it{removal}",
+        slot.display(),
+        main.display()
+    );
+}
+
+/// What:
+///  What a command in this slot's folder is told,
+///  from the slot's record and claim.
+///       `&BindingRecord` lends the record the caller has already read.
+/// Why:
+///  The decision by case:
+///  a filled worktree,
+///  and one whose clone may stand with nobody at work (the settling's to finish or roll back),
+///  go on as usual;
+///  a command the add started passes;
+///  an add another process holds,
+///  and an unfilled folder nothing will settle,
+///  are refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function standingOfASlot(commonDir: string, slot: string, record: BindingRecord, slotPath: string): Standing;
+/// ```
+pub(super) fn standing_of_a_slot(
+    common_dir: &Path,
+    slot: &str,
+    record: &BindingRecord,
+    slot_path: &Path,
+) -> Standing {
+    // The first test reads nothing: a finished worktree leaves here.
+    if record.phase == Phase::Filled {
+        return Standing::Usual;
+    }
+    // `claim_prefix(slot).as_os_str()` lends the claim's file-name start.
+    let holder: Option<BusyOwner> = match live_owner_of(
+        home_folder(common_dir).as_path(),
+        claim_prefix(slot).as_os_str(),
+    ) {
+        Ok(found) => found,
+        Err(error) => {
+            return Standing::Refused(format!(
+                "whether the `git worktree add` of {} is still at work cannot be decided ({error:?}), and its folder \
+                 may hold no worktree Git can use, so this command did not run there",
+                slot_path.display()
+            ));
+        }
+    };
+    // `if let Some(owner)` runs only while a process holds the claim.
+    if let Some(owner) = holder {
+        if runs_under(owner.pid) {
+            return Standing::TheAddsOwn;
+        }
+        return Standing::Refused(still_being_made(slot_path, &owner));
+    }
+    // A clone may stand from here on, and the settling that follows finishes or rolls back such an add.
+    if matches!(
+        record.phase,
+        Phase::Snapshotted | Phase::Cloned | Phase::Mounted
+    ) {
+        return Standing::Usual;
+    }
+    if holds_a_usable_worktree(slot_path) {
+        return Standing::Usual;
+    }
+    // The main checkout is the folder that holds the common Git directory.
+    let main: &Path = common_dir.parent().unwrap_or(common_dir);
+    return Standing::Refused(left_unfilled(
+        slot_path,
+        main,
+        matches!(record.phase, Phase::Registered | Phase::Settling),
+    ));
+}

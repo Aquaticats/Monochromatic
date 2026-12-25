@@ -334,6 +334,8 @@ pub mod add_route_run_chosen_route;
 pub mod add_route_run;
 
 /// Finishing the exchange of an unfinished add whose restore already ran.
+mod refusing_a_command_in_the_folder_of_an_unfinished_add;
+
 mod unfinished_add_finish;
 
 /// Removing the pointer and registration when the registration directory is gone,

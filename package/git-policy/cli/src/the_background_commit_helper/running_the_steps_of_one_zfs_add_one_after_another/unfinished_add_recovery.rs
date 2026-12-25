@@ -26,6 +26,10 @@
 use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_route_claim::take_the_claim;
+use super::refusing_a_command_in_the_folder_of_an_unfinished_add::{
+    Standing,
+    standing_of_a_slot,
+};
 use super::unfinished_add_finish::{
     fill_is_ready_to_exchange,
     finish_the_unfinished_add,
@@ -263,8 +267,21 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             }
         }
     }
+    // Slots whose running add typed this command: the add holds their claim, so nothing here settles them.
+    let mut own: Vec<PathBuf> = Vec::new();
     for directory in &common_dirs {
-        let meetings = match meetings_for(std::slice::from_ref(directory)) {
+        // The records of the slots this command stands in, taken from the one reading of the record folder.
+        let mut stood_in: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
+        let scanned = meetings_for(std::slice::from_ref(directory), &mut |slot, record| {
+            for (checkout, selected) in &targeted {
+                if selected.file_name() == Some(std::ffi::OsStr::new(slot))
+                    && Some(checkout.as_path()) == directory.parent()
+                {
+                    stood_in.push((selected.clone(), String::from(slot), record.clone()));
+                }
+            }
+        });
+        let meetings = match scanned {
             Ok(records) => records,
             Err(reason) => {
                 lines.push(format!(
@@ -274,6 +291,21 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 continue;
             }
         };
+        // An add or a removal of the slot goes to its own route, which says what it did.
+        for (selected, slot, record) in &stood_in {
+            let routed: bool = [direct_add_destination, direct_removal_destination]
+                .into_iter()
+                .flatten()
+                .any(|destination| return names_the_same_slot(destination, selected));
+            if routed {
+                continue;
+            }
+            match standing_of_a_slot(directory, slot, record, selected) {
+                Standing::Usual => {}
+                Standing::TheAddsOwn => own.push(selected.clone()),
+                Standing::Refused(line) => return Err(line),
+            }
+        }
         for (common, slot, record) in &meetings {
             if let Some(registration) = record.registration_path()
                 && registrations.contains(&canonical_or_itself(&registration))
@@ -289,6 +321,11 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 record,
             };
             let mut inside_slot = None;
+            if own.iter().any(|selected| {
+                return selected.file_name() == Some(std::ffi::OsStr::new(slot));
+            }) {
+                continue;
+            }
             for (checkout, selected) in &targeted {
                 if selected.file_name() == Some(std::ffi::OsStr::new(slot))
                     && Some(checkout.as_path()) == common.parent()
@@ -315,6 +352,9 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
         }
     }
     for slot_path in targeted.iter().map(the_slot_path) {
+        if own.iter().any(|selected| return selected == slot_path) {
+            continue;
+        }
         let git_entry: PathBuf = slot_path.join(".git");
         let unsafe_entry: bool = match std::fs::symlink_metadata(git_entry.as_path()) {
             Ok(metadata) => !metadata.is_file(),

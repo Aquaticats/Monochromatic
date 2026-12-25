@@ -1037,6 +1037,16 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
+  Until the add has ended,
+  a Git command typed in the new folder does not run:
+  one line says the worktree is still being made,
+  by which process and since when,
+  and it is ready when `git worktree add` has ended with 0
+  (`git rev-parse HEAD` answering is no sign of that).
+  In the folder a failed add left,
+  the line names `git worktree add` to finish it and `git worktree remove` to remove it,
+  typed from the main checkout.
+  Commands the add itself starts run as usual.
   A wrapped Git command other than a management command that meets a slot whose unfinished add already made its clone settles it before Git runs:
   an add at that slot and a removal of it go to their own routes instead;
   it takes the slot's claim and re-reads the binding under it,

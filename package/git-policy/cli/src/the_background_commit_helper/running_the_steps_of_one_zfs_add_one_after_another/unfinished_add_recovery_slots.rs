@@ -149,10 +149,13 @@ pub(super) fn names_the_same_slot(
 /// Why:
 ///  One scan serves every repository the command's start names,
 ///  and a command inside a slot is moved to the real repository the slot belongs to.
+///  `&mut dyn FnMut` is a callback the function may call many times,
+///  told every record as it is read.
 ///  A record whose binding cannot be read is left for `doctor`,
 ///  because nothing here can prove which object a damaged record names.
 pub(super) fn meetings_for(
-    common_dirs: &[PathBuf]
+    common_dirs: &[PathBuf],
+    seen: &mut dyn FnMut(&str, &BindingRecord),
 ) -> Result<Vec<(PathBuf, String, BindingRecord)>, String> {
     let mut found: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
     for common in common_dirs {
@@ -166,6 +169,8 @@ pub(super) fn meetings_for(
                 Err(RecordRefusalAtTheFile::Missing) => continue,
                 Err(_refusal) => continue,
             };
+            // Every record read is shown to the caller, whatever its phase, so no caller reads one twice.
+            seen(slot.as_str(), &record);
             if !matches!(
                 record.phase,
                 Phase::Snapshotted | Phase::Cloned | Phase::Mounted

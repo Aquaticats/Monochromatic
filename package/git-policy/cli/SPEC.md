@@ -6629,6 +6629,31 @@ and a record whose phase is ahead of the live facts all refuse and change nothin
 A kill at any step leaves the claim,
 the slot and whatever Git registered,
 and the record's phase names the last step that wrote.
+Until the record says `filled`,
+a wrapped Git command other than a management command whose start directory,
+`--git-dir` or `--work-tree` lies in the slot is answered from the record and the slot's claim before Git starts:
+
+- an add at that slot and a removal of it go to their own routes;
+- while a process holds the claim,
+  a command that process or a program under it started runs as it would anywhere and settles nothing;
+  every other command ends with a failure and one line that says the worktree is still being made,
+  by which process,
+  since when (the claim file's time),
+  and that it is ready when `git worktree add` has ended with 0;
+- with no holder,
+  at phases `claimed`,
+  `slot`,
+  `registered` and `settling`,
+  a slot whose `.git` file names a registration with an index runs the command,
+  because the record outlived its add;
+  any other slot ends the command with one line that says to run the same `git worktree add` again from the main checkout,
+  and from `registered` on also names `git worktree remove`;
+- with no holder,
+  at phases `snapshotted`,
+  `cloned` and `mounted`,
+  the command goes on to the settling described next.
+
+A record at `filled` costs the command nothing more than the reading of the record folder it makes anyway.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned` and `mounted` before any Git query starts:
 an add at that slot and a removal of it go to their own routes;

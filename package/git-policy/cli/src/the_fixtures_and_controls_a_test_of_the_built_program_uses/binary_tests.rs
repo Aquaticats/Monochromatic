@@ -945,6 +945,13 @@ mod hooks_off;
 #[path = "binary_hooks_off_escape_tests.rs"]
 mod hooks_off_escape;
 
+/// A Git command typed in the folder of a `git worktree add` that is still at work,
+/// or in the folder a failed add left,
+/// is refused before Git starts.
+#[cfg(target_os = "linux")]
+#[path = "binary_unfinished_add_folder_tests.rs"]
+mod unfinished_add_folder;
+
 /// The notices of a commit that waits:
 /// what it waits for,
 /// who holds it,
