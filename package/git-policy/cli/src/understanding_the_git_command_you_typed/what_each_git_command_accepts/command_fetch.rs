@@ -29,6 +29,18 @@
 /// import { parseOptions } from './reading-a-command-line-option-by-option';
 /// ```
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option::parse_options;
+/// Import the question whether an option is on after every use was applied.
+/// What:
+///  A function of this package:
+///  true when the last use of the option was not its `--no-` form.
+/// Why:
+///  Git applies the uses in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isEnabled } from './questions-about-typed-options';
+/// ```
+use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::is_enabled;
 /// Import the shape of one row of an option table.
 /// What:
 ///  A record of a short letter,
@@ -138,9 +150,6 @@ const SHALLOW_EXCLUDE: u16 = 3;
 const DEEPEN: u16 = 4;
 /// The identifier of `--update-shallow`.
 const UPDATE_SHALLOW: u16 = 5;
-/// The identifier of `--unshallow`,
-/// the way back.
-const UNSHALLOW: u16 = 6;
 
 /// What:
 ///  The options that can leave `shallow` behind,
@@ -212,7 +221,7 @@ pub(crate) const FETCH_TABLE: &[OptionSpec] = &[
         true,
     ),
     row(DEEPEN, None, Some("deepen"), Arity::Required, true),
-    row(UNSHALLOW, None, Some("unshallow"), Arity::None, true),
+    row(UNREAD, None, Some("unshallow"), Arity::None, true),
     row(UNREAD, None, Some("refetch"), Arity::None, true),
     // Git hides these two from its help and still reads them, so an abbreviation or a refusal has to know them.
     row(
@@ -339,7 +348,7 @@ pub(crate) const PULL_TABLE: &[OptionSpec] = &[
         true,
     ),
     row(DEEPEN, None, Some("deepen"), Arity::Required, true),
-    row(UNSHALLOW, None, Some("unshallow"), Arity::None, true),
+    row(UNREAD, None, Some("unshallow"), Arity::None, true),
     row(
         UPDATE_SHALLOW,
         None,
@@ -385,11 +394,11 @@ pub(crate) const PULL_TABLE: &[OptionSpec] = &[
 ///  growable list of texts baked into the program.
 /// Why:
 ///  The refusal names what it found.
-///  A list that is empty covers three answers that all let Git run:
+///  An empty list covers three answers that all let Git run:
 ///  another command,
 ///  words Git itself refuses before it does anything,
 ///  and `--unshallow`,
-///  which brings history back.
+///  which brings history back and is not in `CUTTING`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -427,28 +436,16 @@ pub(crate) fn options_that_cut_history(
     };
     // `mut` lets the loop push each name found.
     let mut cutting: Vec<&'static str> = Vec::new();
-    // `for (id, name) in CUTTING` borrows each pair; `*id` below reads the number behind the borrow.
+    // What: `for (id, name) in CUTTING` borrows each pair; `*id` reads the number behind the borrow. `is_enabled` is true
+    //       when the option's last use was not its `--no-` form. `.push` appends.
+    // Why:  Git applies the uses in order, so `--depth=1 --no-depth` asks for no depth.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [id, name] of CUTTING) if (isEnabled(parsed, id)) cutting.push(name);
+    // ```
     for (id, name) in CUTTING {
-        // What: `false` until a use of this option is seen; each later use overwrites it, and `--no-` turns it off.
-        // Why:  Git applies the uses in order, so `--depth=1 --no-depth` asks for no depth.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const last = parsed.occurrences.filter(o => o.id === id).at(-1); const asked = last !== undefined && !last.negated;
-        // ```
-        let mut asked: bool = false;
-        // `&parsed.occurrences` lends the list to the loop instead of moving it.
-        for occurrence in &parsed.occurrences {
-            if occurrence.id == UNSHALLOW {
-                // `Vec::new()`: the way back is never refused.
-                return Vec::new();
-            }
-            if occurrence.id == *id {
-                asked = !occurrence.negated;
-            }
-        }
-        if asked {
-            // `.push` appends; the text is borrowed for the whole program, so nothing is copied.
+        if is_enabled(&parsed, *id) {
             cutting.push(name);
         }
     }
