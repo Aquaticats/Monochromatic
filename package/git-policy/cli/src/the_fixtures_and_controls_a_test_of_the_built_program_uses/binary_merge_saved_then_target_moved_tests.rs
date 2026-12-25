@@ -182,7 +182,7 @@ fn save_behind_a_held_lock(
     fixture: &Fixture,
     repo: &Path,
 ) -> String {
-    super::support_git_processes_of_a_repository::hold_index_lock(repo);
+    super::support_git_processes_of_a_repository::hold_index_lock(&repo);
     let text: String = said(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
     assert_eq!(records_of(repo).len(), 1, "the merge is saved: {text}");
     return text;
@@ -364,7 +364,7 @@ fn a_saved_merge_whose_target_moved_waits_for_a_second_lock_and_says_so() {
     release_held_lock(repo.as_path());
     let _one: String = commit_of_another_session(&fixture, repo.as_path(), "one.txt", "one\n");
     let two: String = commit_of_another_session(&fixture, repo.as_path(), "two.txt", "two\n");
-    super::support_git_processes_of_a_repository::hold_index_lock(repo.as_path());
+    super::support_git_processes_of_a_repository::hold_index_lock(&repo);
     let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert!(
         waiting.contains("waits for the index lock")
@@ -760,7 +760,7 @@ fn a_saved_merge_made_again_is_pushed_once_and_swept_after() {
         assert_eq!(observed.code, Some(0), "{arguments:?} exits 0: {text}");
         return text;
     };
-    super::support_git_processes_of_a_repository::hold_index_lock(repo);
+    super::support_git_processes_of_a_repository::hold_index_lock(&repo);
     run(&["merge", "--no-ff", "--no-edit", "feature"]);
     settle_service_work(repo.as_path());
     release_held_lock(repo.as_path());

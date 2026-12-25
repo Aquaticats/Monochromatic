@@ -220,8 +220,8 @@ pub(super) fn tell_that_it_waits<W: Write + ?Sized>(
     out: &mut W,
 ) {
     let marker: std::path::PathBuf = waiting_marker(record);
-    let already_said: bool = std::fs::read_to_string(marker.as_path())
-        .map(|text| return text == why)
+    let already_said: bool = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(marker.as_path(), crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT)
+        .map(|bytes| return bytes == why.as_bytes())
         .unwrap_or(false);
     if already_said && !say_each_command {
         return;

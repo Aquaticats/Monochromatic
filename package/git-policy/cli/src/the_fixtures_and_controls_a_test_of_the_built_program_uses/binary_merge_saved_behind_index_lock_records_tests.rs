@@ -1095,7 +1095,7 @@ fn push_records(repo: &Path) -> usize {
 fn a_status_after_the_saved_merge_pushes_it_once() {
     let world: RemoteWorld = remote_world("merge-held-lock-push-status");
     let repo: PathBuf = world.repo.clone();
-    super::support_git_processes_of_a_repository::hold_index_lock(repo);
+    super::support_git_processes_of_a_repository::hold_index_lock(&repo);
     let merged: Observed =
         run_in_remote_world(&world, &["merge", "--no-ff", "--no-edit", "feature"]);
     assert_eq!(merged.code, Some(0), "{}", said_by(&merged));

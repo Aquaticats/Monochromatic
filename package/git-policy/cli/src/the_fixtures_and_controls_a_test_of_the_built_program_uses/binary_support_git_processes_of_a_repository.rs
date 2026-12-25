@@ -462,25 +462,26 @@ pub fn hold_index_lock(repo: &Path) {
     let lock: PathBuf = repo.join(".git/index.lock");
     let holders =
         INDEX_LOCK_HOLDERS.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
-    let mut child: std::process::Child = std::process::Command::new("/bin/sh")
+    let mut command: std::process::Command = std::process::Command::new("/bin/sh");
+    command
         .arg("-c")
-        .arg("exec 3>>\"$1\"; read line")
+        .arg("exec 3>>\"$1\"; printf 'ready\\n'; read line")
         .arg("holder")
         .arg(lock.as_os_str())
         .stdin(std::process::Stdio::piped())
-        .spawn()
-        .expect("the lock holder starts");
-    // Wait for the shell to open the lock before any command reads the repository.
-
-    let began: Instant = Instant::now();
-    while !lock.exists() {
-        assert!(
-            began.elapsed() < A_GIT_AT_WORK_IS_REPORTED_AFTER,
-            "the lock holder did not create {}",
-            lock.display()
-        );
-        std::thread::sleep(A_GIT_IS_LOOKED_FOR_EVERY);
-    }
+        .stdout(std::process::Stdio::piped());
+    let mut child: std::process::Child =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+            .expect("the lock holder starts");
+    // The shell writes ready only after it has the lock open, so no command sees a lock no process holds yet.
+    let mut ready: String = String::new();
+    let mut stdout = std::io::BufReader::new(child.stdout.take().expect("the holder's stdout"));
+    let _read =
+        std::io::BufRead::read_line(&mut stdout, &mut ready).expect("the holder says ready");
+    assert!(
+        ready.starts_with("ready"),
+        "the lock holder opened the lock: {ready}"
+    );
     let previous: Option<std::process::Child> = holders
         .lock()
         .expect("the holders lock")
