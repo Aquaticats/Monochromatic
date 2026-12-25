@@ -136,7 +136,7 @@ fn a_planted_file_copy_call_is_a_finding_and_its_named_line_excuses_only_it() {
         "the entry covers only its own line: {excused:?}"
     );
     assert!(
-        excused[0].contains("planted.rs:4 (io::copy)"),
+        excused[0].contains("planted.rs:5 (io::copy)"),
         "the second call is the finding left: {:?}",
         excused[0]
     );
