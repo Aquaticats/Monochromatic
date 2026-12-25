@@ -305,16 +305,17 @@ await describe({
           name: 'raises memory above the highest measured peak with headroom',
           fn: async () => {
             /**
-             Peak just under six gibibytes, so headroom asks for eight.
+             Peak seven gibibytes on an eight-gibibyte machine, so headroom asks for nine.
              */
             const choice = chooseSizeFromRunRecords({
               providerSizes: OFFERED_TWO_SIZES,
               records: [madeUpRecord({
-                peakMemoryBytes: 5.5 * BYTES_PER_GIBIBYTE,
+                memoryGiB: 8,
+                peakMemoryBytes: 7 * BYTES_PER_GIBIBYTE,
                 vcpus: 4,
               },),],
             },);
-            expect(choice.memoryGiB,).toBe(8,);
+            expect(choice.memoryGiB,).toBe(9,);
             expect(choice.line,).toContain('memory raised',);
             expect(choice.line,).toContain('highest measured peak',);
           },

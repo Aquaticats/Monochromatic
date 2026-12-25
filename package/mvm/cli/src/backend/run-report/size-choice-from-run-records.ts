@@ -11,7 +11,6 @@
 
 import type { ProviderSize, RunSizeChoice } from './run-size-choice-types.ts';
 import { DEFAULT_FLOOR_MEMORY_GIB, DEFAULT_FLOOR_VCPUS } from '../size-request.ts';
-import { memoryGiBForProcessors } from '../memory-for-a-rented-machine.ts';
 import {
   LARGER_SIZE_AVERAGE_SHARE,
   SMALLER_SIZE_HIGHEST_SHARE,
@@ -325,23 +324,29 @@ function neighbourWasNoBetter({
 }
 
 /**
- Computes the memory floor a chosen processor count must ask for: the ratio rule,
- the highest measured peak plus headroom, and a bump above any run that lost a
- process to the memory killer.
+ Computes the memory floor a chosen size must ask for: the memory the cheapest
+ recorded size already had, the highest measured peak plus headroom, and a bump
+ above any run that lost a process to the memory killer.
 
- @param vcpus - chosen processor count
+ @param chosen - records of the chosen size, empty when none matched
 
  @param records - usable records the choice rests on
 
  @returns memory floor in whole gibibytes
  */
 function memoryFloorOf({
+  chosen,
   records,
-  vcpus,
 }: {
+  readonly chosen: readonly RunRecord[];
   readonly records: readonly RunRecord[];
-  readonly vcpus: number;
 },): number {
+  /**
+   Memory the chosen size's machines were made with, median when several differed.
+   */
+  const recordedMemory = medianOf(chosen.flatMap(function memoryOf(record,) {
+    return (record.size?.memoryGiB === undefined) ? [] : [record.size.memoryGiB];
+  },),);
   /**
    Highest measured memory peak in bytes across the records.
    */
@@ -367,12 +372,12 @@ function memoryFloorOf({
       ?? Math.ceil(record.usage.peakMemoryBytes / BYTES_PER_GIBIBYTE);
     return Math.max(best, had + MEMORY_AFTER_KILL_GROWTH_GIB,);
   }, 0,);
-  return Math.max(
-    memoryGiBForProcessors({ vcpus, },),
+  return Math.ceil(Math.max(
+    recordedMemory,
     peakFloor,
     killFloor,
     MINIMUM_CHOSEN_MEMORY_GIB,
-  );
+  ),);
 }
 
 /**
@@ -614,12 +619,22 @@ export function chooseSizeFromRunRecords({
     };
   })();
   /**
-   Memory floor the selected processor count asks for.
+   Records the chosen processor count was observed at.
+   */
+  const chosenRecords = byVcpus.get(selected.vcpus,)?.records ?? chosen.records;
+  /**
+   Memory floor the selected size asks for.
    */
   const memoryGiB = memoryFloorOf({
+    chosen: chosenRecords,
     records: inCurrency,
-    vcpus: selected.vcpus,
   },);
+  /**
+   Memory the chosen size's machines were made with, median when several differed.
+   */
+  const recordedMemory = medianOf(chosenRecords.flatMap(function memoryOf(record,) {
+    return (record.size?.memoryGiB === undefined) ? [] : [record.size.memoryGiB];
+  },),);
   /**
    Highest measured peak in gibibytes, for the line.
    */
@@ -627,21 +642,17 @@ export function chooseSizeFromRunRecords({
     return Math.max(best, record.usage.peakMemoryBytes,);
   }, 0,) / BYTES_PER_GIBIBYTE;
   /**
-   Clause explaining memory above the ratio rule, empty when it is the ratio.
-   */
-  const ratioMemory = memoryGiBForProcessors({ vcpus: selected.vcpus, },);
-  /**
    Whether any usable record lost a process to the memory killer.
    */
   const lostToMemory = inCurrency.some(function killed(record,) {
     return record.usage.memoryKills >= 1;
   },);
   /**
-   Memory explanation clause, empty when the ratio rule decided alone.
+   Memory explanation clause, empty when the chosen size's own memory was enough.
    */
-  const memoryReason = (memoryGiB <= ratioMemory)
+  const memoryReason = (memoryGiB <= recordedMemory)
     ? ''
-    : `, memory raised to clear the highest measured peak ${peakGiB.toFixed(2,)} GiB with headroom${
+    : `, memory raised to ${String(memoryGiB,)} GiB to clear the highest measured peak ${peakGiB.toFixed(2,)} GiB with headroom${
       (lostToMemory) ? ' and above the run that lost a process to the memory killer' : ''
     }`;
   /**
