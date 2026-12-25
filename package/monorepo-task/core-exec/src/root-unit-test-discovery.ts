@@ -61,7 +61,7 @@ import {
   sep,
 } from 'node:path';
 
-import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+import type { listFilesWithGit as ListFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 
 import {
   EXCUSE_LIST,
@@ -75,6 +75,19 @@ import {
   runTestFileUnderLimit,
   TEST_FILE_LIMIT_MILLISECONDS,
 } from './run-one-test-file-under-a-limit.ts';
+
+/**
+ The Git file lister, loaded from where it lies. The push checks' Android job runs this program without installing the
+ workspace's packages, where a package's name resolves to nothing. Its type still comes by name, and a type import is
+ gone before the program runs. A path written into an `import` would make the type check take the file into this
+ project, which it lies outside.
+ */
+const { listFilesWithGit, } = await import(
+  new URL(
+    '../../../test-harness/core/src/list-files-with-git.ts',
+    import.meta.url,
+  ).href
+) as { readonly listFilesWithGit: typeof ListFilesWithGit; };
 
 /**
  File whose presence marks a repository root.

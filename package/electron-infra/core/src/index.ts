@@ -48,6 +48,7 @@ export {
   waitForListedWindow,
   waitForPath,
 } from './wayland-control.js';
+export { expectFirstWindowWithinTimesOfSmallest, } from './wayland-first-window.js';
 export { waitForSuccessfulExit, } from './wayland-process.js';
 export { type ExpectedObservedState, } from './wayland-state.js';
 export {

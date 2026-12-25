@@ -176,3 +176,53 @@ fn the_qt_file_manager_opens_a_window_and_ends_with_status_0_when_it_is_closed()
         "lines reporting a failure in:\n{log}"
     );
 }
+
+/// What:
+///     The most the fastest first window may take,
+///     as a multiple of the fastest window of the control.
+///     `f64` is a 64-bit fraction,
+///     as a TS `number` is.
+/// Why:
+///     On 2026-12-25 on GitHub's runner (run 51753276083) the Qt file manager took 1.10 times the smallest Qt
+///     Quick window (127.6 ms against 116.4 ms),
+///     the program against itself 1.01 and the control against itself 0.97.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_TIMES = 1.45;
+/// ```
+const MOST_TIMES: f64 = 1.45;
+
+/// The Qt file manager's first window,
+/// in turns with the smallest Qt Quick window in the same compositor.
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+fn the_qt_file_manager_shows_its_first_window_about_as_soon_as_the_smallest_qt_window() {
+    // A second set of folders, for the timing.
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "qt-first-window");
+    // The one compositor both programs are started into, one at a time; `&folder` lends the record.
+    let mut compositor: headless::CompositorForTimedStarts =
+        headless::CompositorForTimedStarts::open(&folder);
+    // The program under test: its path written in while the test is built, no arguments, and Qt held to Wayland.
+    // `.into()` converts a text into what the field holds, `.to_owned()` copies a borrowed text.
+    let program: headless::TimedProgram = headless::TimedProgram {
+        path: env!("CARGO_BIN_EXE_monochromatic-file-manager-qt").into(),
+        arguments: Vec::new(),
+        environment: vec![("QT_QPA_PLATFORM".to_owned(), "wayland".into())],
+    };
+    // The smallest Qt Quick window, held to Wayland the same way; `.push` adds to its list.
+    let mut control: headless::TimedProgram = headless::smallest_qt_window(&folder);
+    control
+        .environment
+        .push(("QT_QPA_PLATFORM".to_owned(), "wayland".into()));
+
+    // Turns between the two; fails when the program's fastest first window is over the bound.
+    headless::expect_first_window_within_times_of(
+        "the Qt file manager",
+        &mut compositor,
+        &program,
+        &control,
+        MOST_TIMES,
+    );
+}

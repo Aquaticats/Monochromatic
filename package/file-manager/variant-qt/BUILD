@@ -289,6 +289,7 @@ adhoc_tool(
         "the_built_qt_file_manager_opens_a_window_and_ends_when_it_is_closed",
         "--run-ignored",
         "ignored-only",
+        "--no-capture",
     ],
     execution_dependencies=[
         ":sources",
