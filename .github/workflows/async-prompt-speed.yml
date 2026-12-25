@@ -37,7 +37,7 @@ jobs:
       # The runner image carries bash and PowerShell.
       - name: Install zsh and fish
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends zsh fish
 
       - name: Install the Rust toolchain chromapm.lock.json names

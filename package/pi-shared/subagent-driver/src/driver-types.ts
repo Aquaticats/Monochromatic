@@ -309,6 +309,22 @@ export type LastStretch = {
 };
 
 /**
+ What the summary records of a run's turn last stretch: when its turn-cap steering message went, how many turns it named as
+ left, and the calls the turn cap cut when it was reached.
+ */
+export type TurnStretch = {
+  /**
+   How long the run had lasted when the turn-cap steering message went, in milliseconds.
+   */
+  readonly beganMilliseconds: number;
+
+  /**
+   The turns the message named as left before the turn cap.
+   */
+  readonly turnsLeft: number;
+};
+
+/**
  What `summary.json` holds.
  */
 export type RunSummary = {
@@ -467,6 +483,24 @@ export type RunSummary = {
    report the run wrote on its own from one rescued by that cut. Absent when no call was cut.
    */
   readonly reportAfterCallCut?: boolean;
+
+  /**
+   The run's turn last stretch, present only when its turn cap was long enough for one and the turn-cap steering message went:
+   when it went and how many turns it named as left. A run that finished far below its cap has no field.
+   */
+  readonly turnStretch?: TurnStretch;
+
+  /**
+   The calls that were open when the turn cap was reached and were cut for a report, oldest first. Absent when the cap was never
+   reached.
+   */
+  readonly turnCapCutCalls?: readonly CutCall[];
+
+  /**
+   Whether an assistant message that said words came after the turn cap cut the calls still open and asked for the report, so a
+   reader tells a report rescued at the cap from a run that stayed silent. Absent when the cap was never reached.
+   */
+  readonly reportAfterTurnCap?: boolean;
 };
 
 /**
@@ -669,14 +703,34 @@ export type RecordOfPiRun = {
   readonly noteLastStretchBegan: () => void;
 
   /**
+   Counts that the turn-cap steering message went, recording the moment and the turns it named for the summary.
+   */
+  readonly noteTurnStretchBegan: (turnsLeft: number,) => void;
+
+  /**
    Notes the calls the report reserve cut for a report, which the summary carries.
    */
   readonly noteCallsCut: (calls: readonly CutCall[]) => void;
 
   /**
+   Notes the calls the turn cap cut for a report, which the summary carries.
+   */
+  readonly noteTurnCapCallsCut: (calls: readonly CutCall[]) => void;
+
+  /**
    Whether an assistant message that said words came after the report reserve cut the calls still open.
    */
   readonly reportAfterCallCut: () => boolean;
+
+  /**
+   Whether an assistant message that said words came after the turn cap asked for the report.
+   */
+  readonly reportAfterTurnCap: () => boolean;
+
+  /**
+   How many turns Pi started other than its own automatic retry attempts after a rate limit.
+   */
+  readonly turnsWithoutPiRetries: () => number;
 
   /**
    The tool calls Pi started and has not ended, oldest first: the call a reader waits on, and the one a run names when it passes the

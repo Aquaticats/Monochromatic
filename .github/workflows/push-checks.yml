@@ -481,7 +481,7 @@ jobs:
       - name: record package-test-kinds ci-push-checks-package-test-kinds-v1 ${{ steps.plan.outputs.check-package-test-kinds-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-carry != '' }}
         run: echo package-test-kinds carried forward its last pass at this commit
-      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v2 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-carry != '' }}
         run: echo plugin-bundles carried forward its last pass at this commit
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1 ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
@@ -644,7 +644,7 @@ jobs:
         env:
           SINCE: ${{ steps.plan.outputs.check-plugin-bundles-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts
-      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v2
         if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-record == 'on-success' && steps.plugin-bundles.outcome == 'success' }}
         run: echo Every committed plugin bundle matches its source at this commit
       - name: Run the container-limit ledger test, which reads every tracked file
@@ -1183,7 +1183,7 @@ jobs:
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The components the heavy Linux checks carried as one job, kept here so that the cargo suites below run on the same
@@ -1398,7 +1398,7 @@ jobs:
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The linter's semantic rule reads the standard library source and refuses to install the component itself, so the
@@ -1463,7 +1463,7 @@ jobs:
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The wrapper fuzz sidecar's type check is a Clippy run, which the replaced git-policy-cli-fuzz.yml installed with

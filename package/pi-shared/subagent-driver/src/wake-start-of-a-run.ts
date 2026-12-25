@@ -45,6 +45,8 @@ export function wakeStartOfARun({
       | 'taskCount'
       | 'turnCap'
       | 'idleSeconds'
+      | 'lastStretchSeconds'
+      | 'reportReserveSeconds'
       | 'runsFolder'
       | 'checkoutFolder'
       | 'waitForTheGitWrapper'
@@ -62,6 +64,8 @@ export function wakeStartOfARun({
       taskCount: options.taskCount,
       ...((options.turnCap === undefined) ? {} : { turnCap: options.turnCap }),
       idleSeconds: options.idleSeconds,
+      ...((options.lastStretchSeconds === undefined) ? {} : { lastStretchSeconds: options.lastStretchSeconds }),
+      ...((options.reportReserveSeconds === undefined) ? {} : { reportReserveSeconds: options.reportReserveSeconds }),
       runsFolder: options.runsFolder,
       checkoutFolder: options.checkoutFolder,
       waitForTheGitWrapper: options.waitForTheGitWrapper,

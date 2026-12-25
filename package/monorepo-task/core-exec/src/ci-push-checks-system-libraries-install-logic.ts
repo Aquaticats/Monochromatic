@@ -22,6 +22,9 @@
  */
 
 import {
+  aptGetUpdateArgumentsForUbuntuPackageLists,
+} from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
+import {
   type AptMirror,
   readMirrorsOf,
   switchedMirrorTextOf,
@@ -521,7 +524,7 @@ export async function installSystemLibraries(): Promise<void> {
     mirrors,
     progress: initial,
     action: 'Updating the Ubuntu package lists for',
-    args: ['update',],
+    args: aptGetUpdateArgumentsForUbuntuPackageLists(),
   },);
   /**
    The mirror progress after the archives were downloaded.

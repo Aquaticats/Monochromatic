@@ -466,7 +466,9 @@ jobs:
         GITHUB_TOKEN: ${{ github.token }}
       # The prepare.android task filters this step's environment. Without the workflow token the
       # installers hit GitHub's anonymous API limit while looking up release assets.
-      run: chromapm install --frozen-lockfile
+      # chromapm starts no compiler unless this option tells it to;
+      # here a tool that has no release archive is built from source.
+      run: chromapm install --frozen-lockfile --compile-on-this-computer
 
     # `chromapm install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
     # into the repository's exposure directory. The local environment launcher puts that directory

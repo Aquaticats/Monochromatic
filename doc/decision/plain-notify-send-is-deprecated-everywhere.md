@@ -27,6 +27,9 @@ In TypeScript:
 - `package/claude-cpu-cap/daemon`
 - `package/claude-code-plugin/source` (`src/handler/stop-reminder/missing-key-notice.ts`)
 - `package/mvm/cli` (`src/backend/local-beam-gcloud/notify-owner.ts`)
+  (the branch that names this provider `auto`,
+  2026-12-25,
+  renames the folder to `asks-each-place-in-turn`)
 - `package/monorepo-task/core-exec` (`src/daily-update-effects.ts`)
 - `package/garage-file-sync/linux-client`
 - `package/hardware-error/watch`,

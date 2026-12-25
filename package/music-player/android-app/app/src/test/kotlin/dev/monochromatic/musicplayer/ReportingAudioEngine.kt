@@ -102,7 +102,7 @@ class ReportingAudioEngine : AudioEngine {
         positionSecValue = positionSec
     }
 
-    /** Ignores the volume, which no row test reads. */
+    /** Ignores the output gain, which no row test reads. */
     override fun setVolume(volume: Float) {
     }
 

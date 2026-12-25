@@ -1,9 +1,10 @@
 /**
- The last stretch of a run: the steering message that tells the run how many minutes are left and what to do, and the report
- reserve that cuts a call still open and asks for the report.
+ The last stretch of a run: the wall-clock and turn-cap steering messages that tell the run what is left and what to do, and the
+ report reserve that cuts a call still open and asks for the report from the reserve on. What the turn cap does when it is reached
+ is in `report-at-the-turn-cap.ts`.
 
- A run whose wall clock never reaches these points hears and notices nothing: a run that is quick, or one watched with no wall
- clock, sends no message and writes no summary field.
+ A run whose wall clock never reaches these points and stays far below its turn cap hears and notices nothing: a run that is
+ quick, or one watched with no wall clock and a high cap, sends no message and writes no summary field.
 
  @module
  */
@@ -14,9 +15,22 @@ import {
 } from './driver-constants.ts';
 import type { CutCall, } from './driver-types.ts';
 import {
+  abortCutCalls,
+  cutCallsOf,
+  keyOfCall,
+} from './calls-cut-for-a-report.ts';
+import {
+  REPORT_RESERVE_CUT_ROUNDS,
+  TURNS_THE_TURN_STRETCH_NEEDS,
   lastStretchSecondsForWallClock,
   reportReserveSecondsForWallClock,
+  turnStretchTurnsForCap,
 } from './last-stretch-constants.ts';
+import {
+  lastStretchMessageOf,
+  reportAfterCutMessageOf,
+  turnStretchMessageOf,
+} from './last-stretch-messages.ts';
 import { MILLISECONDS_PER_MINUTE, } from './overdue-constants.ts';
 import {
   outcomeTextOf,
@@ -25,56 +39,12 @@ import {
 import { preview, } from './previews-of-pi-messages.ts';
 import type { WatchRequest, } from './watch-request.ts';
 
-/**
- What the last-stretch steering message says: how many minutes are left of the wall clock, and what the run must do before it
- ends.
-
- @param minutesLeft - the minutes of wall clock left, at least one
-
- @returns the message the run is steered with
-
- @example
- ```ts
- const message = lastStretchMessageOf({ minutesLeft: 25, });
- ```
- */
-export function lastStretchMessageOf({ minutesLeft, }: { readonly minutesLeft: number },): string {
-  /**
-   The phrase for the time left, singular for one minute.
-   */
-  const timeLeft = (minutesLeft === 1) ? '1 minute is' : `${String(minutesLeft,)} minutes are`;
-  return `About ${timeLeft} left of this run's wall clock. Commit what you have and say in the message what is unfinished, start nothing long any more, end every rented machine you started and check that it is gone, and write your report as your last message.`;
-}
-
-/**
- What the prompt after the report reserve cut says: that the call was cut, what it was, and that the report is now the only
- thing to write.
-
- @param calls - the calls the report reserve cut
-
- @returns the message asking for the report
-
- @example
- ```ts
- const message = reportAfterCutMessageOf({ calls: [{ tool: 'bash', argumentsPreview: '', openMilliseconds: 1, },], });
- ```
- */
-export function reportAfterCutMessageOf({ calls, }: { readonly calls: readonly CutCall[] },): string {
-  /**
-   Each cut call as the prompt names it: the tool and the command or arguments it ran.
-   */
-  const cut = calls.map(function describe(call,) {
-    /**
-     What the call ran, whole when it named a command and otherwise its arguments preview.
-     */
-    const what = call.command ?? call.argumentsPreview;
-    return (what === '')
-      ? `${call.tool} (no arguments recorded)`
-      : `${call.tool} (${what})`;
-  },)
-    .join('; ',);
-  return `The report reserve was reached, so the tool call that was still open was cut: ${cut}. Write your report now as your last message, starting nothing long and making no tool call.`;
-}
+export {
+  lastStretchMessageOf,
+  reportAfterCutMessageOf,
+  reportAtTurnCapMessageOf,
+  turnStretchMessageOf,
+} from './last-stretch-messages.ts';
 
 /**
  What the watch of one run's last stretch does on every look.
@@ -84,11 +54,26 @@ export type LastStretchWatch = {
 };
 
 /**
+ The phrase for minutes left, derived from a deadline and the current time.
+
+ @param deadline - the wall clock's deadline, possibly infinite
+
+ @returns the minutes left, at least one
+ */
+function minutesLeftAt(deadline: number,): number {
+  return Math.max(
+    1,
+    Math.ceil(millisecondsLeftAt(deadline,) / MILLISECONDS_PER_MINUTE),
+  );
+}
+
+/**
  Starts the last-stretch watch of one run.
 
- The two moments are fixed when the watch starts: the steering message at `lastStretchSeconds` before the wall clock, and the
- report reserve at `reportReserveSeconds` before it. A wall clock whose moment is already past at the watch's start, as a quick
- run's is and an absent one's is for ever, is left alone: the watch notices nothing.
+ The wall clock's two moments are fixed when the watch starts: the steering message at `lastStretchSeconds` before the wall clock,
+ and the report reserve at `reportReserveSeconds` before it. A wall clock whose moment is already past at the watch's start, as a
+ quick run's is and an absent one's is for ever, is left alone for the wall clock. The turn cap's steering message goes when
+ one quarter of the cap is left, counted on the turns Pi started other than its own automatic retry attempts.
 
  @param watch - the watch of the run
 
@@ -112,6 +97,7 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
     options: {
       lastStretchSeconds: namedLastStretchSeconds,
       reportReserveSeconds: namedReportReserveSeconds,
+      turnCap,
       wallSeconds,
     },
   } = watch;
@@ -138,34 +124,70 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
     ? wallDeadline - (reportReserveSeconds * MILLISECONDS_PER_SECOND)
     : undefined;
   /**
-   What the watch has already done, so neither moment fires twice.
+   Turns left of the cap when the turn-cap steering message goes.
+   */
+  const turnStretchTurns = turnStretchTurnsForCap({ turnCap, },);
+  /**
+   What the watch has already done, so no moment fires twice and no endless chain of calls draws endless prompts.
    */
   const done: {
     steered: boolean;
-    consideredCut: boolean;
+    turnSteered: boolean;
+    cutRounds: number;
+    cutCallKeys: Set<string>;
   } = {
     steered: false,
-    consideredCut: false,
+    turnSteered: false,
+    cutRounds: 0,
+    cutCallKeys: new Set<string>(),
   };
 
   /**
-   Sends the last-stretch steering message once.
+   Sends one steering message at the wall clock's last stretch, the turn cap's last stretch, or both when both are due in one
+   look, and records what Pi made of it.
+
+   @param wantTurn - whether the turn cap's last stretch is due
+
+   @param wantClock - whether the wall clock's last stretch is due
    */
-  async function steer(): Promise<void> {
-    done.steered = true;
-    watch.record
-      .noteLastStretchBegan();
+  async function steer({
+    wantTurn,
+    wantClock,
+  }: {
+    readonly wantTurn: boolean;
+    readonly wantClock: boolean
+  },): Promise<void> {
     /**
-     How many minutes the run has left of its wall clock, never less than one.
+     How many turns are left of the cap now, counted on all turns because Pi's retries spend it too, never less than one.
      */
-    const minutesLeft = Math.max(
+    const turnsLeft = Math.max(
       1,
-      Math.ceil(millisecondsLeftAt(wallDeadline,) / MILLISECONDS_PER_MINUTE),
+      turnCap
+        - watch.record
+          .turnCount(),
     );
     /**
-     The message the run is steered with.
+     The message both limits name.
      */
-    const message = lastStretchMessageOf({ minutesLeft, },);
+    const message = (wantTurn && (!wantClock))
+      ? turnStretchMessageOf({
+        turnsLeft,
+        minutesLeft: minutesLeftAt(wallDeadline,),
+      },)
+      : lastStretchMessageOf({
+        minutesLeft: minutesLeftAt(wallDeadline,),
+        turnsLeft,
+      },);
+    if (wantClock) {
+      done.steered = true;
+      watch.record
+        .noteLastStretchBegan();
+    }
+    if (wantTurn) {
+      done.turnSteered = true;
+      watch.record
+        .noteTurnStretchBegan(turnsLeft,);
+    }
     /**
      What Pi answered.
      */
@@ -180,8 +202,9 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
       },);
     watch.record
       .note({
-        kind: 'last_stretch',
-        minutesLeft,
+        kind: (wantTurn && (!wantClock)) ? 'turn_stretch' : 'last_stretch',
+        minutesLeft: minutesLeftAt(wallDeadline,),
+        turnsLeft,
         success: takenByPi(answer,),
         error: outcomeTextOf(answer,),
         preview: preview({
@@ -192,39 +215,11 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
   }
 
   /**
-   Cuts the calls still open once the report reserve is reached and asks for the report: Pi's own `abort`, then the prompt that
-   says what was cut.
+   Cuts the open calls of one report-reserve round and asks for the report.
+
+   @param calls - the calls this round cut
    */
-  async function cutAndAskForTheReport(): Promise<void> {
-    done.consideredCut = true;
-    /**
-     The calls Pi still holds open, oldest first.
-     */
-    const open = watch.record
-      .openCalls();
-    if (open.length === 0) {
-      return;
-    }
-    /**
-     How long the run has lasted now, on the record's own clock.
-     */
-    const elapsed = watch.record
-      .millisecondsSoFar();
-    /**
-     What the summary carries of the cut calls.
-     */
-    const calls: readonly CutCall[] = open.map(function cutCallOf(call,) {
-      return {
-        tool: call.tool,
-        ...(call.toolCallId === undefined ? {} : { toolCallId: call.toolCallId, }),
-        ...(call.command === undefined ? {} : { command: call.command, }),
-        argumentsPreview: call.argumentsPreview,
-        openMilliseconds: Math.max(
-          0,
-          elapsed - call.startedMilliseconds,
-        ),
-      };
-    },);
+  async function cutAndAskForTheReport(calls: readonly CutCall[],): Promise<void> {
     watch.record
       .noteCallsCut(calls,);
     watch.record
@@ -232,20 +227,12 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
         kind: 'call_cut',
         calls,
       },);
-    /**
-     Pi's answer to the abort, which ends the call before the report is asked for.
-     */
-    const aborted = await watch.connection
-      .send({
-        command: { type: 'abort', },
-        deadline: wallDeadline,
-      },);
-    watch.record
-      .note({
-        kind: 'call_cut_abort',
-        success: takenByPi(aborted,),
-        error: outcomeTextOf(aborted,),
-      },);
+    await abortCutCalls({
+      watch,
+      calls,
+      abortKind: 'call_cut_abort',
+      deadline: wallDeadline,
+    },);
     /**
      The message asking for the report after the cut.
      */
@@ -275,22 +262,74 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
   }
 
   /**
-   Does whatever this look is due: the steering message at the last stretch, then the cut at the report reserve.
+   Does whatever this look is due: the steering messages, then a new call the report reserve cuts and asks the report for.
    */
   async function look(): Promise<void> {
     /**
-     Whether this look reached the report reserve.
+     Whether the report reserve has been reached.
      */
     const atReportReserve = (reportReserveAt !== undefined) && (Date.now() >= reportReserveAt);
     /**
-     Whether this look reached the last stretch, or is at the report reserve with the steering message still owing.
+     Whether the wall clock's last stretch is due.
      */
-    const atLastStretch = ((lastStretchAt !== undefined) && (Date.now() >= lastStretchAt)) || atReportReserve;
-    if ((!done.steered) && atLastStretch) {
-      await steer();
+    const atWallStretch = ((lastStretchAt !== undefined) && (Date.now() >= lastStretchAt)) || atReportReserve;
+    /**
+     Whether the turn cap's last stretch is due, counted on turns that are not Pi's own automatic retries. The answer to the
+     message is a turn of its own, so it goes only where the run keeps a turn after that answer, and only to a run at work: one
+     that has settled needs no turn, and the message would make it take one.
+     */
+    const atTurnStretch = (!done.turnSteered)
+      && (turnStretchTurns >= TURNS_THE_TURN_STRETCH_NEEDS)
+      && watch.record
+        .isRunning()
+      && (watch.record
+        .turnCount()
+        > 0)
+      && (watch.record
+        .turnCount()
+        < turnCap)
+      && (watch.record
+        .turnsWithoutPiRetries()
+        >= (turnCap - turnStretchTurns));
+    /**
+     Whether the wall clock's last stretch is still owed.
+     */
+    const wantClock = (!done.steered) && atWallStretch;
+    /**
+     Whether the turn cap's last stretch is owed.
+     */
+    const wantTurn = atTurnStretch;
+    if (wantClock || wantTurn) {
+      await steer({
+        wantTurn,
+        wantClock,
+      },);
     }
-    if ((!done.consideredCut) && atReportReserve) {
-      await cutAndAskForTheReport();
+    if (atReportReserve) {
+      /**
+       The calls Pi still holds open that no earlier round cut.
+       */
+      const open = watch.record
+        .openCalls()
+        .filter(function notCutYet(call,) {
+          return !done.cutCallKeys
+            .has(keyOfCall(call,),);
+        },);
+      if ((open.length > 0)
+        && (done.cutRounds < REPORT_RESERVE_CUT_ROUNDS)
+        && (!watch.record
+          .reportAfterCallCut())) {
+        for (const call of open) {
+          done.cutCallKeys
+            .add(keyOfCall(call,),);
+        }
+        done.cutRounds += 1;
+        await cutAndAskForTheReport(cutCallsOf({
+          open,
+          elapsed: watch.record
+            .millisecondsSoFar(),
+        },),);
+      }
     }
   }
 

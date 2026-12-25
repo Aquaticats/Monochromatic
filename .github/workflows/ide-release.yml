@@ -233,7 +233,7 @@ jobs:
     # desktop-file-validate checks the launcher entry; binutils (objdump) reads the executable's dynamic section.
     - name: Install host tools
       run: |
-        sudo apt-get update
+        node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
         sudo apt-get install --yes --no-install-recommends libfontconfig1 desktop-file-utils binutils file
 
     # inspect:bundle writes its scratch below ~/temp/agent and refuses a directory open to group or others.
