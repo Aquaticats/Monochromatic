@@ -28,9 +28,9 @@ use super::add_proof_untouched_clone::{
 };
 use super::add_proof_unmount::{
     AddedCloneUnmount,
-    cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
+use super::add_proof_mount_request_back::cancel_a_pending_mount;
 use super::add_proof_keep_tree_after_a_late_write::{
     MountTheCloneAtItsSlot,
     keep_the_tree_if_written_after_the_comparison,

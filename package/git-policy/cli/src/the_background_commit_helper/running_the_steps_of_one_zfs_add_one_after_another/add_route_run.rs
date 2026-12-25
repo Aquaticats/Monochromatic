@@ -297,12 +297,9 @@ fn run_the_route(
         overlay,
         quiet: plan.quiet,
         stops: &stops,
-        out: std::cell::RefCell::new(Vec::new()),
+        out: std::cell::RefCell::new(preflight.warnings.clone()),
         holder_wait: TheWaitForAHolderToLeave::for_an_add(),
     };
-    for warning in preflight.warnings.iter() {
-        steps.out.borrow_mut().push(warning.clone());
-    }
     // What: continue the proof settle a killed add left before any phase check reads the record, ...
     // Why:  the marker names whether the killed command was retrying, falling back, or filling a kept clone,
     //  and a fallback finishes the worktree with Git's own checkout at this same slot.

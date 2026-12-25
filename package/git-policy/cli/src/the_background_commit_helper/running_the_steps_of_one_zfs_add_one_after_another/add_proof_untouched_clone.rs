@@ -55,9 +55,11 @@ use super::add_proof_shared_by_the_settle_and_the_comparison::{
 use super::add_proof_objects::TheProofPlace;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
+    unmount_a_recorded_clone,
+};
+use super::add_proof_mount_request_back::{
     a_mount_is_asked_for,
     cancel_a_pending_mount,
-    unmount_a_recorded_clone,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_own_destroy::TheWaitAnAddLends;
 use super::add_proof_unmounted_clone::{
