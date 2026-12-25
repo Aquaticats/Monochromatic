@@ -439,7 +439,7 @@ pub(crate) fn existing_removal_of_this_worktree(
     work_dir: &Path,
     item: &WorkItem,
 ) -> Option<WorkItem> {
-    let folder_stands: bool = Path::new(item.parent.as_str()).exists();
+    let folder_stands: bool = false;
     // A finished record counts only when the folder it names is gone; waiting and claimed ones always count.
     let mut states_to_check: Vec<&str> = vec![PENDING];
     if !folder_stands {
