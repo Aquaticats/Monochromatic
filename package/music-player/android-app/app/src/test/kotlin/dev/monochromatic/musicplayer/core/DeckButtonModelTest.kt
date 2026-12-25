@@ -53,6 +53,19 @@ class DeckButtonModelTest {
     }
 
     @Test
+    fun aLetterGrowsWithTheTextOnlyAsFarAsItsQuarterHoldsIt() {
+        val narrow = 0.6f
+        val wide = 1.1f
+        val normal: (Int) -> Float = { sp -> sp.toFloat() }
+        val doubled: (Int) -> Float = { sp -> sp * 2f }
+        assertEquals(DeckButtonValues.LETTER_SP.toFloat(), deckLetterSizeDp(narrow, normal), TOLERANCE)
+        assertEquals(DeckButtonValues.WIDE_LETTER_SP.toFloat(), deckLetterSizeDp(wide, normal), TOLERANCE)
+        assertEquals(DeckButtonValues.LETTER_MAX_DP.toFloat(), deckLetterSizeDp(narrow, doubled), TOLERANCE)
+        // Wider than the quarter even at the smaller size: shrunk until it fits.
+        assertEquals(DeckButtonValues.QUARTER_DP / 1.6f, deckLetterSizeDp(1.6f, doubled), TOLERANCE)
+    }
+
+    @Test
     fun theStatusTellsTheCaseThatSaysMost() {
         fun status(
             hasTracks: Boolean = true,

@@ -35,7 +35,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -482,7 +481,7 @@ class PlayerWithoutTracksWiringTest {
 
     /** In an area too short for pinned buttons the whole message scrolls, so both buttons can still be brought up. */
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    @Config(qualifiers = "w360dp-h400dp-xhdpi")
     fun aShortAreaScrollsBothButtonsIntoView() {
         RuntimeEnvironment.setFontScale(2f)
         show()
@@ -492,7 +491,6 @@ class PlayerWithoutTracksWiringTest {
         }
         for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
             composeTestRule.onNodeWithText(label).performScrollTo()
-            println("DECKDBG $label ${composeTestRule.onNodeWithText(label).getUnclippedBoundsInRoot()} area ${tagBounds(TRACK_LIST_PLACEHOLDER_TAG)} root ${composeTestRule.onRoot().getUnclippedBoundsInRoot()} button ${composeTestRule.onAllNodes(hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes().map { it.boundsInRoot }}")
             composeTestRule.onNodeWithText(label).assertIsDisplayed()
         }
     }

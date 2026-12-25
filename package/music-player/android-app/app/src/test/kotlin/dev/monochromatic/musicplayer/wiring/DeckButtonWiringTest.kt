@@ -239,7 +239,19 @@ class DeckButtonWiringTest {
     }
 
     @Test
+    fun nothingIsDrawnBetweenTheQuarters() {
+        show()
+        val pixels = rule.onNodeWithTag(DECK_BUTTON_TAG).captureToImage().toPixelMap()
+        // Above the upper quarters and left of the start quarters, on both middle lines and just beside them.
+        val middle: Int = pixels.width / 2
+        val near: Int = DeckButtonValues.QUARTER_GAP_DP * 2
+        assertEquals("upright middle line", pixels[middle - near, near * 2], pixels[middle, near * 2])
+        assertEquals("level middle line", pixels[near * 2, middle - near], pixels[near * 2, middle])
+    }
+
+    @Test
     fun theFirstCharacterIsWhatAReaderSeesFirst() {
+        assertEquals("0", firstShownCharacter("01 Paper Boats"))
         assertEquals("H", firstShownCharacter("  Harbour"))
         assertEquals("\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67", firstShownCharacter(
             "\u200B\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67 family",

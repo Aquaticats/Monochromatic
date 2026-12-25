@@ -10,37 +10,39 @@ package dev.monochromatic.musicplayer
 // const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 // ```
 import android.icu.text.BreakIterator
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.monochromatic.musicplayer.core.DeckButtonValues
 import dev.monochromatic.musicplayer.core.DeckStatus
 import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.core.deckLetterSizeDp
 import dev.monochromatic.musicplayer.core.deckStatus
 
 /** Shown for a name that is empty. */
 private const val EN_DASH: String = "\u2013"
 
-/** Side of one quarter's box, wide enough for an icon and no wider than a quarter of the disc. */
-private val QUARTER_BOX: Dp = (DeckButtonValues.DIAMETER_DP * DeckButtonValues.LETTER_MAX_WIDTH).dp
+/** Side of one quarter's square. */
+private val QUARTER_BOX: Dp = DeckButtonValues.QUARTER_DP.dp
 
 /**
  * Code points that draw nothing although they are neither spaces nor control characters.
@@ -118,23 +120,16 @@ private fun statusIcon(status: DeckStatus): ImageVector = when (status) {
     DeckStatus.CANNOT_BE_PLAYED -> DECK_FAILED_ICON
 }
 
-/** The four quarters and the thin cross between them; the disc under them is drawn by the stage. */
+/** The four quarters, with nothing between them; the disc under them is drawn by the stage. */
 @Composable
 internal fun deckButtonQuarters(face: DeckFace) {
     /** Colour of everything on the secondary container. */
     val content: Color = MaterialTheme.colorScheme.onSecondaryContainer
     /** Distance of a quarter's centre from the disc's centre. */
-    val shift: Dp = (DeckButtonValues.DIAMETER_DP * DeckButtonValues.QUARTER_OFFSET).dp
+    val shift: Dp = (DeckButtonValues.QUARTER_GAP_DP + DeckButtonValues.QUARTER_DP / 2).dp
     // What:     `clearAndSetSemantics { }` hides the children from screen readers.
     // Why:      The button is one target that says one sentence, not two letters and two pictures.
     Box(modifier = Modifier.fillMaxSize().clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-        // What:     `Canvas` is a box that draws shapes itself.
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val line: Color = content.copy(alpha = DeckButtonValues.SEPARATOR_ALPHA)
-            val width: Float = DeckButtonValues.EDGE_DP.dp.toPx()
-            drawLine(line, Offset(center.x, 0f), Offset(center.x, size.height), width)
-            drawLine(line, Offset(0f, center.y), Offset(size.width, center.y), width)
-        }
         // `offset` mirrors x in a right-to-left layout, so the album stays at the start of the reading order.
         quarterLetter(name = face.folder, color = content, x = -shift, y = -shift)
         quarterLetter(name = face.title, color = content, x = shift, y = -shift)
@@ -155,21 +150,24 @@ private fun quarterLetter(name: String, color: Color, x: Dp, y: Dp) {
     val shown: String = character.ifEmpty { EN_DASH }
     val large: TextStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
     // What:     `rememberTextMeasurer()` measures text before it is drawn, like a canvas `measureText`.
-    // Why:      A character too wide for its quarter takes the small size; wider still, it is cut at the box.
+    // Why:      The size depends on how wide this character is, so a very wide one still fits its quarter.
     val measured: Int = rememberTextMeasurer().measure(shown, large).size.width
-    val fits: Boolean = measured <= with(androidx.compose.ui.platform.LocalDensity.current) { QUARTER_BOX.toPx() }
-    val style: TextStyle = if (fits) {
-        large
-    } else {
-        MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+    // What:     `with(density) { }` lets `sp` and `dp` values turn themselves into one another.
+    val size: TextUnit = with(LocalDensity.current) {
+        deckLetterSizeDp(
+            widthPerSize = measured / large.fontSize.toPx(),
+            scaledDp = { sp -> sp.sp.toDp().value },
+        ).dp.toSp()
     }
-    Box(modifier = Modifier.offset(x, y).size(QUARTER_BOX).clipToBounds(), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.offset(x, y).size(QUARTER_BOX), contentAlignment = Alignment.Center) {
         Text(
             text = shown,
-            style = style,
+            style = large.copy(fontSize = size, lineHeight = size),
             color = if (character.isEmpty()) color.copy(alpha = DeckButtonValues.EMPTY_ALPHA) else color,
             maxLines = 1,
             softWrap = false,
+            // The line may stand a little past the square; the ink does not.
+            modifier = Modifier.wrapContentSize(unbounded = true),
         )
     }
 }
@@ -181,7 +179,7 @@ private fun quarterIcon(icon: ImageVector, color: Color, x: Dp, y: Dp) {
         imageVector = icon,
         contentDescription = null,
         tint = color,
-        modifier = Modifier.offset(x, y).size(DeckButtonValues.ICON_DP.dp),
+        modifier = Modifier.offset(x, y).size(DeckButtonValues.QUARTER_DP.dp),
     )
 }
 
@@ -199,8 +197,8 @@ private fun modeQuarter(mode: PlaybackMode, color: Color, x: Dp, y: Dp) {
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier
-                    .offset(x, y + (DeckButtonValues.ICON_DP * 0.04f).dp)
-                    .size((DeckButtonValues.ICON_DP / 2).dp),
+                    .offset(x, y + (DeckButtonValues.QUARTER_DP * 0.04f).dp)
+                    .size((DeckButtonValues.QUARTER_DP / 2).dp),
             )
         }
     }

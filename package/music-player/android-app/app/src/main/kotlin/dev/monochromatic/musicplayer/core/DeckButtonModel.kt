@@ -26,19 +26,22 @@ import kotlin.math.sin
  */
 object DeckButtonValues {
     // Sizes in density-independent pixels (dp), which TS writers know as CSS pixels.
-    const val DIAMETER_DP: Int = 80
+    const val DIAMETER_DP: Int = 56
     const val MARGIN_DP: Int = 16
     const val CARD_MAX_WIDTH_DP: Int = 480
     const val CARD_CORNER_DP: Int = 12
     const val EDGE_DP: Int = 1
     const val ELEVATION_DP: Int = 6
-    const val ICON_DP: Int = 24
-    /** Distance of each quarter's centre from the disc's centre, both ways, as a share of the diameter. */
-    const val QUARTER_OFFSET: Float = 0.2f
-    /** A letter wider than this share of the diameter takes the smaller size. */
-    const val LETTER_MAX_WIDTH: Float = 0.34f
-    /** Strength of the cross lines and of the en dash that stands for an empty name. */
-    const val SEPARATOR_ALPHA: Float = 0.35f
+    /** Side of the square a letter or mark takes in its quarter (the owner's math: 16 in a circle of 56). */
+    const val QUARTER_DP: Int = 16
+    /** Room between a quarter's square and the disc's middle lines, which are not drawn. */
+    const val QUARTER_GAP_DP: Int = 2
+    /** The typography's letter size at normal text, and the next smaller one for a very wide character. */
+    const val LETTER_SP: Int = 16
+    const val WIDE_LETTER_SP: Int = 14
+    /** Largest letter whose capitals still stand inside the quarter's square, in dp. */
+    const val LETTER_MAX_DP: Int = 22
+    /** Strength of the en dash that stands for an empty name. */
     const val EMPTY_ALPHA: Float = 0.6f
     /** Track rows the list must keep in view beside the full deck. */
     const val ROWS_KEPT: Int = 2
@@ -183,4 +186,28 @@ fun deckButtonDescription(title: String, status: DeckStatus, mode: String): Stri
     val what: String = title.ifEmpty { "No track" }
     // What:     `"$name"` inside a string is Kotlin's `${name}`.
     return "$what. ${status.spoken}. Mode: $mode. Opens the playback controls."
+}
+
+/**
+ * Picks the size of one letter of the button. It grows with the system's text size as far as it fits its quarter;
+ * the button does not grow. A character wider than the quarter at the usual size starts from the next smaller one.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function deckLetterSizeSp(a: { widthPerSize: number; dpPerSp: (sp: number) => number }): { sp: number; dp: number }
+ * ```
+ *
+ * @param widthPerSize width of the character divided by the font size it was measured at.
+ * @param scaledDp turns a typography size into the dp the system's text size makes of it.
+ * @returns font size in dp.
+ */
+fun deckLetterSizeDp(widthPerSize: Float, scaledDp: (Int) -> Float): Float {
+    val wide: Boolean = widthPerSize * DeckButtonValues.LETTER_SP > DeckButtonValues.QUARTER_DP
+    val nominal: Int = if (wide) DeckButtonValues.WIDE_LETTER_SP else DeckButtonValues.LETTER_SP
+    // What:     `minOf` is TS's `Math.min`.
+    return minOf(
+        scaledDp(nominal),
+        DeckButtonValues.QUARTER_DP / widthPerSize,
+        DeckButtonValues.LETTER_MAX_DP.toFloat(),
+    )
 }
