@@ -67,6 +67,95 @@ const LOOPBACK_HOSTNAMES: ReadonlySet<string> = new Set([
 //region Comparison
 
 /**
+ The empty control page and the places each side may request, held open until the comparison scope ends.
+ */
+type HeldComparisonPlaces = AsyncDisposable & {
+  /**
+   URL the empty control page is loaded from.
+   */
+  readonly emptyPageUrl: string;
+  /**
+   Folders the subject may request files from.
+   */
+  readonly subjectAllowedFolders: readonly string[];
+  /**
+   Origins the subject may request from.
+   */
+  readonly subjectAllowedOrigins: readonly string[];
+  /**
+   Folders the control may request files from.
+   */
+  readonly controlAllowedFolders: readonly string[];
+  /**
+   Origins the control may request from.
+   */
+  readonly controlAllowedOrigins: readonly string[];
+};
+
+/**
+ Holds the empty control page open for a comparison: a loopback HTTP server for a served page, or an empty file in a
+ temporary folder beside a file page's built files.
+
+ @param pageUrl - file URL of the built page or loopback HTTP URL of the served page
+
+ @param subjectUrl - parsed address of the page under test
+
+ @returns the control URL and each side's allowed folders and origins, disposed when its scope ends
+
+ @throws when the control page cannot be served or written
+ */
+async function holdComparisonPlaces({
+  pageUrl,
+  subjectUrl,
+}: {
+  readonly pageUrl: string;
+  readonly subjectUrl: URL;
+},): Promise<HeldComparisonPlaces> {
+  if (subjectUrl.protocol === 'http:') {
+    const emptyPage = await startEmptyPageServer();
+    return {
+      emptyPageUrl: emptyPage.url,
+      subjectAllowedFolders: [],
+      subjectAllowedOrigins: [subjectUrl.origin,],
+      controlAllowedFolders: [],
+      controlAllowedOrigins: [new URL(emptyPage.url,).origin,],
+      async [Symbol.asyncDispose](): Promise<void> {
+        await emptyPage[Symbol.asyncDispose]();
+      },
+    };
+  }
+  const emptyFolder = await usingTempDirectory({ prefix: 'empty-page-for-a-speed-test-', },);
+  try {
+    const builtPagePath = fileURLToPath(pageUrl,);
+    const builtFolder = dirname(builtPagePath,);
+    const emptyPagePath = join(
+      emptyFolder.path,
+      EMPTY_PAGE_FILE_NAME,
+    );
+    await writeFile(
+      emptyPagePath,
+      EMPTY_PAGE_HTML,
+      'utf8',
+    );
+    return {
+      emptyPageUrl: pathToFileURL(emptyPagePath,)
+        .href,
+      subjectAllowedFolders: [builtFolder,],
+      subjectAllowedOrigins: [],
+      controlAllowedFolders: [emptyFolder.path,],
+      controlAllowedOrigins: [],
+      async [Symbol.asyncDispose](): Promise<void> {
+        await emptyFolder[Symbol.asyncDispose]();
+      },
+    };
+  }
+  catch (error) {
+    await emptyFolder[Symbol.asyncDispose]();
+    throw error;
+  }
+}
+
+/**
  What the comparison is told.
  */
 export type BuiltPageAgainstEmptyPageRequest = {
@@ -149,81 +238,14 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
    Parsed address of the page under test.
    */
   const subjectUrl = new URL(pageUrl,);
-  /**
-   Whether the page comes from an HTTP server rather than a built file.
-   */
-  const served = subjectUrl.protocol === 'http:';
-  if ((!served) && (subjectUrl.protocol !== 'file:'))
+  if ((subjectUrl.protocol !== 'http:') && (subjectUrl.protocol !== 'file:'))
     throw new Error(`a timed page must be a file:// URL or a loopback http:// URL, got ${pageUrl}`,);
-  if (served && !LOOPBACK_HOSTNAMES.has(subjectUrl.hostname,))
+  if ((subjectUrl.protocol === 'http:') && (!LOOPBACK_HOSTNAMES.has(subjectUrl.hostname,)))
     throw new Error(`a served timed page must be on a loopback address, got ${subjectUrl.host}`,);
-  /**
-   Loopback server of the empty control page, absent for a file page.
-   */
-  await using servedControl = served ? await startEmptyPageServer() : undefined;
-  /**
-   Folder of the file control page, absent for a served page.
-   */
-  await using fileControl = served ? undefined : await usingTempDirectory({ prefix: 'empty-page-for-a-speed-test-', },);
-  /**
-   URL the control page is loaded from.
-   */
-  let emptyPageUrl: string;
-  /**
-   Folders the subject may request files from.
-   */
-  let subjectAllowedFolders: readonly string[];
-  /**
-   Origins the subject may request from.
-   */
-  let subjectAllowedOrigins: readonly string[];
-  /**
-   Folders the control may request files from.
-   */
-  let controlAllowedFolders: readonly string[];
-  /**
-   Origins the control may request from.
-   */
-  let controlAllowedOrigins: readonly string[];
-  if (served) {
-    if (servedControl === undefined)
-      throw new Error('the empty page server of a served comparison is missing',);
-    emptyPageUrl = servedControl.url;
-    subjectAllowedFolders = [];
-    subjectAllowedOrigins = [subjectUrl.origin,];
-    controlAllowedFolders = [];
-    controlAllowedOrigins = [new URL(emptyPageUrl,).origin,];
-  }
-  else {
-    if (fileControl === undefined)
-      throw new Error('the file control folder of a built page comparison is missing',);
-    /**
-     Path on disk of the built page.
-     */
-    const builtPagePath = fileURLToPath(pageUrl,);
-    /**
-     Folder whose files the built page may read.
-     */
-    const builtFolder = dirname(builtPagePath,);
-    /**
-     Path of the empty control page, in its own folder outside the checkout.
-     */
-    const emptyPagePath = join(
-      fileControl.path,
-      EMPTY_PAGE_FILE_NAME,
-    );
-    await writeFile(
-      emptyPagePath,
-      EMPTY_PAGE_HTML,
-      'utf8',
-    );
-    emptyPageUrl = pathToFileURL(emptyPagePath,)
-      .href;
-    subjectAllowedFolders = [builtFolder,];
-    subjectAllowedOrigins = [];
-    controlAllowedFolders = [fileControl.path,];
-    controlAllowedOrigins = [];
-  }
+  await using places = await holdComparisonPlaces({
+    pageUrl,
+    subjectUrl,
+  },);
   /**
    Headless Chromium hosting every turn of both sides.
    */
@@ -256,8 +278,8 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
       return await pageTurnMs({
         browser,
         targetUrl: pageUrl,
-        allowedFolders: subjectAllowedFolders,
-        allowedOrigins: subjectAllowedOrigins,
+        allowedFolders: places.subjectAllowedFolders,
+        allowedOrigins: places.subjectAllowedOrigins,
         answerFirstUse,
         what,
       },);
@@ -265,9 +287,9 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
     control: async function emptyPageTurn(): Promise<number> {
       return await pageTurnMs({
         browser,
-        targetUrl: emptyPageUrl,
-        allowedFolders: controlAllowedFolders,
-        allowedOrigins: controlAllowedOrigins,
+        targetUrl: places.emptyPageUrl,
+        allowedFolders: places.controlAllowedFolders,
+        allowedOrigins: places.controlAllowedOrigins,
         what,
       },);
     },

@@ -15,9 +15,6 @@ import {
   createServer,
   type Server,
 } from 'node:http';
-import type {
-  AddressInfo,
-} from 'node:net';
 
 //region Constants
 
@@ -41,6 +38,11 @@ const ANY_FREE_PORT = 0;
  */
 const HTML_CONTENT_TYPE = 'text/html; charset=utf-8';
 
+/**
+ HTTP status of a successful response.
+ */
+const HTTP_OK = 200;
+
 //endregion Constants
 
 //region Server
@@ -60,8 +62,6 @@ export type EmptyPageServer = AsyncDisposable & {
  Closes one HTTP server and every connection still open to it.
 
  @param server - server to close
-
- @returns when the server has closed
 
  @example
  ```ts
@@ -99,10 +99,13 @@ export async function startEmptyPageServer(): Promise<EmptyPageServer> {
   /**
    Server that answers every request with the empty document.
    */
-  const server = createServer(function answerWithEmptyPage(request, response,) {
+  const server = createServer(function answerWithEmptyPage(
+    request,
+    response,
+  ) {
     request.resume();
     response.writeHead(
-      200,
+      HTTP_OK,
       { 'content-type': HTML_CONTENT_TYPE, },
     );
     response.end(EMPTY_PAGE_HTML,);
@@ -116,9 +119,11 @@ export async function startEmptyPageServer(): Promise<EmptyPageServer> {
     'listening',
   );
   /**
-   Address the server bound, known to be a TCP address on loopback.
+   Address the server bound.
    */
-  const address = server.address() as AddressInfo;
+  const address = server.address();
+  if ((address === null) || ((typeof address) === 'string'))
+    throw new Error('the empty page server did not report a TCP address on loopback',);
   return {
     url: `http://${LOOPBACK_HOST}:${String(address.port,)}/`,
     async [Symbol.asyncDispose](): Promise<void> {

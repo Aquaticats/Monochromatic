@@ -24,9 +24,6 @@ import {
   createServer,
   type Server,
 } from 'node:http';
-import type {
-  AddressInfo,
-} from 'node:net';
 import {
   join,
 } from 'node:path';
@@ -248,7 +245,9 @@ async function startFeedServer(): Promise<{
     server,
     'listening',
   );
-  const address = server.address() as AddressInfo;
+  const address = server.address();
+  if ((address === null) || ((typeof address) === 'string'))
+    throw new Error('the stand-in feed server did not report a TCP address on loopback',);
   return {
     server,
     proxyUrl: `http://${LOOPBACK_HOST}:${String(address.port,)}`,
@@ -287,7 +286,9 @@ async function freeLoopbackPort(): Promise<number> {
     probe,
     'listening',
   );
-  const address = probe.address() as AddressInfo;
+  const address = probe.address();
+  if ((address === null) || ((typeof address) === 'string'))
+    throw new Error('the free port probe did not report a TCP address on loopback',);
   const { port, } = address;
   await closeServerAndConnections(probe,);
   return port;
