@@ -111,9 +111,12 @@ function contextCountingReports({
   readonly context: RuleContext;
   readonly reported: ReportCounter;
 },): RuleContext {
-  const counted: unknown = context.extend({},);
+  const counted: unknown = Object.setPrototypeOf(
+    {},
+    context,
+  );
   if (!isRuleContext(counted,))
-    throw new Error('extended rule context lacks the fields a rule context exposes',);
+    throw new Error('derived rule context lacks the fields a rule context exposes',);
   Object.defineProperty(
     counted,
     'report',
