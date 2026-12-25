@@ -182,8 +182,6 @@ fn run_with<W: Write, E: Write>(
     // `mut` lets the failure flag change while the loop runs.
     let mut failed: bool = false;
     for path in cli.paths {
-        // A planted extra read to show the disk work test turns red; removed in the next commit.
-        let _planted_read: io::Result<Vec<u8>> = std::fs::read(&path);
         // `ResolveOptions` is a struct literal: every field is named here.
         let options: ResolveOptions = ResolveOptions {
             emit_diagnostics: false,
