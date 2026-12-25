@@ -148,6 +148,7 @@ fn copy_input(
 /// ```
 pub fn materialize_mirror(root: &Path) {
     copy_fixture_tree(fixture_root().join("workspace").as_path(), root);
+    crate::recorded_wrapper_crates::declare_recorded_crates(&root.join("package"));
     copy_input(root, "chromapm.lock.json", "chromapm.lock.json");
     copy_input(
         root,

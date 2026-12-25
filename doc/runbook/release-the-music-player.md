@@ -196,7 +196,9 @@ and fails loudly on:
     The push starts the production workflow.
 
 5.  Watch the run:
-    `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
+    `gh run list --workflow music-player-release.yml` and
+    `gh run watch <run id> --interval 60`
+    ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
     Check the platform plan in the `detect` summary and confirm the release job actually ran.
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.

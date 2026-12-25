@@ -99,16 +99,23 @@ impl Controller {
         }
         // The drive is back under another path: the restore below loads the track from there.
         drop(self.stop_letting_go());
+        // During a visit the session holds the chosen folder's place, so the visit's own is taken from the player.
+        let playing_here: Option<PathBuf> = self.queue.current_path().cloned();
+        let position_here: f64 = self.audible_secs();
         // The place is stored under the old path before the session is read, so the newest one is followed.
         self.leave_the_folder();
         let session: Session = Session::load();
         let mut saved: Option<PathBuf> = None;
-        if let Some(below) = session.selected {
+        let mut position: f64 = session.position_secs;
+        if self.music_folder_start.away_from_the_chosen_folder {
+            saved = playing_here;
+            position = position_here;
+        } else if let Some(below) = session.selected {
             saved = Some(before.join(below));
         }
         let selected: Option<PathBuf> = self.follow_the_folder(&before, &now, saved);
         let mode: PlaybackMode = self.queue.playback_mode();
-        self.start_restore(now, selected, session.position_secs, self.volume, mode);
+        self.start_restore(now, selected, position, mode);
     }
 
     /// Take the saved folder along to the path its drive is mounted at now:

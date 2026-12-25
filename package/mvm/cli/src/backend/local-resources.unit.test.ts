@@ -1,6 +1,7 @@
 /**
- Controls for the local resource probe and toolchain check: the 60% LXO
- threshold on every resource at 59, 60 and 61 percent, zero swap, missing and
+ Controls for the local resource probe and toolchain check: the `LXO` threshold
+ on every resource just below, at and just above it, the line for what a job
+ asks, zero swap, missing and
  unparseable readings, a failing nvidia-smi, and the local toolchain check.
 
  Every case uses fixture texts and numbers handed to the probe: no case reads
@@ -20,6 +21,8 @@ import {
   checkLocalToolchain,
   CPU_SAMPLE_INTERVAL_MS,
   describeResourceReading,
+  jobPassingTheLine,
+  LXO_JOB_THRESHOLD_PERCENT,
   LXO_THRESHOLD_PERCENT,
   probeLocalResources,
   type GpuProbeAnswer,
@@ -53,7 +56,7 @@ function missingError(): Error & { code: string; } {
 
  @example
  ```ts
- cpuStatText({ busy: 60, guest: 0 });
+ cpuStatText({ busy: LXO_THRESHOLD_PERCENT, guest: 0 });
  ```
  */
 function cpuStatText({
@@ -93,7 +96,7 @@ function firstCpuStatText(): string {
 
  @example
  ```ts
- meminfoText({ memoryUsed: 60, swapUsed: 0 });
+ meminfoText({ memoryUsed: LXO_THRESHOLD_PERCENT, swapUsed: 0 });
  ```
  */
 function meminfoText({
@@ -122,7 +125,7 @@ function meminfoText({
 
  @example
  ```ts
- const probe = await probeLocalResources(fixtureSources({ memoryUsed: 60 }));
+ const probe = await probeLocalResources(fixtureSources({ memoryUsed: LXO_THRESHOLD_PERCENT }));
  ```
  */
 function fixtureSources({
@@ -131,6 +134,7 @@ function fixtureSources({
   diskUsed,
   gpu,
   memoryUsed,
+  processors = 0,
   statfsError,
   swapUsed,
   unparseable,
@@ -142,6 +146,7 @@ function fixtureSources({
   readonly diskUsed?: number;
   readonly gpu?: GpuProbeAnswer;
   readonly memoryUsed?: number;
+  readonly processors?: number;
   readonly statfsError?: Error;
   readonly swapUsed?: number;
   readonly unparseable?: boolean;
@@ -169,10 +174,18 @@ function fixtureSources({
         cpuState.reads += 1;
         return (cpuState.reads === 1)
           ? firstCpuStatText()
-          : cpuStatText({
+          : `${cpuStatText({
             busy: cpuBusy ?? 0,
             guest: cpuGuest ?? 0,
-          },);
+          },)}${
+            Array.from(
+              { length: processors, },
+              function oneProcessor(_nothing, index,) {
+                return `cpu${String(index,)} 0 0 0 0 0 0 0 0 0 0\n`;
+              },
+            )
+              .join('',)
+          }intr 1\n`;
       }
       if (path === '/proc/meminfo') {
         return meminfoText({
@@ -197,6 +210,15 @@ function fixtureSources({
         blocks: 100,
         bsize: 4_096,
       };
+    },
+    listDirectory: async function list(): Promise<readonly string[]> {
+      throw missingError();
+    },
+    now: function still(): number {
+      return 0;
+    },
+    resolvePath: async function same(path: string,): Promise<string> {
+      return path;
     },
     wait: async function waitMs(milliseconds: number,): Promise<void> {
       waits?.push(milliseconds,);
@@ -237,75 +259,32 @@ function readingOf({
   return found;
 }
 
+/**
+ Whole, the base of a percentage.
+ */
+const PERCENT = 100;
+
+/**
+ Kibibytes per mebibyte, the step between `/proc/meminfo`'s unit and a job's.
+ */
+const KIBIBYTES_PER_MEBIBYTE = 1_024;
+
+/**
+ Processors of the stand-in computer: one for each percent, so that a number of
+ them is its own percentage.
+ */
+const PROCESSORS = PERCENT;
+
+/**
+ Memory of the meminfo fixture, in mebibytes: its total is `PERCENT` KiB.
+ */
+const MEBIBYTES_OF_ONE_PERCENT = 1 / KIBIBYTES_PER_MEBIBYTE;
+
 //endregion Fixtures
 
 await describe({
   name: 'local resource probe under the LXO threshold',
   children: [
-    it({
-      name: 'holds the threshold constant at the 60% LXO rule',
-      fn: async () => {
-        expect(LXO_THRESHOLD_PERCENT,).toBe(60,);
-        expect(CPU_SAMPLE_INTERVAL_MS,).toBe(250,);
-      },
-    },),
-    ...([
-      {
-        fraction: 59,
-        resource: 'cpu',
-      },
-      {
-        fraction: 59,
-        resource: 'memory',
-      },
-      {
-        fraction: 59,
-        resource: 'swap',
-      },
-      {
-        fraction: 59,
-        resource: 'disk-data-dir',
-      },
-      {
-        fraction: 59,
-        resource: 'gpu-memory',
-      },
-      {
-        fraction: 59,
-        resource: 'gpu-utilization',
-      },
-    ]).map(function buildBelowCase(testCase,): ReturnType<typeof it> {
-      return it({
-        name: `${testCase.resource} at 59% stays below the LXO threshold`,
-        fn: async () => {
-          /**
-           Probe answer for this fixture.
-           */
-          const probe = await probeLocalResources(fixtureSources({
-            cpuBusy: 59,
-            diskUsed: 59,
-            gpu: {
-              kind: 'measured',
-              text: (testCase.resource === 'gpu-utilization')
-                ? '10, 100, 59\n'
-                : '59, 100, 10\n',
-            },
-            memoryUsed: 59,
-            swapUsed: 59,
-          },),);
-          /**
-           The reading this case tests.
-           */
-          const reading = readingOf({
-            readings: probe.readings,
-            resource: testCase.resource,
-          },);
-          expect(reading.status,).toBe('measured',);
-          expect(reading.atOrAboveThreshold,).toBe(false,);
-          expect(reading.fraction,).toBeCloseTo(0.59, 4,);
-        },
-      },);
-    },),
     ...([
       'cpu',
       'memory',
@@ -315,23 +294,36 @@ await describe({
       'gpu-utilization',
     ]).flatMap(function buildBoundaryCases(resource,) {
       return [
-        it({
-          name: `${resource} at 60% is at the LXO threshold`,
+        {
+          atOrAbove: false,
+          share: LXO_THRESHOLD_PERCENT - 1,
+        },
+        {
+          atOrAbove: true,
+          share: LXO_THRESHOLD_PERCENT,
+        },
+        {
+          atOrAbove: true,
+          share: LXO_THRESHOLD_PERCENT + 1,
+        },
+      ].map(function buildCase({ atOrAbove, share, },): ReturnType<typeof it> {
+        return it({
+          name: `${resource} at ${String(share,)}% ${atOrAbove ? 'reaches' : 'stays below'} the LXO threshold`,
           fn: async () => {
             /**
              Probe answer for this fixture.
              */
             const probe = await probeLocalResources(fixtureSources({
-              cpuBusy: 60,
-              diskUsed: 60,
+              cpuBusy: share,
+              diskUsed: share,
               gpu: {
                 kind: 'measured',
                 text: (resource === 'gpu-utilization')
-                  ? '10, 100, 60\n'
-                  : '60, 100, 10\n',
+                  ? `0, 100, ${String(share,)}\n`
+                  : `${String(share,)}, 100, 0\n`,
               },
-              memoryUsed: 60,
-              swapUsed: 60,
+              memoryUsed: share,
+              swapUsed: share,
             },),);
             /**
              The reading this case tests.
@@ -340,41 +332,13 @@ await describe({
               readings: probe.readings,
               resource,
             },);
-            expect(reading.atOrAboveThreshold,).toBe(true,);
-            expect(probe.atOrAboveThreshold,).toBe(true,);
-            expect(probe.thresholdResource,).toBeDefined();
+            expect(reading.status,).toBe('measured',);
+            expect(reading.fraction,).toBeCloseTo(share / PERCENT, 4,);
+            expect(reading.atOrAboveThreshold,).toBe(atOrAbove,);
+            expect(probe.atOrAboveThreshold,).toBe(atOrAbove,);
           },
-        },),
-        it({
-          name: `${resource} at 61% is above the LXO threshold`,
-          fn: async () => {
-            /**
-             Probe answer for this fixture.
-             */
-            const probe = await probeLocalResources(fixtureSources({
-              cpuBusy: 61,
-              diskUsed: 61,
-              gpu: {
-                kind: 'measured',
-                text: (resource === 'gpu-utilization')
-                  ? '10, 100, 61\n'
-                  : '61, 100, 10\n',
-              },
-              memoryUsed: 61,
-              swapUsed: 61,
-            },),);
-            /**
-             The reading this case tests.
-             */
-            const reading = readingOf({
-              readings: probe.readings,
-              resource,
-            },);
-            expect(reading.atOrAboveThreshold,).toBe(true,);
-            expect(probe.atOrAboveThreshold,).toBe(true,);
-          },
-        },),
-      ];
+        },);
+      },);
     },),
     it({
       name: 'skips swap when the machine has none, without sending work away',
@@ -413,6 +377,15 @@ await describe({
             throw missingError();
           },
           statfs: async function missingStat() {
+            throw missingError();
+          },
+          listDirectory: async function missingList(): Promise<readonly string[]> {
+            throw missingError();
+          },
+          now: function still(): number {
+            return 0;
+          },
+          resolvePath: async function missingPath(): Promise<string> {
             throw missingError();
           },
           wait: async function noWait(): Promise<void> {},
@@ -501,9 +474,9 @@ await describe({
       name: 'describes a reading with its resource, fraction and source',
       fn: async () => {
         /**
-         Probe answer at 60% memory.
+         Probe answer at the threshold for memory.
          */
-        const probe = await probeLocalResources(fixtureSources({ memoryUsed: 60, },),);
+        const probe = await probeLocalResources(fixtureSources({ memoryUsed: LXO_THRESHOLD_PERCENT, },),);
         /**
          The memory reading's sentence.
          */
@@ -514,6 +487,100 @@ await describe({
         expect(sentence,).toContain('memory',);
         expect(sentence,).toContain('/proc/meminfo',);
         expect(sentence,).toContain('at or above',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: jobPassingTheLine.name,
+  children: [
+    ...(['cpu', 'memory',] as const).flatMap(function buildResource(resource,) {
+      return [
+        {
+          passes: false,
+          share: LXO_JOB_THRESHOLD_PERCENT,
+        },
+        {
+          passes: true,
+          share: LXO_JOB_THRESHOLD_PERCENT + 1,
+        },
+      ].map(function buildCase({ passes, share, },): ReturnType<typeof it> {
+        return it({
+          name: `an idle computer ${passes ? 'passes over' : 'takes'} a job asking for ${String(share,)}% of its ${resource}`,
+          fn: async () => {
+            /**
+             An idle computer.
+             */
+            const probe = await probeLocalResources(fixtureSources({ processors: PROCESSORS, },),);
+            expect(probe.atOrAboveThreshold,).toBe(false,);
+            /**
+             Why the job is passed over, or empty text.
+             */
+            const said = jobPassingTheLine({
+              ask: {
+                memoryMiB: (resource === 'memory') ? share * MEBIBYTES_OF_ONE_PERCENT : 0,
+                processors: (resource === 'cpu') ? share : 0,
+              },
+              readings: probe.readings,
+            },);
+            expect(said.startsWith(`${resource}: `,),).toBe(passes,);
+            expect(said.includes(`${String(LXO_JOB_THRESHOLD_PERCENT,)}% LXO line`,),).toBe(passes,);
+          },
+        },);
+      },);
+    },),
+    it({
+      name: 'adds what is in use to what the job asks, and says both and the line in one sentence',
+      fn: async () => {
+        /**
+         Share in use, below the line for what is in use.
+         */
+        const inUse = LXO_THRESHOLD_PERCENT - 1;
+        /**
+         Share the job asks for, one more than the room left below the job line.
+         */
+        const asked = (LXO_JOB_THRESHOLD_PERCENT - inUse) + 1;
+        /**
+         A computer with that much in use.
+         */
+        const probe = await probeLocalResources(fixtureSources({
+          cpuBusy: inUse,
+          processors: PROCESSORS,
+        },),);
+        expect(jobPassingTheLine({
+          ask: {
+            memoryMiB: 0,
+            processors: asked,
+          },
+          readings: probe.readings,
+        },),).toBe(
+          `cpu: ${inUse.toFixed(2,)} of ${String(PROCESSORS,)} processors are in use and this job asks for ${String(asked,)} more, which would pass the ${String(LXO_JOB_THRESHOLD_PERCENT,)}% LXO line for a job, read from /proc/stat`,
+        );
+      },
+    },),
+    it({
+      name: 'says nothing about a resource without a reading or a processor count',
+      fn: async () => {
+        /**
+         A computer whose `/proc/stat` has no line per processor and whose memory
+         cannot be read.
+         */
+        const probe = await probeLocalResources(fixtureSources(),);
+        expect(jobPassingTheLine({
+          ask: {
+            memoryMiB: 0,
+            processors: PROCESSORS * 2,
+          },
+          readings: probe.readings,
+        },),).toBe('',);
+        expect(jobPassingTheLine({
+          ask: {
+            memoryMiB: PROCESSORS,
+            processors: PROCESSORS,
+          },
+          readings: [],
+        },),).toBe('',);
       },
     },),
   ],

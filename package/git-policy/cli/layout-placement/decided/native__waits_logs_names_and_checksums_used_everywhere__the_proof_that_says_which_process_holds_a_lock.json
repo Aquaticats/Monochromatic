@@ -1,0 +1,8 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/which_namespaces_this_process_stands_in.rs": {
+    "crate": "cli",
+    "folder": "the_proof_that_says_which_process_holds_a_lock",
+    "file": "which_namespaces_this_process_stands_in",
+    "why": "It reads which user and process namespace this process stands in, which the commit service and a forwarded command ask before they judge by the process table whether a lock is still held."
+  }
+}

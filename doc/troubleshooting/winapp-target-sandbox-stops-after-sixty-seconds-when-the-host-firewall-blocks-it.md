@@ -460,7 +460,7 @@ and failed after the connection wait:
   The progress lines matched the "Symptom" section,
   and stderr did not contain the quoted `wsb` cancellation line.
 - Against a running Sandbox with the window minimized,
-  every command below failed with exit 1 (screenshot exit 70),
+  every command of this list failed with exit 1 (screenshot exit 70),
   empty stdout,
   and the quoted `Status(StatusCode="Cancelled")` stderr after 64.4 to 65.7 seconds:
   `winapp target exec sandbox --json -- cmd.exe /c exit 7`,
@@ -562,7 +562,8 @@ Based on that source,
 a winget install of WinAppCli 0.9.0 does not land a link in `Links`:
 the `msix` path is not the portable flow,
 and the `zip` portable path takes the `ArchiveBinariesDependOnPath` branch.
-The measured control above placed a copy under `Links` by hand
+The measured control in "Working catalog:
+winapp in a firewall-allowed folder" placed a copy under `Links` by hand
 and relied on `wfwc`'s existing allow rule on that folder.
 The agent could not show a winget-installed `winapp` link in `Links`,
 because the 0.9.0 manifest does not create one.
@@ -784,7 +785,7 @@ Checked on 2026-12-25 against `v0.9.0` and `main` `6a0d8fa79f3078ba94ca1ad174d3c
     and `git diff v0.9.0 main` on the relevant paths is empty.
 2.  Prior art in the code the bug touches:
     searched issues and pull requests for the symbols,
-    file names and error text above;
+    file names and error text that "Symptom" and "Root cause" quote;
     issue #1308 and pull request #964 were read in full and are not duplicates.
 3.  Fit the target's intake:
     read `CONTRIBUTING.md`,
@@ -800,7 +801,7 @@ Checked on 2026-12-25 against `v0.9.0` and `main` `6a0d8fa79f3078ba94ca1ad174d3c
     the CLA bot and `needs-author-response` workflow apply to pull requests.
 5.  Duplicate,
     work-in-progress and trust-system searches:
-    run on 2026-12-25 as recorded above;
+    run on 2026-12-25 as recorded in "Duplicate and work-in-progress search";
     no known limit leaves the source trace weak.
 6.  The draft reproduction run exactly as written:
     not run,

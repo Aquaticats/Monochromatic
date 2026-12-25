@@ -1,0 +1,772 @@
+//! What:
+//!  A `git merge` saved because another program holds `index.lock`,
+//!  whose target branch another commit moves before the lock is free,
+//!  run through the built executable.
+//! Why:
+//!  A target that moves while a merge waits is the ordinary case where many sessions commit,
+//!  so the saved merge is made again on the target as it stands,
+//!  and where it cannot be,
+//!  the worktree of the merged branch hears of it
+//!  (issue 7290).
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! lock(); await wrapped(['merge', 'feature']); unlock(); commitOnMain(); await wrapped(['status']); expect(landed()).toBe(true);
+//! ```
+
+/// What:
+///  The controls' shared commit helpers:
+///  one Git answer as text,
+///  the end of a fixture and a bounded wrapped command.
+/// Why:
+///  Every test here runs the built program and reads what Git holds afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gitText, removeSettled, runCommit } from './binary_commit_tests';
+/// ```
+use super::commit::{
+    git_text,
+    remove_settled,
+    run_commit,
+    wrapped_commit,
+};
+/// What:
+///  The repository whose `main` and `feature` diverged,
+///  and the listing of merge records.
+/// Why:
+///  These tests start from the merge the other saved-merge tests start from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { diverged, recordsIn } from './binary_merge_isolation_tests';
+/// ```
+use super::merge_isolation::{
+    diverged,
+    records_in,
+};
+/// What:
+///  A disposable fixture folder under the test root.
+/// Why:
+///  Each test has a repository of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fixture } from './support_fixture_directories';
+/// ```
+use crate::support_fixture_directories::fixture;
+/// What:
+///  The type of that fixture,
+///  and a commit service of its own.
+/// Why:
+///  The helpers here take the fixture,
+///  and a push and a sweep need the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Fixture, FixtureService } from './support_fixture_service';
+/// ```
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+/// What:
+///  Start the commit service of a fixture.
+/// Why:
+///  The push and the sweep are its work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startFixtureService } from './support_fixture_service_start';
+/// ```
+use crate::support_fixture_service_start::start_fixture_service;
+/// What:
+///  What a command answered:
+///  its status and its two streams.
+/// Why:
+///  The tests read what was said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { observe, type Observed } from './support_observation';
+/// ```
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+/// What:
+///  Wait until the service has no queued work left.
+/// Why:
+///  A push and a sweep end after the command that queued them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { settleServiceWork } from './support_observation_waiting_for_the_after_commit_work';
+/// ```
+use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
+/// What:
+///  The real Git on a fixture repository.
+/// Why:
+///  The moves of the target are another program's,
+///  which the wrapper takes no part in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { git } from './support_running_a_command_and_reading_the_answer';
+/// ```
+use crate::support_running_a_command_and_reading_the_answer::git;
+/// What:
+///  Borrowed and owned filesystem paths.
+/// Why:
+///  The repository and its second worktree are folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+///  One wrapped command in one folder,
+///  as the text it wrote to standard error,
+///  after it ended with status 0.
+/// Why:
+///  Every command of these tests succeeds,
+///  and what it said is what the tests judge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = async (directory, args) => (await runCommit(directory, args)).stderr;
+/// ```
+fn said(
+    fixture: &Fixture,
+    directory: &Path,
+    arguments: &[&str],
+) -> String {
+    let observed: Observed = run_commit(fixture, directory, arguments);
+    let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+    assert_eq!(observed.code, Some(0), "{arguments:?} exits 0: {text}");
+    return text;
+}
+
+/// What:
+///  One Git answer without its line break.
+/// Why:
+///  Object names are compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = (repo, args) => gitText(repo, args).trim();
+/// ```
+fn answer(
+    fixture: &Fixture,
+    repo: &Path,
+    arguments: &[&str],
+) -> String {
+    return git_text(fixture, repo, arguments).trim().to_owned();
+}
+
+/// What:
+///  Save a merge of `feature` behind a held `index.lock`.
+/// Why:
+///  Every test here starts from that save.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write('.git/index.lock', ''); await wrapped(['merge', '--no-ff', '--no-edit', 'feature']);
+/// ```
+fn save_behind_a_held_lock(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    let text: String = said(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
+    assert_eq!(records_of(repo).len(), 1, "the merge is saved: {text}");
+    return text;
+}
+
+/// What:
+///  Take the lock away.
+/// Why:
+///  The other program ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// unlinkSync('.git/index.lock');
+/// ```
+fn release_held_lock(repo: &Path) {
+    std::fs::remove_file(repo.join(".git/index.lock")).expect("the held lock goes");
+}
+
+/// What:
+///  Commit one file on the branch checked out,
+///  with the real Git.
+/// Why:
+///  This is the other session's commit that moves the target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write(name, text); git(['add', name]); git(['commit', '-m', name]);
+/// ```
+fn commit_of_another_session(
+    fixture: &Fixture,
+    repo: &Path,
+    name: &str,
+    text: &str,
+) -> String {
+    std::fs::write(repo.join(name), text).expect("the other session's file");
+    git(fixture, repo, &["add", "--", name]);
+    git(
+        fixture,
+        repo,
+        &["commit", "--quiet", "--message=other", "--", name],
+    );
+    return answer(fixture, repo, &["rev-parse", "HEAD"]);
+}
+
+/// What:
+///  The merge records of a repository's main worktree.
+/// Why:
+///  A record left is a merge still waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const records = readdirSync('.git/monochromatic-git-policy-cli-merges');
+/// ```
+fn records_of(repo: &Path) -> Vec<PathBuf> {
+    return records_in(
+        repo.join(".git/monochromatic-git-policy-cli-merges")
+            .as_path(),
+    );
+}
+
+/// What:
+///  The side refs the wrapper keeps.
+/// Why:
+///  A landed merge leaves none and an unmade one leaves its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kept = git(['for-each-ref', 'refs/cli-git/kept']);
+/// ```
+fn kept_refs(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    return answer(
+        fixture,
+        repo,
+        &["for-each-ref", "--format=%(refname)", "refs/cli-git/kept"],
+    );
+}
+
+/// What:
+///  Assert that `main` names a merge of `feature` onto the head the other session made.
+/// Why:
+///  "Made again onto the target as it stands" is exactly these two parents.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parents('main')).toEqual([moved, feature]);
+/// ```
+fn assert_landed_on(
+    fixture: &Fixture,
+    repo: &Path,
+    moved: &str,
+    text: &str,
+) {
+    let feature: String = answer(fixture, repo, &["rev-parse", "feature"]);
+    assert_eq!(
+        answer(fixture, repo, &["log", "-1", "--format=%P", "main"]),
+        format!("{moved} {feature}"),
+        "the merge landed on the moved target: {text}"
+    );
+    assert_eq!(
+        records_of(repo),
+        Vec::<PathBuf>::new(),
+        "no record is left: {text}"
+    );
+    assert_eq!(kept_refs(fixture, repo), "", "no side ref is left: {text}");
+}
+
+/// The next command after the lock is free makes the merge again on the moved target.
+#[test]
+fn a_saved_merge_whose_target_moved_is_made_again() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-made-again");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let first: String = save_behind_a_held_lock(&fixture, repo.as_path());
+    assert!(
+        first.contains("has moved by then"),
+        "the first message says what a moved target brings: {first}"
+    );
+    release_held_lock(repo.as_path());
+    let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_landed_on(&fixture, repo.as_path(), moved.as_str(), text.as_str());
+    assert!(text.contains("was made again"), "it is said: {text}");
+    assert_eq!(
+        std::fs::read_to_string(repo.join("f.txt")).expect("f.txt"),
+        "f.txt feature\n"
+    );
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
+        ""
+    );
+    remove_settled(&fixture);
+}
+
+/// A merge that needs the word-level second pass on the moved target gets it.
+#[test]
+fn a_saved_merge_made_again_runs_the_second_pass() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-second-pass");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "feature"]);
+    commit_of_another_session(&fixture, repo.as_path(), "u.txt", "U.TXT base\n");
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "u.txt", "u.txt BASE\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_landed_on(&fixture, repo.as_path(), moved.as_str(), text.as_str());
+    assert_eq!(
+        std::fs::read_to_string(repo.join("u.txt")).expect("u.txt"),
+        "U.TXT BASE\n",
+        "{text}"
+    );
+    remove_settled(&fixture);
+}
+
+/// A conflict with the moved target leaves the merge unmade,
+/// and both the command that tried and the next command in the merged branch's worktree name it.
+#[test]
+fn a_saved_merge_that_conflicts_with_the_moved_target_is_named_in_both_worktrees() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-conflict");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let other: PathBuf = fixture.root.join("feature-worktree");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            other.to_str().expect("a UTF-8 fixture path"),
+            "feature",
+        ],
+    );
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    let saved: String = kept_refs(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "f.txt", "f.txt of main\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    for part in [
+        "merge of feature into main",
+        "was not made again",
+        "conflicts",
+        "f.txt",
+    ] {
+        assert!(
+            text.contains(part),
+            "{part} is said by the command that tried: {text}"
+        );
+    }
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
+        moved
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        saved,
+        "the commit stays kept"
+    );
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
+        ""
+    );
+    let there: String = said(&fixture, other.as_path(), &["status", "--porcelain=v1"]);
+    for part in [
+        "merge of feature into main",
+        "was not made again",
+        "conflicts",
+        "f.txt",
+    ] {
+        assert!(
+            there.contains(part),
+            "{part} is said in feature's worktree: {there}"
+        );
+    }
+    let again: String = said(&fixture, other.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        !again.contains("was not made again"),
+        "it is said once: {again}"
+    );
+    remove_settled(&fixture);
+}
+
+/// A target that already holds the merged branch gets no second merge.
+#[test]
+fn a_saved_merge_the_person_made_by_hand_is_not_made_again() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-by-hand");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    git(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--quiet", "--no-ff", "--no-edit", "feature"],
+    );
+    let by_hand: String = answer(&fixture, repo.as_path(), &["rev-parse", "main"]);
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
+        by_hand,
+        "{text}"
+    );
+    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{text}");
+    assert!(
+        !text.contains("was not made again"),
+        "nothing is missing: {text}"
+    );
+    remove_settled(&fixture);
+}
+
+/// A target taken back past the commit the merge was saved on is not merged into.
+#[test]
+fn a_saved_merge_whose_target_was_taken_back_is_not_made_again() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-back");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    git(
+        &fixture,
+        repo.as_path(),
+        &["reset", "--quiet", "--hard", "HEAD^"],
+    );
+    let back: String =
+        commit_of_another_session(&fixture, repo.as_path(), "instead.txt", "instead\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
+        back,
+        "{text}"
+    );
+    assert!(text.contains("was not made again"), "{text}");
+    remove_settled(&fixture);
+}
+
+/// The person's uncommitted edit on a path the merge changes is never written over.
+#[test]
+fn a_saved_merge_over_an_edit_on_the_moved_target_is_not_made_again() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-edited");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    std::fs::write(repo.join("g.txt"), b"mine\n").expect("the person's edit");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
+        moved
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("g.txt")).expect("g.txt"),
+        "mine\n",
+        "{text}"
+    );
+    assert!(text.contains("was not made again"), "{text}");
+    remove_settled(&fixture);
+}
+
+/// While the lock is still held,
+/// a moved target waits and nothing is dropped.
+#[test]
+fn a_saved_merge_whose_target_moved_waits_while_the_lock_is_held() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-still-locked");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    let between: String = answer(
+        &fixture,
+        repo.as_path(),
+        &["commit-tree", "-p", "HEAD", "-m", "between", "HEAD^{tree}"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["update-ref", "HEAD", between.as_str()],
+    );
+    let saved: String = kept_refs(&fixture, repo.as_path());
+    let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        records_of(repo.as_path()).len(),
+        1,
+        "the merge waits: {waiting}"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        saved,
+        "nothing is made yet: {waiting}"
+    );
+    release_held_lock(repo.as_path());
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_landed_on(&fixture, repo.as_path(), between.as_str(), text.as_str());
+    remove_settled(&fixture);
+}
+
+/// The merge made again is pushed once,
+/// and the sweep of landed worktrees runs for it.
+#[test]
+fn a_saved_merge_made_again_is_pushed_once_and_swept_after() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-push");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let remote: PathBuf = fixture.root.join("remote.git");
+    let remote_text: &str = remote.to_str().expect("a UTF-8 fixture path");
+    git(
+        &fixture,
+        fixture.root.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            remote_text,
+        ],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["remote", "add", "origin", remote_text],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    let other: PathBuf = fixture.root.join("feature-worktree");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            other.to_str().expect("a UTF-8 fixture path"),
+            "feature",
+        ],
+    );
+    let service: FixtureService = start_fixture_service(&fixture);
+    service.serve(&fixture, repo.join(".git").as_path());
+    let run = |arguments: &[&str]| -> String {
+        let mut command = wrapped_commit(&fixture, repo.as_path(), arguments);
+        command.env("XDG_RUNTIME_DIR", &service.runtime);
+        let observed: Observed = observe(&mut command, b"");
+        let text: String = String::from_utf8_lossy(observed.stderr.as_slice()).into_owned();
+        assert_eq!(observed.code, Some(0), "{arguments:?} exits 0: {text}");
+        return text;
+    };
+    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    run(&["merge", "--no-ff", "--no-edit", "feature"]);
+    settle_service_work(repo.as_path());
+    release_held_lock(repo.as_path());
+    let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = run(&["status", "--porcelain=v1"]);
+    settle_service_work(repo.as_path());
+    assert_landed_on(&fixture, repo.as_path(), moved.as_str(), text.as_str());
+    assert_eq!(
+        answer(&fixture, remote.as_path(), &["rev-parse", "main"]),
+        answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
+        "the remote holds the merge: {text}"
+    );
+    let work: PathBuf = repo.join(".git/monochromatic-git-policy-cli/work");
+    let pushes: usize = ["pending", "claimed", "recovering", "done", "failed"]
+        .iter()
+        .map(|state| {
+            return std::fs::read_dir(work.join(state)).map_or(0, |listing| {
+                return listing
+                    .flatten()
+                    .filter(|entry| return entry.file_name().to_string_lossy().starts_with("push-"))
+                    .count();
+            });
+        })
+        .sum();
+    assert_eq!(pushes, 1, "one push record stands: {text}");
+    let sweeps: usize = std::fs::read_dir(work.join("done")).map_or(0, |listing| {
+        return listing
+            .flatten()
+            .filter(|entry| {
+                return entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("landed-sweep-");
+            })
+            .count();
+    });
+    assert_eq!(sweeps, 1, "the sweep of landed worktrees ran: {text}");
+    remove_settled(&fixture);
+}
+
+/// Edits captured with the save are kept,
+/// and the branch's worktree hears that it did not land.
+#[test]
+fn a_saved_merge_that_captured_edits_is_named_when_its_target_moved() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-captured");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let other: PathBuf = fixture.root.join("feature-worktree");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            other.to_str().expect("a UTF-8 fixture path"),
+            "feature",
+        ],
+    );
+    std::fs::write(repo.join("g.txt"), b"g.txt base\nmine\n").expect("the person's edit");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
+        moved
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("g.txt")).expect("g.txt"),
+        "g.txt base\nmine\n",
+        "{text}"
+    );
+    let there: String = said(&fixture, other.as_path(), &["status", "--porcelain=v1"]);
+    assert!(there.contains("saved over uncommitted changes"), "{there}");
+    remove_settled(&fixture);
+}
+
+/// While another merge is open the saved merge waits and that merge is left as it is,
+/// and it lands after the open one concludes.
+#[test]
+fn a_saved_merge_whose_target_moved_waits_while_another_merge_is_open() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-open-merge");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "third"],
+    );
+    commit_of_another_session(&fixture, repo.as_path(), "third.txt", "third\n");
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--quiet", "--no-ff", "--no-commit", "third"],
+    );
+    let saved: String = kept_refs(&fixture, repo.as_path());
+    let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        records_of(repo.as_path()).len(),
+        1,
+        "the merge waits: {waiting}"
+    );
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        saved,
+        "nothing is made yet: {waiting}"
+    );
+    assert!(repo.join(".git/MERGE_HEAD").exists(), "{waiting}");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--no-edit"],
+    );
+    let concluded: String = answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_landed_on(&fixture, repo.as_path(), concluded.as_str(), text.as_str());
+    remove_settled(&fixture);
+}
+
+/// A worktree switched to another branch gets nothing of the saved merge.
+#[test]
+fn a_saved_merge_is_not_made_again_on_another_branch() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-other-branch");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    let saved: String = kept_refs(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "elsewhere"],
+    );
+    let elsewhere: String =
+        commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "elsewhere"]),
+        elsewhere,
+        "{text}"
+    );
+    assert_eq!(
+        records_of(repo.as_path()).len(),
+        1,
+        "the merge stays saved: {text}"
+    );
+    assert_eq!(kept_refs(&fixture, repo.as_path()), saved, "{text}");
+    remove_settled(&fixture);
+}
+
+/// A signed saved merge is not signed again without the person,
+/// and is named.
+#[test]
+fn a_saved_merge_that_was_signed_is_not_made_again() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-signed");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    let side_ref: String = kept_refs(&fixture, repo.as_path());
+    let raw: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &["cat-file", "commit", side_ref.as_str()],
+    );
+    let signed: String = raw.replacen("\n\n", "\ngpgsig stand-in\n\n", 1);
+    let file: PathBuf = fixture.root.join("signed-commit");
+    std::fs::write(file.as_path(), signed.as_bytes()).expect("the signed commit");
+    let oid: String = answer(
+        &fixture,
+        repo.as_path(),
+        &[
+            "hash-object",
+            "-t",
+            "commit",
+            "-w",
+            "--",
+            file.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["update-ref", side_ref.as_str(), oid.as_str()],
+    );
+    let record: PathBuf = records_of(repo.as_path())[0].clone();
+    let written: String = std::fs::read_to_string(record.as_path()).expect("the record");
+    let value: serde_json::Value = serde_json::from_str(written.as_str()).expect("record JSON");
+    let before: &str = value["newOid"].as_str().expect("the saved commit");
+    std::fs::write(record.as_path(), written.replace(before, oid.as_str())).expect("the record");
+    release_held_lock(repo.as_path());
+    let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
+        moved,
+        "{text}"
+    );
+    assert!(text.contains("is signed"), "{text}");
+    remove_settled(&fixture);
+}

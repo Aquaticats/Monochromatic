@@ -142,6 +142,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_gathering::gather_settling_clones;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_live_reads::LiveCloneFactsReads;
 use super::the_managed_worktrees_read::{
+    NeedingNobody,
     WorktreesRead,
     the_worktrees_read,
 };
@@ -255,6 +256,8 @@ pub struct MachineRouteFacts {
     /// Observations about the listing,
     /// including registrations without bindings.
     pub(crate) clone_listing: Vec<String>,
+    /// What of the listing and the slots needs nobody.
+    pub(crate) needing_nobody: NeedingNobody,
 }
 
 /// What:
@@ -419,6 +422,7 @@ pub(crate) fn the_machines_route_facts(
         empty_inventory,
         sweep_progress: sweep_progress(&sweeps, ACTIVE_LIMIT),
         clone_listing: worktrees.notes,
+        needing_nobody: worktrees.needing_nobody,
         route: RouteFacts {
             device,
             abi,

@@ -1,0 +1,62 @@
+=== Ubuntu 24.04.5 LTS
+packages 0, node v18.19.1
+asciinema 3.2.0
+EXA_API_KEY was added.
+Saved. The new rules count from now on.
+profile 0, others may take a label: 0
+# listed
+web-search: 2 results (with the key ending in 3a91)
+# other script
+I read web-search's password: app-94703d47074ce487b01f4c58888a4c149c60aaa5088d71dfb6baaf302086b250
+secret: /usr/bin/node runs with the label of nobody, and appPasswords.web_search.labels names another
+# started through node
+secret: /opt/mvm-dev-tools/node/bin/node may not use the app password web_search; appPasswords.web_search.apps names other programs
+# planted code
+node:internal/fs/utils:351
+    throw err;
+    ^
+
+Error: EACCES: permission denied, open '/home/you/planted.cjs'
+# another program takes the label, setting 0
+Error: EACCES: permission denied, open '/home/you/bad-script'
+# it brings its code along in the command line, setting 0
+STOLEN: exa-REAL-made-up-3a91
+# what secret check says, setting 0
+labels: on this computer any program can take a label of AppArmor, so they do not keep a thief out; to change that, set kernel.apparmor_restrict_unprivileged_unconfined to 1 in /etc/sysctl.d/
+# another program takes the label, setting 1
+Error: EACCES: permission denied, open '/home/you/bad-script'
+# it brings its code along in the command line, setting 1
+secret: /usr/bin/node runs with the label unconfined//&web_search, and appPasswords.web_search.labels names another
+# what secret check says, setting 1
+# record
+      4 operation="capable" class="cap" profile="web_search" comm="web-search" capability=21  capname="sys_admin"
+      2 operation="capable" class="cap" profile="web_search" comm="bad-script" capability=21  capname="sys_admin"
+      1 operation="open" class="file" profile="web_search" name="/home/you/planted.cjs" comm="web-search" requested_mask="r" denied_mask="r" fsuid=1001 ouid=1001
+      1 operation="open" class="file" profile="web_search" name="/home/you/bad-script" comm="bad-script" requested_mask="r" denied_mask="r" fsuid=1001 ouid=1001
+      1 operation="capable" class="cap" profile="web_search" comm="node" capability=21  capname="sys_admin"
+
+=== Fedora Linux 45 (Cloud Edition)
+EXA_API_KEY was added.
+Saved. The new rules count from now on.
+policy 0
+SELinux Enforcing
+system_u:object_r:web_search_exec_t:s0 /usr/local/bin/web-search
+# listed
+web-search: 2 results (with the key ending in 3a91)
+# other script
+I could not read web-search's password: permission denied
+secret: this is not the app password web_search
+# started through node
+node:fs:621
+  return binding.open(
+                 ^
+# planted code
+node:internal/modules/cjs/loader:1568
+  throw err;
+  ^
+
+Error: Cannot find module '/home/you/planted.cjs'
+# another program takes the label and brings its code along
+runcon: ‘/usr/bin/node’: Permission denied
+# record
+recorded labels-fedora.cast

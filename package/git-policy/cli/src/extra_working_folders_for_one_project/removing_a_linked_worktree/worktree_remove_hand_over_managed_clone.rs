@@ -107,7 +107,7 @@ where
 /// function checkTheManagedCloneBeforeRemoval(state) { ... }
 /// ```
 fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(), String> {
-    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::what_stands_below;
     let look = SecondLook {
         context: &state.context,
         common_dir: state.common_dir.as_path(),
@@ -148,7 +148,14 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
         }
         return Err(why);
     }
-    if !volumes_below(target).is_empty() {
+    let below: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::WhatStandsBelow =
+        what_stands_below(target);
+    // What:     `if let Some(why) = ..` runs the block only when the question answered a reason.
+    // Why:      a folder inside whose registration names no folder is a worktree the destroy would take.
+    if let Some(why) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::an_untold_worktree_below(common, &below) {
+        return Err(why);
+    }
+    if !below.volumes.is_empty() {
         return Err(String::from(
             "a separate volume stands inside the ZFS clone",
         ));

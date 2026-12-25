@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
  Stand-in GitHub CLI for the README recordings: answers only the requests the
- crate-release scenarios make, with invented runs, a bumped crate manifest and
- release assets, and says so on standard error.
+ crate-release scenarios make, with invented runs, release branches, a bumped
+ crate manifest and release assets, and says so on standard error.
 
  @module
  */
 
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import process from 'node:process';
 
 /**
@@ -57,6 +59,25 @@ const MANIFEST_ENDPOINT =
  `--repo invented/example`.
  */
 const RELEASE_ENDPOINT = 'repos/invented/example/releases/tags/example-tool-v0.2.1';
+
+/**
+ Start of the endpoints of the invented repository.
+ */
+const REPOSITORY = 'repos/invented/example';
+
+/**
+ The invented home folder, which holds the stand-ins.
+ */
+const { HOME: home = '', } = process.env;
+
+/**
+ File the curl stand-in looks for: once the publish run was read, crates.io holds the released version.
+ */
+const PUBLISHED_MARKER = join(
+  home,
+  'stand-in',
+  'published',
+);
 
 /**
  Writes the stand-in notice to standard error and one answer to standard output.
@@ -161,11 +182,66 @@ const isManifestRead = (args[0] === 'api')
  */
 const isReleaseRead = (args[0] === 'api')
   && (endpoint === RELEASE_ENDPOINT);
+/**
+ Whether the request compares the released commit with the default branch.
+ */
+const isComparison = (args[0] === 'api')
+  && endpoint.startsWith(`${REPOSITORY}/compare/`);
+/**
+ Whether the request reads which release steps the released commit carries.
+ */
+const isGenerationRead = (args[0] === 'api')
+  && endpoint.startsWith(`${REPOSITORY}/contents/package/crate-release/cli/release-machinery-generation.json?`);
+/**
+ Whether the request lists the release branches of the crate.
+ */
+const isBranchList = (args[0] === 'api')
+  && endpoint.startsWith(`${REPOSITORY}/git/matching-refs/heads/release/`);
+/**
+ Whether the request reads one release branch, none of which exists yet.
+ */
+const isBranchRead = (args[0] === 'api')
+  && endpoint.startsWith(`${REPOSITORY}/git/ref/heads/release/`);
+/**
+ Whether the request makes a release branch.
+ */
+const isBranchCreation = (args[0] === 'api')
+  && (endpoint === `${REPOSITORY}/git/refs`)
+  && args.includes('--method=POST',);
 
 if (isWorkflowRun) {
   answer({
     label: 'the workflow_dispatch request of crate-release.yml',
     body: runAddress(args.includes('--raw-field=dry-run=true',) ? DRY_RUN_RUN_ID : RELEASE_RUN_ID),
+  },);
+}
+else if (isComparison) {
+  answer({
+    label: 'the comparison of the released commit with main',
+    body: JSON.stringify({ status: 'identical', },),
+  },);
+}
+else if (isGenerationRead) {
+  answer({
+    label: 'the release steps the commit carries',
+    body: JSON.stringify({ generation: 1, },),
+  },);
+}
+else if (isBranchList) {
+  answer({
+    label: 'the release branches of the crate',
+    body: '[]',
+  },);
+}
+else if (isBranchRead) {
+  process.stderr
+    .write('gh (stand-in): no such branch yet\ngh: Not Found (HTTP 404)\n',);
+  process.exitCode = 1;
+}
+else if (isBranchCreation) {
+  answer({
+    label: 'the request that makes the branch',
+    body: '{}',
   },);
 }
 else if (isReleaseRunView) {
@@ -184,6 +260,10 @@ else if (isReleaseRunView) {
   },);
 }
 else if (isPublishRunView) {
+  await writeFile(
+    PUBLISHED_MARKER,
+    'published\n',
+  );
   answer({
     label: 'gh run view 50000000003',
     body: JSON.stringify({

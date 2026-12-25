@@ -4,5 +4,17 @@
     "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
     "file": "the_owed_destruction_notes",
     "why": "It is one of the files the folder holds: Gathers once every fact of this machine that the ZFS route's doctor checks read, the account and its groups with the grants the kernel answers on the route's two datasets, and prints the route's own section: one line per check in the checks' order, each answered from that one gather."
+  },
+  "native/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/the_short_route_section.rs": {
+    "crate": "cli",
+    "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
+    "file": "the_short_route_section",
+    "why": "The route section doctor prints when no word asks for every line: it sorts the same gathered facts into what needs a person and what is only counted."
+  },
+  "native/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/the_lines_of_the_route_section.rs": {
+    "crate": "cli",
+    "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
+    "file": "the_lines_of_the_route_section",
+    "why": "Both forms of the route section doctor prints are built from these lines, and neither form may use the other."
   }
 }

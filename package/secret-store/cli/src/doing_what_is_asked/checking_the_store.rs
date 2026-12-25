@@ -117,6 +117,20 @@ use crate::reading_the_rules::{
 };
 
 /// What:
+/// Where Linux says whether a program without a profile of AppArmor may take one.
+/// It is 1 if it may not.
+/// The file is missing where there is no AppArmor.
+/// Why:
+/// Any program could otherwise take the label of an app that the rules trust,
+/// and bring its own commands along.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WHO_MAY_TAKE_A_LABEL = '/proc/sys/kernel/apparmor_restrict_unprivileged_unconfined';
+/// ```
+const WHO_MAY_TAKE_A_LABEL: &str = "/proc/sys/kernel/apparmor_restrict_unprivileged_unconfined";
+
+/// What:
 /// Looks for everything that is wrong or of no use.
 /// The exit code is 1 when there is something.
 /// Why:
@@ -151,6 +165,11 @@ pub fn check() -> Result<i32, String> {
             }
         }
         findings.extend(replaced_in_this_shell(&store.rules));
+        if names_a_label(&store.rules) && anyone_may_take_a_label(Path::new(WHO_MAY_TAKE_A_LABEL)) {
+            findings.push(String::from(
+                "labels: on this computer any program can take a label of AppArmor, so they do not keep a thief out; to change that, set kernel.apparmor_restrict_unprivileged_unconfined to 1 in /etc/sysctl.d/",
+            ));
+        }
         for app_password in &store.rules.app_passwords {
             if !store
                 .app_passwords
@@ -218,6 +237,42 @@ fn replaced_in_this_shell(rules: &Rules) -> Vec<String> {
 }
 
 /// What:
+/// Whether a rule trusts a label.
+/// Why:
+/// Without one it does not matter who may take a label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesALabel = (rules: Rules) => rules.appPasswords.some(one => one.labels.length > 0);
+/// ```
+fn names_a_label(rules: &Rules) -> bool {
+    for app_password in &rules.app_passwords {
+        if !app_password.labels.is_empty() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// Whether any program may take the label of another one.
+/// `setting` is the file in which Linux says so.
+/// Why:
+/// SELinux and computers without either have no such file,
+/// and there it is not so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anyoneMayTakeALabel = (setting: string) => existsSync(setting) && readFileSync(setting, 'utf8').trim() === '0';
+/// ```
+fn anyone_may_take_a_label(setting: &Path) -> bool {
+    return match fs::read_to_string(setting) {
+        Ok(text) => text.trim() == "0",
+        Err(_) => false,
+    };
+}
+
+/// What:
 /// Whether an app password is good for a secret.
 /// Why:
 /// Such a secret is of use without a rule of its own.
@@ -277,3 +332,17 @@ fn missing_programs(rule: &SecretRule) -> Vec<String> {
     }
     return missing;
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // checking_the_store.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "checking_the_store_tests.rs"]
+mod tests;

@@ -1,0 +1,17 @@
+{
+  "secrets": {
+    "HCLOUD_TOKEN": {
+      "goesTo": ["api[.]hetzner[.]cloud"],
+      "sentIn": ["authorization"],
+      "alsoCalled": ["TF_VAR_hcloud_token"]
+    },
+    "GH_TOKEN": {
+      "goesTo": ["api[.]github[.]com"],
+      "sentIn": ["authorization"]
+    },
+    "EXA_API_KEY": {
+      "goesTo": ["api[.]exa[.]ai"],
+      "sentIn": ["x-api-key"]
+    }
+  }
+}

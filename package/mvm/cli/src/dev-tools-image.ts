@@ -20,6 +20,7 @@ import {
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
 import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
+import { withVirtualizationTools, } from './dev-tools-virtualization.ts';
 import {
   IMAGES,
   type LinuxImageSpec,
@@ -219,10 +220,13 @@ export async function devToolsImageChoiceOf({
     };
   }
   /**
-   The recipe the lock file names.
+   The recipe the lock file names, with the virtualization tools a guest of this computer can use.
    */
-  const recipe = await devToolsRecipeOf({
-    root,
+  const recipe = withVirtualizationTools({
+    recipe: await devToolsRecipeOf({
+      root,
+      system,
+    },),
     system,
   },);
   return {

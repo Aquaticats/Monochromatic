@@ -1129,6 +1129,23 @@ await describe({
           },
         },),
         it({
+          name: 'lints only the named crates in a run that names the Rust lint check, and records nothing',
+          fn: async () => {
+            const decisions = await namedRun({
+              namedChecks: ['rust-lint',],
+              namedPackages: ['package/fy/cli-rust',],
+            },);
+            expect(decisions.find(function isRustLint(decision: CheckDecision,): boolean {
+              return decision.id === 'rust-lint';
+            },),).toMatchObject({
+              run: true,
+              packages: 'package/fy/cli-rust',
+              record: 'never',
+              matrix: '[{"shard":1,"shards":1}]',
+            },);
+          },
+        },),
+        it({
           name: 'fails the plan for a folder no named check can check, for names without a check, and for a check that decides as one',
           fn: async () => {
             for (const [namedChecks, namedPackages, word,] of [
