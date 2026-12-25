@@ -457,13 +457,25 @@ fn a_leftover_uv_backup_is_put_back_before_the_next_run_reads_the_tool() {
         .expect("uv's data folder")
         .join(".chromapm-uv-backup-slopo-killtest");
     fs::create_dir_all(&backup_root).expect("make the leftover backup");
-    let manifest: serde_json::Value = serde_json::json!({
-        "real_environment": real_environment.to_str().expect("text path"),
-        "entrypoints": [{
-            "link": old_entrypoint.to_str().expect("text path"),
-            "target": old_program.to_str().expect("text path"),
-        }],
-    });
+    let mut manifest_fields: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
+    manifest_fields.insert(
+        "real_environment".to_string(),
+        serde_json::Value::String(real_environment.to_str().expect("text path").to_string()),
+    );
+    let mut entrypoint_fields: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
+    entrypoint_fields.insert(
+        "link".to_string(),
+        serde_json::Value::String(old_entrypoint.to_str().expect("text path").to_string()),
+    );
+    entrypoint_fields.insert(
+        "target".to_string(),
+        serde_json::Value::String(old_program.to_str().expect("text path").to_string()),
+    );
+    manifest_fields.insert(
+        "entrypoints".to_string(),
+        serde_json::Value::Array(vec![serde_json::Value::Object(entrypoint_fields)]),
+    );
+    let manifest: serde_json::Value = serde_json::Value::Object(manifest_fields);
     fs::write(backup_root.join("manifest.json"), manifest.to_string())
         .expect("write the backup record");
     fs::rename(&real_environment, backup_root.join("environment"))

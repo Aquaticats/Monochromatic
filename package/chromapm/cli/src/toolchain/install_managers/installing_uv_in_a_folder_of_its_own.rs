@@ -158,13 +158,13 @@ pub(super) fn install_uv_keeping_the_old_tool(
         the_uv_environment(ctx, folder.as_deref(), &real_tool_root, &real_bin);
     let mut real_args: Vec<&str> = args.to_vec();
     real_args.push("--no-build");
-    let real_outcome: RunOutcome =
+    let no_build_outcome: RunOutcome =
         ctx.run(&RunRequest::new(uv_text, &real_args).with_env(real_env.clone()));
     let real_outcome: RunOutcome =
-        if !real_outcome.succeeded() && no_build_refused(&real_outcome.stderr) {
+        if !no_build_outcome.succeeded() && no_build_refused(&no_build_outcome.stderr) {
             ctx.run(&RunRequest::new(uv_text, args).with_env(real_env))
         } else {
-            real_outcome
+            no_build_outcome
         };
     if !real_outcome.succeeded() {
         let failure: ToolchainError = the_uv_failure(tool, &real_outcome, may_compile);
@@ -282,7 +282,9 @@ fn the_uv_environment(
     bin_dir: &Path,
 ) -> BTreeMap<String, String> {
     let mut env: BTreeMap<String, String> = match folder {
-        Some(folder) => the_environment_that_refuses_compilers(ctx.scope, ctx.env, folder),
+        Some(fence_folder) => {
+            the_environment_that_refuses_compilers(ctx.scope, ctx.env, fence_folder)
+        }
         None => ctx.path_env(),
     };
     env.insert("UV_TOOL_DIR".to_string(), env_text(tool_root));

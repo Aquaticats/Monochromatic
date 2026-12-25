@@ -57,6 +57,12 @@ use super::super::observe::package_name;
 use super::super::the_folder_that_refuses_compilers::env_text;
 /// Imports the rule a path in a printed refusal obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+/// Imports `Map` and `Value` from `serde_json`,
+/// so the manifest is built field by field without the `json!` macro.
+use serde_json::{
+    Map,
+    Value,
+};
 
 /// What:
 /// A random operation name no other run can reuse.
@@ -125,18 +131,20 @@ pub(super) fn make_the_uv_backup(
         }
     };
     let backup_environment: PathBuf = backup_root.join("environment");
-    let manifest: serde_json::Value = serde_json::json!({
-        "real_environment": env_text(real_environment),
-        "entrypoints": entrypoints
-            .iter()
-            .map(|(link, target)| {
-                return serde_json::json!({
-                    "link": env_text(link),
-                    "target": env_text(target),
-                });
-            })
-            .collect::<Vec<serde_json::Value>>(),
-    });
+    let mut manifest_fields: Map<String, Value> = Map::new();
+    manifest_fields.insert(
+        "real_environment".to_string(),
+        Value::String(env_text(real_environment)),
+    );
+    let mut entrypoint_values: Vec<Value> = Vec::new();
+    for (link, target) in entrypoints {
+        let mut entrypoint_fields: Map<String, Value> = Map::new();
+        entrypoint_fields.insert("link".to_string(), Value::String(env_text(link)));
+        entrypoint_fields.insert("target".to_string(), Value::String(env_text(target)));
+        entrypoint_values.push(Value::Object(entrypoint_fields));
+    }
+    manifest_fields.insert("entrypoints".to_string(), Value::Array(entrypoint_values));
+    let manifest: Value = Value::Object(manifest_fields);
     let manifest_path: PathBuf = backup_root.join("manifest.json");
     if let Err(error) = fs::write(&manifest_path, manifest.to_string()) {
         remove_quietly(&backup_root);
@@ -353,11 +361,11 @@ pub(super) fn restore_environment_directory(
     }
     if fs::rename(backup_environment, real_environment).is_err() {
         copy_a_directory(backup_environment, real_environment).map_err(|error| {
-            ToolchainError::failure(format!(
+            return ToolchainError::failure(format!(
                 "cannot restore {} from {}: {error}",
                 shown_in_a_sentence(real_environment),
                 shown_in_a_sentence(backup_environment)
-            ))
+            ));
         })?;
     }
     return Ok(());
@@ -462,8 +470,8 @@ fn copy_a_directory(
         vec![(source.to_path_buf(), destination.to_path_buf())];
     while let Some((from, to)) = pending.pop() {
         fs::create_dir_all(&to)?;
-        for entry in fs::read_dir(&from)? {
-            let entry = entry?;
+        for directory_entry in fs::read_dir(&from)? {
+            let entry = directory_entry?;
             let target: PathBuf = to.join(entry.file_name());
             let kind = entry.file_type()?;
             if kind.is_symlink() {

@@ -72,7 +72,7 @@ pub fn uv_tool_dir(
     home: &Path,
 ) -> PathBuf {
     if let Some(directory) = env.get("UV_TOOL_DIR") {
-        return std::path::absolute(directory).unwrap_or_else(|_| PathBuf::from(directory));
+        return std::path::absolute(directory).unwrap_or_else(|_| return PathBuf::from(directory));
     }
     if let Some(directory) = env.get("XDG_DATA_HOME")
         && Path::new(directory).is_absolute()
