@@ -268,6 +268,10 @@ function gitOf(args: readonly string[],): string {
     .trimEnd();
 }
 
+// The plan runs at the checkout's root, and reads a file a clean checkout holds from the disk, by its path from there.
+// A test runs from its package folder, where those paths name nothing and the plan would read no package at all.
+process.chdir(REPOSITORY_ROOT,);
+
 /**
  What the plan reads of the commit this checkout stands at.
  */
