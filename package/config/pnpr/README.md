@@ -261,9 +261,12 @@ A publish differs from a push in these ways.
     with a warning starting `<package name>: untested:`.
     So is a package with only a type check,
     or whose test task runs no test file.
--   The tarball is packed after the builds and before the tests,
-    and its built files are compared with the package folder after them.
-    A package whose tests leave other built files is held back.
+-   The tarball is packed after the builds and before the tests.
+    A test task may build its package again before it runs,
+    and not every build writes the same bytes twice,
+    so a package whose test run left other built files is packed again from those files,
+    with a warning naming them.
+    Nothing tells a test that writes into its own `dist` apart from such a build.
 
 A package whose build,
 type check,
