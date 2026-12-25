@@ -120,6 +120,16 @@ export const CONTAINER_TEST_NEEDS: readonly ContainerTestNeed[] = [
     reason: 'it runs inside the snapshot that task builds',
   },
   {
+    of: 'package/music-player/desktop-app',
+    needs: ['task://package/music-player/desktop-app:image',],
+    reason: 'building its image first keeps a test task from spending its own time limit on it',
+  },
+  {
+    of: '//package/music-player/desktop-app:test.windows-gnu',
+    needs: ['task://package/music-player/desktop-app:image.windows-gnu',],
+    reason: 'its image for the Windows GNU target is built first for the same reason',
+  },
+  {
     of: 'package/mutation-test/cli',
     needs: ['task://package/mutation-test/cli:build',],
     reason: 'its integration test starts the built command line, which the test task does not build',
