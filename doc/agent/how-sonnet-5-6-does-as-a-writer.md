@@ -6961,3 +6961,26 @@ which did the same for the container tests.
   the package should offer that call.
 - **Rounds:**
   one.
+
+### The file sync off `notify-send`, 2026-12-25
+
+- **Asked:**
+  `package/garage-file-sync/linux-client` posts its failure and its recovery through the notification package,
+  each on a channel of its own.
+- **Time:**
+  59 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It saw that the units run from the main checkout,
+  so that a library built before the change would refuse every notice,
+  and said so at the top of its report.
+- **Report against diff:**
+  the diff bore it out.
+- **What the session did after it:**
+  `main` had got a new layout of the `BUILD` files meanwhile,
+  so the session merged `main` and put the seven list edits into the new layout with a script
+  that compares every target.
+- **Rounds:**
+  one.
