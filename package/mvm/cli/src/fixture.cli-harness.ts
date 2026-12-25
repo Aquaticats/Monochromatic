@@ -47,6 +47,7 @@ import {
   STAND_IN_PAUSE_PRELUDE,
   standInPauseEnvironment,
 } from './fixture.stand-in-pause.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 //region Paths
 
@@ -693,18 +694,20 @@ export async function runCli({
     /**
      Completed run with exit status 0.
      */
-    const result = await spawn(
-      process.execPath,
-      [
-        CLI_PATH,
-        ...backendWords,
-        ...args,
-      ],
-      {
-        ...(cwd === undefined ? {} : { cwd, }),
-        env: childEnv,
-      },
-    );
+    const result = await finishedInTime({
+      running: spawn(
+        process.execPath,
+        [
+          CLI_PATH,
+          ...backendWords,
+          ...args,
+        ],
+        {
+          ...(cwd === undefined ? {} : { cwd, }),
+          env: childEnv,
+        },
+      ),
+    },);
     return {
       exitCode: 0,
       stderr: result.stderr,

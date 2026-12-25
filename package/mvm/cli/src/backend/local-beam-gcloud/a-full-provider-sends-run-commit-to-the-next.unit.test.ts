@@ -50,6 +50,7 @@ import {
   type GcloudWorld,
 } from '../gcloud/fixture.gcloud-world.ts';
 import type { FullProviderCase, } from './fixture.run-commit-full-provider-child.ts';
+import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
 
 //region Fixtures
 
@@ -209,26 +210,28 @@ async function runOver({
       /**
        A run that exited zero.
        */
-      const ran = await spawn(
-        process.execPath,
-        [
-          CHILD_PATH,
-          JSON.stringify(given,),
-        ],
-        {
-          cwd: prepared.work,
-          env: checkedSandboxEnvironment({
-            env: {
-              ...prepared.env,
-              ...beamEnv({ state: beamState, }),
-              // Every retry at once: a case counts tries, not time.
-              MVM_GCLOUD_QUOTA_RETRY_MS: '1',
-            },
-            home: sandbox.home,
-          },),
-          timeout: LAST_RESORT_MS,
-        },
-      );
+      const ran = await finishedInTime({
+        running: spawn(
+          process.execPath,
+          [
+            CHILD_PATH,
+            JSON.stringify(given,),
+          ],
+          {
+            cwd: prepared.work,
+            env: checkedSandboxEnvironment({
+              env: {
+                ...prepared.env,
+                ...beamEnv({ state: beamState, }),
+                // Every retry at once: a case counts tries, not time.
+                MVM_GCLOUD_QUOTA_RETRY_MS: '1',
+              },
+              home: sandbox.home,
+            },),
+            timeout: LAST_RESORT_MS,
+          },
+        ),
+      },);
       return {
         exitCode: 0,
         stderr: ran.stderr,
