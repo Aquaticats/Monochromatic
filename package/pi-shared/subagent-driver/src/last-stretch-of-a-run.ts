@@ -28,15 +28,15 @@ import type { WatchRequest, } from './watch-request.ts';
 /**
  What the last-stretch steering message says: how many minutes are left of the wall clock, and what the run must do before it
  ends.
- *
- * @param minutesLeft - the minutes of wall clock left, at least one
- *
- * @returns the message the run is steered with
- *
- * @example
- * ```ts
- * const message = lastStretchMessageOf({ minutesLeft: 25, });
- * ```
+
+ @param minutesLeft - the minutes of wall clock left, at least one
+
+ @returns the message the run is steered with
+
+ @example
+ ```ts
+ const message = lastStretchMessageOf({ minutesLeft: 25, });
+ ```
  */
 export function lastStretchMessageOf({ minutesLeft, }: { readonly minutesLeft: number },): string {
   /**
@@ -49,15 +49,15 @@ export function lastStretchMessageOf({ minutesLeft, }: { readonly minutesLeft: n
 /**
  What the prompt after the report reserve cut says: that the call was cut, what it was, and that the report is now the only
  thing to write.
- *
- * @param calls - the calls the report reserve cut
- *
- * @returns the message asking for the report
- *
- * @example
- * ```ts
- * const message = reportAfterCutMessageOf({ calls: [{ tool: 'bash', argumentsPreview: '', openMilliseconds: 1, },], });
- * ```
+
+ @param calls - the calls the report reserve cut
+
+ @returns the message asking for the report
+
+ @example
+ ```ts
+ const message = reportAfterCutMessageOf({ calls: [{ tool: 'bash', argumentsPreview: '', openMilliseconds: 1, },], });
+ ```
  */
 export function reportAfterCutMessageOf({ calls, }: { readonly calls: readonly CutCall[] },): string {
   /**

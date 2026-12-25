@@ -135,11 +135,11 @@ function startTheOpenCall(): void {
  @param command - the prompt or steer Pi was sent
 
  @returns whether a play here handled it
- *
- * @example
- * ```ts
- * const handled = await playLastStretchPrompt({ id: 'c1', message: 'a message', },);
- * ```
+
+ @example
+ ```ts
+ const handled = await playLastStretchPrompt({ id: 'c1', message: 'a message', },);
+ ```
  */
 export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean> {
   /**
@@ -202,11 +202,11 @@ export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean
  @param command - the command Pi was sent
 
  @returns whether a play here handled it
- *
- * @example
- * ```ts
- * const handled = await playLastStretchAbort({ id: 'c1', },);
- * ```
+
+ @example
+ ```ts
+ const handled = await playLastStretchAbort({ id: 'c1', },);
+ ```
  */
 export async function playLastStretchAbort(command: PiRecord,): Promise<boolean> {
   if ((scenario !== CUT_CALL_THEN_REPORTS_SCENARIO) && (scenario !== CUT_CALL_THEN_SILENT_SCENARIO)) {

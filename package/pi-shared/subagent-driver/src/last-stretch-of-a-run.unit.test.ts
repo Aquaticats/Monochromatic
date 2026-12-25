@@ -193,9 +193,9 @@ await describe({
     it({
       name: 'steers a run in its last stretch with the minutes left and what to do, and it reports in time',
       fn: async () => {
-        const wallSeconds = 6;
-        const lastStretchSeconds = 4;
-        const reportReserveSeconds = 3;
+        const wallSeconds = 12;
+        const lastStretchSeconds = 5;
+        const reportReserveSeconds = 2;
         const expectedMinutes = Math.ceil((wallSeconds - lastStretchSeconds) / 60,);
         const run = await runDriver({
           scenario: REPORTS_AFTER_LAST_STRETCH_SCENARIO,
@@ -229,9 +229,9 @@ await describe({
     it({
       name: 'cuts the call a run is stuck in at the report reserve, asks for the report saying what was cut, and records the rescued report',
       fn: async () => {
-        const wallSeconds = 6;
-        const lastStretchSeconds = 4;
-        const reportReserveSeconds = 3;
+        const wallSeconds = 12;
+        const lastStretchSeconds = 5;
+        const reportReserveSeconds = 2;
         const run = await runDriver({
           scenario: CUT_CALL_THEN_REPORTS_SCENARIO,
           wallSeconds,
@@ -260,8 +260,8 @@ await describe({
     it({
       name: 'cuts the call a run is stuck in and asks for the report, and a run silent to the end still ends on its wall clock',
       fn: async () => {
-        const wallSeconds = 5;
-        const lastStretchSeconds = 4;
+        const wallSeconds = 12;
+        const lastStretchSeconds = 5;
         const reportReserveSeconds = 2;
         const run = await runDriver({
           scenario: CUT_CALL_THEN_SILENT_SCENARIO,
@@ -290,8 +290,8 @@ await describe({
         expect(quick.summary.endReason,).toBe('idle',);
         expect(quick.summary.lastStretch,).toBeUndefined();
         expect(quick.summary.reportAfterCallCut,).toBeUndefined();
-        const wallSeconds = 5;
-        const lastStretchSeconds = 4;
+        const wallSeconds = 12;
+        const lastStretchSeconds = 5;
         const reportReserveSeconds = 2;
         const run = await runDriver({
           scenario: CUT_CALL_THEN_SILENT_SCENARIO,
