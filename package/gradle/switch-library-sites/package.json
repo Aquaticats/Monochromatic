@@ -6,7 +6,8 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
-    "./switch-library-sites.gradle.kts": "./switch-library-sites.gradle.kts"
+    "./switch-library-sites.gradle.kts": "./switch-library-sites.gradle.kts",
+    "./testing": "./src/testing.ts"
   },
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
@@ -15,6 +16,7 @@
   },
   "files": [
     "switch-library-sites.gradle.kts",
+    "src",
     "LICENSES"
   ],
   "repository": {

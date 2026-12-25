@@ -620,6 +620,14 @@ idle;
 `TimeoutStartSec`,
 `IOWeight` and `Nice` keep their measured values.
 
+One group writes the Gradle builds' files of library checksums
+([the program](../../gradle/write-library-checksums/README.md)).
+It does nothing on a night when each build's library declarations are those its file names a digest of;
+otherwise it builds that build again and commits only its file.
+It runs before the dependency locks,
+and a failure in it lands nothing and holds back no other group.
+A library whose content changed under the same version is such a failure.
+
 After the groups have committed,
 the update renews the mvm images and removes expired cloud images.
 For each image-keeping backend (`libvirt`,
@@ -650,7 +658,7 @@ and the whole-path fixture in `src/daily-update-whole-path.expensive.unit.test.t
 A machine with no machine-global toolchain is not a failed update:
 when the machine-global plan is not beside its lock,
 the machine-global group runs no step and writes one journal line naming the missing plan,
-and the run goes on to the dependency group.
+and the run goes on to the groups after it.
 A throw anywhere in a group is that group's failure and nothing else:
 nothing from the group lands,
 its files go back to the state read before it began (a file that was not there is removed again),
