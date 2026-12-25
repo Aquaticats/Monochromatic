@@ -49,7 +49,17 @@ pub(crate) fn wire_front(
     came: impl Fn() + 'static,
 ) {
     let sender = engine.sender();
+    // A weak handle does not keep the window alive; the press and the front reach the notification message (D170).
+    let heard = app.as_weak();
     app.window().on_winit_window_event(move |_window, event| {
+        if let Some(window) = heard.upgrade() {
+            if crate::ui_notification_reason::is_press(event) {
+                crate::ui_notification_reason::take_away(&window);
+            }
+            if front_change(event) == Some(Front::Came) {
+                crate::ui_notification_reason::window_came(&window);
+            }
+        }
         // `match` picks what each change calls.
         match front_change(event) {
             Some(Front::Lost) => sender.send(Command::WindowLostFront),

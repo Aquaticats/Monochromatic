@@ -96,6 +96,7 @@ pub(crate) fn wire_notification_permission<Settings: SystemSettings>(
     let played = system?;
     app.set_notifications_row(true);
     let shown = app.as_weak();
+    let asking = app.as_weak();
     let watch = PermissionWatch::spawn(
         played,
         settings,
@@ -107,8 +108,15 @@ pub(crate) fn wire_notification_permission<Settings: SystemSettings>(
                 });
             },
             changed,
-        ),
+        )
+        // The window says what the permission is for while the system's question waits (D170).
+        .with_question(move |waiting| {
+            let _ = asking.upgrade_in_event_loop(move |window| {
+                crate::ui_notification_reason::asking(&window, waiting);
+            });
+        }),
     );
+    crate::ui_notification_reason::wire(watch.clone());
     // `.clone()` gives each callback its own handle to the same watch.
     let pressed = watch.clone();
     app.on_notifications_pressed(move || pressed.press());

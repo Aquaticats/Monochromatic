@@ -325,7 +325,11 @@ fn expire(window: &AppWindow) {
 /// both sit above the track area,
 /// so they are projected from the same state read.
 pub(crate) fn project(window: &AppWindow) {
-    let items = feedback_items(&overlays().borrow().queue);
+    let mut items = feedback_items(&overlays().borrow().queue);
+    // What the system's question about notifications is for leads the messages while it waits (D170).
+    if let Some(reason) = crate::ui_notification_reason::item() {
+        items.insert(0, reason);
+    }
     publish_feedback_rows(window, items);
     let first_run = read_state(first_run_view);
     window.set_first_run_state(if first_run.is_some() { 1 } else { 0 });
@@ -373,6 +377,9 @@ pub(crate) fn wire_messages(app: &AppWindow) {
     app.on_feedback_dismiss(move |id| {
         if let Some(window) = dismiss_weak.upgrade() {
             dismiss(id.as_str());
+            if id.as_str() == crate::ui_notification_reason::REASON_ID {
+                crate::ui_notification_reason::take_away(&window);
+            }
             project(&window);
         }
     });
@@ -437,6 +444,7 @@ fn start_expiry_timer(app: &AppWindow) {
         move || {
             if let Some(window) = tick_weak.upgrade() {
                 crate::keystore_notices::tick(&window);
+                crate::ui_notification_reason::expire(&window, Instant::now());
                 expire(&window);
             }
         },

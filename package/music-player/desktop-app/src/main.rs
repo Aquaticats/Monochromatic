@@ -295,6 +295,9 @@ mod ui_folder_write_notice;
 /// Pure models for the first-run pane and the feedback messages.
 mod ui_overlays_model;
 
+/// The message while the system's question about notifications waits (D170).
+mod ui_notification_reason;
+
 /// The overlay's row list:
 /// one model the window keeps,
 /// rewritten row by row.

@@ -347,6 +347,12 @@ impl SystemSettings for PlayedSystem {
         return self.answer;
     }
 
+    fn asked_before(&mut self) -> bool {
+        return false;
+    }
+
+    fn remember_asked(&mut self) {}
+
     fn ask_permission(&mut self) -> Permission {
         let _ = self.done.send("ask");
         return Permission::Allowed;
