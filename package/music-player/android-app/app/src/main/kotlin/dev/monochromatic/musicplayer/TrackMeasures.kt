@@ -47,7 +47,6 @@ import dev.monochromatic.musicplayer.core.MEASURE_REPLY_LENGTH
 import dev.monochromatic.musicplayer.core.MeasurePeakReading
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.measureDecodeDurations
-import dev.monochromatic.musicplayer.core.measureDeleteLegacyDurationFiles
 import dev.monochromatic.musicplayer.core.measureEncodeDurations
 import dev.monochromatic.musicplayer.core.measurePeakFromPageReply
 import dev.monochromatic.musicplayer.core.readAheadUnitFor
@@ -233,7 +232,6 @@ object TrackMeasures {
             )
         }
         TruePeakGain.viewLookupsDone(tracks)
-        // Legacy plain duration TSV files are deleted natively when TruePeakGain opens; never recreate them.
         return@withContext measured
     }
 
@@ -589,11 +587,6 @@ object TrackMeasures {
         val current: MutableMap<Long, Long>? = durations
         if (current != null) {
             return current
-        }
-        /** Retired duration cache files (gxhash-era keys) deleted now, so they do not accumulate. */
-        val deletedLegacy: Int = measureDeleteLegacyDurationFiles(context.applicationContext.filesDir)
-        if (deletedLegacy > 0) {
-            Log.i(MEASURE_TAG, "deleted $deletedLegacy retired duration cache file(s)")
         }
         /** Cache file under the app's private files directory. */
         val file = File(context.applicationContext.filesDir, MEASURE_DURATION_FILE_NAME)

@@ -1,7 +1,6 @@
 // Owns the one process-wide native encrypted true-peak cache service handle.
 // Connects AndroidKeyStore (PeakCacheKeystore) to truepeak_core::PrivacyCacheLibrary
-// under filesDir/peak-cache/. Legacy decisions.db* and track-durations*.tsv* are deleted
-// natively on open ("delete and re-measure").
+// under filesDir/peak-cache/.
 
 package dev.monochromatic.musicplayer
 
