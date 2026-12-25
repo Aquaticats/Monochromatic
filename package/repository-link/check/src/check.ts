@@ -6,6 +6,7 @@
  @module
  */
 
+import { execFileSync, } from 'node:child_process';
 import { homedir, } from 'node:os';
 import {
   argv,
@@ -24,6 +25,12 @@ const options = parseBinOptions({
   home: homedir(),
 },);
 
+// Planted extra started program, to show the disk count fails.
+execFileSync(process.execPath, [
+  '--input-type=module',
+  '--eval',
+  '',
+],);
 /**
  The check's answer.
  */
