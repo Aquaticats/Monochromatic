@@ -104,8 +104,7 @@ pub(crate) fn wire(
             let chosen = match usize::try_from(position) {
                 Ok(at) => {
                     let target = read_screen().menu_target();
-                    let actions =
-                        menu_actions_for_target(target.as_ref().map(|one| return one.2.as_path()));
+                    let actions = menu_actions_of_target(target.as_ref());
                     actions.get(at).copied()
                 }
                 Err(_error) => None,
@@ -219,6 +218,26 @@ pub(crate) fn menu_actions_for_target(path: Option<&Path>) -> &'static [TrackMen
     return match path {
         Some(one) if is_lent_target(one) => track_menu_actions_for_lent_song(),
         _ => track_menu_actions_for(),
+    };
+}
+
+/// The menu actions offered for a saved menu target.
+/// Why:
+/// the menu code keeps its target as the row number,
+/// name and path together,
+/// and reads the path from it without a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const menuActionsOfTarget = (target: [number, string, string] | undefined): TrackMenuAction[] =>
+///   menuActionsForTarget(target?.[2]);
+/// ```
+pub(crate) fn menu_actions_of_target(
+    target: Option<&(usize, String, std::path::PathBuf)>,
+) -> &'static [TrackMenuAction] {
+    return match target {
+        Some(one) => menu_actions_for_target(Some(one.2.as_path())),
+        None => menu_actions_for_target(None),
     };
 }
 
