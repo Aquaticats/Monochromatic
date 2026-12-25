@@ -280,7 +280,8 @@ Patterns that work cleanly:
   more requests are in flight on the
   share simultaneously,
   so on a drive that serves one request at a time the extra readers queue;
-  the search returns to one when a trial gains nothing or falls.
+  the search returns to one when a trial gains nothing or falls,
+  and asks more than two folders at once only while no song file is open on the drive.
   A person cannot set a mount's
   options from the player,
   so this is the player-side workaround.
