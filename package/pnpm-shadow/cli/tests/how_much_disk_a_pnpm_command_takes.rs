@@ -32,17 +32,110 @@
 // ```
 #![cfg(target_os = "linux")]
 
+/// What:
+/// `use std::ffi::OsString;` imports the owned operating-system text type (siblings:
+/// `String`,
+/// which must be valid UTF-8,
+/// and `&str`,
+/// the borrowed text kind).
+/// Why:
+/// A search path is a list of folders as the system holds it,
+/// and this test builds one to hand to the shadow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // PATH is a plain string in Node.
+/// ```
 use std::ffi::OsString;
+/// What:
+/// `use std::fs;` imports the standard library's file-system module.
+/// Why:
+/// The fixture makes folders,
+/// a symbolic link and the files of a workspace,
+/// and reads the temp folder's path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, realpathSync, symlinkSync, writeFileSync, copyFileSync } from 'node:fs';
+/// ```
 use std::fs;
+/// What:
+/// `use std::io;` imports the input/output module,
+/// whose `Result` this test returns and whose `Error` name its error conversion uses.
+/// Why:
+/// Creating the fixture can fail,
+/// and a failing test reports that failure as its error value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node throws errors instead of returning a Result.
+/// ```
 use std::io;
+/// What:
+/// `use std::os::unix::fs::DirBuilderExt;` imports the trait that adds `mode` to the folder builder.
+/// Why:
+/// The runtime folder must belong to this account alone,
+/// so the shadow may use it for the name of each start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync } from 'node:fs';
+/// mkdirSync(runtime, { mode: 0o700 });
+/// ```
 use std::os::unix::fs::DirBuilderExt;
+/// What:
+/// `use std::os::unix::fs::symlink;` imports the one call that makes a symbolic link.
+/// Why:
+/// The `pnpm` link on the search path is how a person starts the shadow under pnpm's name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { symlinkSync } from 'node:fs';
+/// ```
 use std::os::unix::fs::symlink;
+/// What:
+/// `use std::path::Path;` imports the borrowed path type (its owned sibling is `PathBuf`).
+/// Why:
+/// The helper that builds a start takes paths it only reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Paths are strings in Node.
+/// ```
 use std::path::Path;
+/// What:
+/// `use std::path::PathBuf;` imports the owned path type (its borrowed sibling is `Path`).
+/// Why:
+/// The shadow's own program path is kept to tell the counter not to count it beyond its folders,
+/// and a built path outlives the temporary borrow that made it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Paths are strings in Node.
+/// ```
 use std::path::PathBuf;
+/// What:
+/// `use std::process::Command;` imports the builder that configures and starts a program.
+/// Why:
+/// The test starts the counter with a chosen environment and working folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
 use std::process::Command;
 
-/// The program that counts,
-/// by its source.
+/// What:
+/// `const COUNTER: &str = ...` is the path of the program that counts,
+/// built from the crate folder by `concat!` and `env!`.
+/// Why:
+/// A Rust test cannot import the TypeScript counter,
+/// so it starts it from its source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COUNTER = `${thisCrate}/../../test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts`;
+/// ```
 const COUNTER: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts"
@@ -107,9 +200,20 @@ fn allowance(
     return serde_json::Value::Object(object).to_string();
 }
 
-/// The shadow as a person runs it,
-/// in the test's own home,
-/// on the test's own search path.
+/// What:
+/// `fn through_the_shadow` builds the command that runs the shadow as a person runs it:
+/// its own home,
+/// its own runtime folder and the test's search path.
+/// Why:
+/// A variable of this process would change what the shadow reads or writes,
+/// so the helper clears the environment and sets only those three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function throughTheShadow(program: string, root: string, searchPath: string): SpawnOptions {
+///   return spawnSync(program, { env: { PATH: searchPath, HOME: join(root, 'home'), XDG_RUNTIME_DIR: join(root, 'run') }, cwd: join(root, 'work') });
+/// }
+/// ```
 fn through_the_shadow(
     program: &Path,
     root: &Path,
