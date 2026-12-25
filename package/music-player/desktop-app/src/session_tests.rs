@@ -50,6 +50,35 @@ fn empty_json_object_yields_defaults() {
     );
 }
 
+/// A session saved by the current player reads back whole through its file.
+#[test]
+fn a_session_saved_by_main_reads_back_whole() {
+    let path = scratch_file("main_round_trip");
+    let original = Session {
+        last_place: Some(PlaceByHash {
+            track: "0123456789abcdef".to_string(),
+            position_secs: 123.75,
+            written_at_nanos: 1_700_000_000_000_000_000,
+        }),
+        source_root: Some(PathBuf::from("/music/Artist")),
+        selected_sealed: Some("00ff".to_string()),
+        visited_since_the_place: true,
+        position_secs: 123.75,
+        position_written_at_nanos: Some(1_700_000_000_000_000_000),
+        playback_mode: PlaybackMode::ShufflePage,
+        track_rows_template: Some("$mi(title)$".to_string()),
+        playing_template: None,
+        auto_play_on_select: false,
+        invert_theme: true,
+        text_sizes: TextSizes::default()
+            .with(TextElement::TrackTitle, 18)
+            .with(TextElement::PaneTitle, 26),
+        memory_limit_mb: Some(64),
+    };
+    original.save_at(&path).expect("the current session is saved");
+    assert_eq!(Session::load_at(&path), original);
+}
+
 /// A directory of its own for one test,
 /// so no test touches the user's session file.
 /// nextest runs each test in its own process,
