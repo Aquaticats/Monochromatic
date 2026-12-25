@@ -21,6 +21,7 @@ import {
   BACKENDS,
 } from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 /**
  The flag a command names its backend on, written as a person types it.
@@ -127,9 +128,11 @@ async function runMvm({ args, env, }: {
   exitCode: number;
 }> {
   try {
-    const result = await spawn(process.execPath, [BIN_PATH, ...args,], {
-      cwd: REPO_ROOT,
-      ...(env !== undefined ? { env, } : {}),
+    const result = await finishedInTime({
+      running: spawn(process.execPath, [BIN_PATH, ...args,], {
+        cwd: REPO_ROOT,
+        ...(env !== undefined ? { env, } : {}),
+      },),
     },);
     return {
       exitCode: 0,

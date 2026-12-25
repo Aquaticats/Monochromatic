@@ -24,6 +24,7 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type { SizeRequest, } from '../size-request.ts';
 import { NO_PRICE, } from './catalog-prices.ts';
 import {
@@ -46,6 +47,7 @@ import {
   publicIpv4,
   waitUntilRunning,
 } from './instances.ts';
+import { openKvmForTheLoginAccount, } from './kvm-for-the-login-account.ts';
 import { quotaRefusal, } from './quota-refusal.ts';
 import {
   ensureSshKeyId,
@@ -352,7 +354,8 @@ async function awaitReachable({
 }
 
 /**
- Reaches a freshly created instance, deleting it when that fails.
+ Reaches a freshly created instance and makes it meet the job's needs, deleting it
+ when either fails.
  
  @param image - image the create asked OVHcloud to boot, whose `user` is the account
  
@@ -360,11 +363,14 @@ async function awaitReachable({
  
  @param name - VM name without the mvm- prefix
  
+ @param needs - needs the job declared, or omitted
+ 
  @param rl - logger for progress
  
  @returns where the instance answers and as whom
  
- @throws Error from {@link failedProvisionError} when the instance cannot be reached
+ @throws Error from {@link failedProvisionError} when the instance cannot be
+ reached or does not meet a need
  
  @example
  ```ts
@@ -375,20 +381,28 @@ export async function reachOrDiscard({
   image,
   instance,
   name,
+  needs = [],
   rl,
 }: {
   readonly image: OvhImage;
   readonly instance: OvhInstance;
   readonly name: string;
+  readonly needs?: readonly VirtualMachineNeed[];
   readonly rl: Logger;
 },): Promise<SshTarget> {
   try {
-    return await awaitReachable({
+    /**
+     Where the instance answers and as whom.
+     */
+    const target = await awaitReachable({
       image,
       instance,
       name,
       rl,
     },);
+    if (needs.includes('kvm',))
+      await openKvmForTheLoginAccount(target,);
+    return target;
   }
   catch (error: unknown) {
     throw await failedProvisionError({

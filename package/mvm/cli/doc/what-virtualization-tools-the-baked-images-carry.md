@@ -73,9 +73,29 @@ from the plain images:
 No libvirt service ran afterwards on either;
 `virsh` starts one for the account when it is asked.
 
+## The first image with the tools
+
+On 2026-12-25 at 06:10-05:00 `mvm --backend gcloud bake-stored-image` baked Google's Ubuntu image with them.
+It took 16 minutes,
+12 of them for the recipe,
+which builds Git and OpenSSH from source.
+Google lists the image at 2.4 GiB
+and the one baked three hours before,
+without the tools,
+at 2.3 GiB.
+
+A job sent with `mvm --backend gcloud run --needs-vm kvm` then started from that image on an `n2-standard-2`.
+It installed nothing,
+found QEMU 8.2.2,
+libvirt 10.0.0,
+`virtiofsd` and the UEFI firmware,
+and its ordinary account started a guest that said `Hypervisor detected: KVM`.
+
 ## What is open
 
-- No image was baked with the tools yet,
-  so what they add to an image's size and to a bake's time is not measured.
-  The trial's own numbers do not show it,
-  because the package lists and an upgrade were in the same count.
+- Google's CachyOS image and the two `libvirt` templates were not baked with the tools yet.
+  The next bake of each does it;
+  their package lists were installed only on the plain systems,
+  as told under [What was tried](#what-was-tried).
+- An image baked before 2026-12-25 at 06:10-05:00 stays in use until it is a day old,
+  and has no such tools.
