@@ -19,9 +19,11 @@ fn a_record_that_cannot_be_settled_keeps_only_its_own_debt() {
     let root: PathBuf = fixture("settle-one-two-records");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
+    std::fs::write(repo.join("a.txt"), b"before a\n").expect("a file");
     std::fs::write(repo.join("b.txt"), b"before\n").expect("before file");
-    git(repo.as_path(), &["add", "--", "b.txt"]);
+    git(repo.as_path(), &["add", "--", "a.txt", "b.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    let before_oid_a: String = git_text(repo.as_path(), &["rev-parse", "HEAD:a.txt"]);
     let before_oid: String = git_text(repo.as_path(), &["rev-parse", "HEAD:b.txt"]);
     std::fs::write(repo.join("b.txt"), b"after\n").expect("after file");
     let after_oid: String = git_text(repo.as_path(), &["hash-object", "-w", "--", "b.txt"]);
@@ -40,7 +42,7 @@ fn a_record_that_cannot_be_settled_keeps_only_its_own_debt() {
         corrections: vec![CorrectionDebt {
             path: b"a.txt".to_vec(),
             git_mode: String::from("100644"),
-            before_oid: String::new(),
+            before_oid: before_oid_a,
             after_oid: String::from("0000000000000000000000000000000000000000"),
         }],
     };

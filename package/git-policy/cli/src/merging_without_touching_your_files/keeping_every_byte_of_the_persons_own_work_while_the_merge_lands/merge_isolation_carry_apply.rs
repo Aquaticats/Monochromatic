@@ -146,7 +146,7 @@ pub fn carry(
 
 /// What:
 ///  `carry` with the paths kept whole because they hold an earlier commit's content.
-pub fn carry_with_stale_paths(
+pub(crate) fn carry_with_stale_paths(
     context: &GitContext,
     root: &Path,
     git_dir: &Path,
@@ -219,7 +219,7 @@ pub async fn carry_awaiting<W: std::io::Write + ?Sized>(
 
 /// What:
 ///  `carry_awaiting` with the paths kept whole because they hold an earlier commit's content.
-pub async fn carry_awaiting_with<W: std::io::Write + ?Sized>(
+pub(crate) async fn carry_awaiting_with<W: std::io::Write + ?Sized>(
     context: &GitContext,
     root: &Path,
     git_dir: &Path,

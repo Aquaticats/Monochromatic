@@ -568,7 +568,7 @@ fn only_a_builtin_merge_is_completed() {
         attempted(
             repo.as_path(),
             Route::Unresolved,
-            &["merge", "--no-edit", "feature"],
+            &["merge", "--no-edit", "--no-ff", "feature"],
             &[]
         ),
         forwarded
@@ -577,7 +577,7 @@ fn only_a_builtin_merge_is_completed() {
         attempted(
             repo.as_path(),
             Route::ShellAlias,
-            &["merge", "--no-edit", "feature"],
+            &["merge", "--no-edit", "--no-ff", "feature"],
             &[]
         ),
         forwarded
@@ -596,7 +596,7 @@ fn only_a_builtin_merge_is_completed() {
     let direct: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "feature"],
+        &["merge", "--no-edit", "--no-ff", "feature"],
         &[],
     );
     assert!(
@@ -682,7 +682,7 @@ fn a_staged_rename_is_no_conflict_whatever_its_source_is_called() {
         let outcome: IsolatedMerge = attempted(
             repo.as_path(),
             Route::Direct,
-            &["merge", "--no-edit", "feature"],
+            &["merge", "--no-edit", "--no-ff", "feature"],
             &[],
         );
         assert!(is_completed(&outcome), "{source}: {outcome:?}");
@@ -840,7 +840,7 @@ fn an_attempt_recovers_a_dead_merge_before_it_checks_the_staged_work() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "feature"],
+        &["merge", "--no-edit", "--no-ff", "feature"],
         &[],
     );
     assert_eq!(
@@ -962,7 +962,7 @@ fn a_ref_update_that_loses_the_race_inside_gits_fast_forward_is_made_again_on_th
         shim.as_path(),
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "feature"],
+        &["merge", "--no-edit", "--no-ff", "feature"],
         &[],
     );
     assert!(marker.exists(), "the race was played");
@@ -2112,7 +2112,7 @@ fn an_isolated_merge_in_a_repository_the_command_line_names_is_completed() {
     let outcome: IsolatedMerge = attempted_behind(
         options.clone(),
         Route::Direct,
-        &["merge", "--no-edit", "topic"],
+        &["merge", "--no-edit", "--no-ff", "topic"],
         &[],
     );
     the_isolated_merge_was_completed(&outcome, work_tree.as_path(), options.as_slice());
@@ -2156,7 +2156,7 @@ fn an_isolated_merge_in_a_linked_worktree_is_completed() {
     let outcome: IsolatedMerge = attempted(
         linked.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "topic"],
+        &["merge", "--no-edit", "--no-ff", "topic"],
         &[],
     );
     the_isolated_merge_was_completed(&outcome, linked.as_path(), &[]);
@@ -2229,7 +2229,7 @@ fn a_merge_on_main_raises_a_changed_package_and_its_dependent() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "topic"],
+        &["merge", "--no-edit", "--no-ff", "topic"],
         &[],
     );
     assert!(
@@ -2295,7 +2295,7 @@ fn a_package_changed_on_main_does_not_rise_again_in_a_merge() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "topic"],
+        &["merge", "--no-edit", "--no-ff", "topic"],
         &[],
     );
     assert!(
@@ -2344,7 +2344,7 @@ fn a_merge_off_main_leaves_versions_unchanged() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "topic"],
+        &["merge", "--no-edit", "--no-ff", "topic"],
         &[],
     );
     assert!(
@@ -2608,7 +2608,7 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "topic"],
+        &["merge", "--no-edit", "--no-ff", "topic"],
         &[],
     );
     assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
@@ -2668,7 +2668,7 @@ fn a_file_set_back_on_purpose_is_kept_whole() {
         let outcome: IsolatedMerge = attempted(
             repo.as_path(),
             Route::Direct,
-            &["merge", "--no-edit", "topic"],
+            &["merge", "--no-edit", "--no-ff", "topic"],
             &[],
         );
         let IsolatedMerge::Finished {
@@ -2713,7 +2713,7 @@ fn a_real_person_edit_still_gets_its_conflict_markers() {
     let outcome: IsolatedMerge = attempted(
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "topic"],
+        &["merge", "--no-edit", "--no-ff", "topic"],
         &[],
     );
     assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
@@ -2748,7 +2748,7 @@ fn a_merge_without_a_stale_path_starts_merge_tree_once() {
         shim.as_path(),
         repo.as_path(),
         Route::Direct,
-        &["merge", "--no-edit", "feature"],
+        &["merge", "--no-edit", "--no-ff", "feature"],
         &[],
     );
     assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
