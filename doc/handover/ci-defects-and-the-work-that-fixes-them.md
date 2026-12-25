@@ -150,8 +150,11 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
 - **9 TypeScript packages are red on GitHub**,
-  where the push checks test all 211 since 2026-12-24
-  (run 51698837273;
+  where the push checks test every one since 2026-12-24
+  (run 51706823465 on `main` names these nine,
+  six that are mended since,
+  and `monorepo-task/core-exec`,
+  whose four causes are mended since;
   until then at most 20 packages had any test in CI).
   Under `package/`:
   `doodle-widget/app`,
