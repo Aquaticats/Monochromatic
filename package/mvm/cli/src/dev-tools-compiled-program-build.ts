@@ -49,10 +49,12 @@ const l = tagged({ tag: 'mvm', },);
 
  @example
  ```ts
- remoteBuildScriptOf(program);
+ remoteBuildScriptOf({ program });
  ```
  */
-export function remoteBuildScriptOf(program: DevToolsCompiledProgramInput,): string {
+export function remoteBuildScriptOf({ program }: {
+  readonly program: DevToolsCompiledProgramInput;
+},): string {
   /**
    Download path of the source archive.
    */
@@ -190,9 +192,6 @@ async function buildWithBackend({
   readonly key: string;
   readonly program: DevToolsCompiledProgramInput;
 },): Promise<void> {
-  /**
-   Guest path of the finished archive.
-   */
   /**
    Guest paths of both compiled programs.
    */
