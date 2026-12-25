@@ -3,6 +3,7 @@
 package dev.monochromatic.musicplayer
 
 import android.os.Looper
+import dev.monochromatic.musicplayer.core.buildLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,7 +16,8 @@ class VirtualFolderControlsTest {
     fun theMediaControlsNameOpenedSongsAsTheFolderOfAVirtualFolder() {
         val controller = PlayerController(FakeAudioEngine())
         controller.beginLoad()
-        controller.openLibrary(listOf(Track(uri = "content://invented/one", displayPath = "Opened songs/one.flac")))
+        val tracks = listOf(Track(uri = "content://invented/one", displayPath = "Opened songs/one.flac"))
+        controller.openBuilt(buildLibrary(tracks, keepFolders = true), feedSearch = true)
         controller.playIndex(0)
         val item = controller.snapshot().items.single()
         assertEquals("Opened songs", item.folder)
