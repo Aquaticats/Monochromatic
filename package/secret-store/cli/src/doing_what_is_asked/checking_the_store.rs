@@ -45,7 +45,7 @@ use crate::telling_the_person::lines_for_a_person::say;
 
 /// What:
 /// What there is and what the rules say,
-and the mark of a `secret shell`.
+/// and the mark of a `secret shell`.
 /// Why:
 /// Both are compared with each other here.
 ///
