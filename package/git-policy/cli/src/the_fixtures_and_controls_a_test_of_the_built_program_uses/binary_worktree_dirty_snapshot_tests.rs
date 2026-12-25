@@ -359,6 +359,82 @@ fn a_dirty_main_checkout_with_an_older_target_commit_equals_gits_checkout() {
     remove(&fixture);
 }
 
+/// The words after `ls-files` of every Git process one command started to list files,
+/// sorted,
+/// read from the events Git writes to the file `GIT_TRACE2_EVENT` names.
+fn listings_started(trace: &Path) -> Vec<String> {
+    let events: String = std::fs::read_to_string(trace).expect("Git wrote its events");
+    let mut listings: Vec<String> = Vec::new();
+    for line in events.lines() {
+        let event: serde_json::Value = serde_json::from_str(line).expect("one JSON event a line");
+        if event["event"] != "start" {
+            continue;
+        }
+        let words: Vec<&str> = event["argv"]
+            .as_array()
+            .expect("the words of a start")
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .collect();
+        if let Some(at) = words.iter().position(|word| return *word == "ls-files") {
+            listings.push(words[at + 1..].join(" "));
+        }
+    }
+    listings.sort();
+    return listings;
+}
+
+/// One add from a dirty main checkout with untracked files and folders starts the source check's listing of them,
+/// and the restore's listings of the copy,
+/// and no other:
+/// neither a listing of untracked `.gitattributes` files nor one of the tracked manifests.
+/// Where an untracked folder holds a `.gitattributes` file,
+/// the listing of those files is started and the add is refused the snapshot as before.
+/// Each is a count of Git processes,
+/// never a time.
+#[test]
+fn an_add_from_a_dirty_main_checkout_starts_no_listing_it_has_the_answer_of() {
+    let fixture: Fixture = fixture("dirty-listings");
+    if !on_btrfs_or_acknowledged(&fixture, "dirty-listings") {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = dirty_repository(&fixture);
+    let add = |name: &str| -> (Observed, Vec<String>) {
+        let trace: PathBuf = fixture.root.join(format!("{name}-git-events.jsonl"));
+        let observed: Observed = observe(
+            wrapped(&fixture)
+                .env("GIT_TRACE2_EVENT", &trace)
+                .current_dir(repo.as_path())
+                .args(["worktree", "add", "-b", name, format!("../{name}").as_str()]),
+            b"",
+        );
+        assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
+        return (observed, listings_started(trace.as_path()));
+    };
+    let untracked: &str = "--others --exclude-standard --directory --no-empty-directory -z";
+    let ignored: &str = "--others --ignored --exclude-standard --directory --no-empty-directory -z";
+    let attributes: &str = "--others --exclude-standard -z -- :(glob)**/.gitattributes";
+    let (created, listings) = add("topic");
+    assert!(
+        carries_ignored_state(fixture.root.join("topic").as_path()),
+        "a snapshot served the command: {}",
+        stderr_of(&created)
+    );
+    // The source check's scan, the copy's ignored paths, and the restore's proof that nothing untracked is left.
+    assert_eq!(listings, vec![untracked, untracked, ignored]);
+    std::fs::write(repo.join("scratch/.gitattributes"), b"* text\n")
+        .expect("an untracked attributes file in an untracked folder");
+    let (refused, listings) = add("attributes");
+    let text: String = stderr_of(&refused);
+    assert!(
+        text.contains(SLOW_MARK) && text.contains(".gitattributes"),
+        "the snapshot is refused for the attributes file, as before: {text}"
+    );
+    assert!(listings.contains(&String::from(attributes)), "{listings:?}");
+    remove(&fixture);
+}
+
 /// `--quiet` silences the note about the left-out changes as it silences the snapshot note.
 #[test]
 fn quiet_silences_the_note_about_left_out_changes() {
