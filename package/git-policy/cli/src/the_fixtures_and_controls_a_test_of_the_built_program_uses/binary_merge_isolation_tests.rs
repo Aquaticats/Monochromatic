@@ -3269,3 +3269,183 @@ fn an_ordinary_commit_touches_no_file_on_disk() {
         remove_settled(&fixture);
     }
 }
+
+/// Runs one real Git command and answers what it printed,
+/// whatever its exit status.
+fn native_git_observed(
+    fixture: &Fixture,
+    repo: &Path,
+    arguments: &[&str],
+) -> Observed {
+    let mut command: Command = direct(fixture);
+    command.current_dir(repo).args(arguments);
+    return observe(&mut command, b"");
+}
+
+/// A repository whose main and feature both change `a.txt`,
+/// plus `victim.txt`.
+fn conflicted_merge_with_victim(name: &str) -> (Fixture, PathBuf) {
+    let fixture: Fixture = fixture(name);
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), b"base\n").expect("a");
+    std::fs::write(repo.join("victim.txt"), b"keep me\n").expect("victim");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "a.txt", "victim.txt"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::write(repo.join("a.txt"), b"feature\n").expect("feature");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=feature"],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("a.txt"), b"main\n").expect("main");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main"],
+    );
+    return (fixture, repo);
+}
+
+/// What:
+///  A conflicted merge concluded by `git commit` keeps a file the person untracked with `git rm --cached`.
+#[test]
+fn a_conflicted_merge_commit_after_rm_cached_keeps_the_file() {
+    let (fixture, repo) = conflicted_merge_with_victim("merge-commit-rm-cached");
+    let merged: Observed =
+        native_git_observed(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
+    assert_ne!(merged.code, Some(0), "the merge conflicted");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["rm", "--cached", "--quiet", "--", "victim.txt"],
+    );
+    let committed: Observed = run_commit(&fixture, repo.as_path(), &["commit", "--no-edit"]);
+    assert_eq!(committed.code, Some(0), "{}", text(&committed.stderr));
+    assert_eq!(
+        std::fs::read(repo.join("victim.txt")).expect("kept"),
+        b"keep me\n"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A conflicted cherry-pick continued by `git commit` keeps a file the person untracked with `git rm --cached`.
+#[test]
+fn a_conflicted_cherry_pick_commit_after_rm_cached_keeps_the_file() {
+    let (fixture, repo) = conflicted_merge_with_victim("cherry-pick-commit-rm-cached");
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "feature"]);
+    let pick: Observed = native_git_observed(&fixture, repo.as_path(), &["cherry-pick", "main"]);
+    assert_ne!(pick.code, Some(0), "the pick conflicted");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["rm", "--cached", "--quiet", "--", "victim.txt"],
+    );
+    let committed: Observed = run_commit(&fixture, repo.as_path(), &["commit", "--no-edit"]);
+    assert_eq!(committed.code, Some(0), "{}", text(&committed.stderr));
+    assert_eq!(
+        std::fs::read(repo.join("victim.txt")).expect("kept"),
+        b"keep me\n"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A final-newline correction keeps a file's 0600 permissions.
+#[test]
+fn a_correction_keeps_file_permissions() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let fixture: Fixture = fixture("commit-correction-keeps-mode");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), b"one\n").expect("base");
+    git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    std::fs::write(repo.join("a.txt"), b"one\ntwo").expect("no newline");
+    std::fs::set_permissions(repo.join("a.txt"), std::fs::Permissions::from_mode(0o600))
+        .expect("mode");
+    let out: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=second", "--", "a.txt"],
+    );
+    assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
+    assert_eq!(
+        std::fs::read(repo.join("a.txt")).expect("file"),
+        b"one\ntwo\n"
+    );
+    let mode: u32 = std::fs::metadata(repo.join("a.txt"))
+        .expect("file")
+        .permissions()
+        .mode()
+        & 0o7777;
+    assert_eq!(mode, 0o600, "0600 stays 0600");
+    remove_settled(&fixture);
+}
+
+/// A repository with one file whose edit lacks its final newline.
+fn newline_correction_repository(name: &str) -> (Fixture, PathBuf) {
+    let fixture: Fixture = fixture(name);
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), b"one\n").expect("base");
+    git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    std::fs::write(repo.join("a.txt"), b"one\ntwo").expect("no newline");
+    return (fixture, repo);
+}
+
+/// What:
+///  A correction cut off between the landing and the write is written by the next command,
+///  and is not written when the file was edited meanwhile.
+#[test]
+fn a_cut_off_correction_is_written_next_and_not_over_an_edit() {
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE;
+    let cases: [(bool, &[u8]); 2] = [(false, b"one\ntwo\n"), (true, b"one\ntwo\nmine\n")];
+    for (edited, expected) in cases {
+        let (fixture, repo) = newline_correction_repository(if edited {
+            "cut-off-correction-edited"
+        } else {
+            "cut-off-correction"
+        });
+        let mut command: Command = wrapped_commit(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--message=second", "--", "a.txt"],
+        );
+        command.env(FAULT_VARIABLE, "after-ref");
+        let killed: Observed = observe(&mut command, b"");
+        assert!(!matches!(killed.code, Some(0)), "the landing was cut off");
+        if edited {
+            std::fs::write(repo.join("a.txt"), b"one\ntwo\nmine\n").expect("person edit");
+        }
+        let next: Observed = run_commit(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--allow-empty", "--message=next"],
+        );
+        assert_eq!(next.code, Some(0), "{}", text(&next.stderr));
+        assert_eq!(std::fs::read(repo.join("a.txt")).expect("file"), expected);
+        remove_settled(&fixture);
+    }
+}

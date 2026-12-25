@@ -122,7 +122,6 @@ fn record_carried_into(world: &World) -> PathBuf {
         new: world.head.clone(),
         paths: vec![THE_LANDED_FILE.as_bytes().to_vec()],
         derived: false,
-        merge_landing: true,
         corrections: Vec::new(),
     };
     let written: PathBuf =

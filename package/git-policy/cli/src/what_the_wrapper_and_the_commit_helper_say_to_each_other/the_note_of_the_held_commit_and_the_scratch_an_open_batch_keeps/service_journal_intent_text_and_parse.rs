@@ -408,7 +408,6 @@ pub fn parse_intent(text: &str) -> Option<Intent> {
             None => None,
         },
     };
-    let merge_landing: bool = intent_value(text, "merge") == Some("1");
     let corrections: Vec<crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt> = match intent_value(text, "corrections").and_then(path_bytes::bytes_of_hex) {
         Some(bytes) => crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_of_json(String::from_utf8_lossy(bytes.as_slice()).as_ref()),
         None => Vec::new(),
@@ -442,7 +441,6 @@ pub fn parse_intent(text: &str) -> Option<Intent> {
         // An intent written before the staging index was recorded names none, and every path of its batch keeps the proof.
         //  A field that is there and cannot be read back is no index to carry from either, and nothing is hidden.
         staging_index: intent_path(text, "staging").unwrap_or_default(),
-        merge_landing,
         corrections,
     });
 }

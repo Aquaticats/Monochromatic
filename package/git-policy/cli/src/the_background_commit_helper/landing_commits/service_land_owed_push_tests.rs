@@ -304,7 +304,6 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
             index: git_dir.join("index"),
             git_dir: git_dir.clone(),
             staging_index: None,
-        merge_landing: false,
         corrections: Vec::new(),
         };
     let programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =
@@ -377,7 +376,6 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
             git_dir: git_dir.clone(),
             transports: Vec::new(),
             staging_index: None,
-        merge_landing: false,
         corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::hold_the_pushes_of(&intent);
@@ -450,7 +448,6 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
             index: git_dir.join("index"),
             git_dir: git_dir.clone(),
             staging_index: None,
-        merge_landing: false,
         corrections: Vec::new(),
         };
     let programs: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms =

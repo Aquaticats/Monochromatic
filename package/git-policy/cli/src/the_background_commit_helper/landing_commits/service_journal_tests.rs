@@ -47,7 +47,6 @@ fn intent(seq: u64) -> Intent {
         cleanup: None,
         transports: Vec::new(),
         staging_index: None,
-        merge_landing: false,
         corrections: Vec::new(),
     };
 }

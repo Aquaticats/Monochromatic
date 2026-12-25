@@ -629,7 +629,6 @@ fn record_landed(
             git_dir: std::path::PathBuf::from("/repo/.git"),
             transports: Vec::new(),
             staging_index: None,
-        merge_landing: false,
         corrections: Vec::new(),
         };
     crate::the_background_commit_helper::landing_commits::service_journal::write_intent(

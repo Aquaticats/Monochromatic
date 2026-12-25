@@ -129,7 +129,6 @@ fn end_the_batch(
         index: repo.join(".git/index"),
         git_dir: repo.join(".git"),
         staging_index: None,
-        merge_landing: false,
         corrections: Vec::new(),
     };
     write_intent(journal.as_path(), &intent).expect("the intent");
@@ -352,7 +351,6 @@ fn a_dropped_batch_does_not_remove_a_scratch_reference_another_command_wrote() {
         index: repo.join(".git/index"),
         git_dir: repo.join(".git"),
         staging_index: None,
-        merge_landing: false,
         corrections: Vec::new(),
     };
     write_intent(journal.as_path(), &intent).expect("the intent");

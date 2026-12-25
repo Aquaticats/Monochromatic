@@ -157,7 +157,6 @@ pub(crate) fn of(the: TheBatch<'_>) -> Result<(Intent, std::ffi::OsString), Fail
         // The index the batch's commit was staged through, which a restart finishes the same update from and a landing
         //  reads stat data from (`index_reset_worktree_stat_carried.rs`).
         staging_index: first.staging.clone(),
-        merge_landing: first.cleanup.is_some(),
         corrections: {
             let mut all: Vec<crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt> = Vec::new();
             for request in batch {

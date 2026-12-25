@@ -200,15 +200,15 @@ pub struct AddedPath {
 
 /// What:
 ///  A worktree path a policy correction owes the checkout:
-///  the bytes the wrapper read there and the bytes the commit lands.
+///  the object names of the bytes read there and of the bytes the commit lands.
 /// Why:
-///  The landing writes or removes only paths a correction touched,
-///  and only while the file still holds exactly the bytes read for the correction;
-///  nothing is derived from the parent tree.
+///  The landing writes a path only while the file still holds exactly the bytes read for the correction;
+///  storing object names instead of bytes keeps the intent and owed records bounded,
+///  the blobs already live in the repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CorrectionDebt = { path: Uint8Array; gitMode: string; before: Uint8Array; after: Uint8Array };
+/// type CorrectionDebt = { path: Uint8Array; gitMode: string; beforeOid: string; afterOid: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CorrectionDebt {
@@ -216,10 +216,10 @@ pub struct CorrectionDebt {
     pub path: Vec<u8>,
     /// `100644` or `100755`.
     pub git_mode: String,
-    /// Bytes the worktree held when the wrapper read them for the correction.
-    pub before: Vec<u8>,
-    /// Bytes the commit lands for that path.
-    pub after: Vec<u8>,
+    /// Object name of the bytes the worktree held when read for the correction.
+    pub before_oid: String,
+    /// Object name of the bytes the commit lands for that path.
+    pub after_oid: String,
 }
 
 /// The name of the corrections file in a request's scratch directory.
@@ -240,12 +240,12 @@ pub fn correction_debts_json(records: &[CorrectionDebt]) -> String {
             serde_json::Value::from(record.git_mode.as_str()),
         );
         item.insert(
-            String::from("beforeHex"),
-            serde_json::Value::from(pb::hex_of_bytes(record.before.as_slice())),
+            String::from("beforeOid"),
+            serde_json::Value::from(record.before_oid.as_str()),
         );
         item.insert(
-            String::from("afterHex"),
-            serde_json::Value::from(pb::hex_of_bytes(record.after.as_slice())),
+            String::from("afterOid"),
+            serde_json::Value::from(record.after_oid.as_str()),
         );
         items.push(serde_json::Value::Object(item));
     }
@@ -271,25 +271,17 @@ pub fn correction_debts_of_json(text: &str) -> Vec<CorrectionDebt> {
         let Some(mode) = item.get("mode").and_then(serde_json::Value::as_str) else {
             continue;
         };
-        let Some(before) = item
-            .get("beforeHex")
-            .and_then(serde_json::Value::as_str)
-            .and_then(pb::bytes_of_hex)
-        else {
+        let Some(before_oid) = item.get("beforeOid").and_then(serde_json::Value::as_str) else {
             continue;
         };
-        let Some(after) = item
-            .get("afterHex")
-            .and_then(serde_json::Value::as_str)
-            .and_then(pb::bytes_of_hex)
-        else {
+        let Some(after_oid) = item.get("afterOid").and_then(serde_json::Value::as_str) else {
             continue;
         };
         debts.push(CorrectionDebt {
             path,
             git_mode: String::from(mode),
-            before,
-            after,
+            before_oid: String::from(before_oid),
+            after_oid: String::from(after_oid),
         });
     }
     return debts;
@@ -299,14 +291,17 @@ pub fn correction_debts_of_json(text: &str) -> Vec<CorrectionDebt> {
 pub fn write_correction_debts(
     scratch: &std::path::Path,
     records: &[AddedPath],
+    format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat,
 ) -> std::io::Result<()> {
     let mut debts: Vec<CorrectionDebt> = Vec::new();
     for record in records {
+        let after_digest: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(record.intended.as_ref(), format);
+        let after_oid: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(after_digest.as_slice());
         debts.push(CorrectionDebt {
             path: record.path.clone(),
             git_mode: record.git_mode.clone(),
-            before: record.original.to_vec(),
-            after: record.intended.to_vec(),
+            before_oid: record.original_oid.clone(),
+            after_oid,
         });
     }
     let text: String = correction_debts_json(debts.as_slice());

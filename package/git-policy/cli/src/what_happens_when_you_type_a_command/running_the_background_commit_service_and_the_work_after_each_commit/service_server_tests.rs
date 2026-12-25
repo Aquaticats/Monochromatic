@@ -291,7 +291,6 @@ fn a_restart_says_each_batch_it_settled() {
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
-        merge_landing: false,
         corrections: Vec::new(),
     };
     write_intent(journal.as_path(), &intent).expect("an open batch");

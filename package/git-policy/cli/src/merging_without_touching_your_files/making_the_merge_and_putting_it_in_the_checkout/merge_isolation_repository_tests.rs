@@ -2575,6 +2575,14 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
     let (parent, repo, base, main): (PathBuf, PathBuf, String, String) =
         stale_landed_file_fixture("merge-after-cut-off-landing");
     leave_a_txt_at_the_base_bytes(repo.as_path(), base.as_str(), b"one\ntwo\nthree\n");
+    let before_oid: String = git_text(
+        repo.as_path(),
+        &["rev-parse", format!("{base}:a.txt").as_str()],
+    );
+    let after_oid: String = git_text(
+        repo.as_path(),
+        &["rev-parse", format!("{main}:a.txt").as_str()],
+    );
     let owed = crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
         seq: 1,
         repository: repo.clone(),
@@ -2585,8 +2593,12 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
         new: main,
         paths: vec![b"a.txt".to_vec()],
         derived: false,
-        merge_landing: true,
-        corrections: Vec::new(),
+        corrections: vec![crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt {
+            path: b"a.txt".to_vec(),
+            git_mode: String::from("100644"),
+            before_oid,
+            after_oid,
+        }],
     };
     assert!(
         crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed)

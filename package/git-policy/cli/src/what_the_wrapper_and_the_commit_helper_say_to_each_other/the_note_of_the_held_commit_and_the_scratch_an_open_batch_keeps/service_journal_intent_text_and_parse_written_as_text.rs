@@ -198,7 +198,6 @@ pub fn intent_text(intent: &Intent) -> String {
                 .join("\t")
         ),
         format!("derived={}", u8::from(intent.derived)),
-        format!("merge={}", u8::from(intent.merge_landing)),
         format!(
             "corrections={}",
             path_bytes::hex_of_bytes(

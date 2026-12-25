@@ -1,11 +1,13 @@
 //! What:
-//!  Settles the worktree and index bytes a landed commit still owes.
+//!  Settles the worktree corrections and index entries a landed commit still owes.
 //! Why:
-//!  An ordinary commit writes and removes no file on disk except corrections the wrapper made,
+//!  An ordinary commit,
+//!  including the commit that concludes a merge,
+//!  cherry-pick or revert,
+//!  writes and removes no file on disk
+//!  except corrections the wrapper made,
 //!  and only while the file still holds exactly the bytes read for the correction.
-//!  A merge or pull owes every path it brought in,
-//!  deletions included,
-//!  because the merge checked those paths unedited.
+//!  The wrapper's isolated merge has its own checkout step and record for a cut-off.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,7 +20,6 @@ use crate::the_background_commit_helper::landing_commits::service_land_follow_in
 use crate::the_background_commit_helper::landing_commits::owed_index_entries::names_in;
 use crate::the_background_commit_helper::landing_commits::owed_index_entries::tree_entries;
 use crate::the_background_commit_helper::landing_commits::owed_index_entries::index_entries;
-use crate::the_background_commit_helper::landing_commits::owed_index_repair_the_entries_it_reads::worktree_object;
 use crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::{
     Owed,
     records_and_unreadable,
@@ -76,110 +77,53 @@ fn blob_bytes(
     };
 }
 
-/// Writes `bytes` to a plain or executable file at `location`,
-/// replacing only the entry whose identity is read now.
-fn write_plain_file(
-    location: &Path,
-    bytes: &[u8],
-    executable: bool,
-) -> Result<bool, String> {
-    let Ok(metadata) = std::fs::symlink_metadata(location) else {
-        return Ok(false);
-    };
-    if metadata.file_type().is_symlink() || !metadata.is_file() {
-        let _removed: std::io::Result<()> = std::fs::remove_file(location);
-        std::fs::write(location, bytes)
-            .map_err(|error| format!("{} cannot be written: {error}", location.display()))?;
-    } else {
-        let identity = identity_of(&metadata);
-        let replaced: bool = replace_worktree_file(location, bytes, &identity)
-            .map_err(|error| format!("{} cannot be written: {}", location.display(), error.0))?;
-        if !replaced {
-            return Ok(false);
-        }
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt as _;
-        let mode: u32 = if executable { 0o755 } else { 0o644 };
-        let _set: std::io::Result<()> =
-            std::fs::set_permissions(location, std::fs::Permissions::from_mode(mode));
-    }
-    return Ok(true);
-}
-
-/// Replaces one worktree path that still holds `old` with the entry `new`.
-fn update_one_path(
-    git: &GitContext,
-    repository: &Path,
-    name: &[u8],
-    old: &Option<(String, String)>,
-    next: &Option<(String, String)>,
-) -> Result<bool, String> {
-    let Some((old_mode, old_oid)) = old else {
-        return Ok(false);
-    };
-    let held: Option<(String, String)> = worktree_object(git, repository, name)
-        .map_err(|code| format!("the worktree entry cannot be read ({code:?})"))?;
-    if held.as_ref() != Some(&(old_mode.clone(), old_oid.clone())) {
-        return Ok(false);
-    }
-    let location: PathBuf = repository.join(os_from_path_bytes(name));
-    let Some((new_mode, new_oid)) = next else {
-        if std::fs::symlink_metadata(location.as_path()).is_ok() {
-            std::fs::remove_file(location.as_path())
-                .map_err(|error| format!("{} cannot be removed: {error}", location.display()))?;
-        }
-        return Ok(true);
-    };
-    let bytes: Vec<u8> = blob_bytes(git, repository, new_oid.as_str())?;
-    if new_mode.as_str() == "120000" {
-        let _removed: std::io::Result<()> = std::fs::remove_file(location.as_path());
-        #[cfg(unix)]
-        {
-            use std::os::unix::ffi::OsStrExt as _;
-            std::os::unix::fs::symlink(
-                std::ffi::OsStr::from_bytes(bytes.as_slice()),
-                location.as_path(),
-            )
-            .map_err(|error| format!("{} cannot be written: {error}", location.display()))?;
-        }
-        return Ok(true);
-    }
-    return write_plain_file(
-        location.as_path(),
-        bytes.as_slice(),
-        new_mode.as_str() == "100755",
-    );
-}
-
-/// Applies one correction debt only while the file still holds exactly its `before` bytes.
+/// Applies one correction debt only while the regular file still holds exactly its `before` bytes.
+/// Permissions stay as they stood;
+/// only the executable bits follow the correction's mode when they differ.
 fn update_correction_debt(
+    git: &GitContext,
     repository: &Path,
     debt: &CorrectionDebt,
 ) -> Result<bool, String> {
     let location: PathBuf = repository.join(os_from_path_bytes(debt.path.as_slice()));
-    let current: Vec<u8> = match std::fs::symlink_metadata(location.as_path()) {
-        Ok(metadata) if metadata.file_type().is_symlink() => {
-            let target = std::fs::read_link(location.as_path())
-                .map_err(|error| format!("{} cannot be read: {error}", location.display()))?;
-            std::os::unix::ffi::OsStrExt::as_bytes(target.as_os_str()).to_vec()
-        }
-        Ok(metadata) if metadata.is_file() => std::fs::read(location.as_path())
-            .map_err(|error| format!("{} cannot be read: {error}", location.display()))?,
-        _ => return Ok(false),
+    let Ok(metadata) = std::fs::symlink_metadata(location.as_path()) else {
+        return Ok(false);
     };
-    if current == debt.after {
-        return Ok(true);
-    }
-    if current != debt.before {
+    if metadata.file_type().is_symlink() || !metadata.is_file() {
         return Ok(false);
     }
-    return write_plain_file(
-        location.as_path(),
-        debt.after.as_slice(),
-        debt.git_mode.as_str() == "100755",
-    );
+    let before: Vec<u8> = blob_bytes(git, repository, debt.before_oid.as_str())?;
+    let after: Vec<u8> = blob_bytes(git, repository, debt.after_oid.as_str())?;
+    let current: Vec<u8> = std::fs::read(location.as_path())
+        .map_err(|error| format!("{} cannot be read: {error}", location.display()))?;
+    if current == after {
+        return Ok(true);
+    }
+    if current != before {
+        return Ok(false);
+    }
+    let identity = identity_of(&metadata);
+    let replaced: bool = replace_worktree_file(location.as_path(), after.as_slice(), &identity)
+        .map_err(|error| format!("{} cannot be written: {}", location.display(), error.0))?;
+    if !replaced {
+        return Ok(false);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode: u32 = metadata.permissions().mode() & 0o7777;
+        let want_exec: bool = debt.git_mode.as_str() == "100755";
+        let has_exec: bool = mode & 0o111 != 0;
+        if want_exec != has_exec {
+            let exec: u32 = if want_exec { 0o111 } else { 0 };
+            let adjusted: u32 = (mode & !0o111) | exec;
+            let _set: std::io::Result<()> = std::fs::set_permissions(
+                location.as_path(),
+                std::fs::Permissions::from_mode(adjusted),
+            );
+        }
+    }
+    return Ok(true);
 }
 
 /// Brings the paths an ordinary commit's corrections owe the checkout to their landed bytes.
@@ -188,28 +132,8 @@ pub(crate) fn update_the_worktree_after_a_landing(
     repository: &Path,
     intent: &Intent,
 ) -> Result<(), FailureCode> {
-    if !intent.merge_landing {
-        for debt in &intent.corrections {
-            let _updated: bool = update_correction_debt(repository, debt)
-                .map_err(|_| return FailureCode::Unavailable)?;
-        }
-        return Ok(());
-    }
-    let names: Vec<Vec<u8>> = if intent.derived {
-        let listed: Vec<u8> =
-            derived_names(git, repository, intent.old.as_str(), intent.new.as_str())?;
-        names_in(listed.as_slice())
-    } else {
-        intent.paths.clone()
-    };
-    let old_entries = tree_entries(git, repository, intent.old.as_str(), names.as_slice())
-        .map_err(|_| return FailureCode::Unavailable)?;
-    let new_entries = tree_entries(git, repository, intent.new.as_str(), names.as_slice())
-        .map_err(|_| return FailureCode::Unavailable)?;
-    for name in &names {
-        let old: Option<(String, String)> = old_entries.get(name).cloned();
-        let next: Option<(String, String)> = new_entries.get(name).cloned();
-        let _updated: bool = update_one_path(git, repository, name.as_slice(), &old, &next)
+    for debt in &intent.corrections {
+        let _updated: bool = update_correction_debt(git, repository, debt)
             .map_err(|_| return FailureCode::Unavailable)?;
     }
     return Ok(());
@@ -232,35 +156,8 @@ pub(crate) fn settle_owed_index_updates(
             continue;
         }
         let names: Vec<Vec<u8>> = names_of(git, repository, &owed)?;
-        if !owed.merge_landing {
-            for debt in &owed.corrections {
-                let _updated: bool = update_correction_debt(repository, debt)?;
-            }
-        } else if names.is_empty() {
-            settle(git_dir, owed.seq);
-            settled += 1;
-            continue;
-        } else {
-            let old_entries = tree_entries(git, repository, owed.old.as_str(), names.as_slice())
-                .map_err(|code| {
-                    format!(
-                        "the old tree of batch {} cannot be read ({code:?})",
-                        owed.seq
-                    )
-                })?;
-            let new_entries = tree_entries(git, repository, owed.new.as_str(), names.as_slice())
-                .map_err(|code| {
-                    format!(
-                        "the new tree of batch {} cannot be read ({code:?})",
-                        owed.seq
-                    )
-                })?;
-            for name in &names {
-                let old: Option<(String, String)> = old_entries.get(name).cloned();
-                let next: Option<(String, String)> = new_entries.get(name).cloned();
-                let _updated: bool =
-                    update_one_path(git, repository, name.as_slice(), &old, &next)?;
-            }
+        for debt in &owed.corrections {
+            let _updated: bool = update_correction_debt(git, repository, debt)?;
         }
         if names.is_empty() {
             settle(git_dir, owed.seq);
@@ -269,10 +166,10 @@ pub(crate) fn settle_owed_index_updates(
         }
         let old_entries = tree_entries(git, repository, owed.old.as_str(), names.as_slice())
             .map_err(|code| {
-                return format!(
+                format!(
                     "the old tree of batch {} cannot be read ({code:?})",
                     owed.seq
-                );
+                )
             })?;
         let live_entries =
             index_entries(git, repository, live_index, names.as_slice()).map_err(|code| {
