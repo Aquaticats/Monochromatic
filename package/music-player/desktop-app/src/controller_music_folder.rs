@@ -521,3 +521,11 @@ mod answer_cost_tests;
 #[cfg(test)]
 #[path = "controller_turn_scale_tests.rs"]
 mod turn_scale_tests;
+
+/// What:
+///     `#[path]` names the file of the last long turns' measurement beside this one.
+/// Why:
+///     the four remaining situations are measured at two sizes on a rented machine.
+#[cfg(test)]
+#[path = "controller_last_turns_scale_tests.rs"]
+mod last_turns_scale_tests;
