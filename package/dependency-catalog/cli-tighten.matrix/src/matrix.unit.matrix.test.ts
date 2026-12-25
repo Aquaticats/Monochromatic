@@ -16,6 +16,7 @@ import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { pnpmStoreMountArguments, } from '@monochromatic-dev/test-harness-core-matrix/ts';
 import spawn from 'nano-spawn';
 
 import {
@@ -140,6 +141,9 @@ function buildPodmanArgs(
     `${FIXTURE_PNPM_ENV}=${pnpmSpec}`,
     '--volume',
     `${HOST_REPO_ROOT}:${REPO_DIR}:ro`,
+    // Every installed package is a link into the shared pnpm store under the home folder, which the checkout's own
+    // mount does not carry.
+    ...pnpmStoreMountArguments(),
     '--workdir',
     '/work',
     NODE_IMAGE,

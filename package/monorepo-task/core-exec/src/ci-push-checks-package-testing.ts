@@ -84,9 +84,12 @@ export {
   addressOf,
   closureInputsOf,
   targetsIn,
+  targetsReachedFrom,
   type BuildTarget,
+  type ReachedTarget,
   type TargetAddress,
 } from './ci-push-checks-build-targets.ts';
+export { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 export {
   ownBuildsOf,
   type OwnBuildTarget,

@@ -485,6 +485,13 @@ const OWN_RUN_ID = 99;
 const SHORT_COMMIT_LENGTH = 7;
 
 /**
+ How many checks of the catalogue a push can start, which are the ones whose records a push reads.
+ */
+const PUSH_CHECK_COUNT = CHECK_CATALOGUE.filter(function runsOnAPush(check,): boolean {
+  return check.nightly !== true;
+},).length;
+
+/**
  The milliseconds of one hour.
  */
 const HOUR_MILLISECONDS = 3_600_000;
@@ -656,7 +663,7 @@ await describe({
             },);
             expect(held.stdout.trim(),).toBe('3',);
             expect(answerOf({ output: run.output, name: 'records', },),).toBe(
-              `1 run(s) read, 2 of ${String(CHECK_CATALOGUE.length,)} checks hold a record; the checkout was deepened to commits since `
+              `1 run(s) read, 2 of ${String(PUSH_CHECK_COUNT,)} checks hold a record; the checkout was deepened to commits since `
                 + '2026-12-05T09:00:05.000Z',
             );
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(recorded,);
@@ -876,7 +883,7 @@ await describe({
             expect(run.stderr.includes('::error::',),).toBe(false,);
             expect(run.status,).toBe(0,);
             expect(answerOf({ output: run.output, name: 'records', },),).toBe(
-              `0 run(s) read, 0 of ${String(CHECK_CATALOGUE.length,)} checks hold a record; the checkout was deepened to commits since `
+              `0 run(s) read, 0 of ${String(PUSH_CHECK_COUNT,)} checks hold a record; the checkout was deepened to commits since `
                 + '2026-12-05T11:00:05.000Z, 1 run(s) skipped: head not in the fetched history',
             );
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe('whole-tree',);
@@ -937,9 +944,18 @@ await describe({
             expect(run.status,).toBe(0,);
             // The change a window counted back from the clock loses.
             expect(answerOf({ output: run.output, name: 'check-fs-id-macos-runs', },),).toBe('true',);
-            expect(run.ghCalls,).toStrictEqual([
+            // The previous daily run, which the macOS and Windows checks compare against, and then the records of the
+            // checks that run at night, which are read from daily runs alone.
+            expect(run.ghCalls.slice(0, 1,),).toStrictEqual([
               'repos/Example/Repository/actions/workflows/push-checks.yml/runs?branch=main&event=schedule&status=completed&per_page=20',
             ],);
+            expect(run.ghCalls.slice(1, 3,).toSorted(),).toStrictEqual([
+              'repos/Example/Repository/actions/workflows/push-checks.yml/runs?branch=main&event=schedule&status=failure&per_page=100',
+              'repos/Example/Repository/actions/workflows/push-checks.yml/runs?branch=main&event=schedule&status=success&per_page=100',
+            ],);
+            expect(run.ghCalls.filter(function asksForPushRuns(call: string,): boolean {
+              return call.includes('event=push',);
+            },),).toStrictEqual([],);
             expect(answerOf({ output: run.output, name: 'records', },),).toContain(
               `compares against ${previousHead.slice(0, SHORT_COMMIT_LENGTH,)}`,
             );
