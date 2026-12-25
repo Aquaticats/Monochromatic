@@ -28,9 +28,11 @@ const CALLS_PER_RUN = 3_000;
  Most processor time the load and the calls may take, as a multiple of loading an extension that registers nothing,
  the two taking turns.
 
- Provisional bound before the rented-machine measurement.
+ One and a half times the highest measured ratio, rounded up to a half.
+ Measured 2026-12-25 on a rented machine of 4 vCPUs and 8 GiB of memory (Node 26.15.1), five runs each, taking
+ turns: 1.42 to 1.97 over five runs of five turns each.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 100;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 3;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'agent-settled-notification',
