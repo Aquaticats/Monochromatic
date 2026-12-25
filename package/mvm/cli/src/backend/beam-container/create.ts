@@ -325,8 +325,8 @@ export async function beamContainerCreate({
    */
   const imageId = (image === PLAIN_CACHYOS_IMAGE_NAME) ? await beamCachyosPlainImageId() : '';
   return await createSandboxFromImageId({
-    cpuTier,
-    forOneCommand,
+    ...((cpuTier === undefined) ? {} : { cpuTier, }),
+    ...((forOneCommand === undefined) ? {} : { forOneCommand, }),
     imageId,
     logTag: beamContainerCreate.name,
     memoryMiB,
@@ -383,7 +383,7 @@ export async function beamContainerCreateFromImageId({
     ...((vcpus === undefined) ? {} : { vcpus, }),
   },);
   return await createSandboxFromImageId({
-    forOneCommand,
+    ...((forOneCommand === undefined) ? {} : { forOneCommand, }),
     imageId,
     logTag: beamContainerCreateFromImageId.name,
     memoryMiB,

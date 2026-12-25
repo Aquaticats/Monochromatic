@@ -44,6 +44,11 @@ import {
  */
 const l = tagged({ tag: 'mvm', },);
 
+/**
+ Random bytes in a build machine name suffix.
+ */
+const NAME_RANDOM_BYTES = 4;
+
 //endregion Constants
 
 //region Build steps
