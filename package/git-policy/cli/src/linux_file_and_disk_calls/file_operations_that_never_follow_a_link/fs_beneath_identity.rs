@@ -134,7 +134,7 @@ pub fn identity_of(file: &File) -> std::io::Result<ObjectId> {
 /// without following a link.
 /// Why:
 /// a record naming a path must carry the birth time where the filesystem reports one.
-pub fn identity_of_path(path: &Path) -> std::io::Result<ObjectId> {
+pub(crate) fn identity_of_path(path: &Path) -> std::io::Result<ObjectId> {
     let c_path: CString = match CString::new(path.as_os_str().as_bytes()) {
         Ok(plain) => plain,
         Err(_) => {
