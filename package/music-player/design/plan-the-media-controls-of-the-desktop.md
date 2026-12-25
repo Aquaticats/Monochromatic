@@ -148,12 +148,9 @@ Add `playwire` through `rust-catalog.toml`.
 **Written by Claude.**
 
 - `MediaControlsThread::spawn(identity, on_request)`,
-  `publish(Option<NowPlaying>)`,
-  `shutdown()`.
+  `publish(Option<NowPlaying>)`.
   Its own thread holds `playwire`,
   so no caller waits for a bus or a system service.
-  `shutdown` waits at most half a second,
-  as `NotifierThread::shutdown` does.
 - `Identity`:
   app name,
   app id,
@@ -244,16 +241,24 @@ so panel and player never disagree.
   the deck changes,
   so the publication does.
 - Quit:
-  call `shutdown`.
+  nothing is waited for.
+  The bus drops the name when the connection closes;
+  that the other systems drop the entry with the process is unseen.
 
-Requests go out through the engine handle the window's buttons use:
+A request arrives on a thread of the system's or of `playwire`'s.
+It is moved to the window thread (`slint::invoke_from_event_loop`)
+and enters where the buttons do,
+so a key does what a click does:
 
+- `PlayPause`:
+  `ui_wire::mark_user_acted`,
+  then `ui_wire::toggle_play`.
 - `Play`,
-  `Pause`,
-  `PlayPause`:
-  `Command::Play`,
-  `Command::Pause`,
-  `Command::TogglePlay`.
+  `Pause`:
+  `mark_user_acted`,
+  then `Command::Play` or `Command::Pause`;
+  `Play` also calls `keystore_notices::note_track_picked`,
+  as `toggle_play` does.
 - `Stop`:
   `Command::Pause`.
 - `Next`,
@@ -300,11 +305,21 @@ Flatpak lets an app own `org.mpris.MediaPlayer2.<app id>` and every name under i
 ([`flatpak-context.c`](https://github.com/flatpak/flatpak/blob/main/common/flatpak-context.c) adds `.*`,
 and [`xdg-dbus-proxy`](https://github.com/flatpak/xdg-dbus-proxy) takes `.*` to include the name itself).
 The instance name is under it,
-so `finish-args` gains nothing,
+so `finish-args` gains nothing.
+`playwire` resolves to the app's own `zbus`,
+so the Flatpak's patch of `zbus` 6.8.0 covers its connection too,
 and builds outside Flatpak use the same code.
 `cargo-sources.json` and the license notices are made anew from the lock.
 
 ## Tests without a person
+
+A test or tool that starts the real player (`desktop-e2e`,
+`readme-gallery`,
+a Flatpak trial)
+must point `DBUS_SESSION_BUS_ADDRESS` at a private bus,
+or the run takes the person's media keys.
+`desktop-e2e` passes the variable through today,
+so step 3 checks each such starter.
 
 - Every system:
   the publication rules and request mapping,
