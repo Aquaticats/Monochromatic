@@ -21,18 +21,22 @@
 //!  and the three endings this file answers are turned into one command's own answer in one place
 //!  (`start_the_server_of`),
 //!  so every command that needs the service reports a start that sent no greeting the same way.
-//!  Where this session has a service manager of its own,
-//!  the server is started as a transient scope of it
-//!  (`server_start_through_the_service_manager.rs` of the program library),
-//!  and that is an enhancement of this base and never a condition of it:
-//!  a manager that is absent,
-//!  slow,
-//!  refusing or in error costs a command nothing,
-//!  and every failure of the ask falls through to the plain start below,
+//!  The server is started by one call of the program library
+//!  (`server_start_that_waits_until_the_server_answers.rs`):
+//!  it asks a service manager first where this session has one of its own,
+//!  and falls back to the plain start,
 //!  once,
-//!  with no message.
+//!  with no message,
+//!  so the manager is an enhancement of the base and never a condition of it.
 //!  The base is whole with no manager,
 //!  which `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md` records.
+//!  What only a commit service has stays on this side of that call:
+//!  the program link of a unit,
+//!  the units of an earlier release,
+//!  the private folder,
+//!  the starter marker,
+//!  the note of the worktree,
+//!  the greeting and the ending through the note.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,39 +51,23 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_th
 /// and what a start is handed.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::ServiceHost;
 use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_server_earlier_release_units::retire_the_earlier_release;
-#[cfg(test)]
-#[cfg(test)]
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 /// `StarterMarker` is the right to start this worktree's service,
-/// held while this command starts it,
-/// and `STARTS_PER_COMMAND` is how many starts one command makes.
-use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper_the_marker::{
-    STARTS_PER_COMMAND,
-    StarterMarker,
-};
-#[cfg(test)]
-use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_server_start_greeting::waits_for_a_greeting;
+/// held while this command starts it.
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper_the_marker::StarterMarker;
 use crate::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::service_server_start_greeting::{
-    Waited,
     accepts,
     answered,
-    waits_for_a_greeting_of,
 };
-/// `BackgroundServer` is what the program library's start of a server is handed,
-/// and `start_as_a_process_of_its_own` is its plain start,
-/// which needs no service manager.
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::{
-    BackgroundServer,
-    start_as_a_process_of_its_own,
-};
-/// The enhancement of that start:
-/// the manager that answers,
-/// the start through it,
-/// and the second its greeting is given beyond the plain start's.
-use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::{
-    SCOPE_START_EXTRA,
-    manager_that_answers,
-    start_through_the_manager,
+/// `BackgroundServer` is what the program library's start of a server is handed.
+use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
+/// The program library's one start of a server,
+/// which asks a manager first and falls back to the plain start,
+/// what it asks its caller about the server,
+/// and what its waiting came to.
+use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::{
+    HowTheWaitEnded,
+    ServerTheCallerKnows,
+    start_and_wait_until_it_answers,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_what_a_start_needs::{
     ServerToStart,
@@ -89,10 +77,46 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
+
+/// What:
+///  What the program library's start asks about a commit service:
+///  whether it greets,
+///  and how one that never did is ended.
+///  `impl Trait for Type` gives the type the trait's functions,
+///  which TS writes as `class ServerToStart implements ServerTheCallerKnows`.
+/// Why:
+///  Only the wrapper knows the greeting,
+///  and only the note the service writes proves which process it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// answers() { return answered(this.address); }
+/// endTheServerThatNeverAnswered() { endTheServiceTheNoteNames(this.directory, this.instance); }
+/// ```
+impl ServerTheCallerKnows for ServerToStart {
+    fn answers(&self) -> bool {
+        return answered(&self.address);
+    }
+
+    /// What:
+    ///  A server started through the manager that made nothing answer is ended through the note this worktree's
+    ///  service writes.
+    /// Why:
+    ///  The ending is round A3's own (`service_ended_through_a_pinned_handle.rs`) and no second one:
+    ///  the note's birth identity is what proves the process is this worktree's service,
+    ///  and the signal goes through a descriptor made for that process.
+    ///  The command that asks holds the starter marker,
+    ///  so no other command of this worktree is starting a service,
+    ///  and its own plain start has not begun yet.
+    fn end_the_server_that_never_answered(&self) {
+        let _ended: bool =
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_ended_through_a_pinned_handle::end_the_service_the_note_names(
+                self.directory().as_path(),
+                self.instance.as_str(),
+            );
+    }
+}
 
 /// What one call to `start` came to.
 /// What:
@@ -121,7 +145,7 @@ pub fn start(server: &ServerToStart) -> StartAttempt {
 ///   the address asked first,
 ///   the folder made private,
 ///   the marker taken,
-///   the note written and the server spawned,
+///   the note written and the server started,
 ///   each step and its reason written where it happens.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,46 +155,6 @@ pub fn start(server: &ServerToStart) -> StartAttempt {
 pub(crate) fn start_within(
     server: &ServerToStart,
     wait: Duration,
-) -> StartAttempt {
-    return start_seamed(server, wait, &mut ask_the_manager);
-}
-
-/// What:
-///  The manager's own start,
-///  as this start and a control hand it in:
-///  the number the middle process reported for the manager's program,
-///  when it reported one.
-/// Why:
-///  It is the one call the enhancement adds to the start,
-///  and a control gives a scope that reports no number or starts its server late without a manager being installed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// askTheManager(program, server) // the manager's start, or its refusal
-/// ```
-fn ask_the_manager(
-    program: &Path,
-    server: &ServerToStart,
-) -> std::io::Result<Option<i32>> {
-    return start_through_the_manager(program, &server.background_server());
-}
-
-/// What:
-///  `start_within` with the manager's own start given by the caller.
-/// Why:
-///  A control hands in a scope that answers nothing,
-///  one that reports no number and starts its server late,
-///  and one whose service the worktree's own note proves,
-///  so the ending and the fallback are the ones this file ships and never a stand-in of their own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// startSeamed(server, wait, managerStart) // StartAttempt
-/// ```
-pub(crate) fn start_seamed(
-    server: &ServerToStart,
-    wait: Duration,
-    manager_start: &mut dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>,
 ) -> StartAttempt {
     // What: The per-user link a commit service unit's `ExecStart=` names is pointed at this release's program before
     //       anything asks a manager to start such a unit.
@@ -229,98 +213,56 @@ pub(crate) fn start_seamed(
         server.git_dir.as_path(),
     );
     // What: This start as the program library takes it: the program, the service's words, the log and the manager.
-    // Why:  The question of the manager and the plain start below are both asked of this one value.
+    // Why:  The library starts any server, so the facts only a commit service has reach it as these.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const background = server.backgroundServer();
+    // ```
     let background: BackgroundServer = server.background_server();
-    // What: Where this session has a manager of its own and it answers a probe within its bound, the server is started as a transient scope of that manager.
-    // Why:  The scope gives the server a cgroup of its own, so a kill under memory pressure in the command's own cgroup cannot end it
-    //       (`doc/troubleshooting/systemd-oomd-reaps-terminal-scope-with-the-agent-in-it.md`), and every failure of the ask falls
-    //       through to the base's own start below, once, with no message a person reads.
-    if let Some(manager) = manager_that_answers(&background) {
-        // What: The scope is asked for in the manager's own words, and a manager that refuses that ask made no scope.
-        // Why:  `systemd-run` exits nonzero when it could not create the scope, and its exit status is the whole answer:
-        //       a refusal here is "no enhancement" and never an error of the commit.
-        let (scope_asked, leader): (bool, Option<i32>) = match manager_start(manager, server) {
-            Ok(number) => (true, number),
-            Err(_refused) => (false, None),
-        };
-        // What: A scope whose middle process reported a number is waited for the base's own wait plus `SCOPE_START_EXTRA`; one that reported none is waited for nothing.
-        // Why:  The number is evidence that the manager's program is running, so the greeting has something to come from; a scope that reported none may
-        //       still start a server, and the base's start is what must not be held back by it: a server that comes up later finds the address taken and exits
-        //       with its reason in the log (`service_server_socket_binding.rs`).
-        let greeted: bool = match leader {
-            Some(_reported) => {
-                let deadline: Instant = Instant::now() + wait + SCOPE_START_EXTRA;
-                matches!(
-                    waits_for_a_greeting_of(&server.address, deadline, None),
-                    Waited::Greeted
-                )
-            }
-            None => false,
-        };
-        if greeted {
-            return StartAttempt::Greeted;
+    // What: The program library's one call makes the server exist and waits for its greeting. It asks the manager this
+    //       start names, where that answers, and starts the server as a process of its own in every other case.
+    //       `server` is lent a second time for the two things the call asks about it (`ServerTheCallerKnows`, above).
+    // Why:  The order, the waits and the number of starts are the same for every server, so the library holds them once
+    //       (`doc/planning/browser-selector.md` names the second caller).
+    //       The start of a process of its own forks and runs the program it is handed, which here is this wrapper's own:
+    //       it is the one start the owner's answer of 2026-12-02 excepts from the rule that the wrapper never starts
+    //       itself, because the commit service is a mode of this program
+    //       (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    //       "Issue 6386: the commit server is the one exception to the rule on a program starting itself").
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = startAndWaitUntilItAnswers(background, wait, server);
+    // ```
+    let came_to: std::io::Result<HowTheWaitEnded> =
+        start_and_wait_until_it_answers(&background, wait, server);
+    // What: `match` reads what the library's waiting came to, and is this function's tail. `Ok(...)` is the success
+    //       case of the `Result` the call answers and `Err(...)` its failure case; `|` joins cases with one answer.
+    // Why:  Each case is turned into a commit service's own answer. Nothing else can be starting this worktree's server:
+    //       a command that is starting one holds the marker, and one whose server came up holds the address.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (ended === 'answered') return 'greeted';
+    // if (ended === 'time-ran-out' && accepts(server.address)) return 'another-command-starts-it';
+    // return { didNotGreet: log };
+    // ```
+    return match came_to {
+        Ok(HowTheWaitEnded::Answered) => StartAttempt::Greeted,
+        // What: A start that did not greet, while the address still takes a connection, is a service that was already
+        //       there and is leaving: the server this command started could not bind and exited, and the caller keeps
+        //       waiting. The `if` after the case is a guard: the arm is taken only when `accepts` answers yes.
+        // Why:  Failing here would fail a commit whose service is about to be free, and the caller's own ceiling bounds
+        //       the wait.
+        Ok(HowTheWaitEnded::TimeRanOut) if accepts(&server.address) => {
+            StartAttempt::AnotherCommandStartsIt
         }
-        if scope_asked {
-            // What: A service that answers is not ended, whatever the scope's wait came to.
-            // Why:  One that greeted after the bound is a service other commands may be waiting on, and ending it takes their service away.
-            if answered(&server.address) {
-                return StartAttempt::Greeted;
-            }
-            // What: A scope that made nothing answer is ended through the note this worktree's service writes, and the base's start is what this command does instead.
-            // Why:  The ending is round A3's own (`service_ended_through_a_pinned_handle.rs`) and no second one: the note's birth identity is what proves the
-            //       process is this worktree's service, and the signal goes through a descriptor made for that process. The number the middle process
-            //       reported names the manager's client and never the server, so it proves nothing about what to end; this command holds the starter marker
-            //       from above, so no other command of this worktree is starting a service, and its own base start has not begun yet.
-            let _ended: bool =
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_ended_through_a_pinned_handle::end_the_service_the_note_names(
-                    server.directory().as_path(),
-                    server.instance.as_str(),
-                );
+        // The wait passed with nothing at the address, each start ended before it greeted, or nothing could be started.
+        Ok(HowTheWaitEnded::TimeRanOut | HowTheWaitEnded::ServerEnded) | Err(_) => {
+            StartAttempt::DidNotGreet(log)
         }
-    }
-    let deadline: Instant = Instant::now() + wait;
-    let mut attempt: usize = 0;
-    loop {
-        // What: The library's plain start forks and runs the program it is handed, which here is this wrapper's own.
-        // Why:  It is the one start the owner's answer of 2026-12-02 excepts from the rule that the wrapper never starts
-        //       itself: the commit service is a mode of this program
-        //       (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-        //       "Issue 6386: the commit server is the one exception to the rule on a program starting itself").
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const launched = startAsAProcessOfItsOwn(background);
-        // ```
-        let launched: Option<i32> = match start_as_a_process_of_its_own(&background) {
-            Ok(number) => number,
-            Err(_cannot_spawn) => return StartAttempt::DidNotGreet(log),
-        };
-        match waits_for_a_greeting_of(&server.address, deadline, launched) {
-            Waited::Greeted => return StartAttempt::Greeted,
-            // What: A start that did not greet, while the address still takes a connection, is a service that was already
-            //       there and is leaving: the server this command started could not bind and exited, and the caller keeps
-            //       waiting.
-            // Why:  Failing here would fail a commit whose service is about to be free, and the caller's own ceiling bounds
-            //       the wait.
-            Waited::NotYet if accepts(&server.address) => {
-                return StartAttempt::AnotherCommandStartsIt;
-            }
-            Waited::NotYet => return StartAttempt::DidNotGreet(log),
-            Waited::Ended => {
-                attempt += 1;
-                if attempt >= STARTS_PER_COMMAND {
-                    // What: Every start this command made ended before it greeted, so the start is reported.
-                    // Why:  Nothing else can be starting this worktree's server: a command that is starting one holds the
-                    //       marker, and one whose server came up holds the address, which is checked above. A third start
-                    //       of a program that ended twice changes nothing, and a command that waited here would spend its
-                    //       whole bound to learn what the two ends already said.
-                    return StartAttempt::DidNotGreet(log);
-                }
-                // The service this command spawned is gone before it greeted: one more start, inside the same bound, and the
-                //  caller keeps the deadline it started with.
-            }
-        }
-    }
+    };
 }
 
 /// What:

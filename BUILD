@@ -6,627 +6,6463 @@ files(name="gitignore", sources=[".gitignore"])
 
 files(name="sandbox_deps_manifest", sources=["sandbox-deps.json"])
 
-files(name="sandbox_setup", sources=["package/monorepo-task/pants-build/src/sandbox-setup.ts"])
+files(
+    name="sandbox_setup",
+    sources=["package/monorepo-task/pants-build/src/sandbox-setup.ts"],
+)
 
-files(name="sandbox_root_inputs", sources=[".gitignore", "oxlint.config.ts", "unit_test_exempt_packages.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".browserslistrc", "browserslist-data.lock.json", "chromapm.lock.json", "chromapm.plan.jsonc", "pants.toml"])
+files(
+    name="sandbox_root_inputs",
+    sources=[
+        ".gitignore",
+        "oxlint.config.ts",
+        "unit_test_exempt_packages.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".browserslistrc",
+        "browserslist-data.lock.json",
+        "chromapm.lock.json",
+        "chromapm.plan.jsonc",
+        "pants.toml",
+    ],
+)
 
-files(name="sandbox_tools", sources=["package/monorepo-task/core-exec/src/**", "package/monorepo-task/core-exec/package.json", "package/config/oxlint/src/**", "package/config/oxlint/package.json", "package/config/oxlint/tsconfig.json", "package/config/oxlint/rolldown.node.config.ts", "package/config/oxlint/dist/final/node/**", "package/oxlint-plugin/**"])
-files(name="sandbox_tools_without_built_config_oxlint_and_oxlint-plugin_test-support", sources=["package/monorepo-task/core-exec/src/**", "package/monorepo-task/core-exec/package.json", "package/config/oxlint/src/**", "package/config/oxlint/package.json", "package/config/oxlint/tsconfig.json", "package/config/oxlint/rolldown.node.config.ts", "package/config/oxlint/dist/final/node/**", "package/oxlint-plugin/**", "!package/config/oxlint/dist/final/node/**", "!package/oxlint-plugin/test-support/dist/final/node/**"])
-files(name="sandbox_tools_without_built_config_oxlint_and_oxlint-plugin_shared", sources=["package/monorepo-task/core-exec/src/**", "package/monorepo-task/core-exec/package.json", "package/config/oxlint/src/**", "package/config/oxlint/package.json", "package/config/oxlint/tsconfig.json", "package/config/oxlint/rolldown.node.config.ts", "package/config/oxlint/dist/final/node/**", "package/oxlint-plugin/**", "!package/config/oxlint/dist/final/node/**", "!package/oxlint-plugin/shared/dist/final/node/**"])
-files(name="sandbox_tools_without_built_config_oxlint", sources=["package/monorepo-task/core-exec/src/**", "package/monorepo-task/core-exec/package.json", "package/config/oxlint/src/**", "package/config/oxlint/package.json", "package/config/oxlint/tsconfig.json", "package/config/oxlint/rolldown.node.config.ts", "package/config/oxlint/dist/final/node/**", "package/oxlint-plugin/**", "!package/config/oxlint/dist/final/node/**"])
+files(
+    name="sandbox_tools",
+    sources=[
+        "package/monorepo-task/core-exec/src/**",
+        "package/monorepo-task/core-exec/package.json",
+        "package/config/oxlint/src/**",
+        "package/config/oxlint/package.json",
+        "package/config/oxlint/tsconfig.json",
+        "package/config/oxlint/rolldown.node.config.ts",
+        "package/config/oxlint/dist/final/node/**",
+        "package/oxlint-plugin/**",
+    ],
+)
+files(
+    name="sandbox_tools_without_built_config_oxlint_and_oxlint-plugin_test-support",
+    sources=[
+        "package/monorepo-task/core-exec/src/**",
+        "package/monorepo-task/core-exec/package.json",
+        "package/config/oxlint/src/**",
+        "package/config/oxlint/package.json",
+        "package/config/oxlint/tsconfig.json",
+        "package/config/oxlint/rolldown.node.config.ts",
+        "package/config/oxlint/dist/final/node/**",
+        "package/oxlint-plugin/**",
+        "!package/config/oxlint/dist/final/node/**",
+        "!package/oxlint-plugin/test-support/dist/final/node/**",
+    ],
+)
+files(
+    name="sandbox_tools_without_built_config_oxlint_and_oxlint-plugin_shared",
+    sources=[
+        "package/monorepo-task/core-exec/src/**",
+        "package/monorepo-task/core-exec/package.json",
+        "package/config/oxlint/src/**",
+        "package/config/oxlint/package.json",
+        "package/config/oxlint/tsconfig.json",
+        "package/config/oxlint/rolldown.node.config.ts",
+        "package/config/oxlint/dist/final/node/**",
+        "package/oxlint-plugin/**",
+        "!package/config/oxlint/dist/final/node/**",
+        "!package/oxlint-plugin/shared/dist/final/node/**",
+    ],
+)
+files(
+    name="sandbox_tools_without_built_config_oxlint",
+    sources=[
+        "package/monorepo-task/core-exec/src/**",
+        "package/monorepo-task/core-exec/package.json",
+        "package/config/oxlint/src/**",
+        "package/config/oxlint/package.json",
+        "package/config/oxlint/tsconfig.json",
+        "package/config/oxlint/rolldown.node.config.ts",
+        "package/config/oxlint/dist/final/node/**",
+        "package/oxlint-plugin/**",
+        "!package/config/oxlint/dist/final/node/**",
+    ],
+)
 
 # A list named `..._without_built_...` or `..._without_generated_...` leaves out what a task's own build steps write:
 # Pants lists a `files` target before those steps run and reads its files while they run.
 # doc/troubleshooting/pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md
-files(name="workspace_sources_package_advisor_claude-code-mcp", sources=["package/advisor/reviewer-prompt/**", "package/agent-harness-shared/usage-projection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/claude-code-plugin/session-transcript/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/jsonc-edit/core-ts/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_advisor_core", sources=["package/advisor/evidence-size/**", "package/advisor/reviewer-prompt/**", "package/agent-harness-shared/config-file/**", "package/agent-harness-shared/model-selection/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_advisor_evidence-size", sources=["package/agent-harness-shared/config-file/**", "package/agent-harness-shared/model-selection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_advisor_reviewer-prompt", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_agent-spawn", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_agent-harness-shared_config-file", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_agent-harness-shared_current-time-context", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_model-selection", sources=["package/agent-harness-shared/config-file/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_neuralwatt-listing", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_session-discovery", sources=["package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_shell-command-analyzer", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_terminal-title", sources=["package/agent-harness-shared/shell-command-analyzer/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_text-scan", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_truncate", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_agent-harness-shared_usage-projection", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_android-exempt-unused_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/named-error/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_array-at_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_async-iter_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_async-time_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_async-time_core_without_built_async-time_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/async-time/core/dist/final/neutral/**"])
-
-files(name="workspace_sources_package_backup-path_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_before-enter_cli", sources=["package/jsonc-edit/core-rust/**"])
-
-files(name="workspace_sources_package_browserslist_core-rust", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_cargo-shadow_cli", sources=["package/dependency-catalog/core-native/**", "package/installing-a-user-unit/core-rust/**", "package/old-leftover-removal/core-rust/**"])
-
-files(name="workspace_sources_package_catalog-specifier_core-rust", sources=["package/jsonc-edit/core-rust/**"])
-
-files(name="workspace_sources_package_caught-value_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_caught-value_core_without_built_caught-value_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/caught-value/core/dist/final/neutral/**"])
-
-files(name="workspace_sources_package_chromapm_cli", sources=["package/jsonc-edit/core-rust/**"])
-
-files(name="workspace_sources_package_cachyos-image_core", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_claude-code-plugin_bash-output-filter", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_claude-spawn", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_correction-reminder", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_cost-dismissal", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_guardrail", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_hook-type", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_prompt-time", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_session-start-housekeeping", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_session-transcript", sources=["package/agent-harness-shared/usage-projection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_source", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_statusline", sources=["package/agent-harness-shared/usage-projection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_stop-reminder", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-code-plugin_terminal-title", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/session-transcript/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_claude-cpu-cap_daemon", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_cloudflare-worker_rand", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/named-error/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_config_lfs-r2-worker", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_config_opensnitch-ebpf-module-rebuild", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_config_oxlint", sources=["package/agent-harness-shared/usage-projection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/kwin/key-helper/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/oxlint-plugin/no-restricted-syntax/**", "package/oxlint-plugin/prefer-readonly-parameter-type/**", "package/oxlint-plugin/shared/**", "package/oxlint-plugin/stylistic/**", "package/oxlint-plugin/test-import/**", "package/oxlint-plugin/test-support/**", "package/oxlint-plugin/tsdoc/**", "package/pi-plugin/statusline/**", "package/pi-shared/extension-verification/**", "package/shell-argument/core/**", "package/test-fixture/effect-subject-toml-edit/**", "package/test-fixture/oxlint-no-restricted-syntax/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_config_pnpr", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_config_rolldown", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_config_rolldown_without_built_config_rolldown", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/config/rolldown/dist/final/node/**"])
-
-files(name="workspace_sources_package_config_tofu", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**", "package/wg/core-allowedips/**"])
-
-files(name="workspace_sources_package_config_typescript", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_const_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_const_core_without_built_const_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/const/core/dist/final/neutral/**"])
-
-files(name="workspace_sources_package_container-limit_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_file-manager_app", sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"])
-
-files(name="workspace_sources_package_gradle_switch-library-sites", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_terminal_app", sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"])
-files(name="workspace_sources_package_test-container_core", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_crate-release_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_css_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/css/core-edit/**", "package/fs-path/core/**", "package/logger/core/**", "package/named-error/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_css_core-edit", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_css_core-edit.bench", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/css/cli/**", "package/css/core-edit/**", "package/fs-path/core/**", "package/logger/core/**", "package/named-error/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_css_core-edit.conformance", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/css/core-edit/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_css_core-edit.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/css/core-edit/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_dependency-catalog_cli-cube", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/dependency-catalog/core-pnpm/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_dependency-catalog_cli-tighten", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/dependency-catalog/core-pnpm/**", "package/dependency-catalog/core-rust/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_dependency-catalog_cli-tighten.matrix", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_dependency-catalog_core-pnpm", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_dependency-catalog_core-rust", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_dependent-version-bump-check_core-rust", sources=["package/jsonc-edit/core-rust/**"])
-
-files(name="workspace_sources_package_deps-update_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_desktop-notification_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_dom_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_done_app", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/llm/llm-type/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_done_variant-postcss", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/css/cli/**", "package/css/core-edit/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/llm/llm-type/**", "package/logger/core/**", "package/named-error/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_doodle-widget_app", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_advisor_dsh-plugin", sources=["package/advisor/core/**", "package/advisor/evidence-size/**", "package/advisor/reviewer-prompt/**", "package/agent-harness-shared/config-file/**", "package/agent-harness-shared/model-selection/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_dsh-plugin_cost-dismissal", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_dsh-plugin_neuralwatt", sources=["package/agent-harness-shared/neuralwatt-listing/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_dsh-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing", sources=["package/agent-harness-shared/neuralwatt-listing/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/agent-harness-shared/neuralwatt-listing/src/generated/**"])
-
-files(name="workspace_sources_package_dsh-plugin_qwen-token-plan-individual", sources=["package/agent-harness-shared/qwen-token-plan-individual-listing/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_dsh-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing", sources=["package/agent-harness-shared/qwen-token-plan-individual-listing/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**", "!package/agent-harness-shared/qwen-token-plan-individual-listing/src/generated/**"])
-
-files(name="workspace_sources_package_electron-infra_app-counter", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/electron-infra/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_electron-infra_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_env-local-json_core", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_environment_launcher", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_figma_kiwi", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_figma_to-penpot", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/figma/kiwi/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/zip-writer/core/**"])
-
-files(name="workspace_sources_package_file-enforcer_cli", sources=["package/async-time/core/**", "package/browserslist/core-rust/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/dependency-catalog/core-native/**", "package/file-enforcer/core-rust/**", "package/fs-path/core/**", "package/jsonc-edit/core-rust/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/xml-edit/core-rust/**"])
-
-files(name="workspace_sources_package_file-enforcer_core-rust", sources=["package/jsonc-edit/core-rust/**"])
-
-files(name="workspace_sources_package_file-manager_variant-electron", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/electron-infra/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_file-manager_variant-gtk-sticky", sources=["package/file-manager/app/**"])
-
-files(name="workspace_sources_package_firewall_ivpn-ipv6-rule-repair", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_fix-packages-after-copying-a-folder_core-rust", sources=["package/disposable-test-folders/core-rust/**", "package/parallel-work-within-a-budget/core-rust/**", "package/starting-and-watching-programs/core-rust/**"])
-
-files(name="workspace_sources_package_forbidden-strings_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/forbidden-strings/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_forbidden-strings_cli.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/forbidden-strings/cli/**", "package/forbidden-strings/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_forbidden-strings_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_forbidden-strings_core.bench", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/forbidden-strings/cli/**", "package/forbidden-strings/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_forbidden-strings_core.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/forbidden-strings/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_fs-id_c-library", sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**"])
-
-files(name="workspace_sources_package_fs-id_cli", sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**"])
-
-files(name="workspace_sources_package_fs-id_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_fs-path_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_fs-path_core_without_built_fs-path_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/fs-path/core/dist/final/neutral/**", "!package/fs-path/core/dist/final/node/**"])
-
-files(name="workspace_sources_package_function-arity_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_fuzz_coverage-gate", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_fy_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_fy_cli-rust", sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**"])
-
-files(name="workspace_sources_package_garage-file-sync_linux-client", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_git-clone-size_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/scratch/parent/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_git-executable_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_git-policy_cli", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/catalog-specifier/core-rust/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/dependent-version-bump-check/core-rust/**", "package/disposable-test-folders/core-rust/**", "package/fix-packages-after-copying-a-folder/core-rust/**", "package/forbidden-strings/cli/**", "package/forbidden-strings/core/**", "package/fs-path/core/**", "package/jsonc-edit/core-rust/**", "package/linter/monochromatic-lint/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/parallel-work-within-a-budget/core-rust/**", "package/shell-argument/core/**", "package/starting-and-watching-programs/core-rust/**", "package/test-container/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**", "package/zfs/request-to-openzfs-kernel-device/**"])
-
-files(name="workspace_sources_package_git-policy_cli.fuzz", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/catalog-specifier/core-rust/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/dependent-version-bump-check/core-rust/**", "package/disposable-test-folders/core-rust/**", "package/fix-packages-after-copying-a-folder/core-rust/**", "package/forbidden-strings/cli/**", "package/forbidden-strings/core/**", "package/fs-path/core/**", "package/git-policy/cli/**", "package/jsonc-edit/core-rust/**", "package/linter/monochromatic-lint/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/parallel-work-within-a-budget/core-rust/**", "package/shell-argument/core/**", "package/starting-and-watching-programs/core-rust/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**", "package/zfs/request-to-openzfs-kernel-device/**"])
-
-files(name="workspace_sources_package_hardware-error_watch", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_hyperscript_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_i18n-compose_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_imitated-storage_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/imitated-storage/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_intellij-plugin_islands-black", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/zip-writer/core/**"])
-
-files(name="workspace_sources_package_jsonc-edit_core-rust.bench", sources=["package/jsonc-edit/core-rust/**"])
-
-files(name="workspace_sources_package_jsonc-edit_core-rust.fuzz", sources=["package/jsonc-edit/core-rust/**"])
-
-files(name="workspace_sources_package_jsonc-edit_core-ts", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_jsonc-edit_core-ts.bench", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/jsonc-edit/core-ts/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_jsonc-edit_core-ts.conformance", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/jsonc-edit/core-rust/**", "package/jsonc-edit/core-ts/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_jsonc-edit_core-ts.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/jsonc-edit/core-ts/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_kv-store_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_kv-store_memoize", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/kv-store/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_kv-store_memoize_without_built_kv-store_core_node", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/kv-store/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/kv-store/core/dist/final/node/**"])
-files(name="workspace_sources_package_kv-store_memoize_without_built_kv-store_core_neutral", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/kv-store/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/kv-store/core/dist/final/neutral/**"])
-
-files(name="workspace_sources_package_kwin_key-helper", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_linter_monochromatic-lint", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/jsonc-edit/core-rust/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-container/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_linter_monochromatic-lint.fuzz", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/jsonc-edit/core-rust.fuzz/**", "package/jsonc-edit/core-rust/**", "package/linter/monochromatic-lint/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-container/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_llm_image-diff", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/llm/llm-type/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_llm_llm-type", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_llm_token-count", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_logger_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_logger_core_without_built_logger_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/logger/core/dist/final/neutral/**", "!package/logger/core/dist/final/node/**"])
-
-files(name="workspace_sources_package_logger_core.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_logger_core.fuzz_without_built_logger_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/logger/core/dist/final/neutral/**", "!package/logger/core/dist/final/node/**"])
-
-files(name="workspace_sources_package_mcp_mvm", sources=["package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/mcp/stdio/**", "package/mvm/cli/**", "package/mvm/guest-name/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_mcp_stdio", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_monorepo-task_core-exec", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_monorepo-task_pants-build", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_music-player_desktop-app", sources=["package/debounced-folder-watch/core-rust/**", "package/drive-answer/core-rust/**", "package/file-read-ahead/core-rust/**", "package/music-player/paired-text/**", "package/music-player/search-core/**", "package/music-player/truepeak-core/**"])
-
-files(name="workspace_sources_package_music-player_desktop-e2e", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/imitated-storage/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_music-player_readme-gallery", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/imitated-storage/core/**", "package/logger/core/**", "package/music-player/desktop-e2e/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_music-player_truepeak-core.bench", sources=["package/music-player/truepeak-core/**"])
-
-files(name="workspace_sources_package_mutation-test_cli", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/scratch/parent/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_mutation-test_cli-cargo-mutants", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_mutation-test_cli-unused-export", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/mutation-test/cli/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/scratch/parent/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_mutation-test_cli.fixture", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_mvm_cli", sources=["package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/mvm/guest-name/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_mvm_guest-name", sources=["package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_named-error_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_null-record_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_numeric-format_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_numeric-format_core_without_built_numeric-format_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/numeric-format/core/dist/final/neutral/**"])
-
-files(name="workspace_sources_package_observable_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_open-code-review-issue_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/scratch/parent/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_or-throw_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_or-throw_core_without_built_or-throw_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/or-throw/core/dist/final/neutral/**"])
-
-files(name="workspace_sources_package_ownership-marker_foreign-borrowed", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_oxlint-plugin_no-restricted-syntax", sources=["package/agent-harness-shared/usage-projection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/oxlint-plugin/prefer-readonly-parameter-type/**", "package/oxlint-plugin/shared/**", "package/oxlint-plugin/test-support/**", "package/pi-plugin/statusline/**", "package/pi-shared/extension-verification/**", "package/test-fixture/effect-subject-toml-edit/**", "package/test-fixture/oxlint-no-restricted-syntax/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/agent-harness-shared/usage-projection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/oxlint-plugin/shared/**", "package/oxlint-plugin/test-support/**", "package/pi-plugin/statusline/**", "package/pi-shared/extension-verification/**", "package/test-fixture/effect-subject-toml-edit/**", "package/test-fixture/oxlint-no-restricted-syntax/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_oxlint-plugin_shared", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_oxlint-plugin_stylistic", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/oxlint-plugin/shared/**", "package/oxlint-plugin/test-support/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_oxlint-plugin_test-import", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/oxlint-plugin/test-support/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_oxlint-plugin_test-support", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_oxlint-plugin_tsdoc", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/oxlint-plugin/shared/**", "package/oxlint-plugin/test-support/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_page-weight_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_parallel-work-within-a-budget_core-rust", sources=["package/disposable-test-folders/core-rust/**"])
-
-files(name="workspace_sources_package_advisor_pi-plugin", sources=["package/advisor/core/**", "package/advisor/evidence-size/**", "package/advisor/reviewer-prompt/**", "package/agent-harness-shared/config-file/**", "package/agent-harness-shared/model-selection/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-plugin/rate-limit-fallback/**", "package/pi-shared/extension-verification/**", "package/pi-shared/model-pool/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_agent-settled-notification", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_ask-user-question", sources=["package/agent-harness-shared/config-file/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/scratch/parent/**", "package/terminal-exec/cli/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_auto-mode", sources=["package/agent-harness-shared/shell-command-analyzer/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_bash-poke", sources=["package/agent-harness-shared/config-file/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/scratch/parent/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_cost-dismissal", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/current-time-context/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/claude-code-plugin/hook-type/**", "package/claude-code-plugin/source/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_current-time-context", sources=["package/agent-harness-shared/current-time-context/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_goal", sources=["package/agent-harness-shared/config-file/**", "package/agent-harness-shared/model-selection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/pi-shared/model-review/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_guardrail", sources=["package/agent-harness-shared/config-file/**", "package/agent-harness-shared/shell-command-analyzer/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_model-retirement", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_neuralwatt", sources=["package/agent-harness-shared/neuralwatt-listing/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/pi-shared/model-pool/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_pi-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing", sources=["package/agent-harness-shared/neuralwatt-listing/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/pi-shared/model-pool/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**", "!package/agent-harness-shared/neuralwatt-listing/src/generated/**"])
-
-files(name="workspace_sources_package_pi-plugin_openai-fast", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_qwen-token-plan-individual", sources=["package/agent-harness-shared/qwen-token-plan-individual-listing/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing", sources=["package/agent-harness-shared/qwen-token-plan-individual-listing/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**", "!package/agent-harness-shared/qwen-token-plan-individual-listing/src/generated/**"])
-
-files(name="workspace_sources_package_pi-plugin_rate-limit-fallback", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/pi-shared/extension-verification/**", "package/pi-shared/model-pool/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_refresh-before-load", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_spawn", sources=["package/agent-harness-shared/agent-spawn/**", "package/agent-harness-shared/config-file/**", "package/agent-harness-shared/session-discovery/**", "package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_statusline", sources=["package/agent-harness-shared/usage-projection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_terminal-title", sources=["package/agent-harness-shared/shell-command-analyzer/**", "package/agent-harness-shared/terminal-title/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_thinking-default", sources=["package/agent-harness-shared/config-file/**", "package/agent-harness-shared/model-selection/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-plugin_vercel-token-pass", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-shared_extension-verification", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-shared_model-pool", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-shared_model-review", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pi-shared_subagent-driver", sources=["package/agent-harness-shared/shell-command-analyzer/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/git-executable/core/**", "package/logger/core/**", "package/mvm/cli/package.json", "package/mvm/cli/src/libvirt-session-policy/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/model-pool/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pipe_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_plasma_systemtray-two-rows", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pnpm-override_shim-katex", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pnpm-override_shim-node-domexception", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pnpm-override_shim-proper-lockfile", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pnpm-override_shim-readable-stream", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pnpm-override_shim-ungap-structured-clone", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pnpm-override_stub-silent", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pnpm-override_stub-throwing", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_pnpm-shadow_cli", sources=["package/catalog-specifier/core-rust/**", "package/jsonc-edit/core-rust/**"])
-
-files(name="workspace_sources_package_repository-link_check", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_repository-move_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_rgffplay_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_rss_app", sources=["package/async-iter/core/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/kv-store/core/**", "package/kv-store/memoize/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_runtime-error_bun", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_scratch_parent", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_search-fetch_cli", sources=["package/agent-harness-shared/config-file/**", "package/agent-harness-shared/truncate/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/search-fetch/core/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_search-fetch_core", sources=["package/agent-harness-shared/config-file/**", "package/agent-harness-shared/truncate/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_search-fetch_mcp", sources=["package/agent-harness-shared/config-file/**", "package/agent-harness-shared/truncate/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/mcp/stdio/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/search-fetch/core/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_search-fetch_pi-plugin", sources=["package/agent-harness-shared/config-file/**", "package/agent-harness-shared/truncate/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/pi-shared/extension-verification/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/search-fetch/core/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_shell-argument_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_ssg_aquati.cat", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/i18n-compose/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/repository-link/check/**", "package/shell-argument/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_podman_lean", sources=["package/disposable-test-folders/core-rust/**", "package/installing-a-user-unit/core-rust/**", "package/old-leftover-removal/core-rust/**", "package/parallel-work-within-a-budget/core-rust/**", "package/starting-and-watching-programs/core-rust/**"])
-
-files(name="workspace_sources_package_starting-and-watching-programs_core-rust", sources=["package/disposable-test-folders/core-rust/**", "package/parallel-work-within-a-budget/core-rust/**"])
-
-files(name="workspace_sources_package_syllable-break-demo_app", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_terminal-recording_player-page", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_terminal-recording_readme-images", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/shell-argument/core/**", "package/terminal-recording/player-page/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_terminal-recording_windows-desktop-video", sources=["package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/mvm/cli/**", "package/mvm/guest-name/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/shell-argument/core/**", "package/terminal-recording/recorder/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**", "package/upstream-fork/p-limit/**"])
-
-files(name="workspace_sources_package_terminal-exec_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_test-fixture_css-importing", sources=["package/test-fixture/css-imported/**"])
-
-files(name="workspace_sources_package_test-fixture_css-importing-filepath", sources=["package/test-fixture/css-imported-no-exports/**"])
-
-files(name="workspace_sources_package_test-fixture_data-sequence", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_test-fixture_effect-subject-toml-edit", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_test-fixture_oxlint-no-restricted-syntax", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_test-fixture_oxlint-test-import", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_test-harness_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_test-harness_core_without_built_test-harness_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/test-harness/core/dist/client/**", "!package/test-harness/core/dist/final/neutral/**", "!package/test-harness/core/dist/final/node/**"])
-
-files(name="workspace_sources_package_test-harness_core-diagnostic", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_test-harness_core-diagnostic_without_built_test-harness_core-diagnostic", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/test-harness/core-diagnostic/dist/final/neutral/**", "!package/test-harness/core-diagnostic/dist/final/node/**"])
-
-files(name="workspace_sources_package_test-harness_core-expect", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_test-harness_core-expect_without_built_test-harness_core-expect", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/test-harness/core-expect/dist/final/neutral/**"])
-
-files(name="workspace_sources_package_test-harness_core-matrix", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_test-harness_core-sandbox", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_test-harness_core-sandbox_without_built_test-harness_core-sandbox", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/test-harness/core-sandbox/dist/final/neutral/**"])
-
-files(name="workspace_sources_package_terminal-recording_recorder", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_throws_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_toml-edit_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_toml-edit_core.conformance", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_toml-edit_core.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-fixture/toml-edit/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/toml-edit/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_type-guard_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-files(name="workspace_sources_package_type-guard_core_without_built_type-guard_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "!package/type-guard/core/dist/final/neutral/**"])
-
-files(name="workspace_sources_package_typeface_aquaticat", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_conf", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_conf.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/upstream-fork/conf/**"])
-
-files(name="workspace_sources_package_upstream-fork_deepmerge-ts.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_make-asynchronous", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_make-asynchronous.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/upstream-fork/make-asynchronous/**"])
-
-files(name="workspace_sources_package_upstream-fork_matcher", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_matcher.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/upstream-fork/matcher/**"])
-
-files(name="workspace_sources_package_upstream-fork_p-limit", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_p-limit.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/upstream-fork/p-limit/**"])
-
-files(name="workspace_sources_package_upstream-fork_p-map", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_p-map.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/upstream-fork/p-map/**"])
-
-files(name="workspace_sources_package_upstream-fork_p-memoize", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_p-memoize.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/upstream-fork/p-memoize/**"])
-
-files(name="workspace_sources_package_upstream-fork_pify", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_pify.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/upstream-fork/pify/**"])
-
-files(name="workspace_sources_package_upstream-fork_quick-lru", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_upstream-fork_quick-lru.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/upstream-fork/quick-lru/**"])
-
-files(name="workspace_sources_package_vm-builder_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_vmsync_cli", sources=["package/agent-harness-shared/text-scan/**", "package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/jsonc-edit/core-ts/**", "package/logger/core/**", "package/mvm/guest-name/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_watch-restart_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_wc_app", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_wg_cli-allowedips", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/wg/core-allowedips/**"])
-
-files(name="workspace_sources_package_wg_cli-quicker", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/scratch/parent/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**", "package/wg/core-allowedips/**"])
-
-files(name="workspace_sources_package_wg_core-allowedips", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="workspace_sources_package_xml-edit_core-rust.fuzz", sources=["package/xml-edit/core-rust/**"])
-
-files(name="workspace_sources_package_zfs_request-to-openzfs-kernel-device.fuzz", sources=["package/async-time/core/**", "package/cachyos-image/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/mutation-test/cli-cargo-mutants/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/shell-argument/core/**", "package/test-container/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/test-harness/core/**", "package/type-guard/core/**", "package/zfs/request-to-openzfs-kernel-device/**"])
-
-files(name="workspace_sources_package_zip-writer_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/ownership-marker/foreign-borrowed/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
-
-files(name="external_inputs_package_before-enter_cli", sources=["package/logger/core/src/**", "package/test-harness/core-expect/src/disk-work.ts", "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts", "package/test-harness/core/src/count-disk-work-in-a-trace.ts", "package/test-harness/core/src/count-disk-work-of-a-run.ts", "package/test-harness/core/src/disk-work-of-system-calls.data.ts", "package/test-harness/core/src/expect-disk-work-of-a-run.ts", "package/test-harness/core/src/read-one-line-of-strace.ts", "package/test-harness/core/src/scratch-root.ts"])
-
-files(name="external_inputs_package_chromapm_cli", sources=[".github/workflows/cargo-publish.yml"])
-
-files(name="external_inputs_package_claude-code-plugin_source", sources=[".claude-plugin/marketplace.json", "doc/troubleshooting/claude-code-opus-5-premature-turn-end.md", "package/claude-code-plugin/bash-output-filter/.claude-plugin/plugin.json", "package/claude-code-plugin/claude-spawn/.claude-plugin/plugin.json", "package/claude-code-plugin/claude-spawn/README.md", "package/claude-code-plugin/claude-spawn/bundle/node/cli.mjs", "package/claude-code-plugin/correction-reminder/.claude-plugin/plugin.json", "package/claude-code-plugin/guardrail/.claude-plugin/plugin.json", "package/claude-code-plugin/prompt-time/.claude-plugin/plugin.json", "package/claude-code-plugin/research-agent/.claude-plugin/plugin.json", "package/claude-code-plugin/session-start-housekeeping/.claude-plugin/plugin.json", "package/claude-code-plugin/stop-reminder/.claude-plugin/plugin.json", "package/claude-code-plugin/stop-reminder/README.md", "package/claude-code-plugin/terminal-title/.claude-plugin/plugin.json"])
-
-files(name="external_inputs_package_codex-plugin_bash-limit", sources=[".agents/skills/testing-practices/SKILL.md", "AGENTS.md", "doc/decision/codex-shell-worker-limits.md", "doc/handover/pi-auto-mode-current-frontier.md", "doc/planning/codex-shell-worker-budget.md", "doc/troubleshooting/codex-background-commands.md", "doc/troubleshooting/codex-hook-exit-127-missing-bash-limit.md", "doc/troubleshooting/codex-shell-worker-limits.md", "package/logger/core/src/**", "package/test-harness/core-expect/src/disk-work.ts", "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts", "package/test-harness/core/src/count-disk-work-in-a-trace.ts", "package/test-harness/core/src/count-disk-work-of-a-run.ts", "package/test-harness/core/src/disk-work-of-system-calls.data.ts", "package/test-harness/core/src/expect-disk-work-of-a-run.ts", "package/test-harness/core/src/read-one-line-of-strace.ts", "package/test-harness/core/src/scratch-root.ts"])
+files(
+    name="workspace_sources_package_advisor_claude-code-mcp",
+    sources=[
+        "package/advisor/reviewer-prompt/**",
+        "package/agent-harness-shared/usage-projection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/jsonc-edit/core-ts/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_advisor_core",
+    sources=[
+        "package/advisor/evidence-size/**",
+        "package/advisor/reviewer-prompt/**",
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/model-selection/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_advisor_evidence-size",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/model-selection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_advisor_reviewer-prompt",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_agent-spawn",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_agent-harness-shared_config-file",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_agent-harness-shared_current-time-context",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_model-selection",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_neuralwatt-listing",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_session-discovery",
+    sources=[
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_shell-command-analyzer",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_terminal-title",
+    sources=[
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_text-scan",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_truncate",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_agent-harness-shared_usage-projection",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_android-exempt-unused_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_array-at_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_async-iter_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_async-time_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_async-time_core_without_built_async-time_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/async-time/core/dist/final/neutral/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_backup-path_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_before-enter_cli",
+    sources=["package/jsonc-edit/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_browserslist_core-rust",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_cargo-shadow_cli",
+    sources=[
+        "package/dependency-catalog/core-native/**",
+        "package/installing-a-user-unit/core-rust/**",
+        "package/old-leftover-removal/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_catalog-specifier_core-rust",
+    sources=["package/jsonc-edit/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_caught-value_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_caught-value_core_without_built_caught-value_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/caught-value/core/dist/final/neutral/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_chromapm_cli",
+    sources=["package/jsonc-edit/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_cachyos-image_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_claude-code-plugin_bash-output-filter",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_claude-spawn",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_correction-reminder",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_cost-dismissal",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_guardrail",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_hook-type",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_prompt-time",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_session-start-housekeeping",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_session-transcript",
+    sources=[
+        "package/agent-harness-shared/usage-projection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_source",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_statusline",
+    sources=[
+        "package/agent-harness-shared/usage-projection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_stop-reminder",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_terminal-title",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-cpu-cap_daemon",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_cloudflare-worker_rand",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_config_lfs-r2-worker",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_config_opensnitch-ebpf-module-rebuild",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_config_oxlint",
+    sources=[
+        "package/agent-harness-shared/usage-projection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/kwin/key-helper/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/oxlint-plugin/no-restricted-syntax/**",
+        "package/oxlint-plugin/prefer-readonly-parameter-type/**",
+        "package/oxlint-plugin/shared/**",
+        "package/oxlint-plugin/stylistic/**",
+        "package/oxlint-plugin/test-import/**",
+        "package/oxlint-plugin/test-support/**",
+        "package/oxlint-plugin/tsdoc/**",
+        "package/pi-plugin/statusline/**",
+        "package/pi-shared/extension-verification/**",
+        "package/shell-argument/core/**",
+        "package/test-fixture/effect-subject-toml-edit/**",
+        "package/test-fixture/oxlint-no-restricted-syntax/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_config_pnpr",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_config_rolldown",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_config_rolldown_without_built_config_rolldown",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/config/rolldown/dist/final/node/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_config_tofu",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "package/wg/core-allowedips/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_config_typescript",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_const_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_const_core_without_built_const_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/const/core/dist/final/neutral/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_container-limit_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_file-manager_app",
+    sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_gradle_switch-library-sites",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_terminal_app",
+    sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
+)
+files(
+    name="workspace_sources_package_test-container_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_crate-release_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_css_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/css/core-edit/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_css_core-edit",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_css_core-edit.bench",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/css/cli/**",
+        "package/css/core-edit/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_css_core-edit.conformance",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/css/core-edit/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_css_core-edit.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/css/core-edit/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dependency-catalog_cli-cube",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/dependency-catalog/core-pnpm/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dependency-catalog_cli-tighten",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/dependency-catalog/core-pnpm/**",
+        "package/dependency-catalog/core-rust/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dependency-catalog_cli-tighten.matrix",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dependency-catalog_core-pnpm",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dependency-catalog_core-rust",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dependent-version-bump-check_core-rust",
+    sources=["package/jsonc-edit/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_deps-update_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_desktop-notification_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dom_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_done_app",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/llm/llm-type/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_done_variant-postcss",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/css/cli/**",
+        "package/css/core-edit/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/llm/llm-type/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_doodle-widget_app",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_advisor_dsh-plugin",
+    sources=[
+        "package/advisor/core/**",
+        "package/advisor/evidence-size/**",
+        "package/advisor/reviewer-prompt/**",
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/model-selection/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dsh-plugin_cost-dismissal",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dsh-plugin_neuralwatt",
+    sources=[
+        "package/agent-harness-shared/neuralwatt-listing/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_dsh-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing",
+    sources=[
+        "package/agent-harness-shared/neuralwatt-listing/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/agent-harness-shared/neuralwatt-listing/src/generated/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_dsh-plugin_qwen-token-plan-individual",
+    sources=[
+        "package/agent-harness-shared/qwen-token-plan-individual-listing/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_dsh-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
+    sources=[
+        "package/agent-harness-shared/qwen-token-plan-individual-listing/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "!package/agent-harness-shared/qwen-token-plan-individual-listing/src/generated/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_electron-infra_app-counter",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/electron-infra/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_electron-infra_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_env-local-json_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_environment_launcher",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_figma_kiwi",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_figma_to-penpot",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/figma/kiwi/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/zip-writer/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_file-enforcer_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/browserslist/core-rust/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/dependency-catalog/core-native/**",
+        "package/file-enforcer/core-rust/**",
+        "package/fs-path/core/**",
+        "package/jsonc-edit/core-rust/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/xml-edit/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_file-enforcer_core-rust",
+    sources=["package/jsonc-edit/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_file-manager_variant-electron",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/electron-infra/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_file-manager_variant-gtk-sticky",
+    sources=["package/file-manager/app/**"],
+)
+
+files(
+    name="workspace_sources_package_firewall_ivpn-ipv6-rule-repair",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_fix-packages-after-copying-a-folder_core-rust",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+        "package/starting-and-watching-programs/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_forbidden-strings_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/forbidden-strings/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_forbidden-strings_cli.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/forbidden-strings/cli/**",
+        "package/forbidden-strings/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_forbidden-strings_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_forbidden-strings_core.bench",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/forbidden-strings/cli/**",
+        "package/forbidden-strings/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_forbidden-strings_core.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/forbidden-strings/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_fs-id_c-library",
+    sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_fs-id_cli",
+    sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_fs-id_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_fs-path_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_fs-path_core_without_built_fs-path_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/fs-path/core/dist/final/neutral/**",
+        "!package/fs-path/core/dist/final/node/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_function-arity_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_fuzz_coverage-gate",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_fy_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_fy_cli-rust",
+    sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_garage-file-sync_linux-client",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_git-clone-size_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/scratch/parent/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_git-executable_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_git-policy_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/catalog-specifier/core-rust/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/dependent-version-bump-check/core-rust/**",
+        "package/disposable-test-folders/core-rust/**",
+        "package/fix-packages-after-copying-a-folder/core-rust/**",
+        "package/forbidden-strings/cli/**",
+        "package/forbidden-strings/core/**",
+        "package/fs-path/core/**",
+        "package/jsonc-edit/core-rust/**",
+        "package/linter/monochromatic-lint/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+        "package/shell-argument/core/**",
+        "package/starting-and-watching-programs/core-rust/**",
+        "package/test-container/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "package/zfs/request-to-openzfs-kernel-device/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_git-policy_cli.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/catalog-specifier/core-rust/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/dependent-version-bump-check/core-rust/**",
+        "package/disposable-test-folders/core-rust/**",
+        "package/fix-packages-after-copying-a-folder/core-rust/**",
+        "package/forbidden-strings/cli/**",
+        "package/forbidden-strings/core/**",
+        "package/fs-path/core/**",
+        "package/git-policy/cli/**",
+        "package/jsonc-edit/core-rust/**",
+        "package/linter/monochromatic-lint/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+        "package/shell-argument/core/**",
+        "package/starting-and-watching-programs/core-rust/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "package/zfs/request-to-openzfs-kernel-device/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_hardware-error_watch",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_hyperscript_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_i18n-compose_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_imitated-storage_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/imitated-storage/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_intellij-plugin_islands-black",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/zip-writer/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_jsonc-edit_core-rust.bench",
+    sources=["package/jsonc-edit/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_jsonc-edit_core-rust.fuzz",
+    sources=["package/jsonc-edit/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_jsonc-edit_core-ts",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_jsonc-edit_core-ts.bench",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/jsonc-edit/core-ts/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_jsonc-edit_core-ts.conformance",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/jsonc-edit/core-rust/**",
+        "package/jsonc-edit/core-ts/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_jsonc-edit_core-ts.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/jsonc-edit/core-ts/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_kv-store_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_kv-store_memoize",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/kv-store/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_kv-store_memoize_without_built_kv-store_core_node",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/kv-store/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/kv-store/core/dist/final/node/**",
+    ],
+)
+files(
+    name="workspace_sources_package_kv-store_memoize_without_built_kv-store_core_neutral",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/kv-store/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/kv-store/core/dist/final/neutral/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_kwin_key-helper",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_linter_monochromatic-lint",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/jsonc-edit/core-rust/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-container/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_linter_monochromatic-lint.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/jsonc-edit/core-rust.fuzz/**",
+        "package/jsonc-edit/core-rust/**",
+        "package/linter/monochromatic-lint/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-container/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_llm_image-diff",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/llm/llm-type/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_llm_llm-type",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_llm_token-count",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_logger_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_logger_core_without_built_logger_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/logger/core/dist/final/neutral/**",
+        "!package/logger/core/dist/final/node/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_logger_core.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_logger_core.fuzz_without_built_logger_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/logger/core/dist/final/neutral/**",
+        "!package/logger/core/dist/final/node/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_mcp_mvm",
+    sources=[
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/mcp/stdio/**",
+        "package/mvm/cli/**",
+        "package/mvm/guest-name/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_mcp_stdio",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_monorepo-task_core-exec",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_monorepo-task_pants-build",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_music-player_desktop-app",
+    sources=[
+        "package/debounced-folder-watch/core-rust/**",
+        "package/drive-answer/core-rust/**",
+        "package/file-read-ahead/core-rust/**",
+        "package/music-player/paired-text/**",
+        "package/music-player/search-core/**",
+        "package/music-player/truepeak-core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_music-player_desktop-e2e",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/imitated-storage/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_music-player_readme-gallery",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/imitated-storage/core/**",
+        "package/logger/core/**",
+        "package/music-player/desktop-e2e/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_music-player_truepeak-core.bench",
+    sources=["package/music-player/truepeak-core/**"],
+)
+
+files(
+    name="workspace_sources_package_mutation-test_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_mutation-test_cli-cargo-mutants",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_mutation-test_cli-unused-export",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_mutation-test_cli.fixture",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_mvm_cli",
+    sources=[
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/mvm/guest-name/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_mvm_guest-name",
+    sources=[
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_named-error_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_null-record_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_numeric-format_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_numeric-format_core_without_built_numeric-format_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/numeric-format/core/dist/final/neutral/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_observable_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_open-code-review-issue_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/scratch/parent/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_or-throw_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_or-throw_core_without_built_or-throw_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/or-throw/core/dist/final/neutral/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_ownership-marker_foreign-borrowed",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_oxlint-plugin_no-restricted-syntax",
+    sources=[
+        "package/agent-harness-shared/usage-projection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/oxlint-plugin/prefer-readonly-parameter-type/**",
+        "package/oxlint-plugin/shared/**",
+        "package/oxlint-plugin/test-support/**",
+        "package/pi-plugin/statusline/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-fixture/effect-subject-toml-edit/**",
+        "package/test-fixture/oxlint-no-restricted-syntax/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_oxlint-plugin_prefer-readonly-parameter-type",
+    sources=[
+        "package/agent-harness-shared/usage-projection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/oxlint-plugin/shared/**",
+        "package/oxlint-plugin/test-support/**",
+        "package/pi-plugin/statusline/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-fixture/effect-subject-toml-edit/**",
+        "package/test-fixture/oxlint-no-restricted-syntax/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_oxlint-plugin_shared",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_oxlint-plugin_stylistic",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/oxlint-plugin/shared/**",
+        "package/oxlint-plugin/test-support/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_oxlint-plugin_test-import",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/oxlint-plugin/test-support/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_oxlint-plugin_test-support",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_oxlint-plugin_tsdoc",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/oxlint-plugin/shared/**",
+        "package/oxlint-plugin/test-support/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_page-weight_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_parallel-work-within-a-budget_core-rust",
+    sources=["package/disposable-test-folders/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_advisor_pi-plugin",
+    sources=[
+        "package/advisor/core/**",
+        "package/advisor/evidence-size/**",
+        "package/advisor/reviewer-prompt/**",
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/model-selection/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-plugin/rate-limit-fallback/**",
+        "package/pi-shared/extension-verification/**",
+        "package/pi-shared/model-pool/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_agent-settled-notification",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_ask-user-question",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/scratch/parent/**",
+        "package/terminal-exec/cli/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_auto-mode",
+    sources=[
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_bash-poke",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/scratch/parent/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_cost-dismissal",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_current-time-context",
+    sources=[
+        "package/agent-harness-shared/current-time-context/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_goal",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/model-selection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/pi-shared/model-review/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_guardrail",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_model-retirement",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_neuralwatt",
+    sources=[
+        "package/agent-harness-shared/neuralwatt-listing/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/pi-shared/model-pool/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_pi-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing",
+    sources=[
+        "package/agent-harness-shared/neuralwatt-listing/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/pi-shared/model-pool/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "!package/agent-harness-shared/neuralwatt-listing/src/generated/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_openai-fast",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_openference",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/pi-shared/model-pool/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_qwen-token-plan-individual",
+    sources=[
+        "package/agent-harness-shared/qwen-token-plan-individual-listing/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
+    sources=[
+        "package/agent-harness-shared/qwen-token-plan-individual-listing/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "!package/agent-harness-shared/qwen-token-plan-individual-listing/src/generated/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_rate-limit-fallback",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/pi-shared/extension-verification/**",
+        "package/pi-shared/model-pool/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_refresh-before-load",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_spawn",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_statusline",
+    sources=[
+        "package/agent-harness-shared/usage-projection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_terminal-title",
+    sources=[
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_thinking-default",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/model-selection/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-plugin_vercel-token-pass",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-shared_extension-verification",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-shared_model-pool",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-shared_model-review",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pi-shared_subagent-driver",
+    sources=[
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/mvm/cli/package.json",
+        "package/mvm/cli/src/libvirt-session-policy/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/model-pool/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pipe_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_plasma_systemtray-two-rows",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pnpm-override_shim-katex",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pnpm-override_shim-node-domexception",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pnpm-override_shim-proper-lockfile",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pnpm-override_shim-readable-stream",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pnpm-override_shim-ungap-structured-clone",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pnpm-override_stub-silent",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pnpm-override_stub-throwing",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_pnpm-shadow_cli",
+    sources=[
+        "package/catalog-specifier/core-rust/**",
+        "package/jsonc-edit/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_repository-link_check",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_repository-move_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_rgffplay_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_rss_app",
+    sources=[
+        "package/async-iter/core/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/kv-store/core/**",
+        "package/kv-store/memoize/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_runtime-error_bun",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_scratch_parent",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_search-fetch_cli",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/truncate/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/search-fetch/core/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_search-fetch_core",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/truncate/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_search-fetch_mcp",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/truncate/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mcp/stdio/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/search-fetch/core/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_search-fetch_pi-plugin",
+    sources=[
+        "package/agent-harness-shared/config-file/**",
+        "package/agent-harness-shared/truncate/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-shared/extension-verification/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/search-fetch/core/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_shell-argument_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_ssg_aquati.cat",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/i18n-compose/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_podman_lean",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/installing-a-user-unit/core-rust/**",
+        "package/old-leftover-removal/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+        "package/starting-and-watching-programs/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_starting-and-watching-programs_core-rust",
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_syllable-break-demo_app",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_terminal-recording_player-page",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_terminal-recording_readme-images",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/shell-argument/core/**",
+        "package/terminal-recording/player-page/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_terminal-recording_windows-desktop-video",
+    sources=[
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/mvm/cli/**",
+        "package/mvm/guest-name/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
+        "package/terminal-recording/recorder/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "package/upstream-fork/p-limit/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_terminal-exec_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_test-fixture_css-importing",
+    sources=["package/test-fixture/css-imported/**"],
+)
+
+files(
+    name="workspace_sources_package_test-fixture_css-importing-filepath",
+    sources=["package/test-fixture/css-imported-no-exports/**"],
+)
+
+files(
+    name="workspace_sources_package_test-fixture_data-sequence",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_test-fixture_effect-subject-toml-edit",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_test-fixture_oxlint-no-restricted-syntax",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_test-fixture_oxlint-test-import",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_test-harness_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_test-harness_core_without_built_test-harness_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/test-harness/core/dist/client/**",
+        "!package/test-harness/core/dist/final/neutral/**",
+        "!package/test-harness/core/dist/final/node/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_test-harness_core-diagnostic",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_test-harness_core-diagnostic_without_built_test-harness_core-diagnostic",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/test-harness/core-diagnostic/dist/final/neutral/**",
+        "!package/test-harness/core-diagnostic/dist/final/node/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_test-harness_core-expect",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_test-harness_core-expect_without_built_test-harness_core-expect",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/test-harness/core-expect/dist/final/neutral/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_test-harness_core-matrix",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_test-harness_core-sandbox",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_test-harness_core-sandbox_without_built_test-harness_core-sandbox",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/test-harness/core-sandbox/dist/final/neutral/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_terminal-recording_recorder",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_throws_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_toml-edit_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_toml-edit_core.conformance",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_toml-edit_core.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-fixture/toml-edit/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_type-guard_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_type-guard_core_without_built_type-guard_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/type-guard/core/dist/final/neutral/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_typeface_aquaticat",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_conf",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_conf.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/upstream-fork/conf/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_deepmerge-ts.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_make-asynchronous",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_make-asynchronous.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/upstream-fork/make-asynchronous/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_matcher",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_matcher.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/upstream-fork/matcher/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_p-limit",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_p-limit.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/upstream-fork/p-limit/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_p-map",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_p-map.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/upstream-fork/p-map/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_p-memoize",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_p-memoize.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/upstream-fork/p-memoize/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_pify",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_pify.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/upstream-fork/pify/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_quick-lru",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_upstream-fork_quick-lru.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/upstream-fork/quick-lru/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_vm-builder_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_vmsync_cli",
+    sources=[
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/jsonc-edit/core-ts/**",
+        "package/logger/core/**",
+        "package/mvm/guest-name/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_watch-restart_cli",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_wc_app",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/hyperscript/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_wg_cli-allowedips",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/wg/core-allowedips/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_wg_cli-quicker",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/scratch/parent/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "package/wg/core-allowedips/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_wg_core-allowedips",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_xml-edit_core-rust.fuzz",
+    sources=["package/xml-edit/core-rust/**"],
+)
+
+files(
+    name="workspace_sources_package_zfs_request-to-openzfs-kernel-device.fuzz",
+    sources=[
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/mutation-test/cli-cargo-mutants/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/shell-argument/core/**",
+        "package/test-container/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+        "package/zfs/request-to-openzfs-kernel-device/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_zip-writer_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="external_inputs_package_before-enter_cli",
+    sources=[
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
+)
+
+files(
+    name="external_inputs_package_chromapm_cli",
+    sources=[".github/workflows/cargo-publish.yml"],
+)
+
+files(
+    name="external_inputs_package_claude-code-plugin_source",
+    sources=[
+        ".claude-plugin/marketplace.json",
+        "doc/troubleshooting/claude-code-opus-5-premature-turn-end.md",
+        "package/claude-code-plugin/bash-output-filter/.claude-plugin/plugin.json",
+        "package/claude-code-plugin/claude-spawn/.claude-plugin/plugin.json",
+        "package/claude-code-plugin/claude-spawn/README.md",
+        "package/claude-code-plugin/claude-spawn/bundle/node/cli.mjs",
+        "package/claude-code-plugin/correction-reminder/.claude-plugin/plugin.json",
+        "package/claude-code-plugin/guardrail/.claude-plugin/plugin.json",
+        "package/claude-code-plugin/prompt-time/.claude-plugin/plugin.json",
+        "package/claude-code-plugin/research-agent/.claude-plugin/plugin.json",
+        "package/claude-code-plugin/session-start-housekeeping/.claude-plugin/plugin.json",
+        "package/claude-code-plugin/stop-reminder/.claude-plugin/plugin.json",
+        "package/claude-code-plugin/stop-reminder/README.md",
+        "package/claude-code-plugin/terminal-title/.claude-plugin/plugin.json",
+    ],
+)
+
+files(
+    name="external_inputs_package_codex-plugin_bash-limit",
+    sources=[
+        ".agents/skills/testing-practices/SKILL.md",
+        "AGENTS.md",
+        "doc/decision/codex-shell-worker-limits.md",
+        "doc/handover/pi-auto-mode-current-frontier.md",
+        "doc/planning/codex-shell-worker-budget.md",
+        "doc/troubleshooting/codex-background-commands.md",
+        "doc/troubleshooting/codex-hook-exit-127-missing-bash-limit.md",
+        "doc/troubleshooting/codex-shell-worker-limits.md",
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
+)
 
 files(name="external_inputs_package_config_oxlint", sources=["package/test-fixture/**"])
 
-files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pnpr-publish.yml", "package/*/*/package.json", "package/claude-code-plugin/hook-type/**", "package/mvm/cli/doc/what-the-mvm-command-runs.md", "package/test-fixture/**"])
+files(
+    name="external_inputs_package_config_pnpr",
+    sources=[
+        ".github/workflows/pnpr-publish.yml",
+        "package/*/*/package.json",
+        "package/claude-code-plugin/hook-type/**",
+        "package/mvm/cli/doc/what-the-mvm-command-runs.md",
+        "package/test-fixture/**",
+    ],
+)
 
-files(name="external_inputs_package_container-limit_core", sources=[".github/workflows/ide-release.yml", ".github/workflows/music-player-release.yml", ".github/workflows/pnpr-publish.yml", ".github/workflows/push-checks.yml", ".github/workflows/site-publish.yml"])
+files(
+    name="external_inputs_package_container-limit_core",
+    sources=[
+        ".github/workflows/ide-release.yml",
+        ".github/workflows/music-player-release.yml",
+        ".github/workflows/pnpr-publish.yml",
+        ".github/workflows/push-checks.yml",
+        ".github/workflows/site-publish.yml",
+    ],
+)
 
-files(name="external_inputs_package_crate-release_cli", sources=[".github/actions/pants-setup/**", ".github/workflows/**", ".github/workflows/cargo-publish.yml"])
+files(
+    name="external_inputs_package_crate-release_cli",
+    sources=[
+        ".github/actions/pants-setup/**",
+        ".github/workflows/**",
+        ".github/workflows/cargo-publish.yml",
+    ],
+)
 
-files(name="external_inputs_package_css_cli", sources=["package/test-fixture/css-imported-no-exports/**", "package/test-fixture/css-imported/**", "package/test-fixture/css-importing-filepath/**", "package/test-fixture/css-importing/**"])
+files(
+    name="external_inputs_package_css_cli",
+    sources=[
+        "package/test-fixture/css-imported-no-exports/**",
+        "package/test-fixture/css-imported/**",
+        "package/test-fixture/css-importing-filepath/**",
+        "package/test-fixture/css-importing/**",
+    ],
+)
 
-files(name="external_inputs_package_dependency-catalog_cli-tighten.matrix", sources=["package/dependency-catalog/cli-tighten/**"])
+files(
+    name="external_inputs_package_dependency-catalog_cli-tighten.matrix",
+    sources=["package/dependency-catalog/cli-tighten/**"],
+)
 
-files(name="external_inputs_package_done_app", sources=["package/done/variant-postcss/src/**"])
+files(
+    name="external_inputs_package_done_app",
+    sources=["package/done/variant-postcss/src/**"],
+)
 
-files(name="external_inputs_package_done_variant-postcss", sources=["package/done/app/src/**"])
+files(
+    name="external_inputs_package_done_variant-postcss",
+    sources=["package/done/app/src/**"],
+)
 
-files(name="external_inputs_package_electron-infra_core", sources=["package/*/*/package.json", "package/electron-infra/app-counter/src/main.ts", "package/file-manager/variant-electron/src/main.ts"])
+files(
+    name="external_inputs_package_electron-infra_core",
+    sources=[
+        "package/*/*/package.json",
+        "package/electron-infra/app-counter/src/main.ts",
+        "package/file-manager/variant-electron/src/main.ts",
+    ],
+)
 
-files(name="external_inputs_package_file-enforcer_core-rust", sources=["package/*/*/package.json"])
+files(
+    name="external_inputs_package_file-enforcer_core-rust",
+    sources=["package/*/*/package.json"],
+)
 
-files(name="external_inputs_package_forbidden-strings_cli", sources=[".github/**", ".github/workflows/push-checks.yml"])
+files(
+    name="external_inputs_package_forbidden-strings_cli",
+    sources=[".github/**", ".github/workflows/push-checks.yml"],
+)
 
-files(name="external_inputs_package_git-executable_core", sources=["package/*/*/package.json"])
+files(
+    name="external_inputs_package_git-executable_core",
+    sources=["package/*/*/package.json"],
+)
 
-files(name="external_inputs_package_git-policy_cli", sources=[".github/workflows/cargo-publish.yml", ".github/workflows/monochromatic-lint.config.jsonc", ".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"])
+files(
+    name="external_inputs_package_git-policy_cli",
+    sources=[
+        ".github/workflows/cargo-publish.yml",
+        ".github/workflows/monochromatic-lint.config.jsonc",
+        ".github/workflows/push-checks.yml",
+        "package/test-fixture/toml-edit/**",
+    ],
+)
 
 files(name="external_inputs_package_ide_app", sources=["rustfmt.toml"])
 
-files(name="external_inputs_package_linter_monochromatic-lint", sources=[".github/actions/**", ".github/actions/**/action.yml/*.sh", ".github/workflows/**", ".github/workflows/*.yml", ".github/workflows/*.yml/*.cmd", ".github/workflows/*.yml/*.fish", ".github/workflows/*.yml/*.ps1", ".github/workflows/*.yml/*.sh", ".github/workflows/music-player-release.yml"])
+files(
+    name="external_inputs_package_linter_monochromatic-lint",
+    sources=[
+        ".github/actions/**",
+        ".github/actions/**/action.yml/*.sh",
+        ".github/workflows/**",
+        ".github/workflows/*.yml",
+        ".github/workflows/*.yml/*.cmd",
+        ".github/workflows/*.yml/*.fish",
+        ".github/workflows/*.yml/*.ps1",
+        ".github/workflows/*.yml/*.sh",
+        ".github/workflows/music-player-release.yml",
+    ],
+)
 
-files(name="external_inputs_package_monorepo-task_core-exec", sources=[".github/actions/**", ".github/actions/**/action.yaml", ".github/actions/**/action.yml", ".github/actions/music-player-alpine/action.yml", ".github/actions/music-player-desktop/action.yml", ".github/actions/music-player-notices/action.yml", ".github/actions/music-player-windows-tests/action.yml", ".github/actions/repo-tools-setup/**", ".github/actions/repo-tools-setup/action.yml", ".github/actions/rust-toolchain-setup/**", ".github/actions/rust-toolchain-setup/action.yml", ".github/actions/pants-setup/**", ".github/actions/pants-setup/action.yml", ".github/workflows/**", ".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/cargo-publish.yml", ".github/workflows/music-player-release.yml", ".github/workflows/npm-release.yml", ".github/workflows/playwright-image.yml", ".github/workflows/push-checks.yml", "package/*/*/package.json", "package/test-fixture/**", "package/test-fixture/oxlint-no-restricted-syntax/**", "package/test-fixture/toml-edit/**", "playwright/**"])
+files(
+    name="external_inputs_package_monorepo-task_core-exec",
+    sources=[
+        ".github/actions/**",
+        ".github/actions/**/action.yaml",
+        ".github/actions/**/action.yml",
+        ".github/actions/music-player-alpine/action.yml",
+        ".github/actions/music-player-desktop/action.yml",
+        ".github/actions/music-player-notices/action.yml",
+        ".github/actions/music-player-windows-tests/action.yml",
+        ".github/actions/repo-tools-setup/**",
+        ".github/actions/repo-tools-setup/action.yml",
+        ".github/actions/rust-toolchain-setup/**",
+        ".github/actions/rust-toolchain-setup/action.yml",
+        ".github/actions/pants-setup/**",
+        ".github/actions/pants-setup/action.yml",
+        ".github/workflows/**",
+        ".github/workflows/*.yaml",
+        ".github/workflows/*.yml",
+        ".github/workflows/cargo-publish.yml",
+        ".github/workflows/music-player-release.yml",
+        ".github/workflows/npm-release.yml",
+        ".github/workflows/playwright-image.yml",
+        ".github/workflows/push-checks.yml",
+        "package/*/*/package.json",
+        "package/test-fixture/**",
+        "package/test-fixture/oxlint-no-restricted-syntax/**",
+        "package/test-fixture/toml-edit/**",
+        "playwright/**",
+    ],
+)
 
-files(name="external_inputs_package_monorepo-task_pants-build", sources=[".github/**", "BUILD", "package/*/*/BUILD", "package/*/*/package.json", "package/*/*/rolldown.*.config.ts", "package/*/*/tsconfig.*.json", "package/test-fixture/**"])
+files(
+    name="external_inputs_package_monorepo-task_pants-build",
+    sources=[
+        ".github/**",
+        "BUILD",
+        "package/*/*/BUILD",
+        "package/*/*/package.json",
+        "package/*/*/rolldown.*.config.ts",
+        "package/*/*/tsconfig.*.json",
+        "package/test-fixture/**",
+    ],
+)
 
-files(name="external_inputs_package_music-player_desktop-app", sources=[".github/workflows/music-player-release.yml"])
+files(
+    name="external_inputs_package_music-player_desktop-app",
+    sources=[".github/workflows/music-player-release.yml"],
+)
 
-files(name="external_inputs_package_music-player_readme-gallery", sources=["monochromatic-lint.config.jsonc"])
+files(
+    name="external_inputs_package_music-player_readme-gallery",
+    sources=["monochromatic-lint.config.jsonc"],
+)
 
-files(name="external_inputs_package_mutation-test_cli", sources=["package/mutation-test/cli.fixture/**"])
+files(
+    name="external_inputs_package_mutation-test_cli",
+    sources=["package/mutation-test/cli.fixture/**"],
+)
 
-files(name="external_inputs_package_mutation-test_cli-cargo-mutants", sources=["package/forbidden-strings/core/.cargo/mutants.toml", "package/forbidden-strings/core/bin/build-test-image.ts"])
+files(
+    name="external_inputs_package_mutation-test_cli-cargo-mutants",
+    sources=[
+        "package/forbidden-strings/core/.cargo/mutants.toml",
+        "package/forbidden-strings/core/bin/build-test-image.ts",
+    ],
+)
 
-files(name="external_inputs_package_mvm_cli", sources=["doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md", "package/monorepo-task/core-exec/src/processor-allowance.ts"])
+files(
+    name="external_inputs_package_mvm_cli",
+    sources=[
+        "doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md",
+        "package/monorepo-task/core-exec/src/processor-allowance.ts",
+    ],
+)
 
-files(name="external_inputs_package_nested-wayland-session_cli", sources=["rustfmt.toml"])
+files(
+    name="external_inputs_package_nested-wayland-session_cli", sources=["rustfmt.toml"]
+)
 
-files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
+files(
+    name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type",
+    sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"],
+)
 
-files(name="external_inputs_package_oxlint-plugin_test-support", sources=["package/test-fixture/oxlint-tsdoc/**"])
+files(
+    name="external_inputs_package_oxlint-plugin_test-support",
+    sources=["package/test-fixture/oxlint-tsdoc/**"],
+)
 
-files(name="external_inputs_package_pi-shared_model-review", sources=["package/pi-plugin/goal/src/review-attempts.ts", "package/pi-plugin/goal/src/review-runner.ts"])
+files(
+    name="external_inputs_package_pi-shared_model-review",
+    sources=[
+        "package/pi-plugin/goal/src/review-attempts.ts",
+        "package/pi-plugin/goal/src/review-runner.ts",
+    ],
+)
 
-files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/git-policy/cli/README.md", "package/git-policy/cli/src/**", "package/test-fixture/oxlint-test-import/case/standard/package.json"])
+files(
+    name="external_inputs_package_pi-shared_subagent-driver",
+    sources=[
+        "package/git-policy/cli/README.md",
+        "package/git-policy/cli/src/**",
+        "package/test-fixture/oxlint-test-import/case/standard/package.json",
+    ],
+)
 
-files(name="external_inputs_package_pnpm-override_stub-throwing", sources=[".pnpmfile.policies.json", "doc/dependency-blocklist.md"])
+files(
+    name="external_inputs_package_pnpm-override_stub-throwing",
+    sources=[".pnpmfile.policies.json", "doc/dependency-blocklist.md"],
+)
 
-files(name="external_inputs_package_repository-link_check", sources=["package/git-policy/cli/src/repository_link_check/repository_link_shared_table.json"])
+files(
+    name="external_inputs_package_repository-link_check",
+    sources=[
+        "package/git-policy/cli/src/repository_link_check/repository_link_shared_table.json"
+    ],
+)
 
-files(name="external_inputs_package_search-shadow_cli", sources=[".github/workflows/cargo-publish.yml"])
+files(
+    name="external_inputs_package_search-shadow_cli",
+    sources=[".github/workflows/cargo-publish.yml"],
+)
 
-files(name="external_inputs_package_ssg_aquati.cat", sources=[".github/actions/repo-tools-setup/**", ".github/actions/pants-setup/**", ".github/workflows/site-publish.yml"])
+files(
+    name="external_inputs_package_ssg_aquati.cat",
+    sources=[
+        ".github/actions/repo-tools-setup/**",
+        ".github/actions/pants-setup/**",
+        ".github/workflows/site-publish.yml",
+    ],
+)
 
-files(name="external_inputs_package_test-harness_core-matrix", sources=[".github/actions/repo-tools-setup/action.yml"])
+files(
+    name="external_inputs_package_test-harness_core-matrix",
+    sources=[".github/actions/repo-tools-setup/action.yml"],
+)
 
-files(name="external_inputs_package_toml-edit_core", sources=["package/test-fixture/toml-edit/src/**"])
+files(
+    name="external_inputs_package_toml-edit_core",
+    sources=["package/test-fixture/toml-edit/src/**"],
+)
 
-files(name="external_inputs_package_toml-edit_core.fuzz", sources=[".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"])
+files(
+    name="external_inputs_package_toml-edit_core.fuzz",
+    sources=[".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"],
+)
 
-files(name="external_inputs_package_vm-builder_cli", sources=["package/config/dotfiles/kdeglobals", "package/config/dotfiles/odytty/**", "package/config/dotfiles/xdg-terminals.list"])
+files(
+    name="external_inputs_package_vm-builder_cli",
+    sources=[
+        "package/config/dotfiles/kdeglobals",
+        "package/config/dotfiles/odytty/**",
+        "package/config/dotfiles/xdg-terminals.list",
+    ],
+)
 
-files(name="external_inputs_package_vmsync_cli", sources=["package/mvm/cli/package.json", "package/mvm/cli/src/cli.ts"])
+files(
+    name="external_inputs_package_vmsync_cli",
+    sources=["package/mvm/cli/package.json", "package/mvm/cli/src/cli.ts"],
+)
 
-files(name="external_inputs_package_wg_cli-quicker", sources=["chromapm.lock.json", "chromapm.plan.jsonc", "package/agent-harness-shared/neuralwatt-listing/src/constants.ts", "package/chromapm/cli/src/toolchain/**", "package/file-enforcer/core-rust/src/**", "package/search-fetch/core/src/deepseek-client.ts", "package/wg/cli-quicker-exempt/src/**"])
+files(
+    name="external_inputs_package_wg_cli-quicker",
+    sources=[
+        "chromapm.lock.json",
+        "chromapm.plan.jsonc",
+        "package/agent-harness-shared/neuralwatt-listing/src/constants.ts",
+        "package/chromapm/cli/src/toolchain/**",
+        "package/file-enforcer/core-rust/src/**",
+        "package/search-fetch/core/src/deepseek-client.ts",
+        "package/wg/cli-quicker-exempt/src/**",
+    ],
+)
 
 system_binary(name="adb", binary_name="adb", fingerprint_args=["--version"])
 system_binary(name="age", binary_name="age", fingerprint_args=["--version"])
-system_binary(name="age-keygen", binary_name="age-keygen", fingerprint_args=["--version"])
-system_binary(name="agent-browser", binary_name="agent-browser", fingerprint_args=["--version"])
+system_binary(
+    name="age-keygen", binary_name="age-keygen", fingerprint_args=["--version"]
+)
+system_binary(
+    name="agent-browser", binary_name="agent-browser", fingerprint_args=["--version"]
+)
 system_binary(name="avifdec", binary_name="avifdec", fingerprint_args=["--version"])
 system_binary(name="avifenc", binary_name="avifenc", fingerprint_args=["--version"])
 system_binary(name="bash", binary_name="bash", fingerprint_args=["--version"])
@@ -634,22 +6470,34 @@ system_binary(name="bun", binary_name="bun", fingerprint_args=["--version"])
 system_binary(name="busctl", binary_name="busctl", fingerprint_args=["--version"])
 system_binary(name="caddy", binary_name="caddy", fingerprint_args=["--version"])
 system_binary(name="cargo", binary_name="cargo", fingerprint_args=["--version"])
-system_binary(name="cargo-nextest", binary_name="cargo-nextest", fingerprint_args=["--version"])
-system_binary(name="cargo-shadow", binary_name="cargo-shadow", fingerprint_args=["--version"])
+system_binary(
+    name="cargo-nextest", binary_name="cargo-nextest", fingerprint_args=["--version"]
+)
+system_binary(
+    name="cargo-shadow", binary_name="cargo-shadow", fingerprint_args=["--version"]
+)
 system_binary(name="changeset", binary_name="changeset", fingerprint_args=["--version"])
 system_binary(name="claude", binary_name="claude", fingerprint_args=["--version"])
 system_binary(name="codex", binary_name="codex", fingerprint_args=["--version"])
 system_binary(name="cosign", binary_name="cosign", fingerprint_args=["--version"])
 system_binary(name="cp", binary_name="cp", fingerprint_args=["--version"])
-system_binary(name="dbus-daemon", binary_name="dbus-daemon", fingerprint_args=["--version"])
-system_binary(name="desktop-file-validate", binary_name="desktop-file-validate", fingerprint_args=["--version"])
+system_binary(
+    name="dbus-daemon", binary_name="dbus-daemon", fingerprint_args=["--version"]
+)
+system_binary(
+    name="desktop-file-validate",
+    binary_name="desktop-file-validate",
+    fingerprint_args=["--version"],
+)
 system_binary(name="dprint", binary_name="dprint", fingerprint_args=["--version"])
 system_binary(name="echo", binary_name="echo", fingerprint_args=["--version"])
 system_binary(name="emulator", binary_name="emulator", fingerprint_args=["--version"])
 system_binary(name="fc-match", binary_name="fc-match", fingerprint_args=["--version"])
 system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["-version"])
 system_binary(name="ffplay", binary_name="ffplay", fingerprint_args=["-version"])
-system_binary(name="file-enforcer", binary_name="file-enforcer", fingerprint_args=["--version"])
+system_binary(
+    name="file-enforcer", binary_name="file-enforcer", fingerprint_args=["--version"]
+)
 system_binary(name="findmnt", binary_name="findmnt", fingerprint_args=["--version"])
 system_binary(name="flatpak", binary_name="flatpak", fingerprint_args=["--version"])
 system_binary(name="flock", binary_name="flock", fingerprint_args=["--version"])
@@ -661,19 +6509,35 @@ system_binary(name="ip", binary_name="ip", fingerprint_args=["-Version"])
 system_binary(name="ip6tables", binary_name="ip6tables", fingerprint_args=["--version"])
 system_binary(name="iptables", binary_name="iptables", fingerprint_args=["--version"])
 system_binary(name="kstart", binary_name="kstart", fingerprint_args=["--version"])
-system_binary(name="kwriteconfig6", binary_name="kwriteconfig6", fingerprint_args=["--version"])
-system_binary(name="llama-server", binary_name="llama-server", fingerprint_args=["--version"])
+system_binary(
+    name="kwriteconfig6", binary_name="kwriteconfig6", fingerprint_args=["--version"]
+)
+system_binary(
+    name="llama-server", binary_name="llama-server", fingerprint_args=["--version"]
+)
 system_binary(name="loginctl", binary_name="loginctl", fingerprint_args=["--version"])
 system_binary(name="magick", binary_name="magick", fingerprint_args=["--version"])
 system_binary(name="mkdir", binary_name="mkdir", fingerprint_args=["--version"])
 # Pants fingerprints a system_binary with no PATH, and the wrapper runs real Git for --version, so probe its management help instead.
-system_binary(name="monochromatic-git-policy-cli", binary_name="monochromatic-git-policy-cli", fingerprint_args=["monochromatic-git-policy-cli", "--help"])
-system_binary(name="monochromatic-lint", binary_name="monochromatic-lint", fingerprint_args=["--version"])
-system_binary(name="mutation-test", binary_name="mutation-test", fingerprint_args=["--version"])
+system_binary(
+    name="monochromatic-git-policy-cli",
+    binary_name="monochromatic-git-policy-cli",
+    fingerprint_args=["monochromatic-git-policy-cli", "--help"],
+)
+system_binary(
+    name="monochromatic-lint",
+    binary_name="monochromatic-lint",
+    fingerprint_args=["--version"],
+)
+system_binary(
+    name="mutation-test", binary_name="mutation-test", fingerprint_args=["--version"]
+)
 system_binary(name="mvm", binary_name="mvm", fingerprint_args=["--version"])
 system_binary(name="nice", binary_name="nice", fingerprint_args=["--version"])
 system_binary(name="node", binary_name="node", fingerprint_args=["--version"])
-system_binary(name="notify-send", binary_name="notify-send", fingerprint_args=["--version"])
+system_binary(
+    name="notify-send", binary_name="notify-send", fingerprint_args=["--version"]
+)
 system_binary(name="odytty", binary_name="odytty", fingerprint_args=["--version"])
 system_binary(name="oxlint", binary_name="oxlint", fingerprint_args=["--version"])
 system_binary(name="pagefind", binary_name="pagefind", fingerprint_args=["--version"])
@@ -694,27 +6558,43 @@ system_binary(name="rsync", binary_name="rsync", fingerprint_args=["--version"])
 system_binary(name="rustc", binary_name="rustc", fingerprint_args=["--version"])
 system_binary(name="rustfmt", binary_name="rustfmt", fingerprint_args=["--version"])
 system_binary(name="setpriv", binary_name="setpriv", fingerprint_args=["--version"])
-system_binary(name="sh", binary_name="sh", fingerprint_args=["-c","true"])
-system_binary(name="slint-viewer", binary_name="slint-viewer", fingerprint_args=["--version"])
+system_binary(name="sh", binary_name="sh", fingerprint_args=["-c", "true"])
+system_binary(
+    name="slint-viewer", binary_name="slint-viewer", fingerprint_args=["--version"]
+)
 system_binary(name="slopo", binary_name="slopo", fingerprint_args=["--version"])
 system_binary(name="sops", binary_name="sops", fingerprint_args=["--version"])
-system_binary(name="ssimulacra2_rs", binary_name="ssimulacra2_rs", fingerprint_args=["--version"])
+system_binary(
+    name="ssimulacra2_rs", binary_name="ssimulacra2_rs", fingerprint_args=["--version"]
+)
 system_binary(name="strace", binary_name="strace", fingerprint_args=["--version"])
 system_binary(name="sudo", binary_name="sudo", fingerprint_args=["--version"])
 system_binary(name="sync", binary_name="sync", fingerprint_args=["--version"])
 system_binary(name="systemctl", binary_name="systemctl", fingerprint_args=["--version"])
-system_binary(name="systemd-analyze", binary_name="systemd-analyze", fingerprint_args=["--version"])
-system_binary(name="systemd-run", binary_name="systemd-run", fingerprint_args=["--version"])
+system_binary(
+    name="systemd-analyze",
+    binary_name="systemd-analyze",
+    fingerprint_args=["--version"],
+)
+system_binary(
+    name="systemd-run", binary_name="systemd-run", fingerprint_args=["--version"]
+)
 system_binary(name="tofu", binary_name="tofu", fingerprint_args=["--version"])
 system_binary(name="tsrs", binary_name="tsrs", fingerprint_args=["--version"])
 system_binary(name="unshare", binary_name="unshare", fingerprint_args=["--version"])
-system_binary(name="update-desktop-database", binary_name="update-desktop-database", fingerprint_args=["--version"])
+system_binary(
+    name="update-desktop-database",
+    binary_name="update-desktop-database",
+    fingerprint_args=["--version"],
+)
 system_binary(name="uv", binary_name="uv", fingerprint_args=["--version"])
 system_binary(name="virsh", binary_name="virsh", fingerprint_args=["--version"])
 system_binary(name="wl-copy", binary_name="wl-copy", fingerprint_args=["--version"])
 system_binary(name="wl-paste", binary_name="wl-paste", fingerprint_args=["--version"])
 system_binary(name="wrangler", binary_name="wrangler", fingerprint_args=["--version"])
-system_binary(name="xdg-user-dir", binary_name="xdg-user-dir", fingerprint_args=["--version"])
+system_binary(
+    name="xdg-user-dir", binary_name="xdg-user-dir", fingerprint_args=["--version"]
+)
 system_binary(name="ydotool", binary_name="ydotool", fingerprint_args=["--version"])
 
 # task //:try
@@ -825,7 +6705,11 @@ run_shell_command(
 adhoc_tool(
     name="chromapm.rust-toolchain-file",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'rust-toolchain-file-cli', [])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'rust-toolchain-file-cli', [])",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -841,7 +6725,11 @@ adhoc_tool(
 adhoc_tool(
     name="chromapm.playwright-dockerfile-bun-pin",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-bun-pin-cli', [])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-bun-pin-cli', [])",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -857,7 +6745,11 @@ adhoc_tool(
 adhoc_tool(
     name="chromapm.playwright-dockerfile-image-pin",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-image-pin-cli', [])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-image-pin-cli', [])",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -939,7 +6831,247 @@ adhoc_tool(
     name="build",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=["//:gitignore", "//package/advisor/claude-code-mcp:build", "//package/advisor/core:build", "//package/advisor/evidence-size:build", "//package/advisor/reviewer-prompt:build", "//package/agent-harness-shared/current-time-context:build", "//package/agent-harness-shared/model-selection:build", "//package/agent-harness-shared/neuralwatt-listing:build", "//package/agent-harness-shared/qwen-token-plan-individual-listing:build", "//package/agent-harness-shared/session-discovery:build", "//package/agent-harness-shared/shell-command-analyzer:build", "//package/agent-harness-shared/terminal-title:build", "//package/agent-harness-shared/text-scan:build", "//package/agent-harness-shared/truncate:build", "//package/agent-harness-shared/usage-projection:build", "//package/android-exempt-unused/cli:build", "//package/array-at/core:build", "//package/async-iter/core:build", "//package/async-time/core:build", "//package/backup-path/cli:build", "//package/async-prompt/cli:build", "//package/before-enter/cli:build", "//package/browser-selector/desktop-app:build", "//package/browserslist/core-rust:build", "//package/cargo-shadow/cli:build", "//package/catalog-specifier/core-rust:build", "//package/caught-value/core:build", "//package/chromapm/cli:build", "//package/claude-code-plugin/bash-output-filter:build", "//package/claude-code-plugin/claude-spawn:build", "//package/claude-code-plugin/correction-reminder:build", "//package/claude-code-plugin/cost-dismissal:build", "//package/claude-code-plugin/guardrail:build", "//package/claude-code-plugin/prompt-time:build", "//package/claude-code-plugin/session-start-housekeeping:build", "//package/claude-code-plugin/session-transcript:build", "//package/claude-code-plugin/statusline:build", "//package/claude-code-plugin/stop-reminder:build", "//package/claude-code-plugin/terminal-title:build", "//package/claude-cpu-cap/daemon:build", "//package/cloudflare-worker/rand:build", "//package/codex-plugin/bash-limit:build", "//package/config/lfs-r2-worker:build", "//package/config/opensnitch-ebpf-module-rebuild:build", "//package/config/oxlint:build", "//package/config/pnpr:build", "//package/config/rolldown:build", "//package/const/core:build", "//package/cpu-temperature/cli:build", "//package/css/cli:build", "//package/css/core-edit:build", "//package/dependency-catalog/cli-cube:build", "//package/dependency-catalog/core-native:build", "//package/dependency-catalog/core-pnpm:build", "//package/dependency-catalog/core-rust:build", "//package/dependent-version-bump-check/core-rust:build", "//package/desktop-notification/c-library:build", "//package/desktop-notification/core:build", "//package/disposable-test-folders/core-rust:build", "//package/drive-answer/core-rust:build", "//package/drive-unmount-notice/core-rust:build", "//package/dom/core:build", "//package/done/app:build", "//package/done/variant-postcss:build", "//package/doodle-widget/app:build", "//package/advisor/dsh-plugin:build", "//package/dsh-plugin/neuralwatt:build", "//package/dsh-plugin/qwen-token-plan-individual:build", "//package/electron-infra/app-counter:build", "//package/electron-infra/core:build", "//package/env-local-json/core:build", "//package/environment/launcher:build", "//package/figma/kiwi:build", "//package/figma/to-penpot:build", "//package/file-enforcer/cli:build", "//package/file-enforcer/core-rust:build", "//package/debounced-folder-watch/core-rust:build", "//package/file-read-ahead/core-rust:build", "//package/file-manager/app:build", "//package/file-manager/variant-electron:build", "//package/file-manager/variant-gtk-sticky:build", "//package/file-manager/variant-qt:build", "//package/firewall/ivpn-ipv6-rule-repair:build", "//package/fix-packages-after-copying-a-folder/core-rust:build", "//package/forbidden-strings/cli:build", "//package/forbidden-strings/cli.fuzz:build", "//package/forbidden-strings/core:build", "//package/forbidden-strings/core.bench:build", "//package/forbidden-strings/core.fuzz:build", "//package/fs-id/c-library:build", "//package/fs-id/cli:build", "//package/fs-id/core:build", "//package/fs-id/core-rust:build", "//package/fs-path/core:build", "//package/function-arity/core:build", "//package/fuzz/coverage-gate:build", "//package/fy/cli:build", "//package/fy/cli-rust:build", "//package/git-clone-size/cli:build", "//package/git-executable/core:build", "//package/git-policy/cli:build", "//package/git-policy/cli.fuzz:build", "//package/hyperscript/core:build", "//package/i18n-compose/core:build", "//package/ide/app:build", "//package/installing-a-user-unit/core-rust:build", "//package/intellij-plugin/islands-black:build", "//package/jsonc-edit/core-rust:build", "//package/jsonc-edit/core-rust.bench:build", "//package/jsonc-edit/core-rust.fuzz:build", "//package/jsonc-edit/core-ts:build", "//package/kv-store/core:build", "//package/kv-store/memoize:build", "//package/kwin/key-helper:build", "//package/linter/kotlin:build", "//package/linter/monochromatic-lint:build", "//package/linter/monochromatic-lint-closure:build", "//package/linter/monochromatic-lint.fuzz:build", "//package/llm/image-diff:build", "//package/llm/llm-type:build", "//package/llm/token-count:build", "//package/logger/core:build", "//package/mcp/mvm:build", "//package/mcp/stdio:build", "//package/monorepo-task/core-exec:build", "//package/monorepo-task/pants-build:build", "//package/mounted-volumes/core-rust:build", "//package/music-player/android-app:build", "//package/music-player/android-app/uniffi-bindgen:build", "//package/music-player/design:build", "//package/music-player/desktop-app:build", "//package/music-player/paired-text:build", "//package/music-player/search-core:build", "//package/music-player/truepeak-core:build", "//package/music-player/truepeak-core.bench:build", "//package/mutation-test/cli:build", "//package/mutation-test/cli-unused-export:build", "//package/mvm/cli:build", "//package/named-error/core:build", "//package/nested-wayland-session/cli:build", "//package/nested-wayland-session/starting-a-program-in-a-test-rust:build", "//package/null-record/core:build", "//package/numeric-format/core:build", "//package/observable/core:build", "//package/old-leftover-removal/core-rust:build", "//package/open-code-review-issue/cli:build", "//package/or-throw/core:build", "//package/oxlint-plugin/no-restricted-syntax:build", "//package/oxlint-plugin/prefer-readonly-parameter-type:build", "//package/oxlint-plugin/shared:build", "//package/oxlint-plugin/stylistic:build", "//package/oxlint-plugin/test-import:build", "//package/oxlint-plugin/test-support:build", "//package/oxlint-plugin/tsdoc:build", "//package/page-weight/cli:build", "//package/parallel-work-within-a-budget/core-rust:build", "//package/advisor/pi-plugin:build", "//package/pi-plugin/agent-settled-notification:build", "//package/pi-plugin/ask-user-question:build", "//package/pi-plugin/auto-mode:build", "//package/pi-plugin/bash-poke:build", "//package/pi-plugin/cost-dismissal:build", "//package/pi-plugin/current-time-context:build", "//package/pi-plugin/goal:build", "//package/pi-plugin/guardrail:build", "//package/pi-plugin/model-retirement:build", "//package/pi-plugin/neuralwatt:build", "//package/pi-plugin/openai-fast:build", "//package/pi-plugin/qwen-token-plan-individual:build", "//package/pi-plugin/rate-limit-fallback:build", "//package/pi-plugin/spawn:build", "//package/pi-plugin/statusline:build", "//package/pi-plugin/terminal-title:build", "//package/pi-plugin/thinking-default:build", "//package/pi-plugin/vercel-token-pass:build", "//package/pi-shared/extension-verification:build", "//package/pi-shared/model-pool:build", "//package/pi-shared/model-review:build", "//package/pi-shared/subagent-driver:build", "//package/pipe/core:build", "//package/plasma/systemtray-two-rows:build", "//package/pnpm-shadow/cli:build", "//package/podman/lean:build", "//package/repository-link/check:build", "//package/repository-move/cli:build", "//package/rgffplay/cli:build", "//package/rss/app:build", "//package/mvm/guest-name:build", "//package/agent-harness-shared/config-file:build", "//package/scratch/parent:build", "//package/search-fetch/cli:build", "//package/search-fetch/core:build", "//package/search-fetch/mcp:build", "//package/search-fetch/pi-plugin:build", "//package/search-shadow/cli:build", "//package/ssg/aquati.cat:build", "//package/starting-and-watching-programs/core-rust:build", "//package/syllable-break-demo/app:build", "//package/terminal-recording/player-page:build", "//package/terminal-exec/cli:build", "//package/terminal/app:build", "//package/test-harness/core:build", "//package/test-harness/core-diagnostic:build", "//package/test-harness/core-expect:build", "//package/test-harness/core-matrix:build", "//package/test-harness/core-sandbox:build", "//package/throws/core:build", "//package/toml-edit/core:build", "//package/type-guard/core:build", "//package/typeface/aquaticat:build", "//package/upstream-fork/conf:build", "//package/upstream-fork/make-asynchronous:build", "//package/upstream-fork/matcher:build", "//package/upstream-fork/p-limit:build", "//package/upstream-fork/p-map:build", "//package/upstream-fork/p-memoize:build", "//package/upstream-fork/pify:build", "//package/upstream-fork/quick-lru:build", "//package/vm-builder/cli:build", "//package/vmsync/cli:build", "//package/watch-restart/cli:build", "//package/terminal-recording/recorder:build", "//package/wc/app:build", "//package/windows-firewall/command-app:build", "//package/windows-firewall/pop-up-app:build", "//package/windows-firewall/rule-core-rust:build", "//package/windows-firewall/service-app:build", "//package/windows-firewall/service-messages-rust:build", "//package/windows-firewall/windows-access-rust:build", "//package/wg/cli-allowedips:build", "//package/wg/cli-quicker:build", "//package/wg/cli-quicker-exempt:build", "//package/wg/core-allowedips:build", "//package/xml-edit/core-rust:build", "//package/xml-edit/core-rust.fuzz:build", "//package/zfs/request-to-openzfs-kernel-device:build", "//package/zfs/request-to-openzfs-kernel-device.fuzz:build", "//package/zip-writer/core:build"],
+    execution_dependencies=[
+        "//:gitignore",
+        "//package/advisor/claude-code-mcp:build",
+        "//package/advisor/core:build",
+        "//package/advisor/evidence-size:build",
+        "//package/advisor/reviewer-prompt:build",
+        "//package/agent-harness-shared/current-time-context:build",
+        "//package/agent-harness-shared/model-selection:build",
+        "//package/agent-harness-shared/neuralwatt-listing:build",
+        "//package/agent-harness-shared/qwen-token-plan-individual-listing:build",
+        "//package/agent-harness-shared/session-discovery:build",
+        "//package/agent-harness-shared/shell-command-analyzer:build",
+        "//package/agent-harness-shared/terminal-title:build",
+        "//package/agent-harness-shared/text-scan:build",
+        "//package/agent-harness-shared/truncate:build",
+        "//package/agent-harness-shared/usage-projection:build",
+        "//package/android-exempt-unused/cli:build",
+        "//package/array-at/core:build",
+        "//package/async-iter/core:build",
+        "//package/async-time/core:build",
+        "//package/backup-path/cli:build",
+        "//package/async-prompt/cli:build",
+        "//package/before-enter/cli:build",
+        "//package/browser-selector/desktop-app:build",
+        "//package/browserslist/core-rust:build",
+        "//package/cargo-shadow/cli:build",
+        "//package/catalog-specifier/core-rust:build",
+        "//package/caught-value/core:build",
+        "//package/chromapm/cli:build",
+        "//package/claude-code-plugin/bash-output-filter:build",
+        "//package/claude-code-plugin/claude-spawn:build",
+        "//package/claude-code-plugin/correction-reminder:build",
+        "//package/claude-code-plugin/cost-dismissal:build",
+        "//package/claude-code-plugin/guardrail:build",
+        "//package/claude-code-plugin/prompt-time:build",
+        "//package/claude-code-plugin/session-start-housekeeping:build",
+        "//package/claude-code-plugin/session-transcript:build",
+        "//package/claude-code-plugin/statusline:build",
+        "//package/claude-code-plugin/stop-reminder:build",
+        "//package/claude-code-plugin/terminal-title:build",
+        "//package/claude-cpu-cap/daemon:build",
+        "//package/cloudflare-worker/rand:build",
+        "//package/codex-plugin/bash-limit:build",
+        "//package/config/lfs-r2-worker:build",
+        "//package/config/opensnitch-ebpf-module-rebuild:build",
+        "//package/config/oxlint:build",
+        "//package/config/pnpr:build",
+        "//package/config/rolldown:build",
+        "//package/const/core:build",
+        "//package/cpu-temperature/cli:build",
+        "//package/css/cli:build",
+        "//package/css/core-edit:build",
+        "//package/dependency-catalog/cli-cube:build",
+        "//package/dependency-catalog/core-native:build",
+        "//package/dependency-catalog/core-pnpm:build",
+        "//package/dependency-catalog/core-rust:build",
+        "//package/dependent-version-bump-check/core-rust:build",
+        "//package/desktop-notification/c-library:build",
+        "//package/desktop-notification/core:build",
+        "//package/disposable-test-folders/core-rust:build",
+        "//package/drive-answer/core-rust:build",
+        "//package/drive-unmount-notice/core-rust:build",
+        "//package/dom/core:build",
+        "//package/done/app:build",
+        "//package/done/variant-postcss:build",
+        "//package/doodle-widget/app:build",
+        "//package/advisor/dsh-plugin:build",
+        "//package/dsh-plugin/neuralwatt:build",
+        "//package/dsh-plugin/qwen-token-plan-individual:build",
+        "//package/electron-infra/app-counter:build",
+        "//package/electron-infra/core:build",
+        "//package/env-local-json/core:build",
+        "//package/environment/launcher:build",
+        "//package/figma/kiwi:build",
+        "//package/figma/to-penpot:build",
+        "//package/file-enforcer/cli:build",
+        "//package/file-enforcer/core-rust:build",
+        "//package/debounced-folder-watch/core-rust:build",
+        "//package/file-read-ahead/core-rust:build",
+        "//package/file-manager/app:build",
+        "//package/file-manager/variant-electron:build",
+        "//package/file-manager/variant-gtk-sticky:build",
+        "//package/file-manager/variant-qt:build",
+        "//package/firewall/ivpn-ipv6-rule-repair:build",
+        "//package/fix-packages-after-copying-a-folder/core-rust:build",
+        "//package/forbidden-strings/cli:build",
+        "//package/forbidden-strings/cli.fuzz:build",
+        "//package/forbidden-strings/core:build",
+        "//package/forbidden-strings/core.bench:build",
+        "//package/forbidden-strings/core.fuzz:build",
+        "//package/fs-id/c-library:build",
+        "//package/fs-id/cli:build",
+        "//package/fs-id/core:build",
+        "//package/fs-id/core-rust:build",
+        "//package/fs-path/core:build",
+        "//package/function-arity/core:build",
+        "//package/fuzz/coverage-gate:build",
+        "//package/fy/cli:build",
+        "//package/fy/cli-rust:build",
+        "//package/git-clone-size/cli:build",
+        "//package/git-executable/core:build",
+        "//package/git-policy/cli:build",
+        "//package/git-policy/cli.fuzz:build",
+        "//package/hyperscript/core:build",
+        "//package/i18n-compose/core:build",
+        "//package/ide/app:build",
+        "//package/installing-a-user-unit/core-rust:build",
+        "//package/intellij-plugin/islands-black:build",
+        "//package/jsonc-edit/core-rust:build",
+        "//package/jsonc-edit/core-rust.bench:build",
+        "//package/jsonc-edit/core-rust.fuzz:build",
+        "//package/jsonc-edit/core-ts:build",
+        "//package/kv-store/core:build",
+        "//package/kv-store/memoize:build",
+        "//package/kwin/key-helper:build",
+        "//package/linter/kotlin:build",
+        "//package/linter/monochromatic-lint:build",
+        "//package/linter/monochromatic-lint-closure:build",
+        "//package/linter/monochromatic-lint.fuzz:build",
+        "//package/llm/image-diff:build",
+        "//package/llm/llm-type:build",
+        "//package/llm/token-count:build",
+        "//package/logger/core:build",
+        "//package/mcp/mvm:build",
+        "//package/mcp/stdio:build",
+        "//package/monorepo-task/core-exec:build",
+        "//package/monorepo-task/pants-build:build",
+        "//package/mounted-volumes/core-rust:build",
+        "//package/music-player/android-app:build",
+        "//package/music-player/android-app/uniffi-bindgen:build",
+        "//package/music-player/design:build",
+        "//package/music-player/desktop-app:build",
+        "//package/music-player/paired-text:build",
+        "//package/music-player/search-core:build",
+        "//package/music-player/truepeak-core:build",
+        "//package/music-player/truepeak-core.bench:build",
+        "//package/mutation-test/cli:build",
+        "//package/mutation-test/cli-unused-export:build",
+        "//package/mvm/cli:build",
+        "//package/named-error/core:build",
+        "//package/nested-wayland-session/cli:build",
+        "//package/nested-wayland-session/starting-a-program-in-a-test-rust:build",
+        "//package/null-record/core:build",
+        "//package/numeric-format/core:build",
+        "//package/observable/core:build",
+        "//package/old-leftover-removal/core-rust:build",
+        "//package/open-code-review-issue/cli:build",
+        "//package/or-throw/core:build",
+        "//package/oxlint-plugin/no-restricted-syntax:build",
+        "//package/oxlint-plugin/prefer-readonly-parameter-type:build",
+        "//package/oxlint-plugin/shared:build",
+        "//package/oxlint-plugin/stylistic:build",
+        "//package/oxlint-plugin/test-import:build",
+        "//package/oxlint-plugin/test-support:build",
+        "//package/oxlint-plugin/tsdoc:build",
+        "//package/page-weight/cli:build",
+        "//package/parallel-work-within-a-budget/core-rust:build",
+        "//package/advisor/pi-plugin:build",
+        "//package/pi-plugin/agent-settled-notification:build",
+        "//package/pi-plugin/ask-user-question:build",
+        "//package/pi-plugin/auto-mode:build",
+        "//package/pi-plugin/bash-poke:build",
+        "//package/pi-plugin/cost-dismissal:build",
+        "//package/pi-plugin/current-time-context:build",
+        "//package/pi-plugin/goal:build",
+        "//package/pi-plugin/guardrail:build",
+        "//package/pi-plugin/model-retirement:build",
+        "//package/pi-plugin/neuralwatt:build",
+        "//package/pi-plugin/openai-fast:build",
+        "//package/pi-plugin/openference:build",
+        "//package/pi-plugin/qwen-token-plan-individual:build",
+        "//package/pi-plugin/rate-limit-fallback:build",
+        "//package/pi-plugin/spawn:build",
+        "//package/pi-plugin/statusline:build",
+        "//package/pi-plugin/terminal-title:build",
+        "//package/pi-plugin/thinking-default:build",
+        "//package/pi-plugin/vercel-token-pass:build",
+        "//package/pi-shared/extension-verification:build",
+        "//package/pi-shared/model-pool:build",
+        "//package/pi-shared/model-review:build",
+        "//package/pi-shared/subagent-driver:build",
+        "//package/pipe/core:build",
+        "//package/plasma/systemtray-two-rows:build",
+        "//package/pnpm-shadow/cli:build",
+        "//package/podman/lean:build",
+        "//package/repository-link/check:build",
+        "//package/repository-move/cli:build",
+        "//package/rgffplay/cli:build",
+        "//package/rss/app:build",
+        "//package/mvm/guest-name:build",
+        "//package/agent-harness-shared/config-file:build",
+        "//package/scratch/parent:build",
+        "//package/search-fetch/cli:build",
+        "//package/search-fetch/core:build",
+        "//package/search-fetch/mcp:build",
+        "//package/search-fetch/pi-plugin:build",
+        "//package/search-shadow/cli:build",
+        "//package/ssg/aquati.cat:build",
+        "//package/starting-and-watching-programs/core-rust:build",
+        "//package/syllable-break-demo/app:build",
+        "//package/terminal-recording/player-page:build",
+        "//package/terminal-exec/cli:build",
+        "//package/terminal/app:build",
+        "//package/test-harness/core:build",
+        "//package/test-harness/core-diagnostic:build",
+        "//package/test-harness/core-expect:build",
+        "//package/test-harness/core-matrix:build",
+        "//package/test-harness/core-sandbox:build",
+        "//package/throws/core:build",
+        "//package/toml-edit/core:build",
+        "//package/type-guard/core:build",
+        "//package/typeface/aquaticat:build",
+        "//package/upstream-fork/conf:build",
+        "//package/upstream-fork/make-asynchronous:build",
+        "//package/upstream-fork/matcher:build",
+        "//package/upstream-fork/p-limit:build",
+        "//package/upstream-fork/p-map:build",
+        "//package/upstream-fork/p-memoize:build",
+        "//package/upstream-fork/pify:build",
+        "//package/upstream-fork/quick-lru:build",
+        "//package/vm-builder/cli:build",
+        "//package/vmsync/cli:build",
+        "//package/watch-restart/cli:build",
+        "//package/terminal-recording/recorder:build",
+        "//package/wc/app:build",
+        "//package/windows-firewall/command-app:build",
+        "//package/windows-firewall/pop-up-app:build",
+        "//package/windows-firewall/rule-core-rust:build",
+        "//package/windows-firewall/service-app:build",
+        "//package/windows-firewall/service-messages-rust:build",
+        "//package/windows-firewall/windows-access-rust:build",
+        "//package/wg/cli-allowedips:build",
+        "//package/wg/cli-quicker:build",
+        "//package/wg/cli-quicker-exempt:build",
+        "//package/wg/core-allowedips:build",
+        "//package/xml-edit/core-rust:build",
+        "//package/xml-edit/core-rust.fuzz:build",
+        "//package/zfs/request-to-openzfs-kernel-device:build",
+        "//package/zfs/request-to-openzfs-kernel-device.fuzz:build",
+        "//package/zip-writer/core:build",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -955,7 +7087,159 @@ adhoc_tool(
     name="watch.build",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=["//:gitignore", "//package/advisor/claude-code-mcp:watch.build", "//package/advisor/core:watch.build", "//package/advisor/evidence-size:watch.build", "//package/advisor/reviewer-prompt:watch.build", "//package/agent-harness-shared/current-time-context:watch.build", "//package/agent-harness-shared/model-selection:watch.build", "//package/agent-harness-shared/neuralwatt-listing:watch.build", "//package/agent-harness-shared/qwen-token-plan-individual-listing:watch.build", "//package/agent-harness-shared/session-discovery:watch.build", "//package/agent-harness-shared/shell-command-analyzer:watch.build", "//package/agent-harness-shared/terminal-title:watch.build", "//package/agent-harness-shared/text-scan:watch.build", "//package/agent-harness-shared/truncate:watch.build", "//package/agent-harness-shared/usage-projection:watch.build", "//package/android-exempt-unused/cli:watch.build", "//package/array-at/core:watch.build", "//package/async-iter/core:watch.build", "//package/async-time/core:watch.build", "//package/backup-path/cli:watch.build", "//package/caught-value/core:watch.build", "//package/claude-code-plugin/bash-output-filter:watch.build", "//package/claude-code-plugin/claude-spawn:watch.build", "//package/claude-code-plugin/correction-reminder:watch.build", "//package/claude-code-plugin/cost-dismissal:watch.build", "//package/claude-code-plugin/guardrail:watch.build", "//package/claude-code-plugin/prompt-time:watch.build", "//package/claude-code-plugin/session-start-housekeeping:watch.build", "//package/claude-code-plugin/session-transcript:watch.build", "//package/claude-code-plugin/statusline:watch.build", "//package/claude-code-plugin/stop-reminder:watch.build", "//package/claude-code-plugin/terminal-title:watch.build", "//package/cloudflare-worker/rand:watch.build", "//package/config/lfs-r2-worker:watch.build", "//package/config/oxlint:watch.build", "//package/config/rolldown:watch.build", "//package/const/core:watch.build", "//package/css/cli:watch.build", "//package/css/core-edit:watch.build", "//package/dependency-catalog/cli-cube:watch.build", "//package/dependency-catalog/core-pnpm:watch.build", "//package/dependency-catalog/core-rust:watch.build", "//package/desktop-notification/core:watch.build", "//package/dom/core:watch.build", "//package/done/app:watch.build", "//package/done/variant-postcss:watch.build", "//package/advisor/dsh-plugin:watch.build", "//package/dsh-plugin/neuralwatt:watch.build", "//package/dsh-plugin/qwen-token-plan-individual:watch.build", "//package/electron-infra/core:watch.build", "//package/env-local-json/core:watch.build", "//package/environment/launcher:watch.build", "//package/figma/kiwi:watch.build", "//package/figma/to-penpot:watch.build", "//package/fs-id/core:watch.build", "//package/fs-path/core:watch.build", "//package/function-arity/core:watch.build", "//package/fuzz/coverage-gate:watch.build", "//package/fy/cli:watch.build", "//package/git-clone-size/cli:watch.build", "//package/git-executable/core:watch.build", "//package/i18n-compose/core:watch.build", "//package/jsonc-edit/core-ts:watch.build", "//package/kv-store/core:watch.build", "//package/kv-store/memoize:watch.build", "//package/kwin/key-helper:watch.build", "//package/llm/image-diff:watch.build", "//package/llm/llm-type:watch.build", "//package/llm/token-count:watch.build", "//package/logger/core:watch.build", "//package/mcp/mvm:watch.build", "//package/mcp/stdio:watch.build", "//package/monorepo-task/core-exec:watch.build", "//package/mutation-test/cli:watch.build", "//package/mutation-test/cli-unused-export:watch.build", "//package/mvm/cli:watch.build", "//package/named-error/core:watch.build", "//package/null-record/core:watch.build", "//package/numeric-format/core:watch.build", "//package/observable/core:watch.build", "//package/open-code-review-issue/cli:watch.build", "//package/or-throw/core:watch.build", "//package/oxlint-plugin/no-restricted-syntax:watch.build", "//package/oxlint-plugin/prefer-readonly-parameter-type:watch.build", "//package/oxlint-plugin/shared:watch.build", "//package/oxlint-plugin/stylistic:watch.build", "//package/oxlint-plugin/test-import:watch.build", "//package/oxlint-plugin/test-support:watch.build", "//package/oxlint-plugin/tsdoc:watch.build", "//package/page-weight/cli:watch.build", "//package/advisor/pi-plugin:watch.build", "//package/pi-plugin/agent-settled-notification:watch.build", "//package/pi-plugin/ask-user-question:watch.build", "//package/pi-plugin/auto-mode:watch.build", "//package/pi-plugin/bash-poke:watch.build", "//package/pi-plugin/cost-dismissal:watch.build", "//package/pi-plugin/current-time-context:watch.build", "//package/pi-plugin/goal:watch.build", "//package/pi-plugin/guardrail:watch.build", "//package/pi-plugin/model-retirement:watch.build", "//package/pi-plugin/neuralwatt:watch.build", "//package/pi-plugin/qwen-token-plan-individual:watch.build", "//package/pi-plugin/rate-limit-fallback:watch.build", "//package/pi-plugin/spawn:watch.build", "//package/pi-plugin/statusline:watch.build", "//package/pi-plugin/terminal-title:watch.build", "//package/pi-plugin/thinking-default:watch.build", "//package/pi-plugin/vercel-token-pass:watch.build", "//package/pi-shared/extension-verification:watch.build", "//package/pi-shared/model-pool:watch.build", "//package/pi-shared/model-review:watch.build", "//package/pi-shared/subagent-driver:watch.build", "//package/pipe/core:watch.build", "//package/repository-link/check:watch.build", "//package/repository-move/cli:watch.build", "//package/rgffplay/cli:watch.build", "//package/rss/app:watch.build", "//package/mvm/guest-name:watch.build", "//package/agent-harness-shared/config-file:watch.build", "//package/scratch/parent:watch.build", "//package/search-fetch/cli:watch.build", "//package/search-fetch/core:watch.build", "//package/search-fetch/mcp:watch.build", "//package/search-fetch/pi-plugin:watch.build", "//package/terminal-exec/cli:watch.build", "//package/test-harness/core:watch.build", "//package/test-harness/core-diagnostic:watch.build", "//package/test-harness/core-expect:watch.build", "//package/test-harness/core-matrix:watch.build", "//package/test-harness/core-sandbox:watch.build", "//package/throws/core:watch.build", "//package/toml-edit/core:watch.build", "//package/type-guard/core:watch.build", "//package/upstream-fork/conf:watch.build", "//package/upstream-fork/make-asynchronous:watch.build", "//package/upstream-fork/matcher:watch.build", "//package/upstream-fork/p-limit:watch.build", "//package/upstream-fork/p-map:watch.build", "//package/upstream-fork/p-memoize:watch.build", "//package/upstream-fork/pify:watch.build", "//package/upstream-fork/quick-lru:watch.build", "//package/vm-builder/cli:watch.build", "//package/vmsync/cli:watch.build", "//package/watch-restart/cli:watch.build", "//package/terminal-recording/recorder:watch.build", "//package/wc/app:watch.build", "//package/wg/cli-allowedips:watch.build", "//package/wg/cli-quicker:watch.build", "//package/wg/core-allowedips:watch.build", "//package/zip-writer/core:watch.build"],
+    execution_dependencies=[
+        "//:gitignore",
+        "//package/advisor/claude-code-mcp:watch.build",
+        "//package/advisor/core:watch.build",
+        "//package/advisor/evidence-size:watch.build",
+        "//package/advisor/reviewer-prompt:watch.build",
+        "//package/agent-harness-shared/current-time-context:watch.build",
+        "//package/agent-harness-shared/model-selection:watch.build",
+        "//package/agent-harness-shared/neuralwatt-listing:watch.build",
+        "//package/agent-harness-shared/qwen-token-plan-individual-listing:watch.build",
+        "//package/agent-harness-shared/session-discovery:watch.build",
+        "//package/agent-harness-shared/shell-command-analyzer:watch.build",
+        "//package/agent-harness-shared/terminal-title:watch.build",
+        "//package/agent-harness-shared/text-scan:watch.build",
+        "//package/agent-harness-shared/truncate:watch.build",
+        "//package/agent-harness-shared/usage-projection:watch.build",
+        "//package/android-exempt-unused/cli:watch.build",
+        "//package/array-at/core:watch.build",
+        "//package/async-iter/core:watch.build",
+        "//package/async-time/core:watch.build",
+        "//package/backup-path/cli:watch.build",
+        "//package/caught-value/core:watch.build",
+        "//package/claude-code-plugin/bash-output-filter:watch.build",
+        "//package/claude-code-plugin/claude-spawn:watch.build",
+        "//package/claude-code-plugin/correction-reminder:watch.build",
+        "//package/claude-code-plugin/cost-dismissal:watch.build",
+        "//package/claude-code-plugin/guardrail:watch.build",
+        "//package/claude-code-plugin/prompt-time:watch.build",
+        "//package/claude-code-plugin/session-start-housekeeping:watch.build",
+        "//package/claude-code-plugin/session-transcript:watch.build",
+        "//package/claude-code-plugin/statusline:watch.build",
+        "//package/claude-code-plugin/stop-reminder:watch.build",
+        "//package/claude-code-plugin/terminal-title:watch.build",
+        "//package/cloudflare-worker/rand:watch.build",
+        "//package/config/lfs-r2-worker:watch.build",
+        "//package/config/oxlint:watch.build",
+        "//package/config/rolldown:watch.build",
+        "//package/const/core:watch.build",
+        "//package/css/cli:watch.build",
+        "//package/css/core-edit:watch.build",
+        "//package/dependency-catalog/cli-cube:watch.build",
+        "//package/dependency-catalog/core-pnpm:watch.build",
+        "//package/dependency-catalog/core-rust:watch.build",
+        "//package/desktop-notification/core:watch.build",
+        "//package/dom/core:watch.build",
+        "//package/done/app:watch.build",
+        "//package/done/variant-postcss:watch.build",
+        "//package/advisor/dsh-plugin:watch.build",
+        "//package/dsh-plugin/neuralwatt:watch.build",
+        "//package/dsh-plugin/qwen-token-plan-individual:watch.build",
+        "//package/electron-infra/core:watch.build",
+        "//package/env-local-json/core:watch.build",
+        "//package/environment/launcher:watch.build",
+        "//package/figma/kiwi:watch.build",
+        "//package/figma/to-penpot:watch.build",
+        "//package/fs-id/core:watch.build",
+        "//package/fs-path/core:watch.build",
+        "//package/function-arity/core:watch.build",
+        "//package/fuzz/coverage-gate:watch.build",
+        "//package/fy/cli:watch.build",
+        "//package/git-clone-size/cli:watch.build",
+        "//package/git-executable/core:watch.build",
+        "//package/i18n-compose/core:watch.build",
+        "//package/jsonc-edit/core-ts:watch.build",
+        "//package/kv-store/core:watch.build",
+        "//package/kv-store/memoize:watch.build",
+        "//package/kwin/key-helper:watch.build",
+        "//package/llm/image-diff:watch.build",
+        "//package/llm/llm-type:watch.build",
+        "//package/llm/token-count:watch.build",
+        "//package/logger/core:watch.build",
+        "//package/mcp/mvm:watch.build",
+        "//package/mcp/stdio:watch.build",
+        "//package/monorepo-task/core-exec:watch.build",
+        "//package/mutation-test/cli:watch.build",
+        "//package/mutation-test/cli-unused-export:watch.build",
+        "//package/mvm/cli:watch.build",
+        "//package/named-error/core:watch.build",
+        "//package/null-record/core:watch.build",
+        "//package/numeric-format/core:watch.build",
+        "//package/observable/core:watch.build",
+        "//package/open-code-review-issue/cli:watch.build",
+        "//package/or-throw/core:watch.build",
+        "//package/oxlint-plugin/no-restricted-syntax:watch.build",
+        "//package/oxlint-plugin/prefer-readonly-parameter-type:watch.build",
+        "//package/oxlint-plugin/shared:watch.build",
+        "//package/oxlint-plugin/stylistic:watch.build",
+        "//package/oxlint-plugin/test-import:watch.build",
+        "//package/oxlint-plugin/test-support:watch.build",
+        "//package/oxlint-plugin/tsdoc:watch.build",
+        "//package/page-weight/cli:watch.build",
+        "//package/advisor/pi-plugin:watch.build",
+        "//package/pi-plugin/agent-settled-notification:watch.build",
+        "//package/pi-plugin/ask-user-question:watch.build",
+        "//package/pi-plugin/auto-mode:watch.build",
+        "//package/pi-plugin/bash-poke:watch.build",
+        "//package/pi-plugin/cost-dismissal:watch.build",
+        "//package/pi-plugin/current-time-context:watch.build",
+        "//package/pi-plugin/goal:watch.build",
+        "//package/pi-plugin/guardrail:watch.build",
+        "//package/pi-plugin/model-retirement:watch.build",
+        "//package/pi-plugin/neuralwatt:watch.build",
+        "//package/pi-plugin/openference:watch.build",
+        "//package/pi-plugin/qwen-token-plan-individual:watch.build",
+        "//package/pi-plugin/rate-limit-fallback:watch.build",
+        "//package/pi-plugin/spawn:watch.build",
+        "//package/pi-plugin/statusline:watch.build",
+        "//package/pi-plugin/terminal-title:watch.build",
+        "//package/pi-plugin/thinking-default:watch.build",
+        "//package/pi-plugin/vercel-token-pass:watch.build",
+        "//package/pi-shared/extension-verification:watch.build",
+        "//package/pi-shared/model-pool:watch.build",
+        "//package/pi-shared/model-review:watch.build",
+        "//package/pi-shared/subagent-driver:watch.build",
+        "//package/pipe/core:watch.build",
+        "//package/repository-link/check:watch.build",
+        "//package/repository-move/cli:watch.build",
+        "//package/rgffplay/cli:watch.build",
+        "//package/rss/app:watch.build",
+        "//package/mvm/guest-name:watch.build",
+        "//package/agent-harness-shared/config-file:watch.build",
+        "//package/scratch/parent:watch.build",
+        "//package/search-fetch/cli:watch.build",
+        "//package/search-fetch/core:watch.build",
+        "//package/search-fetch/mcp:watch.build",
+        "//package/search-fetch/pi-plugin:watch.build",
+        "//package/terminal-exec/cli:watch.build",
+        "//package/test-harness/core:watch.build",
+        "//package/test-harness/core-diagnostic:watch.build",
+        "//package/test-harness/core-expect:watch.build",
+        "//package/test-harness/core-matrix:watch.build",
+        "//package/test-harness/core-sandbox:watch.build",
+        "//package/throws/core:watch.build",
+        "//package/toml-edit/core:watch.build",
+        "//package/type-guard/core:watch.build",
+        "//package/upstream-fork/conf:watch.build",
+        "//package/upstream-fork/make-asynchronous:watch.build",
+        "//package/upstream-fork/matcher:watch.build",
+        "//package/upstream-fork/p-limit:watch.build",
+        "//package/upstream-fork/p-map:watch.build",
+        "//package/upstream-fork/p-memoize:watch.build",
+        "//package/upstream-fork/pify:watch.build",
+        "//package/upstream-fork/quick-lru:watch.build",
+        "//package/vm-builder/cli:watch.build",
+        "//package/vmsync/cli:watch.build",
+        "//package/watch-restart/cli:watch.build",
+        "//package/terminal-recording/recorder:watch.build",
+        "//package/wc/app:watch.build",
+        "//package/wg/cli-allowedips:watch.build",
+        "//package/wg/cli-quicker:watch.build",
+        "//package/wg/core-allowedips:watch.build",
+        "//package/zip-writer/core:watch.build",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -970,8 +7254,222 @@ adhoc_tool(
 adhoc_tool(
     name="_test_step_0",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'root-unit-test-discovery', [])"],
-    execution_dependencies=["//:gitignore", "//package/advisor/claude-code-mcp:test.unit", "//package/advisor/core:test.unit", "//package/advisor/dsh-plugin:test.unit", "//package/advisor/evidence-size:test.unit", "//package/advisor/pi-plugin:test.unit", "//package/advisor/reviewer-prompt:test.unit", "//package/agent-harness-shared/config-file:test.unit", "//package/agent-harness-shared/current-time-context:test.unit", "//package/agent-harness-shared/model-selection:test.unit", "//package/agent-harness-shared/neuralwatt-listing:test.unit", "//package/agent-harness-shared/qwen-token-plan-individual-listing:test.unit", "//package/agent-harness-shared/session-discovery:test.unit", "//package/agent-harness-shared/shell-command-analyzer:test.unit", "//package/agent-harness-shared/terminal-title:test.unit", "//package/agent-harness-shared/text-scan:test.unit", "//package/agent-harness-shared/truncate:test.unit", "//package/agent-harness-shared/usage-projection:test.unit", "//package/android-exempt-unused/cli:test.unit", "//package/array-at/core:test.unit", "//package/async-iter/core:test.unit", "//package/async-time/core:test.unit", "//package/backup-path/cli:test.unit", "//package/cachyos-image/core:test.unit", "//package/caught-value/core:test.unit", "//package/claude-code-plugin/bash-output-filter:test.unit", "//package/claude-code-plugin/claude-spawn:test.unit", "//package/claude-code-plugin/correction-reminder:test.unit", "//package/claude-code-plugin/cost-dismissal:test.unit", "//package/claude-code-plugin/guardrail:test.unit", "//package/claude-code-plugin/prompt-time:test.unit", "//package/claude-code-plugin/session-start-housekeeping:test.unit", "//package/claude-code-plugin/session-transcript:test.unit", "//package/claude-code-plugin/source:test.unit", "//package/claude-code-plugin/statusline:test.unit", "//package/claude-code-plugin/stop-reminder:test.unit", "//package/claude-code-plugin/terminal-title:test.unit", "//package/claude-cpu-cap/daemon:test.unit", "//package/cloudflare-worker/rand:test.unit", "//package/config/lfs-r2-worker:test.unit", "//package/config/opensnitch-ebpf-module-rebuild:test.unit", "//package/config/oxlint:test.unit", "//package/config/pnpr:test.unit", "//package/container-limit/core:test.unit", "//package/crate-release/cli:test.unit", "//package/css/cli:test.unit", "//package/css/core-edit.conformance:test.unit", "//package/css/core-edit.fuzz:test.unit", "//package/css/core-edit:test.unit", "//package/dependency-catalog/cli-cube:test.unit", "//package/dependency-catalog/cli-tighten.matrix:test.unit", "//package/dependency-catalog/cli-tighten:test.unit", "//package/dependency-catalog/core-pnpm:test.unit", "//package/dependency-catalog/core-rust:test.unit", "//package/deps-update/cli:test.unit", "//package/desktop-notification/core:test.unit", "//package/dom/core:test.unit", "//package/done/app:test.unit", "//package/done/variant-postcss:test.unit", "//package/doodle-widget/app:test.unit", "//package/dsh-plugin/cost-dismissal:test.unit", "//package/dsh-plugin/neuralwatt:test.unit", "//package/dsh-plugin/qwen-token-plan-individual:test.unit", "//package/electron-infra/core:test.unit", "//package/env-local-json/core:test.unit", "//package/environment/launcher:test.unit", "//package/figma/kiwi:test.unit", "//package/figma/to-penpot:test.unit", "//package/firewall/ivpn-ipv6-rule-repair:test.unit", "//package/fs-id/core:test.unit", "//package/fs-path/core:test.unit", "//package/function-arity/core:test.unit", "//package/fuzz/coverage-gate:test.unit", "//package/fy/cli:test.unit", "//package/garage-file-sync/linux-client:test.unit", "//package/git-clone-size/cli:test.unit", "//package/git-executable/core:test.unit", "//package/git-policy/cli:test.unit", "//package/hardware-error/watch:test.unit", "//package/hyperscript/core:test.unit", "//package/i18n-compose/core:test.unit", "//package/imitated-storage/core:test.unit", "//package/jsonc-edit/core-ts.bench:test.unit", "//package/jsonc-edit/core-ts.conformance:test.unit", "//package/jsonc-edit/core-ts.fuzz:test.unit", "//package/jsonc-edit/core-ts:test.unit", "//package/kv-store/core:test.unit", "//package/kv-store/memoize:test.unit", "//package/kwin/key-helper:test.unit", "//package/llm/image-diff:test.unit", "//package/llm/token-count:test.unit", "//package/logger/core.fuzz:test.unit", "//package/logger/core:test.unit", "//package/mcp/mvm:test.unit", "//package/mcp/stdio:test.unit", "//package/monorepo-task/pants-build:test.unit", "//package/music-player/android-app:test.unit", "//package/music-player/design:test.unit", "//package/music-player/desktop-e2e:test.unit", "//package/music-player/readme-gallery:test.unit", "//package/mutation-test/cli-cargo-mutants:test.unit", "//package/mutation-test/cli-unused-export:test.unit", "//package/mutation-test/cli.fixture:test.unit", "//package/mutation-test/cli:test.unit", "//package/mvm/cli:test.unit", "//package/mvm/guest-name:test.unit", "//package/named-error/core:test.unit", "//package/null-record/core:test.unit", "//package/observable/core:test.unit", "//package/open-code-review-issue/cli:test.unit", "//package/or-throw/core:test.unit", "//package/ownership-marker/foreign-borrowed:test.unit", "//package/oxlint-plugin/no-restricted-syntax:test.unit", "//package/oxlint-plugin/prefer-readonly-parameter-type:test.unit", "//package/oxlint-plugin/shared:test.unit", "//package/oxlint-plugin/stylistic:test.unit", "//package/oxlint-plugin/test-import:test.unit", "//package/oxlint-plugin/test-support:test.unit", "//package/oxlint-plugin/tsdoc:test.unit", "//package/page-weight/cli:test.unit", "//package/pi-plugin/agent-settled-notification:test.unit", "//package/pi-plugin/ask-user-question:test.unit", "//package/pi-plugin/auto-mode:test.unit", "//package/pi-plugin/bash-poke:test.unit", "//package/pi-plugin/cost-dismissal:test.unit", "//package/pi-plugin/current-time-context:test.unit", "//package/pi-plugin/goal:test.unit", "//package/pi-plugin/guardrail:test.unit", "//package/pi-plugin/model-retirement:test.unit", "//package/pi-plugin/neuralwatt:test.unit", "//package/pi-plugin/openai-fast:test.unit", "//package/pi-plugin/qwen-token-plan-individual:test.unit", "//package/pi-plugin/rate-limit-fallback:test.unit", "//package/pi-plugin/refresh-before-load:test.unit", "//package/pi-plugin/spawn:test.unit", "//package/pi-plugin/statusline:test.unit", "//package/pi-plugin/terminal-title:test.unit", "//package/pi-plugin/thinking-default:test.unit", "//package/pi-plugin/vercel-token-pass:test.unit", "//package/pi-shared/extension-verification:test.unit", "//package/pi-shared/model-pool:test.unit", "//package/pi-shared/model-review:test.unit", "//package/pi-shared/subagent-driver:test.unit", "//package/pipe/core:test.unit", "//package/plasma/systemtray-two-rows:test.unit", "//package/pnpm-override/shim-katex:test.unit", "//package/pnpm-override/shim-node-domexception:test.unit", "//package/pnpm-override/shim-proper-lockfile:test.unit", "//package/pnpm-override/shim-readable-stream:test.unit", "//package/pnpm-override/shim-ungap-structured-clone:test.unit", "//package/pnpm-override/stub-silent:test.unit", "//package/pnpm-override/stub-throwing:test.unit", "//package/repository-link/check:test.unit", "//package/repository-move/cli:test.unit", "//package/rgffplay/cli:test.unit", "//package/rss/app:test.unit", "//package/runtime-error/bun:test.unit", "//package/scratch/parent:test.unit", "//package/search-fetch/cli:test.unit", "//package/search-fetch/core:test.unit", "//package/search-fetch/mcp:test.unit", "//package/search-fetch/pi-plugin:test.unit", "//package/shell-argument/core:test.unit", "//package/ssg/aquati.cat:test.unit", "//package/syllable-break-demo/app:test.unit", "//package/terminal-exec/cli:test.unit", "//package/terminal-recording/player-page:test.unit", "//package/terminal-recording/readme-images:test.unit", "//package/terminal-recording/recorder:test.unit", "//package/terminal-recording/windows-desktop-video:test.unit", "//package/test-fixture/data-sequence:test.unit", "//package/test-fixture/effect-subject-toml-edit:test.unit", "//package/test-harness/core-diagnostic:test.unit", "//package/test-harness/core-expect:test.unit", "//package/test-harness/core-sandbox:test.unit", "//package/test-harness/core:test.unit", "//package/throws/core:test.unit", "//package/toml-edit/core.conformance:test.unit", "//package/toml-edit/core.fuzz:test.unit", "//package/toml-edit/core:test.unit", "//package/type-guard/core:test.unit", "//package/typeface/aquaticat:test.unit", "//package/upstream-fork/conf.fuzz:test.unit", "//package/upstream-fork/conf:test.unit", "//package/upstream-fork/deepmerge-ts.fuzz:test.unit", "//package/upstream-fork/make-asynchronous.fuzz:test.unit", "//package/upstream-fork/make-asynchronous:test.unit", "//package/upstream-fork/matcher.fuzz:test.unit", "//package/upstream-fork/matcher:test.unit", "//package/upstream-fork/p-limit.fuzz:test.unit", "//package/upstream-fork/p-limit:test.unit", "//package/upstream-fork/p-map.fuzz:test.unit", "//package/upstream-fork/p-map:test.unit", "//package/upstream-fork/p-memoize.fuzz:test.unit", "//package/upstream-fork/p-memoize:test.unit", "//package/upstream-fork/pify.fuzz:test.unit", "//package/upstream-fork/pify:test.unit", "//package/upstream-fork/quick-lru.fuzz:test.unit", "//package/upstream-fork/quick-lru:test.unit", "//package/vm-builder/cli:test.unit", "//package/vmsync/cli:test.unit", "//package/watch-restart/cli:test.unit", "//package/wc/app:test.unit", "//package/wg/cli-allowedips:test.unit", "//package/wg/cli-quicker-exempt:test.unit", "//package/wg/cli-quicker:test.unit", "//package/wg/core-allowedips:test.unit", "//package/zip-writer/core:test.unit"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'root-unit-test-discovery', [])",
+    ],
+    execution_dependencies=[
+        "//:gitignore",
+        "//package/advisor/claude-code-mcp:test.unit",
+        "//package/advisor/core:test.unit",
+        "//package/advisor/dsh-plugin:test.unit",
+        "//package/advisor/evidence-size:test.unit",
+        "//package/advisor/pi-plugin:test.unit",
+        "//package/advisor/reviewer-prompt:test.unit",
+        "//package/agent-harness-shared/config-file:test.unit",
+        "//package/agent-harness-shared/current-time-context:test.unit",
+        "//package/agent-harness-shared/model-selection:test.unit",
+        "//package/agent-harness-shared/neuralwatt-listing:test.unit",
+        "//package/agent-harness-shared/qwen-token-plan-individual-listing:test.unit",
+        "//package/agent-harness-shared/session-discovery:test.unit",
+        "//package/agent-harness-shared/shell-command-analyzer:test.unit",
+        "//package/agent-harness-shared/terminal-title:test.unit",
+        "//package/agent-harness-shared/text-scan:test.unit",
+        "//package/agent-harness-shared/truncate:test.unit",
+        "//package/agent-harness-shared/usage-projection:test.unit",
+        "//package/android-exempt-unused/cli:test.unit",
+        "//package/array-at/core:test.unit",
+        "//package/async-iter/core:test.unit",
+        "//package/async-time/core:test.unit",
+        "//package/backup-path/cli:test.unit",
+        "//package/cachyos-image/core:test.unit",
+        "//package/caught-value/core:test.unit",
+        "//package/claude-code-plugin/bash-output-filter:test.unit",
+        "//package/claude-code-plugin/claude-spawn:test.unit",
+        "//package/claude-code-plugin/correction-reminder:test.unit",
+        "//package/claude-code-plugin/cost-dismissal:test.unit",
+        "//package/claude-code-plugin/guardrail:test.unit",
+        "//package/claude-code-plugin/prompt-time:test.unit",
+        "//package/claude-code-plugin/session-start-housekeeping:test.unit",
+        "//package/claude-code-plugin/session-transcript:test.unit",
+        "//package/claude-code-plugin/source:test.unit",
+        "//package/claude-code-plugin/statusline:test.unit",
+        "//package/claude-code-plugin/stop-reminder:test.unit",
+        "//package/claude-code-plugin/terminal-title:test.unit",
+        "//package/claude-cpu-cap/daemon:test.unit",
+        "//package/cloudflare-worker/rand:test.unit",
+        "//package/config/lfs-r2-worker:test.unit",
+        "//package/config/opensnitch-ebpf-module-rebuild:test.unit",
+        "//package/config/oxlint:test.unit",
+        "//package/config/pnpr:test.unit",
+        "//package/container-limit/core:test.unit",
+        "//package/crate-release/cli:test.unit",
+        "//package/css/cli:test.unit",
+        "//package/css/core-edit.conformance:test.unit",
+        "//package/css/core-edit.fuzz:test.unit",
+        "//package/css/core-edit:test.unit",
+        "//package/dependency-catalog/cli-cube:test.unit",
+        "//package/dependency-catalog/cli-tighten.matrix:test.unit",
+        "//package/dependency-catalog/cli-tighten:test.unit",
+        "//package/dependency-catalog/core-pnpm:test.unit",
+        "//package/dependency-catalog/core-rust:test.unit",
+        "//package/deps-update/cli:test.unit",
+        "//package/desktop-notification/core:test.unit",
+        "//package/dom/core:test.unit",
+        "//package/done/app:test.unit",
+        "//package/done/variant-postcss:test.unit",
+        "//package/doodle-widget/app:test.unit",
+        "//package/dsh-plugin/cost-dismissal:test.unit",
+        "//package/dsh-plugin/neuralwatt:test.unit",
+        "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
+        "//package/electron-infra/core:test.unit",
+        "//package/env-local-json/core:test.unit",
+        "//package/environment/launcher:test.unit",
+        "//package/figma/kiwi:test.unit",
+        "//package/figma/to-penpot:test.unit",
+        "//package/firewall/ivpn-ipv6-rule-repair:test.unit",
+        "//package/fs-id/core:test.unit",
+        "//package/fs-path/core:test.unit",
+        "//package/function-arity/core:test.unit",
+        "//package/fuzz/coverage-gate:test.unit",
+        "//package/fy/cli:test.unit",
+        "//package/garage-file-sync/linux-client:test.unit",
+        "//package/git-clone-size/cli:test.unit",
+        "//package/git-executable/core:test.unit",
+        "//package/git-policy/cli:test.unit",
+        "//package/hardware-error/watch:test.unit",
+        "//package/hyperscript/core:test.unit",
+        "//package/i18n-compose/core:test.unit",
+        "//package/imitated-storage/core:test.unit",
+        "//package/jsonc-edit/core-ts.bench:test.unit",
+        "//package/jsonc-edit/core-ts.conformance:test.unit",
+        "//package/jsonc-edit/core-ts.fuzz:test.unit",
+        "//package/jsonc-edit/core-ts:test.unit",
+        "//package/kv-store/core:test.unit",
+        "//package/kv-store/memoize:test.unit",
+        "//package/kwin/key-helper:test.unit",
+        "//package/llm/image-diff:test.unit",
+        "//package/llm/token-count:test.unit",
+        "//package/logger/core.fuzz:test.unit",
+        "//package/logger/core:test.unit",
+        "//package/mcp/mvm:test.unit",
+        "//package/mcp/stdio:test.unit",
+        "//package/monorepo-task/pants-build:test.unit",
+        "//package/music-player/android-app:test.unit",
+        "//package/music-player/design:test.unit",
+        "//package/music-player/desktop-e2e:test.unit",
+        "//package/music-player/readme-gallery:test.unit",
+        "//package/mutation-test/cli-cargo-mutants:test.unit",
+        "//package/mutation-test/cli-unused-export:test.unit",
+        "//package/mutation-test/cli.fixture:test.unit",
+        "//package/mutation-test/cli:test.unit",
+        "//package/mvm/cli:test.unit",
+        "//package/mvm/guest-name:test.unit",
+        "//package/named-error/core:test.unit",
+        "//package/null-record/core:test.unit",
+        "//package/observable/core:test.unit",
+        "//package/open-code-review-issue/cli:test.unit",
+        "//package/or-throw/core:test.unit",
+        "//package/ownership-marker/foreign-borrowed:test.unit",
+        "//package/oxlint-plugin/no-restricted-syntax:test.unit",
+        "//package/oxlint-plugin/prefer-readonly-parameter-type:test.unit",
+        "//package/oxlint-plugin/shared:test.unit",
+        "//package/oxlint-plugin/stylistic:test.unit",
+        "//package/oxlint-plugin/test-import:test.unit",
+        "//package/oxlint-plugin/test-support:test.unit",
+        "//package/oxlint-plugin/tsdoc:test.unit",
+        "//package/page-weight/cli:test.unit",
+        "//package/pi-plugin/agent-settled-notification:test.unit",
+        "//package/pi-plugin/ask-user-question:test.unit",
+        "//package/pi-plugin/auto-mode:test.unit",
+        "//package/pi-plugin/bash-poke:test.unit",
+        "//package/pi-plugin/cost-dismissal:test.unit",
+        "//package/pi-plugin/current-time-context:test.unit",
+        "//package/pi-plugin/goal:test.unit",
+        "//package/pi-plugin/guardrail:test.unit",
+        "//package/pi-plugin/model-retirement:test.unit",
+        "//package/pi-plugin/neuralwatt:test.unit",
+        "//package/pi-plugin/openai-fast:test.unit",
+        "//package/pi-plugin/openference:test.unit",
+        "//package/pi-plugin/qwen-token-plan-individual:test.unit",
+        "//package/pi-plugin/rate-limit-fallback:test.unit",
+        "//package/pi-plugin/refresh-before-load:test.unit",
+        "//package/pi-plugin/spawn:test.unit",
+        "//package/pi-plugin/statusline:test.unit",
+        "//package/pi-plugin/terminal-title:test.unit",
+        "//package/pi-plugin/thinking-default:test.unit",
+        "//package/pi-plugin/vercel-token-pass:test.unit",
+        "//package/pi-shared/extension-verification:test.unit",
+        "//package/pi-shared/model-pool:test.unit",
+        "//package/pi-shared/model-review:test.unit",
+        "//package/pi-shared/subagent-driver:test.unit",
+        "//package/pipe/core:test.unit",
+        "//package/plasma/systemtray-two-rows:test.unit",
+        "//package/pnpm-override/shim-katex:test.unit",
+        "//package/pnpm-override/shim-node-domexception:test.unit",
+        "//package/pnpm-override/shim-proper-lockfile:test.unit",
+        "//package/pnpm-override/shim-readable-stream:test.unit",
+        "//package/pnpm-override/shim-ungap-structured-clone:test.unit",
+        "//package/pnpm-override/stub-silent:test.unit",
+        "//package/pnpm-override/stub-throwing:test.unit",
+        "//package/repository-link/check:test.unit",
+        "//package/repository-move/cli:test.unit",
+        "//package/rgffplay/cli:test.unit",
+        "//package/rss/app:test.unit",
+        "//package/runtime-error/bun:test.unit",
+        "//package/scratch/parent:test.unit",
+        "//package/search-fetch/cli:test.unit",
+        "//package/search-fetch/core:test.unit",
+        "//package/search-fetch/mcp:test.unit",
+        "//package/search-fetch/pi-plugin:test.unit",
+        "//package/shell-argument/core:test.unit",
+        "//package/ssg/aquati.cat:test.unit",
+        "//package/syllable-break-demo/app:test.unit",
+        "//package/terminal-exec/cli:test.unit",
+        "//package/terminal-recording/player-page:test.unit",
+        "//package/terminal-recording/readme-images:test.unit",
+        "//package/terminal-recording/recorder:test.unit",
+        "//package/terminal-recording/windows-desktop-video:test.unit",
+        "//package/test-fixture/data-sequence:test.unit",
+        "//package/test-fixture/effect-subject-toml-edit:test.unit",
+        "//package/test-harness/core-diagnostic:test.unit",
+        "//package/test-harness/core-expect:test.unit",
+        "//package/test-harness/core-sandbox:test.unit",
+        "//package/test-harness/core:test.unit",
+        "//package/throws/core:test.unit",
+        "//package/toml-edit/core.conformance:test.unit",
+        "//package/toml-edit/core.fuzz:test.unit",
+        "//package/toml-edit/core:test.unit",
+        "//package/type-guard/core:test.unit",
+        "//package/typeface/aquaticat:test.unit",
+        "//package/upstream-fork/conf.fuzz:test.unit",
+        "//package/upstream-fork/conf:test.unit",
+        "//package/upstream-fork/deepmerge-ts.fuzz:test.unit",
+        "//package/upstream-fork/make-asynchronous.fuzz:test.unit",
+        "//package/upstream-fork/make-asynchronous:test.unit",
+        "//package/upstream-fork/matcher.fuzz:test.unit",
+        "//package/upstream-fork/matcher:test.unit",
+        "//package/upstream-fork/p-limit.fuzz:test.unit",
+        "//package/upstream-fork/p-limit:test.unit",
+        "//package/upstream-fork/p-map.fuzz:test.unit",
+        "//package/upstream-fork/p-map:test.unit",
+        "//package/upstream-fork/p-memoize.fuzz:test.unit",
+        "//package/upstream-fork/p-memoize:test.unit",
+        "//package/upstream-fork/pify.fuzz:test.unit",
+        "//package/upstream-fork/pify:test.unit",
+        "//package/upstream-fork/quick-lru.fuzz:test.unit",
+        "//package/upstream-fork/quick-lru:test.unit",
+        "//package/vm-builder/cli:test.unit",
+        "//package/vmsync/cli:test.unit",
+        "//package/watch-restart/cli:test.unit",
+        "//package/wc/app:test.unit",
+        "//package/wg/cli-allowedips:test.unit",
+        "//package/wg/cli-quicker-exempt:test.unit",
+        "//package/wg/cli-quicker:test.unit",
+        "//package/wg/core-allowedips:test.unit",
+        "//package/zip-writer/core:test.unit",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -984,7 +7482,11 @@ adhoc_tool(
 adhoc_tool(
     name="_test_step_1",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\n\nconst { execFileSync } = await import('node:child_process')\n// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).\nconst { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'package/container-limit/core/src/index.ts')).href)\n// The shared pnpm store, mounted read-only at the path this checkout's node_modules links name, so `npx playwright`\n// resolves the workspace's own Playwright instead of nothing (package/test-harness/core-matrix/src/pnpm-store-mount.ts).\nconst { pnpmStoreMountArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'package/test-harness/core-matrix/src/pnpm-store-mount.ts')).href)\n// One rule ties the worker count to the bound: a worker of the browser suites needs at most one CPU and about half a\n// GiB, so the bound is one CPU per worker and one GiB per worker plus one GiB for the browsers' own fixed cost.\n// The worker-count study below ran on the heaviest shape this suite has had, every OPFS test file on a persistent\n// context, whole suite, three projects, peak of a one-second sample of `podman stats`, host load average 55 to 68 on\n// 8 CPUs:\n//\n//   workers  bound     peak memory  peak CPU  peak processes  wall time  2026-11-08\n//   2        4g/4cpu   1,936 MiB    250%      680             31.6 s     23:22:20-05:00\n//   4        4g/4cpu   2,807 MiB    286%      1,129           33.4 s     23:22:52-05:00\n//   8        8g/8cpu   4,174 MiB    546%      1,863           21.8 s     23:23:22-05:00, 3 firefox tests lost their browser\n//\n// The merged tree at this bound, one OPFS test file on a persistent context, 2026-11-08T23:42:11-05:00 at load\n// average 42: 3,052 MiB, 328% CPU, 1,248 processes, 19.5 s, exit 0, which is 60% of the memory cap and 82% of the CPU\n// quota. 8 workers bought 12 s of wall time, another 1.4 GiB and three firefox crashes, so the bound and the worker\n// count both stop at four. Playwright's own default is half the host's 32 logical CPUs, because a CFS quota does not\n// change what `os.cpus().length` reports, so without this argument the run used 16 workers: at the earlier 2g/2cpu\n// bound that was killed at its memory cap after 16 minutes once, and failed 53 of 84 tests in firefox and webkit on\n// 30 s timeouts and page crashes another time (both runs in doc/handover/container-limits-everywhere.md, section The\n// shared pnpm store inside a container). 2048 processes is what `podman run --help` prints as the default, made\n// explicit (browsers start many threads, and threads count).\nconst browserSuiteWorkerCount = 4\nconst playwrightBound = { memory: `${browserSuiteWorkerCount + 1}g`, cpus: browserSuiteWorkerCount, pidsLimit: 2048 }\nconst runPlaywright = (config, extraFlags = []) => {\n  execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), 'package', 'monorepo-task', 'core-exec', 'src', 'playwright-image.ts')], { stdio: 'inherit' })\n  const args = []\n  // A caller that names its own worker count keeps it; the bound stays the one above, so it takes fewer workers, never more.\n  const workerArguments = args.some((argument) => argument === '--workers' || argument.startsWith('--workers=') || argument === '-j' || argument.startsWith('-j')) ? [] : [`--workers=${browserSuiteWorkerCount}`]\n  execFileSync('podman', ['run', '--rm', ...containerLimitArguments(playwrightBound), '--security-opt', 'label=disable', '-v', `${process.cwd()}:/work`, ...pnpmStoreMountArguments(), '-w', '/work', 'monochromatic-playwright', 'npx', 'playwright', 'test', '--config', config, ...extraFlags, ...workerArguments, ...args], { stdio: 'inherit' })\n}\n\nrunPlaywright('playwright.browser.config.ts')"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\n\nconst { execFileSync } = await import('node:child_process')\n// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).\nconst { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'package/container-limit/core/src/index.ts')).href)\n// The shared pnpm store, mounted read-only at the path this checkout's node_modules links name, so `npx playwright`\n// resolves the workspace's own Playwright instead of nothing (package/test-harness/core-matrix/src/pnpm-store-mount.ts).\nconst { pnpmStoreMountArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'package/test-harness/core-matrix/src/pnpm-store-mount.ts')).href)\n// One rule ties the worker count to the bound: a worker of the browser suites needs at most one CPU and about half a\n// GiB, so the bound is one CPU per worker and one GiB per worker plus one GiB for the browsers' own fixed cost.\n// The worker-count study below ran on the heaviest shape this suite has had, every OPFS test file on a persistent\n// context, whole suite, three projects, peak of a one-second sample of `podman stats`, host load average 55 to 68 on\n// 8 CPUs:\n//\n//   workers  bound     peak memory  peak CPU  peak processes  wall time  2026-11-08\n//   2        4g/4cpu   1,936 MiB    250%      680             31.6 s     23:22:20-05:00\n//   4        4g/4cpu   2,807 MiB    286%      1,129           33.4 s     23:22:52-05:00\n//   8        8g/8cpu   4,174 MiB    546%      1,863           21.8 s     23:23:22-05:00, 3 firefox tests lost their browser\n//\n// The merged tree at this bound, one OPFS test file on a persistent context, 2026-11-08T23:42:11-05:00 at load\n// average 42: 3,052 MiB, 328% CPU, 1,248 processes, 19.5 s, exit 0, which is 60% of the memory cap and 82% of the CPU\n// quota. 8 workers bought 12 s of wall time, another 1.4 GiB and three firefox crashes, so the bound and the worker\n// count both stop at four. Playwright's own default is half the host's 32 logical CPUs, because a CFS quota does not\n// change what `os.cpus().length` reports, so without this argument the run used 16 workers: at the earlier 2g/2cpu\n// bound that was killed at its memory cap after 16 minutes once, and failed 53 of 84 tests in firefox and webkit on\n// 30 s timeouts and page crashes another time (both runs in doc/handover/container-limits-everywhere.md, section The\n// shared pnpm store inside a container). 2048 processes is what `podman run --help` prints as the default, made\n// explicit (browsers start many threads, and threads count).\nconst browserSuiteWorkerCount = 4\nconst playwrightBound = { memory: `${browserSuiteWorkerCount + 1}g`, cpus: browserSuiteWorkerCount, pidsLimit: 2048 }\nconst runPlaywright = (config, extraFlags = []) => {\n  execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), 'package', 'monorepo-task', 'core-exec', 'src', 'playwright-image.ts')], { stdio: 'inherit' })\n  const args = []\n  // A caller that names its own worker count keeps it; the bound stays the one above, so it takes fewer workers, never more.\n  const workerArguments = args.some((argument) => argument === '--workers' || argument.startsWith('--workers=') || argument === '-j' || argument.startsWith('-j')) ? [] : [`--workers=${browserSuiteWorkerCount}`]\n  execFileSync('podman', ['run', '--rm', ...containerLimitArguments(playwrightBound), '--security-opt', 'label=disable', '-v', `${process.cwd()}:/work`, ...pnpmStoreMountArguments(), '-w', '/work', 'monochromatic-playwright', 'npx', 'playwright', 'test', '--config', config, ...extraFlags, ...workerArguments, ...args], { stdio: 'inherit' })\n}\n\nrunPlaywright('playwright.browser.config.ts')",
+    ],
     execution_dependencies=["//:gitignore", ":_test_step_0"],
     log_output=True,
     timeout=900,
@@ -998,7 +7500,11 @@ adhoc_tool(
 adhoc_tool(
     name="_test_step_2",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\n\nconst { execFileSync } = await import('node:child_process')\n// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).\nconst { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'package/container-limit/core/src/index.ts')).href)\n// The shared pnpm store, mounted read-only at the path this checkout's node_modules links name, so `npx playwright`\n// resolves the workspace's own Playwright instead of nothing (package/test-harness/core-matrix/src/pnpm-store-mount.ts).\nconst { pnpmStoreMountArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'package/test-harness/core-matrix/src/pnpm-store-mount.ts')).href)\n// One rule ties the worker count to the bound: a worker of the browser suites needs at most one CPU and about half a\n// GiB, so the bound is one CPU per worker and one GiB per worker plus one GiB for the browsers' own fixed cost.\n// The worker-count study below ran on the heaviest shape this suite has had, every OPFS test file on a persistent\n// context, whole suite, three projects, peak of a one-second sample of `podman stats`, host load average 55 to 68 on\n// 8 CPUs:\n//\n//   workers  bound     peak memory  peak CPU  peak processes  wall time  2026-11-08\n//   2        4g/4cpu   1,936 MiB    250%      680             31.6 s     23:22:20-05:00\n//   4        4g/4cpu   2,807 MiB    286%      1,129           33.4 s     23:22:52-05:00\n//   8        8g/8cpu   4,174 MiB    546%      1,863           21.8 s     23:23:22-05:00, 3 firefox tests lost their browser\n//\n// The merged tree at this bound, one OPFS test file on a persistent context, 2026-11-08T23:42:11-05:00 at load\n// average 42: 3,052 MiB, 328% CPU, 1,248 processes, 19.5 s, exit 0, which is 60% of the memory cap and 82% of the CPU\n// quota. 8 workers bought 12 s of wall time, another 1.4 GiB and three firefox crashes, so the bound and the worker\n// count both stop at four. Playwright's own default is half the host's 32 logical CPUs, because a CFS quota does not\n// change what `os.cpus().length` reports, so without this argument the run used 16 workers: at the earlier 2g/2cpu\n// bound that was killed at its memory cap after 16 minutes once, and failed 53 of 84 tests in firefox and webkit on\n// 30 s timeouts and page crashes another time (both runs in doc/handover/container-limits-everywhere.md, section The\n// shared pnpm store inside a container). 2048 processes is what `podman run --help` prints as the default, made\n// explicit (browsers start many threads, and threads count).\nconst browserSuiteWorkerCount = 4\nconst playwrightBound = { memory: `${browserSuiteWorkerCount + 1}g`, cpus: browserSuiteWorkerCount, pidsLimit: 2048 }\nconst runPlaywright = (config, extraFlags = []) => {\n  execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), 'package', 'monorepo-task', 'core-exec', 'src', 'playwright-image.ts')], { stdio: 'inherit' })\n  const args = []\n  // A caller that names its own worker count keeps it; the bound stays the one above, so it takes fewer workers, never more.\n  const workerArguments = args.some((argument) => argument === '--workers' || argument.startsWith('--workers=') || argument === '-j' || argument.startsWith('-j')) ? [] : [`--workers=${browserSuiteWorkerCount}`]\n  execFileSync('podman', ['run', '--rm', ...containerLimitArguments(playwrightBound), '--security-opt', 'label=disable', '-v', `${process.cwd()}:/work`, ...pnpmStoreMountArguments(), '-w', '/work', 'monochromatic-playwright', 'npx', 'playwright', 'test', '--config', config, ...extraFlags, ...workerArguments, ...args], { stdio: 'inherit' })\n}\n\nrunPlaywright('playwright.e2e.config.ts')"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\n\nconst { execFileSync } = await import('node:child_process')\n// The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR).\nconst { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'package/container-limit/core/src/index.ts')).href)\n// The shared pnpm store, mounted read-only at the path this checkout's node_modules links name, so `npx playwright`\n// resolves the workspace's own Playwright instead of nothing (package/test-harness/core-matrix/src/pnpm-store-mount.ts).\nconst { pnpmStoreMountArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), 'package/test-harness/core-matrix/src/pnpm-store-mount.ts')).href)\n// One rule ties the worker count to the bound: a worker of the browser suites needs at most one CPU and about half a\n// GiB, so the bound is one CPU per worker and one GiB per worker plus one GiB for the browsers' own fixed cost.\n// The worker-count study below ran on the heaviest shape this suite has had, every OPFS test file on a persistent\n// context, whole suite, three projects, peak of a one-second sample of `podman stats`, host load average 55 to 68 on\n// 8 CPUs:\n//\n//   workers  bound     peak memory  peak CPU  peak processes  wall time  2026-11-08\n//   2        4g/4cpu   1,936 MiB    250%      680             31.6 s     23:22:20-05:00\n//   4        4g/4cpu   2,807 MiB    286%      1,129           33.4 s     23:22:52-05:00\n//   8        8g/8cpu   4,174 MiB    546%      1,863           21.8 s     23:23:22-05:00, 3 firefox tests lost their browser\n//\n// The merged tree at this bound, one OPFS test file on a persistent context, 2026-11-08T23:42:11-05:00 at load\n// average 42: 3,052 MiB, 328% CPU, 1,248 processes, 19.5 s, exit 0, which is 60% of the memory cap and 82% of the CPU\n// quota. 8 workers bought 12 s of wall time, another 1.4 GiB and three firefox crashes, so the bound and the worker\n// count both stop at four. Playwright's own default is half the host's 32 logical CPUs, because a CFS quota does not\n// change what `os.cpus().length` reports, so without this argument the run used 16 workers: at the earlier 2g/2cpu\n// bound that was killed at its memory cap after 16 minutes once, and failed 53 of 84 tests in firefox and webkit on\n// 30 s timeouts and page crashes another time (both runs in doc/handover/container-limits-everywhere.md, section The\n// shared pnpm store inside a container). 2048 processes is what `podman run --help` prints as the default, made\n// explicit (browsers start many threads, and threads count).\nconst browserSuiteWorkerCount = 4\nconst playwrightBound = { memory: `${browserSuiteWorkerCount + 1}g`, cpus: browserSuiteWorkerCount, pidsLimit: 2048 }\nconst runPlaywright = (config, extraFlags = []) => {\n  execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), 'package', 'monorepo-task', 'core-exec', 'src', 'playwright-image.ts')], { stdio: 'inherit' })\n  const args = []\n  // A caller that names its own worker count keeps it; the bound stays the one above, so it takes fewer workers, never more.\n  const workerArguments = args.some((argument) => argument === '--workers' || argument.startsWith('--workers=') || argument === '-j' || argument.startsWith('-j')) ? [] : [`--workers=${browserSuiteWorkerCount}`]\n  execFileSync('podman', ['run', '--rm', ...containerLimitArguments(playwrightBound), '--security-opt', 'label=disable', '-v', `${process.cwd()}:/work`, ...pnpmStoreMountArguments(), '-w', '/work', 'monochromatic-playwright', 'npx', 'playwright', 'test', '--config', config, ...extraFlags, ...workerArguments, ...args], { stdio: 'inherit' })\n}\n\nrunPlaywright('playwright.e2e.config.ts')",
+    ],
     execution_dependencies=["//:gitignore", ":_test_step_1"],
     log_output=True,
     timeout=900,
@@ -1037,7 +7543,79 @@ adhoc_tool(
     name="test.packages",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=["//:gitignore", "//package/async-prompt/cli:test", "//package/before-enter/cli:test", "//package/browser-selector/desktop-app:test", "//package/browserslist/core-rust:test", "//package/cargo-shadow/cli:test", "//package/catalog-specifier/core-rust:test", "//package/chromapm/cli:test", "//package/codex-plugin/bash-limit:test", "//package/config/rolldown:test", "//package/config/tofu:test", "//package/config/typescript:test", "//package/const/core:test", "//package/cpu-temperature/cli:test", "//package/dependency-catalog/core-native:test", "//package/dependent-version-bump-check/core-rust:test", "//package/desktop-notification/c-library:test", "//package/disposable-test-folders/core-rust:test", "//package/drive-answer/core-rust:test", "//package/drive-unmount-notice/core-rust:test", "//package/electron-infra/app-counter:test", "//package/file-enforcer/cli:test", "//package/file-enforcer/core-rust:test", "//package/debounced-folder-watch/core-rust:test", "//package/file-read-ahead/core-rust:test", "//package/file-manager/app:test", "//package/file-manager/variant-electron:test", "//package/file-manager/variant-gtk-sticky:test", "//package/file-manager/variant-qt:test", "//package/fix-packages-after-copying-a-folder/core-rust:test", "//package/forbidden-strings/cli:test", "//package/forbidden-strings/cli.fuzz:test", "//package/forbidden-strings/core:test", "//package/forbidden-strings/core.bench:test", "//package/forbidden-strings/core.fuzz:test", "//package/fs-id/c-library:test", "//package/fs-id/cli:test", "//package/fs-id/core-rust:test", "//package/fy/cli-rust:test", "//package/git-policy/cli.fuzz:test", "//package/ide/app:_dependency_test", "//package/installing-a-user-unit/core-rust:test", "//package/intellij-plugin/islands-black:test", "//package/jsonc-edit/core-rust:test", "//package/jsonc-edit/core-rust.fuzz:test", "//package/linter/kotlin:test", "//package/linter/monochromatic-lint:test", "//package/linter/monochromatic-lint-closure:test", "//package/linter/monochromatic-lint.fuzz:test", "//package/llm/llm-type:test", "//package/monorepo-task/core-exec:test", "//package/mounted-volumes/core-rust:test", "//package/music-player/desktop-app:_dependency_test", "//package/music-player/paired-text:test", "//package/music-player/search-core:test", "//package/music-player/truepeak-core:test", "//package/music-player/truepeak-core.bench:test", "//package/nested-wayland-session/cli:test", "//package/nested-wayland-session/starting-a-program-in-a-test-rust:test", "//package/numeric-format/core:test", "//package/old-leftover-removal/core-rust:test", "//package/parallel-work-within-a-budget/core-rust:test", "//package/pnpm-shadow/cli:test", "//package/podman/lean:test", "//package/search-shadow/cli:test", "//package/starting-and-watching-programs/core-rust:test", "//package/terminal/app:test", "//package/test-harness/core-matrix:test", "//package/xml-edit/core-rust:test", "//package/xml-edit/core-rust.fuzz:test", "//package/zfs/request-to-openzfs-kernel-device:test"],
+    execution_dependencies=[
+        "//:gitignore",
+        "//package/async-prompt/cli:test",
+        "//package/before-enter/cli:test",
+        "//package/browser-selector/desktop-app:test",
+        "//package/browserslist/core-rust:test",
+        "//package/cargo-shadow/cli:test",
+        "//package/catalog-specifier/core-rust:test",
+        "//package/chromapm/cli:test",
+        "//package/codex-plugin/bash-limit:test",
+        "//package/config/rolldown:test",
+        "//package/config/tofu:test",
+        "//package/config/typescript:test",
+        "//package/const/core:test",
+        "//package/cpu-temperature/cli:test",
+        "//package/dependency-catalog/core-native:test",
+        "//package/dependent-version-bump-check/core-rust:test",
+        "//package/desktop-notification/c-library:test",
+        "//package/disposable-test-folders/core-rust:test",
+        "//package/drive-answer/core-rust:test",
+        "//package/drive-unmount-notice/core-rust:test",
+        "//package/electron-infra/app-counter:test",
+        "//package/file-enforcer/cli:test",
+        "//package/file-enforcer/core-rust:test",
+        "//package/debounced-folder-watch/core-rust:test",
+        "//package/file-read-ahead/core-rust:test",
+        "//package/file-manager/app:test",
+        "//package/file-manager/variant-electron:test",
+        "//package/file-manager/variant-gtk-sticky:test",
+        "//package/file-manager/variant-qt:test",
+        "//package/fix-packages-after-copying-a-folder/core-rust:test",
+        "//package/forbidden-strings/cli:test",
+        "//package/forbidden-strings/cli.fuzz:test",
+        "//package/forbidden-strings/core:test",
+        "//package/forbidden-strings/core.bench:test",
+        "//package/forbidden-strings/core.fuzz:test",
+        "//package/fs-id/c-library:test",
+        "//package/fs-id/cli:test",
+        "//package/fs-id/core-rust:test",
+        "//package/fy/cli-rust:test",
+        "//package/git-policy/cli.fuzz:test",
+        "//package/ide/app:_dependency_test",
+        "//package/installing-a-user-unit/core-rust:test",
+        "//package/intellij-plugin/islands-black:test",
+        "//package/jsonc-edit/core-rust:test",
+        "//package/jsonc-edit/core-rust.fuzz:test",
+        "//package/linter/kotlin:test",
+        "//package/linter/monochromatic-lint:test",
+        "//package/linter/monochromatic-lint-closure:test",
+        "//package/linter/monochromatic-lint.fuzz:test",
+        "//package/llm/llm-type:test",
+        "//package/monorepo-task/core-exec:test",
+        "//package/mounted-volumes/core-rust:test",
+        "//package/music-player/desktop-app:_dependency_test",
+        "//package/music-player/paired-text:test",
+        "//package/music-player/search-core:test",
+        "//package/music-player/truepeak-core:test",
+        "//package/music-player/truepeak-core.bench:test",
+        "//package/nested-wayland-session/cli:test",
+        "//package/nested-wayland-session/starting-a-program-in-a-test-rust:test",
+        "//package/numeric-format/core:test",
+        "//package/old-leftover-removal/core-rust:test",
+        "//package/parallel-work-within-a-budget/core-rust:test",
+        "//package/pnpm-shadow/cli:test",
+        "//package/podman/lean:test",
+        "//package/search-shadow/cli:test",
+        "//package/starting-and-watching-programs/core-rust:test",
+        "//package/terminal/app:test",
+        "//package/test-harness/core-matrix:test",
+        "//package/xml-edit/core-rust:test",
+        "//package/xml-edit/core-rust.fuzz:test",
+        "//package/zfs/request-to-openzfs-kernel-device:test",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1052,8 +7630,221 @@ adhoc_tool(
 adhoc_tool(
     name="test.unit",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'root-unit-test-discovery', [])"],
-    execution_dependencies=["//:gitignore", "//package/advisor/claude-code-mcp:test.unit", "//package/advisor/core:test.unit", "//package/advisor/dsh-plugin:test.unit", "//package/advisor/evidence-size:test.unit", "//package/advisor/pi-plugin:test.unit", "//package/advisor/reviewer-prompt:test.unit", "//package/agent-harness-shared/config-file:test.unit", "//package/agent-harness-shared/current-time-context:test.unit", "//package/agent-harness-shared/model-selection:test.unit", "//package/agent-harness-shared/neuralwatt-listing:test.unit", "//package/agent-harness-shared/qwen-token-plan-individual-listing:test.unit", "//package/agent-harness-shared/session-discovery:test.unit", "//package/agent-harness-shared/shell-command-analyzer:test.unit", "//package/agent-harness-shared/terminal-title:test.unit", "//package/agent-harness-shared/text-scan:test.unit", "//package/agent-harness-shared/truncate:test.unit", "//package/agent-harness-shared/usage-projection:test.unit", "//package/android-exempt-unused/cli:test.unit", "//package/array-at/core:test.unit", "//package/async-iter/core:test.unit", "//package/async-time/core:test.unit", "//package/backup-path/cli:test.unit", "//package/cachyos-image/core:test.unit", "//package/caught-value/core:test.unit", "//package/claude-code-plugin/bash-output-filter:test.unit", "//package/claude-code-plugin/claude-spawn:test.unit", "//package/claude-code-plugin/correction-reminder:test.unit", "//package/claude-code-plugin/cost-dismissal:test.unit", "//package/claude-code-plugin/guardrail:test.unit", "//package/claude-code-plugin/prompt-time:test.unit", "//package/claude-code-plugin/session-start-housekeeping:test.unit", "//package/claude-code-plugin/session-transcript:test.unit", "//package/claude-code-plugin/source:test.unit", "//package/claude-code-plugin/statusline:test.unit", "//package/claude-code-plugin/stop-reminder:test.unit", "//package/claude-code-plugin/terminal-title:test.unit", "//package/claude-cpu-cap/daemon:test.unit", "//package/cloudflare-worker/rand:test.unit", "//package/config/lfs-r2-worker:test.unit", "//package/config/opensnitch-ebpf-module-rebuild:test.unit", "//package/config/oxlint:test.unit", "//package/config/pnpr:test.unit", "//package/container-limit/core:test.unit", "//package/crate-release/cli:test.unit", "//package/css/cli:test.unit", "//package/css/core-edit.conformance:test.unit", "//package/css/core-edit.fuzz:test.unit", "//package/css/core-edit:test.unit", "//package/dependency-catalog/cli-cube:test.unit", "//package/dependency-catalog/cli-tighten.matrix:test.unit", "//package/dependency-catalog/cli-tighten:test.unit", "//package/dependency-catalog/core-pnpm:test.unit", "//package/dependency-catalog/core-rust:test.unit", "//package/deps-update/cli:test.unit", "//package/desktop-notification/core:test.unit", "//package/dom/core:test.unit", "//package/done/app:test.unit", "//package/done/variant-postcss:test.unit", "//package/doodle-widget/app:test.unit", "//package/dsh-plugin/cost-dismissal:test.unit", "//package/dsh-plugin/neuralwatt:test.unit", "//package/dsh-plugin/qwen-token-plan-individual:test.unit", "//package/electron-infra/core:test.unit", "//package/env-local-json/core:test.unit", "//package/environment/launcher:test.unit", "//package/figma/kiwi:test.unit", "//package/figma/to-penpot:test.unit", "//package/firewall/ivpn-ipv6-rule-repair:test.unit", "//package/fs-id/core:test.unit", "//package/fs-path/core:test.unit", "//package/function-arity/core:test.unit", "//package/fuzz/coverage-gate:test.unit", "//package/fy/cli:test.unit", "//package/garage-file-sync/linux-client:test.unit", "//package/git-clone-size/cli:test.unit", "//package/git-executable/core:test.unit", "//package/git-policy/cli:test.unit", "//package/hardware-error/watch:test.unit", "//package/hyperscript/core:test.unit", "//package/i18n-compose/core:test.unit", "//package/imitated-storage/core:test.unit", "//package/jsonc-edit/core-ts.bench:test.unit", "//package/jsonc-edit/core-ts.conformance:test.unit", "//package/jsonc-edit/core-ts.fuzz:test.unit", "//package/jsonc-edit/core-ts:test.unit", "//package/kv-store/core:test.unit", "//package/kv-store/memoize:test.unit", "//package/kwin/key-helper:test.unit", "//package/llm/image-diff:test.unit", "//package/llm/token-count:test.unit", "//package/logger/core.fuzz:test.unit", "//package/logger/core:test.unit", "//package/mcp/mvm:test.unit", "//package/mcp/stdio:test.unit", "//package/monorepo-task/pants-build:test.unit", "//package/music-player/android-app:test.unit", "//package/music-player/design:test.unit", "//package/music-player/desktop-e2e:test.unit", "//package/music-player/readme-gallery:test.unit", "//package/mutation-test/cli-cargo-mutants:test.unit", "//package/mutation-test/cli-unused-export:test.unit", "//package/mutation-test/cli.fixture:test.unit", "//package/mutation-test/cli:test.unit", "//package/mvm/cli:test.unit", "//package/mvm/guest-name:test.unit", "//package/named-error/core:test.unit", "//package/null-record/core:test.unit", "//package/observable/core:test.unit", "//package/open-code-review-issue/cli:test.unit", "//package/or-throw/core:test.unit", "//package/ownership-marker/foreign-borrowed:test.unit", "//package/oxlint-plugin/no-restricted-syntax:test.unit", "//package/oxlint-plugin/prefer-readonly-parameter-type:test.unit", "//package/oxlint-plugin/shared:test.unit", "//package/oxlint-plugin/stylistic:test.unit", "//package/oxlint-plugin/test-import:test.unit", "//package/oxlint-plugin/test-support:test.unit", "//package/oxlint-plugin/tsdoc:test.unit", "//package/page-weight/cli:test.unit", "//package/pi-plugin/agent-settled-notification:test.unit", "//package/pi-plugin/ask-user-question:test.unit", "//package/pi-plugin/auto-mode:test.unit", "//package/pi-plugin/bash-poke:test.unit", "//package/pi-plugin/cost-dismissal:test.unit", "//package/pi-plugin/current-time-context:test.unit", "//package/pi-plugin/goal:test.unit", "//package/pi-plugin/guardrail:test.unit", "//package/pi-plugin/model-retirement:test.unit", "//package/pi-plugin/neuralwatt:test.unit", "//package/pi-plugin/openai-fast:test.unit", "//package/pi-plugin/qwen-token-plan-individual:test.unit", "//package/pi-plugin/rate-limit-fallback:test.unit", "//package/pi-plugin/refresh-before-load:test.unit", "//package/pi-plugin/spawn:test.unit", "//package/pi-plugin/statusline:test.unit", "//package/pi-plugin/terminal-title:test.unit", "//package/pi-plugin/thinking-default:test.unit", "//package/pi-plugin/vercel-token-pass:test.unit", "//package/pi-shared/extension-verification:test.unit", "//package/pi-shared/model-pool:test.unit", "//package/pi-shared/model-review:test.unit", "//package/pi-shared/subagent-driver:test.unit", "//package/pipe/core:test.unit", "//package/plasma/systemtray-two-rows:test.unit", "//package/pnpm-override/shim-katex:test.unit", "//package/pnpm-override/shim-node-domexception:test.unit", "//package/pnpm-override/shim-proper-lockfile:test.unit", "//package/pnpm-override/shim-readable-stream:test.unit", "//package/pnpm-override/shim-ungap-structured-clone:test.unit", "//package/pnpm-override/stub-silent:test.unit", "//package/pnpm-override/stub-throwing:test.unit", "//package/repository-link/check:test.unit", "//package/repository-move/cli:test.unit", "//package/rgffplay/cli:test.unit", "//package/rss/app:test.unit", "//package/runtime-error/bun:test.unit", "//package/scratch/parent:test.unit", "//package/search-fetch/cli:test.unit", "//package/search-fetch/core:test.unit", "//package/search-fetch/mcp:test.unit", "//package/search-fetch/pi-plugin:test.unit", "//package/shell-argument/core:test.unit", "//package/ssg/aquati.cat:test.unit", "//package/syllable-break-demo/app:test.unit", "//package/terminal-exec/cli:test.unit", "//package/terminal-recording/player-page:test.unit", "//package/terminal-recording/readme-images:test.unit", "//package/terminal-recording/recorder:test.unit", "//package/test-fixture/data-sequence:test.unit", "//package/test-fixture/effect-subject-toml-edit:test.unit", "//package/test-harness/core-diagnostic:test.unit", "//package/test-harness/core-expect:test.unit", "//package/test-harness/core-sandbox:test.unit", "//package/test-harness/core:test.unit", "//package/throws/core:test.unit", "//package/toml-edit/core.conformance:test.unit", "//package/toml-edit/core.fuzz:test.unit", "//package/toml-edit/core:test.unit", "//package/type-guard/core:test.unit", "//package/typeface/aquaticat:test.unit", "//package/upstream-fork/conf.fuzz:test.unit", "//package/upstream-fork/conf:test.unit", "//package/upstream-fork/deepmerge-ts.fuzz:test.unit", "//package/upstream-fork/make-asynchronous.fuzz:test.unit", "//package/upstream-fork/make-asynchronous:test.unit", "//package/upstream-fork/matcher.fuzz:test.unit", "//package/upstream-fork/matcher:test.unit", "//package/upstream-fork/p-limit.fuzz:test.unit", "//package/upstream-fork/p-limit:test.unit", "//package/upstream-fork/p-map.fuzz:test.unit", "//package/upstream-fork/p-map:test.unit", "//package/upstream-fork/p-memoize.fuzz:test.unit", "//package/upstream-fork/p-memoize:test.unit", "//package/upstream-fork/pify.fuzz:test.unit", "//package/upstream-fork/pify:test.unit", "//package/upstream-fork/quick-lru.fuzz:test.unit", "//package/upstream-fork/quick-lru:test.unit", "//package/vm-builder/cli:test.unit", "//package/vmsync/cli:test.unit", "//package/watch-restart/cli:test.unit", "//package/wc/app:test.unit", "//package/wg/cli-allowedips:test.unit", "//package/wg/cli-quicker-exempt:test.unit", "//package/wg/cli-quicker:test.unit", "//package/wg/core-allowedips:test.unit", "//package/zip-writer/core:test.unit"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'root-unit-test-discovery', [])",
+    ],
+    execution_dependencies=[
+        "//:gitignore",
+        "//package/advisor/claude-code-mcp:test.unit",
+        "//package/advisor/core:test.unit",
+        "//package/advisor/dsh-plugin:test.unit",
+        "//package/advisor/evidence-size:test.unit",
+        "//package/advisor/pi-plugin:test.unit",
+        "//package/advisor/reviewer-prompt:test.unit",
+        "//package/agent-harness-shared/config-file:test.unit",
+        "//package/agent-harness-shared/current-time-context:test.unit",
+        "//package/agent-harness-shared/model-selection:test.unit",
+        "//package/agent-harness-shared/neuralwatt-listing:test.unit",
+        "//package/agent-harness-shared/qwen-token-plan-individual-listing:test.unit",
+        "//package/agent-harness-shared/session-discovery:test.unit",
+        "//package/agent-harness-shared/shell-command-analyzer:test.unit",
+        "//package/agent-harness-shared/terminal-title:test.unit",
+        "//package/agent-harness-shared/text-scan:test.unit",
+        "//package/agent-harness-shared/truncate:test.unit",
+        "//package/agent-harness-shared/usage-projection:test.unit",
+        "//package/android-exempt-unused/cli:test.unit",
+        "//package/array-at/core:test.unit",
+        "//package/async-iter/core:test.unit",
+        "//package/async-time/core:test.unit",
+        "//package/backup-path/cli:test.unit",
+        "//package/cachyos-image/core:test.unit",
+        "//package/caught-value/core:test.unit",
+        "//package/claude-code-plugin/bash-output-filter:test.unit",
+        "//package/claude-code-plugin/claude-spawn:test.unit",
+        "//package/claude-code-plugin/correction-reminder:test.unit",
+        "//package/claude-code-plugin/cost-dismissal:test.unit",
+        "//package/claude-code-plugin/guardrail:test.unit",
+        "//package/claude-code-plugin/prompt-time:test.unit",
+        "//package/claude-code-plugin/session-start-housekeeping:test.unit",
+        "//package/claude-code-plugin/session-transcript:test.unit",
+        "//package/claude-code-plugin/source:test.unit",
+        "//package/claude-code-plugin/statusline:test.unit",
+        "//package/claude-code-plugin/stop-reminder:test.unit",
+        "//package/claude-code-plugin/terminal-title:test.unit",
+        "//package/claude-cpu-cap/daemon:test.unit",
+        "//package/cloudflare-worker/rand:test.unit",
+        "//package/config/lfs-r2-worker:test.unit",
+        "//package/config/opensnitch-ebpf-module-rebuild:test.unit",
+        "//package/config/oxlint:test.unit",
+        "//package/config/pnpr:test.unit",
+        "//package/container-limit/core:test.unit",
+        "//package/crate-release/cli:test.unit",
+        "//package/css/cli:test.unit",
+        "//package/css/core-edit.conformance:test.unit",
+        "//package/css/core-edit.fuzz:test.unit",
+        "//package/css/core-edit:test.unit",
+        "//package/dependency-catalog/cli-cube:test.unit",
+        "//package/dependency-catalog/cli-tighten.matrix:test.unit",
+        "//package/dependency-catalog/cli-tighten:test.unit",
+        "//package/dependency-catalog/core-pnpm:test.unit",
+        "//package/dependency-catalog/core-rust:test.unit",
+        "//package/deps-update/cli:test.unit",
+        "//package/desktop-notification/core:test.unit",
+        "//package/dom/core:test.unit",
+        "//package/done/app:test.unit",
+        "//package/done/variant-postcss:test.unit",
+        "//package/doodle-widget/app:test.unit",
+        "//package/dsh-plugin/cost-dismissal:test.unit",
+        "//package/dsh-plugin/neuralwatt:test.unit",
+        "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
+        "//package/electron-infra/core:test.unit",
+        "//package/env-local-json/core:test.unit",
+        "//package/environment/launcher:test.unit",
+        "//package/figma/kiwi:test.unit",
+        "//package/figma/to-penpot:test.unit",
+        "//package/firewall/ivpn-ipv6-rule-repair:test.unit",
+        "//package/fs-id/core:test.unit",
+        "//package/fs-path/core:test.unit",
+        "//package/function-arity/core:test.unit",
+        "//package/fuzz/coverage-gate:test.unit",
+        "//package/fy/cli:test.unit",
+        "//package/garage-file-sync/linux-client:test.unit",
+        "//package/git-clone-size/cli:test.unit",
+        "//package/git-executable/core:test.unit",
+        "//package/git-policy/cli:test.unit",
+        "//package/hardware-error/watch:test.unit",
+        "//package/hyperscript/core:test.unit",
+        "//package/i18n-compose/core:test.unit",
+        "//package/imitated-storage/core:test.unit",
+        "//package/jsonc-edit/core-ts.bench:test.unit",
+        "//package/jsonc-edit/core-ts.conformance:test.unit",
+        "//package/jsonc-edit/core-ts.fuzz:test.unit",
+        "//package/jsonc-edit/core-ts:test.unit",
+        "//package/kv-store/core:test.unit",
+        "//package/kv-store/memoize:test.unit",
+        "//package/kwin/key-helper:test.unit",
+        "//package/llm/image-diff:test.unit",
+        "//package/llm/token-count:test.unit",
+        "//package/logger/core.fuzz:test.unit",
+        "//package/logger/core:test.unit",
+        "//package/mcp/mvm:test.unit",
+        "//package/mcp/stdio:test.unit",
+        "//package/monorepo-task/pants-build:test.unit",
+        "//package/music-player/android-app:test.unit",
+        "//package/music-player/design:test.unit",
+        "//package/music-player/desktop-e2e:test.unit",
+        "//package/music-player/readme-gallery:test.unit",
+        "//package/mutation-test/cli-cargo-mutants:test.unit",
+        "//package/mutation-test/cli-unused-export:test.unit",
+        "//package/mutation-test/cli.fixture:test.unit",
+        "//package/mutation-test/cli:test.unit",
+        "//package/mvm/cli:test.unit",
+        "//package/mvm/guest-name:test.unit",
+        "//package/named-error/core:test.unit",
+        "//package/null-record/core:test.unit",
+        "//package/observable/core:test.unit",
+        "//package/open-code-review-issue/cli:test.unit",
+        "//package/or-throw/core:test.unit",
+        "//package/ownership-marker/foreign-borrowed:test.unit",
+        "//package/oxlint-plugin/no-restricted-syntax:test.unit",
+        "//package/oxlint-plugin/prefer-readonly-parameter-type:test.unit",
+        "//package/oxlint-plugin/shared:test.unit",
+        "//package/oxlint-plugin/stylistic:test.unit",
+        "//package/oxlint-plugin/test-import:test.unit",
+        "//package/oxlint-plugin/test-support:test.unit",
+        "//package/oxlint-plugin/tsdoc:test.unit",
+        "//package/page-weight/cli:test.unit",
+        "//package/pi-plugin/agent-settled-notification:test.unit",
+        "//package/pi-plugin/ask-user-question:test.unit",
+        "//package/pi-plugin/auto-mode:test.unit",
+        "//package/pi-plugin/bash-poke:test.unit",
+        "//package/pi-plugin/cost-dismissal:test.unit",
+        "//package/pi-plugin/current-time-context:test.unit",
+        "//package/pi-plugin/goal:test.unit",
+        "//package/pi-plugin/guardrail:test.unit",
+        "//package/pi-plugin/model-retirement:test.unit",
+        "//package/pi-plugin/neuralwatt:test.unit",
+        "//package/pi-plugin/openai-fast:test.unit",
+        "//package/pi-plugin/openference:test.unit",
+        "//package/pi-plugin/qwen-token-plan-individual:test.unit",
+        "//package/pi-plugin/rate-limit-fallback:test.unit",
+        "//package/pi-plugin/refresh-before-load:test.unit",
+        "//package/pi-plugin/spawn:test.unit",
+        "//package/pi-plugin/statusline:test.unit",
+        "//package/pi-plugin/terminal-title:test.unit",
+        "//package/pi-plugin/thinking-default:test.unit",
+        "//package/pi-plugin/vercel-token-pass:test.unit",
+        "//package/pi-shared/extension-verification:test.unit",
+        "//package/pi-shared/model-pool:test.unit",
+        "//package/pi-shared/model-review:test.unit",
+        "//package/pi-shared/subagent-driver:test.unit",
+        "//package/pipe/core:test.unit",
+        "//package/plasma/systemtray-two-rows:test.unit",
+        "//package/pnpm-override/shim-katex:test.unit",
+        "//package/pnpm-override/shim-node-domexception:test.unit",
+        "//package/pnpm-override/shim-proper-lockfile:test.unit",
+        "//package/pnpm-override/shim-readable-stream:test.unit",
+        "//package/pnpm-override/shim-ungap-structured-clone:test.unit",
+        "//package/pnpm-override/stub-silent:test.unit",
+        "//package/pnpm-override/stub-throwing:test.unit",
+        "//package/repository-link/check:test.unit",
+        "//package/repository-move/cli:test.unit",
+        "//package/rgffplay/cli:test.unit",
+        "//package/rss/app:test.unit",
+        "//package/runtime-error/bun:test.unit",
+        "//package/scratch/parent:test.unit",
+        "//package/search-fetch/cli:test.unit",
+        "//package/search-fetch/core:test.unit",
+        "//package/search-fetch/mcp:test.unit",
+        "//package/search-fetch/pi-plugin:test.unit",
+        "//package/shell-argument/core:test.unit",
+        "//package/ssg/aquati.cat:test.unit",
+        "//package/syllable-break-demo/app:test.unit",
+        "//package/terminal-exec/cli:test.unit",
+        "//package/terminal-recording/player-page:test.unit",
+        "//package/terminal-recording/readme-images:test.unit",
+        "//package/terminal-recording/recorder:test.unit",
+        "//package/test-fixture/data-sequence:test.unit",
+        "//package/test-fixture/effect-subject-toml-edit:test.unit",
+        "//package/test-harness/core-diagnostic:test.unit",
+        "//package/test-harness/core-expect:test.unit",
+        "//package/test-harness/core-sandbox:test.unit",
+        "//package/test-harness/core:test.unit",
+        "//package/throws/core:test.unit",
+        "//package/toml-edit/core.conformance:test.unit",
+        "//package/toml-edit/core.fuzz:test.unit",
+        "//package/toml-edit/core:test.unit",
+        "//package/type-guard/core:test.unit",
+        "//package/typeface/aquaticat:test.unit",
+        "//package/upstream-fork/conf.fuzz:test.unit",
+        "//package/upstream-fork/conf:test.unit",
+        "//package/upstream-fork/deepmerge-ts.fuzz:test.unit",
+        "//package/upstream-fork/make-asynchronous.fuzz:test.unit",
+        "//package/upstream-fork/make-asynchronous:test.unit",
+        "//package/upstream-fork/matcher.fuzz:test.unit",
+        "//package/upstream-fork/matcher:test.unit",
+        "//package/upstream-fork/p-limit.fuzz:test.unit",
+        "//package/upstream-fork/p-limit:test.unit",
+        "//package/upstream-fork/p-map.fuzz:test.unit",
+        "//package/upstream-fork/p-map:test.unit",
+        "//package/upstream-fork/p-memoize.fuzz:test.unit",
+        "//package/upstream-fork/p-memoize:test.unit",
+        "//package/upstream-fork/pify.fuzz:test.unit",
+        "//package/upstream-fork/pify:test.unit",
+        "//package/upstream-fork/quick-lru.fuzz:test.unit",
+        "//package/upstream-fork/quick-lru:test.unit",
+        "//package/vm-builder/cli:test.unit",
+        "//package/vmsync/cli:test.unit",
+        "//package/watch-restart/cli:test.unit",
+        "//package/wc/app:test.unit",
+        "//package/wg/cli-allowedips:test.unit",
+        "//package/wg/cli-quicker-exempt:test.unit",
+        "//package/wg/cli-quicker:test.unit",
+        "//package/wg/core-allowedips:test.unit",
+        "//package/zip-writer/core:test.unit",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1121,7 +7912,11 @@ run_shell_command(
 adhoc_tool(
     name="_dependency_watch.test.unit",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\n\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\nconst { homedir } = await import('node:os')\nconst { dirname, join: joinTestPath, resolve: resolveTestPath } = await import('node:path')\nconst { chmodSync, existsSync: testPathExists, mkdirSync, readFileSync } = await import('node:fs')\nconst { existsSync: allowancePathExists } = await import('node:fs')\nconst { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')\nconst findAllowanceRoot = (start) => {\n  let current = resolveAllowancePath(start)\n  while (!allowancePathExists(joinAllowancePath(current, 'pants.toml'))) {\n    const parent = resolveAllowancePath(current, '..')\n    if (parent === current) { return resolveAllowancePath(start) }\n    current = parent\n  }\n  return current\n}\nconst allowanceMonorepoRoot = findAllowanceRoot(process.cwd())\nconst allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'processor-allowance.ts')\nconst availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()\n\n// Every test file is started with the preload that fails one ending with status 0 without having run a test.\nconst refuseAFileThatRanNoTest = '--import=' + process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'test-harness', 'core', 'src', 'refuse-a-test-file-that-ran-no-test.ts')).href\nconst testFileCwd = (file) => {\n  let current = dirname(resolveTestPath(file))\n  while (true) {\n    if (testPathExists(joinTestPath(current, 'BUILD'))) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return process.cwd() }\n    current = parent\n  }\n}\nconst testRunEnv = () => {\n  const env = { ...process.env }\n  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) { return env }\n  const agentScratch = joinTestPath(homedir(), 'temp', 'agent')\n  mkdirSync(agentScratch, { recursive: true, mode: 0o700 })\n  chmodSync(agentScratch, 0o700)\n  const stamp = new Date().toISOString().replaceAll(':', '-')\n  const runLogDirectory = joinTestPath(agentScratch, 'module-test-logs', `${stamp}-${process.pid}`)\n  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700 })\n  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory\n  return env\n}\n// Optional cap on concurrent test files, for a package whose test files start many processes. A control group counts threads\n// as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can\n// start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file\n// needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.\n// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape\n// would be consumed by TOML before JavaScript sees it.\nconst plannedShare = 0.8\n// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host\n// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.\nconst ownCgroupDirectory = () => {\n  try {\n    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))\n    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`\n  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }\n}\nconst nearestPidsLimit = (directory) => {\n  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }\n  let limit = Number.NaN\n  try { limit = Number(readFileSync(`${directory}/pids.max`, 'utf8').trim()) } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/pids.max: ${String(error)}`) } }\n  if (Number.isInteger(limit) && limit > 0) { return limit }\n  return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))\n}\nconst ownPidsLimit = () => {\n  const directory = ownCgroupDirectory()\n  return directory === undefined ? undefined : nearestPidsLimit(directory)\n}\nconst fileWorkerPlan = async (fileCount) => {\n  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount))\n  const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)\n  const limit = ownPidsLimit()\n  if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }\n  const budget = Math.floor(limit * plannedShare)\n  return { workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks))), budget }\n}\nconst runTestFiles = async (files, nodeArgs) => {\n  if (files.length === 0) { throw new Error('test files failed: no test files to run') }\n  const env = testRunEnv()\n  const plan = await fileWorkerPlan(files.length)\n  const limit = plan.workers\n  if (plan.budget !== undefined) {\n    // Tells the test files how wide the run is and how many tasks it may hold, so that each can size what it starts.\n    env.MONOCHROMATIC_TEST_FILE_WORKERS = String(limit)\n    env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget)\n  }\n  const failures = []\n  const running = new Set()\n  // A killed run leaves no test file behind: the runner passes its end on to every file it started.\n  const endAll = () => { for (const proc of running) { proc.kill('SIGKILL') } }\n  process.on('exit', endAll)\n  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n    process.once(signal, () => { endAll(); process.kill(process.pid, signal) })\n  }\n  let next = 0\n  const worker = async () => {\n    while (next < files.length) {\n      const file = resolveTestPath(files[next])\n      next += 1\n      const proc = spawn('node', [refuseAFileThatRanNoTest, ...nodeArgs, file], { cwd: testFileCwd(file), stdio: 'inherit', env })\n      running.add(proc)\n      const [code] = await once(proc, 'exit')\n      running.delete(proc)\n      if (code !== 0) { failures.push(file) }\n    }\n  }\n  await Promise.all(Array.from({ length: limit }, worker))\n  if (failures.length > 0) { throw new Error(`test files failed: ${failures.join(', ')}`) }\n}\n\nconst { watch } = await import('node:fs')\nconst { glob, stat } = await import('node:fs/promises')\nconst { relative, sep } = await import('node:path')\nconst join = joinTestPath\nconst resolve = resolveTestPath\nconst args = []\nconst all = ('' ?? '').trim() === 'true'\nconst archived = ('' ?? '').trim() === 'true'\nconst root = process.cwd() ?? process.cwd()\nconst isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')\n\nlet files\nif (args.length === 0) {\n  files = []\n  for await (const file of glob('**/*.unit.test.ts', { cwd: root, exclude: (name) => name.includes('node_modules') })) {\n    if (!archived && isInactiveTest(file)) { continue }\n    if (!all && file.includes('.expensive.')) { continue }\n    files.push(file)\n  }\n  if (files.length === 0) { throw new Error('watch:test:unit found no matching *.unit.test.ts file') }\n} else {\n  files = args.map((file) => resolve(root, file))\n}\nconst includeArchived = archived || files.some((file) => isInactiveTest(file.startsWith(root) ? relative(root, file) : file))\n// One coordinator watches the active package trees recursively and reruns the selected files in a bounded pool.\nconst IGNORED_DIRECTORIES = new Set(['.cache', '.claude', '.git', '.turbo', 'coverage', 'dist', 'node_modules', 'target'])\nconst WATCH_TREES = includeArchived ? ['package', 'package-paused', 'package-deprecated'] : ['package']\nconst watchTargets = []\nfor (const tree of WATCH_TREES) {\n  const directory = join(root, tree)\n  const metadata = await stat(directory, { throwIfNoEntry: false })\n  if (metadata?.isDirectory() === true) { watchTargets.push({ directory, recursive: true }) }\n}\nfor (const file of files) {\n  const absolute = resolve(root, file)\n  const covered = watchTargets.some((target) => absolute.startsWith(`${target.directory}${sep}`))\n  if (!covered) {\n    const directory = dirname(absolute)\n    if (!watchTargets.some((target) => target.directory === directory)) { watchTargets.push({ directory, recursive: false }) }\n  }\n}\nconst isIgnoredWatchPath = (filename) => String(filename).split(sep).some((part) => IGNORED_DIRECTORIES.has(part))\nconst environment = testRunEnv()\nconst nearestMiseRoot = async (start) => {\n  let current = start\n  while (true) {\n    if ((await stat(join(current, 'BUILD'), { throwIfNoEntry: false })) !== undefined) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return root }\n    current = parent\n  }\n}\nconst running = new Set()\nconst watchers = []\nconst signalHandlers = new Map()\nlet debounceTimer\nlet pending = false\nlet pumping = false\nlet generation = 0\nlet stopping = false\nlet finish\nconst signalChild = (tracked, signal) => {\n  const pid = tracked.child.pid\n  if (pid === undefined || tracked.exited) { return }\n  if (process.platform === 'win32') { tracked.child.kill(signal); return }\n  try { process.kill(-pid, signal) } catch (error) { if (error?.code !== 'ESRCH') { tracked.child.kill(signal) } }\n}\nconst terminateChild = (tracked) => {\n  tracked.cancelled = true\n  signalChild(tracked, 'SIGTERM')\n  if (tracked.killTimer !== undefined) { return }\n  tracked.killTimer = setTimeout(() => {\n    tracked.killTimer = undefined\n    if (!tracked.exited) { signalChild(tracked, 'SIGKILL') }\n  }, 2000)\n  tracked.killTimer.unref()\n}\nconst cancelRunning = () => { for (const tracked of running) { terminateChild(tracked) } }\nconst releaseChild = (tracked) => {\n  tracked.exited = true\n  if (tracked.killTimer !== undefined) { clearTimeout(tracked.killTimer); tracked.killTimer = undefined }\n  running.delete(tracked)\n}\nconst runOne = async (file, runGeneration) => {\n  if (stopping || runGeneration !== generation) { return }\n  const absolute = resolve(root, file)\n  const cwd = await nearestMiseRoot(dirname(absolute))\n  if (stopping || runGeneration !== generation) { return }\n  const child = spawn(process.execPath, [refuseAFileThatRanNoTest, absolute], { cwd, env: environment, stdio: 'inherit', detached: process.platform !== 'win32' })\n  const tracked = { child, file, cancelled: false, exited: false, killTimer: undefined }\n  running.add(tracked)\n  try {\n    await once(child, 'close')\n    const code = child.exitCode\n    const signal = child.signalCode\n    releaseChild(tracked)\n    if (code !== 0 && !tracked.cancelled && !stopping) {\n      const reason = code === null ? `signal ${signal ?? 'unknown'}` : `exit code ${code}`\n      console.error(`watch:test:unit: ${file} failed (${reason})`)\n    }\n  } catch (error) {\n    releaseChild(tracked)\n    if (!tracked.cancelled && !stopping) { console.error(`watch:test:unit: ${file} could not start or be observed: ${String(error)}`) }\n  }\n}\nconst runSelected = async (runGeneration) => {\n  const selected = [...files]\n  const { workers } = await fileWorkerPlan(selected.length)\n  console.error(`watch:test:unit: running ${selected.length} test file(s)`)\n  let next = 0\n  const worker = async () => {\n    while (next < selected.length) {\n      if (stopping || runGeneration !== generation) { return }\n      const file = selected[next]\n      next += 1\n      await runOne(file, runGeneration)\n    }\n  }\n  await Promise.all(Array.from({ length: workers }, () => worker()))\n}\nconst pump = async () => {\n  while (pending && !stopping) {\n    pending = false\n    const runGeneration = generation\n    await runSelected(runGeneration)\n  }\n  pumping = false\n}\nconst requestRun = (cancelCurrent) => {\n  if (stopping) { return }\n  pending = true\n  if (cancelCurrent) { generation += 1; cancelRunning() }\n  if (pumping) { return }\n  pumping = true\n  void (async () => {\n    try { await pump() } catch (error) { console.error(`watch:test:unit: coordinator failed: ${String(error)}`); pumping = false }\n  })()\n}\nconst scheduleRun = () => {\n  if (stopping) { return }\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer) }\n  debounceTimer = setTimeout(() => { debounceTimer = undefined; requestRun(true) }, 100)\n}\nfor (const target of watchTargets) {\n  try {\n    const watcher = watch(target.directory, { recursive: target.recursive }, (_event, filename) => {\n      if (filename !== null && isIgnoredWatchPath(filename)) { return }\n      scheduleRun()\n    })\n    watcher.on('error', (error) => console.error(`watch:test:unit: watcher error in ${target.directory}: ${String(error)}`))\n    watchers.push(watcher)\n  } catch (error) {\n    console.error(`watch:test:unit: cannot watch ${target.directory}: ${String(error)}`)\n  }\n}\nconst shutdown = async () => {\n  if (stopping) { return }\n  stopping = true\n  generation += 1\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer); debounceTimer = undefined }\n  for (const watcher of watchers) { watcher.close() }\n  watchers.length = 0\n  for (const [signal, handler] of signalHandlers) { process.off(signal, handler) }\n  signalHandlers.clear()\n  cancelRunning()\n  if (running.size > 0) {\n    const closed = Promise.all(Array.from(running, (tracked) => tracked.exited ? Promise.resolve() : once(tracked.child, 'close').catch(() => {})))\n    const grace = new Promise((resolveGrace) => { const timer = setTimeout(resolveGrace, 2000); timer.unref() })\n    await Promise.race([closed, grace])\n  }\n  for (const tracked of running) { if (!tracked.exited) { signalChild(tracked, 'SIGKILL') } }\n  finish?.()\n}\nconst stopped = new Promise((resolveStop) => { finish = resolveStop })\nfor (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n  const handler = () => { void shutdown() }\n  process.on(signal, handler)\n  signalHandlers.set(signal, handler)\n}\nrequestRun(false)\nawait stopped"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\n\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\nconst { homedir } = await import('node:os')\nconst { dirname, join: joinTestPath, resolve: resolveTestPath } = await import('node:path')\nconst { chmodSync, existsSync: testPathExists, mkdirSync, readFileSync } = await import('node:fs')\nconst { existsSync: allowancePathExists } = await import('node:fs')\nconst { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')\nconst findAllowanceRoot = (start) => {\n  let current = resolveAllowancePath(start)\n  while (!allowancePathExists(joinAllowancePath(current, 'pants.toml'))) {\n    const parent = resolveAllowancePath(current, '..')\n    if (parent === current) { return resolveAllowancePath(start) }\n    current = parent\n  }\n  return current\n}\nconst allowanceMonorepoRoot = findAllowanceRoot(process.cwd())\nconst allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'processor-allowance.ts')\nconst availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()\n\n// Every test file is started with the preload that fails one ending with status 0 without having run a test.\nconst refuseAFileThatRanNoTest = '--import=' + process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'test-harness', 'core', 'src', 'refuse-a-test-file-that-ran-no-test.ts')).href\nconst testFileCwd = (file) => {\n  let current = dirname(resolveTestPath(file))\n  while (true) {\n    if (testPathExists(joinTestPath(current, 'BUILD'))) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return process.cwd() }\n    current = parent\n  }\n}\nconst testRunEnv = () => {\n  const env = { ...process.env }\n  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) { return env }\n  const agentScratch = joinTestPath(homedir(), 'temp', 'agent')\n  mkdirSync(agentScratch, { recursive: true, mode: 0o700 })\n  chmodSync(agentScratch, 0o700)\n  const stamp = new Date().toISOString().replaceAll(':', '-')\n  const runLogDirectory = joinTestPath(agentScratch, 'module-test-logs', `${stamp}-${process.pid}`)\n  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700 })\n  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory\n  return env\n}\n// Optional cap on concurrent test files, for a package whose test files start many processes. A control group counts threads\n// as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can\n// start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file\n// needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.\n// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape\n// would be consumed by TOML before JavaScript sees it.\nconst plannedShare = 0.8\n// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host\n// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.\nconst ownCgroupDirectory = () => {\n  try {\n    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))\n    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`\n  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }\n}\nconst nearestPidsLimit = (directory) => {\n  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }\n  let limit = Number.NaN\n  try { limit = Number(readFileSync(`${directory}/pids.max`, 'utf8').trim()) } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/pids.max: ${String(error)}`) } }\n  if (Number.isInteger(limit) && limit > 0) { return limit }\n  return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))\n}\nconst ownPidsLimit = () => {\n  const directory = ownCgroupDirectory()\n  return directory === undefined ? undefined : nearestPidsLimit(directory)\n}\nconst fileWorkerPlan = async (fileCount) => {\n  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount))\n  const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)\n  const limit = ownPidsLimit()\n  if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }\n  const budget = Math.floor(limit * plannedShare)\n  return { workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks))), budget }\n}\nconst runTestFiles = async (files, nodeArgs) => {\n  if (files.length === 0) { throw new Error('test files failed: no test files to run') }\n  const env = testRunEnv()\n  const plan = await fileWorkerPlan(files.length)\n  const limit = plan.workers\n  if (plan.budget !== undefined) {\n    // Tells the test files how wide the run is and how many tasks it may hold, so that each can size what it starts.\n    env.MONOCHROMATIC_TEST_FILE_WORKERS = String(limit)\n    env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget)\n  }\n  const failures = []\n  const running = new Set()\n  // A killed run leaves no test file behind: the runner passes its end on to every file it started.\n  const endAll = () => { for (const proc of running) { proc.kill('SIGKILL') } }\n  process.on('exit', endAll)\n  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n    process.once(signal, () => { endAll(); process.kill(process.pid, signal) })\n  }\n  let next = 0\n  const worker = async () => {\n    while (next < files.length) {\n      const file = resolveTestPath(files[next])\n      next += 1\n      const proc = spawn('node', [refuseAFileThatRanNoTest, ...nodeArgs, file], { cwd: testFileCwd(file), stdio: 'inherit', env })\n      running.add(proc)\n      const [code] = await once(proc, 'exit')\n      running.delete(proc)\n      if (code !== 0) { failures.push(file) }\n    }\n  }\n  await Promise.all(Array.from({ length: limit }, worker))\n  if (failures.length > 0) { throw new Error(`test files failed: ${failures.join(', ')}`) }\n}\n\nconst { watch } = await import('node:fs')\nconst { glob, stat } = await import('node:fs/promises')\nconst { relative, sep } = await import('node:path')\nconst join = joinTestPath\nconst resolve = resolveTestPath\nconst args = []\nconst all = ('' ?? '').trim() === 'true'\nconst archived = ('' ?? '').trim() === 'true'\nconst root = process.cwd() ?? process.cwd()\nconst isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')\n\nlet files\nif (args.length === 0) {\n  files = []\n  for await (const file of glob('**/*.unit.test.ts', { cwd: root, exclude: (name) => name.includes('node_modules') })) {\n    if (!archived && isInactiveTest(file)) { continue }\n    if (!all && file.includes('.expensive.')) { continue }\n    files.push(file)\n  }\n  if (files.length === 0) { throw new Error('watch:test:unit found no matching *.unit.test.ts file') }\n} else {\n  files = args.map((file) => resolve(root, file))\n}\nconst includeArchived = archived || files.some((file) => isInactiveTest(file.startsWith(root) ? relative(root, file) : file))\n// One coordinator watches the active package trees recursively and reruns the selected files in a bounded pool.\nconst IGNORED_DIRECTORIES = new Set(['.cache', '.claude', '.git', '.turbo', 'coverage', 'dist', 'node_modules', 'target'])\nconst WATCH_TREES = includeArchived ? ['package', 'package-paused', 'package-deprecated'] : ['package']\nconst watchTargets = []\nfor (const tree of WATCH_TREES) {\n  const directory = join(root, tree)\n  const metadata = await stat(directory, { throwIfNoEntry: false })\n  if (metadata?.isDirectory() === true) { watchTargets.push({ directory, recursive: true }) }\n}\nfor (const file of files) {\n  const absolute = resolve(root, file)\n  const covered = watchTargets.some((target) => absolute.startsWith(`${target.directory}${sep}`))\n  if (!covered) {\n    const directory = dirname(absolute)\n    if (!watchTargets.some((target) => target.directory === directory)) { watchTargets.push({ directory, recursive: false }) }\n  }\n}\nconst isIgnoredWatchPath = (filename) => String(filename).split(sep).some((part) => IGNORED_DIRECTORIES.has(part))\nconst environment = testRunEnv()\nconst nearestMiseRoot = async (start) => {\n  let current = start\n  while (true) {\n    if ((await stat(join(current, 'BUILD'), { throwIfNoEntry: false })) !== undefined) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return root }\n    current = parent\n  }\n}\nconst running = new Set()\nconst watchers = []\nconst signalHandlers = new Map()\nlet debounceTimer\nlet pending = false\nlet pumping = false\nlet generation = 0\nlet stopping = false\nlet finish\nconst signalChild = (tracked, signal) => {\n  const pid = tracked.child.pid\n  if (pid === undefined || tracked.exited) { return }\n  if (process.platform === 'win32') { tracked.child.kill(signal); return }\n  try { process.kill(-pid, signal) } catch (error) { if (error?.code !== 'ESRCH') { tracked.child.kill(signal) } }\n}\nconst terminateChild = (tracked) => {\n  tracked.cancelled = true\n  signalChild(tracked, 'SIGTERM')\n  if (tracked.killTimer !== undefined) { return }\n  tracked.killTimer = setTimeout(() => {\n    tracked.killTimer = undefined\n    if (!tracked.exited) { signalChild(tracked, 'SIGKILL') }\n  }, 2000)\n  tracked.killTimer.unref()\n}\nconst cancelRunning = () => { for (const tracked of running) { terminateChild(tracked) } }\nconst releaseChild = (tracked) => {\n  tracked.exited = true\n  if (tracked.killTimer !== undefined) { clearTimeout(tracked.killTimer); tracked.killTimer = undefined }\n  running.delete(tracked)\n}\nconst runOne = async (file, runGeneration) => {\n  if (stopping || runGeneration !== generation) { return }\n  const absolute = resolve(root, file)\n  const cwd = await nearestMiseRoot(dirname(absolute))\n  if (stopping || runGeneration !== generation) { return }\n  const child = spawn(process.execPath, [refuseAFileThatRanNoTest, absolute], { cwd, env: environment, stdio: 'inherit', detached: process.platform !== 'win32' })\n  const tracked = { child, file, cancelled: false, exited: false, killTimer: undefined }\n  running.add(tracked)\n  try {\n    await once(child, 'close')\n    const code = child.exitCode\n    const signal = child.signalCode\n    releaseChild(tracked)\n    if (code !== 0 && !tracked.cancelled && !stopping) {\n      const reason = code === null ? `signal ${signal ?? 'unknown'}` : `exit code ${code}`\n      console.error(`watch:test:unit: ${file} failed (${reason})`)\n    }\n  } catch (error) {\n    releaseChild(tracked)\n    if (!tracked.cancelled && !stopping) { console.error(`watch:test:unit: ${file} could not start or be observed: ${String(error)}`) }\n  }\n}\nconst runSelected = async (runGeneration) => {\n  const selected = [...files]\n  const { workers } = await fileWorkerPlan(selected.length)\n  console.error(`watch:test:unit: running ${selected.length} test file(s)`)\n  let next = 0\n  const worker = async () => {\n    while (next < selected.length) {\n      if (stopping || runGeneration !== generation) { return }\n      const file = selected[next]\n      next += 1\n      await runOne(file, runGeneration)\n    }\n  }\n  await Promise.all(Array.from({ length: workers }, () => worker()))\n}\nconst pump = async () => {\n  while (pending && !stopping) {\n    pending = false\n    const runGeneration = generation\n    await runSelected(runGeneration)\n  }\n  pumping = false\n}\nconst requestRun = (cancelCurrent) => {\n  if (stopping) { return }\n  pending = true\n  if (cancelCurrent) { generation += 1; cancelRunning() }\n  if (pumping) { return }\n  pumping = true\n  void (async () => {\n    try { await pump() } catch (error) { console.error(`watch:test:unit: coordinator failed: ${String(error)}`); pumping = false }\n  })()\n}\nconst scheduleRun = () => {\n  if (stopping) { return }\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer) }\n  debounceTimer = setTimeout(() => { debounceTimer = undefined; requestRun(true) }, 100)\n}\nfor (const target of watchTargets) {\n  try {\n    const watcher = watch(target.directory, { recursive: target.recursive }, (_event, filename) => {\n      if (filename !== null && isIgnoredWatchPath(filename)) { return }\n      scheduleRun()\n    })\n    watcher.on('error', (error) => console.error(`watch:test:unit: watcher error in ${target.directory}: ${String(error)}`))\n    watchers.push(watcher)\n  } catch (error) {\n    console.error(`watch:test:unit: cannot watch ${target.directory}: ${String(error)}`)\n  }\n}\nconst shutdown = async () => {\n  if (stopping) { return }\n  stopping = true\n  generation += 1\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer); debounceTimer = undefined }\n  for (const watcher of watchers) { watcher.close() }\n  watchers.length = 0\n  for (const [signal, handler] of signalHandlers) { process.off(signal, handler) }\n  signalHandlers.clear()\n  cancelRunning()\n  if (running.size > 0) {\n    const closed = Promise.all(Array.from(running, (tracked) => tracked.exited ? Promise.resolve() : once(tracked.child, 'close').catch(() => {})))\n    const grace = new Promise((resolveGrace) => { const timer = setTimeout(resolveGrace, 2000); timer.unref() })\n    await Promise.race([closed, grace])\n  }\n  for (const tracked of running) { if (!tracked.exited) { signalChild(tracked, 'SIGKILL') } }\n  finish?.()\n}\nconst stopped = new Promise((resolveStop) => { finish = resolveStop })\nfor (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n  const handler = () => { void shutdown() }\n  process.on(signal, handler)\n  signalHandlers.set(signal, handler)\n}\nrequestRun(false)\nawait stopped",
+    ],
     execution_dependencies=["//:gitignore"],
     log_output=True,
     timeout=86400,
@@ -1197,7 +7992,11 @@ adhoc_tool(
 adhoc_tool(
     name="_watch.buildAndTest_step_1",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\n\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\nconst { homedir } = await import('node:os')\nconst { dirname, join: joinTestPath, resolve: resolveTestPath } = await import('node:path')\nconst { chmodSync, existsSync: testPathExists, mkdirSync, readFileSync } = await import('node:fs')\nconst { existsSync: allowancePathExists } = await import('node:fs')\nconst { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')\nconst findAllowanceRoot = (start) => {\n  let current = resolveAllowancePath(start)\n  while (!allowancePathExists(joinAllowancePath(current, 'pants.toml'))) {\n    const parent = resolveAllowancePath(current, '..')\n    if (parent === current) { return resolveAllowancePath(start) }\n    current = parent\n  }\n  return current\n}\nconst allowanceMonorepoRoot = findAllowanceRoot(process.cwd())\nconst allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'processor-allowance.ts')\nconst availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()\n\n// Every test file is started with the preload that fails one ending with status 0 without having run a test.\nconst refuseAFileThatRanNoTest = '--import=' + process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'test-harness', 'core', 'src', 'refuse-a-test-file-that-ran-no-test.ts')).href\nconst testFileCwd = (file) => {\n  let current = dirname(resolveTestPath(file))\n  while (true) {\n    if (testPathExists(joinTestPath(current, 'BUILD'))) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return process.cwd() }\n    current = parent\n  }\n}\nconst testRunEnv = () => {\n  const env = { ...process.env }\n  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) { return env }\n  const agentScratch = joinTestPath(homedir(), 'temp', 'agent')\n  mkdirSync(agentScratch, { recursive: true, mode: 0o700 })\n  chmodSync(agentScratch, 0o700)\n  const stamp = new Date().toISOString().replaceAll(':', '-')\n  const runLogDirectory = joinTestPath(agentScratch, 'module-test-logs', `${stamp}-${process.pid}`)\n  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700 })\n  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory\n  return env\n}\n// Optional cap on concurrent test files, for a package whose test files start many processes. A control group counts threads\n// as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can\n// start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file\n// needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.\n// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape\n// would be consumed by TOML before JavaScript sees it.\nconst plannedShare = 0.8\n// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host\n// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.\nconst ownCgroupDirectory = () => {\n  try {\n    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))\n    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`\n  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }\n}\nconst nearestPidsLimit = (directory) => {\n  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }\n  let limit = Number.NaN\n  try { limit = Number(readFileSync(`${directory}/pids.max`, 'utf8').trim()) } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/pids.max: ${String(error)}`) } }\n  if (Number.isInteger(limit) && limit > 0) { return limit }\n  return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))\n}\nconst ownPidsLimit = () => {\n  const directory = ownCgroupDirectory()\n  return directory === undefined ? undefined : nearestPidsLimit(directory)\n}\nconst fileWorkerPlan = async (fileCount) => {\n  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount))\n  const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)\n  const limit = ownPidsLimit()\n  if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }\n  const budget = Math.floor(limit * plannedShare)\n  return { workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks))), budget }\n}\nconst runTestFiles = async (files, nodeArgs) => {\n  if (files.length === 0) { throw new Error('test files failed: no test files to run') }\n  const env = testRunEnv()\n  const plan = await fileWorkerPlan(files.length)\n  const limit = plan.workers\n  if (plan.budget !== undefined) {\n    // Tells the test files how wide the run is and how many tasks it may hold, so that each can size what it starts.\n    env.MONOCHROMATIC_TEST_FILE_WORKERS = String(limit)\n    env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget)\n  }\n  const failures = []\n  const running = new Set()\n  // A killed run leaves no test file behind: the runner passes its end on to every file it started.\n  const endAll = () => { for (const proc of running) { proc.kill('SIGKILL') } }\n  process.on('exit', endAll)\n  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n    process.once(signal, () => { endAll(); process.kill(process.pid, signal) })\n  }\n  let next = 0\n  const worker = async () => {\n    while (next < files.length) {\n      const file = resolveTestPath(files[next])\n      next += 1\n      const proc = spawn('node', [refuseAFileThatRanNoTest, ...nodeArgs, file], { cwd: testFileCwd(file), stdio: 'inherit', env })\n      running.add(proc)\n      const [code] = await once(proc, 'exit')\n      running.delete(proc)\n      if (code !== 0) { failures.push(file) }\n    }\n  }\n  await Promise.all(Array.from({ length: limit }, worker))\n  if (failures.length > 0) { throw new Error(`test files failed: ${failures.join(', ')}`) }\n}\n\nconst { watch } = await import('node:fs')\nconst { glob, stat } = await import('node:fs/promises')\nconst { relative, sep } = await import('node:path')\nconst join = joinTestPath\nconst resolve = resolveTestPath\nconst args = []\nconst all = ('' ?? '').trim() === 'true'\nconst archived = ('' ?? '').trim() === 'true'\nconst root = process.cwd() ?? process.cwd()\nconst isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')\n\nlet files\nif (args.length === 0) {\n  files = []\n  for await (const file of glob('**/*.unit.test.ts', { cwd: root, exclude: (name) => name.includes('node_modules') })) {\n    if (!archived && isInactiveTest(file)) { continue }\n    if (!all && file.includes('.expensive.')) { continue }\n    files.push(file)\n  }\n  if (files.length === 0) { throw new Error('watch:test:unit found no matching *.unit.test.ts file') }\n} else {\n  files = args.map((file) => resolve(root, file))\n}\nconst includeArchived = archived || files.some((file) => isInactiveTest(file.startsWith(root) ? relative(root, file) : file))\n// One coordinator watches the active package trees recursively and reruns the selected files in a bounded pool.\nconst IGNORED_DIRECTORIES = new Set(['.cache', '.claude', '.git', '.turbo', 'coverage', 'dist', 'node_modules', 'target'])\nconst WATCH_TREES = includeArchived ? ['package', 'package-paused', 'package-deprecated'] : ['package']\nconst watchTargets = []\nfor (const tree of WATCH_TREES) {\n  const directory = join(root, tree)\n  const metadata = await stat(directory, { throwIfNoEntry: false })\n  if (metadata?.isDirectory() === true) { watchTargets.push({ directory, recursive: true }) }\n}\nfor (const file of files) {\n  const absolute = resolve(root, file)\n  const covered = watchTargets.some((target) => absolute.startsWith(`${target.directory}${sep}`))\n  if (!covered) {\n    const directory = dirname(absolute)\n    if (!watchTargets.some((target) => target.directory === directory)) { watchTargets.push({ directory, recursive: false }) }\n  }\n}\nconst isIgnoredWatchPath = (filename) => String(filename).split(sep).some((part) => IGNORED_DIRECTORIES.has(part))\nconst environment = testRunEnv()\nconst nearestMiseRoot = async (start) => {\n  let current = start\n  while (true) {\n    if ((await stat(join(current, 'BUILD'), { throwIfNoEntry: false })) !== undefined) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return root }\n    current = parent\n  }\n}\nconst running = new Set()\nconst watchers = []\nconst signalHandlers = new Map()\nlet debounceTimer\nlet pending = false\nlet pumping = false\nlet generation = 0\nlet stopping = false\nlet finish\nconst signalChild = (tracked, signal) => {\n  const pid = tracked.child.pid\n  if (pid === undefined || tracked.exited) { return }\n  if (process.platform === 'win32') { tracked.child.kill(signal); return }\n  try { process.kill(-pid, signal) } catch (error) { if (error?.code !== 'ESRCH') { tracked.child.kill(signal) } }\n}\nconst terminateChild = (tracked) => {\n  tracked.cancelled = true\n  signalChild(tracked, 'SIGTERM')\n  if (tracked.killTimer !== undefined) { return }\n  tracked.killTimer = setTimeout(() => {\n    tracked.killTimer = undefined\n    if (!tracked.exited) { signalChild(tracked, 'SIGKILL') }\n  }, 2000)\n  tracked.killTimer.unref()\n}\nconst cancelRunning = () => { for (const tracked of running) { terminateChild(tracked) } }\nconst releaseChild = (tracked) => {\n  tracked.exited = true\n  if (tracked.killTimer !== undefined) { clearTimeout(tracked.killTimer); tracked.killTimer = undefined }\n  running.delete(tracked)\n}\nconst runOne = async (file, runGeneration) => {\n  if (stopping || runGeneration !== generation) { return }\n  const absolute = resolve(root, file)\n  const cwd = await nearestMiseRoot(dirname(absolute))\n  if (stopping || runGeneration !== generation) { return }\n  const child = spawn(process.execPath, [refuseAFileThatRanNoTest, absolute], { cwd, env: environment, stdio: 'inherit', detached: process.platform !== 'win32' })\n  const tracked = { child, file, cancelled: false, exited: false, killTimer: undefined }\n  running.add(tracked)\n  try {\n    await once(child, 'close')\n    const code = child.exitCode\n    const signal = child.signalCode\n    releaseChild(tracked)\n    if (code !== 0 && !tracked.cancelled && !stopping) {\n      const reason = code === null ? `signal ${signal ?? 'unknown'}` : `exit code ${code}`\n      console.error(`watch:test:unit: ${file} failed (${reason})`)\n    }\n  } catch (error) {\n    releaseChild(tracked)\n    if (!tracked.cancelled && !stopping) { console.error(`watch:test:unit: ${file} could not start or be observed: ${String(error)}`) }\n  }\n}\nconst runSelected = async (runGeneration) => {\n  const selected = [...files]\n  const { workers } = await fileWorkerPlan(selected.length)\n  console.error(`watch:test:unit: running ${selected.length} test file(s)`)\n  let next = 0\n  const worker = async () => {\n    while (next < selected.length) {\n      if (stopping || runGeneration !== generation) { return }\n      const file = selected[next]\n      next += 1\n      await runOne(file, runGeneration)\n    }\n  }\n  await Promise.all(Array.from({ length: workers }, () => worker()))\n}\nconst pump = async () => {\n  while (pending && !stopping) {\n    pending = false\n    const runGeneration = generation\n    await runSelected(runGeneration)\n  }\n  pumping = false\n}\nconst requestRun = (cancelCurrent) => {\n  if (stopping) { return }\n  pending = true\n  if (cancelCurrent) { generation += 1; cancelRunning() }\n  if (pumping) { return }\n  pumping = true\n  void (async () => {\n    try { await pump() } catch (error) { console.error(`watch:test:unit: coordinator failed: ${String(error)}`); pumping = false }\n  })()\n}\nconst scheduleRun = () => {\n  if (stopping) { return }\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer) }\n  debounceTimer = setTimeout(() => { debounceTimer = undefined; requestRun(true) }, 100)\n}\nfor (const target of watchTargets) {\n  try {\n    const watcher = watch(target.directory, { recursive: target.recursive }, (_event, filename) => {\n      if (filename !== null && isIgnoredWatchPath(filename)) { return }\n      scheduleRun()\n    })\n    watcher.on('error', (error) => console.error(`watch:test:unit: watcher error in ${target.directory}: ${String(error)}`))\n    watchers.push(watcher)\n  } catch (error) {\n    console.error(`watch:test:unit: cannot watch ${target.directory}: ${String(error)}`)\n  }\n}\nconst shutdown = async () => {\n  if (stopping) { return }\n  stopping = true\n  generation += 1\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer); debounceTimer = undefined }\n  for (const watcher of watchers) { watcher.close() }\n  watchers.length = 0\n  for (const [signal, handler] of signalHandlers) { process.off(signal, handler) }\n  signalHandlers.clear()\n  cancelRunning()\n  if (running.size > 0) {\n    const closed = Promise.all(Array.from(running, (tracked) => tracked.exited ? Promise.resolve() : once(tracked.child, 'close').catch(() => {})))\n    const grace = new Promise((resolveGrace) => { const timer = setTimeout(resolveGrace, 2000); timer.unref() })\n    await Promise.race([closed, grace])\n  }\n  for (const tracked of running) { if (!tracked.exited) { signalChild(tracked, 'SIGKILL') } }\n  finish?.()\n}\nconst stopped = new Promise((resolveStop) => { finish = resolveStop })\nfor (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n  const handler = () => { void shutdown() }\n  process.on(signal, handler)\n  signalHandlers.set(signal, handler)\n}\nrequestRun(false)\nawait stopped"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\n\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\nconst { homedir } = await import('node:os')\nconst { dirname, join: joinTestPath, resolve: resolveTestPath } = await import('node:path')\nconst { chmodSync, existsSync: testPathExists, mkdirSync, readFileSync } = await import('node:fs')\nconst { existsSync: allowancePathExists } = await import('node:fs')\nconst { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')\nconst findAllowanceRoot = (start) => {\n  let current = resolveAllowancePath(start)\n  while (!allowancePathExists(joinAllowancePath(current, 'pants.toml'))) {\n    const parent = resolveAllowancePath(current, '..')\n    if (parent === current) { return resolveAllowancePath(start) }\n    current = parent\n  }\n  return current\n}\nconst allowanceMonorepoRoot = findAllowanceRoot(process.cwd())\nconst allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'processor-allowance.ts')\nconst availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()\n\n// Every test file is started with the preload that fails one ending with status 0 without having run a test.\nconst refuseAFileThatRanNoTest = '--import=' + process.getBuiltinModule('node:url').pathToFileURL(joinAllowancePath(allowanceMonorepoRoot, 'package', 'test-harness', 'core', 'src', 'refuse-a-test-file-that-ran-no-test.ts')).href\nconst testFileCwd = (file) => {\n  let current = dirname(resolveTestPath(file))\n  while (true) {\n    if (testPathExists(joinTestPath(current, 'BUILD'))) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return process.cwd() }\n    current = parent\n  }\n}\nconst testRunEnv = () => {\n  const env = { ...process.env }\n  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) { return env }\n  const agentScratch = joinTestPath(homedir(), 'temp', 'agent')\n  mkdirSync(agentScratch, { recursive: true, mode: 0o700 })\n  chmodSync(agentScratch, 0o700)\n  const stamp = new Date().toISOString().replaceAll(':', '-')\n  const runLogDirectory = joinTestPath(agentScratch, 'module-test-logs', `${stamp}-${process.pid}`)\n  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700 })\n  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory\n  return env\n}\n// Optional cap on concurrent test files, for a package whose test files start many processes. A control group counts threads\n// as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can\n// start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file\n// needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.\n// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape\n// would be consumed by TOML before JavaScript sees it.\nconst plannedShare = 0.8\n// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host\n// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.\nconst ownCgroupDirectory = () => {\n  try {\n    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))\n    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`\n  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }\n}\nconst nearestPidsLimit = (directory) => {\n  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }\n  let limit = Number.NaN\n  try { limit = Number(readFileSync(`${directory}/pids.max`, 'utf8').trim()) } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/pids.max: ${String(error)}`) } }\n  if (Number.isInteger(limit) && limit > 0) { return limit }\n  return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))\n}\nconst ownPidsLimit = () => {\n  const directory = ownCgroupDirectory()\n  return directory === undefined ? undefined : nearestPidsLimit(directory)\n}\nconst fileWorkerPlan = async (fileCount) => {\n  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount))\n  const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)\n  const limit = ownPidsLimit()\n  if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }\n  const budget = Math.floor(limit * plannedShare)\n  return { workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks))), budget }\n}\nconst runTestFiles = async (files, nodeArgs) => {\n  if (files.length === 0) { throw new Error('test files failed: no test files to run') }\n  const env = testRunEnv()\n  const plan = await fileWorkerPlan(files.length)\n  const limit = plan.workers\n  if (plan.budget !== undefined) {\n    // Tells the test files how wide the run is and how many tasks it may hold, so that each can size what it starts.\n    env.MONOCHROMATIC_TEST_FILE_WORKERS = String(limit)\n    env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget)\n  }\n  const failures = []\n  const running = new Set()\n  // A killed run leaves no test file behind: the runner passes its end on to every file it started.\n  const endAll = () => { for (const proc of running) { proc.kill('SIGKILL') } }\n  process.on('exit', endAll)\n  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n    process.once(signal, () => { endAll(); process.kill(process.pid, signal) })\n  }\n  let next = 0\n  const worker = async () => {\n    while (next < files.length) {\n      const file = resolveTestPath(files[next])\n      next += 1\n      const proc = spawn('node', [refuseAFileThatRanNoTest, ...nodeArgs, file], { cwd: testFileCwd(file), stdio: 'inherit', env })\n      running.add(proc)\n      const [code] = await once(proc, 'exit')\n      running.delete(proc)\n      if (code !== 0) { failures.push(file) }\n    }\n  }\n  await Promise.all(Array.from({ length: limit }, worker))\n  if (failures.length > 0) { throw new Error(`test files failed: ${failures.join(', ')}`) }\n}\n\nconst { watch } = await import('node:fs')\nconst { glob, stat } = await import('node:fs/promises')\nconst { relative, sep } = await import('node:path')\nconst join = joinTestPath\nconst resolve = resolveTestPath\nconst args = []\nconst all = ('' ?? '').trim() === 'true'\nconst archived = ('' ?? '').trim() === 'true'\nconst root = process.cwd() ?? process.cwd()\nconst isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')\n\nlet files\nif (args.length === 0) {\n  files = []\n  for await (const file of glob('**/*.unit.test.ts', { cwd: root, exclude: (name) => name.includes('node_modules') })) {\n    if (!archived && isInactiveTest(file)) { continue }\n    if (!all && file.includes('.expensive.')) { continue }\n    files.push(file)\n  }\n  if (files.length === 0) { throw new Error('watch:test:unit found no matching *.unit.test.ts file') }\n} else {\n  files = args.map((file) => resolve(root, file))\n}\nconst includeArchived = archived || files.some((file) => isInactiveTest(file.startsWith(root) ? relative(root, file) : file))\n// One coordinator watches the active package trees recursively and reruns the selected files in a bounded pool.\nconst IGNORED_DIRECTORIES = new Set(['.cache', '.claude', '.git', '.turbo', 'coverage', 'dist', 'node_modules', 'target'])\nconst WATCH_TREES = includeArchived ? ['package', 'package-paused', 'package-deprecated'] : ['package']\nconst watchTargets = []\nfor (const tree of WATCH_TREES) {\n  const directory = join(root, tree)\n  const metadata = await stat(directory, { throwIfNoEntry: false })\n  if (metadata?.isDirectory() === true) { watchTargets.push({ directory, recursive: true }) }\n}\nfor (const file of files) {\n  const absolute = resolve(root, file)\n  const covered = watchTargets.some((target) => absolute.startsWith(`${target.directory}${sep}`))\n  if (!covered) {\n    const directory = dirname(absolute)\n    if (!watchTargets.some((target) => target.directory === directory)) { watchTargets.push({ directory, recursive: false }) }\n  }\n}\nconst isIgnoredWatchPath = (filename) => String(filename).split(sep).some((part) => IGNORED_DIRECTORIES.has(part))\nconst environment = testRunEnv()\nconst nearestMiseRoot = async (start) => {\n  let current = start\n  while (true) {\n    if ((await stat(join(current, 'BUILD'), { throwIfNoEntry: false })) !== undefined) { return current }\n    const parent = dirname(current)\n    if (parent === current) { return root }\n    current = parent\n  }\n}\nconst running = new Set()\nconst watchers = []\nconst signalHandlers = new Map()\nlet debounceTimer\nlet pending = false\nlet pumping = false\nlet generation = 0\nlet stopping = false\nlet finish\nconst signalChild = (tracked, signal) => {\n  const pid = tracked.child.pid\n  if (pid === undefined || tracked.exited) { return }\n  if (process.platform === 'win32') { tracked.child.kill(signal); return }\n  try { process.kill(-pid, signal) } catch (error) { if (error?.code !== 'ESRCH') { tracked.child.kill(signal) } }\n}\nconst terminateChild = (tracked) => {\n  tracked.cancelled = true\n  signalChild(tracked, 'SIGTERM')\n  if (tracked.killTimer !== undefined) { return }\n  tracked.killTimer = setTimeout(() => {\n    tracked.killTimer = undefined\n    if (!tracked.exited) { signalChild(tracked, 'SIGKILL') }\n  }, 2000)\n  tracked.killTimer.unref()\n}\nconst cancelRunning = () => { for (const tracked of running) { terminateChild(tracked) } }\nconst releaseChild = (tracked) => {\n  tracked.exited = true\n  if (tracked.killTimer !== undefined) { clearTimeout(tracked.killTimer); tracked.killTimer = undefined }\n  running.delete(tracked)\n}\nconst runOne = async (file, runGeneration) => {\n  if (stopping || runGeneration !== generation) { return }\n  const absolute = resolve(root, file)\n  const cwd = await nearestMiseRoot(dirname(absolute))\n  if (stopping || runGeneration !== generation) { return }\n  const child = spawn(process.execPath, [refuseAFileThatRanNoTest, absolute], { cwd, env: environment, stdio: 'inherit', detached: process.platform !== 'win32' })\n  const tracked = { child, file, cancelled: false, exited: false, killTimer: undefined }\n  running.add(tracked)\n  try {\n    await once(child, 'close')\n    const code = child.exitCode\n    const signal = child.signalCode\n    releaseChild(tracked)\n    if (code !== 0 && !tracked.cancelled && !stopping) {\n      const reason = code === null ? `signal ${signal ?? 'unknown'}` : `exit code ${code}`\n      console.error(`watch:test:unit: ${file} failed (${reason})`)\n    }\n  } catch (error) {\n    releaseChild(tracked)\n    if (!tracked.cancelled && !stopping) { console.error(`watch:test:unit: ${file} could not start or be observed: ${String(error)}`) }\n  }\n}\nconst runSelected = async (runGeneration) => {\n  const selected = [...files]\n  const { workers } = await fileWorkerPlan(selected.length)\n  console.error(`watch:test:unit: running ${selected.length} test file(s)`)\n  let next = 0\n  const worker = async () => {\n    while (next < selected.length) {\n      if (stopping || runGeneration !== generation) { return }\n      const file = selected[next]\n      next += 1\n      await runOne(file, runGeneration)\n    }\n  }\n  await Promise.all(Array.from({ length: workers }, () => worker()))\n}\nconst pump = async () => {\n  while (pending && !stopping) {\n    pending = false\n    const runGeneration = generation\n    await runSelected(runGeneration)\n  }\n  pumping = false\n}\nconst requestRun = (cancelCurrent) => {\n  if (stopping) { return }\n  pending = true\n  if (cancelCurrent) { generation += 1; cancelRunning() }\n  if (pumping) { return }\n  pumping = true\n  void (async () => {\n    try { await pump() } catch (error) { console.error(`watch:test:unit: coordinator failed: ${String(error)}`); pumping = false }\n  })()\n}\nconst scheduleRun = () => {\n  if (stopping) { return }\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer) }\n  debounceTimer = setTimeout(() => { debounceTimer = undefined; requestRun(true) }, 100)\n}\nfor (const target of watchTargets) {\n  try {\n    const watcher = watch(target.directory, { recursive: target.recursive }, (_event, filename) => {\n      if (filename !== null && isIgnoredWatchPath(filename)) { return }\n      scheduleRun()\n    })\n    watcher.on('error', (error) => console.error(`watch:test:unit: watcher error in ${target.directory}: ${String(error)}`))\n    watchers.push(watcher)\n  } catch (error) {\n    console.error(`watch:test:unit: cannot watch ${target.directory}: ${String(error)}`)\n  }\n}\nconst shutdown = async () => {\n  if (stopping) { return }\n  stopping = true\n  generation += 1\n  if (debounceTimer !== undefined) { clearTimeout(debounceTimer); debounceTimer = undefined }\n  for (const watcher of watchers) { watcher.close() }\n  watchers.length = 0\n  for (const [signal, handler] of signalHandlers) { process.off(signal, handler) }\n  signalHandlers.clear()\n  cancelRunning()\n  if (running.size > 0) {\n    const closed = Promise.all(Array.from(running, (tracked) => tracked.exited ? Promise.resolve() : once(tracked.child, 'close').catch(() => {})))\n    const grace = new Promise((resolveGrace) => { const timer = setTimeout(resolveGrace, 2000); timer.unref() })\n    await Promise.race([closed, grace])\n  }\n  for (const tracked of running) { if (!tracked.exited) { signalChild(tracked, 'SIGKILL') } }\n  finish?.()\n}\nconst stopped = new Promise((resolveStop) => { finish = resolveStop })\nfor (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {\n  const handler = () => { void shutdown() }\n  process.on(signal, handler)\n  signalHandlers.set(signal, handler)\n}\nrequestRun(false)\nawait stopped",
+    ],
     execution_dependencies=["//:gitignore", ":_watch.buildAndTest_step_0"],
     log_output=True,
     timeout=86400,
@@ -1228,12 +8027,303 @@ adhoc_tool(
     name="_lint_step_0",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=["//:gitignore", "//package/advisor/claude-code-mcp:lint", "//package/advisor/core:lint", "//package/advisor/dsh-plugin:lint", "//package/advisor/evidence-size:lint", "//package/advisor/pi-plugin:lint", "//package/advisor/reviewer-prompt:lint", "//package/agent-harness-shared/config-file:lint", "//package/agent-harness-shared/current-time-context:lint", "//package/agent-harness-shared/model-selection:lint", "//package/agent-harness-shared/neuralwatt-listing:lint", "//package/agent-harness-shared/qwen-token-plan-individual-listing:lint", "//package/agent-harness-shared/session-discovery:lint", "//package/agent-harness-shared/shell-command-analyzer:lint", "//package/agent-harness-shared/terminal-title:lint", "//package/agent-harness-shared/text-scan:lint", "//package/agent-harness-shared/truncate:lint", "//package/agent-harness-shared/usage-projection:lint", "//package/android-exempt-unused/cli:lint", "//package/array-at/core:lint", "//package/async-iter/core:lint", "//package/async-prompt/cli:lint", "//package/async-time/core:lint", "//package/backup-path/cli:lint", "//package/before-enter/cli:lint", "//package/browser-selector/desktop-app:lint", "//package/browserslist/core-rust:lint", "//package/cachyos-image/core:lint", "//package/cargo-shadow/cli:lint", "//package/catalog-specifier/core-rust:lint", "//package/caught-value/core:lint", "//package/chromapm/cli:lint", "//package/claude-code-plugin/bash-output-filter:lint", "//package/claude-code-plugin/claude-spawn:lint", "//package/claude-code-plugin/correction-reminder:lint", "//package/claude-code-plugin/cost-dismissal:lint", "//package/claude-code-plugin/guardrail:lint", "//package/claude-code-plugin/hook-type:lint", "//package/claude-code-plugin/prompt-time:lint", "//package/claude-code-plugin/session-start-housekeeping:lint", "//package/claude-code-plugin/session-transcript:lint", "//package/claude-code-plugin/source:lint", "//package/claude-code-plugin/statusline:lint", "//package/claude-code-plugin/stop-reminder:lint", "//package/claude-code-plugin/terminal-title:lint", "//package/claude-cpu-cap/daemon:lint", "//package/cloudflare-worker/rand:lint", "//package/codex-plugin/bash-limit:lint", "//package/config/dprint:lint", "//package/config/lfs-r2-worker:lint", "//package/config/opensnitch-ebpf-module-rebuild:lint", "//package/config/oxlint:lint", "//package/config/pnpr:lint", "//package/config/rolldown:lint", "//package/config/tofu:lint", "//package/config/typescript:lint", "//package/const/core:lint", "//package/container-limit/core:lint", "//package/cpu-temperature/cli:lint", "//package/crate-release/cli:lint", "//package/css/cli:lint", "//package/css/core-edit.bench:lint", "//package/css/core-edit.conformance:lint", "//package/css/core-edit.fuzz:lint", "//package/css/core-edit:lint", "//package/dependency-catalog/cli-cube:lint", "//package/dependency-catalog/cli-tighten.matrix:lint", "//package/dependency-catalog/cli-tighten:lint", "//package/dependency-catalog/core-native:lint", "//package/dependency-catalog/core-pnpm:lint", "//package/dependency-catalog/core-rust:lint", "//package/dependent-version-bump-check/core-rust:lint", "//package/deps-update/cli:lint", "//package/desktop-notification/c-library:lint", "//package/desktop-notification/core:lint", "//package/disposable-test-folders/core-rust:lint", "//package/drive-answer/core-rust:lint", "//package/drive-unmount-notice/core-rust:lint", "//package/dom/core:lint", "//package/done/app:lint", "//package/done/variant-postcss:lint", "//package/doodle-widget/app:lint", "//package/dsh-plugin/cost-dismissal:lint", "//package/dsh-plugin/neuralwatt:lint", "//package/dsh-plugin/qwen-token-plan-individual:lint", "//package/electron-infra/app-counter:lint", "//package/electron-infra/core:lint", "//package/env-local-json/core:lint", "//package/environment/launcher:lint", "//package/figma/kiwi:lint", "//package/figma/to-penpot:lint", "//package/file-enforcer/cli:lint", "//package/file-enforcer/core-rust:lint", "//package/debounced-folder-watch/core-rust:lint", "//package/file-read-ahead/core-rust:lint", "//package/file-manager/app:lint", "//package/file-manager/variant-electron:lint", "//package/file-manager/variant-gtk-sticky:lint", "//package/file-manager/variant-qt:lint", "//package/firewall/ivpn-ipv6-rule-repair:lint", "//package/fix-packages-after-copying-a-folder/core-rust:lint", "//package/forbidden-strings/cli:lint", "//package/forbidden-strings/core.bench:lint", "//package/forbidden-strings/core.fuzz:lint", "//package/forbidden-strings/core:lint", "//package/fs-id/c-library:lint", "//package/fs-id/cli:lint", "//package/fs-id/core-rust:lint", "//package/fs-id/core:lint", "//package/fs-path/core:lint", "//package/function-arity/core:lint", "//package/fuzz/coverage-gate:lint", "//package/fy/cli-rust:lint", "//package/fy/cli:lint", "//package/garage-file-sync/linux-client:lint", "//package/git-clone-size/cli:lint", "//package/git-executable/core:lint", "//package/git-policy/cli.fuzz:lint", "//package/git-policy/cli:lint", "//package/hardware-error/watch:lint", "//package/hyperscript/core:lint", "//package/i18n-compose/core:lint", "//package/ide/app:lint", "//package/imitated-storage/core:lint", "//package/installing-a-user-unit/core-rust:lint", "//package/intellij-plugin/islands-black:lint", "//package/jsonc-edit/core-rust:lint", "//package/jsonc-edit/core-ts.bench:lint", "//package/jsonc-edit/core-ts.conformance:lint", "//package/jsonc-edit/core-ts.fuzz:lint", "//package/jsonc-edit/core-ts:lint", "//package/kv-store/core:lint", "//package/kv-store/memoize:lint", "//package/kwin/key-helper:lint", "//package/linter/kotlin:lint", "//package/linter/monochromatic-lint-closure:lint", "//package/linter/monochromatic-lint:lint", "//package/llm/image-diff:lint", "//package/llm/llm-type:lint", "//package/llm/token-count:lint", "//package/logger/core.fuzz:lint", "//package/logger/core:lint", "//package/mcp/mvm:lint", "//package/mcp/stdio:lint", "//package/monorepo-task/core-exec:lint", "//package/music-player/android-app/uniffi-bindgen:lint", "//package/mounted-volumes/core-rust:lint", "//package/music-player/android-app:lint", "//package/music-player/design:lint", "//package/music-player/desktop-app:lint", "//package/music-player/desktop-e2e:lint", "//package/music-player/readme-gallery:lint", "//package/music-player/search-core:lint", "//package/music-player/truepeak-core.bench:lint", "//package/music-player/truepeak-core:lint", "//package/mutation-test/cli-cargo-mutants:lint", "//package/mutation-test/cli-unused-export:lint", "//package/mutation-test/cli.fixture:lint", "//package/mutation-test/cli:lint", "//package/mvm/cli:lint", "//package/mvm/guest-name:lint", "//package/named-error/core:lint", "//package/nested-wayland-session/cli:lint", "//package/nested-wayland-session/starting-a-program-in-a-test-rust:lint", "//package/null-record/core:lint", "//package/numeric-format/core:lint", "//package/observable/core:lint", "//package/old-leftover-removal/core-rust:lint", "//package/open-code-review-issue/cli:lint", "//package/or-throw/core:lint", "//package/ownership-marker/foreign-borrowed:lint", "//package/oxlint-plugin/no-restricted-syntax:lint", "//package/oxlint-plugin/prefer-readonly-parameter-type:lint", "//package/oxlint-plugin/shared:lint", "//package/oxlint-plugin/stylistic:lint", "//package/oxlint-plugin/test-import:lint", "//package/oxlint-plugin/test-support:lint", "//package/oxlint-plugin/tsdoc:lint", "//package/page-weight/cli:lint", "//package/parallel-work-within-a-budget/core-rust:lint", "//package/pi-plugin/agent-settled-notification:lint", "//package/pi-plugin/ask-user-question:lint", "//package/pi-plugin/auto-mode:lint", "//package/pi-plugin/bash-poke:lint", "//package/pi-plugin/cost-dismissal:lint", "//package/pi-plugin/current-time-context:lint", "//package/pi-plugin/goal:lint", "//package/pi-plugin/guardrail:lint", "//package/pi-plugin/model-retirement:lint", "//package/pi-plugin/neuralwatt:lint", "//package/pi-plugin/openai-fast:lint", "//package/pi-plugin/qwen-token-plan-individual:lint", "//package/pi-plugin/rate-limit-fallback:lint", "//package/pi-plugin/refresh-before-load:lint", "//package/pi-plugin/spawn:lint", "//package/pi-plugin/statusline:lint", "//package/pi-plugin/terminal-title:lint", "//package/pi-plugin/thinking-default:lint", "//package/pi-plugin/vercel-token-pass:lint", "//package/pi-shared/extension-verification:lint", "//package/pi-shared/model-pool:lint", "//package/pi-shared/model-review:lint", "//package/pi-shared/subagent-driver:lint", "//package/pipe/core:lint", "//package/plasma/systemtray-two-rows:lint", "//package/pnpm-override/shim-katex:lint", "//package/pnpm-override/shim-node-domexception:lint", "//package/pnpm-override/shim-proper-lockfile:lint", "//package/pnpm-override/shim-readable-stream:lint", "//package/pnpm-override/shim-ungap-structured-clone:lint", "//package/pnpm-override/stub-silent:lint", "//package/pnpm-override/stub-throwing:lint", "//package/pnpm-shadow/cli:lint", "//package/podman/lean:lint", "//package/repository-link/check:lint", "//package/repository-move/cli:lint", "//package/rgffplay/cli:lint", "//package/rss/app:lint", "//package/runtime-error/bun:lint", "//package/scratch/parent:lint", "//package/search-fetch/cli:lint", "//package/search-fetch/core:lint", "//package/search-fetch/mcp:lint", "//package/search-fetch/pi-plugin:lint", "//package/search-shadow/cli:lint", "//package/shell-argument/core:lint", "//package/ssg/aquati.cat:lint", "//package/starting-and-watching-programs/core-rust:lint", "//package/syllable-break-demo/app:lint", "//package/terminal-exec/cli:lint", "//package/terminal-recording/player-page:lint", "//package/terminal-recording/readme-images:lint", "//package/terminal-recording/recorder:lint", "//package/terminal-recording/windows-desktop-video:lint", "//package/terminal/app:lint", "//package/test-fixture/data-sequence:lint", "//package/test-fixture/oxlint-tsdoc:lint", "//package/test-harness/core-diagnostic:lint", "//package/test-harness/core-expect:lint", "//package/test-harness/core-matrix:lint", "//package/test-harness/core-sandbox:lint", "//package/test-harness/core:lint", "//package/throws/core:lint", "//package/toml-edit/core.conformance:lint", "//package/toml-edit/core.fuzz:lint", "//package/toml-edit/core:lint", "//package/type-guard/core:lint", "//package/typeface/aquaticat:lint", "//package/upstream-fork/conf.fuzz:lint", "//package/upstream-fork/conf:lint", "//package/upstream-fork/deepmerge-ts.fuzz:lint", "//package/upstream-fork/make-asynchronous.fuzz:lint", "//package/upstream-fork/make-asynchronous:lint", "//package/upstream-fork/matcher.fuzz:lint", "//package/upstream-fork/matcher:lint", "//package/upstream-fork/p-limit.fuzz:lint", "//package/upstream-fork/p-limit:lint", "//package/upstream-fork/p-map.fuzz:lint", "//package/upstream-fork/p-map:lint", "//package/upstream-fork/p-memoize.fuzz:lint", "//package/upstream-fork/p-memoize:lint", "//package/upstream-fork/pify.fuzz:lint", "//package/upstream-fork/pify:lint", "//package/upstream-fork/quick-lru.fuzz:lint", "//package/upstream-fork/quick-lru:lint", "//package/vm-builder/cli:lint", "//package/vmsync/cli:lint", "//package/watch-restart/cli:lint", "//package/wc/app:lint", "//package/wg/cli-allowedips:lint", "//package/wg/cli-quicker-exempt:lint", "//package/wg/cli-quicker:lint", "//package/wg/core-allowedips:lint", "//package/windows-firewall/command-app:lint", "//package/windows-firewall/pop-up-app:lint", "//package/windows-firewall/rule-core-rust:lint", "//package/windows-firewall/service-app:lint", "//package/windows-firewall/service-messages-rust:lint", "//package/windows-firewall/windows-access-rust:lint", "//package/xml-edit/core-rust:lint", "//package/zfs/request-to-openzfs-kernel-device:lint", "//package/zip-writer/core:lint"],
+    execution_dependencies=[
+        "//:gitignore",
+        "//package/advisor/claude-code-mcp:lint",
+        "//package/advisor/core:lint",
+        "//package/advisor/dsh-plugin:lint",
+        "//package/advisor/evidence-size:lint",
+        "//package/advisor/pi-plugin:lint",
+        "//package/advisor/reviewer-prompt:lint",
+        "//package/agent-harness-shared/config-file:lint",
+        "//package/agent-harness-shared/current-time-context:lint",
+        "//package/agent-harness-shared/model-selection:lint",
+        "//package/agent-harness-shared/neuralwatt-listing:lint",
+        "//package/agent-harness-shared/qwen-token-plan-individual-listing:lint",
+        "//package/agent-harness-shared/session-discovery:lint",
+        "//package/agent-harness-shared/shell-command-analyzer:lint",
+        "//package/agent-harness-shared/terminal-title:lint",
+        "//package/agent-harness-shared/text-scan:lint",
+        "//package/agent-harness-shared/truncate:lint",
+        "//package/agent-harness-shared/usage-projection:lint",
+        "//package/android-exempt-unused/cli:lint",
+        "//package/array-at/core:lint",
+        "//package/async-iter/core:lint",
+        "//package/async-prompt/cli:lint",
+        "//package/async-time/core:lint",
+        "//package/backup-path/cli:lint",
+        "//package/before-enter/cli:lint",
+        "//package/browser-selector/desktop-app:lint",
+        "//package/browserslist/core-rust:lint",
+        "//package/cachyos-image/core:lint",
+        "//package/cargo-shadow/cli:lint",
+        "//package/catalog-specifier/core-rust:lint",
+        "//package/caught-value/core:lint",
+        "//package/chromapm/cli:lint",
+        "//package/claude-code-plugin/bash-output-filter:lint",
+        "//package/claude-code-plugin/claude-spawn:lint",
+        "//package/claude-code-plugin/correction-reminder:lint",
+        "//package/claude-code-plugin/cost-dismissal:lint",
+        "//package/claude-code-plugin/guardrail:lint",
+        "//package/claude-code-plugin/hook-type:lint",
+        "//package/claude-code-plugin/prompt-time:lint",
+        "//package/claude-code-plugin/session-start-housekeeping:lint",
+        "//package/claude-code-plugin/session-transcript:lint",
+        "//package/claude-code-plugin/source:lint",
+        "//package/claude-code-plugin/statusline:lint",
+        "//package/claude-code-plugin/stop-reminder:lint",
+        "//package/claude-code-plugin/terminal-title:lint",
+        "//package/claude-cpu-cap/daemon:lint",
+        "//package/cloudflare-worker/rand:lint",
+        "//package/codex-plugin/bash-limit:lint",
+        "//package/config/dprint:lint",
+        "//package/config/lfs-r2-worker:lint",
+        "//package/config/opensnitch-ebpf-module-rebuild:lint",
+        "//package/config/oxlint:lint",
+        "//package/config/pnpr:lint",
+        "//package/config/rolldown:lint",
+        "//package/config/tofu:lint",
+        "//package/config/typescript:lint",
+        "//package/const/core:lint",
+        "//package/container-limit/core:lint",
+        "//package/cpu-temperature/cli:lint",
+        "//package/crate-release/cli:lint",
+        "//package/css/cli:lint",
+        "//package/css/core-edit.bench:lint",
+        "//package/css/core-edit.conformance:lint",
+        "//package/css/core-edit.fuzz:lint",
+        "//package/css/core-edit:lint",
+        "//package/dependency-catalog/cli-cube:lint",
+        "//package/dependency-catalog/cli-tighten.matrix:lint",
+        "//package/dependency-catalog/cli-tighten:lint",
+        "//package/dependency-catalog/core-native:lint",
+        "//package/dependency-catalog/core-pnpm:lint",
+        "//package/dependency-catalog/core-rust:lint",
+        "//package/dependent-version-bump-check/core-rust:lint",
+        "//package/deps-update/cli:lint",
+        "//package/desktop-notification/c-library:lint",
+        "//package/desktop-notification/core:lint",
+        "//package/disposable-test-folders/core-rust:lint",
+        "//package/drive-answer/core-rust:lint",
+        "//package/drive-unmount-notice/core-rust:lint",
+        "//package/dom/core:lint",
+        "//package/done/app:lint",
+        "//package/done/variant-postcss:lint",
+        "//package/doodle-widget/app:lint",
+        "//package/dsh-plugin/cost-dismissal:lint",
+        "//package/dsh-plugin/neuralwatt:lint",
+        "//package/dsh-plugin/qwen-token-plan-individual:lint",
+        "//package/electron-infra/app-counter:lint",
+        "//package/electron-infra/core:lint",
+        "//package/env-local-json/core:lint",
+        "//package/environment/launcher:lint",
+        "//package/figma/kiwi:lint",
+        "//package/figma/to-penpot:lint",
+        "//package/file-enforcer/cli:lint",
+        "//package/file-enforcer/core-rust:lint",
+        "//package/debounced-folder-watch/core-rust:lint",
+        "//package/file-read-ahead/core-rust:lint",
+        "//package/file-manager/app:lint",
+        "//package/file-manager/variant-electron:lint",
+        "//package/file-manager/variant-gtk-sticky:lint",
+        "//package/file-manager/variant-qt:lint",
+        "//package/firewall/ivpn-ipv6-rule-repair:lint",
+        "//package/fix-packages-after-copying-a-folder/core-rust:lint",
+        "//package/forbidden-strings/cli:lint",
+        "//package/forbidden-strings/core.bench:lint",
+        "//package/forbidden-strings/core.fuzz:lint",
+        "//package/forbidden-strings/core:lint",
+        "//package/fs-id/c-library:lint",
+        "//package/fs-id/cli:lint",
+        "//package/fs-id/core-rust:lint",
+        "//package/fs-id/core:lint",
+        "//package/fs-path/core:lint",
+        "//package/function-arity/core:lint",
+        "//package/fuzz/coverage-gate:lint",
+        "//package/fy/cli-rust:lint",
+        "//package/fy/cli:lint",
+        "//package/garage-file-sync/linux-client:lint",
+        "//package/git-clone-size/cli:lint",
+        "//package/git-executable/core:lint",
+        "//package/git-policy/cli.fuzz:lint",
+        "//package/git-policy/cli:lint",
+        "//package/hardware-error/watch:lint",
+        "//package/hyperscript/core:lint",
+        "//package/i18n-compose/core:lint",
+        "//package/ide/app:lint",
+        "//package/imitated-storage/core:lint",
+        "//package/installing-a-user-unit/core-rust:lint",
+        "//package/intellij-plugin/islands-black:lint",
+        "//package/jsonc-edit/core-rust:lint",
+        "//package/jsonc-edit/core-ts.bench:lint",
+        "//package/jsonc-edit/core-ts.conformance:lint",
+        "//package/jsonc-edit/core-ts.fuzz:lint",
+        "//package/jsonc-edit/core-ts:lint",
+        "//package/kv-store/core:lint",
+        "//package/kv-store/memoize:lint",
+        "//package/kwin/key-helper:lint",
+        "//package/linter/kotlin:lint",
+        "//package/linter/monochromatic-lint-closure:lint",
+        "//package/linter/monochromatic-lint:lint",
+        "//package/llm/image-diff:lint",
+        "//package/llm/llm-type:lint",
+        "//package/llm/token-count:lint",
+        "//package/logger/core.fuzz:lint",
+        "//package/logger/core:lint",
+        "//package/mcp/mvm:lint",
+        "//package/mcp/stdio:lint",
+        "//package/monorepo-task/core-exec:lint",
+        "//package/music-player/android-app/uniffi-bindgen:lint",
+        "//package/mounted-volumes/core-rust:lint",
+        "//package/music-player/android-app:lint",
+        "//package/music-player/design:lint",
+        "//package/music-player/desktop-app:lint",
+        "//package/music-player/desktop-e2e:lint",
+        "//package/music-player/readme-gallery:lint",
+        "//package/music-player/search-core:lint",
+        "//package/music-player/truepeak-core.bench:lint",
+        "//package/music-player/truepeak-core:lint",
+        "//package/mutation-test/cli-cargo-mutants:lint",
+        "//package/mutation-test/cli-unused-export:lint",
+        "//package/mutation-test/cli.fixture:lint",
+        "//package/mutation-test/cli:lint",
+        "//package/mvm/cli:lint",
+        "//package/mvm/guest-name:lint",
+        "//package/named-error/core:lint",
+        "//package/nested-wayland-session/cli:lint",
+        "//package/nested-wayland-session/starting-a-program-in-a-test-rust:lint",
+        "//package/null-record/core:lint",
+        "//package/numeric-format/core:lint",
+        "//package/observable/core:lint",
+        "//package/old-leftover-removal/core-rust:lint",
+        "//package/open-code-review-issue/cli:lint",
+        "//package/or-throw/core:lint",
+        "//package/ownership-marker/foreign-borrowed:lint",
+        "//package/oxlint-plugin/no-restricted-syntax:lint",
+        "//package/oxlint-plugin/prefer-readonly-parameter-type:lint",
+        "//package/oxlint-plugin/shared:lint",
+        "//package/oxlint-plugin/stylistic:lint",
+        "//package/oxlint-plugin/test-import:lint",
+        "//package/oxlint-plugin/test-support:lint",
+        "//package/oxlint-plugin/tsdoc:lint",
+        "//package/page-weight/cli:lint",
+        "//package/parallel-work-within-a-budget/core-rust:lint",
+        "//package/pi-plugin/agent-settled-notification:lint",
+        "//package/pi-plugin/ask-user-question:lint",
+        "//package/pi-plugin/auto-mode:lint",
+        "//package/pi-plugin/bash-poke:lint",
+        "//package/pi-plugin/cost-dismissal:lint",
+        "//package/pi-plugin/current-time-context:lint",
+        "//package/pi-plugin/goal:lint",
+        "//package/pi-plugin/guardrail:lint",
+        "//package/pi-plugin/model-retirement:lint",
+        "//package/pi-plugin/neuralwatt:lint",
+        "//package/pi-plugin/openai-fast:lint",
+        "//package/pi-plugin/openference:lint",
+        "//package/pi-plugin/qwen-token-plan-individual:lint",
+        "//package/pi-plugin/rate-limit-fallback:lint",
+        "//package/pi-plugin/refresh-before-load:lint",
+        "//package/pi-plugin/spawn:lint",
+        "//package/pi-plugin/statusline:lint",
+        "//package/pi-plugin/terminal-title:lint",
+        "//package/pi-plugin/thinking-default:lint",
+        "//package/pi-plugin/vercel-token-pass:lint",
+        "//package/pi-shared/extension-verification:lint",
+        "//package/pi-shared/model-pool:lint",
+        "//package/pi-shared/model-review:lint",
+        "//package/pi-shared/subagent-driver:lint",
+        "//package/pipe/core:lint",
+        "//package/plasma/systemtray-two-rows:lint",
+        "//package/pnpm-override/shim-katex:lint",
+        "//package/pnpm-override/shim-node-domexception:lint",
+        "//package/pnpm-override/shim-proper-lockfile:lint",
+        "//package/pnpm-override/shim-readable-stream:lint",
+        "//package/pnpm-override/shim-ungap-structured-clone:lint",
+        "//package/pnpm-override/stub-silent:lint",
+        "//package/pnpm-override/stub-throwing:lint",
+        "//package/pnpm-shadow/cli:lint",
+        "//package/podman/lean:lint",
+        "//package/repository-link/check:lint",
+        "//package/repository-move/cli:lint",
+        "//package/rgffplay/cli:lint",
+        "//package/rss/app:lint",
+        "//package/runtime-error/bun:lint",
+        "//package/scratch/parent:lint",
+        "//package/search-fetch/cli:lint",
+        "//package/search-fetch/core:lint",
+        "//package/search-fetch/mcp:lint",
+        "//package/search-fetch/pi-plugin:lint",
+        "//package/search-shadow/cli:lint",
+        "//package/shell-argument/core:lint",
+        "//package/ssg/aquati.cat:lint",
+        "//package/starting-and-watching-programs/core-rust:lint",
+        "//package/syllable-break-demo/app:lint",
+        "//package/terminal-exec/cli:lint",
+        "//package/terminal-recording/player-page:lint",
+        "//package/terminal-recording/readme-images:lint",
+        "//package/terminal-recording/recorder:lint",
+        "//package/terminal-recording/windows-desktop-video:lint",
+        "//package/terminal/app:lint",
+        "//package/test-fixture/data-sequence:lint",
+        "//package/test-fixture/oxlint-tsdoc:lint",
+        "//package/test-harness/core-diagnostic:lint",
+        "//package/test-harness/core-expect:lint",
+        "//package/test-harness/core-matrix:lint",
+        "//package/test-harness/core-sandbox:lint",
+        "//package/test-harness/core:lint",
+        "//package/throws/core:lint",
+        "//package/toml-edit/core.conformance:lint",
+        "//package/toml-edit/core.fuzz:lint",
+        "//package/toml-edit/core:lint",
+        "//package/type-guard/core:lint",
+        "//package/typeface/aquaticat:lint",
+        "//package/upstream-fork/conf.fuzz:lint",
+        "//package/upstream-fork/conf:lint",
+        "//package/upstream-fork/deepmerge-ts.fuzz:lint",
+        "//package/upstream-fork/make-asynchronous.fuzz:lint",
+        "//package/upstream-fork/make-asynchronous:lint",
+        "//package/upstream-fork/matcher.fuzz:lint",
+        "//package/upstream-fork/matcher:lint",
+        "//package/upstream-fork/p-limit.fuzz:lint",
+        "//package/upstream-fork/p-limit:lint",
+        "//package/upstream-fork/p-map.fuzz:lint",
+        "//package/upstream-fork/p-map:lint",
+        "//package/upstream-fork/p-memoize.fuzz:lint",
+        "//package/upstream-fork/p-memoize:lint",
+        "//package/upstream-fork/pify.fuzz:lint",
+        "//package/upstream-fork/pify:lint",
+        "//package/upstream-fork/quick-lru.fuzz:lint",
+        "//package/upstream-fork/quick-lru:lint",
+        "//package/vm-builder/cli:lint",
+        "//package/vmsync/cli:lint",
+        "//package/watch-restart/cli:lint",
+        "//package/wc/app:lint",
+        "//package/wg/cli-allowedips:lint",
+        "//package/wg/cli-quicker-exempt:lint",
+        "//package/wg/cli-quicker:lint",
+        "//package/wg/core-allowedips:lint",
+        "//package/windows-firewall/command-app:lint",
+        "//package/windows-firewall/pop-up-app:lint",
+        "//package/windows-firewall/rule-core-rust:lint",
+        "//package/windows-firewall/service-app:lint",
+        "//package/windows-firewall/service-messages-rust:lint",
+        "//package/windows-firewall/windows-access-rust:lint",
+        "//package/xml-edit/core-rust:lint",
+        "//package/zfs/request-to-openzfs-kernel-device:lint",
+        "//package/zip-writer/core:lint",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "OXLINT_THREADS=1", "TSRS_SINGLE_THREADED=1"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "OXLINT_THREADS=1",
+        "TSRS_SINGLE_THREADED=1",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -1255,7 +8345,11 @@ adhoc_tool(
 adhoc_tool(
     name="_lint_step_2",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', [])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', [])",
+    ],
     execution_dependencies=["//:gitignore", ":_lint_step_1"],
     log_output=True,
     timeout=900,
@@ -1269,7 +8363,11 @@ adhoc_tool(
 adhoc_tool(
     name="_lint_step_3",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\n\nimport { existsSync, readdirSync, readFileSync } from 'node:fs';\nimport { join, resolve } from 'node:path';\nimport { parse } from 'yaml';\n\nconst ALLOWED_KEYS = new Set([\n  'name',\n  'description',\n  'license',\n  'compatibility',\n  'metadata',\n  'allowed-tools',\n  'owner',\n  'tags',\n  'disable-model-invocation',\n]);\nconst NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/u;\n\nconst passedRoots = [];\nconst roots = passedRoots.length > 0 ? passedRoots : ['.agents/skills'];\nconst problems = [];\nconst warnings = [];\nlet checked = 0;\n\nfor (const root of roots) {\n  const rootDir = resolve(root);\n  if (!existsSync(rootDir)) {\n    problems.push(`${root}: no such skill root`);\n    continue;\n  }\n  for (const entry of readdirSync(rootDir, { withFileTypes: true })) {\n    if (!entry.isDirectory()) continue;\n    const file = join(rootDir, entry.name, 'SKILL.md');\n    if (!existsSync(file)) continue;\n    checked += 1;\n    const text = readFileSync(file, 'utf8');\n    const block = /^---\\r?\\n([\\s\\S]*?)\\r?\\n---/u.exec(text);\n    if (block === null) {\n      problems.push(`${file}: no closed --- frontmatter block`);\n      continue;\n    }\n    let data;\n    try {\n      data = parse(block[1]);\n    } catch (error) {\n      problems.push(`${file}: ${error.code ?? error.name}: ${String(error.message).split('\\n')[0]}`);\n      continue;\n    }\n    if (data === null || typeof data !== 'object' || Array.isArray(data)) {\n      problems.push(`${file}: frontmatter is not a mapping`);\n      continue;\n    }\n    const name = data.name;\n    const description = data.description;\n    if (typeof name !== 'string' || name.length === 0) {\n      problems.push(`${file}: missing name`);\n    } else {\n      if (!NAME_PATTERN.test(name)) problems.push(`${file}: name ${name} is not kebab-case`);\n      if (name.length > 64) problems.push(`${file}: name is ${name.length} characters (max 64)`);\n      if (name !== entry.name) {\n        problems.push(`${file}: name ${name} does not match directory ${entry.name}`);\n      }\n    }\n    if (typeof description !== 'string' || description.length === 0) {\n      problems.push(`${file}: missing description`);\n    } else if (description.length > 1024) {\n      problems.push(`${file}: description is ${description.length} characters (max 1024)`);\n    }\n    for (const key of Object.keys(data)) {\n      if (!ALLOWED_KEYS.has(key)) warnings.push(`${file}: unknown frontmatter key ${key}`);\n    }\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nfor (const warning of warnings) console.error(`warning: ${warning}`);\nconsole.log(\n  `lint:skills: ${checked} SKILL.md files checked, ${problems.length} problems, ${warnings.length} warnings`,\n);\nif (problems.length > 0) process.exitCode = 1;"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\n\nimport { existsSync, readdirSync, readFileSync } from 'node:fs';\nimport { join, resolve } from 'node:path';\nimport { parse } from 'yaml';\n\nconst ALLOWED_KEYS = new Set([\n  'name',\n  'description',\n  'license',\n  'compatibility',\n  'metadata',\n  'allowed-tools',\n  'owner',\n  'tags',\n  'disable-model-invocation',\n]);\nconst NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/u;\n\nconst passedRoots = [];\nconst roots = passedRoots.length > 0 ? passedRoots : ['.agents/skills'];\nconst problems = [];\nconst warnings = [];\nlet checked = 0;\n\nfor (const root of roots) {\n  const rootDir = resolve(root);\n  if (!existsSync(rootDir)) {\n    problems.push(`${root}: no such skill root`);\n    continue;\n  }\n  for (const entry of readdirSync(rootDir, { withFileTypes: true })) {\n    if (!entry.isDirectory()) continue;\n    const file = join(rootDir, entry.name, 'SKILL.md');\n    if (!existsSync(file)) continue;\n    checked += 1;\n    const text = readFileSync(file, 'utf8');\n    const block = /^---\\r?\\n([\\s\\S]*?)\\r?\\n---/u.exec(text);\n    if (block === null) {\n      problems.push(`${file}: no closed --- frontmatter block`);\n      continue;\n    }\n    let data;\n    try {\n      data = parse(block[1]);\n    } catch (error) {\n      problems.push(`${file}: ${error.code ?? error.name}: ${String(error.message).split('\\n')[0]}`);\n      continue;\n    }\n    if (data === null || typeof data !== 'object' || Array.isArray(data)) {\n      problems.push(`${file}: frontmatter is not a mapping`);\n      continue;\n    }\n    const name = data.name;\n    const description = data.description;\n    if (typeof name !== 'string' || name.length === 0) {\n      problems.push(`${file}: missing name`);\n    } else {\n      if (!NAME_PATTERN.test(name)) problems.push(`${file}: name ${name} is not kebab-case`);\n      if (name.length > 64) problems.push(`${file}: name is ${name.length} characters (max 64)`);\n      if (name !== entry.name) {\n        problems.push(`${file}: name ${name} does not match directory ${entry.name}`);\n      }\n    }\n    if (typeof description !== 'string' || description.length === 0) {\n      problems.push(`${file}: missing description`);\n    } else if (description.length > 1024) {\n      problems.push(`${file}: description is ${description.length} characters (max 1024)`);\n    }\n    for (const key of Object.keys(data)) {\n      if (!ALLOWED_KEYS.has(key)) warnings.push(`${file}: unknown frontmatter key ${key}`);\n    }\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nfor (const warning of warnings) console.error(`warning: ${warning}`);\nconsole.log(\n  `lint:skills: ${checked} SKILL.md files checked, ${problems.length} problems, ${warnings.length} warnings`,\n);\nif (problems.length > 0) process.exitCode = 1;",
+    ],
     execution_dependencies=["//:gitignore", ":_lint_step_2"],
     log_output=True,
     timeout=900,
@@ -1283,7 +8381,11 @@ adhoc_tool(
 adhoc_tool(
     name="_lint_step_4",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'lint-agents-rules', [])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'lint-agents-rules', [])",
+    ],
     execution_dependencies=["//:gitignore", ":_lint_step_3"],
     workdir=".",
     environment="workspace",
@@ -1297,7 +8399,11 @@ adhoc_tool(
 adhoc_tool(
     name="_lint_step_5",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nimport { readFileSync } from 'node:fs';\n\nconst RECORD = 'doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md';\nconst ANSWERS = 'doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md';\nconst FORCED = 'package/git-policy/cli/src/worktree_clone_forced_removal/';\n\nconst AMENDED = [\n  {\n    heading: '### How much a forced removal ends in another mount namespace',\n    rule: 'It never falls back to ending every task of the namespace.',\n    answers: [\n      {\n        lines: '1100-1101',\n        quoted:\n          \"the processes of a locked mount namespace that is not the person's own service are ended, which frees the copy;\",\n      },\n    ],\n    release: {\n      place: FORCED + 'holder_endings.rs:343-344',\n      file: FORCED + 'holder_endings.rs',\n      first: 343,\n      last: 344,\n      shows: 'ending: Ending::EndBlockersThenUnmount,',\n    },\n  },\n  {\n    heading: '### Which processes a forced removal never ends',\n    rule:\n      \"a forced removal never ends the caller's session or any ancestor of the command up to the first process, and refuses, naming it, when one of them holds the clone; and it refuses `--force` outright when the command's parent is the service manager, telling the person to run the removal as a child of the process that wants it.\",\n    answers: [\n      {\n        lines: '302-303',\n        quoted: 'Two force does everything. One force - you pick.',\n      },\n      {\n        lines: '325-328',\n        quoted:\n          \"force also ends processes of your own session and the command's own ancestors when they hold the clone, and is accepted under the service manager. The command can then end the shell it runs in before it has finished, leaving a destruction plan for the next run.\",\n      },\n    ],\n    release: {\n      place: FORCED + 'the_never_end_set.rs:14',\n      file: FORCED + 'the_never_end_set.rs',\n      first: 14,\n      last: 14,\n      shows: \"The set is the requester's own unit and not the command's session or its ancestors:\",\n    },\n  },\n];\n\nconst problems = [];\nconst contents = new Map();\n\nfunction textOf(file) {\n  if (!contents.has(file)) {\n    try {\n      contents.set(file, readFileSync(file, 'utf8'));\n    } catch (error) {\n      problems.push(`${file}: cannot be read, so nothing this task holds about it is checked (${error.message})`);\n      contents.set(file, '');\n    }\n  }\n  return contents.get(file);\n}\n\nfunction wordOf(text) {\n  const stripped = text\n    .split('\\n')\n    .map((line) => line.replace(/^ {1,4}/u, '').replace(/^> ?/u, '').replace(/^\\/\\/! ?/u, ''));\n  return stripped.join(' ').split(/\\s+/u).join(' ').trim();\n}\n\nfunction linesHold(file, lines, expected) {\n  const parts = lines.split('-').map((part) => Number(part));\n  const last = parts.length > 1 ? parts[1] : parts[0];\n  const held = textOf(file)\n    .split('\\n')\n    .slice(parts[0] - 1, last)\n    .join('\\n');\n  if (held.length === 0) return false;\n  return wordOf(held).includes(wordOf(expected));\n}\n\nfunction sectionOf(record, heading) {\n  const first = record.indexOf(heading);\n  if (first < 0) return undefined;\n  if (record.indexOf(heading, first + 1) >= 0) return undefined;\n  const after = record.slice(first + heading.length);\n  const next = after.search(/\\n#{2,3} /u);\n  return next < 0 ? after : after.slice(0, next);\n}\n\nconst record = textOf(RECORD);\nlet found = 0;\nfor (const amended of AMENDED) {\n  const section = sectionOf(record, amended.heading);\n  if (section === undefined) {\n    problems.push(`${RECORD}: no single section headed \"${amended.heading}\", so its rule and the note beside it cannot be found`);\n    continue;\n  }\n  const paragraphs = section\n    .split(/\\n\\r?\\n/u)\n    .map((paragraph) => paragraph.trim())\n    .filter((paragraph) => paragraph.length > 0);\n  const wanted = wordOf(amended.rule);\n  const at = paragraphs.findIndex((paragraph) => wordOf(paragraph).includes(wanted));\n  if (at < 0) {\n    problems.push(`${RECORD}: section \"${amended.heading}\" no longer states its rule word for word, so this task cannot tell what a note beside it amends (expected: \"${amended.rule}\")`);\n    continue;\n  }\n  found += 1;\n  const note = wordOf(paragraphs.slice(at + 1).join('\\n\\n'));\n  for (const answer of amended.answers) {\n    const place = `${ANSWERS}:${answer.lines}`;\n    if (!note.includes(place)) {\n      problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" names no ${place}, which is the owner's answer that changed it`);\n    }\n    if (!note.includes(wordOf(answer.quoted))) {\n      problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" quotes none of the words of ${place}, which a reader needs verbatim (\"${answer.quoted}\")`);\n    }\n    if (!linesHold(ANSWERS, answer.lines, answer.quoted)) {\n      problems.push(`${place} no longer holds the words the note quotes (\"${answer.quoted}\"), so the note would misquote the owner`);\n    }\n  }\n  const release = amended.release;\n  if (!note.includes(release.place)) {\n    problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" names no ${release.place}, which is the release line that shows what the build does`);\n  }\n  if (!linesHold(release.file, `${release.first}-${release.last}`, release.shows)) {\n    problems.push(`${release.place} no longer holds \"${release.shows}\", so the note beside the rule is a claim about a line the build does not write`);\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nconst summary = `lint:forced-removal-record-amendments: ${AMENDED.length} amended rules, ${found} found word for word, ${problems.length} problems`;\n// A failing run says its own summary on the same stream as its findings, so a log holding both\n// streams in one file reads in one order rather than the summary standing among its findings.\nif (problems.length > 0 || AMENDED.length === 0) {\n  console.error(summary);\n  process.exitCode = 1;\n} else {\n  console.log(summary);\n}"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nimport { readFileSync } from 'node:fs';\n\nconst RECORD = 'doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md';\nconst ANSWERS = 'doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md';\nconst FORCED = 'package/git-policy/cli/src/worktree_clone_forced_removal/';\n\nconst AMENDED = [\n  {\n    heading: '### How much a forced removal ends in another mount namespace',\n    rule: 'It never falls back to ending every task of the namespace.',\n    answers: [\n      {\n        lines: '1100-1101',\n        quoted:\n          \"the processes of a locked mount namespace that is not the person's own service are ended, which frees the copy;\",\n      },\n    ],\n    release: {\n      place: FORCED + 'holder_endings.rs:343-344',\n      file: FORCED + 'holder_endings.rs',\n      first: 343,\n      last: 344,\n      shows: 'ending: Ending::EndBlockersThenUnmount,',\n    },\n  },\n  {\n    heading: '### Which processes a forced removal never ends',\n    rule:\n      \"a forced removal never ends the caller's session or any ancestor of the command up to the first process, and refuses, naming it, when one of them holds the clone; and it refuses `--force` outright when the command's parent is the service manager, telling the person to run the removal as a child of the process that wants it.\",\n    answers: [\n      {\n        lines: '302-303',\n        quoted: 'Two force does everything. One force - you pick.',\n      },\n      {\n        lines: '325-328',\n        quoted:\n          \"force also ends processes of your own session and the command's own ancestors when they hold the clone, and is accepted under the service manager. The command can then end the shell it runs in before it has finished, leaving a destruction plan for the next run.\",\n      },\n    ],\n    release: {\n      place: FORCED + 'the_never_end_set.rs:14',\n      file: FORCED + 'the_never_end_set.rs',\n      first: 14,\n      last: 14,\n      shows: \"The set is the requester's own unit and not the command's session or its ancestors:\",\n    },\n  },\n];\n\nconst problems = [];\nconst contents = new Map();\n\nfunction textOf(file) {\n  if (!contents.has(file)) {\n    try {\n      contents.set(file, readFileSync(file, 'utf8'));\n    } catch (error) {\n      problems.push(`${file}: cannot be read, so nothing this task holds about it is checked (${error.message})`);\n      contents.set(file, '');\n    }\n  }\n  return contents.get(file);\n}\n\nfunction wordOf(text) {\n  const stripped = text\n    .split('\\n')\n    .map((line) => line.replace(/^ {1,4}/u, '').replace(/^> ?/u, '').replace(/^\\/\\/! ?/u, ''));\n  return stripped.join(' ').split(/\\s+/u).join(' ').trim();\n}\n\nfunction linesHold(file, lines, expected) {\n  const parts = lines.split('-').map((part) => Number(part));\n  const last = parts.length > 1 ? parts[1] : parts[0];\n  const held = textOf(file)\n    .split('\\n')\n    .slice(parts[0] - 1, last)\n    .join('\\n');\n  if (held.length === 0) return false;\n  return wordOf(held).includes(wordOf(expected));\n}\n\nfunction sectionOf(record, heading) {\n  const first = record.indexOf(heading);\n  if (first < 0) return undefined;\n  if (record.indexOf(heading, first + 1) >= 0) return undefined;\n  const after = record.slice(first + heading.length);\n  const next = after.search(/\\n#{2,3} /u);\n  return next < 0 ? after : after.slice(0, next);\n}\n\nconst record = textOf(RECORD);\nlet found = 0;\nfor (const amended of AMENDED) {\n  const section = sectionOf(record, amended.heading);\n  if (section === undefined) {\n    problems.push(`${RECORD}: no single section headed \"${amended.heading}\", so its rule and the note beside it cannot be found`);\n    continue;\n  }\n  const paragraphs = section\n    .split(/\\n\\r?\\n/u)\n    .map((paragraph) => paragraph.trim())\n    .filter((paragraph) => paragraph.length > 0);\n  const wanted = wordOf(amended.rule);\n  const at = paragraphs.findIndex((paragraph) => wordOf(paragraph).includes(wanted));\n  if (at < 0) {\n    problems.push(`${RECORD}: section \"${amended.heading}\" no longer states its rule word for word, so this task cannot tell what a note beside it amends (expected: \"${amended.rule}\")`);\n    continue;\n  }\n  found += 1;\n  const note = wordOf(paragraphs.slice(at + 1).join('\\n\\n'));\n  for (const answer of amended.answers) {\n    const place = `${ANSWERS}:${answer.lines}`;\n    if (!note.includes(place)) {\n      problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" names no ${place}, which is the owner's answer that changed it`);\n    }\n    if (!note.includes(wordOf(answer.quoted))) {\n      problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" quotes none of the words of ${place}, which a reader needs verbatim (\"${answer.quoted}\")`);\n    }\n    if (!linesHold(ANSWERS, answer.lines, answer.quoted)) {\n      problems.push(`${place} no longer holds the words the note quotes (\"${answer.quoted}\"), so the note would misquote the owner`);\n    }\n  }\n  const release = amended.release;\n  if (!note.includes(release.place)) {\n    problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" names no ${release.place}, which is the release line that shows what the build does`);\n  }\n  if (!linesHold(release.file, `${release.first}-${release.last}`, release.shows)) {\n    problems.push(`${release.place} no longer holds \"${release.shows}\", so the note beside the rule is a claim about a line the build does not write`);\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nconst summary = `lint:forced-removal-record-amendments: ${AMENDED.length} amended rules, ${found} found word for word, ${problems.length} problems`;\n// A failing run says its own summary on the same stream as its findings, so a log holding both\n// streams in one file reads in one order rather than the summary standing among its findings.\nif (problems.length > 0 || AMENDED.length === 0) {\n  console.error(summary);\n  process.exitCode = 1;\n} else {\n  console.log(summary);\n}",
+    ],
     execution_dependencies=["//:gitignore", ":_lint_step_4"],
     workdir=".",
     environment="workspace",
@@ -1311,13 +8417,29 @@ adhoc_tool(
 adhoc_tool(
     name="_lint_step_6",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nimport { execFileSync } from 'node:child_process';\nimport { existsSync, readFileSync, statSync } from 'node:fs';\n\nconst LEGACY_NAME_CARRIERS = new Set([]);\n\nconst OLD_NAMES = /toolchain-(?:bin|launchers)|\\.cache\\/toolchain-daily-update/u;\n\nfunction isDatedRecord(path) {\n  if (path.startsWith('doc/') && !path.startsWith('doc/runbook/')) return true;\n  if (path === 'doc/runbook/publish-crate-first-time.md') return true;\n  if (/^package\\/[^/]+\\/[^/]+\\/doc\\//u.test(path) && !path.endsWith('/rules-every-pi-brief-carries.md')) return true;\n  if (path.startsWith('package-paused/') && path.includes('/doc/')) return true;\n  if (path.includes('/SURVEY.')) return true;\n  if (path.startsWith('package/git-policy/cli/src/merge/word_merge_corpus/')) return true;\n  if (path === 'chromapm.plan.jsonc') return true;\n  return false;\n}\n\nconst listed = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\\0').filter(Boolean);\nconst problems = [];\nfor (const path of listed) {\n  if (LEGACY_NAME_CARRIERS.has(path) || isDatedRecord(path) || (path.startsWith('.config/') && path.endsWith('/conf.d/20-env.toml'))) continue;\n  if (!existsSync(path)) continue;\n  if (!statSync(path).isFile()) continue;\n  const text = readFileSync(path, 'utf8');\n  if (text.includes('\\0')) continue;\n  const lines = text.split('\\n');\n  for (let index = 0; index < lines.length; index += 1) {\n    if (OLD_NAMES.test(lines[index])) {\n      problems.push(`${path}:${index + 1}: names an old .cache/toolchain-* folder: ${lines[index].trim()}`);\n    }\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nconst summary = `lint:chromapm-cache-folder-names: ${listed.length} tracked files checked, ${problems.length} lines name an old folder`;\nif (problems.length > 0) {\n  console.error(summary);\n  process.exitCode = 1;\n} else {\n  console.log(summary);\n}"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nimport { execFileSync } from 'node:child_process';\nimport { existsSync, readFileSync, statSync } from 'node:fs';\n\nconst LEGACY_NAME_CARRIERS = new Set([]);\n\nconst OLD_NAMES = /toolchain-(?:bin|launchers)|\\.cache\\/toolchain-daily-update/u;\n\nfunction isDatedRecord(path) {\n  if (path.startsWith('doc/') && !path.startsWith('doc/runbook/')) return true;\n  if (path === 'doc/runbook/publish-crate-first-time.md') return true;\n  if (/^package\\/[^/]+\\/[^/]+\\/doc\\//u.test(path) && !path.endsWith('/rules-every-pi-brief-carries.md')) return true;\n  if (path.startsWith('package-paused/') && path.includes('/doc/')) return true;\n  if (path.includes('/SURVEY.')) return true;\n  if (path.startsWith('package/git-policy/cli/src/merge/word_merge_corpus/')) return true;\n  if (path === 'chromapm.plan.jsonc') return true;\n  return false;\n}\n\nconst listed = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\\0').filter(Boolean);\nconst problems = [];\nfor (const path of listed) {\n  if (LEGACY_NAME_CARRIERS.has(path) || isDatedRecord(path) || (path.startsWith('.config/') && path.endsWith('/conf.d/20-env.toml'))) continue;\n  if (!existsSync(path)) continue;\n  if (!statSync(path).isFile()) continue;\n  const text = readFileSync(path, 'utf8');\n  if (text.includes('\\0')) continue;\n  const lines = text.split('\\n');\n  for (let index = 0; index < lines.length; index += 1) {\n    if (OLD_NAMES.test(lines[index])) {\n      problems.push(`${path}:${index + 1}: names an old .cache/toolchain-* folder: ${lines[index].trim()}`);\n    }\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nconst summary = `lint:chromapm-cache-folder-names: ${listed.length} tracked files checked, ${problems.length} lines name an old folder`;\nif (problems.length > 0) {\n  console.error(summary);\n  process.exitCode = 1;\n} else {\n  console.log(summary);\n}",
+    ],
     execution_dependencies=["//:gitignore", ":_lint_step_5"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "USER",
+        "XDG_CACHE_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_RUNTIME_DIR",
+        "XDG_STATE_HOME",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -1331,7 +8453,14 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "OXLINT_THREADS=1", "TSRS_SINGLE_THREADED=1"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "OXLINT_THREADS=1",
+        "TSRS_SINGLE_THREADED=1",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -1341,7 +8470,11 @@ adhoc_tool(
 adhoc_tool(
     name="lint.oxlint",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nensureOxlintConfig()\nrunWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nensureOxlintConfig()\nrunWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -1391,7 +8524,11 @@ run_shell_command(
 adhoc_tool(
     name="lint.agents-rules",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'lint-agents-rules', [])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'lint-agents-rules', [])",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -1416,7 +8553,11 @@ run_shell_command(
 adhoc_tool(
     name="lint.forced-removal-record-amendments",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nimport { readFileSync } from 'node:fs';\n\nconst RECORD = 'doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md';\nconst ANSWERS = 'doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md';\nconst FORCED = 'package/git-policy/cli/src/worktree_clone_forced_removal/';\n\nconst AMENDED = [\n  {\n    heading: '### How much a forced removal ends in another mount namespace',\n    rule: 'It never falls back to ending every task of the namespace.',\n    answers: [\n      {\n        lines: '1100-1101',\n        quoted:\n          \"the processes of a locked mount namespace that is not the person's own service are ended, which frees the copy;\",\n      },\n    ],\n    release: {\n      place: FORCED + 'holder_endings.rs:343-344',\n      file: FORCED + 'holder_endings.rs',\n      first: 343,\n      last: 344,\n      shows: 'ending: Ending::EndBlockersThenUnmount,',\n    },\n  },\n  {\n    heading: '### Which processes a forced removal never ends',\n    rule:\n      \"a forced removal never ends the caller's session or any ancestor of the command up to the first process, and refuses, naming it, when one of them holds the clone; and it refuses `--force` outright when the command's parent is the service manager, telling the person to run the removal as a child of the process that wants it.\",\n    answers: [\n      {\n        lines: '302-303',\n        quoted: 'Two force does everything. One force - you pick.',\n      },\n      {\n        lines: '325-328',\n        quoted:\n          \"force also ends processes of your own session and the command's own ancestors when they hold the clone, and is accepted under the service manager. The command can then end the shell it runs in before it has finished, leaving a destruction plan for the next run.\",\n      },\n    ],\n    release: {\n      place: FORCED + 'the_never_end_set.rs:14',\n      file: FORCED + 'the_never_end_set.rs',\n      first: 14,\n      last: 14,\n      shows: \"The set is the requester's own unit and not the command's session or its ancestors:\",\n    },\n  },\n];\n\nconst problems = [];\nconst contents = new Map();\n\nfunction textOf(file) {\n  if (!contents.has(file)) {\n    try {\n      contents.set(file, readFileSync(file, 'utf8'));\n    } catch (error) {\n      problems.push(`${file}: cannot be read, so nothing this task holds about it is checked (${error.message})`);\n      contents.set(file, '');\n    }\n  }\n  return contents.get(file);\n}\n\nfunction wordOf(text) {\n  const stripped = text\n    .split('\\n')\n    .map((line) => line.replace(/^ {1,4}/u, '').replace(/^> ?/u, '').replace(/^\\/\\/! ?/u, ''));\n  return stripped.join(' ').split(/\\s+/u).join(' ').trim();\n}\n\nfunction linesHold(file, lines, expected) {\n  const parts = lines.split('-').map((part) => Number(part));\n  const last = parts.length > 1 ? parts[1] : parts[0];\n  const held = textOf(file)\n    .split('\\n')\n    .slice(parts[0] - 1, last)\n    .join('\\n');\n  if (held.length === 0) return false;\n  return wordOf(held).includes(wordOf(expected));\n}\n\nfunction sectionOf(record, heading) {\n  const first = record.indexOf(heading);\n  if (first < 0) return undefined;\n  if (record.indexOf(heading, first + 1) >= 0) return undefined;\n  const after = record.slice(first + heading.length);\n  const next = after.search(/\\n#{2,3} /u);\n  return next < 0 ? after : after.slice(0, next);\n}\n\nconst record = textOf(RECORD);\nlet found = 0;\nfor (const amended of AMENDED) {\n  const section = sectionOf(record, amended.heading);\n  if (section === undefined) {\n    problems.push(`${RECORD}: no single section headed \"${amended.heading}\", so its rule and the note beside it cannot be found`);\n    continue;\n  }\n  const paragraphs = section\n    .split(/\\n\\r?\\n/u)\n    .map((paragraph) => paragraph.trim())\n    .filter((paragraph) => paragraph.length > 0);\n  const wanted = wordOf(amended.rule);\n  const at = paragraphs.findIndex((paragraph) => wordOf(paragraph).includes(wanted));\n  if (at < 0) {\n    problems.push(`${RECORD}: section \"${amended.heading}\" no longer states its rule word for word, so this task cannot tell what a note beside it amends (expected: \"${amended.rule}\")`);\n    continue;\n  }\n  found += 1;\n  const note = wordOf(paragraphs.slice(at + 1).join('\\n\\n'));\n  for (const answer of amended.answers) {\n    const place = `${ANSWERS}:${answer.lines}`;\n    if (!note.includes(place)) {\n      problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" names no ${place}, which is the owner's answer that changed it`);\n    }\n    if (!note.includes(wordOf(answer.quoted))) {\n      problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" quotes none of the words of ${place}, which a reader needs verbatim (\"${answer.quoted}\")`);\n    }\n    if (!linesHold(ANSWERS, answer.lines, answer.quoted)) {\n      problems.push(`${place} no longer holds the words the note quotes (\"${answer.quoted}\"), so the note would misquote the owner`);\n    }\n  }\n  const release = amended.release;\n  if (!note.includes(release.place)) {\n    problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" names no ${release.place}, which is the release line that shows what the build does`);\n  }\n  if (!linesHold(release.file, `${release.first}-${release.last}`, release.shows)) {\n    problems.push(`${release.place} no longer holds \"${release.shows}\", so the note beside the rule is a claim about a line the build does not write`);\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nconst summary = `lint:forced-removal-record-amendments: ${AMENDED.length} amended rules, ${found} found word for word, ${problems.length} problems`;\n// A failing run says its own summary on the same stream as its findings, so a log holding both\n// streams in one file reads in one order rather than the summary standing among its findings.\nif (problems.length > 0 || AMENDED.length === 0) {\n  console.error(summary);\n  process.exitCode = 1;\n} else {\n  console.log(summary);\n}"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nimport { readFileSync } from 'node:fs';\n\nconst RECORD = 'doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md';\nconst ANSWERS = 'doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md';\nconst FORCED = 'package/git-policy/cli/src/worktree_clone_forced_removal/';\n\nconst AMENDED = [\n  {\n    heading: '### How much a forced removal ends in another mount namespace',\n    rule: 'It never falls back to ending every task of the namespace.',\n    answers: [\n      {\n        lines: '1100-1101',\n        quoted:\n          \"the processes of a locked mount namespace that is not the person's own service are ended, which frees the copy;\",\n      },\n    ],\n    release: {\n      place: FORCED + 'holder_endings.rs:343-344',\n      file: FORCED + 'holder_endings.rs',\n      first: 343,\n      last: 344,\n      shows: 'ending: Ending::EndBlockersThenUnmount,',\n    },\n  },\n  {\n    heading: '### Which processes a forced removal never ends',\n    rule:\n      \"a forced removal never ends the caller's session or any ancestor of the command up to the first process, and refuses, naming it, when one of them holds the clone; and it refuses `--force` outright when the command's parent is the service manager, telling the person to run the removal as a child of the process that wants it.\",\n    answers: [\n      {\n        lines: '302-303',\n        quoted: 'Two force does everything. One force - you pick.',\n      },\n      {\n        lines: '325-328',\n        quoted:\n          \"force also ends processes of your own session and the command's own ancestors when they hold the clone, and is accepted under the service manager. The command can then end the shell it runs in before it has finished, leaving a destruction plan for the next run.\",\n      },\n    ],\n    release: {\n      place: FORCED + 'the_never_end_set.rs:14',\n      file: FORCED + 'the_never_end_set.rs',\n      first: 14,\n      last: 14,\n      shows: \"The set is the requester's own unit and not the command's session or its ancestors:\",\n    },\n  },\n];\n\nconst problems = [];\nconst contents = new Map();\n\nfunction textOf(file) {\n  if (!contents.has(file)) {\n    try {\n      contents.set(file, readFileSync(file, 'utf8'));\n    } catch (error) {\n      problems.push(`${file}: cannot be read, so nothing this task holds about it is checked (${error.message})`);\n      contents.set(file, '');\n    }\n  }\n  return contents.get(file);\n}\n\nfunction wordOf(text) {\n  const stripped = text\n    .split('\\n')\n    .map((line) => line.replace(/^ {1,4}/u, '').replace(/^> ?/u, '').replace(/^\\/\\/! ?/u, ''));\n  return stripped.join(' ').split(/\\s+/u).join(' ').trim();\n}\n\nfunction linesHold(file, lines, expected) {\n  const parts = lines.split('-').map((part) => Number(part));\n  const last = parts.length > 1 ? parts[1] : parts[0];\n  const held = textOf(file)\n    .split('\\n')\n    .slice(parts[0] - 1, last)\n    .join('\\n');\n  if (held.length === 0) return false;\n  return wordOf(held).includes(wordOf(expected));\n}\n\nfunction sectionOf(record, heading) {\n  const first = record.indexOf(heading);\n  if (first < 0) return undefined;\n  if (record.indexOf(heading, first + 1) >= 0) return undefined;\n  const after = record.slice(first + heading.length);\n  const next = after.search(/\\n#{2,3} /u);\n  return next < 0 ? after : after.slice(0, next);\n}\n\nconst record = textOf(RECORD);\nlet found = 0;\nfor (const amended of AMENDED) {\n  const section = sectionOf(record, amended.heading);\n  if (section === undefined) {\n    problems.push(`${RECORD}: no single section headed \"${amended.heading}\", so its rule and the note beside it cannot be found`);\n    continue;\n  }\n  const paragraphs = section\n    .split(/\\n\\r?\\n/u)\n    .map((paragraph) => paragraph.trim())\n    .filter((paragraph) => paragraph.length > 0);\n  const wanted = wordOf(amended.rule);\n  const at = paragraphs.findIndex((paragraph) => wordOf(paragraph).includes(wanted));\n  if (at < 0) {\n    problems.push(`${RECORD}: section \"${amended.heading}\" no longer states its rule word for word, so this task cannot tell what a note beside it amends (expected: \"${amended.rule}\")`);\n    continue;\n  }\n  found += 1;\n  const note = wordOf(paragraphs.slice(at + 1).join('\\n\\n'));\n  for (const answer of amended.answers) {\n    const place = `${ANSWERS}:${answer.lines}`;\n    if (!note.includes(place)) {\n      problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" names no ${place}, which is the owner's answer that changed it`);\n    }\n    if (!note.includes(wordOf(answer.quoted))) {\n      problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" quotes none of the words of ${place}, which a reader needs verbatim (\"${answer.quoted}\")`);\n    }\n    if (!linesHold(ANSWERS, answer.lines, answer.quoted)) {\n      problems.push(`${place} no longer holds the words the note quotes (\"${answer.quoted}\"), so the note would misquote the owner`);\n    }\n  }\n  const release = amended.release;\n  if (!note.includes(release.place)) {\n    problems.push(`${RECORD}: the note after the rule of section \"${amended.heading}\" names no ${release.place}, which is the release line that shows what the build does`);\n  }\n  if (!linesHold(release.file, `${release.first}-${release.last}`, release.shows)) {\n    problems.push(`${release.place} no longer holds \"${release.shows}\", so the note beside the rule is a claim about a line the build does not write`);\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nconst summary = `lint:forced-removal-record-amendments: ${AMENDED.length} amended rules, ${found} found word for word, ${problems.length} problems`;\n// A failing run says its own summary on the same stream as its findings, so a log holding both\n// streams in one file reads in one order rather than the summary standing among its findings.\nif (problems.length > 0 || AMENDED.length === 0) {\n  console.error(summary);\n  process.exitCode = 1;\n} else {\n  console.log(summary);\n}",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -1431,7 +8572,10 @@ adhoc_tool(
 adhoc_tool(
     name="lint.pnpm-overrides",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", r"""
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        r"""
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -1495,13 +8639,21 @@ for (const { key, note } of selectors) {
 }
 console.log('Checked ' + selectors.length + ' parent-scoped overrides across ' + manifests.size + ' installed package folders.');
 if (problems.length) throw new Error(problems.join('\n'));
-"""],
+""",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "PNPM_CONFIG_STORE_DIR"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_CACHE_HOME",
+        "PNPM_CONFIG_STORE_DIR",
+    ],
     log_output=True,
 )
 
@@ -1510,13 +8662,29 @@ if (problems.length) throw new Error(problems.join('\n'));
 adhoc_tool(
     name="lint.chromapm-cache-folder-names",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nimport { execFileSync } from 'node:child_process';\nimport { existsSync, readFileSync, statSync } from 'node:fs';\n\nconst LEGACY_NAME_CARRIERS = new Set([]);\n\nconst OLD_NAMES = /toolchain-(?:bin|launchers)|\\.cache\\/toolchain-daily-update/u;\n\nfunction isDatedRecord(path) {\n  if (path.startsWith('doc/') && !path.startsWith('doc/runbook/')) return true;\n  if (path === 'doc/runbook/publish-crate-first-time.md') return true;\n  if (/^package\\/[^/]+\\/[^/]+\\/doc\\//u.test(path) && !path.endsWith('/rules-every-pi-brief-carries.md')) return true;\n  if (path.startsWith('package-paused/') && path.includes('/doc/')) return true;\n  if (path.includes('/SURVEY.')) return true;\n  if (path.startsWith('package/git-policy/cli/src/merge/word_merge_corpus/')) return true;\n  if (path === 'chromapm.plan.jsonc') return true;\n  return false;\n}\n\nconst listed = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\\0').filter(Boolean);\nconst problems = [];\nfor (const path of listed) {\n  if (LEGACY_NAME_CARRIERS.has(path) || isDatedRecord(path) || (path.startsWith('.config/') && path.endsWith('/conf.d/20-env.toml'))) continue;\n  if (!existsSync(path)) continue;\n  if (!statSync(path).isFile()) continue;\n  const text = readFileSync(path, 'utf8');\n  if (text.includes('\\0')) continue;\n  const lines = text.split('\\n');\n  for (let index = 0; index < lines.length; index += 1) {\n    if (OLD_NAMES.test(lines[index])) {\n      problems.push(`${path}:${index + 1}: names an old .cache/toolchain-* folder: ${lines[index].trim()}`);\n    }\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nconst summary = `lint:chromapm-cache-folder-names: ${listed.length} tracked files checked, ${problems.length} lines name an old folder`;\nif (problems.length > 0) {\n  console.error(summary);\n  process.exitCode = 1;\n} else {\n  console.log(summary);\n}"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nimport { execFileSync } from 'node:child_process';\nimport { existsSync, readFileSync, statSync } from 'node:fs';\n\nconst LEGACY_NAME_CARRIERS = new Set([]);\n\nconst OLD_NAMES = /toolchain-(?:bin|launchers)|\\.cache\\/toolchain-daily-update/u;\n\nfunction isDatedRecord(path) {\n  if (path.startsWith('doc/') && !path.startsWith('doc/runbook/')) return true;\n  if (path === 'doc/runbook/publish-crate-first-time.md') return true;\n  if (/^package\\/[^/]+\\/[^/]+\\/doc\\//u.test(path) && !path.endsWith('/rules-every-pi-brief-carries.md')) return true;\n  if (path.startsWith('package-paused/') && path.includes('/doc/')) return true;\n  if (path.includes('/SURVEY.')) return true;\n  if (path.startsWith('package/git-policy/cli/src/merge/word_merge_corpus/')) return true;\n  if (path === 'chromapm.plan.jsonc') return true;\n  return false;\n}\n\nconst listed = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\\0').filter(Boolean);\nconst problems = [];\nfor (const path of listed) {\n  if (LEGACY_NAME_CARRIERS.has(path) || isDatedRecord(path) || (path.startsWith('.config/') && path.endsWith('/conf.d/20-env.toml'))) continue;\n  if (!existsSync(path)) continue;\n  if (!statSync(path).isFile()) continue;\n  const text = readFileSync(path, 'utf8');\n  if (text.includes('\\0')) continue;\n  const lines = text.split('\\n');\n  for (let index = 0; index < lines.length; index += 1) {\n    if (OLD_NAMES.test(lines[index])) {\n      problems.push(`${path}:${index + 1}: names an old .cache/toolchain-* folder: ${lines[index].trim()}`);\n    }\n  }\n}\n\nfor (const problem of problems) console.error(problem);\nconst summary = `lint:chromapm-cache-folder-names: ${listed.length} tracked files checked, ${problems.length} lines name an old folder`;\nif (problems.length > 0) {\n  console.error(summary);\n  process.exitCode = 1;\n} else {\n  console.log(summary);\n}",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "USER",
+        "XDG_CACHE_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_RUNTIME_DIR",
+        "XDG_STATE_HOME",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -1527,7 +8695,11 @@ adhoc_tool(
     name="lint.detekt",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=["//:gitignore", "//package/linter/kotlin:lint.detekt", "//package/music-player/android-app:lint.detekt"],
+    execution_dependencies=[
+        "//:gitignore",
+        "//package/linter/kotlin:lint.detekt",
+        "//package/music-player/android-app:lint.detekt",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1601,7 +8773,228 @@ adhoc_tool(
     name="format.oxlint",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=["//:gitignore", "//package/advisor/claude-code-mcp:format.oxlint", "//package/advisor/core:format.oxlint", "//package/advisor/dsh-plugin:format.oxlint", "//package/advisor/evidence-size:format.oxlint", "//package/advisor/pi-plugin:format.oxlint", "//package/advisor/reviewer-prompt:format.oxlint", "//package/agent-harness-shared/config-file:format.oxlint", "//package/agent-harness-shared/current-time-context:format.oxlint", "//package/agent-harness-shared/model-selection:format.oxlint", "//package/agent-harness-shared/neuralwatt-listing:format.oxlint", "//package/agent-harness-shared/qwen-token-plan-individual-listing:format.oxlint", "//package/agent-harness-shared/session-discovery:format.oxlint", "//package/agent-harness-shared/shell-command-analyzer:format.oxlint", "//package/agent-harness-shared/terminal-title:format.oxlint", "//package/agent-harness-shared/text-scan:format.oxlint", "//package/agent-harness-shared/truncate:format.oxlint", "//package/agent-harness-shared/usage-projection:format.oxlint", "//package/android-exempt-unused/cli:format.oxlint", "//package/array-at/core:format.oxlint", "//package/async-iter/core:format.oxlint", "//package/async-time/core:format.oxlint", "//package/backup-path/cli:format.oxlint", "//package/cachyos-image/core:format.oxlint", "//package/caught-value/core:format.oxlint", "//package/claude-code-plugin/bash-output-filter:format.oxlint", "//package/claude-code-plugin/claude-spawn:format.oxlint", "//package/claude-code-plugin/correction-reminder:format.oxlint", "//package/claude-code-plugin/cost-dismissal:format.oxlint", "//package/claude-code-plugin/guardrail:format.oxlint", "//package/claude-code-plugin/hook-type:format.oxlint", "//package/claude-code-plugin/prompt-time:format.oxlint", "//package/claude-code-plugin/session-start-housekeeping:format.oxlint", "//package/claude-code-plugin/session-transcript:format.oxlint", "//package/claude-code-plugin/source:format.oxlint", "//package/claude-code-plugin/statusline:format.oxlint", "//package/claude-code-plugin/stop-reminder:format.oxlint", "//package/claude-code-plugin/terminal-title:format.oxlint", "//package/claude-cpu-cap/daemon:format.oxlint", "//package/cloudflare-worker/rand:format.oxlint", "//package/config/lfs-r2-worker:format.oxlint", "//package/config/opensnitch-ebpf-module-rebuild:format.oxlint", "//package/config/oxlint:format.oxlint", "//package/config/pnpr:format.oxlint", "//package/config/rolldown:format.oxlint", "//package/config/tofu:format.oxlint", "//package/config/typescript:format.oxlint", "//package/const/core:format.oxlint", "//package/container-limit/core:format.oxlint", "//package/crate-release/cli:format.oxlint", "//package/css/cli:format.oxlint", "//package/css/core-edit.bench:format.oxlint", "//package/css/core-edit.conformance:format.oxlint", "//package/css/core-edit.fuzz:format.oxlint", "//package/css/core-edit:format.oxlint", "//package/dependency-catalog/cli-cube:format.oxlint", "//package/dependency-catalog/cli-tighten.matrix:format.oxlint", "//package/dependency-catalog/cli-tighten:format.oxlint", "//package/dependency-catalog/core-pnpm:format.oxlint", "//package/dependency-catalog/core-rust:format.oxlint", "//package/deps-update/cli:format.oxlint", "//package/desktop-notification/core:format.oxlint", "//package/dom/core:format.oxlint", "//package/done/app:format.oxlint", "//package/done/variant-postcss:format.oxlint", "//package/doodle-widget/app:format.oxlint", "//package/dsh-plugin/cost-dismissal:format.oxlint", "//package/dsh-plugin/neuralwatt:format.oxlint", "//package/dsh-plugin/qwen-token-plan-individual:format.oxlint", "//package/electron-infra/app-counter:format.oxlint", "//package/electron-infra/core:format.oxlint", "//package/env-local-json/core:format.oxlint", "//package/environment/launcher:format.oxlint", "//package/figma/kiwi:format.oxlint", "//package/figma/to-penpot:format.oxlint", "//package/file-manager/variant-electron:format.oxlint", "//package/firewall/ivpn-ipv6-rule-repair:format.oxlint", "//package/fs-id/core:format.oxlint", "//package/fs-path/core:format.oxlint", "//package/function-arity/core:format.oxlint", "//package/fuzz/coverage-gate:format.oxlint", "//package/fy/cli:format.oxlint", "//package/garage-file-sync/linux-client:format.oxlint", "//package/git-clone-size/cli:format.oxlint", "//package/git-executable/core:format.oxlint", "//package/hardware-error/watch:format.oxlint", "//package/hyperscript/core:format.oxlint", "//package/i18n-compose/core:format.oxlint", "//package/ide/app:format.oxlint", "//package/imitated-storage/core:format.oxlint", "//package/intellij-plugin/islands-black:format.oxlint", "//package/jsonc-edit/core-ts.bench:format.oxlint", "//package/jsonc-edit/core-ts.conformance:format.oxlint", "//package/jsonc-edit/core-ts.fuzz:format.oxlint", "//package/jsonc-edit/core-ts:format.oxlint", "//package/kv-store/core:format.oxlint", "//package/kv-store/memoize:format.oxlint", "//package/kwin/key-helper:format.oxlint", "//package/linter/monochromatic-lint:format.oxlint", "//package/llm/image-diff:format.oxlint", "//package/llm/llm-type:format.oxlint", "//package/llm/token-count:format.oxlint", "//package/logger/core.fuzz:format.oxlint", "//package/logger/core:format.oxlint", "//package/mcp/mvm:format.oxlint", "//package/mcp/stdio:format.oxlint", "//package/monorepo-task/core-exec:_dependency_format.oxlint", "//package/monorepo-task/pants-build:format.oxlint", "//package/music-player/desktop-e2e:format.oxlint", "//package/music-player/readme-gallery:format.oxlint", "//package/mutation-test/cli-cargo-mutants:format.oxlint", "//package/mutation-test/cli-unused-export:format.oxlint", "//package/mutation-test/cli.fixture:format.oxlint", "//package/mutation-test/cli:format.oxlint", "//package/mvm/cli:format.oxlint", "//package/mvm/guest-name:format.oxlint", "//package/named-error/core:format.oxlint", "//package/null-record/core:format.oxlint", "//package/numeric-format/core:format.oxlint", "//package/observable/core:format.oxlint", "//package/open-code-review-issue/cli:format.oxlint", "//package/or-throw/core:format.oxlint", "//package/ownership-marker/foreign-borrowed:format.oxlint", "//package/oxlint-plugin/no-restricted-syntax:format.oxlint", "//package/oxlint-plugin/prefer-readonly-parameter-type:format.oxlint", "//package/oxlint-plugin/shared:format.oxlint", "//package/oxlint-plugin/stylistic:format.oxlint", "//package/oxlint-plugin/test-import:format.oxlint", "//package/oxlint-plugin/test-support:format.oxlint", "//package/oxlint-plugin/tsdoc:format.oxlint", "//package/page-weight/cli:format.oxlint", "//package/pi-plugin/agent-settled-notification:format.oxlint", "//package/pi-plugin/ask-user-question:format.oxlint", "//package/pi-plugin/auto-mode:format.oxlint", "//package/pi-plugin/bash-poke:format.oxlint", "//package/pi-plugin/cost-dismissal:format.oxlint", "//package/pi-plugin/current-time-context:format.oxlint", "//package/pi-plugin/goal:format.oxlint", "//package/pi-plugin/guardrail:format.oxlint", "//package/pi-plugin/model-retirement:format.oxlint", "//package/pi-plugin/neuralwatt:format.oxlint", "//package/pi-plugin/openai-fast:format.oxlint", "//package/pi-plugin/qwen-token-plan-individual:format.oxlint", "//package/pi-plugin/rate-limit-fallback:format.oxlint", "//package/pi-plugin/refresh-before-load:format.oxlint", "//package/pi-plugin/spawn:format.oxlint", "//package/pi-plugin/statusline:format.oxlint", "//package/pi-plugin/terminal-title:format.oxlint", "//package/pi-plugin/thinking-default:format.oxlint", "//package/pi-plugin/vercel-token-pass:format.oxlint", "//package/pi-shared/extension-verification:format.oxlint", "//package/pi-shared/model-pool:format.oxlint", "//package/pi-shared/model-review:format.oxlint", "//package/pi-shared/subagent-driver:format.oxlint", "//package/pipe/core:format.oxlint", "//package/plasma/systemtray-two-rows:format.oxlint", "//package/pnpm-override/shim-katex:format.oxlint", "//package/pnpm-override/shim-node-domexception:format.oxlint", "//package/pnpm-override/shim-proper-lockfile:format.oxlint", "//package/pnpm-override/shim-readable-stream:format.oxlint", "//package/pnpm-override/shim-ungap-structured-clone:format.oxlint", "//package/pnpm-override/stub-silent:format.oxlint", "//package/pnpm-override/stub-throwing:format.oxlint", "//package/repository-link/check:format.oxlint", "//package/repository-move/cli:format.oxlint", "//package/rgffplay/cli:format.oxlint", "//package/rss/app:format.oxlint", "//package/runtime-error/bun:format.oxlint", "//package/scratch/parent:format.oxlint", "//package/search-fetch/cli:format.oxlint", "//package/search-fetch/core:format.oxlint", "//package/search-fetch/mcp:format.oxlint", "//package/search-fetch/pi-plugin:format.oxlint", "//package/search-shadow/cli:format.oxlint", "//package/shell-argument/core:format.oxlint", "//package/ssg/aquati.cat:format.oxlint", "//package/syllable-break-demo/app:format.oxlint", "//package/terminal-exec/cli:format.oxlint", "//package/terminal-recording/player-page:format.oxlint", "//package/terminal-recording/readme-images:format.oxlint", "//package/terminal-recording/recorder:format.oxlint", "//package/terminal-recording/windows-desktop-video:format.oxlint", "//package/terminal/app:format.oxlint", "//package/test-harness/core-diagnostic:format.oxlint", "//package/test-harness/core-expect:format.oxlint", "//package/test-harness/core-matrix:format.oxlint", "//package/test-harness/core-sandbox:format.oxlint", "//package/test-harness/core:_dependency_format.oxlint", "//package/throws/core:format.oxlint", "//package/toml-edit/core.conformance:format.oxlint", "//package/toml-edit/core.fuzz:format.oxlint", "//package/toml-edit/core:format.oxlint", "//package/type-guard/core:format.oxlint", "//package/typeface/aquaticat:format.oxlint", "//package/upstream-fork/conf.fuzz:_dependency_format.oxlint", "//package/upstream-fork/conf:format.oxlint", "//package/upstream-fork/deepmerge-ts.fuzz:format.oxlint", "//package/upstream-fork/make-asynchronous.fuzz:format.oxlint", "//package/upstream-fork/make-asynchronous:format.oxlint", "//package/upstream-fork/matcher.fuzz:format.oxlint", "//package/upstream-fork/matcher:format.oxlint", "//package/upstream-fork/p-limit.fuzz:format.oxlint", "//package/upstream-fork/p-limit:format.oxlint", "//package/upstream-fork/p-map.fuzz:format.oxlint", "//package/upstream-fork/p-map:format.oxlint", "//package/upstream-fork/p-memoize.fuzz:format.oxlint", "//package/upstream-fork/p-memoize:format.oxlint", "//package/upstream-fork/pify.fuzz:format.oxlint", "//package/upstream-fork/pify:format.oxlint", "//package/upstream-fork/quick-lru.fuzz:format.oxlint", "//package/upstream-fork/quick-lru:format.oxlint", "//package/vm-builder/cli:format.oxlint", "//package/vmsync/cli:format.oxlint", "//package/watch-restart/cli:format.oxlint", "//package/wc/app:format.oxlint", "//package/wg/cli-allowedips:format.oxlint", "//package/wg/cli-quicker:format.oxlint", "//package/wg/core-allowedips:format.oxlint", "//package/zip-writer/core:format.oxlint"],
+    execution_dependencies=[
+        "//:gitignore",
+        "//package/advisor/claude-code-mcp:format.oxlint",
+        "//package/advisor/core:format.oxlint",
+        "//package/advisor/dsh-plugin:format.oxlint",
+        "//package/advisor/evidence-size:format.oxlint",
+        "//package/advisor/pi-plugin:format.oxlint",
+        "//package/advisor/reviewer-prompt:format.oxlint",
+        "//package/agent-harness-shared/config-file:format.oxlint",
+        "//package/agent-harness-shared/current-time-context:format.oxlint",
+        "//package/agent-harness-shared/model-selection:format.oxlint",
+        "//package/agent-harness-shared/neuralwatt-listing:format.oxlint",
+        "//package/agent-harness-shared/qwen-token-plan-individual-listing:format.oxlint",
+        "//package/agent-harness-shared/session-discovery:format.oxlint",
+        "//package/agent-harness-shared/shell-command-analyzer:format.oxlint",
+        "//package/agent-harness-shared/terminal-title:format.oxlint",
+        "//package/agent-harness-shared/text-scan:format.oxlint",
+        "//package/agent-harness-shared/truncate:format.oxlint",
+        "//package/agent-harness-shared/usage-projection:format.oxlint",
+        "//package/android-exempt-unused/cli:format.oxlint",
+        "//package/array-at/core:format.oxlint",
+        "//package/async-iter/core:format.oxlint",
+        "//package/async-time/core:format.oxlint",
+        "//package/backup-path/cli:format.oxlint",
+        "//package/cachyos-image/core:format.oxlint",
+        "//package/caught-value/core:format.oxlint",
+        "//package/claude-code-plugin/bash-output-filter:format.oxlint",
+        "//package/claude-code-plugin/claude-spawn:format.oxlint",
+        "//package/claude-code-plugin/correction-reminder:format.oxlint",
+        "//package/claude-code-plugin/cost-dismissal:format.oxlint",
+        "//package/claude-code-plugin/guardrail:format.oxlint",
+        "//package/claude-code-plugin/hook-type:format.oxlint",
+        "//package/claude-code-plugin/prompt-time:format.oxlint",
+        "//package/claude-code-plugin/session-start-housekeeping:format.oxlint",
+        "//package/claude-code-plugin/session-transcript:format.oxlint",
+        "//package/claude-code-plugin/source:format.oxlint",
+        "//package/claude-code-plugin/statusline:format.oxlint",
+        "//package/claude-code-plugin/stop-reminder:format.oxlint",
+        "//package/claude-code-plugin/terminal-title:format.oxlint",
+        "//package/claude-cpu-cap/daemon:format.oxlint",
+        "//package/cloudflare-worker/rand:format.oxlint",
+        "//package/config/lfs-r2-worker:format.oxlint",
+        "//package/config/opensnitch-ebpf-module-rebuild:format.oxlint",
+        "//package/config/oxlint:format.oxlint",
+        "//package/config/pnpr:format.oxlint",
+        "//package/config/rolldown:format.oxlint",
+        "//package/config/tofu:format.oxlint",
+        "//package/config/typescript:format.oxlint",
+        "//package/const/core:format.oxlint",
+        "//package/container-limit/core:format.oxlint",
+        "//package/crate-release/cli:format.oxlint",
+        "//package/css/cli:format.oxlint",
+        "//package/css/core-edit.bench:format.oxlint",
+        "//package/css/core-edit.conformance:format.oxlint",
+        "//package/css/core-edit.fuzz:format.oxlint",
+        "//package/css/core-edit:format.oxlint",
+        "//package/dependency-catalog/cli-cube:format.oxlint",
+        "//package/dependency-catalog/cli-tighten.matrix:format.oxlint",
+        "//package/dependency-catalog/cli-tighten:format.oxlint",
+        "//package/dependency-catalog/core-pnpm:format.oxlint",
+        "//package/dependency-catalog/core-rust:format.oxlint",
+        "//package/deps-update/cli:format.oxlint",
+        "//package/desktop-notification/core:format.oxlint",
+        "//package/dom/core:format.oxlint",
+        "//package/done/app:format.oxlint",
+        "//package/done/variant-postcss:format.oxlint",
+        "//package/doodle-widget/app:format.oxlint",
+        "//package/dsh-plugin/cost-dismissal:format.oxlint",
+        "//package/dsh-plugin/neuralwatt:format.oxlint",
+        "//package/dsh-plugin/qwen-token-plan-individual:format.oxlint",
+        "//package/electron-infra/app-counter:format.oxlint",
+        "//package/electron-infra/core:format.oxlint",
+        "//package/env-local-json/core:format.oxlint",
+        "//package/environment/launcher:format.oxlint",
+        "//package/figma/kiwi:format.oxlint",
+        "//package/figma/to-penpot:format.oxlint",
+        "//package/file-manager/variant-electron:format.oxlint",
+        "//package/firewall/ivpn-ipv6-rule-repair:format.oxlint",
+        "//package/fs-id/core:format.oxlint",
+        "//package/fs-path/core:format.oxlint",
+        "//package/function-arity/core:format.oxlint",
+        "//package/fuzz/coverage-gate:format.oxlint",
+        "//package/fy/cli:format.oxlint",
+        "//package/garage-file-sync/linux-client:format.oxlint",
+        "//package/git-clone-size/cli:format.oxlint",
+        "//package/git-executable/core:format.oxlint",
+        "//package/hardware-error/watch:format.oxlint",
+        "//package/hyperscript/core:format.oxlint",
+        "//package/i18n-compose/core:format.oxlint",
+        "//package/ide/app:format.oxlint",
+        "//package/imitated-storage/core:format.oxlint",
+        "//package/intellij-plugin/islands-black:format.oxlint",
+        "//package/jsonc-edit/core-ts.bench:format.oxlint",
+        "//package/jsonc-edit/core-ts.conformance:format.oxlint",
+        "//package/jsonc-edit/core-ts.fuzz:format.oxlint",
+        "//package/jsonc-edit/core-ts:format.oxlint",
+        "//package/kv-store/core:format.oxlint",
+        "//package/kv-store/memoize:format.oxlint",
+        "//package/kwin/key-helper:format.oxlint",
+        "//package/linter/monochromatic-lint:format.oxlint",
+        "//package/llm/image-diff:format.oxlint",
+        "//package/llm/llm-type:format.oxlint",
+        "//package/llm/token-count:format.oxlint",
+        "//package/logger/core.fuzz:format.oxlint",
+        "//package/logger/core:format.oxlint",
+        "//package/mcp/mvm:format.oxlint",
+        "//package/mcp/stdio:format.oxlint",
+        "//package/monorepo-task/core-exec:_dependency_format.oxlint",
+        "//package/monorepo-task/pants-build:format.oxlint",
+        "//package/music-player/desktop-e2e:format.oxlint",
+        "//package/music-player/readme-gallery:format.oxlint",
+        "//package/mutation-test/cli-cargo-mutants:format.oxlint",
+        "//package/mutation-test/cli-unused-export:format.oxlint",
+        "//package/mutation-test/cli.fixture:format.oxlint",
+        "//package/mutation-test/cli:format.oxlint",
+        "//package/mvm/cli:format.oxlint",
+        "//package/mvm/guest-name:format.oxlint",
+        "//package/named-error/core:format.oxlint",
+        "//package/null-record/core:format.oxlint",
+        "//package/numeric-format/core:format.oxlint",
+        "//package/observable/core:format.oxlint",
+        "//package/open-code-review-issue/cli:format.oxlint",
+        "//package/or-throw/core:format.oxlint",
+        "//package/ownership-marker/foreign-borrowed:format.oxlint",
+        "//package/oxlint-plugin/no-restricted-syntax:format.oxlint",
+        "//package/oxlint-plugin/prefer-readonly-parameter-type:format.oxlint",
+        "//package/oxlint-plugin/shared:format.oxlint",
+        "//package/oxlint-plugin/stylistic:format.oxlint",
+        "//package/oxlint-plugin/test-import:format.oxlint",
+        "//package/oxlint-plugin/test-support:format.oxlint",
+        "//package/oxlint-plugin/tsdoc:format.oxlint",
+        "//package/page-weight/cli:format.oxlint",
+        "//package/pi-plugin/agent-settled-notification:format.oxlint",
+        "//package/pi-plugin/ask-user-question:format.oxlint",
+        "//package/pi-plugin/auto-mode:format.oxlint",
+        "//package/pi-plugin/bash-poke:format.oxlint",
+        "//package/pi-plugin/cost-dismissal:format.oxlint",
+        "//package/pi-plugin/current-time-context:format.oxlint",
+        "//package/pi-plugin/goal:format.oxlint",
+        "//package/pi-plugin/guardrail:format.oxlint",
+        "//package/pi-plugin/model-retirement:format.oxlint",
+        "//package/pi-plugin/neuralwatt:format.oxlint",
+        "//package/pi-plugin/openai-fast:format.oxlint",
+        "//package/pi-plugin/openference:format.oxlint",
+        "//package/pi-plugin/qwen-token-plan-individual:format.oxlint",
+        "//package/pi-plugin/rate-limit-fallback:format.oxlint",
+        "//package/pi-plugin/refresh-before-load:format.oxlint",
+        "//package/pi-plugin/spawn:format.oxlint",
+        "//package/pi-plugin/statusline:format.oxlint",
+        "//package/pi-plugin/terminal-title:format.oxlint",
+        "//package/pi-plugin/thinking-default:format.oxlint",
+        "//package/pi-plugin/vercel-token-pass:format.oxlint",
+        "//package/pi-shared/extension-verification:format.oxlint",
+        "//package/pi-shared/model-pool:format.oxlint",
+        "//package/pi-shared/model-review:format.oxlint",
+        "//package/pi-shared/subagent-driver:format.oxlint",
+        "//package/pipe/core:format.oxlint",
+        "//package/plasma/systemtray-two-rows:format.oxlint",
+        "//package/pnpm-override/shim-katex:format.oxlint",
+        "//package/pnpm-override/shim-node-domexception:format.oxlint",
+        "//package/pnpm-override/shim-proper-lockfile:format.oxlint",
+        "//package/pnpm-override/shim-readable-stream:format.oxlint",
+        "//package/pnpm-override/shim-ungap-structured-clone:format.oxlint",
+        "//package/pnpm-override/stub-silent:format.oxlint",
+        "//package/pnpm-override/stub-throwing:format.oxlint",
+        "//package/repository-link/check:format.oxlint",
+        "//package/repository-move/cli:format.oxlint",
+        "//package/rgffplay/cli:format.oxlint",
+        "//package/rss/app:format.oxlint",
+        "//package/runtime-error/bun:format.oxlint",
+        "//package/scratch/parent:format.oxlint",
+        "//package/search-fetch/cli:format.oxlint",
+        "//package/search-fetch/core:format.oxlint",
+        "//package/search-fetch/mcp:format.oxlint",
+        "//package/search-fetch/pi-plugin:format.oxlint",
+        "//package/search-shadow/cli:format.oxlint",
+        "//package/shell-argument/core:format.oxlint",
+        "//package/ssg/aquati.cat:format.oxlint",
+        "//package/syllable-break-demo/app:format.oxlint",
+        "//package/terminal-exec/cli:format.oxlint",
+        "//package/terminal-recording/player-page:format.oxlint",
+        "//package/terminal-recording/readme-images:format.oxlint",
+        "//package/terminal-recording/recorder:format.oxlint",
+        "//package/terminal-recording/windows-desktop-video:format.oxlint",
+        "//package/terminal/app:format.oxlint",
+        "//package/test-harness/core-diagnostic:format.oxlint",
+        "//package/test-harness/core-expect:format.oxlint",
+        "//package/test-harness/core-matrix:format.oxlint",
+        "//package/test-harness/core-sandbox:format.oxlint",
+        "//package/test-harness/core:_dependency_format.oxlint",
+        "//package/throws/core:format.oxlint",
+        "//package/toml-edit/core.conformance:format.oxlint",
+        "//package/toml-edit/core.fuzz:format.oxlint",
+        "//package/toml-edit/core:format.oxlint",
+        "//package/type-guard/core:format.oxlint",
+        "//package/typeface/aquaticat:format.oxlint",
+        "//package/upstream-fork/conf.fuzz:_dependency_format.oxlint",
+        "//package/upstream-fork/conf:format.oxlint",
+        "//package/upstream-fork/deepmerge-ts.fuzz:format.oxlint",
+        "//package/upstream-fork/make-asynchronous.fuzz:format.oxlint",
+        "//package/upstream-fork/make-asynchronous:format.oxlint",
+        "//package/upstream-fork/matcher.fuzz:format.oxlint",
+        "//package/upstream-fork/matcher:format.oxlint",
+        "//package/upstream-fork/p-limit.fuzz:format.oxlint",
+        "//package/upstream-fork/p-limit:format.oxlint",
+        "//package/upstream-fork/p-map.fuzz:format.oxlint",
+        "//package/upstream-fork/p-map:format.oxlint",
+        "//package/upstream-fork/p-memoize.fuzz:format.oxlint",
+        "//package/upstream-fork/p-memoize:format.oxlint",
+        "//package/upstream-fork/pify.fuzz:format.oxlint",
+        "//package/upstream-fork/pify:format.oxlint",
+        "//package/upstream-fork/quick-lru.fuzz:format.oxlint",
+        "//package/upstream-fork/quick-lru:format.oxlint",
+        "//package/vm-builder/cli:format.oxlint",
+        "//package/vmsync/cli:format.oxlint",
+        "//package/watch-restart/cli:format.oxlint",
+        "//package/wc/app:format.oxlint",
+        "//package/wg/cli-allowedips:format.oxlint",
+        "//package/wg/cli-quicker:format.oxlint",
+        "//package/wg/core-allowedips:format.oxlint",
+        "//package/zip-writer/core:format.oxlint",
+    ],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1683,11 +9076,27 @@ adhoc_tool(
 adhoc_tool(
     name="_bootstrap_step_0",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\n\nconst runChromapm = (verbArgs) => {\n  try {\n    runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', [...verbArgs, ...[]])\n  } catch (error) {\n    // The program printed why it failed; only a failure of the runner itself has no status to pass on.\n    if (typeof error.status !== 'number') { throw error }\n    process.exit(error.status)\n  }\n}\n\nrunChromapm(['install'])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\n\nconst runChromapm = (verbArgs) => {\n  try {\n    runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', [...verbArgs, ...[]])\n  } catch (error) {\n    // The program printed why it failed; only a failure of the runner itself has no status to pass on.\n    if (typeof error.status !== 'number') { throw error }\n    process.exit(error.status)\n  }\n}\n\nrunChromapm(['install'])",
+    ],
     execution_dependencies=["//:gitignore"],
     log_output=True,
     timeout=900,
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "USER",
+        "XDG_CACHE_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_RUNTIME_DIR",
+        "XDG_STATE_HOME",
+    ],
     workdir=".",
     outputs_match_mode="allow_empty",
     cache_scope="session",
@@ -1728,7 +9137,11 @@ adhoc_tool(
 adhoc_tool(
     name="_prepare_step_1",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'playwright-image', [])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'playwright-image', [])",
+    ],
     execution_dependencies=["//:gitignore", ":_prepare_step_0"],
     workdir=".",
     environment="workspace",
@@ -1778,7 +9191,19 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "USER",
+        "XDG_CACHE_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_RUNTIME_DIR",
+        "XDG_STATE_HOME",
+    ],
     timeout=900,
     tags=["manual"],
     log_output=True,
@@ -1787,7 +9212,11 @@ adhoc_tool(
 adhoc_tool(
     name="_prepare.pnpm_step_1",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { execFileSync } = await import('node:child_process')\nconst { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } = await import('node:fs')\nconst { dirname, join, resolve } = await import('node:path')\n\nconst WORKSPACE_STATE = 'node_modules/.pnpm-workspace-state-v1.json'\nconst NODE_MODULES_MARKER = '/node_modules/'\n\nconst LINK_OVERRIDE = /^\\s+'?([^':\\n]+)'?:\\s*'link:[^'\\n]*'/gmu\nconst workspaceYaml = readFileSync('pnpm-workspace.yaml', 'utf8')\nconst overrideNames = [...workspaceYaml.matchAll(LINK_OVERRIDE)]\n  .map((match) => match[1].split('>').at(-1))\nif (overrideNames.length === 0) {\n  if (workspaceYaml.includes('link:'))\n    throw new Error('pnpm-workspace.yaml holds a `link:` override this check cannot read, so it would prove nothing; teach `LINK_OVERRIDE` the new shape')\n  console.log('store links: pnpm-workspace.yaml has no `link:` override, nothing to check')\n  process.exit(0)\n}\n\nif (!existsSync(WORKSPACE_STATE)) {\n  console.log('store links: no node_modules yet, nothing to check')\n  process.exit(0)\n}\n\nconst projects = Object.keys(JSON.parse(readFileSync(WORKSPACE_STATE, 'utf8')).projects ?? {})\n\n/** Every package link a project's node_modules holds, scoped names included. */\nfunction packageLinks(nodeModules) {\n  if (!existsSync(nodeModules))\n    return []\n  const names = []\n  for (const entry of readdirSync(nodeModules, { withFileTypes: true })) {\n    if (entry.name.startsWith('.'))\n      continue\n    if (entry.name.startsWith('@')) {\n      for (const scoped of readdirSync(join(nodeModules, entry.name), { withFileTypes: true }))\n        names.push(`${entry.name}/${scoped.name}`)\n      continue\n    }\n    names.push(entry.name)\n  }\n  return names.map((name) => join(nodeModules, name))\n}\n\n/** Store instance directories this workspace's dependency links point into. */\nconst instances = new Set()\nfor (const project of projects) {\n  for (const link of packageLinks(join(project, 'node_modules'))) {\n    let target\n    try {\n      target = readlinkSync(link)\n    }\n    catch {\n      continue\n    }\n    const reached = resolve(dirname(link), target)\n    const marker = reached.lastIndexOf(NODE_MODULES_MARKER)\n    if (marker === -1)\n      continue\n    instances.add(reached.slice(0, marker))\n  }\n}\n\n/** Overridden names whose link inside a store instance does not resolve. */\nfunction danglingLinks() {\n  const broken = []\n  for (const instance of instances) {\n    for (const name of overrideNames) {\n      const link = join(instance, 'node_modules', name)\n      let stats\n      try {\n        stats = lstatSync(link)\n      }\n      catch {\n        continue\n      }\n      if (!stats.isSymbolicLink() || existsSync(link))\n        continue\n      const target = readlinkSync(link)\n      broken.push({ link, target, reached: resolve(dirname(link), target) })\n    }\n  }\n  return broken\n}\n\nfunction report(broken) {\n  for (const entry of broken)\n    console.error(`store link does not resolve: ${entry.link}`)\n  for (const entry of broken)\n    console.error(`  it climbs to ${entry.reached}, which does not exist`)\n}\n\nconst before = danglingLinks()\nif (before.length === 0) {\n  console.log(`store links: ${String(instances.size)} store instance(s) checked, every ${overrideNames.join(', ')} link resolves`)\n  process.exit(0)\n}\n\nreport(before)\nconsole.log('store links: asking pnpm to rewrite them with a forced install')\nexecFileSync('pnpm', ['install', '--force', '--frozen-lockfile', '--ignore-scripts'], { stdio: 'inherit' })\n\nconst after = danglingLinks()\nif (after.length > 0) {\n  report(after)\n  throw new Error(`${String(after.length)} store link(s) still do not resolve after a forced install; the cause is recorded in doc/troubleshooting/pnpm-symlinked-store-path.md`)\n}\nconsole.log(`store links: pnpm rewrote ${String(before.length)} dangling link(s), every ${overrideNames.join(', ')} link now resolves`)"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { execFileSync } = await import('node:child_process')\nconst { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } = await import('node:fs')\nconst { dirname, join, resolve } = await import('node:path')\n\nconst WORKSPACE_STATE = 'node_modules/.pnpm-workspace-state-v1.json'\nconst NODE_MODULES_MARKER = '/node_modules/'\n\nconst LINK_OVERRIDE = /^\\s+'?([^':\\n]+)'?:\\s*'link:[^'\\n]*'/gmu\nconst workspaceYaml = readFileSync('pnpm-workspace.yaml', 'utf8')\nconst overrideNames = [...workspaceYaml.matchAll(LINK_OVERRIDE)]\n  .map((match) => match[1].split('>').at(-1))\nif (overrideNames.length === 0) {\n  if (workspaceYaml.includes('link:'))\n    throw new Error('pnpm-workspace.yaml holds a `link:` override this check cannot read, so it would prove nothing; teach `LINK_OVERRIDE` the new shape')\n  console.log('store links: pnpm-workspace.yaml has no `link:` override, nothing to check')\n  process.exit(0)\n}\n\nif (!existsSync(WORKSPACE_STATE)) {\n  console.log('store links: no node_modules yet, nothing to check')\n  process.exit(0)\n}\n\nconst projects = Object.keys(JSON.parse(readFileSync(WORKSPACE_STATE, 'utf8')).projects ?? {})\n\n/** Every package link a project's node_modules holds, scoped names included. */\nfunction packageLinks(nodeModules) {\n  if (!existsSync(nodeModules))\n    return []\n  const names = []\n  for (const entry of readdirSync(nodeModules, { withFileTypes: true })) {\n    if (entry.name.startsWith('.'))\n      continue\n    if (entry.name.startsWith('@')) {\n      for (const scoped of readdirSync(join(nodeModules, entry.name), { withFileTypes: true }))\n        names.push(`${entry.name}/${scoped.name}`)\n      continue\n    }\n    names.push(entry.name)\n  }\n  return names.map((name) => join(nodeModules, name))\n}\n\n/** Store instance directories this workspace's dependency links point into. */\nconst instances = new Set()\nfor (const project of projects) {\n  for (const link of packageLinks(join(project, 'node_modules'))) {\n    let target\n    try {\n      target = readlinkSync(link)\n    }\n    catch {\n      continue\n    }\n    const reached = resolve(dirname(link), target)\n    const marker = reached.lastIndexOf(NODE_MODULES_MARKER)\n    if (marker === -1)\n      continue\n    instances.add(reached.slice(0, marker))\n  }\n}\n\n/** Overridden names whose link inside a store instance does not resolve. */\nfunction danglingLinks() {\n  const broken = []\n  for (const instance of instances) {\n    for (const name of overrideNames) {\n      const link = join(instance, 'node_modules', name)\n      let stats\n      try {\n        stats = lstatSync(link)\n      }\n      catch {\n        continue\n      }\n      if (!stats.isSymbolicLink() || existsSync(link))\n        continue\n      const target = readlinkSync(link)\n      broken.push({ link, target, reached: resolve(dirname(link), target) })\n    }\n  }\n  return broken\n}\n\nfunction report(broken) {\n  for (const entry of broken)\n    console.error(`store link does not resolve: ${entry.link}`)\n  for (const entry of broken)\n    console.error(`  it climbs to ${entry.reached}, which does not exist`)\n}\n\nconst before = danglingLinks()\nif (before.length === 0) {\n  console.log(`store links: ${String(instances.size)} store instance(s) checked, every ${overrideNames.join(', ')} link resolves`)\n  process.exit(0)\n}\n\nreport(before)\nconsole.log('store links: asking pnpm to rewrite them with a forced install')\nexecFileSync('pnpm', ['install', '--force', '--frozen-lockfile', '--ignore-scripts'], { stdio: 'inherit' })\n\nconst after = danglingLinks()\nif (after.length > 0) {\n  report(after)\n  throw new Error(`${String(after.length)} store link(s) still do not resolve after a forced install; the cause is recorded in doc/troubleshooting/pnpm-symlinked-store-path.md`)\n}\nconsole.log(`store links: pnpm rewrote ${String(before.length)} dangling link(s), every ${overrideNames.join(', ')} link now resolves`)",
+    ],
     execution_dependencies=["//:gitignore", ":_prepare.pnpm_step_0"],
     workdir=".",
     environment="workspace",
@@ -1821,7 +9250,13 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "FILE_ENFORCER_IDLE_SECONDS"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "FILE_ENFORCER_IDLE_SECONDS",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -1851,7 +9286,19 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "USER",
+        "XDG_CACHE_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_RUNTIME_DIR",
+        "XDG_STATE_HOME",
+    ],
     timeout=900,
     tags=["manual"],
     log_output=True,
@@ -1862,7 +9309,11 @@ adhoc_tool(
 adhoc_tool(
     name="prepare.pnpm.store-links",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { execFileSync } = await import('node:child_process')\nconst { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } = await import('node:fs')\nconst { dirname, join, resolve } = await import('node:path')\n\nconst WORKSPACE_STATE = 'node_modules/.pnpm-workspace-state-v1.json'\nconst NODE_MODULES_MARKER = '/node_modules/'\n\nconst LINK_OVERRIDE = /^\\s+'?([^':\\n]+)'?:\\s*'link:[^'\\n]*'/gmu\nconst workspaceYaml = readFileSync('pnpm-workspace.yaml', 'utf8')\nconst overrideNames = [...workspaceYaml.matchAll(LINK_OVERRIDE)]\n  .map((match) => match[1].split('>').at(-1))\nif (overrideNames.length === 0) {\n  if (workspaceYaml.includes('link:'))\n    throw new Error('pnpm-workspace.yaml holds a `link:` override this check cannot read, so it would prove nothing; teach `LINK_OVERRIDE` the new shape')\n  console.log('store links: pnpm-workspace.yaml has no `link:` override, nothing to check')\n  process.exit(0)\n}\n\nif (!existsSync(WORKSPACE_STATE)) {\n  console.log('store links: no node_modules yet, nothing to check')\n  process.exit(0)\n}\n\nconst projects = Object.keys(JSON.parse(readFileSync(WORKSPACE_STATE, 'utf8')).projects ?? {})\n\n/** Every package link a project's node_modules holds, scoped names included. */\nfunction packageLinks(nodeModules) {\n  if (!existsSync(nodeModules))\n    return []\n  const names = []\n  for (const entry of readdirSync(nodeModules, { withFileTypes: true })) {\n    if (entry.name.startsWith('.'))\n      continue\n    if (entry.name.startsWith('@')) {\n      for (const scoped of readdirSync(join(nodeModules, entry.name), { withFileTypes: true }))\n        names.push(`${entry.name}/${scoped.name}`)\n      continue\n    }\n    names.push(entry.name)\n  }\n  return names.map((name) => join(nodeModules, name))\n}\n\n/** Store instance directories this workspace's dependency links point into. */\nconst instances = new Set()\nfor (const project of projects) {\n  for (const link of packageLinks(join(project, 'node_modules'))) {\n    let target\n    try {\n      target = readlinkSync(link)\n    }\n    catch {\n      continue\n    }\n    const reached = resolve(dirname(link), target)\n    const marker = reached.lastIndexOf(NODE_MODULES_MARKER)\n    if (marker === -1)\n      continue\n    instances.add(reached.slice(0, marker))\n  }\n}\n\n/** Overridden names whose link inside a store instance does not resolve. */\nfunction danglingLinks() {\n  const broken = []\n  for (const instance of instances) {\n    for (const name of overrideNames) {\n      const link = join(instance, 'node_modules', name)\n      let stats\n      try {\n        stats = lstatSync(link)\n      }\n      catch {\n        continue\n      }\n      if (!stats.isSymbolicLink() || existsSync(link))\n        continue\n      const target = readlinkSync(link)\n      broken.push({ link, target, reached: resolve(dirname(link), target) })\n    }\n  }\n  return broken\n}\n\nfunction report(broken) {\n  for (const entry of broken)\n    console.error(`store link does not resolve: ${entry.link}`)\n  for (const entry of broken)\n    console.error(`  it climbs to ${entry.reached}, which does not exist`)\n}\n\nconst before = danglingLinks()\nif (before.length === 0) {\n  console.log(`store links: ${String(instances.size)} store instance(s) checked, every ${overrideNames.join(', ')} link resolves`)\n  process.exit(0)\n}\n\nreport(before)\nconsole.log('store links: asking pnpm to rewrite them with a forced install')\nexecFileSync('pnpm', ['install', '--force', '--frozen-lockfile', '--ignore-scripts'], { stdio: 'inherit' })\n\nconst after = danglingLinks()\nif (after.length > 0) {\n  report(after)\n  throw new Error(`${String(after.length)} store link(s) still do not resolve after a forced install; the cause is recorded in doc/troubleshooting/pnpm-symlinked-store-path.md`)\n}\nconsole.log(`store links: pnpm rewrote ${String(before.length)} dangling link(s), every ${overrideNames.join(', ')} link now resolves`)"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { execFileSync } = await import('node:child_process')\nconst { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } = await import('node:fs')\nconst { dirname, join, resolve } = await import('node:path')\n\nconst WORKSPACE_STATE = 'node_modules/.pnpm-workspace-state-v1.json'\nconst NODE_MODULES_MARKER = '/node_modules/'\n\nconst LINK_OVERRIDE = /^\\s+'?([^':\\n]+)'?:\\s*'link:[^'\\n]*'/gmu\nconst workspaceYaml = readFileSync('pnpm-workspace.yaml', 'utf8')\nconst overrideNames = [...workspaceYaml.matchAll(LINK_OVERRIDE)]\n  .map((match) => match[1].split('>').at(-1))\nif (overrideNames.length === 0) {\n  if (workspaceYaml.includes('link:'))\n    throw new Error('pnpm-workspace.yaml holds a `link:` override this check cannot read, so it would prove nothing; teach `LINK_OVERRIDE` the new shape')\n  console.log('store links: pnpm-workspace.yaml has no `link:` override, nothing to check')\n  process.exit(0)\n}\n\nif (!existsSync(WORKSPACE_STATE)) {\n  console.log('store links: no node_modules yet, nothing to check')\n  process.exit(0)\n}\n\nconst projects = Object.keys(JSON.parse(readFileSync(WORKSPACE_STATE, 'utf8')).projects ?? {})\n\n/** Every package link a project's node_modules holds, scoped names included. */\nfunction packageLinks(nodeModules) {\n  if (!existsSync(nodeModules))\n    return []\n  const names = []\n  for (const entry of readdirSync(nodeModules, { withFileTypes: true })) {\n    if (entry.name.startsWith('.'))\n      continue\n    if (entry.name.startsWith('@')) {\n      for (const scoped of readdirSync(join(nodeModules, entry.name), { withFileTypes: true }))\n        names.push(`${entry.name}/${scoped.name}`)\n      continue\n    }\n    names.push(entry.name)\n  }\n  return names.map((name) => join(nodeModules, name))\n}\n\n/** Store instance directories this workspace's dependency links point into. */\nconst instances = new Set()\nfor (const project of projects) {\n  for (const link of packageLinks(join(project, 'node_modules'))) {\n    let target\n    try {\n      target = readlinkSync(link)\n    }\n    catch {\n      continue\n    }\n    const reached = resolve(dirname(link), target)\n    const marker = reached.lastIndexOf(NODE_MODULES_MARKER)\n    if (marker === -1)\n      continue\n    instances.add(reached.slice(0, marker))\n  }\n}\n\n/** Overridden names whose link inside a store instance does not resolve. */\nfunction danglingLinks() {\n  const broken = []\n  for (const instance of instances) {\n    for (const name of overrideNames) {\n      const link = join(instance, 'node_modules', name)\n      let stats\n      try {\n        stats = lstatSync(link)\n      }\n      catch {\n        continue\n      }\n      if (!stats.isSymbolicLink() || existsSync(link))\n        continue\n      const target = readlinkSync(link)\n      broken.push({ link, target, reached: resolve(dirname(link), target) })\n    }\n  }\n  return broken\n}\n\nfunction report(broken) {\n  for (const entry of broken)\n    console.error(`store link does not resolve: ${entry.link}`)\n  for (const entry of broken)\n    console.error(`  it climbs to ${entry.reached}, which does not exist`)\n}\n\nconst before = danglingLinks()\nif (before.length === 0) {\n  console.log(`store links: ${String(instances.size)} store instance(s) checked, every ${overrideNames.join(', ')} link resolves`)\n  process.exit(0)\n}\n\nreport(before)\nconsole.log('store links: asking pnpm to rewrite them with a forced install')\nexecFileSync('pnpm', ['install', '--force', '--frozen-lockfile', '--ignore-scripts'], { stdio: 'inherit' })\n\nconst after = danglingLinks()\nif (after.length > 0) {\n  report(after)\n  throw new Error(`${String(after.length)} store link(s) still do not resolve after a forced install; the cause is recorded in doc/troubleshooting/pnpm-symlinked-store-path.md`)\n}\nconsole.log(`store links: pnpm rewrote ${String(before.length)} dangling link(s), every ${overrideNames.join(', ')} link now resolves`)",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -1900,7 +9351,13 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "FILE_ENFORCER_IDLE_SECONDS"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "FILE_ENFORCER_IDLE_SECONDS",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -1910,7 +9367,11 @@ adhoc_tool(
 adhoc_tool(
     name="prepare.playwright",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'playwright-image', [])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'playwright-image', [])",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -1926,11 +9387,27 @@ adhoc_tool(
 adhoc_tool(
     name="_prepare.android_step_0",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\n\nconst runChromapm = (verbArgs) => {\n  try {\n    runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', [...verbArgs, ...[]])\n  } catch (error) {\n    // The program printed why it failed; only a failure of the runner itself has no status to pass on.\n    if (typeof error.status !== 'number') { throw error }\n    process.exit(error.status)\n  }\n}\n\nrunChromapm(['install'])"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\n\nconst runChromapm = (verbArgs) => {\n  try {\n    runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', [...verbArgs, ...[]])\n  } catch (error) {\n    // The program printed why it failed; only a failure of the runner itself has no status to pass on.\n    if (typeof error.status !== 'number') { throw error }\n    process.exit(error.status)\n  }\n}\n\nrunChromapm(['install'])",
+    ],
     execution_dependencies=["//:gitignore"],
     log_output=True,
     timeout=900,
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "DBUS_SESSION_BUS_ADDRESS", "USER", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "USER",
+        "XDG_CACHE_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_RUNTIME_DIR",
+        "XDG_STATE_HOME",
+    ],
     workdir=".",
     outputs_match_mode="allow_empty",
     cache_scope="session",
@@ -1947,7 +9424,16 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "ANDROID_HOME", "ANDROID_NDK_HOME", "ANDROID_SERIAL", "JAVA_HOME"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "ANDROID_HOME",
+        "ANDROID_NDK_HOME",
+        "ANDROID_SERIAL",
+        "JAVA_HOME",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -1981,7 +9467,13 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "FILE_ENFORCER_IDLE_SECONDS"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "FILE_ENFORCER_IDLE_SECONDS",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -1998,7 +9490,13 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "FILE_ENFORCER_IDLE_SECONDS"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "FILE_ENFORCER_IDLE_SECONDS",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -2014,7 +9512,13 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "FILE_ENFORCER_IDLE_SECONDS"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "FILE_ENFORCER_IDLE_SECONDS",
+    ],
     timeout=86400,
     log_output=True,
 )
@@ -2038,7 +9542,11 @@ adhoc_tool(
 adhoc_tool(
     name="_secrets.edit_step_1",
     runnable="//:node",
-    args=["package/env-local-json/core/dist/final/node/bin.mjs", "edit", ".env.local.json"],
+    args=[
+        "package/env-local-json/core/dist/final/node/bin.mjs",
+        "edit",
+        ".env.local.json",
+    ],
     execution_dependencies=["//:gitignore", ":_secrets.edit_step_0"],
     workdir=".",
     environment="workspace",
@@ -2156,7 +9664,11 @@ adhoc_tool(
 adhoc_tool(
     name="fix.reinstall",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { rmSync } = await import('node:fs')\nconst { execFileSync } = await import('node:child_process')\nrmSync('node_modules', { recursive: true, force: true })\nexecFileSync('pnpm', ['install'], { stdio: 'inherit' })"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nconst { rmSync } = await import('node:fs')\nconst { execFileSync } = await import('node:child_process')\nrmSync('node_modules', { recursive: true, force: true })\nexecFileSync('pnpm', ['install'], { stdio: 'inherit' })",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -2172,13 +9684,23 @@ adhoc_tool(
 adhoc_tool(
     name="npm.package.pack",
     runnable="//:sh",
-    args=["-c", "pnpm --filter \"./package/$NPM_PACKAGE\" pack --pack-destination \"$NPM_PACK_DIR\""],
+    args=[
+        "-c",
+        "pnpm --filter \"./package/$NPM_PACKAGE\" pack --pack-destination \"$NPM_PACK_DIR\"",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "NPM_PACKAGE", "NPM_PACK_DIR"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "NPM_PACKAGE",
+        "NPM_PACK_DIR",
+    ],
     timeout=900,
     log_output=True,
 )
@@ -2188,7 +9710,10 @@ adhoc_tool(
 adhoc_tool(
     name="npm.package.publish",
     runnable="//:sh",
-    args=["-c", "npm publish \"$NPM_PACK_DIR\"/*.tgz --access public --provenance --registry=https://registry.npmjs.org"],
+    args=[
+        "-c",
+        "npm publish \"$NPM_PACK_DIR\"/*.tgz --access public --provenance --registry=https://registry.npmjs.org",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -2251,7 +9776,13 @@ adhoc_tool(
 adhoc_tool(
     name="_changeset.version_step_1",
     runnable="//:monochromatic-git-policy-cli",
-    args=["monochromatic-git-policy-cli", "fix", "--all", "--policy", "mono/dependent-version-bump"],
+    args=[
+        "monochromatic-git-policy-cli",
+        "fix",
+        "--all",
+        "--policy",
+        "mono/dependent-version-bump",
+    ],
     execution_dependencies=["//:gitignore", ":_changeset.version_step_0"],
     workdir=".",
     environment="workspace",
@@ -2309,7 +9840,13 @@ adhoc_tool(
 adhoc_tool(
     name="_changeset.version_dependents_step_0",
     runnable="//:monochromatic-git-policy-cli",
-    args=["monochromatic-git-policy-cli", "fix", "--all", "--policy", "mono/dependent-version-bump"],
+    args=[
+        "monochromatic-git-policy-cli",
+        "fix",
+        "--all",
+        "--policy",
+        "mono/dependent-version-bump",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -2353,7 +9890,11 @@ adhoc_tool(
 adhoc_tool(
     name="changeset.build",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nimport { execFileSync, } from 'node:child_process';\nimport { mkdirSync, mkdtempDisposableSync, readFileSync, } from 'node:fs';\nimport { join, relative, } from 'node:path';\n\nconst scratchBase = join(process.cwd() ?? process.cwd(), 'node_modules', '.monochromatic', 'task-scratch');\nmkdirSync(scratchBase, { recursive: true, });\n\ntype PlanEntry = { readonly kind: string; readonly name: string; };\ntype WorkspacePackage = { readonly name: string; readonly path: string; };\n\nfunction buildPublishPlan(): void {\n  using planDirectory = mkdtempDisposableSync(join(scratchBase, 'changeset-plan-',),);\n  const planPath = join(planDirectory.path, 'plan.json',);\n  execFileSync('changeset', ['publish-plan', '--output', planPath,], { stdio: 'inherit', },);\n  const { plan, } = JSON.parse(readFileSync(planPath, 'utf8',),) as { readonly plan: readonly (readonly PlanEntry[])[]; };\n  const names = plan.flat().filter(function isPublish(entry,) { return entry.kind === 'publish'; },).map(function toName(entry,) { return entry.name; },);\n  if (names.length === 0) {\n    console.log('changeset:build: the publish plan is empty; nothing to build',);\n    return;\n  }\n  const workspace = JSON.parse(execFileSync('pnpm', ['list', '--recursive', '--depth', '-1', '--json',], { encoding: 'utf8', },),) as readonly WorkspacePackage[];\n  for (const name of names) {\n    const entry = workspace.find(function byName(candidate,) { return candidate.name === name; },);\n    if (entry === undefined)\n      throw new Error(`changeset:build: workspace package ${name} is in the publish plan but not in the workspace`,);\n    const task = `//${relative(process.cwd(), entry.path,)}:build`;\n    console.log(`changeset:build: ${name} -> pants --no-pantsd export-codegen ${task}`,);\n    execFileSync('pants', ['--no-pantsd', 'export-codegen', task,], { stdio: 'inherit', },);\n  }\n}\n\nbuildPublishPlan();"],
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "\nimport { execFileSync, } from 'node:child_process';\nimport { mkdirSync, mkdtempDisposableSync, readFileSync, } from 'node:fs';\nimport { join, relative, } from 'node:path';\n\nconst scratchBase = join(process.cwd() ?? process.cwd(), 'node_modules', '.monochromatic', 'task-scratch');\nmkdirSync(scratchBase, { recursive: true, });\n\ntype PlanEntry = { readonly kind: string; readonly name: string; };\ntype WorkspacePackage = { readonly name: string; readonly path: string; };\n\nfunction buildPublishPlan(): void {\n  using planDirectory = mkdtempDisposableSync(join(scratchBase, 'changeset-plan-',),);\n  const planPath = join(planDirectory.path, 'plan.json',);\n  execFileSync('changeset', ['publish-plan', '--output', planPath,], { stdio: 'inherit', },);\n  const { plan, } = JSON.parse(readFileSync(planPath, 'utf8',),) as { readonly plan: readonly (readonly PlanEntry[])[]; };\n  const names = plan.flat().filter(function isPublish(entry,) { return entry.kind === 'publish'; },).map(function toName(entry,) { return entry.name; },);\n  if (names.length === 0) {\n    console.log('changeset:build: the publish plan is empty; nothing to build',);\n    return;\n  }\n  const workspace = JSON.parse(execFileSync('pnpm', ['list', '--recursive', '--depth', '-1', '--json',], { encoding: 'utf8', },),) as readonly WorkspacePackage[];\n  for (const name of names) {\n    const entry = workspace.find(function byName(candidate,) { return candidate.name === name; },);\n    if (entry === undefined)\n      throw new Error(`changeset:build: workspace package ${name} is in the publish plan but not in the workspace`,);\n    const task = `//${relative(process.cwd(), entry.path,)}:build`;\n    console.log(`changeset:build: ${name} -> pants --no-pantsd export-codegen ${task}`,);\n    execFileSync('pants', ['--no-pantsd', 'export-codegen', task,], { stdio: 'inherit', },);\n  }\n}\n\nbuildPublishPlan();",
+    ],
     execution_dependencies=["//:gitignore"],
     workdir=".",
     runnable_dependencies=["//:changeset"],

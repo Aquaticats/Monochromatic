@@ -22,6 +22,10 @@ import {
   type ChangedPaths,
   type RecordState,
 } from './ci-push-checks-types.ts';
+import {
+  rootBuildOfRange,
+  type RootBuildImpactReader,
+} from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
 //region The plan's decision for this check
 
@@ -120,6 +124,9 @@ function wholeTreeDecision({
 
  @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
 
+ @param rootImpactFrom - reads what the root `BUILD`'s change reaches from one commit, or nothing to keep that file a
+   shared input
+
  @returns the check's decision, with its package list when it runs
 
  @example
@@ -134,6 +141,7 @@ export async function decideClosureRustCheck({
   changedPathsFrom,
   graph,
   cargoFolders,
+  rootImpactFrom,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -141,7 +149,12 @@ export async function decideClosureRustCheck({
   readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
   readonly graph: DependencyGraph;
   readonly cargoFolders: ReadonlySet<string>;
+  readonly rootImpactFrom?: RootBuildImpactReader;
 },): Promise<ClosureDecision> {
+  /**
+   The reader as the range helper takes it.
+   */
+  const reader = rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, };
   /**
    The record instruction a run that writes records gives a check it starts, or `never` on a run that writes none.
    */
@@ -173,6 +186,10 @@ export async function decideClosureRustCheck({
       graph,
       cargoFolders,
       redPackages: [],
+      ...(await rootBuildOfRange({
+        changed: requestChanged,
+        ...reader,
+      },)),
     },);
     /**
      The selected folders, space-separated.
@@ -248,6 +265,10 @@ export async function decideClosureRustCheck({
     graph,
     cargoFolders,
     redPackages: decoded.value,
+    ...(await rootBuildOfRange({
+      changed,
+      ...reader,
+    },)),
   },);
   /**
    The commit in the short form a reason line names.
@@ -288,7 +309,7 @@ export async function decideClosureRustCheck({
     run: true,
     start: record.commit,
     reason: selection.all
-      ? 'a shared input changed, so it checks every Rust package'
+      ? selection.reason ?? 'a shared input changed, so it checks every Rust package'
       : redCount > 0
         ? `checks ${String(packageCount,)} Rust package(s) since ${shortCommit}: the changed ones and ${String(redCount,)} still red`
         : `checks ${String(packageCount,)} changed Rust package(s) since ${shortCommit}`,

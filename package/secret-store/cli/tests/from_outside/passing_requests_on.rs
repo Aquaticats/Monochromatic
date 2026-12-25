@@ -10,10 +10,6 @@
 //! describe('passing requests on', () => {});
 //! ```
 
-/// The site,
-/// the program and the service.
-mod a_program_and_a_site;
-
 /// What:
 /// A site and a program.
 /// Why:
@@ -23,7 +19,7 @@ mod a_program_and_a_site;
 /// ```ts
 /// import { clientSettings, REAL, Trial } from './a_program_and_a_site.ts';
 /// ```
-use a_program_and_a_site::{
+use crate::a_program_and_a_site::{
     REAL,
     Trial,
     client_settings,

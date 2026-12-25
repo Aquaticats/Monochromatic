@@ -94,6 +94,10 @@ pub struct JobView {
     /// Unique name of the server that owns the job,
     /// which signals are checked against.
     pub(crate) owner: String,
+    /// Whether that server reads the count and the reason of a failure as markup,
+    /// as Plasma's does.
+    /// `bool` is TypeScript's `boolean`.
+    pub(crate) reads_markup: bool,
 }
 
 /// What:

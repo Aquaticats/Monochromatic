@@ -92,6 +92,17 @@ const BLOCKING_WAITS: &[&str] = &[
     "Condvar",
 ];
 
+/// The starts of the program library that wait on the thread that calls them,
+/// each for up to seconds.
+/// This scan reads no file of that library,
+/// so the call in this crate is the one place it can see them.
+const LIBRARY_STARTS_THAT_BLOCK: &[&str] = &[
+    "start_and_wait_until_it_answers(",
+    "start_as_a_process_of_its_own(",
+    "start_through_the_manager(",
+    "manager_that_answers(",
+];
+
 /// The forbidden work.
 pub(crate) const RULES: &[Rule] = &[
     Rule {
@@ -179,6 +190,15 @@ pub(crate) const RULES: &[Rule] = &[
             // The project's own child wait is a future a task awaits, and a `select!` arm is awaited too, so only a
             // call that is neither is a wait that holds the worker.
             return !(joined.contains(".await") || joined.contains("=>"));
+        },
+    },
+    Rule {
+        id: "blocking-library-start-on-a-task",
+        reason: "starts a server through the program library, which waits on the thread that calls it, so a worker that \
+                 calls it holds the tasks that would end the wait; a job of the blocking pool carries the call instead",
+        place: Place::OnATask,
+        matches: |line, _joined| {
+            return holds_any(line, LIBRARY_STARTS_THAT_BLOCK);
         },
     },
     Rule {
@@ -434,16 +454,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         file: "asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client_reach_service_the_waits_own_steps.rs",
         rule: "blocking-sleep",
         why: "the same pause of the client, in the file the wait it takes it in lives in",
-    },
-    Allowed {
-        file: "names_kept_from_the_earlier_release/talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left/service_server_start_greeting.rs",
-        rule: "blocking-sleep",
-        why: "the pause between two looks for a start's greeting, and the pause between the two starts one command makes, on the \
-              synchronous commit command's own thread: the start runs where `provision` ran, before the submit, and no task \
-              awaits it, so a `tokio::time::sleep` here would pause a worker of a runtime this call never builds. The whole wait \
-              ends at the caller's bound (`START_WAIT`, 10 s, or the hand-over's 2 s) and at nothing later, which the control \
-              `a_start_that_cannot_greet_names_its_log_within_its_bound` shows. The entry goes when the commit's start is a task \
-              that awaits the greeting",
     },
     Allowed {
         file: "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_commit_starts_the_server.rs",

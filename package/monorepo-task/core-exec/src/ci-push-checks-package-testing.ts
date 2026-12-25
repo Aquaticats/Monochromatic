@@ -9,6 +9,12 @@
  */
 
 export {
+  packagePushResultsOf,
+  pushRunFor,
+  type PushRun,
+} from './ci-push-checks-passed-packages-read.ts';
+export { type PackagePushResult, } from './ci-push-checks-passed-packages-verdicts.ts';
+export {
   summaryLinesOf,
   testPackages,
   type PackageTestOutcome,
@@ -94,6 +100,17 @@ export {
   programsStartedBy,
 } from './ci-push-checks-package-tests-job-files.ts';
 export { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
+export {
+  buildDeclarationsOf,
+  folderAddressesIn,
+} from './ci-push-checks-build-file-declarations.ts';
+export { rootImpactReadersOf, } from './ci-push-checks-root-build-reading-of-each-check.ts';
+export {
+  rootBuildImpactOf,
+  rootBuildOfRange,
+  type RootBuildImpact,
+  type RootBuildJob,
+} from './ci-push-checks-what-a-root-build-change-reaches.ts';
 export { packageTestsOutputLinesOf, } from './ci-push-checks-package-tests-step-outputs.ts';
 export { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 export {

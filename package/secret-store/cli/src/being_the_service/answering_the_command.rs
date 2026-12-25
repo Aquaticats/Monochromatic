@@ -51,6 +51,17 @@ use tokio::{
 };
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Deciding on an answer.
 /// Why:
 /// This file only carries it back.
@@ -59,10 +70,12 @@ use tokio::{
 /// ```ts
 /// import { answerTo, Around, Caller } from './answers.ts';
 /// ```
-use crate::being_the_service::answers::{
-    Around,
-    Caller,
-    answer_to,
+use crate::being_the_service::{
+    answers::answer_to,
+    who_asks::{
+        Around,
+        Caller,
+    },
 };
 
 /// What:
@@ -122,7 +135,7 @@ pub async fn answer_question(
 ) {
     let _begun = held.work.begin();
     if let Err(problem) = read_and_answer(held, around, connection).await {
-        eprintln!("a question was not answered: {problem}");
+        remark(&format!("a question was not answered: {problem}"));
     }
 }
 
@@ -190,7 +203,7 @@ pub async fn refuse(
         (Err(problem), _) | (_, Err(problem)) => Err(problem),
     };
     if let Err(problem) = sent {
-        eprintln!("a refusal could not be sent: {problem}");
+        remark(&format!("a refusal could not be sent: {problem}"));
     }
 }
 

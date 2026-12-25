@@ -1296,7 +1296,13 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
     const close = source.indexOf(closeMarker, open + openMarker.length,);
     if (close === (-1)) break;
     const block = source.slice(open, close + closeMarker.length,);
-    const lines = block.split('\n',);
+    // The formatter puts each item of a long list on its own line; this puts the list back on one.
+    const lines = block
+      .replaceAll(',\n    ]', ']',)
+      .replaceAll('\n    ]', ']',)
+      .replaceAll('\n        "', ' "',)
+      .replaceAll("\n        '", " '",)
+      .split('\n',);
     let name = '';
     let runnable = '';
     let argsText = '';
