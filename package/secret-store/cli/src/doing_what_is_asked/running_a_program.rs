@@ -448,7 +448,9 @@ async fn serve_until_the_end(
 ) -> std::io::Result<i32> {
     let serving = tokio::spawn(async move {
         if let Err(problem) = lead(doors, to).await {
-            remark(&format!("secret: the program has no way out any more: {problem}"));
+            remark(&format!(
+                "secret: the program has no way out any more: {problem}"
+            ));
         }
     });
     let code: std::io::Result<i32> = run_to_the_end(program).await;

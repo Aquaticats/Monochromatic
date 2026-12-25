@@ -25,7 +25,8 @@
 //! `private_bus`,
 //! `recorded_call`,
 //! `recording_desktop`,
-//! `recording_server`.
+//! `recording_server`,
+//! `recording_job_server`.
 
 /// What a failed bus step means to the caller.
 mod bus_errors;
@@ -40,7 +41,7 @@ mod channel_file;
 /// The hints of one `Notify` call.
 mod hints_of_a_notify_call;
 /// What the server can do,
-/// and the form a body takes for it.
+/// and the form a body and a job view's texts take for it.
 mod what_the_server_can_do;
 /// Where a person's channels are kept.
 mod channel_folders;
@@ -67,6 +68,13 @@ mod body_click_tests;
 /// Tests of what a notification's body looks like on the bus.
 #[cfg(test)]
 mod body_markup_tests;
+/// Tests of what the texts of a job view look like on the bus.
+#[cfg(test)]
+mod job_view_text_tests;
+/// A stand-in for a job server,
+/// for tests.
+#[cfg(test)]
+mod recording_job_server;
 /// A `dbus-daemon` of its own on a private socket,
 /// for tests.
 #[cfg(any(test, feature = "recording-server"))]

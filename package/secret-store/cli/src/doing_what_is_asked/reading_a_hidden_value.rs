@@ -170,7 +170,9 @@ impl Drop for Hidden {
     /// Sets everything as it was.
     fn drop(&mut self) {
         if let Err(problem) = tcsetattr(io::stdin(), OptionalActions::Flush, &self.before) {
-            remark(&format!("secret: the terminal still hides what you type; type: reset ({problem})"));
+            remark(&format!(
+                "secret: the terminal still hides what you type; type: reset ({problem})"
+            ));
         }
     }
 }
@@ -192,8 +194,10 @@ pub fn read_a_hidden_value(question: &str) -> io::Result<Zeroizing<Vec<u8>>> {
     let value: io::Result<Zeroizing<Vec<u8>>> = collect(io::stdin().lock());
     drop(hidden);
     if let Ok(typed) = &value {
-        remark(&format!("({} characters)",
-            String::from_utf8_lossy(typed).chars().count()));
+        remark(&format!(
+            "({} characters)",
+            String::from_utf8_lossy(typed).chars().count()
+        ));
     } else {
         remark("");
     }

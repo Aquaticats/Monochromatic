@@ -257,7 +257,9 @@ fn is_in_the_rules(
         Ok(rules) => !rules.for_site(&site.name).is_empty(),
         Err(mistakes) => {
             for mistake in mistakes {
-                remark(&format!("no secret is given out because of a mistake: {mistake}"));
+                remark(&format!(
+                    "no secret is given out because of a mistake: {mistake}"
+                ));
             }
             false
         }
