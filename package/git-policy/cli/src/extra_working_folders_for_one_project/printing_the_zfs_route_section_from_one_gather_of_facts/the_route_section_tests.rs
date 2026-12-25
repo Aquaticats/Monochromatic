@@ -90,8 +90,7 @@ fn the_gathers_own_shape() -> MachineRouteFacts {
         empty_inventory: false,
         sweep_progress: Vec::new(),
         clone_listing: Vec::new(),
-        listing_that_needs_nobody: Default::default(),
-        records_left: Default::default(),
+        needing_nobody: Default::default(),
     };
 }
 

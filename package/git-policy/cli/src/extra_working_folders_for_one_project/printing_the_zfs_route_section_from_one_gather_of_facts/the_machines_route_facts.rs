@@ -43,11 +43,6 @@
 //! const report = routeChecks(gathered.route);
 //! ```
 
-/// The lines that need nobody,
-/// by their text.
-use std::collections::BTreeMap;
-/// The slots whose records account for a missing folder.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::identity_checks::RecordsLeft;
 /// This boot's identifier.
 use crate::the_doctor_report_of_your_setup::the_facts_of_this_machine_the_zfs_route_report_reads::the_boot_identity_read::the_live_boot;
 /// The boot setup's facts,
@@ -147,6 +142,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_gathering::gather_settling_clones;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::clone_facts_live_reads::LiveCloneFactsReads;
 use super::the_managed_worktrees_read::{
+    NeedingNobody,
     WorktreesRead,
     the_worktrees_read,
 };
@@ -260,11 +256,8 @@ pub struct MachineRouteFacts {
     /// Observations about the listing,
     /// including registrations without bindings.
     pub(crate) clone_listing: Vec<String>,
-    /// The lines of `clone_listing` that need nobody,
-    /// each with the words a short report counts it under.
-    pub(crate) listing_that_needs_nobody: BTreeMap<String, &'static str>,
-    /// The slots whose records account for a folder that is missing.
-    pub(crate) records_left: RecordsLeft,
+    /// What of the listing and the slots needs nobody.
+    pub(crate) needing_nobody: NeedingNobody,
 }
 
 /// What:
@@ -429,8 +422,7 @@ pub(crate) fn the_machines_route_facts(
         empty_inventory,
         sweep_progress: sweep_progress(&sweeps, ACTIVE_LIMIT),
         clone_listing: worktrees.notes,
-        listing_that_needs_nobody: worktrees.need_nobody,
-        records_left: worktrees.records_left,
+        needing_nobody: worktrees.needing_nobody,
         route: RouteFacts {
             device,
             abi,

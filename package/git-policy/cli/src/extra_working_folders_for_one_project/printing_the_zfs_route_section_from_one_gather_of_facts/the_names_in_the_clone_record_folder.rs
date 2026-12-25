@@ -10,17 +10,15 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     CAPTURE_STAGING_SUFFIX,
     CAPTURE_SUFFIX,
     CLONE_WRITTEN_SUFFIX,
+    COMPARE_CLONE_SUFFIX,
     KEPT_PATH_SUFFIX,
     LEFT_OUT_CHANGES_SUFFIX,
+    LEFT_OVER_FOLDER,
     MARKER_SUFFIX,
     RESTORE_CHANGES_SUFFIX,
     SETTLE_SUFFIX,
     UNANSWERED_PROOF_SUFFIX,
 };
-/// The record an add keeps while it compares a clone with the checkout.
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_compare_clone_record::compare_clone_name;
-/// The folder an add leaves a comparison clone's records in.
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_left_over_comparison_clone::LEFT_OVER_FOLDER;
 /// The folder a forced removal keeps its receipts and lines in.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::FORCED_ACTS_FOLDER;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::FILL_TREE_SUFFIX;
@@ -173,25 +171,24 @@ fn add_record_slot(name: &str) -> Option<&str> {
         LEFT_OUT_CHANGES_SUFFIX,
         RESTORE_CHANGES_SUFFIX,
         CLONE_WRITTEN_SUFFIX,
+        COMPARE_CLONE_SUFFIX,
     ] {
         if let Some(slot) = name.strip_suffix(suffix) {
             return Some(slot);
         }
     }
-    // What:     `strip_suffix` answers the rest of the name, or nothing when it ends otherwise.
-    // Why:      two more records of an add are not spelled by one suffix of the list: the comparison
-    //           clone's record, spelled by its own function, and the proof marker while it is written.
+    // What:     `strip_suffix` answers the rest of the name, or nothing when it ends otherwise;
+    //           `let ... else` leaves at once in the second case.
+    // Why:      the proof marker while it is written is spelled by two suffixes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return stripSuffix(name, compareCloneName('')) ?? stripSuffix(name, `${MARKER}.pending`);
+    // return stripSuffix(stripSuffix(name, '.pending'), MARKER_SUFFIX);
     // ```
-    if let Some(slot) = name.strip_suffix(compare_clone_name("").as_str()) {
-        return Some(slot);
-    }
-    return name
-        .strip_suffix(".pending")
-        .and_then(|marker| return marker.strip_suffix(MARKER_SUFFIX));
+    let Some(marker) = name.strip_suffix(".pending") else {
+        return None;
+    };
+    return marker.strip_suffix(MARKER_SUFFIX);
 }
 
 /// Preserve unrecognized entries without ever treating their text as a path to read.

@@ -171,15 +171,15 @@ fn a_retired_mount_has_no_live_slot_and_preserves_the_listing() {
 fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
     use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
         CLONE_WRITTEN_SUFFIX,
+        COMPARE_CLONE_SUFFIX,
         LEFT_OUT_CHANGES_SUFFIX,
+        LEFT_OVER_FOLDER,
         MARKER_SUFFIX,
         RESTORE_CHANGES_SUFFIX,
         UNANSWERED_PROOF_SUFFIX,
         capture_name,
     };
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::FORCED_ACTS_FOLDER;
-    use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_compare_clone_record::compare_clone_name;
-    use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_left_over_comparison_clone::LEFT_OVER_FOLDER;
     let fixture = TheFixturesReaders::made("doctor-written-entries");
     let common = common_directory_in(&fixture.checkout);
     let home = home_folder(&common);
@@ -191,7 +191,7 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
         format!("one{CLONE_WRITTEN_SUFFIX}"),
         format!("one{UNANSWERED_PROOF_SUFFIX}"),
         format!("one{MARKER_SUFFIX}.pending"),
-        compare_clone_name("one"),
+        format!("one{COMPARE_CLONE_SUFFIX}"),
         capture_name("two"),
         String::from("three.retired"),
         String::from("stranger.txt"),

@@ -43,6 +43,17 @@ use std::path::{
     PathBuf,
 };
 
+/// What of one listing needs nobody,
+/// which a short report counts instead of printing.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub(crate) struct NeedingNobody {
+    /// The lines of the listing that need nobody,
+    /// each with the words it is counted under.
+    pub(crate) listing: BTreeMap<String, &'static str>,
+    /// The slots whose records account for a folder that is missing.
+    pub(crate) records_left: RecordsLeft,
+}
+
 /// The check inputs and the observations that cannot be attributed to a clone.
 pub(super) struct WorktreesRead {
     /// Each binding earns a read,
@@ -51,11 +62,8 @@ pub(super) struct WorktreesRead {
     /// A missing binding,
     /// a read failure or an ordinary registration.
     pub(super) notes: Vec<String>,
-    /// The notes that need nobody,
-    /// each with the words a short report counts it under.
-    pub(super) need_nobody: BTreeMap<String, &'static str>,
-    /// The slots whose records account for a missing folder.
-    pub(super) records_left: RecordsLeft,
+    /// The notes and slots that need nobody.
+    pub(super) needing_nobody: NeedingNobody,
     /// Whether a read this listing needed was refused,
     /// so the clones it holds are not the whole set.
     pub(super) incomplete: bool,
@@ -230,8 +238,7 @@ fn nothing_stands(path: &Path) -> bool {
 ///  The slots whose records account for a folder that is not there.
 /// Why:
 ///  A slot Git still registers,
-///  a slot with a binding and a slot a process claims are each still
-///  in use,
+///  a slot with a binding and a slot a process claims are each still in use,
 ///  so no record speaks for them.
 ///
 /// In TS you'd write (pseudocode):
@@ -288,8 +295,7 @@ pub(super) fn the_worktrees_read(
             notes: vec![format!(
                 "clone records: unknown: the mount table did not prove a single visible checkout dataset at {checkout:?}. Check its mount and encryption key before reading bindings."
             )],
-            need_nobody: BTreeMap::new(),
-            records_left: RecordsLeft::default(),
+            needing_nobody: NeedingNobody::default(),
             incomplete: true,
         };
     }
@@ -343,8 +349,10 @@ pub(super) fn the_worktrees_read(
     return WorktreesRead {
         clones,
         notes: slots.notes,
-        need_nobody: slots.need_nobody,
-        records_left,
+        needing_nobody: NeedingNobody {
+            listing: slots.need_nobody,
+            records_left,
+        },
         incomplete: slots.incomplete,
     };
 }

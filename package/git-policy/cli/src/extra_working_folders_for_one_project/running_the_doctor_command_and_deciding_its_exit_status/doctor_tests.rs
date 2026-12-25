@@ -1575,8 +1575,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         empty_inventory: false,
         sweep_progress: Vec::new(),
         clone_listing: Vec::new(),
-        listing_that_needs_nobody: Default::default(),
-        records_left: Default::default(),
+        needing_nobody: Default::default(),
     };
     // What:     `the_route_section` is the text `doctor` prints for that value.
     // Why:      The control compares the whole standard error with the two sections' own text.
@@ -1652,7 +1651,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
 #[cfg(target_os = "linux")]
 #[test]
 fn the_route_section_is_printed_only_where_the_route_can_serve_the_checkout() {
-    use super::host_route_section_with;
+    use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_route_section_with;
     let section: String =
         String::from("git monochromatic-git-policy-cli doctor: zfs route: one line\n");
     assert_eq!(
@@ -1758,7 +1757,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
 fn a_short_report_counts_the_saved_copies_and_keeps_their_problems() {
     let stated: String = format!(
         "git monochromatic-git-policy-cli doctor: discarded copies: /a holds 1 bytes in 1 copies from 1{}x.\n",
-        super::SAVED_COPIES_STATED
+        crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_report::SAVED_COPIES_STATED
     );
     let problem: &str =
         "git monochromatic-git-policy-cli doctor: discarded copies: /a/b could not be read\n";

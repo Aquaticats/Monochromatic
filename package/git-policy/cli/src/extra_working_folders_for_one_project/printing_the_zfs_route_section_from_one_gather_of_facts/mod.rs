@@ -19,12 +19,14 @@
 //!   one value of every fact above,
 //!   the checks a failed read leaves unproven,
 //!   and the one entry a report calls.
+//! - `the_lines_of_the_route_section.rs`:
+//!   the lines both forms of the section are built from.
+//! - `the_short_route_section.rs`:
+//!   the same facts with only what needs a person in full.
 //! - `the_route_section.rs`:
 //!   the `doctor` section the checks print from that one value,
 //!   one line per check,
 //!   and observations about binding files and ordinary registrations.
-//! - `the_short_route_section.rs`:
-//!   the same facts with only what needs a person in full.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,6 +47,9 @@ mod the_owed_destruction_notes;
 /// Every fact of this machine the checks read,
 /// gathered once from the live system.
 pub mod the_machines_route_facts;
+
+/// What both forms of the section are built from.
+mod the_lines_of_the_route_section;
 
 /// The `doctor` section the checks print from one gather.
 pub(crate) mod the_route_section;

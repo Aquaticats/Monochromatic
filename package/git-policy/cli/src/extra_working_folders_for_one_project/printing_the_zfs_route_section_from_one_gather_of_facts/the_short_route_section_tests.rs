@@ -46,6 +46,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::DatasetRole;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
+use crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_managed_worktrees_read::NeedingNobody;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -161,8 +162,10 @@ fn made_up_facts() -> MachineRouteFacts {
         empty_inventory: false,
         sweep_progress: vec![String::from("    a sweep record")],
         clone_listing: listing,
-        listing_that_needs_nobody: need_nobody,
-        records_left,
+        needing_nobody: NeedingNobody {
+            listing: need_nobody,
+            records_left,
+        },
     };
 }
 

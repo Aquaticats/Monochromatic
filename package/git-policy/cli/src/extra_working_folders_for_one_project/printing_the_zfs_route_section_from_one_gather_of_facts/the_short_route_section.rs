@@ -15,7 +15,7 @@
 /// The route facts and the lines of the long report,
 /// which this one sorts.
 use super::the_machines_route_facts::MachineRouteFacts;
-use super::the_route_section::{
+use super::the_lines_of_the_route_section::{
     NO_BINDINGS,
     ROUTE_SECTION_MARKER,
     the_details_under,
@@ -134,8 +134,7 @@ fn said(counts: &[(&'static str, usize)]) -> String {
 
 /// What:
 ///  The lines of the route section that need a person,
-///  with every other answer counted into
-///  `counted`.
+///  with every other answer counted into `counted`.
 /// Why:
 ///  `doctor` prints what needs a person first,
 ///  so the counts are handed back apart and printed last.
@@ -239,7 +238,7 @@ pub(crate) fn the_short_route_section(
         // ```ts
         // const label = facts.listingThatNeedsNobody.get(line);
         // ```
-        if let Some(label) = facts.listing_that_needs_nobody.get(line) {
+        if let Some(label) = facts.needing_nobody.listing.get(line) {
             count(&mut others, label);
             continue;
         }

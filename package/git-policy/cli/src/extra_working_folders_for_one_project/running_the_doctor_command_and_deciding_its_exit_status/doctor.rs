@@ -76,9 +76,12 @@ use crate::extra_working_folders_for_one_project::running_the_doctor_command_and
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::doctor_origin_report;
 /// The box a short report's counted lines are written into while the viewpoint is only read.
 use std::cell::RefCell;
-/// The words of the two lines a short report only counts.
-use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_fsmonitor::OFF_AS_DECIDED;
-use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_report::SAVED_COPIES_STATED;
+/// What a short report counts instead of printing.
+use super::what_a_short_report_counts::{
+    count_the_saved_copies,
+    the_fsmonitor_line_to_print,
+    the_shims_to_explain,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -101,7 +104,6 @@ monochromatic-git-policy-cli, which supports no external hook program and runs n
 or express what it checked as a policy under policies in monochromatic-git-policy-cli.config.jsonc.\n";
 
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::lfs_shims::is_lfs_shim;
-use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::lfs_shims::render_lfs_shims;
 
 /// What:
 ///  Decide what `git monochromatic-git-policy-cli doctor` prints and exits with,
@@ -314,124 +316,6 @@ pub(crate) fn no_worktree_place_section(_viewpoint: &CheckoutViewpoint<'_>) -> S
     return String::new();
 }
 
-/// What:
-///  The doctor's ZFS route section read from the running system:
-///  one gather of this machine's route facts,
-///  one line per check,
-///  the words a check this machine refused to prove answered with,
-///  and the report of the two known staging forms the store's decision leaves to `doctor` to remove.
-/// Why:
-///  The checks and their gather were built ahead of the report that prints them,
-///  so this is the one call that makes `doctor` their caller,
-///  and the only change it makes to the machine is the store's two staging forms.
-///  It lives beside the report rather than in the invocation that passes it,
-///  because the route's folder and that one are already inside one loop a tolerated allow-list entry records,
-///  and a tolerated loop may only lose uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hostRouteSection(viewpoint: CheckoutViewpoint): string; // one gather, one line per check
-/// ```
-#[cfg(target_os = "linux")]
-pub(crate) fn host_route_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
-    // What: whether this checkout is where the ZFS clone route can serve an add.
-    // Why: a host that stands elsewhere would read a section about a route its checkout is not on.
-    let the_route_applies: bool =
-        crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_filesystem::the_checkout_is_a_zfs_dataset(viewpoint.checkout);
-    // What:     the section reads the repository's common directory this run already holds.
-    // Why:      The claims live in the repository rather than under the cache, so the gather is handed the one directory Git reported.
-    let section = RouteSectionFor {
-        common_dir: viewpoint.common_dir,
-        counted: viewpoint.counted,
-    };
-    return host_route_section_with(&section, the_route_applies);
-}
-
-/// What:
-///  The same section with the gather and that route verdict given.
-/// Why:
-///  The executable passes the gather this machine answers and the verdict this checkout answers,
-///  and a control passes its own text and verdict,
-///  so the control that the section is left out where the route cannot apply reads no device on the host it runs on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hostRouteSectionWith(section: () => string, theRouteApplies: boolean): string;
-/// ```
-#[cfg(target_os = "linux")]
-pub(crate) fn host_route_section_with(
-    section: &dyn TheRouteSection,
-    the_route_applies: bool,
-) -> String {
-    // What: the gathered section, or nothing where the route cannot serve an add on this checkout.
-    // Why: a person on another file system would otherwise read forty-odd lines about a route nothing there uses.
-    return match the_route_applies {
-        true => section.section(),
-        false => String::new(),
-    };
-}
-
-/// What:
-///  The route section text one gather answers.
-/// Why:
-///  `host_route_section_with` asks a named callable so a closure carrying the common directory is not needed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface TheRouteSection { section(): string }
-/// ```
-pub(crate) trait TheRouteSection {
-    /// Return the gathered route section text.
-    fn section(&self) -> String;
-}
-
-impl<Section> TheRouteSection for Section
-where
-    Section: Fn() -> String,
-{
-    fn section(&self) -> String {
-        return self();
-    }
-}
-
-/// What:
-///  The route section gathered for one common directory.
-/// Why:
-///  The executable holds the directory in a named type rather than a capturing closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class RouteSectionFor { constructor(commonDir) {} section() { return theMachinesRouteSection(this.commonDir); } }
-/// ```
-struct RouteSectionFor<'common> {
-    common_dir: &'common Path,
-    /// Where a short report counts what needs nobody.
-    counted: Option<&'common RefCell<Vec<String>>>,
-}
-
-impl TheRouteSection for RouteSectionFor<'_> {
-    fn section(&self) -> String {
-        return crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_machines_route_section(
-            self.common_dir,
-            self.counted,
-        );
-    }
-}
-
-/// What:
-///  A host with no ZFS route prints no section for it.
-/// Why:
-///  Every path and check of the route is that machine's own,
-///  and the modules that read them are compiled only there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hostRouteSection(_viewpoint: CheckoutViewpoint): string { return ''; }
-/// ```
-#[cfg(not(target_os = "linux"))]
-pub(crate) fn host_route_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
-    return String::new();
-}
 
 /// What:
 ///  The same decision with a filesystem section appended to standard error.
@@ -498,51 +382,6 @@ pub(crate) fn doctor_action_with_sections(
         Ok(Err(failure)) => failure,
         Err(refusal) => doctor_failure(format!("the doctor could not ask Git: {refusal}").as_str()),
     };
-}
-
-/// What:
-///  The discarded-copies lines a person has to read:
-///  with a short report,
-///  a line that only states how much is saved is counted and dropped.
-/// Why:
-///  A problem with a saved copy needs a person;
-///  its size does not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const kept = countTheSavedCopies(report, counted);
-/// ```
-fn count_the_saved_copies(
-    report: String,
-    counted: Option<&RefCell<Vec<String>>>,
-) -> String {
-    // What:     `let ... else` leaves at once when there is no list, so the report stays whole.
-    // Why:      `--every-line` hands over none.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!counted) return report;
-    // ```
-    let Some(list) = counted else {
-        return report;
-    };
-    let mut kept: String = String::new();
-    let mut stated: usize = 0;
-    // `split_inclusive` walks the lines and leaves each its line feed.
-    for line in report.split_inclusive('\n') {
-        if line.contains(SAVED_COPIES_STATED) {
-            stated += 1;
-        } else {
-            // `push_str` appends the line to the text kept.
-            kept.push_str(line);
-        }
-    }
-    if stated != 0 {
-        list.borrow_mut().push(format!(
-            "doctor: discarded copies: folders holding saves: {stated}"
-        ));
-    }
-    return kept;
 }
 
 /// What:
@@ -641,25 +480,7 @@ impl DoctorRead {
             fsmonitor,
         } = self;
         // The shims are named by the bytes of their pathnames, as the list of other hooks is, so the explanation is bytes too.
-        // What:     `match` on the pair of whether there are shims and whether the report is short.
-        //           `borrow_mut` takes the list of counted lines for writing.
-        // Why:      shims need nobody, so a short report counts them.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const shimReport = counted ? (counted.push(...), '') : renderLfsShims(shims);
-        // ```
-        let shim_report: Vec<u8> = match (shims.is_empty(), counted) {
-            (true, _) => Vec::new(),
-            (false, Some(list)) => {
-                list.borrow_mut().push(format!(
-                    "doctor: Git LFS shim hooks, byte for byte: {}",
-                    shims.len()
-                ));
-                Vec::new()
-            }
-            (false, None) => render_lfs_shims(shims.as_slice()),
-        };
+        let shim_report: Vec<u8> = the_shims_to_explain(shims.as_slice(), counted);
         let viewpoint: CheckoutViewpoint<'_> = CheckoutViewpoint {
             checkout: checkout.as_deref(),
             layout,
@@ -669,15 +490,7 @@ impl DoctorRead {
             worktree_place: findings.worktree_place.as_deref(),
             counted,
         };
-        // The fsmonitor line that says it is off as decided needs nobody.
-        let fsmonitor_said: String = match counted {
-            Some(list) if fsmonitor.contains(OFF_AS_DECIDED) => {
-                list.borrow_mut()
-                    .push(String::from("doctor: fsmonitor: off as decided"));
-                String::new()
-            }
-            _ => fsmonitor,
-        };
+        let fsmonitor_said: String = the_fsmonitor_line_to_print(fsmonitor, counted);
         // What:     the notes about the configuration, the fsmonitor line, and the owed index records this Git directory holds.
         // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this
         //           worktree's is named here and settled by no command, so this report is where a person learns it stands.
