@@ -27,6 +27,11 @@ const FAILED_TEST_MARKS: readonly string[] = [
 ];
 
 /**
+ The flag with which `gh api` prints an answer that holds color codes.
+ */
+const ESCAPES_FLAG = '--allow-escape-sequences';
+
+/**
  How many failing lines a refusal quotes for one suite.
  */
 const LINES_QUOTED = 5;
@@ -166,6 +171,60 @@ function failedJobsOf(answer: unknown,): readonly number[] {
 }
 
 /**
+ One job's log. A `gh` new enough to refuse printing a log with color codes is asked again with the flag that allows it,
+ which an older one does not know.
+
+ @param runner - the program every read goes through
+
+ @param path - the log's address
+
+ @returns the log, or an empty string when it cannot be read
+
+ @example
+ ```ts
+ await logOf({ runner, path: 'repos/o/n/actions/jobs/1/logs' });
+ ```
+ */
+async function logOf({
+  runner,
+  path,
+}: {
+  readonly runner: ProgramRunner;
+  readonly path: string;
+},): Promise<string> {
+  /**
+   The read, without the flag.
+   */
+  const args = [
+    'api',
+    '--method',
+    'GET',
+    path,
+  ];
+  /**
+   What it answered.
+   */
+  const plain = await runner({
+    program: 'gh',
+    args,
+  },);
+  /**
+   What the read with the flag answered, when the first one asked for it.
+   */
+  const answer = (plain.code !== 0) && plain.stderr
+    .includes(ESCAPES_FLAG,)
+    ? await runner({
+      program: 'gh',
+      args: [
+        ...args,
+        ESCAPES_FLAG,
+      ],
+    },)
+    : plain;
+  return answer.code === 0 ? answer.stdout : '';
+}
+
+/**
  The failing tests of one suite in one run, as far as the logs of its failed jobs name them.
 
  @param runner - the program every read goes through
@@ -209,20 +268,11 @@ export async function failingTestsOf({
   /**
    Their logs; one that cannot be read gives nothing.
    */
-  const logs = await Promise.all(jobs.map(async function logOf(job: number,): Promise<string> {
-    /**
-     What the read answered.
-     */
-    const answer = await runner({
-      program: 'gh',
-      args: [
-        'api',
-        '--method',
-        'GET',
-        `repos/${repository}/actions/jobs/${String(job,)}/logs`,
-      ],
+  const logs = await Promise.all(jobs.map(async function logOfFailed(job: number,): Promise<string> {
+    return await logOf({
+      runner,
+      path: `repos/${repository}/actions/jobs/${String(job,)}/logs`,
     },);
-    return answer.code === 0 ? answer.stdout : '';
   },),);
   /**
    The lines of all of them.

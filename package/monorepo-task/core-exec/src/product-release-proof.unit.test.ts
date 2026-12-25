@@ -461,6 +461,8 @@ if (method === 'POST' && path === 'repos/made-up/repository/git/refs') {
   const found = [...(look.push ?? []), ...(look.manual ?? []), ...(look.started === undefined ? [] : [look.started])].find((entry) => entry.id === id);
   answered({ jobs: [{ id: found.id * 10, conclusion: found.conclusion ?? 'success', steps: found.steps.map((name) => ({ name, conclusion: 'success' })) }] });
 } else if (/actions\\/jobs\\/[0-9]+\\/logs/.test(path)) {
+  // As the newer gh refuses a log with color codes unless told to print it.
+  if (!argv.includes('--allow-escape-sequences')) { process.stderr.write('the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway'); process.exit(1); }
   const job = Number(/actions\\/jobs\\/([0-9]+)/.exec(path)[1]);
   const all = looks.flatMap((look) => [...(look.push ?? []), ...(look.manual ?? []), ...(look.started === undefined ? [] : [look.started])]);
   process.stdout.write(all.find((entry) => entry.id * 10 === job && entry.log !== undefined)?.log ?? '');

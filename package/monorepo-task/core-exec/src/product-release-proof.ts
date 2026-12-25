@@ -303,6 +303,10 @@ async function proveRelease(): Promise<void> {
    The branch a run was started on, empty until one was.
    */
   const started = { ref: '', };
+  /**
+   What was last said to be waited for.
+   */
+  const said = { last: '', };
   /* oxlint-disable eslint/no-await-in-loop -- each look reads what the one before could not yet. */
   for (;;) {
     /**
@@ -345,8 +349,11 @@ async function proveRelease(): Promise<void> {
       },);
       started.ref = ref;
     }
-    else
+    else if (answer.reason !== said.last) {
+      // Said once for each thing waited for, not at every look.
       say(`Waiting: ${answer.reason}`,);
+      said.last = answer.reason;
+    }
     if (Date.now() >= deadline) {
       failWith({
         message: `::error::Still no proof after WAIT_MINUTES, so nothing is released. Re-run the failed jobs of this run once the run it waits for has ended; what is built is kept.`,
