@@ -774,10 +774,10 @@ jobs:
           components: clippy rustfmt rustc-dev llvm-tools
       - name: Set up node, pnpm and Pants
         uses: ./.github/actions/pants-setup
-      - name: Install the Zig that package/terminal/app builds its terminal library with
+      - name: Install the Zig package/terminal/app builds with and the linker the closure rule's library links with
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: zig
+          tools: zig dylint-link
       - name: Make the locked toolchain the one the Pants tasks run, with the targets the Clippy commands name
         env:
           PACKAGES: ${{ needs.quick.outputs.check-rust-lint-packages }}

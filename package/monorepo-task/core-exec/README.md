@@ -2558,7 +2558,9 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
   such as `x86_64-pc-windows-gnu`.
   `ci-push-checks-rust-lint-job-toolchain.ts` does both.
 - Zig,
-  which `package/terminal/app` builds its terminal library with.
+  which `package/terminal/app` builds its terminal library with,
+  and `dylint-link`,
+  the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name.
 - No incremental cache and no debugging data,
   in the Cargo home's `config.toml`,
   which Pants passes on.
