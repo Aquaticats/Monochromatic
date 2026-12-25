@@ -67,7 +67,7 @@ const DOING_NOTHING_SERVER = [
 
 /**
  Thrown where the processor time of a started server cannot be read, which is any system without
- `/proc/<pid>/stat`.
+ `/proc/<pid>/task/<tid>/schedstat`.
  */
 export class NoProcessorTimeError extends Error {
   /**
