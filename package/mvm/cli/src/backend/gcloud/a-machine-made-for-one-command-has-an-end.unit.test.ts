@@ -510,6 +510,7 @@ await describe({
             change: function hand(world,) {
               return {
                 ...world,
+                attachedDiskNames: [`mvm-${ENDED_RUN_NAME}`,],
                 instances: (world.instances ?? []).map(function relabel(instance,) {
                   return {
                     ...instance,
