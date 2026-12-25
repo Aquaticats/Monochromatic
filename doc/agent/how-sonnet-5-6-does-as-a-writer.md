@@ -1749,6 +1749,52 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Undo by keyboard, and the folder button as an icon, 2026-12-24
+
+- **Asked:**
+  two of the owner's answers of the evening,
+  in both apps.
+- **Time:**
+  about 51 minutes,
+  287 tool calls,
+  a history of 324,000 tokens.
+- **Done:**
+  both rules in both apps,
+  each seen failing when taken out,
+  and a header of Android that had never followed the old rule.
+  Its pictures come from the real window.
+- **Report against diff:**
+  it says that its first commits do not compile alone,
+  though two that stand alone were asked for,
+  and which calls no test drives.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### The release's tests pass on Windows, 2026-12-24
+
+- **Asked:**
+  three failures of a release run,
+  each to be told apart into app or test.
+- **Time:**
+  about 41 minutes,
+  300 tool calls,
+  a history of 257,000 tokens.
+- **Done:**
+  it made each failure happen on purpose,
+  the race by holding the test to four,
+  two and one processors,
+  and found a real fault in the app behind the one that looked like a test too strict.
+- **Report against diff:**
+  it says what it left out on the laptop and why,
+  and that arm64 is not shown.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The rest of letting a drive go, 2026-12-24
 
 - **Asked:**
@@ -5680,5 +5726,84 @@ which did the same for the container tests.
 - **What to watch:**
   its report does not say that the tests read the built package,
   so they fail on `main` until it is built there.
+- **Rounds:**
+  one.
+
+### An ordinary worktree add sets folders aside in less time, 2026-12-24
+
+- **Asked:**
+  Find what the 15 seconds are that an add spends setting folders aside,
+  and shorten them,
+  on a rented guest and not by a time measured on the owner's computer.
+- **Time:**
+  219 minutes,
+  558 tool calls:
+  more than three times the hour one task is meant to take.
+- **Done:**
+  Six commits:
+  the snapshot's folders are listed side by side,
+  one depth at a time,
+  and what was found is moved afterwards.
+  Half the time in the guest,
+  cold and warm;
+  new values in the timing record split the walk from the moves.
+- **Report against diff:**
+  They agree.
+  Its second sentence says that the 15 seconds here are not explained:
+  the old code took 2.2 on the same shape of tree in the guest.
+- **Found by the session:**
+  Nothing to change.
+  Left for later:
+  a lookup for each folder that only a Btrfs checkout needs.
+- **What to watch:**
+  It did not turn a halved time in a guest into a promise for the owner's computer,
+  and built the measurement that will show it there.
+  The task was too large:
+  finding the cause,
+  the change and the comparison of the whole suite would have been three.
+  On the way it met a fault of `mvm`
+  (a kept disk offered to a machine that cannot use it) and reported it.
+- **Rounds:**
+  None.
+
+### The comma of a tuple type goes outside its parentheses, 2026-12-24
+
+- **Asked:**
+  repair the autofix of `stylistic/comma-dangle` in `package/oxlint-plugin/stylistic`,
+  and find out which other lists have the same trouble.
+- **Time:**
+  12 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tests first and committed red.
+  Only tuple types had the defect,
+  and it said why each other list cannot have it.
+- **Report against diff:**
+  the diff and a run of the case that started it bore it out.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A page about `gh` searches under a former owner, 2026-12-24
+
+- **Asked:**
+  one troubleshooting page after its skill,
+  and a line in `doc/agent/issue-tracker.md`.
+- **Time:**
+  32 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the cause followed in the source of `gh` and a prototype of a fix.
+  It found that the brief's reading of the cause was incomplete and said so on the page.
+- **Report against result:**
+  the session ran two of its further cases and looked up the three upstream reports;
+  they held.
+- **What to watch:**
+  it named what its skill asks for and it had not done,
+  a reproduction on a clean runner,
+  and so recommended posting nothing.
 - **Rounds:**
   one.

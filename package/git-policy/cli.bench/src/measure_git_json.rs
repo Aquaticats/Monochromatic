@@ -130,10 +130,7 @@ impl Serialize for JsFloat {
         // ```ts
         // if (Number.isInteger(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER) return JSON.stringify(value);
         // ```
-        if self.0.is_finite()
-            && self.0.fract() == 0.0
-            && self.0.abs() <= MAX_SAFE_INTEGER
-        {
+        if self.0.is_finite() && self.0.fract() == 0.0 && self.0.abs() <= MAX_SAFE_INTEGER {
             // What: Cast the whole value to a 64-bit signed integer.
             // Why:  serde writes integers without a decimal point.
             //
@@ -542,9 +539,7 @@ impl<'de> Deserialize<'de> for JsonValue {
     /// ```ts
     /// return JSON.parse(text);
     /// ```
-    fn deserialize<D: serde::Deserializer<'de>>(
-        deserializer: D,
-    ) -> Result<JsonValue, D::Error> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<JsonValue, D::Error> {
         return deserializer.deserialize_any(JsonValueVisitor);
     }
 }
