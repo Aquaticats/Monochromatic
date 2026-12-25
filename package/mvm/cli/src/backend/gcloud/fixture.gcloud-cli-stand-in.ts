@@ -2588,7 +2588,8 @@ async function computeSsh({
   if (world.sshFails !== undefined) {
     process.stderr
       .write(`${world.sshFails}\n`,);
-    process.exitCode = 1;
+    // gcloud ends with the status `ssh` gave: `CommandError` in its `command_lib/util/ssh/ssh.py` hands the return code on.
+    process.exitCode = 255;
     return;
   }
   /**
