@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T13:55-05:00.
+as of 2026-12-25T14:30-05:00.
 
 With a writer:
 
@@ -75,27 +75,23 @@ With a writer:
   the scanner's run deletes files Pants lists (with a writer),
   the Git wrapper's instrumented build is killed for memory (told to its session),
   and a planted control of our linter looks for a line that has moved.
-- `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
-  eight tests of `cargo-shadow/cli` run nowhere in CI,
-  and the check that leaves them out is green.
-  They need the `io` controller and a place inside the account's own control groups,
-  which a step of a workflow does not have.
-  The branch starts the suite as a service of the runner's user manager:
-  all 1,745 tests ran and passed (run 51808816372).
-  The code that only printed the diagnosis is out,
-  and the branch lands together with the limit that ends a whole task,
-  under "Main is red and does not say why".
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
 and a guard names the next one that does not.
-Before the landing only four of the 125 had run on GitHub with the change;
-all of them run in 51832951965.
-The loop of the package tests check now builds each of them twice,
-once itself and once through the test task.
-The type check runs before the tests and may read that build,
-so the tests have to come first before the loop can leave its own build out;
-what that saves is being measured.
+Run 51833298502 tested all of them with it:
+only `mvm/cli` is red,
+for causes it had before.
+The package tests check built each of them twice after that,
+2.9 s of each package and 19% of its time;
+`perf/monorepo-task-core-exec-a-package-that-builds-before-its-tests-is-built-once` ends that,
+and lets runs started by hand on one branch work at the same time.
+
+Since 2026-12-25T14:28-05:00 the limit of a check ends a task with everything it started
+(before,
+it killed Pants alone and the task ran on),
+and all 1,745 tests of `cargo-shadow/cli` run in CI.
+A container that a stopped task started still runs until its job ends.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
@@ -180,21 +176,6 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
 
-- **No limit on a task of Pants could end it.**
-  The runner under the test,
-  Rust,
-  container,
-  browser and lint checks killed Pants' own process group at the limit,
-  and Pants starts each task in another.
-  The task ran on and held the output the runner waited for,
-  so a task that hung took its whole job with it,
-  and the job's other results.
-  Found on 2026-12-25 by a fuzz campaign that ran for three hours under a limit of 65 minutes
-  (run 51808412880).
-  Mended with the branch of the eight `cargo-shadow` tests,
-  which waits for its run.
-  A container the task started still outlives the limit,
-  until the job ends.
 - **A push run took 65 minutes because of one job of 61.**
   On `main` since 2026-12-25T05:55-05:00 that job is three.
   The first run of `main` with it (51775608627) had its work done after 46 minutes,
