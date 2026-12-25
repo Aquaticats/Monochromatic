@@ -82,14 +82,13 @@ With a writer:
   the check stands and was shown green and red;
   the whole set is being measured.
 - `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
-  eight tests of `cargo-shadow/cli` run nowhere in CI.
-  One lacked the `io` controller,
-  which GitHub's runner does not give its user;
-  it runs and passes since the branch asks for it (run 51799019550).
-  The other seven may not move a process into their scope there;
-  why,
-  and how they can,
-  is with a second writer.
+  eight tests of `cargo-shadow/cli` run nowhere in CI,
+  and the check that leaves them out is green.
+  They need the `io` controller and a place inside the account's own control groups,
+  which a step of a workflow does not have.
+  The branch starts the suite as a service of the runner's user manager:
+  all 1,745 tests ran and passed (run 51808816372).
+  The code that only printed the diagnosis is being taken out before it lands.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
@@ -131,8 +130,6 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     for four crates of the secret store whose publisher or repository changed
     (reviewed;
     the exceptions wait for the owner);
-  - eight tests of `cargo-shadow/cli` about control groups,
-    with a writer;
   - fifteen findings of the repository's linter in Rust files,
     most of them files over 300 lines of code:
     those of `cargo-shadow` and `file-enforcer` have a writer here,
