@@ -52,8 +52,6 @@ use std::collections::HashMap;
 use std::collections::VecDeque;
 /// The channel end requests arrive on.
 use std::sync::mpsc;
-/// A measured gain with its peak and length.
-use truepeak_core::Decision;
 /// The saved place shape.
 use truepeak_core::appended_records::ListeningState;
 /// The walk,
@@ -70,87 +68,45 @@ use truepeak_core::music_folder_library::{
     MusicFolderLibrary,
 };
 
-/// Nanoseconds in one second.
-const NANOS_PER_SECOND: i128 = 1_000_000_000;
-
-/// One level the app measured,
-/// with what the measurer knows about the file.
-pub(crate) struct Measured {
-    /// The track's address,
-    /// as the walk or the media index gave it.
-    pub(crate) track_uri: String,
-    /// File length in bytes.
-    pub(crate) size: u64,
-    /// Modification time in nanoseconds;
-    /// it may be known only to the second.
-    pub(crate) time_nanos: i128,
-    /// The gain,
-    /// peak,
-    /// kind and length measured.
-    pub(crate) decision: Decision,
-    /// The file's content ID when reading it revealed one.
-    pub(crate) content_id: Option<u128>,
-}
-
-/// The last track and position,
-/// with the caller's time of writing.
-pub(crate) struct Place {
-    /// The track's address.
-    pub(crate) track_uri: String,
-    /// Playback position in seconds.
-    pub(crate) position_secs: f64,
-    /// Nanoseconds since 1970.
-    pub(crate) written_at_nanos: i128,
-}
-
-/// One request to the owner's thread.
-pub(crate) enum Request {
-    /// Apply one walk.
-    Look {
-        /// Names,
-        /// sizes and times below the opened folder.
-        look: FolderLook,
-        /// Day number for the gone rule.
-        day: u32,
-    },
-    /// Hold one measured level.
-    Record(
-        /// The level.
-        Measured,
-    ),
-    /// Write the listening place.
-    Listen(
-        /// The place.
-        Place,
-    ),
-    /// Write whatever waits.
-    Flush,
-    /// Write whatever waits and end.
-    Close,
-}
-
-/// The open library and what the thread keeps beside it.
-pub(crate) struct Session {
-    /// The shared library.
-    library: MusicFolderLibrary,
-    /// The opened folder's path below the folder holding the cache.
-    prefix: Vec<u8>,
-    /// Gives a track address's path below the opened folder.
-    opened_path_of: Box<dyn Fn(&str) -> Option<Vec<u8>> + Send>,
-    /// Levels of files no look or record has shown yet,
-    /// by path below the folder holding the cache.
-    unseen: HashMap<Vec<u8>, Measured>,
-    /// A listening place whose write failed.
-    kept_place: Option<ListeningState>,
-    /// Whether the last facts write failed,
-    /// so records wait for the folder to take writing again.
-    facts_refused: bool,
-    /// Paths below the folder holding the cache of the tracks whose facts were touched since the last answer
-    /// to a look or a flush.
-    /// The next such answer carries these rows and no others,
-    /// so it costs what changed and not what the library holds.
-    touched: BTreeSet<Vec<u8>>,
-}
+/// What:
+///     `#[path = "music_folder_library_session_state.rs"] mod music_folder_library_session_state;`
+///     declares the sibling module that holds the request shapes and the open session's state.
+/// Why:
+///     The data shapes live there so this file keeps only the serving methods and stays within the code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as musicFolderLibrarySessionState from "./music_folder_library_session_state";
+/// ```
+#[path = "music_folder_library_session_state.rs"]
+mod music_folder_library_session_state;
+/// What:
+///     `use self::music_folder_library_session_state::NANOS_PER_SECOND;`
+///     brings the nanosecond scale into the serving code.
+/// Why:
+///     The record methods compare a file's time at second precision with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NANOS_PER_SECOND } from "./music_folder_library_session_state";
+/// ```
+use self::music_folder_library_session_state::NANOS_PER_SECOND;
+/// What:
+///     `pub(crate) use self::music_folder_library_session_state::{Measured, Place, Request, Session};`
+///     brings the request shapes and the session type back into this module.
+/// Why:
+///     Other modules and tests still name them through `music_folder_library_requests`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { Measured, Place, Request, Session } from "./music_folder_library_session_state";
+/// ```
+pub(crate) use self::music_folder_library_session_state::{
+    Measured,
+    Place,
+    Request,
+    Session,
+};
 
 /// Serving requests.
 impl Session {
