@@ -213,7 +213,7 @@ export async function runCommitWithPorts({
   }
   return await runOnChosenPort({
     chosen,
-    job,
+    ...(job === undefined ? {} : { job, }),
     machineCreateMilliseconds,
     machineName: plan.machineName,
     quietReport: args.quietReport === true,

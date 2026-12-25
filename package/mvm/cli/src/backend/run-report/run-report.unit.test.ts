@@ -278,7 +278,7 @@ await describe({
       children: [
         it({
           name: 'names kind, size, times, cost and processors on one line',
-          fn: () => {
+          fn: async () => {
             /**
              Summary line of a synthetic cloud run.
              */
@@ -319,7 +319,7 @@ await describe({
         },),
         it({
           name: 'suggests a larger size when nearly all rented processors stayed busy, and says one run is no proof',
-          fn: () => {
+          fn: async () => {
             /**
              Advice line for a command using nearly all four rented processors.
              */
@@ -336,7 +336,7 @@ await describe({
         },),
         it({
           name: 'suggests a smaller size when at most half the rented processors were ever busy',
-          fn: () => {
+          fn: async () => {
             /**
              Advice line for a command whose highest use was half the rented processors.
              */
@@ -443,7 +443,7 @@ await describe({
       children: [
         it({
           name: 'removes full and short commit hashes and temporary machine names',
-          fn: () => {
+          fn: async () => {
             /**
              Full commit hash a command may mention.
              */

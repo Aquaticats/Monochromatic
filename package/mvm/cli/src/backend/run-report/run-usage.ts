@@ -267,48 +267,53 @@ export function parseGuestMetrics(text: string,): GuestMetricsReading | undefine
     map,
     name: 'peak_memory_bytes',
   },);
+  /**
+   Busy processor ticks at the guest read before the command.
+   */
+  const busyStart = decimalField({
+    map,
+    name: 'proc_busy_start',
+  },);
+  /**
+   Busy processor ticks at the guest read after the command.
+   */
+  const busyEnd = decimalField({
+    map,
+    name: 'proc_busy_end',
+  },);
+  /**
+   Processors the guest kernel counted.
+   */
+  const guestCpuCount = wholeField({
+    map,
+    name: 'proc_cpus',
+  },);
+  /**
+   All processor ticks at the guest read before the command.
+   */
+  const totalStart = decimalField({
+    map,
+    name: 'proc_total_start',
+  },);
+  /**
+   All processor ticks at the guest read after the command.
+   */
+  const totalEnd = decimalField({
+    map,
+    name: 'proc_total_end',
+  },);
   return {
+    ...(busyStart === undefined ? {} : { busyStart, }),
+    ...(busyEnd === undefined ? {} : { busyEnd, }),
     ...(cpuSeconds === undefined ? {} : { cpuSeconds, }),
-    ...((decimalField({
-      map,
-      name: 'proc_busy_start',
-    },) === undefined) ? {} : { busyStart: decimalField({
-      map,
-      name: 'proc_busy_start',
-    },), }),
-    ...((decimalField({
-      map,
-      name: 'proc_busy_end',
-    },) === undefined) ? {} : { busyEnd: decimalField({
-      map,
-      name: 'proc_busy_end',
-    },), }),
     endUptimeSeconds,
-    ...((wholeField({
-      map,
-      name: 'proc_cpus',
-    },) === undefined) ? {} : { guestCpuCount: wholeField({
-      map,
-      name: 'proc_cpus',
-    },), }),
+    ...(guestCpuCount === undefined ? {} : { guestCpuCount, }),
     ...(highestProcessorsCenti === undefined ? {} : { highestProcessorsCenti, }),
     ...(markUptimeSeconds === undefined ? {} : { markUptimeSeconds, }),
     ...(peakMemoryBytes === undefined ? {} : { peakMemoryBytes, }),
     startUptimeSeconds,
-    ...((decimalField({
-      map,
-      name: 'proc_total_start',
-    },) === undefined) ? {} : { totalStart: decimalField({
-      map,
-      name: 'proc_total_start',
-    },), }),
-    ...((decimalField({
-      map,
-      name: 'proc_total_end',
-    },) === undefined) ? {} : { totalEnd: decimalField({
-      map,
-      name: 'proc_total_end',
-    },), }),
+    ...(totalEnd === undefined ? {} : { totalEnd, }),
+    ...(totalStart === undefined ? {} : { totalStart, }),
   };
 }
 
