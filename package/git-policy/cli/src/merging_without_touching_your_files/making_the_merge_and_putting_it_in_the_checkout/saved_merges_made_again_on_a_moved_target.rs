@@ -424,6 +424,7 @@ fn try_again<W: Write + ?Sized>(
     // if (isBehind(tip, head)) return { kind: 'leave' };
     // ```
     if is_behind(session, tip.as_str(), head.as_str()) {
+        return_to_recovery(place, intent);
         return Attempt::Leave;
     }
     if !is_behind(session, intent.old_oid.as_str(), head.as_str()) {
@@ -767,6 +768,44 @@ fn rewrite_the_record(
 }
 
 /// What:
+///  Take the typed name off a record that is not going to be made again.
+/// Why:
+///  Recovery keeps a moved record that still names what was typed,
+///  for this pass to make again,
+///  because a target can move again between this pass and recovery.
+///  A record without the name is one recovery ends,
+///  as it ends a saved merge that cannot land.
+///  A rewrite that fails leaves the name,
+///  and the next command decides again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const returnToRecovery = (place, intent) => replaceMergeIntent(place.gitDir, { ...intent, typedRef: undefined });
+/// ```
+fn return_to_recovery(
+    place: &WhereTheSavedMergesAre<'_>,
+    intent: &MergeIntent,
+) {
+    // What: `..intent.clone()` copies every other field.
+    // Why:  only the name changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = { ...intent, typedRef: undefined };
+    // ```
+    let ended: MergeIntent = MergeIntent {
+        typed_ref: None,
+        ..intent.clone()
+    };
+    if let Err(error) = replace_merge_intent(place.git_dir, &ended) {
+        debug(
+            "savedMergeMadeAgain",
+            format!("the record could not be rewritten: {error}").as_str(),
+        );
+    }
+}
+
+/// What:
 ///  Say to this command that a saved merge was not made again,
 ///  and leave the same words for the merged branch.
 /// Why:
@@ -782,6 +821,7 @@ fn tell_that_it_was_not_made<W: Write + ?Sized>(
     why: &str,
     out: &mut W,
 ) {
+    return_to_recovery(place, intent);
     let source: &str = intent.typed_ref.as_deref().unwrap_or_default();
     let target: &str = intent.target_ref.as_deref().unwrap_or_default();
     let line: String = format!(

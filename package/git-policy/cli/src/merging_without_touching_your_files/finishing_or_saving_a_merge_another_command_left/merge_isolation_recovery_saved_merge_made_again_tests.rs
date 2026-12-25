@@ -34,6 +34,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     write_merge_intent,
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
+    IndexHeldAt,
     MergeRecoveryAction,
     MergeRecoveryOutcome,
 };
@@ -536,6 +537,31 @@ fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
         concluded,
         "the branch was not moved"
     );
+    assert!(!record.exists(), "the record is gone");
+    remove(world.parent.as_path());
+}
+/// A branch that moved after the pass before recovery looked leaves the saved merge waiting,
+/// and the next command makes it again.
+#[test]
+fn a_saved_merge_the_branch_moved_past_after_the_pass_waits_for_the_next_command() {
+    let world: World = world("merge-recovery-made-again-moved-after-the-pass");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+    let _concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on");
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: true,
+        })
+    );
+    assert!(record.exists(), "the merge is still saved");
+    let next = recover_as_a_command_does(&world, &mut said);
+    assert_eq!(next[0].action, MergeRecoveryAction::Completed);
     assert!(!record.exists(), "the record is gone");
     remove(world.parent.as_path());
 }

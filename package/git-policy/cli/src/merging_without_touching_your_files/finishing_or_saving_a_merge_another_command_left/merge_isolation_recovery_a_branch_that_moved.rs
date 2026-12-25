@@ -141,26 +141,24 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
         }
         // A merge that a command already reported as saved must not vanish: the record goes, so nothing stops a later
         //  command, and the side ref keeps its commit and is named.
-        // What: a saved merge that can be made again waits while another program holds the index or another merge is
-        //       open, rather than ending here.
-        // Why:  the next command that meets neither makes it again on the moved branch before recovery runs
-        //       (`saved_merges_made_again_on_a_moved_target.rs`, issue 7290). A record this reaches with the index
-        //       free is one that could not be made again, which that pass has already said why.
+        // What: a saved merge that still names what was typed waits here rather than ending.
+        // Why:  the pass before recovery makes it again on the moved branch, and takes the name off a record it will
+        //       not make (`saved_merges_made_again_on_a_moved_target.rs`, issue 7290). A name still here means that
+        //       pass could not try yet: the index is held, another merge is open, or the branch moved after it ran.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (typedRef && !carried && (aMergeIsOpen(gitDir) || !mayWrite(gitDir))) return waits;
+        // if (typedRef && !carried) { if (indexHeldOrMergeOpen) out.write(waits); return waits; }
         // ```
-        if intent.typed_ref.is_some()
-            && intent.carried.is_none()
-            && (a_merge_is_open_in(&place.git_dir) || !may_write(&place.git_dir, false, out))
-        {
-            let waits: String = saved_merge_waits_for_the_index_lock(
-                target,
-                intent.side_ref.as_deref().unwrap_or("its side ref"),
-                place.git_dir.join("index.lock").as_path(),
-            );
-            let _noted = out.write_all(waits.as_bytes());
+        if intent.typed_ref.is_some() && intent.carried.is_none() {
+            if a_merge_is_open_in(&place.git_dir) || !may_write(&place.git_dir, false, out) {
+                let waits: String = saved_merge_waits_for_the_index_lock(
+                    target,
+                    intent.side_ref.as_deref().unwrap_or("its side ref"),
+                    place.git_dir.join("index.lock").as_path(),
+                );
+                let _noted = out.write_all(waits.as_bytes());
+            }
             return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
                 the_merges_entries_in_the_checkout: false,
                 landed: false,

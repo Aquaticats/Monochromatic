@@ -16695,7 +16695,8 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
-  A held index or an open merge leaves the record waiting.
+  A held index or an open merge leaves the record waiting,
+  and so does a branch that moves again between that step and recovery.
   Where it cannot be made again
   (a conflict,
   a typed ref that is gone or would only fast-forward,
