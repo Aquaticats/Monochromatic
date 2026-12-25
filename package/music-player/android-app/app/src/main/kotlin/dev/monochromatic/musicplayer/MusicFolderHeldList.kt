@@ -350,11 +350,8 @@ internal class MusicFolderHeldListFiles(
                 /** Whether a piece said no piece follows. */
                 var finished: Boolean = false
                 while (!finished) {
-                    /** One sealed piece, or null at a clean end of the file. */
-                    val sealed: ByteArray = readFramedPiece(input, pieceBytes)
-                    if (sealed == null) {
-                        break
-                    }
+                    /** One sealed piece, or the loop ends at a clean end of the file. */
+                    val sealed: ByteArray = readFramedPiece(input, pieceBytes) ?: break
                     /** The piece's clear bytes, or null when its seal does not open. */
                     val clear: ByteArray = unseal(sealed) ?: return emptyList()
                     /** Whether this piece held up whole. */
