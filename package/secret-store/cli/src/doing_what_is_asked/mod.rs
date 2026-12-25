@@ -1,0 +1,73 @@
+//! What:
+//! Does what a person asks for on the command line.
+//! Why:
+//! Each command is short,
+//! because the work is done elsewhere.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `giving_up_the_group.rs`
+//! - `a_place_for_a_moment.rs`
+//! - `becoming_the_administrator.rs`
+//! - `asking_the_service.rs`
+//! - `starting_a_shell.rs`
+//! - `running_a_program.rs`
+//! - `looking_at_the_store.rs`
+//! - `reading_a_hidden_value.rs`
+//! - `changing_a_secret.rs`
+//! - `changing_the_rules.rs`
+//! - `command_line.rs`
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // index.ts
+//! export * from './giving_up_the_group';
+//! export * from './a_place_for_a_moment';
+//! export * from './becoming_the_administrator';
+//! export * from './asking_the_service';
+//! export * from './starting_a_shell';
+//! export * from './running_a_program';
+//! export * from './looking_at_the_store';
+//! export * from './reading_a_hidden_value';
+//! export * from './changing_a_secret';
+//! export * from './changing_the_rules';
+//! export * from './command_line';
+//! ```
+
+/// Gives up what makes this command special,
+/// before anything else is started.
+pub mod giving_up_the_group;
+
+/// A folder for files that are needed only for a moment.
+pub mod a_place_for_a_moment;
+
+/// Starts this command again as the administrator,
+/// which asks for the password.
+pub mod becoming_the_administrator;
+
+/// Asks the service and explains when that does not work.
+pub mod asking_the_service;
+
+/// `secret shell`.
+pub mod starting_a_shell;
+
+/// `secret run`.
+pub mod running_a_program;
+
+/// `secret list`,
+/// `secret status` and `secret check`.
+pub mod looking_at_the_store;
+
+/// Reads a value from the terminal without showing it.
+pub mod reading_a_hidden_value;
+
+/// `secret set`,
+/// `secret show` and `secret remove`.
+pub mod changing_a_secret;
+
+/// `secret rules`.
+pub mod changing_the_rules;
+
+/// Reads what was typed and starts the right part.
+pub mod command_line;

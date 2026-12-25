@@ -1,0 +1,317 @@
+//! What:
+//! Where programs send all their connections.
+//! Why:
+//! A setting tells programs to connect here and to name the site they want.
+//! For a site in the rules the service opens the connection.
+//! Every other connection is passed on closed,
+//! and the service cannot look into it.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // Built in: createServer().on('connect', (request, socket) => {});
+//! ```
+
+/// What:
+/// A type that has no values.
+/// Why:
+/// Every request gets an answer,
+/// so answering cannot fail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The type `never`.
+/// ```
+use std::convert::Infallible;
+
+/// What:
+/// A value that several owners share.
+/// Why:
+/// Each connection gets its own share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object can be shared.
+/// ```
+use std::sync::Arc;
+
+/// What:
+/// Parts of `hyper`.
+/// `http1` is all that is needed,
+/// because programs speak to a go-between in HTTP/1.1.
+/// Why:
+/// The first request on a connection says where it should lead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createServer } from 'node:http';
+/// ```
+use hyper::{
+    Method,
+    Request,
+    Response,
+    StatusCode,
+    body::{
+        Bytes,
+        Incoming,
+    },
+    server::conn::http1,
+    service::service_fn,
+    upgrade::OnUpgrade,
+};
+
+/// What:
+/// What fits `hyper` to `tokio`.
+/// Why:
+/// A connection that leads somewhere is no request any more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Nothing alike: Node.js has only one kind.
+/// ```
+use hyper_util::rt::TokioIo;
+
+/// What:
+/// Network connections and copying between two of them.
+/// Why:
+/// A closed connection is only copied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { connect } from 'node:net';
+/// ```
+use tokio::{
+    io::copy_bidirectional,
+    net::TcpStream,
+};
+
+/// What:
+/// Texts on their way and answers of the service itself.
+/// Why:
+/// The answers here are all its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { complete, inOwnWords, Passing, withCauses } from './bodies_on_the_way.ts';
+/// ```
+use crate::passing_requests_on::bodies_on_the_way::{
+    Passing,
+    complete,
+    in_own_words,
+    with_causes,
+};
+
+/// What:
+/// A connection that counts as work for as long as it lasts.
+/// Why:
+/// One that is only copied outlives the function that took it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Begun } from './how_busy_it_is.ts';
+/// ```
+use crate::passing_requests_on::how_busy_it_is::Begun;
+
+/// What:
+/// The site that a connection is for.
+/// Why:
+/// It is compared with every request on that connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Site } from './a_site.ts';
+/// ```
+use crate::passing_requests_on::a_site::Site;
+
+/// What:
+/// Talking to a program over a secure connection.
+/// Why:
+/// It takes over once the program knows that it may begin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { talk } from './secure_connections.ts';
+/// ```
+use crate::passing_requests_on::secure_connections::talk;
+
+/// What:
+/// Everything that a connection needs from the service.
+/// Why:
+/// The rules and the certificates are in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Held } from './what_the_service_holds.ts';
+/// ```
+use crate::passing_requests_on::what_the_service_holds::Held;
+
+/// What:
+/// Answers everything on one connection.
+/// Why:
+/// After the first request the connection usually turns into one that leads to a site.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function answerConnection(held: Held, connection: Socket): Promise<void>
+/// ```
+pub async fn answer_connection(
+    held: Arc<Held>,
+    connection: TcpStream,
+) {
+    let _begun = held.work.begin();
+    // Without this,
+    // Linux waits a moment to collect small pieces.
+    if let Err(problem) = connection.set_nodelay(true) {
+        eprintln!("a program is already gone: {problem}");
+        return;
+    }
+    let answering = service_fn(move |request: Request<Incoming>| {
+        return answer(Arc::clone(&held), request);
+    });
+    let result: Result<(), hyper::Error> = http1::Builder::new()
+        .serve_connection(TokioIo::new(connection), answering)
+        .with_upgrades()
+        .await;
+    if let Err(problem) = result {
+        eprintln!("a program broke off: {}", with_causes(&problem));
+    }
+}
+
+/// What:
+/// Answers the request to lead somewhere.
+/// Why:
+/// Anything else is a request without encryption.
+/// That never gets a secret,
+/// and the service does not offer to pass it on either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function answer(held: Held, request: Request): Promise<Response>
+/// ```
+async fn answer(
+    held: Arc<Held>,
+    request: Request<Incoming>,
+) -> Result<Response<Passing>, Infallible> {
+    if request.method() != Method::CONNECT {
+        return Ok(in_own_words(
+            StatusCode::BAD_REQUEST,
+            "only secure connections go through here, so the address has to start with https://",
+        ));
+    }
+    let Some(authority) = request.uri().authority() else {
+        return Ok(in_own_words(
+            StatusCode::BAD_REQUEST,
+            "the request does not say which site it wants",
+        ));
+    };
+    let site: Site = Site::from_authority(authority);
+    if is_in_the_rules(&held, &site) {
+        tokio::spawn(open(held, site, hyper::upgrade::on(request)));
+        return Ok(go_ahead());
+    }
+    // The program gets to know it when the site cannot be reached,
+    // so this comes before the good answer.
+    let to_site = TcpStream::connect((site.name_without_brackets(), site.port)).await;
+    return match to_site {
+        Ok(connection) => {
+            tokio::spawn(pass_on_closed(
+                held.work.begin(),
+                connection,
+                hyper::upgrade::on(request),
+            ));
+            Ok(go_ahead())
+        }
+        Err(problem) => Ok(in_own_words(
+            StatusCode::BAD_GATEWAY,
+            &format!("{} cannot be reached: {problem}", site.name),
+        )),
+    };
+}
+
+/// What:
+/// Whether a secret could go to this site.
+/// Why:
+/// With a mistake in the rules nothing is given out.
+/// Connections are then passed on closed,
+/// so programs go on working as if there were no `secret`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isInTheRules(held: Held, site: Site): boolean
+/// ```
+fn is_in_the_rules(
+    held: &Held,
+    site: &Site,
+) -> bool {
+    return match held.rules.current() {
+        Ok(rules) => !rules.for_site(&site.name).is_empty(),
+        Err(mistakes) => {
+            for mistake in mistakes {
+                eprintln!("no secret is given out because of a mistake: {mistake}");
+            }
+            false
+        }
+    };
+}
+
+/// What:
+/// The answer after which a program begins with its real connection.
+/// Why:
+/// It has no text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const goAhead = () => new Response(null, { status: 200 });
+/// ```
+fn go_ahead() -> Response<Passing> {
+    return Response::new(complete(Bytes::new()));
+}
+
+/// What:
+/// Opens a connection to a site in the rules.
+/// Why:
+/// The program is told that it talks to the site.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function open(held: Held, site: Site, programSide: Promise<Socket>): Promise<void>
+/// ```
+async fn open(
+    held: Arc<Held>,
+    site: Site,
+    program_side: OnUpgrade,
+) {
+    let _begun = held.work.begin();
+    let name: String = site.name.clone();
+    let program = match program_side.await {
+        Ok(program) => program,
+        Err(problem) => {
+            eprintln!("{name}: a program broke off: {problem}");
+            return;
+        }
+    };
+    if let Err(problem) = talk(held, site, TokioIo::new(program)).await {
+        eprintln!("{name}: {}", with_causes(problem.as_ref()));
+    }
+}
+
+/// What:
+/// Copies a connection in both directions without looking into it.
+/// Why:
+/// The program and the site talk to each other directly,
+/// with the certificate of the site.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function passOnClosed(toSite: Socket, programSide: Promise<Socket>): Promise<void>
+/// ```
+async fn pass_on_closed(
+    _begun: Begun,
+    mut to_site: TcpStream,
+    program_side: OnUpgrade,
+) {
+    if let Ok(program) = program_side.await {
+        // Either side may break off at any time,
+        // and the other one notices it by itself.
+        let _ended = copy_bidirectional(&mut TokioIo::new(program), &mut to_site).await;
+    }
+}

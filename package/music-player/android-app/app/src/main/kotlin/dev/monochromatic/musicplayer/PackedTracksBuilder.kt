@@ -9,6 +9,15 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `BitSet` is a growable set of small whole numbers, one bit each.
+// Why:      it names the rows to take from another list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const positions = new Set<number>();
+// ```
+import java.util.BitSet
+
 /**
  * What:     `const val` is a constant.
  * Why:      a stem or a storage unit is numbered in one byte, so there can be this many of each.
@@ -66,6 +75,9 @@ internal class PackedTracksBuilder {
     // ```
     /** Rows added. */
     private var count: Int = 0
+
+    /** Rows added so far, which is the place the next row gets. */
+    val size: Int get() = count
     /** Path order of the rows in the last snapshot. */
     private var order = IntArray(0)
 
@@ -200,6 +212,41 @@ internal class PackedTracksBuilder {
         }
         units.addAll(rows.units)
         count = rows.count
+    }
+
+    /**
+     * Makes [unit] one the rows know before any row is under it, so that a later [PackedRows.setFirstFacts] can put a
+     * row under it in place.
+     */
+    fun knowsUnit(unit: String) {
+        unitNumber(unit)
+    }
+
+    /** Adds the rows of [rows] at [positions], each as [rows] holds it. */
+    fun addFrom(rows: PackedTracks, positions: BitSet) {
+        /** Position of the row being added. */
+        var position: Int = positions.nextSetBit(0)
+        while (position >= 0) {
+            add(
+                uri = rows.uriAt(position),
+                displayPath = rows.pathAt(position),
+                sizeBytes = rows.sizeBytesAt(position),
+                modifiedMs = rows.modifiedMsAt(position),
+                name = rows.nameAt(position),
+                unit = rows.unitAt(position),
+            )
+            position = positions.nextSetBit(position + 1)
+        }
+    }
+
+    /** Writes what is known about the song at [place] into its row. */
+    fun setKnown(place: Int, known: KnownTrack) {
+        blocks[place / ROWS_PER_BLOCK].setKnown(place % ROWS_PER_BLOCK, known)
+    }
+
+    /** Gives a row this builder holds its first size, time and unit, as [PackedRows.setFirstFacts] does. */
+    fun setFirstFacts(place: Int, unit: Int, sizeBytes: Long, modifiedMs: Long) {
+        blocks[place / ROWS_PER_BLOCK].setFirstFacts(place % ROWS_PER_BLOCK, unit, sizeBytes, modifiedMs)
     }
 
     /** Writes the size and time of a row this builder holds, as [PackedRows.setFacts] does. */

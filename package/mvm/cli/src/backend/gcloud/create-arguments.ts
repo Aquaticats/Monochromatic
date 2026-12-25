@@ -364,7 +364,7 @@ export function gcloudProvisioningArgs(model: GcloudProvisioningModel,): readonl
  gcloudBoundedProvisioningArgs({ deleteAfter: '5m', model: 'STANDARD' }); // ['--provisioning-model=STANDARD', '--instance-termination-action=DELETE', '--max-run-duration=5m']
  ```
  */
-function gcloudBoundedProvisioningArgs({
+export function gcloudBoundedProvisioningArgs({
   deleteAfter,
   model,
 }: {

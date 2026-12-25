@@ -66,7 +66,7 @@ class SweepPlanHeapTest {
             context = application,
             stopped = { stop },
             markOf = { _, _ -> MediaStoreMark(version = "v", generation = 1L) },
-            listIndex = { _, _ -> library },
+            listIndex = { _, _, _ -> library },
             readLedger = { SweepLedgerRead.Loaded(ledger = SweepLedger.EMPTY) },
             writeLedger = { _, _ -> },
             placeOfFolder = { _, _ -> place },

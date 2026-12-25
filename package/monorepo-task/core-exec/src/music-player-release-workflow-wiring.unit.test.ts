@@ -198,6 +198,7 @@ const PLAN = await publishedPlan();
  The jobs whose runners one platform switch decides, with the name of that switch.
  */
 const SWITCHED_JOBS: readonly (readonly [string, string])[] = [
+  ['build-flatpak', 'build_flatpak',],
   ['build-android', 'build_android',],
 ];
 
@@ -213,6 +214,7 @@ const MATRIX_JOBS: readonly (readonly [string, string, string])[] = [
  */
 const STEP_PROGRAMS = [
   'music-player-android-job.ts',
+  'music-player-flatpak-job.ts',
   'music-player-release-publish.ts',
 ] as const;
 
@@ -374,7 +376,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'build-desktop', 'build-android', 'android-fresh-runner', 'checksums', 'release',],);
+        },),).toEqual(['detect', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release',],);
       },
     },),
 
@@ -454,7 +456,7 @@ await describe({
           fn: async function checksumsWired() {
             const checksums = flattened('checksums',);
             expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
-            expect(checksums,).toContain('needs: [detect, build-desktop, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain('needs: [detect, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
             expect(checksums,).toContain('!cancelled()',);
             expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
           },
@@ -498,14 +500,14 @@ await describe({
           },
         },),
         it({
-          name: 'requires the combined desktop jobs to pass before publishing even with complete assets',
+          name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
           fn: async function platformTestsGatePublication() {
             const release = flattened('release',);
-            expect(release,).toContain('needs: [detect, checksums, build-desktop]',);
+            expect(release,).toContain('needs: [detect, checksums, build-desktop, build-flatpak]',);
             expect(release,).toContain('!cancelled() && !failure()',);
             expect(release,).toContain(
               "needs.detect.outputs.dry_run == 'true' || " +
-                "needs.build-desktop.result == 'success'",
+                "(needs.build-desktop.result == 'success' && needs.build-flatpak.result == 'success')",
             );
           },
         },),

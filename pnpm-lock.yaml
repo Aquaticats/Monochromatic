@@ -718,6 +718,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -867,6 +870,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -1089,6 +1095,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -1160,6 +1169,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -1178,6 +1190,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -1542,6 +1557,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -2679,6 +2697,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -2713,6 +2734,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -4148,6 +4172,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
         version: link:../../type-guard/core
@@ -4782,6 +4809,43 @@ importers:
       typebox:
         specifier: 'catalog:'
         version: 1.4.12
+
+  package/pi-plugin/openference:
+    dependencies:
+      '@monochromatic-dev/const-core':
+        specifier: workspace:*
+        version: link:../../const/core
+      '@monochromatic-dev/logger-core':
+        specifier: workspace:*
+        version: link:../../logger/core
+      '@monochromatic-dev/ownership-marker-foreign-borrowed':
+        specifier: workspace:*
+        version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/pi-shared-model-pool':
+        specifier: workspace:*
+        version: link:../../pi-shared/model-pool
+    devDependencies:
+      '@earendil-works/pi-ai':
+        specifier: 'catalog:'
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)
+      '@earendil-works/pi-coding-agent':
+        specifier: 'catalog:'
+        version: 1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+      '@monochromatic-dev/config-rolldown':
+        specifier: workspace:*
+        version: link:../../config/rolldown
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/pi-shared-extension-verification':
+        specifier: workspace:*
+        version: link:../../pi-shared/extension-verification
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
 
   package/pi-plugin/qwen-token-plan-individual:
     dependencies:
@@ -5625,6 +5689,8 @@ importers:
         specifier: workspace:*
         version: link:../../terminal-recording/recorder
 
+  package/secret-store/cli: {}
+
   package/shell-argument/core:
     devDependencies:
       '@monochromatic-dev/config-typescript':
@@ -6253,6 +6319,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -7102,6 +7171,9 @@ importers:
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

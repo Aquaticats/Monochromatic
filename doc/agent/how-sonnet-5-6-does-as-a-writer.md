@@ -1749,6 +1749,32 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A start with a million songs fits the heap of a phone, 2026-12-25
+
+- **Asked:**
+  steps of `package/music-player/design/plan-a-million-tracks-on-android.md`:
+  a start with a kept folder holds one list of songs,
+  shown by a test at a million.
+- **Time:**
+  two hours and 18 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  each of its mends undone once with a test seen failing,
+  and what it did not reach named with figures
+  (the folder pane,
+  a second list of other songs,
+  one changed file).
+- **Report against diff:**
+  held.
+  It marked what was computed and not measured,
+  and gave the one step that became slower.
+- **Found by the session:**
+  one sentence of the plan without its joining word;
+  corrected by hand.
+- **Rounds:**
+  one.
+
 ### The next missing piece of a held file is found without looking at each held one, 2026-12-25
 
 - **Asked:**
@@ -6536,3 +6562,153 @@ which did the same for the container tests.
   Plain `cargo` called outside the repository's environment started an update of the shared toolchain,
   which broke two builds of other sessions;
   every brief forbids it since.
+
+### A saved merge whose target moved is made again, 2026-12-24
+
+- **Asked:**
+  Let a merge that was saved behind a held index lock land after its target branch moved.
+- **Time:**
+  173 minutes,
+  705 tool calls.
+- **Done:**
+  Nine commits.
+  The typed branch is recorded with the saved merge,
+  the next command makes the merge again on what the target holds,
+  and where it cannot,
+  both worktrees are told why.
+  Twelve tests of the built program,
+  ten guards switched off one after another.
+- **Report against diff:**
+  They agree.
+  It names what is never made again,
+  what it did not test,
+  and that it split the files after the switch-off runs without repeating them.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Nearly three times the hour.
+  The change itself stood after the second commit;
+  the rest went into the package's rules for its sources and the guards.
+
+### The gate reads its crates from the manifests, 2026-12-24
+
+- **Asked:**
+  Let the release gate copy the crates the wrapper depends on without a list kept by hand.
+- **Time:**
+  144 minutes,
+  455 tool calls.
+- **Done:**
+  Five commits.
+  The crates are read from the manifests,
+  starting at the wrapper's;
+  one old table stays for recorded cases that name it.
+- **Report against diff:**
+  They agree.
+  It showed that the test the brief asked for would have passed on the broken state,
+  and wrote the one that does not.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It ran the whole package several times on this computer though the brief asked for rented machines,
+  and says so.
+
+### One red check of the gate stops no other, 2026-12-24
+
+- **Asked:**
+  Let each check of the release gate end by itself and say its result.
+- **Time:**
+  63 minutes,
+  317 tool calls.
+- **Done:**
+  Four commits.
+  Each check is its own command,
+  because Pants cancels what still runs at the first failure;
+  it read that in the source of Pants.
+- **Report against diff:**
+  They agree.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  The task was one hour's work and took one hour.
+
+### A machine made for one command has an end, 2026-12-24
+
+- **Asked:**
+  Let no machine run on when the program that rented it is killed.
+- **Time:**
+  79 minutes,
+  467 tool calls.
+- **Done:**
+  Five commits.
+  Google Cloud ends every such machine after a day by itself,
+  and the next run of the same worktree removes what a killed one left.
+  Shown on a real machine:
+  the program killed,
+  the machine deleted by Google at the second it had named.
+- **Report against diff:**
+  They agree.
+  The brief asked for one real machine in one place and for none in another;
+  it followed the first and named the contradiction.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  A brief that contradicts itself costs the writer a decision:
+  the common rules said "rent nothing" and the task did not lift it.
+
+### A full provider sends the run to the next, 2026-12-24
+
+- **Asked:**
+  Let `run-commit` go on to Beam when Google Cloud is full,
+  and name every provider in a refusal.
+- **Time:**
+  67 minutes,
+  238 tool calls.
+- **Done:**
+  Three commits.
+  A provider whose quota refuses gives way to the others,
+  and once all are full the run waits for whichever has room first and tells the owner once.
+  Eight tests,
+  all red with the old order.
+- **Report against diff:**
+  They agree.
+  It had left a removed guard in the build when it ran the whole suite,
+  found it,
+  and says which runs count.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It found the cause in the code before it wrote anything,
+  with the lines,
+  as asked.
+
+### A fetch that would make the shared repository shallow is refused, 2026-12-24
+
+- **Asked:**
+  Refuse `git fetch --depth` and its kin in a repository whose history worktrees share,
+  and name `.git/shallow` where the wrapper stands down because of it.
+- **Time:**
+  79 minutes,
+  463 tool calls.
+- **Done:**
+  Seven commits.
+  A check that reads the options with Git's own table,
+  with its own override,
+  and a sentence that names the cause in place of "a layout the reader does not know".
+  Shown with the built program in the main checkout and a linked worktree.
+- **Report against diff:**
+  They agree.
+  It names what is not covered:
+  `git fetch-pack`,
+  a push into such a repository,
+  submodules.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It added three options Git hides from its help,
+  because an unknown one before `--depth` would have hidden that too.

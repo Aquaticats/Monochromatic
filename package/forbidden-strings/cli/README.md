@@ -525,6 +525,13 @@ findings render it as `rule=<name>`.
 - A body with more than one significant line is one verbatim regex pattern handed to
   the always-verbose engine as-is (blank lines and first-column `#` comments inside it
   are the engine's own to consume).
+- None of those lines may have the `/PATTERN/FLAGS` shape:
+  such a line is a rule appended without a header of its own,
+  and joined into one pattern with its neighbors it and they would all stop matching.
+  The load fails closed naming that line and the header of its section.
+  Give each rule its own header;
+  inside a pattern of several lines,
+  write a slash that opens a line as `[/]`.
 - Any line whose trimmed form starts with `==>` without being exactly a strict header
   fails the load closed with its line number (case typos,
    indentation,
@@ -559,6 +566,17 @@ Two line shapes (shared with single-line tail sections):
    Any flag letter other than `m` or `x`,
    uppercase or lowercase,
    is a hard load error (so `/foo/I` and `/foo/i` both fail to load).
+
+The engine skips unescaped whitespace outside character classes,
+so a plain space in a one-line `/PATTERN/` fails the load closed,
+naming its line:
+`/internal codename/` would match `internalcodename` only.
+Write `[ ]` or `\ ` to match a space,
+or remove it.
+A space beside a set operator `&` or `|` is allowed,
+as in `/(?:key_[0-9]{5}) & ~(key_00000)/`.
+A bare literal keeps its spaces as written,
+and a pattern of several lines in a tail section may be laid out with them.
 
 Empty and whitespace-only lines are ignored.
 A line whose first non-whitespace byte is `#` is a comment.
@@ -620,11 +638,12 @@ Matching is an unanchored search over a single line's raw bytes:
 a pattern matches if it matches any substring.
 Because verbose mode is always on,
 unescaped whitespace outside character classes is ignored,
-so a rule may be written across several physical characters
-for readability;
-to match a literal space use `\ `,
-`\t`,
-or `[ ]`.
+so a pattern of several lines may be laid out for reading.
+To match a space use `[ ]` or `\ `,
+and `\t` to match a tab.
+A one-line `/PATTERN/` refuses a plain space,
+except beside `&` or `|`
+(see "Legacy format").
 
 ### Set-algebra operators
 
@@ -673,13 +692,24 @@ stacked quantifiers,
 repetition whose expansion exceeds the engine's cap,
 and any pattern that can match the empty string.
 
+Two forms the engine would accept are refused before it sees them,
+because the rule they hold can match nothing its author meant:
+a plain space in a one-line `/PATTERN/`,
+and a `/PATTERN/FLAGS` line inside a tail section body of several lines.
+Every load checks the text for them,
+also a load that finds a compiled artifact in the cache,
+so an artifact an earlier build published does not carry such a file past the refusal.
+
 Load errors are redacted:
 a compile error carries only the opaque rule index (0-based position in the
 compiled set) and the engine's own static reason;
 a tail-format structural error (near-header,
 duplicate name,
 empty section,
-pre-header content) carries only a source line number;
+pre-header content,
+a `/PATTERN/FLAGS` line in a body of several lines),
+like a plain space in a pattern,
+carries only source line numbers;
 rule text appears in neither.
 The redacted error type is `LoadError` in `src/rule/frx/error.rs`.
 

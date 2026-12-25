@@ -177,12 +177,8 @@ label it so.
 
 ## Agents at once
 
-Where work runs follows `AGENTS.md` rule `LXO`:
-use local resources first,
-and once 60% or more of any one is in use,
-or when work cannot run locally,
-prefer external ones;
-work never waits for room.
+Where work runs follows `AGENTS.md` rule `LXO`,
+which says from what share on external resources are preferred.
 There is no agent count.
 Pi doesn't have a limit to number of concurrent subagents.
 Start each independent queued item as soon as it is queued,
