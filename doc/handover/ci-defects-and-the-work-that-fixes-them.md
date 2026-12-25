@@ -43,33 +43,25 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T07:36-05:00.
-as of 2026-12-25T08:33-05:00.
-as of 2026-12-25T11:00-05:00.
+as of 2026-12-25T11:26-05:00.
 
 With a writer:
 
-- the seventh bundle,
-  on `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
-  the last two commands no test started,
-  every public package in the list of `npm-publish.yml`,
-  the last shell steps over the limit,
-  and the disk counts of `backup-path/cli` and `fy/cli`.
-- `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
-  four container tests of the scanner build on an image that only one computer has.
-- `perf/environment-launcher-starts-from-one-bundled-file`:
-  a start of `launcher` opens 74 source files of ours,
-  and took 126 to 138 ms where its bundle took 46 and an empty Node 25
-  (measured in turns on 2026-12-25).
-- `test/multi-how-fast-a-window-shows-its-first-picture`.
-- `test/fs-id-cli-counts-the-disk-work-of-a-question`,
-  then the same for `terminal-exec/cli`,
-  `dependency-catalog/cli-tighten` and `file-enforcer/cli`.
-- `ci/multi-apt-asks-only-ubuntus-own-lists`:
-  (measured in turns on 2026-12-25);
-  with the disk count of `terminal-exec/cli`.
-- a growth test for `forbidden-strings/cli`,
-  which waits for the growth check to measure again before it fails.
+- `fix/multi-small-causes-that-keep-the-push-check-of-main-red`:
+  the small causes of the red `main` that no other session has,
+  in nine packages;
+  their tests run on GitHub.
+- `build/multi-a-test-task-builds-what-its-tests-read`:
+  112 of 140 packages whose unit tests read their own built files do not build them first,
+  so outside CI a test can judge an older build and be green or red for it.
+- `refactor/cargo-shadow-cli-two-files-under-the-length-limit`
+  and `refactor/file-enforcer-core-rust-the-shell-path-kind-under-the-length-limit`.
+- `fix/test-harness-core-expect-the-growth-check-measures-again-before-it-fails`:
+  the TypeScript sibling of the Rust growth check.
+- `test/forbidden-strings-cli-the-time-of-a-scan-grows-with-its-input`:
+  a growth test for `forbidden-strings/cli`,
+  and the growth check of Rust measures a second time before it fails;
+  its tests run on GitHub.
 - speed tests for the DSH plugins,
   four lint plugins,
   the forked libraries and thirteen small ones;
@@ -133,17 +125,31 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **What is red on `main` on the morning of 2026-12-25**,
-  by runs 51775608627 (06:09) and 51777932276 (06:28):
-  the lock check,
-  for four crates of the secret store whose publisher or repository changed
-  (reviewed;
-  the exceptions wait for the owner)
-  and two versions too young until 16:22 of that day;
-  and the tests of `mvm/cli`,
-  which need nearly all of their 1,200 seconds and are being halved in the session that owns them.
-  Everything else that was red there is mended on `main` since;
-  no run has shown it yet.
+- **What is red on `main`**,
+  by its whole run 51808759454 (started 2026-12-25T10:41-05:00):
+  - the lock check,
+    for four crates of the secret store whose publisher or repository changed
+    (reviewed;
+    the exceptions wait for the owner);
+  - eight tests of `cargo-shadow/cli` about control groups,
+    with a writer;
+  - fifteen findings of the repository's linter in Rust files,
+    most of them files over 300 lines of code:
+    those of `cargo-shadow` and `file-enforcer` have a writer here,
+    those of `chromapm` and the Git wrapper are with the session that owns them,
+    those of the music player with its own;
+  - the tests of `mvm/cli`,
+    stopped after 1,200 seconds,
+    the ledger of container starts and two lines of Oxlint,
+    all three with the session that owns `mvm`;
+  - small causes in seven packages,
+    mended on `fix/multi-small-causes-that-keep-the-push-check-of-main-red`.
+- **A whole push run of `main` takes 60 minutes**
+  (51794405876 and 51801349578)
+  where the three before took 77 to 80.
+  Pushes that arrive meanwhile wait,
+  and only the newest of them gets a run:
+  193 of the newest 200 runs were replaced that way without starting.
 - **A lock file can be written without anyone asking for the age or the publisher of a crate**,
   on this computer:
   an agent's shell finds `/usr/bin/cargo` before our shadow of it,
