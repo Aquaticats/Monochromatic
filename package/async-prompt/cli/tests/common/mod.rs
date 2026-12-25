@@ -255,8 +255,7 @@ impl ScratchFolder {
         );
         self.git(&repository_folder, &["config", "user.name", "Test"]);
         // Write one file, add it and commit it with an explicit path.
-        fs::write(repository_folder.join("file.txt"), "initial\n")
-            .expect("write repository file");
+        fs::write(repository_folder.join("file.txt"), "initial\n").expect("write repository file");
         self.git(&repository_folder, &["add", "file.txt"]);
         self.git(
             &repository_folder,

@@ -424,12 +424,11 @@ fn ensure_private_directory(folder: &Path) -> Result<(), String> {
     // chmodSync(folder, NESTED_FOLDER_MODE);
     // ```
     set_private_permissions(folder, NESTED_FOLDER_MODE).map_err(|error| {
-            return format!(
-                "cannot keep the results folder {} private: {error}",
-                folder.display()
-            );
-        },
-    )?;
+        return format!(
+            "cannot keep the results folder {} private: {error}",
+            folder.display()
+        );
+    })?;
     // What:
     // `Ok(())` constructs the success variant of `Result` with no value inside.
     // Why:

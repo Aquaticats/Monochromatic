@@ -325,16 +325,12 @@ fn segments_land_in_their_places_as_their_results_arrive() {
     // Trigger the second segment first; its result arrives while the first segment has no value.
     scratch.write_file(&trigger_second, "go");
     // `after_second` waits until the folder row holds the second result and the prompt row is redrawn.
-    let after_second: ScreenSnapshot = session.wait_for_screen(
-        "second result on the segment row",
-        WAIT_LIMIT,
-        |screen| {
+    let after_second: ScreenSnapshot =
+        session.wait_for_screen("second result on the segment row", WAIT_LIMIT, |screen| {
             // `prompt_row_is_current` asks whether the current lowest fish prompt stayed on its row.
-            let prompt_row_is_current: bool = screen
-                .rows
-                .iter()
-                .rposition(|row| return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯'))
-                == Some(prompt_row);
+            let prompt_row_is_current: bool = screen.rows.iter().rposition(|row| {
+                return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯');
+            }) == Some(prompt_row);
             // `prompt_text_matches` asks whether the prompt row again holds its pre-result text.
             let prompt_text_matches: bool = screen
                 .rows
@@ -347,8 +343,7 @@ fn segments_land_in_their_places_as_their_results_arrive() {
                     && !row.contains("SEG-FIRST");
             });
             return prompt_row_is_current && prompt_text_matches && folder_matches;
-        },
-    );
+        });
     // Fish redraws its own prompt in place, leaving the prompt row unchanged.
     assert_eq!(
         fish_prompt_row(&after_second),
@@ -381,11 +376,9 @@ fn segments_land_in_their_places_as_their_results_arrive() {
         WAIT_LIMIT,
         |screen| {
             // `prompt_row_is_current` asks whether the current lowest fish prompt stayed on its row.
-            let prompt_row_is_current: bool = screen
-                .rows
-                .iter()
-                .rposition(|row| return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯'))
-                == Some(prompt_row);
+            let prompt_row_is_current: bool = screen.rows.iter().rposition(|row| {
+                return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯');
+            }) == Some(prompt_row);
             // `prompt_text_matches` asks whether the prompt row again holds its pre-result text.
             let prompt_text_matches: bool = screen
                 .rows
@@ -395,7 +388,9 @@ fn segments_land_in_their_places_as_their_results_arrive() {
             let folder_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
                 return row.contains(WORK_FOLDER_NAME)
                     && row.find("SEG-FIRST").is_some_and(|first| {
-                        return row.find("SEG-SECOND").is_some_and(|second| return first < second);
+                        return row
+                            .find("SEG-SECOND")
+                            .is_some_and(|second| return first < second);
                     });
             });
             return prompt_row_is_current && prompt_text_matches && folder_matches;
@@ -466,17 +461,12 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
                     && row.contains('❯')
                     && row.contains("echo kept");
                 // `cursor_matches` asks whether fish placed the cursor at the typed text's end.
-                let cursor_matches: bool = screen.cursor_row == index
-                    && screen.cursor_column == row.chars().count();
+                let cursor_matches: bool =
+                    screen.cursor_row == index && screen.cursor_column == row.chars().count();
                 // `is_current_prompt` asks whether this is the lowest fish prompt row.
-                let is_current_prompt: bool = screen
-                    .rows
-                    .iter()
-                    .rposition(|candidate| {
-                        return candidate.contains(FISH_SHELL_INDICATOR)
-                            && candidate.contains('❯');
-                    })
-                    == Some(index);
+                let is_current_prompt: bool = screen.rows.iter().rposition(|candidate| {
+                    return candidate.contains(FISH_SHELL_INDICATOR) && candidate.contains('❯');
+                }) == Some(index);
                 return row_matches && cursor_matches && is_current_prompt;
             });
         });
@@ -506,11 +496,9 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     let after_result: ScreenSnapshot =
         session.wait_for_screen("slow result above typed text", WAIT_LIMIT, |screen| {
             // `prompt_is_current` asks whether the current lowest fish prompt stayed on its row.
-            let prompt_is_current: bool = screen
-                .rows
-                .iter()
-                .rposition(|row| return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯'))
-                == Some(prompt_row);
+            let prompt_is_current: bool = screen.rows.iter().rposition(|row| {
+                return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯');
+            }) == Some(prompt_row);
             // `prompt_text_matches` asks whether the prompt row again holds the typed text.
             let prompt_text_matches: bool = screen
                 .rows
@@ -522,7 +510,10 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
             let result_on_segment_row: bool = screen.rows.get(folder_row).is_some_and(|row| {
                 return row.contains(WORK_FOLDER_NAME) && row.contains("ARRIVED");
             });
-            return prompt_is_current && prompt_text_matches && cursor_matches && result_on_segment_row;
+            return prompt_is_current
+                && prompt_text_matches
+                && cursor_matches
+                && result_on_segment_row;
         });
     assert_eq!(
         fish_prompt_row(&after_result),
@@ -590,17 +581,12 @@ fn a_grown_prompt_moves_the_typed_text_down() {
                     && row.contains('❯')
                     && row.contains("echo kept");
                 // `cursor_matches` asks whether fish placed the cursor at the typed text's end.
-                let cursor_matches: bool = screen.cursor_row == index
-                    && screen.cursor_column == row.chars().count();
+                let cursor_matches: bool =
+                    screen.cursor_row == index && screen.cursor_column == row.chars().count();
                 // `is_current_prompt` asks whether this is the lowest fish prompt row.
-                let is_current_prompt: bool = screen
-                    .rows
-                    .iter()
-                    .rposition(|candidate| {
-                        return candidate.contains(FISH_SHELL_INDICATOR)
-                            && candidate.contains('❯');
-                    })
-                    == Some(index);
+                let is_current_prompt: bool = screen.rows.iter().rposition(|candidate| {
+                    return candidate.contains(FISH_SHELL_INDICATOR) && candidate.contains('❯');
+                }) == Some(index);
                 return row_matches && cursor_matches && is_current_prompt;
             });
         });
@@ -631,11 +617,9 @@ fn a_grown_prompt_moves_the_typed_text_down() {
                 .get(expected_prompt_row)
                 .is_some_and(|row| return row == &typed_prompt_text);
             // `prompt_is_current` asks whether the moved row is the current lowest fish prompt row.
-            let prompt_is_current: bool = screen
-                .rows
-                .iter()
-                .rposition(|row| return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯'))
-                == Some(expected_prompt_row);
+            let prompt_is_current: bool = screen.rows.iter().rposition(|row| {
+                return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯');
+            }) == Some(expected_prompt_row);
             // `cursor_matches` asks whether the cursor moved down with the typed text.
             let cursor_matches: bool = (screen.cursor_row, screen.cursor_column) == expected_cursor;
             // `result_row_matches` asks whether the new segment row took the row the prompt left.
@@ -724,8 +708,8 @@ fn no_row_changes_after_a_command_starts() {
                 .get(prompt_row_before)
                 .is_some_and(|row| return row.contains(WAITING_COMMAND_PROGRAM));
             // `cursor_after_enter` asks whether fish moved the cursor to the next row's first column.
-            let cursor_after_enter: bool = screen.cursor_row == prompt_row_before + 1
-                && screen.cursor_column == 0;
+            let cursor_after_enter: bool =
+                screen.cursor_row == prompt_row_before + 1 && screen.cursor_column == 0;
             return command_row_matches && cursor_after_enter;
         });
     // Trigger the dead worker's slow result while the command runs.
@@ -764,7 +748,8 @@ fn no_row_changes_after_a_command_starts() {
                 return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯');
             });
             // `prompt_below_old` asks whether that prompt lies below the old prompt row.
-            let prompt_below_old: bool = prompt_row.is_some_and(|index| return index > prompt_row_before);
+            let prompt_below_old: bool =
+                prompt_row.is_some_and(|index| return index > prompt_row_before);
             // `folder_above` asks whether the segment row directly above it holds the folder.
             let folder_above: bool = prompt_row
                 .and_then(|index| return index.checked_sub(1))
@@ -834,10 +819,8 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     // Trigger the hostile value.
     scratch.write_file(&trigger, "go");
     // `after_result` waits for every visible name, the prompt row and the restored cursor.
-    let after_result: ScreenSnapshot = session.wait_for_screen(
-        "hostile value shows visible names",
-        WAIT_LIMIT,
-        |screen| {
+    let after_result: ScreenSnapshot =
+        session.wait_for_screen("hostile value shows visible names", WAIT_LIMIT, |screen| {
             // `shown` is the whole screen text at this snapshot.
             let shown: String = screen.text();
             // `all_visible_names_shown` asks whether every visible name reached the screen.
@@ -845,11 +828,9 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
                 .iter()
                 .all(|expected| return shown.contains(expected.as_str()));
             // `prompt_is_current` asks whether the current lowest fish prompt stayed on its row.
-            let prompt_is_current: bool = screen
-                .rows
-                .iter()
-                .rposition(|row| return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯'))
-                == Some(prompt_row);
+            let prompt_is_current: bool = screen.rows.iter().rposition(|row| {
+                return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯');
+            }) == Some(prompt_row);
             // `segment_row_matches` asks whether the hostile value landed on the segment row.
             let segment_row_matches: bool = screen.rows.get(folder_row).is_some_and(|row| {
                 return row.contains(WORK_FOLDER_NAME) && row.contains("^[[2J");
@@ -865,8 +846,7 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
                 && segment_row_matches
                 && prompt_intact
                 && cursor_matches;
-        },
-    );
+        });
     // The marker file proves no command substitution in the value was ever run.
     assert!(
         !scratch.work().join(marker_name).exists(),
@@ -947,16 +927,12 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
         WAIT_LIMIT,
         |screen| {
             // `prompt_is_current` asks whether the current prompt stayed on the row it had before the result.
-            let prompt_is_current: bool = screen
-                .rows
-                .iter()
-                .rposition(|row| return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯'))
-                == Some(prompt_row_before);
+            let prompt_is_current: bool = screen.rows.iter().rposition(|row| {
+                return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯');
+            }) == Some(prompt_row_before);
             // `segment_row_matches` asks whether the row above this prompt holds the masked account and region.
-            let segment_row_matches: bool = screen
-                .rows
-                .get(prompt_row_before - 1)
-                .is_some_and(|row| {
+            let segment_row_matches: bool =
+                screen.rows.get(prompt_row_before - 1).is_some_and(|row| {
                     return row.contains(&expected_stars) && row.contains(region);
                 });
             // `prompt_rows_counted` asks whether the old prompt row and one current prompt row show.
@@ -971,8 +947,8 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
                 return row.contains(FISH_SHELL_INDICATOR) && row.contains('❯');
             });
             // `shown_notice` asks whether the configuration notice is on the screen.
-            let shown_notice: bool = screen.text().contains("prompt.jsonc")
-                && screen.text().contains("gcloud");
+            let shown_notice: bool =
+                screen.text().contains("prompt.jsonc") && screen.text().contains("gcloud");
             return prompt_is_current
                 && segment_row_matches
                 && prompt_rows_counted
@@ -1063,17 +1039,14 @@ fn a_finished_result_shows_bright_once_the_prompt_settles() {
     // Trigger the slow result.
     scratch.write_file(&trigger, "go");
     // `after_result` waits until the fresh result text lands on the segment row.
-    let _after_result: ScreenSnapshot = session.wait_for_screen(
-        "slow result on the segment row",
-        WAIT_LIMIT,
-        |screen| {
+    let _after_result: ScreenSnapshot =
+        session.wait_for_screen("slow result on the segment row", WAIT_LIMIT, |screen| {
             // `result_on_segment_row` asks whether the segment row shows the fresh result.
             let result_on_segment_row: bool = screen.rows.get(folder_row).is_some_and(|row| {
                 return row.contains(WORK_FOLDER_NAME) && row.contains("SEG-BRIGHT");
             });
             return result_on_segment_row;
-        },
-    );
+        });
     // What:
     // `Signal::USR1` is what the worker sends for each result, so fish draws the same prompt once more.
     // Why:

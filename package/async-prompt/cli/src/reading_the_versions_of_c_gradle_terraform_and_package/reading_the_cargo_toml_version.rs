@@ -113,8 +113,7 @@ pub fn read_the_cargo_toml_version(working_folder: &Path) -> Option<String> {
     // const fileContents = readACurrentFolderFile(working_folder, CARGO_TOML_FILE_NAME);
     // if (fileContents === undefined) return undefined;
     // ```
-    let file_contents: String =
-        read_a_current_folder_file(working_folder, CARGO_TOML_FILE_NAME)?;
+    let file_contents: String = read_a_current_folder_file(working_folder, CARGO_TOML_FILE_NAME)?;
     // What:
     // `toml::from_str` parses the text into a `Table`,
     // returning `Result<Table, _>`;
@@ -154,36 +153,94 @@ pub fn read_the_cargo_toml_version(working_folder: &Path) -> Option<String> {
     // else if (packageVersion?.get('workspace')?.asBoolean() === true) { ... }
     // else { ... }
     // ```
-    let raw_version: String = if let Some(plain_version) =
-        package_version.and_then(toml::Value::as_str)
-    {
-        plain_version.to_string()
-    } else {
-        let uses_workspace_version: bool = package_version
-            .and_then(|version| return version.get("workspace"))
-            .and_then(toml::Value::as_bool)
-            == Some(true);
-        if uses_workspace_version {
-            // What:
-            // `contains_key("workspace")` says whether this same file also holds a workspace table.
-            // Why:
-            // Starship uses the current file as the workspace root when it has one,
-            // and otherwise chooses the first readable ancestor `Cargo.toml`.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (cargoToml.workspace !== undefined) {
-            // ```
-            if cargo_toml.contains_key("workspace") {
+    let raw_version: String =
+        if let Some(plain_version) = package_version.and_then(toml::Value::as_str) {
+            plain_version.to_string()
+        } else {
+            let uses_workspace_version: bool = package_version
+                .and_then(|version| return version.get("workspace"))
+                .and_then(toml::Value::as_bool)
+                == Some(true);
+            if uses_workspace_version {
                 // What:
-                // The `?` chain walks `workspace`, `package` and `version` tables and takes the version text,
-                // then `.to_string()` owns a copy.
+                // `contains_key("workspace")` says whether this same file also holds a workspace table.
                 // Why:
-                // The current file names the workspace version directly.
+                // Starship uses the current file as the workspace root when it has one,
+                // and otherwise chooses the first readable ancestor `Cargo.toml`.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // return cargoToml.workspace?.package?.version?.asString();
+                // if (cargoToml.workspace !== undefined) {
+                // ```
+                if cargo_toml.contains_key("workspace") {
+                    // What:
+                    // The `?` chain walks `workspace`, `package` and `version` tables and takes the version text,
+                    // then `.to_string()` owns a copy.
+                    // Why:
+                    // The current file names the workspace version directly.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return cargoToml.workspace?.package?.version?.asString();
+                    // ```
+                    let version_text = cargo_toml
+                        .get("workspace")?
+                        .get("package")?
+                        .get("version")?
+                        .as_str()?;
+                    version_text.to_string()
+                } else {
+                    // What:
+                    // `.ancestors().skip(1)` walks the folders above the working folder,
+                    // and `.find_map(|path| read_a_file(&path.join(CARGO_TOML_FILE_NAME)))` takes the first readable `Cargo.toml`.
+                    // Why:
+                    // Starship assumes the workspace root is the first ancestor with a readable manifest.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const ancestorContents = ancestors(workingFolder).slice(1).map(dir => tryRead(join(dir, 'Cargo.toml'))).find(x => x !== undefined);
+                    // ```
+                    let ancestor_contents: String =
+                        working_folder.ancestors().skip(1).find_map(|directory| {
+                            return read_a_file(&directory.join(CARGO_TOML_FILE_NAME));
+                        })?;
+                    // What:
+                    // `toml::from_str(&ancestor_contents).ok()?` parses the first readable ancestor;
+                    // a parse failure ends the lookup rather than trying a higher folder.
+                    // Why:
+                    // Starship stops at the first readable file even when it is not the workspace root.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const workspaceToml = parseOk(ancestorContents);
+                    // if (workspaceToml === undefined) return undefined;
+                    // ```
+                    let workspace_toml: Table = toml::from_str(&ancestor_contents).ok()?;
+                    // What:
+                    // The `?` chain takes `[workspace.package].version` as text.
+                    // Why:
+                    // That is the version a member's `workspace = true` names.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const version = workspaceToml.workspace?.package?.version?.asString();
+                    // ```
+                    let version_text = workspace_toml
+                        .get("workspace")?
+                        .get("package")?
+                        .get("version")?
+                        .as_str()?;
+                    version_text.to_string()
+                }
+            } else {
+                // What:
+                // The `?` chain reads `[workspace.package].version` from the working folder's own file.
+                // Why:
+                // A workspace root manifest names its members' shared version in that table.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const version = cargoToml.workspace?.package?.version?.asString();
                 // ```
                 let version_text = cargo_toml
                     .get("workspace")?
@@ -191,67 +248,8 @@ pub fn read_the_cargo_toml_version(working_folder: &Path) -> Option<String> {
                     .get("version")?
                     .as_str()?;
                 version_text.to_string()
-            } else {
-                // What:
-                // `.ancestors().skip(1)` walks the folders above the working folder,
-                // and `.find_map(|path| read_a_file(&path.join(CARGO_TOML_FILE_NAME)))` takes the first readable `Cargo.toml`.
-                // Why:
-                // Starship assumes the workspace root is the first ancestor with a readable manifest.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const ancestorContents = ancestors(workingFolder).slice(1).map(dir => tryRead(join(dir, 'Cargo.toml'))).find(x => x !== undefined);
-                // ```
-                let ancestor_contents: String = working_folder
-                    .ancestors()
-                    .skip(1)
-                    .find_map(|directory| return read_a_file(&directory.join(CARGO_TOML_FILE_NAME)))?;
-                // What:
-                // `toml::from_str(&ancestor_contents).ok()?` parses the first readable ancestor;
-                // a parse failure ends the lookup rather than trying a higher folder.
-                // Why:
-                // Starship stops at the first readable file even when it is not the workspace root.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const workspaceToml = parseOk(ancestorContents);
-                // if (workspaceToml === undefined) return undefined;
-                // ```
-                let workspace_toml: Table = toml::from_str(&ancestor_contents).ok()?;
-                // What:
-                // The `?` chain takes `[workspace.package].version` as text.
-                // Why:
-                // That is the version a member's `workspace = true` names.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const version = workspaceToml.workspace?.package?.version?.asString();
-                // ```
-                let version_text = workspace_toml
-                    .get("workspace")?
-                    .get("package")?
-                    .get("version")?
-                    .as_str()?;
-                version_text.to_string()
             }
-        } else {
-            // What:
-            // The `?` chain reads `[workspace.package].version` from the working folder's own file.
-            // Why:
-            // A workspace root manifest names its members' shared version in that table.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const version = cargoToml.workspace?.package?.version?.asString();
-            // ```
-            let version_text = cargo_toml
-                .get("workspace")?
-                .get("package")?
-                .get("version")?
-                .as_str()?;
-            version_text.to_string()
-        }
-    };
+        };
     // What:
     // `starship_package_version(&raw_version)` returns the owned cleaned version,
     // and `Some(...)` wraps it as present.

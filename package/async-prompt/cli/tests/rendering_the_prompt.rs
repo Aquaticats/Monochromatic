@@ -448,9 +448,7 @@ fn an_empty_fresh_result_replaces_the_dimmed_last_value_in_every_shell() {
         // ```ts
         // input.results.set('bun', '');
         // ```
-        input
-            .results
-            .insert(String::from("bun"), String::new());
+        input.results.insert(String::from("bun"), String::new());
         // `cleared_answer` renders the prompt with the fresh empty result present.
         let cleared_answer = render_the_prompt(&input);
         assert_eq!(
@@ -743,7 +741,11 @@ fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
             prompt_input(config.clone(), folder.clone(), shell, window_width);
         // `answer` holds the encoded rows for this shell.
         let answer = render_the_prompt(&input);
-        assert_eq!(answer.rows.len(), 2, "two lines draw two rows for {shell:?}");
+        assert_eq!(
+            answer.rows.len(),
+            2,
+            "two lines draw two rows for {shell:?}"
+        );
         // `clock_row` is the first row decoded as the shell draws it.
         let clock_row: String = visible_text_of_row(shell, &answer.rows[0]);
         assert!(
@@ -1286,8 +1288,7 @@ fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
             );
         }
         // `last_visible_row` is the visible text of the last printed row, where typing belongs.
-        let last_visible_row: String =
-            visible_text_of_row(shell, lines[expected_rows - 1]);
+        let last_visible_row: String = visible_text_of_row(shell, lines[expected_rows - 1]);
         assert!(
             last_visible_row.contains(marker) && last_visible_row.contains('❯'),
             "{shell_word} must keep the shell-and-character prompt row last: {stdout:?}"
@@ -1386,7 +1387,9 @@ fn render_command_line_lowers_a_larger_remembered_row_count() {
         "the next prompt must reserve the shrunk two rows: {second_stdout:?}"
     );
     assert!(
-        !visible_text_of_row(PromptShell::Bash, second_lines[0]).trim().is_empty(),
+        !visible_text_of_row(PromptShell::Bash, second_lines[0])
+            .trim()
+            .is_empty(),
         "the shrunk prompt must have no blank row above its content: {second_stdout:?}"
     );
 }
@@ -1484,7 +1487,6 @@ fn render_command_line_uses_the_prompt_appearance_time() {
     );
 }
 
-
 /// The shell names,
 /// clock and duration texts read as the owner chose in every shell.
 #[test]
@@ -1510,8 +1512,7 @@ fn shell_names_clock_and_duration_read_as_the_owner_chose() {
     let now_millis: i64 = 1_700_000_000_000;
     for shell in ALL_SHELLS {
         // `input` renders the three lines for this shell at a wide window.
-        let mut input: PromptRenderInput =
-            prompt_input(config.clone(), folder.clone(), shell, 80);
+        let mut input: PromptRenderInput = prompt_input(config.clone(), folder.clone(), shell, 80);
         input.now_ms = now_millis;
         // `Some(now_millis - 5_000)` sets the command's start five seconds before now for the duration.
         input.command_started_at_ms = Some(now_millis - 5_000);
@@ -1551,8 +1552,7 @@ fn shell_names_clock_and_duration_read_as_the_owner_chose() {
         // ```
         let shell_text: &str = shell_visible.trim_end();
         assert_eq!(
-            shell_text,
-            expected_name,
+            shell_text, expected_name,
             "the shell segment for {shell:?} must read {expected_name:?}"
         );
         // `clock_visible` is the second row's decoded visible text with its trailing gap space.
@@ -1599,8 +1599,7 @@ fn shell_names_clock_and_duration_read_as_the_owner_chose() {
         // `duration_text` is the duration row without its trailing space.
         let duration_text: &str = duration_visible.trim_end();
         assert_eq!(
-            duration_text,
-            "5s",
+            duration_text, "5s",
             "a duration must show the number alone with no `took ` for {shell:?}: {duration_text:?}"
         );
     }
