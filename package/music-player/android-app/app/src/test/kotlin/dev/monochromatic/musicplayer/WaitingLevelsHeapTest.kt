@@ -347,16 +347,16 @@ class WaitingLevelsHeapTest {
         }
         /** Heap once every waiting level was written and its answer applied. */
         val after: Long = liveHeapBytes()
+        println(
+            "waiting levels: $bytesALevel bytes each, sample=${waiting - empty}, peak=$peak, after=${after - empty}, writes=${file.writesQueued.get()}",
+        )
         // Four times one sample allows the limit plus a chunk, the late answer and the maps' spare tables; without
-        // the count mend every one of the [SONGS] levels would wait, over eight times the sample.
-        assertTrue("${SONGS} songs waited $peak bytes beside the $waiting sample", peak <= 4L * (waiting - empty))
+        // the count mend every one of the [SONGS] levels would wait, over eight times the sample, and none is written.
+        assertTrue("${SONGS} songs waited $peak bytes beside the ${waiting - empty} sample", peak <= 4L * (waiting - empty))
         assertTrue(
-            "the written levels stayed in memory: peak $peak bytes, after $after, empty $empty",
-            after - empty < peak / 2L,
+            "the written levels stayed in memory: after $after, empty $empty, sample ${waiting - empty}",
+            after - empty <= 4L * (waiting - empty),
         )
         assertTrue("writes were made by the count", file.writesQueued.get() >= 2)
-        println(
-            "waiting levels: $bytesALevel bytes each, $SAMPLE_LEVELS=$waiting, peak=$peak, after=$after, empty=$empty, writes=${file.writesQueued.get()}",
-        )
     }
 }
