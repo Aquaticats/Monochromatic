@@ -312,6 +312,15 @@ All runs used hidden sessions while other work loaded the machine.
   and 30 links of the new version with 7.1 and 6.5 ms at the median and 129.4 ms at the slowest,
   had the server's log on the disk too,
   which a desktop has in memory.
+- **With the helper programs it is the same**:
+  on 2026-12-25 between 09:47 and 09:50 -05:00,
+  with `some avg10` between 33 and 48,
+  60 links took 4.8 ms at the median and 25.0 ms at the slowest,
+  again the first link of a fresh hidden KWin.
+  Three helpers held 22.9 MB of files.
+  The server locked 6.5 MB of private memory there,
+  against 1.8 to 3.4 MB on rented machines with few fonts,
+  and with the client's file 0.9 MB were left of what one process may lock.
 - Not measured yet on the owner's computer:
   a link in the desktop's own KWin,
   and a link after hours without one,
@@ -344,6 +353,14 @@ All runs used hidden sessions while other work loaded the machine.
 - A server that takes a link and then hangs leaves the link without a window:
   the client waits for its answer without a limit.
   No run has met this.
+- Another user of the same computer could take the server's address,
+  which anyone can work out,
+  and let its queue run full:
+  each client would then wait in `connect`.
+  Found by reading,
+  met by no run,
+  and left as it is,
+  because it takes a hostile account on the computer.
 - The installed desktop entry starts the client directly when the install path needs no quoting.
   Any other path goes through `/bin/sh`,
   which adds a program start to each link.
