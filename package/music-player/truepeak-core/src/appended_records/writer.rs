@@ -80,6 +80,70 @@ use super::types::{
     Record,
 };
 
+/// How many bytes are gathered before they are written.
+/// What:
+///     One mebibyte,
+///     the most one write request of Linux carries to a file system that runs as a program
+///     (`fuse_max_pages_limit` in `fs/fuse/inode.c`,
+///     256 pages of 4 KiB).
+/// Why:
+///     Android's shared storage,
+///     many USB sticks and network mounts are such file systems.
+///     A record has some 150 bytes,
+///     so written one by one,
+///     32,768 waiting levels asked such a drive 32,768 times where five times do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BYTES_IN_ONE_WRITE = 1024 * 1024;
+/// ```
+pub(crate) const BYTES_IN_ONE_WRITE: usize = 1024 * 1024;
+
+/// Write frames one behind the other and say where the last one ends.
+/// What:
+///     `frames: impl Iterator<Item = io::Result<Vec<u8>>>` hands out one encoded record after the other,
+///     or the error that encoding it met.
+///     They are gathered in one buffer,
+///     which is written whenever it holds [`BYTES_IN_ONE_WRITE`].
+/// Why:
+///     Appending and writing anew both need it,
+///     and the buffer keeps a new file of a million songs from standing in memory whole.
+///     A write that breaks off leaves whole records and at most one unfinished one,
+///     as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeFrames(file: RecordFile, frames: Iterable<Uint8Array>, start: number): number { ... }
+/// ```
+fn write_frames(
+    file: &dyn RecordFile,
+    frames: impl Iterator<Item = io::Result<Vec<u8>>>,
+    start: u64,
+) -> io::Result<u64> {
+    let mut offset: u64 = start;
+    let mut waiting: Vec<u8> = Vec::new();
+    for frame in frames {
+        // What:     `extend_from_slice` copies the frame's bytes to the end of the buffer; `?` passes an error on.
+        // Why:      The buffer keeps its room between two writes, so nothing is asked of the allocator again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waiting.push(...frame);
+        // ```
+        waiting.extend_from_slice(&frame?);
+        if waiting.len() >= BYTES_IN_ONE_WRITE {
+            file.write_all_at(&waiting, offset)?;
+            offset += waiting.len() as u64;
+            waiting.clear();
+        }
+    }
+    if !waiting.is_empty() {
+        file.write_all_at(&waiting, offset)?;
+        offset += waiting.len() as u64;
+    }
+    return Ok(offset);
+}
+
 /// What:
 ///     `pub fn append_records(file: &File, records: &[Record]) -> io::Result<()>`
 ///     adds records at the end of an open file.
@@ -132,25 +196,14 @@ pub fn append_records(
     for record in records {
         frames.push(encode_frame(record)?);
     }
-    // What:     `let mut offset = file.metadata()?.len()`. Start at the current file end.
-    // Why:      Appended records go directly behind all existing bytes.
+    // What:     `frames.into_iter().map(Ok)` hands the frames over one by one, each marked as encoded without error.
+    // Why:      Appended records go directly behind all existing bytes, where `file.len()` says the file ends.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let offset = (await file.stat()).size;
+    // const offset = writeFrames(file, frames, (await file.stat()).size);
     // ```
-    let mut offset = file.len()?;
-    for frame in frames {
-        // What:     Write one complete frame at the current offset.
-        // Why:      A failed or interrupted write leaves at most an unfinished last record.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // await writeAllAt(file, frame, offset); offset += BigInt(frame.length);
-        // ```
-        file.write_all_at(&frame, offset)?;
-        offset += frame.len() as u64;
-    }
+    let offset = write_frames(file, frames.into_iter().map(Ok), file.len()?)?;
     // What:     Log the append entry result without any path bytes.
     // Why:      Logs reconstruct calls while keeping names private.
     //
@@ -281,33 +334,15 @@ fn write_whole(
     // await writeAllAt(file, header, 0);
     // ```
     file.write_all_at(&header, 0)?;
-    // What:     `let mut offset = HEADER_LEN as u64`. The next write offset after the header.
-    // Why:      Each frame follows the previous one without gaps.
+    // What:     `records.iter().map(encode_frame)` encodes each record only when its turn comes.
+    // Why:      The new file holds the records in order with their checksums, behind the header, and is never in
+    //           memory whole.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let offset = BigInt(HEADER_LEN);
+    // const offset = writeFrames(file, records.map(encodeFrame), HEADER_LEN);
     // ```
-    let mut offset: u64 = HEADER_LEN as u64;
-    for record in records {
-        // What:     Encode one record into its complete frame.
-        // Why:      Writing streams records one at a time instead of holding the whole new file.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const frame = encodeFrame(record);
-        // ```
-        let frame = encode_frame(record)?;
-        // What:     Write this frame at the running offset.
-        // Why:      The new file holds the records in order with their checksums.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // await writeAllAt(file, frame, offset);
-        // ```
-        file.write_all_at(&frame, offset)?;
-        offset += frame.len() as u64;
-    }
+    let offset = write_frames(file, records.iter().map(encode_frame), HEADER_LEN as u64)?;
     // What:     `file.sync_all()?`. Force file data and metadata to disk, when asked to.
     // Why:      The older file is deleted next. Without this a power loss could leave the new one empty
     //           and the old one gone, which is hours of measuring. Android also reports a full card only here.

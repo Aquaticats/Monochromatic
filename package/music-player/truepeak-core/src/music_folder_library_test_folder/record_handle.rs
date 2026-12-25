@@ -8,7 +8,11 @@ use super::faults::{
     Faults,
 };
 /// Import the stored file a handle acts on.
-use super::in_memory_cache_folder::StoredFile;
+use super::in_memory_cache_folder::{
+    FolderCounts,
+    StoredFile,
+};
+use std::sync::atomic::Ordering;
 /// Import the steps a handle notes.
 use super::steps::{
     Journal,
@@ -47,6 +51,10 @@ pub(super) struct InMemoryRecordFile {
     pub(super) write_only: bool,
     /// Where writes and forces are noted.
     pub(super) journal: Journal,
+    /// Whether writes and forces are noted.
+    pub(super) note_steps: bool,
+    /// What this handle is asked for.
+    pub(super) counts: Arc<FolderCounts>,
 }
 
 /// What:
@@ -110,6 +118,8 @@ impl RecordFile for InMemoryRecordFile {
             // Error 5 is "input/output error", what rclone's mount answered on 2026-12-24.
             return Err(io::Error::from_raw_os_error(5));
         }
+        self.counts.reads.fetch_add(1, Ordering::SeqCst);
+        self.counts.read_bytes.fetch_add(buffer.len() as u64, Ordering::SeqCst);
         // What:     Lock the stored file for the walk over its bytes.
         // Why:      the read takes the first and last byte index from one snapshot of the bytes.
         //
@@ -193,6 +203,8 @@ impl RecordFile for InMemoryRecordFile {
         if !self.is_new {
             self.faults.lock().expect("faults").maybe(Fault::AppendWrite)?;
         }
+        self.counts.writes.fetch_add(1, Ordering::SeqCst);
+        self.counts.write_bytes.fetch_add(bytes.len() as u64, Ordering::SeqCst);
         // What:     Lock the stored file while its bytes change.
         // Why:      the write fills a gap and copies the new bytes under one lock.
         //
@@ -245,7 +257,9 @@ impl RecordFile for InMemoryRecordFile {
         // guard.bytes.set(bytes, start);
         // ```
         guard.bytes[start..end].copy_from_slice(bytes);
-        self.journal.lock().expect("journal").push(Step::Wrote { file: guard.id, bytes: guard.bytes.clone() });
+        if self.note_steps {
+            self.journal.lock().expect("journal").push(Step::Wrote { file: guard.id, bytes: guard.bytes.clone() });
+        }
         // What:     Lock the shared clock for the modification time.
         // Why:      every write advances it so a listing sees a new time.
         //
@@ -332,8 +346,11 @@ impl RecordFile for InMemoryRecordFile {
         // ```
         let fault = if self.is_new { Fault::SyncNew } else { Fault::AppendSync };
         self.faults.lock().expect("faults").maybe(fault)?;
+        self.counts.syncs.fetch_add(1, Ordering::SeqCst);
         let id: u64 = self.file.lock().expect("file").id;
-        self.journal.lock().expect("journal").push(Step::Forced { file: id });
+        if self.note_steps {
+            self.journal.lock().expect("journal").push(Step::Forced { file: id });
+        }
         return Ok(());
     }
 }

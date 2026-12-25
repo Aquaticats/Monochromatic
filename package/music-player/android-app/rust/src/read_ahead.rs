@@ -20,9 +20,9 @@ use monochromatic_file_read_ahead::{
     HeldReader,
     RaiseSign,
 };
-/// The charging job's turns:
+/// Both measuring jobs' turns:
 /// what is heard holds them back,
-/// and its measuring reads take them.
+/// and measuring reads take them.
 use crate::measuring_reads_take_turns::{
     ReadingTurns,
     TakingTurns,
@@ -96,7 +96,7 @@ pub(crate) fn hold(
 /// with the length the decoder is told,
 /// so that a test can give one that fails.
 /// It holds what is heard,
-/// so the charging job's measuring reads wait while it is being read.
+/// so both jobs' measuring reads wait while it is being read.
 pub(crate) fn hold_drive(
     drive: Box<dyn Drive>,
     length: Option<u64>,
@@ -134,11 +134,11 @@ fn held_from(
 /// memory
 /// when the whole file fits in the measuring room beside the others being measured,
 /// else the file itself.
-/// On a thread of the charging job its reads take turns behind what is heard.
+/// On a measuring thread of either job its reads take turns behind what is heard.
 pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
     let length = file.metadata().ok().and_then(|found| return usize::try_from(found.len()).ok());
     // What:     `if let Some(turns) = ...` runs the block only when there is a value, and names it.
-    // Why:      only the charging job's threads have turns to take.
+    // Why:      only measuring threads have turns to take.
     //
     // In TS you'd write (pseudocode):
     // ```ts

@@ -86,7 +86,7 @@ mod interrupt_from_volume_service_jni;
 /// so its file can be closed.
 #[cfg(any(target_os = "android", test))]
 mod read_ahead;
-/// The charging job's measuring reads go behind what is heard,
+/// Both measuring jobs' reads go behind what is heard,
 /// one at a time.
 #[cfg(any(target_os = "android", test))]
 mod measuring_reads_take_turns;

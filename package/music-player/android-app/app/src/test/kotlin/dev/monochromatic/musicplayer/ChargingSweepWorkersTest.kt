@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
+import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkInfo
@@ -109,6 +110,9 @@ class ChargingSweepWorkersTest {
     /** Decodes running now. */
     private val running = AtomicInteger(0)
 
+    /** Priority of this thread when it started each decode, in the order the decodes started. */
+    private val startedPriorities: MutableList<Int> = Collections.synchronizedList(mutableListOf())
+
     /**
      * Lets one decode end for each permit, the one that waits longest first. Without that order a worker that ended
      * its song takes the permit of one that still waits, whose decode then never ends.
@@ -147,6 +151,7 @@ class ChargingSweepWorkersTest {
             if (Thread.currentThread().toString() !in gaveWay) {
                 decodedWithoutGivingWay.incrementAndGet()
             }
+            startedPriorities.add(Process.getThreadPriority(Process.myTid()))
             running.incrementAndGet()
             try {
                 check(finish.tryAcquire(PATIENCE_SECONDS, TimeUnit.SECONDS)) { "the case never let a decode end" }
@@ -159,6 +164,8 @@ class ChargingSweepWorkersTest {
         }
         PeakSweepWorker.runFor = { appContext, limit, stopped -> runWith(appContext, limit, stopped) }
         screen(awake = true, locked = false)
+        shadowOf(context.getSystemService(PowerManager::class.java))
+            .setCurrentThermalStatus(PowerManager.THERMAL_STATUS_NONE)
         PlayerInFront.resetForTests()
     }
 
@@ -278,6 +285,37 @@ class ChargingSweepWorkersTest {
         }
     }
 
+    /** Light warmth still uses every core; moderate heat or above lets one thread measure. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aHotPhoneMeasuresWithOneThread() {
+        assertTrue("the case needs a computer with several cores", CHARGING_SWEEP_WORKERS > 1)
+        screen(awake = false, locked = false)
+        /** What Android's power service tells about the phone's heat. */
+        val power = shadowOf(context.getSystemService(PowerManager::class.java))
+        for (status in intArrayOf(PowerManager.THERMAL_STATUS_NONE, PowerManager.THERMAL_STATUS_LIGHT)) {
+            power.setCurrentThermalStatus(status)
+            assertTrue("thermal status $status still uses every core", severalMayMeasure(context))
+        }
+        for (
+            status in intArrayOf(
+                PowerManager.THERMAL_STATUS_MODERATE,
+                PowerManager.THERMAL_STATUS_SEVERE,
+                PowerManager.THERMAL_STATUS_CRITICAL,
+                PowerManager.THERMAL_STATUS_EMERGENCY,
+                PowerManager.THERMAL_STATUS_SHUTDOWN,
+            )
+        ) {
+            power.setCurrentThermalStatus(status)
+            assertFalse("thermal status $status lets one thread measure", severalMayMeasure(context))
+        }
+        power.setCurrentThermalStatus(PowerManager.THERMAL_STATUS_MODERATE)
+        assertEquals(1, decodesAtOnce())
+        assertTrue(
+            "every song measured with one thread ran at the lowest priority",
+            startedPriorities.isNotEmpty() && startedPriorities.all { it == Process.THREAD_PRIORITY_LOWEST },
+        )
+    }
+
     /** Each way the player is not the only app visible gives one decode at a time. */
     @Test(timeout = CASE_LIMIT_MS)
     fun thePlayerNotAloneMeasuresWithOne() {
@@ -302,19 +340,43 @@ class ChargingSweepWorkersTest {
 
     @Test(timeout = CASE_LIMIT_MS)
     fun theCountChangesWhileARunGoesOn() {
+        /** Priority of a thread while several may measure: one step above the background priority. */
+        val severalPriority: Int = Process.THREAD_PRIORITY_BACKGROUND - 1
         val job: Job = startRun()
         await("one decode") { running.get() == 1 }
         staysAt(1)
+        assertEquals(
+            "the one thread at first measures at the lowest priority",
+            listOf(Process.THREAD_PRIORITY_LOWEST),
+            startedPriorities.toList(),
+        )
         screen(awake = false, locked = false)
         await("every core") { running.get() == CHARGING_SWEEP_WORKERS }
+        assertEquals(
+            "the cores that joined measure at the several-thread priority",
+            CHARGING_SWEEP_WORKERS - 1,
+            startedPriorities.count { it == severalPriority },
+        )
+        assertEquals(
+            "the first thread keeps the lowest priority it started with",
+            1,
+            startedPriorities.count { it == Process.THREAD_PRIORITY_LOWEST },
+        )
         screen(awake = true, locked = false)
-        // The decodes that run finish; only one is started in their place.
+        // The decodes that run finish; only one is started in their place, at the lowest priority again.
         finish.release(CHARGING_SWEEP_WORKERS)
         await("back to one") { decoded.size == CHARGING_SWEEP_WORKERS && running.get() == 1 }
         staysAt(1)
+        assertEquals("the one thread is at the lowest priority again", Process.THREAD_PRIORITY_LOWEST, startedPriorities.last())
+        /** Where the priorities of the songs measured with one thread again begin. */
+        val oneAgainFrom: Int = startedPriorities.size - 1
         finish.release(SONGS)
         runBlocking { job.join() }
         everySongOnce()
+        assertTrue(
+            "every song measured with one thread ran at the lowest priority",
+            startedPriorities.drop(oneAgainFrom).all { it == Process.THREAD_PRIORITY_LOWEST },
+        )
     }
 
     @Test(timeout = CASE_LIMIT_MS)
