@@ -179,21 +179,23 @@ pants --no-pantsd export-codegen //:slopo.analyze
     in the night of 2026-12-25:
     one took 23 minutes and more,
     and one alone takes under a minute.
-    So the programs move in three worktrees that are used again,
-    `one-program-at-a-time-moves-off-notify-send`,
-    `second-folder-for-programs-that-move-off-notify-send` and `third-folder-...`,
-    made one after the other,
+    Worktrees are therefore made one after the other,
     and builds and tests run on rented machines with `mvm run-commit`.
-    Under way:
-    the hardware watcher (`feat/hardware-error-watch-posts-its-findings`),
-    the CPU watcher (`feat/claude-cpu-cap-daemon-moves-off-notify-send`)
-    and the file sync (`feat/garage-file-sync-linux-client-moves-off-notify-send`).
-    Not started:
-    the two Pi packages,
-    the stop check,
-    `mvm`,
-    the daily update,
-    `before-enter` and `file-enforcer`.
+    All ten programs have a Sonnet writer since 02:24 on 2026-12-25,
+    each in a worktree and on a branch of its own:
+    `feat/hardware-error-watch-posts-its-findings`,
+    and `feat/<package>-moves-off-notify-send` for
+    `claude-cpu-cap-daemon`,
+    `garage-file-sync-linux-client`,
+    `pi-plugin-agent-settled-notification`,
+    `pi-shared-subagent-driver`,
+    `claude-code-plugin-source`,
+    `mvm-cli`,
+    `monorepo-task-core-exec`,
+    `before-enter-cli`,
+    `file-enforcer-core-rust`.
+    `feat/the-notification-crate-joins-the-release-pipeline-for-alphas` sets up the alphas on GitHub.
+    A writer on `main` encodes the texts of Plasma's job view.
     Left over:
     Plasma's job view reads markup too,
     so a `<` in a job's message can lose words
