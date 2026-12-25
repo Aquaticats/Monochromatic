@@ -28,6 +28,42 @@ import {
 import { startsWithUriScheme, } from './url-detect.ts';
 
 /**
+ Result of measuring a file's wire size: its bytes, or the sentinel when the file cannot be measured.
+ */
+type WireSizeResult = number | typeof WIRE_SIZE_UNAVAILABLE;
+
+/**
+ Reads and wire sizes shared by every page of one run, so a file that two pages name is read and measured once.
+ */
+export type WeighingCache = {
+  /**
+   File contents already asked for, by absolute path.
+   */
+  readonly textReads: Map<string, Promise<string>>;
+  /**
+   Wire sizes already asked for, by absolute path.
+   */
+  readonly wireSizes: Map<string, Promise<WireSizeResult>>;
+};
+
+/**
+ Makes an empty cache for one run that weighs several pages.
+
+ @returns cache whose reads and wire sizes every page of the run shares
+
+ @example
+ ```ts
+ const cache = createWeighingCache();
+ ```
+ */
+export function createWeighingCache(): WeighingCache {
+  return {
+    textReads: new Map(),
+    wireSizes: new Map(),
+  };
+}
+
+/**
  Result of weighing a single HTML page.
  */
 export type PageWeight = {
@@ -50,17 +86,35 @@ export type PageWeight = {
 };
 
 /**
- Reads a UTF-8 text file. Thin wrapper kept so callers read clearly.
+ Reads a UTF-8 text file once per run, reusing the read another page already asked for.
  
  @param absolutePath - absolute filesystem path
  
+ @param reads - text reads already asked for, by path
+ 
  @returns file contents as a string
  */
-function readText(absolutePath: string,): Promise<string> {
-  return readFile(
+function readText(
+  {
+    absolutePath,
+    reads,
+  }: {
+    readonly absolutePath: string;
+    readonly reads: Map<string, Promise<string>>;
+  },
+): Promise<string> {
+  const alreadyRead = reads.get(absolutePath,);
+  if (alreadyRead !== undefined)
+    return alreadyRead;
+  const reading = readFile(
     absolutePath,
     'utf8',
   );
+  reads.set(
+    absolutePath,
+    reading,
+  );
+  return reading;
 }
 
 /**
@@ -79,11 +133,24 @@ const CSS_UNREADABLE: unique symbol = Symbol('page-weight CSS file cannot be rea
  
  @param absolutePath - absolute CSS path
  
+ @param reads - text reads already asked for, by path
+ 
  @returns CSS source, or {@link CSS_UNREADABLE} on read failure
  */
-async function readCssOrAbsent(absolutePath: string,): Promise<string | typeof CSS_UNREADABLE> {
+async function readCssOrAbsent(
+  {
+    absolutePath,
+    reads,
+  }: {
+    readonly absolutePath: string;
+    readonly reads: Map<string, Promise<string>>;
+  },
+): Promise<string | typeof CSS_UNREADABLE> {
   try {
-    return await readText(absolutePath,);
+    return await readText({
+      absolutePath,
+      reads,
+    },);
   }
   catch (error) {
     console.warn(
@@ -192,10 +259,12 @@ async function walkCss(
     startPath,
     root,
     seen,
+    reads,
   }: {
     readonly startPath: string;
     readonly root: string;
     readonly seen: ReadonlySet<string>;
+    readonly reads: Map<string, Promise<string>>;
   },
 ): Promise<{
   readonly assets: readonly string[];
@@ -236,7 +305,10 @@ async function walkCss(
      CSS text, or `CSS_UNREADABLE` when the file cannot be read so dead links don't abort the walk.
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- BFS over a queue that grows as each iteration parses imports; each step depends on the previous shift and the shared `visited` set, so parallelisation would race on dedup state.
-    const source = await readCssOrAbsent(cssPath,);
+    const source = await readCssOrAbsent({
+      absolutePath: cssPath,
+      reads,
+    },);
     if (source === CSS_UNREADABLE)
       continue;
 
@@ -271,6 +343,35 @@ async function walkCss(
 }
 
 /**
+ Measures one file's wire size once per run, reusing the measurement another page already asked for.
+
+ @param asset - absolute path of the asset
+
+ @param sizes - wire sizes already asked for, by path
+
+ @returns the asset's wire size, or {@link WIRE_SIZE_UNAVAILABLE}
+ */
+function wireSizeOnce(
+  {
+    asset,
+    sizes,
+  }: {
+    readonly asset: string;
+    readonly sizes: Map<string, Promise<WireSizeResult>>;
+  },
+): Promise<WireSizeResult> {
+  const alreadyMeasured = sizes.get(asset,);
+  if (alreadyMeasured !== undefined)
+    return alreadyMeasured;
+  const measuring = wireSize(asset,);
+  sizes.set(
+    asset,
+    measuring,
+  );
+  return measuring;
+}
+
+/**
  Resolves one reference found in the page or an inline style block, records
  the resolved asset, and walks its stylesheet graph when it names a CSS file.
  Extends the caller's shared accumulators in place.
@@ -296,6 +397,7 @@ async function collectReference(
     seen,
     assets,
     missing,
+    reads,
   }: {
     readonly ref: string;
     readonly root: string;
@@ -303,6 +405,7 @@ async function collectReference(
     readonly seen: Set<string>;
     readonly assets: string[];
     readonly missing: string[];
+    readonly reads: Map<string, Promise<string>>;
   },
 ): Promise<void> {
   /**
@@ -332,6 +435,7 @@ async function collectReference(
     startPath: resolved,
     root,
     seen,
+    reads,
   },);
   for (const asset of nested.assets) {
     seen.add(asset,);
@@ -375,9 +479,11 @@ export async function weighPage(
   {
     htmlPath,
     root,
+    cache = createWeighingCache(),
   }: {
     readonly htmlPath: string;
     readonly root: string;
+    readonly cache?: WeighingCache;
   },
 ): Promise<PageWeight> {
   /**
@@ -396,7 +502,10 @@ export async function weighPage(
   /**
    Raw HTML scanned for asset references.
    */
-  const htmlSource = await readText(htmlPath,);
+  const htmlSource = await readText({
+    absolutePath: htmlPath,
+    reads: cache.textReads,
+  },);
   /**
    Destructured pair so direct URLs and inline `<style>` blocks can be walked separately.
    */
@@ -453,6 +562,7 @@ export async function weighPage(
       seen,
       assets,
       missing,
+      reads: cache.textReads,
     },);
   }
 
@@ -460,8 +570,11 @@ export async function weighPage(
    Wire sizes per asset, computed in parallel; `WIRE_SIZE_UNAVAILABLE` slots are surfaced via `missing` below.
    */
   const sizes = await Promise.all(
-    assets.map(function measure(asset: string,): Promise<number | typeof WIRE_SIZE_UNAVAILABLE> {
-      return wireSize(asset,);
+    assets.map(function measure(asset: string,): Promise<WireSizeResult> {
+      return wireSizeOnce({
+        asset,
+        sizes: cache.wireSizes,
+      },);
     },),
   );
   /**
