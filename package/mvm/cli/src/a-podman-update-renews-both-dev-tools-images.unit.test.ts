@@ -189,9 +189,6 @@ async function dailyPodmanUpdate({
           },
         ),
       },);
-          },
-        ),
-      },);
       return {
         output: done.output,
         status: 0,
