@@ -28,9 +28,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { userNamespaceStanding } from './which_namespaces_the_service_stands_in';
+/// import { userNamespaceStanding } from './which_namespaces_this_process_stands_in';
 /// ```
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::which_namespaces_the_service_stands_in::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::which_namespaces_this_process_stands_in::{
     NamespaceStanding,
     process_namespace_standing,
     user_namespace_standing,
@@ -364,7 +364,7 @@ impl SightOfEveryProgram {
 /// ```
 #[cfg(test)]
 pub(crate) fn stand_in_the_machines_first_namespaces(table: &Path) {
-    use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::which_namespaces_the_service_stands_in::{
+    use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::which_namespaces_this_process_stands_in::{
         THE_FIRST_PROCESS_NAMESPACE,
         THE_FIRST_USER_NAMESPACE,
     };

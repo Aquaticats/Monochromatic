@@ -552,7 +552,8 @@ pub enum Command {
         playback_mode: PlaybackMode,
     },
     /// What:
-    ///      `OpenPath { ... }` the folder or file the command line named.
+    ///      `OpenNamed { ... }` the folders and songs named from outside,
+    ///      on the command line.
     /// Why:
     ///       Telling a folder from a file asks the drive.
     ///  The saved settings come with it,
@@ -561,13 +562,18 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "openPath"; path: string; play: boolean; volume: number; playbackMode: PlaybackMode }
+    /// { kind: "openNamed"; paths: string[]; startPlaying: boolean; autoPlay: boolean; volume: number; playbackMode: PlaybackMode }
     /// ```
-    OpenPath {
-        /// What was named.
-        path: std::path::PathBuf,
-        /// Whether to start playing.
-        play: bool,
+    OpenNamed {
+        /// What was named,
+        /// in the order it was named.
+        paths: Vec<std::path::PathBuf>,
+        /// Whether `--start-playing` was given,
+        /// which plays in any case.
+        start_playing: bool,
+        /// The `Auto-play on select` setting,
+        /// which decides whether the selected song plays.
+        auto_play: bool,
         /// Saved volume.
         volume: f32,
         /// Saved playback mode.

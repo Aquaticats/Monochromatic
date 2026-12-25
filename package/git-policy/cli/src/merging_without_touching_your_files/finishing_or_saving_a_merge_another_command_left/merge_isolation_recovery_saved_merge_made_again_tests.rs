@@ -11,13 +11,14 @@
 //!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //!  "After the open merge is concluded,
 //!  the next git command merges the typed branch again"),
-//!  and every state the decision does not cover keeps the ending the tool already has:
+//!  issue 7290 gives a merge saved behind a held index lock the same ending,
+//!  and every state neither covers keeps the ending the tool already has:
 //!  the saved commit on its side ref,
 //!  named.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(outcomes[0].action).toEqual('merged-again'); expect(await keptRefs()).toEqual([]);
+//! expect(outcomes[0].action).toEqual('completed'); expect(await keptRefs()).toEqual([]);
 //! ```
 
 use super::fixtures::{
@@ -32,7 +33,15 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeIntent,
     write_merge_intent,
 };
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
+    IndexHeldAt,
+    MergeRecoveryAction,
+    MergeRecoveryOutcome,
+};
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::make_saved_merges_again;
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::WhereTheSavedMergesAre;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_stage_corrections::stage_corrections_in_the_private_index;
+use std::ffi::OsString;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
@@ -69,6 +78,41 @@ fn a_conclusion_on(
         &["commit", "--quiet", "--message=concluded", "--", file],
     );
     return git_text(world.repo.as_path(), &["rev-parse", "main"]);
+}
+
+/// What:
+///  What a command does with the records:
+///  make again what can be,
+///  then recover,
+///  and hand back recovery's outcomes.
+/// Why:
+///  A saved merge whose target moved is made again by the step before recovery,
+///  so a control of either ending runs both as a command does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recoverAsACommandDoes = async (world, said) => { makeSavedMergesAgain(where(world), said); return recover(world, said); };
+/// ```
+fn recover_as_a_command_does(
+    world: &World,
+    said: &mut Vec<u8>,
+) -> Vec<MergeRecoveryOutcome> {
+    let at = place(world);
+    let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+    let _made: bool = make_saved_merges_again(
+        &WhereTheSavedMergesAre {
+            git: &at.git,
+            root: world.repo.as_path(),
+            git_dir: world.git_dir.as_path(),
+            common_dir: world.git_dir.as_path(),
+            repository: &[],
+            environment: environment.as_slice(),
+            write_corrections: &stage_corrections_in_the_private_index,
+        },
+        said,
+    );
+    return recover_interrupted_merges(&at, world.git_dir.as_path(), said)
+        .expect("the command goes on");
 }
 
 /// What:
@@ -125,7 +169,7 @@ fn kept_refs(world: &World) -> Vec<String> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const record = savedBesideAnOpenMerge(world, id, side, 'refs/heads/feature'); const concluded = aConclusionOn(world, 'z.txt');
-/// const outcomes = await recover(...); expect(outcomes[0].action).toEqual('merged-again');
+/// const outcomes = await recover(...); expect(outcomes[0].action).toEqual('completed');
 /// expect(parents('main')).toEqual([concluded, await revParse('feature')]); expect(await keptRefs()).toEqual([]); expect(exists(record)).toBe(false);
 /// ```
 #[test]
@@ -136,10 +180,9 @@ fn a_saved_merge_is_made_again_on_the_head_the_branch_moved_to() {
     let feature: String = git_text(world.repo.as_path(), &["rev-parse", "feature"]);
     let concluded: String = a_conclusion_on(&world, "z.txt");
     let mut said: Vec<u8> = Vec::new();
-    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
-        .expect("the command goes on");
+    let outcomes = recover_as_a_command_does(&world, &mut said);
     let text: String = String::from_utf8(said).expect("the notices are UTF-8");
-    assert_eq!(outcomes[0].action, MergeRecoveryAction::MergedAgain);
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::Completed);
     assert!(
         text.contains(&format!("the merge saved on {THE_SIDE_REF} was made again")),
         "the line says the merge was made again: {text}"
@@ -224,10 +267,9 @@ fn a_saved_merge_with_a_closing_word_is_made_again_and_warns() {
         write_merge_intent(world.git_dir.as_path(), &intent).expect("the record of a saved merge");
     let concluded: String = a_conclusion_on(&world, "z.txt");
     let mut said: Vec<u8> = Vec::new();
-    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
-        .expect("the command goes on");
+    let outcomes = recover_as_a_command_does(&world, &mut said);
     let text: String = String::from_utf8(said).expect("the notices are UTF-8");
-    assert_eq!(outcomes[0].action, MergeRecoveryAction::MergedAgain);
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::Completed);
     assert!(
         text.contains("monochromatic-git-policy-cli: warning: The closing word \"Fixes\""),
         "the warning reaches the command's output: {text}"
@@ -273,14 +315,17 @@ fn a_saved_merge_that_would_conflict_stays_on_its_side_ref() {
     // The typed branch changes `f.txt`, so a conclusion that changes it too is what the second merge conflicts with.
     let concluded: String = a_conclusion_on(&world, "f.txt");
     let mut said: Vec<u8> = Vec::new();
-    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
-        .expect("the command goes on");
+    let outcomes = recover_as_a_command_does(&world, &mut said);
     let text: String = String::from_utf8(said).expect("the notices are UTF-8");
     assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
     assert!(
         text.contains(&format!("the merge saved on {THE_SIDE_REF} does not apply"))
             && text.contains("cannot land as it was saved"),
         "the line is the one the tool prints today: {text}"
+    );
+    assert!(
+        text.contains("was not made again") && text.contains("it conflicts"),
+        "why it was not made again is said: {text}"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "main"]),
@@ -320,8 +365,7 @@ fn a_saved_merge_whose_typed_ref_is_gone_stays_on_its_side_ref() {
     );
     let concluded: String = a_conclusion_on(&world, "z.txt");
     let mut said: Vec<u8> = Vec::new();
-    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
-        .expect("the command goes on");
+    let outcomes = recover_as_a_command_does(&world, &mut said);
     assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "main"]),
@@ -379,8 +423,7 @@ fn a_record_that_names_no_typed_ref_stays_on_its_side_ref() {
         write_merge_intent(world.git_dir.as_path(), &intent).expect("the record of a saved merge");
     let concluded: String = a_conclusion_on(&world, "z.txt");
     let mut said: Vec<u8> = Vec::new();
-    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
-        .expect("the command goes on");
+    let outcomes = recover_as_a_command_does(&world, &mut said);
     assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "main"]),
@@ -414,8 +457,7 @@ fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
     std::fs::write(world.repo.join("f.txt"), b"the person's own line\n")
         .expect("the person's file");
     let mut said: Vec<u8> = Vec::new();
-    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
-        .expect("the command goes on");
+    let outcomes = recover_as_a_command_does(&world, &mut said);
     assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "main"]),
@@ -486,14 +528,38 @@ fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
         write_merge_intent(world.git_dir.as_path(), &intent).expect("the record of a saved merge");
     let concluded: String = a_conclusion_on(&world, "z.txt");
     let mut said: Vec<u8> = Vec::new();
-    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
-        .expect("the command goes on");
+    let outcomes = recover_as_a_command_does(&world, &mut said);
     assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "main"]),
         concluded,
         "the branch was not moved"
     );
+    assert!(!record.exists(), "the record is gone");
+    remove(world.parent.as_path());
+}
+/// A branch that moved after the pass before recovery looked leaves the saved merge waiting,
+/// and the next command makes it again.
+#[test]
+fn a_saved_merge_the_branch_moved_past_after_the_pass_waits_for_the_next_command() {
+    let world: World = world("merge-recovery-made-again-moved-after-the-pass");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+    let _concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on");
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: true,
+        })
+    );
+    assert!(record.exists(), "the merge is still saved");
+    let next = recover_as_a_command_does(&world, &mut said);
+    assert_eq!(next[0].action, MergeRecoveryAction::Completed);
     assert!(!record.exists(), "the record is gone");
     remove(world.parent.as_path());
 }

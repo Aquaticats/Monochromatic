@@ -79,7 +79,7 @@ use clap::Parser;
 #[command(
     name = "music-player",
     version,
-    about = "Minimal native music player. Opens one folder (scanned recursively) as the source root, or one file (its parent folder becomes the source root and the file is preselected), loaded PAUSED unless --start-playing is passed."
+    about = "Minimal native music player. Opens the folder you chose, or the songs and folders named here, which a file manager does when you open songs with it. Whether a named song plays follows Auto-play on select in Settings; --start-playing plays in any case."
 )]
 pub struct Cli {
     /// What:
@@ -122,28 +122,25 @@ pub struct Cli {
     pub licenses: bool,
 
     /// What:
-    ///      `pub path: Option<PathBuf>`.
+    ///      `pub paths: Vec<PathBuf>`.
     ///  A field with NO `#[arg(...)]` flag attribute is a POSITIONAL argument;
-    ///  typed as `Option<PathBuf>`,
-    ///  clap accepts ZERO or ONE positional token (a second one is a parse error),
-    ///  parsing it into a `PathBuf`.
-    ///  `Option<T>` is `Some(value)` or `None` (no path given).
+    ///  typed as `Vec<PathBuf>` (a growable list,
+    ///      the sibling of `Option<PathBuf>`,
+    ///      which takes at most one),
+    ///  clap takes any number of them,
+    ///  including none,
+    ///  and names that are not UTF-8 as they are.
     /// Why:
-    ///       Exactly one Source Root is loaded,
-    ///  so the CLI takes at most one path:
-    ///  a folder,
-    ///  or a single file whose parent folder becomes the root.
-    ///  The old multi-path form is deliberately removed;
-    ///  passing two paths now errors.
+    ///       A file manager names every selected song in one start (D171).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// // @positional() path?: string;
+    /// // @positional() paths: string[] = [];
     /// ```
     #[arg(
-        help = "One folder (scanned recursively) or one file (its parent folder becomes the source root)"
+        help = "Songs and folders to open. One folder is opened as it is; several, or songs, open the deepest folder that holds them all, with the first song selected. This is a visit: the next start without them shows the folder you chose"
     )]
-    pub path: Option<PathBuf>,
+    pub paths: Vec<PathBuf>,
 }
 
 /// What:
@@ -195,51 +192,6 @@ pub fn parse_with_color(color: clap::ColorChoice) -> Cli {
         Ok(cli) => cli,
         Err(error) => error.exit(),
     };
-}
-
-/// What:
-///      `pub fn open_target(path: &Path, is_folder: bool) -> (PathBuf, Option<PathBuf>)`.
-///  The Source Root to open and the Selected Track to preselect for one CLI path.
-/// Why:
-///       a folder opens as the root with nothing selected;
-/// a file opens its parent folder and preselects the path the folder's walk will queue.
-/// A bare relative filename has `parent()` equal to `Some("")`,
-/// so the root is written as `"."`,
-/// and the selection as `root.join(name)` (the walk queues `"./song.flac"`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function openTarget(path: string, isFolder: boolean): [string, string | null] {
-///   if (isFolder) return [path, null];
-///   const parent = dirname(path);
-///   const root = parent === "" ? "." : parent;
-///   return [root, root === "." && !path.startsWith("./") ? join(root, basename(path)) : path];
-/// }
-/// ```
-pub fn open_target(
-    path: &std::path::Path,
-    // The caller has asked the drive what the path is; a question asked here would take silence for "a file".
-    is_folder: bool,
-) -> (PathBuf, Option<PathBuf>) {
-    if is_folder {
-        return (path.to_path_buf(), None);
-    }
-    // What:     `path.parent()` answers `Some("")` for a bare filename, and `parent == Some(".")`
-    //           for `./name`.
-    // Why:      only the bare-name spelling needs rewriting to the walked path `./name`.
-    let parent = path.parent();
-    if parent == Some(std::path::Path::new(".")) {
-        return (PathBuf::from("."), Some(path.to_path_buf()));
-    }
-    let root = match parent {
-        Some(folder) if !folder.as_os_str().is_empty() => folder.to_path_buf(),
-        _ => PathBuf::from("."),
-    };
-    let selected = match path.file_name() {
-        Some(name) => root.join(name),
-        None => path.to_path_buf(),
-    };
-    return (root, Some(selected));
 }
 
 /// What:

@@ -516,11 +516,30 @@ pub(crate) fn remove_the_worktree_of(
     // the person's: Git's own removal would delete what is mounted at a mount point and unlink the files of a nested worktree,
     // and the proofs above were made before such a volume may have appeared. The volume and the directories that lead to it
     // stay, what is left is recorded for the person, and the same check decides it on both routes.
-    if !crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below(
-        target.as_path(),
-    )
-    .is_empty()
-    {
+    let below: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::WhatStandsBelow =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::what_stands_below(
+            target.as_path(),
+        );
+    // What:     `if let Some(why) = ..` runs the block only when the question answered a reason.
+    // Why:      a folder inside whose registration names no folder is a worktree the removal would delete.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const why = anUntoldWorktreeBelow(commonDir, below); if (why) return keepTheWorktree(why);
+    // ```
+    if let Some(why) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::an_untold_worktree_below(
+        &item.git_dir,
+        &below,
+    ) {
+        return keep_the_worktree(
+            item,
+            target.as_path(),
+            Some(registration.admin.as_path()),
+            why.as_str(),
+            kept.said.as_slice(),
+        );
+    }
+    if !below.volumes.is_empty() {
         // The Git this attempt already resolved is the one that removal runs, so a second resolution never disagrees
         //  with the first about which Git removes the worktree.
         return remove_around_what_is_not_this_removals(

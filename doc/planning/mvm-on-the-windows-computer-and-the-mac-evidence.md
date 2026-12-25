@@ -1668,3 +1668,65 @@ it was not built or measured.
   two were never run together here.
 
 [differencing-disks]: <https://learn.microsoft.com/en-us/previous-versions/tn-archive/cc720381(v=ws.10)>
+
+## Windows for Arm on the Mac
+
+Windows 11 Pro for Arm ran under the QEMU that UTM 5.0.9 brings,
+with Apple's hardware acceleration (`-accel hvf`),
+started over SSH without UTM's window.
+The installer came from Microsoft's download server,
+and its SHA-256 was the one Microsoft lists for it.
+It was installed with Microsoft's public setup key and not activated.
+
+### Create and answer with Windows for Arm
+
+- UTM's `qemu-aarch64-softmmu` is a library,
+  not a program.
+  A small starter in C loads it and calls `qemu_init`,
+  `qemu_main_loop` and `qemu_cleanup`;
+  it is signed on the Mac itself with `com.apple.security.hypervisor`.
+  UTM's `qemu-img` needs the same.
+- Firmware and guest tools are UTM's own.
+- The finished base answers over SSH 13 seconds after its start.
+  Its disk takes 16 GB (64 GB for the guest).
+- The guest tools were installed by hand in the running guest,
+  because the setup script looked for them under another file name.
+  A build without a click from beginning to end was not shown.
+
+### Run commands and copy files with Windows for Arm
+
+- QEMU forwards a port of the Mac's loopback address to the guest's SSH.
+- With PowerShell as the shell of OpenSSH an exit code 7 arrived as 1.
+  With `cmd.exe` as `DefaultShell` it arrived as 7,
+  with both streams apart.
+- Lines printed a second apart arrived a second apart.
+- A file copied there and back with `scp` was equal.
+
+### Copy a machine with Windows for Arm
+
+- `cp -c -R` of the stopped machine took 0.033 seconds;
+  with a new UTM identity,
+  network address,
+  disk serial and port the copy answered after 19 seconds.
+- Windows inside keeps the identity and the name of the original.
+
+### Picture, network off and end with Windows for Arm
+
+- `screendump` on QEMU's monitor socket gives a picture without any window.
+- Without a network card the guest starts,
+  and picture,
+  keys and power-off go through the monitor.
+  Commands and files would need the guest agent,
+  which was not tried.
+- `shutdown.exe /s /t 0` inside ended QEMU after 5 seconds.
+
+### Failures and not tried with Windows for Arm
+
+- `utmctl` refuses to work from SSH (`OSStatus error -1743`),
+  and at the screen it waited behind an unanswered permission dialog.
+- Not tried:
+  starting the base through UTM's window,
+  two machines at once,
+  activation,
+  Windows Update,
+  TPM and Secure Boot.

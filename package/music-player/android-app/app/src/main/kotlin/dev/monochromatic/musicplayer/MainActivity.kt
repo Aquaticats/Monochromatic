@@ -1275,6 +1275,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // What:     `onResume` and `onPause` are called as the screen comes to the front and leaves it.
+    // Why:      the charging job measures with several threads while the player is in front (D173).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // window.onfocus = () => playerInFront.resumed(); window.onblur = () => playerInFront.paused();
+    // ```
+    /** The screen came to the front. */
+    override fun onResume() {
+        super.onResume()
+        PlayerInFront.resumed(this)
+    }
+
+    /** The screen leaves the front. */
+    override fun onPause() {
+        PlayerInFront.paused(this)
+        super.onPause()
+    }
+
+    /** Android 10 and newer: with several screens resumed side by side, says whether this one is in use. */
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        PlayerInFront.topChanged(isTopResumedActivity)
+    }
+
     // What:     `override fun onStart() { ... }` overrides the lifecycle hook called when
     //           the activity becomes visible (every foreground, including app switches).
     // Why:      Trigger the foreground LIVE UPDATE. Binding happens once in `onCreate` and is
