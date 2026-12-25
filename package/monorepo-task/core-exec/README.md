@@ -1902,7 +1902,8 @@ no reviewer from another vendor has read it.
   No annotation is read and no job is treated as replaced.
 - the whole workflow takes one running run and one waiting run per event and ref,
   under `cancel-in-progress: false`:
-  the group is `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`,
+  the group names the workflow,
+  the event and the ref,
   and no job carries a concurrency group.
   A newer push replaces only the waiting run before any of its jobs start,
   and the running run finishes every job it selected.
@@ -1910,6 +1911,14 @@ no reviewer from another vendor has read it.
   no carry and no check run,
   so its commit shows no status from this workflow;
   the next run that starts plans every check at its carried pass over the range that includes the overtaken changes.
+- A run started by hand has a group of its own since 2026-12-25,
+  so several on one branch work at the same time:
+  each was asked for its own checks,
+  and no newer one covers them.
+  Before,
+  the second waited for the first,
+  43 minutes behind a fuzz run on that day,
+  and a third cancelled the second.
 - every step is one command,
   because a new workflow file gets the repository shell rules' default budget:
   two code lines and no pipe,
