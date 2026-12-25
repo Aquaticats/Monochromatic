@@ -104,8 +104,8 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
     slice: &HousekeepingOfOneRound,
     housekeeping_has_started: &mut bool,
     left_for_a_later_round: &mut Vec<Claimed>,
+    upkept: &mut Vec<PathBuf>,
 ) -> Option<HeldClaims> {
-    let mut upkept: Vec<PathBuf> = Vec::new();
     let still_here: Vec<Claimed> = match still_held_awaiting(held, work_dir, upkeep).await {
         Some((back, mine)) => {
             held = back;
@@ -114,13 +114,24 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
         None => return None,
     };
     for item in still_here {
+        // What: whether this repository's upkeep already ran in this round.
+        // Why:  every pending maintenance item of one repository is settled done by that one run,
+        // so a later wave does not run it again and no item waits for an upkeep that already happened.
+        // In TS: `const alreadyUpkept = upkept.includes(item.repository);`
+        if upkept.contains(&item.item.repository) {
+            match settle_all_awaiting(held, work_dir, vec![item], DONE).await {
+                Some(back) => held = back,
+                None => return None,
+            }
+            continue;
+        }
         // The person's push is the backup and the upkeep is what keeps the repository cheap to read, so a round that has
         //  spent its housekeeping ends here and the rest waits for a later round, named below.
         if !may_start_housekeeping(slice, housekeeping_has_started) {
             left_for_a_later_round.push(item);
             continue;
         }
-        if !upkept.contains(&item.item.repository) {
+        {
             upkept.push(item.item.repository.clone());
             let upkeep_began: Instant = Instant::now();
             match handlers.maintenance_awaiting(&item.item).await {
