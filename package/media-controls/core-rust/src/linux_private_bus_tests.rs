@@ -270,10 +270,10 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     // Positive control: the listener hears this player.
     assert!(at_the_start.iter().any(|member| return member == "PropertiesChanged"), "{at_the_start:?}");
 
-    // Updates as often as the music player makes them, for longer than two refreshes.
+    // Updates more often than the music player makes them, for longer than two refreshes.
     while start.elapsed() < Duration::from_millis(3500) {
         player.publish(1, "Title", from + start.elapsed(), true);
-        std::thread::sleep(Duration::from_millis(250));
+        std::thread::sleep(Duration::from_millis(100));
     }
     assert_eq!(settled(&signals), Vec::<String>::new());
     let told = panel.property(&name, PLAYER, "Position");
@@ -281,16 +281,20 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     let value = i64::try_from(stored).expect("a whole number");
     assert!(value >= micros(from + Duration::from_secs(2)), "the position was not refreshed: {told}");
 
-    // A jump back right after a telling is announced.
-    player.publish(1, "Title", from + start.elapsed(), true);
-    std::thread::sleep(Duration::from_millis(1100));
-    let now = from + start.elapsed();
-    player.publish(1, "Title", now, true);
-    assert_eq!(settled(&signals), Vec::<String>::new());
-    let back = now - Duration::from_millis(2100);
-    player.publish(1, "Title", back, true);
+    // A jump back that leaves the position near the one told last is still announced:
+    // the position is where it was told about a second ago, and playing would have brought it further.
+    let told_last = from + Duration::from_secs(100);
+    player.publish(1, "Title", told_last, true);
+    assert!(settled(&signals).iter().any(|member| return member == "Seeked"), "the jump forward was not announced");
+    player.publish(1, "Title", told_last + Duration::from_secs(50), true);
+    let _ = settled(&signals);
+    let again = told_last + Duration::from_secs(20);
+    player.publish(1, "Title", again, true);
+    std::thread::sleep(Duration::from_millis(900));
+    player.publish(1, "Title", again - Duration::from_millis(1200), true);
     let seen = settled(&signals);
-    assert!(seen.iter().any(|member| return member == "Seeked"), "{seen:?}");
+    // One for the jump to `again`, one for the jump back.
+    assert_eq!(seen.iter().filter(|member| return *member == "Seeked").count(), 2, "{seen:?}");
     player.end();
 }
 
