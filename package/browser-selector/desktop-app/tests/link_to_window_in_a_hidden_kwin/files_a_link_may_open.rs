@@ -98,15 +98,15 @@ fn anywhere(
     };
 }
 
-/// A record for a file below the session's home.
-fn in_home(
-    home: &Path,
+/// A record for a file below a folder.
+fn in_folder(
+    folder: &Path,
     ending: &'static str,
     why: &'static str,
 ) -> Allowed {
     // `.display().to_string()` is the path as text.
     return Allowed {
-        at: home.display().to_string(),
+        at: folder.display().to_string(),
         ending,
         why,
     };
@@ -126,7 +126,8 @@ pub fn allowed_for_the_client() -> Vec<Allowed> {
     // `vec![...]` is a list written in place.
     return vec![
         anywhere("/etc/ld.so.cache", "the loader looks up the C library in it"),
-        anywhere("/libc.so.6", "the only library the client loads"),
+        anywhere("/libc.so.6", "the C library"),
+        anywhere("/libgcc_s.so.1", "the compiler's support library, which every Rust program loads"),
         anywhere("/proc/self/maps", "Rust's start-up finds the main thread's stack in it"),
     ];
 }
@@ -142,8 +143,26 @@ pub fn allowed_for_the_client() -> Vec<Allowed> {
 /// function allowedForTheServer(home: string): Allowed[];
 /// ```
 pub fn allowed_for_the_server(home: &Path) -> Vec<Allowed> {
+    // What:     `.join` appends a name to a path, `.display().to_string()` writes it as text.
+    // Why:      Each entry says where a file stands and how its name ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const firefox = join(home, '.mozilla/firefox');
+    // ```
+    let applications = home.join(".local/share/applications");
+    let firefox = home.join(".mozilla/firefox");
+    let groups = firefox.join("Profile Groups");
     return vec![
-        in_home(home, "/.mozilla/firefox/profiles.ini", "Firefox's list of profiles"),
-        in_home(home, "/.config/net.imput.helium/Local State", "Helium's list of profiles"),
+        in_folder(&applications, ".desktop", "a registered browser's desktop entry, read to list the browsers"),
+        in_folder(&firefox, "/.mozilla/firefox/profiles.ini", "Firefox's list of profiles"),
+        in_folder(home, "/.config/mozilla/firefox/profiles.ini", "Firefox's list of profiles, its newer folder"),
+        in_folder(&firefox, "/compatibility.ini", "which Firefox last used a profile"),
+        in_folder(&firefox, "/Profile Groups", "Firefox's folder of profile databases"),
+        in_folder(home, "/.config/mozilla/firefox/Profile Groups", "the same folder under the newer one"),
+        in_folder(&groups, ".sqlite", "a database of Firefox profiles"),
+        in_folder(&groups, ".sqlite-wal", "that database's log of recent writes"),
+        in_folder(&groups, ".sqlite-shm", "that log's index"),
+        in_folder(home, "/.config/net.imput.helium/Local State", "Helium's list of profiles"),
     ];
 }

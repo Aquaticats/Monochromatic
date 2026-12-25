@@ -257,7 +257,9 @@ The judged test fails when:
   accepting and request threads,
   of KWin's main thread,
   and of the test while it started the client;
-  the figure is never taken as less than the time the three programs ran;
+  the figure is never taken as less than the time the three programs ran
+  (or than the whole time,
+  where they ran in parallel for longer than that);
 - a window lacks KWin's title bar,
   changes its size after its first picture,
   does not use the permission KWin gave or does not get the keyboard with it,

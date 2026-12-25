@@ -414,6 +414,21 @@ fn check_the_window(
     // ```
     match &link.token {
         Some(token) => {
+            // What:     `.starts_with` asks about the beginning of the text.
+            // Why:      KWin 5 answers a refusal in the place of a permission while another window has the
+            //           keyboard, and gives every new window the keyboard whatever it was given, so nothing
+            //           about permissions can be judged there.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!token.startsWith('kwin-')) wrong.push(...);
+            // ```
+            if !token.starts_with("kwin-") {
+                wrong.push(format!(
+                    "{name}: KWin refused a permission to take the focus (it answered {token:?}); this judgement needs \
+                     KWin 6 or later"
+                ));
+            }
             if !window.activated_with.iter().any(|used| return used == token) {
                 wrong.push(format!(
                     "{name}: the window did not use the permission {token:?} KWin gave; it used {:?}",

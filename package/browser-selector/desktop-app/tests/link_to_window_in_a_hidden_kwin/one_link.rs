@@ -256,20 +256,25 @@ impl Link {
     /// What:
     ///     The figure the budget is held against:
     ///     the time to the shown frame without the time waited for a processor,
-    ///     and never less than the time the three programs ran.
+    ///     and never less than the time the three programs ran,
+    ///     or than the whole time where they ran longer than that in parallel.
     ///     `.saturating_sub` subtracts and stops at zero,
-    ///     `.max` takes the larger.
+    ///     `.max` takes the larger and `.min` the smaller.
     /// Why:
     ///     Two threads can wait at the same moment,
     ///     and then their waits add up to more than the link lost;
     ///     the work done is a floor no such sum can go under.
+    ///     The figure never exceeds the time the link took.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// judged(): number { return Math.max(this.elapsed - this.waited(), this.worked()); }
+    /// judged(): number { return Math.max(this.elapsed - this.waited(), Math.min(this.worked(), this.elapsed)); }
     /// ```
     pub fn judged(&self) -> Duration {
-        return self.elapsed.saturating_sub(self.waited()).max(self.worked());
+        return self
+            .elapsed
+            .saturating_sub(self.waited())
+            .max(self.worked().min(self.elapsed));
     }
 }
 
