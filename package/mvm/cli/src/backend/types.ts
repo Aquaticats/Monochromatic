@@ -15,12 +15,26 @@ import type { ExecResult, } from '../exec.ts';
 import type { VmInfo, } from '../list.ts';
 import type { NetworkMode, } from '../network-mode.ts';
 import type { ScreenMode, } from '../screen-mode.ts';
+import type { OsFamily, } from '../registry.ts';
+import type { RunMachineSize, } from './run-report/machine-facts.ts';
+import type { RunUsage, } from './run-report/run-usage.ts';
 import type {
   MachineKind,
   VirtualMachineNeed,
 } from './machine-kind.ts';
 
 //region Backend kind
+
+/**
+ The word typed for the virtual provider that asks this computer, Beam, Google
+ Cloud and the places added later in turn.
+
+ @example
+ ```ts
+ const word: string = AUTO_BACKEND_KIND;
+ ```
+ */
+export const AUTO_BACKEND_KIND = 'auto';
 
 /**
  Discriminant naming each supported provider.
@@ -39,7 +53,7 @@ export type BackendKind =
     | 'gcloud-run'
     | 'hetzner'
     | 'libvirt'
-    | 'local-beam-gcloud'
+    | typeof AUTO_BACKEND_KIND
     | 'ovh'
     | 'podman';
 
@@ -114,6 +128,14 @@ export type CreatedMachine = {
    */
   readonly machineKind?: MachineKind;
   /**
+   Guest operating system family, when the create knows it.
+   */
+  readonly osFamily?: OsFamily;
+  /**
+   Size and hourly price facts the create's line named, when the create knows them.
+   */
+  readonly size?: RunMachineSize;
+  /**
    Provider's own name for the machine, when the backend names one.
    */
   readonly providerName?: string;
@@ -169,6 +191,14 @@ export type RunOutcome = {
    Captured stdout, stderr, and exit code of the command the guest ran.
    */
   readonly result: ExecResult;
+  /**
+   Measured usage the guest reported, absent when the run did not measure.
+   */
+  readonly usage?: RunUsage;
+  /**
+   Milliseconds the host spent creating the machine, absent when the run did not measure.
+   */
+  readonly machineCreateMilliseconds?: number;
 };
 
 /**
@@ -540,12 +570,14 @@ export type Backend = {
    */
   readonly runCommit?: (args: {
     readonly name?: string;
+    readonly location?: string;
     readonly prefix?: string;
     readonly quotaWaitSeconds?: number;
     readonly vcpus?: number;
     readonly memoryGiB?: number;
     readonly needs?: readonly VirtualMachineNeed[];
     readonly pull?: readonly string[];
+    readonly quietReport?: boolean;
     readonly words: readonly string[];
   },) => Promise<{
     readonly exitCode: number;
@@ -579,6 +611,10 @@ export type Backend = {
      */
     readonly screen?: ScreenMode;
     readonly vcpus?: number;
+    /**
+     Whether to wrap the guest command in the on-machine measurement and return what it used.
+     */
+    readonly measure?: boolean;
     readonly words: readonly string[];
   },) => Promise<RunOutcome>;
 

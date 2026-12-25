@@ -6,10 +6,20 @@ Not approved and not final.
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
 Steps 1 and 2 are built (see "What happens today"),
-and Android's steps 8 and 9
+and Android's steps 8,
+9 and 10
 (**Written by Claude**,
 not approved);
-the others are not.
+step 4's Linux hand-over is built without `DBusActivatable`,
+a service file or install lines;
+step 6's macOS document types and delegate method are built
+(**Written by Claude**,
+not approved),
+and a trial on a GitHub `macos-15` runner on 2026-12-25 showed the added method receiving
+songs and folders from `open -a` and from the default handler;
+a signed and notarized bundle in Finder,
+a Dock drop and the privacy question were not tried,
+and the rest is not built.
 
 ## What it rests on
 
@@ -23,8 +33,16 @@ the others are not.
   Nautilus,
   Dolphin and a KDE launcher were not run.
 - macOS and Windows rest on their documents and on the sources of `winit` 0.30.13 and Slint 1.19.1.
-  Nothing was run on macOS;
-  what was run on Windows is under "Ways for Windows to know the player".
+  On macOS the system's CoreTypes and `UniformTypeIdentifiers` were read from small command-line
+  programs (macOS 27.2.1),
+  Clippy and the tests of `opened-files` and the touched desktop files passed on a GitHub `macos-15`
+  runner,
+  and a branch-only trial workflow there opened tones and folders with `open -a` and with the player
+  as default handler for WAV (2026-12-25);
+  Finder itself,
+  a signed and notarized bundle,
+  a Dock drop and the privacy question were not tried.
+  What was run on Windows is under "Ways for Windows to know the player".
 - Android rests on its documents,
   on the source of Android's own Files app and on the emulator trial under "Android".
   No phone was run.
@@ -63,14 +81,41 @@ for every desktop system alike.
   Previous and the end of the song wait for the walk's list
   (**Written by Claude**,
   open to a veto).
-- No second copy is looked for:
-  each launch is a player of its own.
+- On Linux the first start that finds `identity::app_id()` free on the session bus takes the name,
+  and a later start with songs hands them to the running player over
+  `org.freedesktop.Application.Open`
+  ([`package/opened-files/core-rust`](../../opened-files/core-rust/README.md)).
+  The later start ends with success before it builds the backend,
+  the window,
+  the peak cache or the sound output.
+  A later start without songs goes on as a player of its own.
+  The running player releases the name as the first step of its quit
+  (`EngineQuit`,
+  so a window-asked quit and an outside-asked quit both do),
+  takes each handed-over open as `Command::OpenNamed` with its own saved playback mode
+  and Auto-play on select setting,
+  and logs the activation token without using it yet.
+  On Windows each launch is still a player of its own.
+  On macOS the player declares the audio document types and folders in
+  [`Info.plist`](../desktop-app/macos/Info.plist)
+  and receives open URLs through an added method on winit's delegate class
+  (**Written by Claude**,
+  see "macOS" below).
+  A trial on a GitHub `macos-15` runner (2026-12-25) showed `open -a` while closed and while running,
+  three songs at once,
+  a folder,
+  one song from each of two folders,
+  a name with spaces,
+  an umlaut and CJK letters,
+  and `open <song>` without `-a` after the runner set the player as default WAV handler,
+  each reaching the player through `application:openURLs:`.
 - The desktop entries
   ([native](../desktop-app/share/applications/monochromatic.music-player.desktop),
   [Flatpak](../desktop-app/flatpak/dev.monochromatic.musicplayer.desktop)) say `Exec=music-player %F`.
   The Flatpak build installs its entry;
   the native one is copied by the person.
-  [`Info.plist`](../desktop-app/macos/Info.plist) declares no document types,
+  [`Info.plist`](../desktop-app/macos/Info.plist) declares the audio document types and folders
+  with `LSHandlerRank` `Alternate`,
   and nothing registers the player on Windows as an opener.
 
 How a visit is kept (**Written by Claude**,
@@ -413,23 +458,107 @@ From the documents and the sources:
   Slint offers no way in:
   [slint issue 12976](https://github.com/slint-ui/slint/issues/12976) is open.
 
-Built as (**Written by Claude**):
+Built as (**Written by Claude**,
+not approved):
 add `application:openURLs:` to the class `WinitApplicationDelegate` with `class_addMethod`
 after Slint has made its event loop and before it runs,
 and set the delegate again.
 Another project describes the same way and says it has
 [not run it on a Mac](https://github.com/jessolmstead/greycard/blob/main/docs/notes/148-the-finders-open.md).
-The method stores the paths and wakes the engine,
+The method stores the paths in the same `DeliveryState` as on Linux
+and hands them on through the same `Holder::deliver_to`,
 so it works before the window stands and after.
+The method reads each `NSURL`'s path bytes with `fileSystemRepresentation`,
+keeping spaces,
+letters outside ASCII and non-UTF-8 names
+(`package/opened-files/core-rust/src/macos.rs`,
+Written by Claude).
+When `WinitApplicationDelegate` or the app's delegate is not there under that name,
+one warning line is logged and the player starts as today;
+the macOS tests cover that and the added method headless.
+
+Tried on a GitHub `macos-15` runner (macOS 15.8.3,
+2026-12-25,
+**Written by Claude**):
+The trial built the release player,
+assembled and ad-hoc signed the app bundle,
+installed it in `/Applications` and registered it with `lsregister`.
+The added method was called for every open while the player was closed and while it ran,
+and `the running player took songs from a later start` named the paths and file counts.
+The two pictures beside this plan are from that trial:
+[a song opened while closed](mac-opens-songs-one-song.png) shows `First Tone.wav` on its letter page `F`
+with `No sound output`,
+and [one song from each of two folders](mac-opens-songs-common-folder.png) shows the common folder's
+`Trial Folder One` page with `First Tone`,
+`Lied für 東京` and `Second Tone`.
+Both show only the player and the invented names.
+The runner had no sound device:
+the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
+the window shows `No sound output` and the player goes on;
+the chosen song was still selected and `now playing emitted` named it.
+One fault showed when `Lied für 東京.wav` was opened:
+`now playing emitted` named it,
+then the log said `the selected track's file left the folder` and the window cleared the selection.
+The name did not arrive as the disk stores it.
+The trial made the file with `ü` as one letter (bytes `c3 bc`),
+macOS handed the player `u` and two dots (`75 cc 88`),
+and the player compares names byte by byte,
+so the walk of the folder did not find the song it had been given.
+Every song whose stored name holds such a letter is met by this when Finder opens it;
+the change of folders has nothing to do with it.
+It is mended on its own (branch `fix/music-player-desktop-app-a-song-opened-in-finder-is-the-one-its-folder-lists`).
+The trial workflow was branch-only and is removed in the last commit.
+
+Built document types (**Written by Claude**,
+not approved):
+`Info.plist` lists one audio document type with the UTIs macOS declares itself in CoreTypes
+(`org.xiph.flac`,
+`com.microsoft.waveform-audio`,
+`public.mp3`,
+`org.xiph.ogg-audio`,
+`com.apple.m4a-audio`,
+`com.apple.protected-mpeg-4-audio-b`,
+`public.mpeg-4-audio`,
+`public.mpeg-4`,
+`public.aac-audio`,
+`public.aiff-audio`,
+`public.aifc-audio`)
+and one folder document type (`public.folder`),
+both `Viewer` with `LSHandlerRank` `Alternate`.
+macOS 27.2.1 was read with `UniformTypeIdentifiers` from a command-line program:
+it maps `.flac` to `org.xiph.flac`,
+and `.ogg`,
+`.oga` and `.opus` to `org.xiph.ogg-audio`,
+so none of those three needs an imported type declared by the bundle.
+A test in `src/playback_tests.rs` compares the plist's types with `AUDIO_EXTENSIONS`.
+On the runner,
+`lsregister -dump` listed `/Applications/Music Player.app` with `claimed UTIs` naming all eleven audio
+UTIs and `public.folder`,
+an `Audio file` claim with `rank: Alternate`,
+and a `Folder` claim with `public.folder` and `rank: Alternate`;
+after the runner wrote `com.microsoft.waveform-audio` to `LSHandlers` and restarted `cfprefsd`
+and `lsd`,
+`open <song>` without `-a` launched the player and its log showed the path.
+
 The way not taken first is a handler for the Apple event `odoc`,
 registered when `NSApplicationWillFinishLaunchingNotification` comes;
 it replaces AppKit's own handler,
 and stays as the second way if the added method is not called.
 
-To be tried on the Mac,
-with the signed bundle:
+Shown by the trial on the GitHub runner (above):
+opening with `open -a` while the player is closed and while it runs,
+one song and three songs at once,
+a folder,
+one song from each of two folders,
+a name with spaces,
+an umlaut and CJK letters,
+the default handler for WAV chosen inside the runner,
+and `lsregister -dump` naming the claimed types.
 
-- a double click and "Open With" while the player is not running:
+Still to be tried on the Mac,
+with the signed and notarized bundle:
+
+- a double click and "Open With" in Finder while the player is not running:
   the call comes,
   and whether it comes before or after the window stands;
 - the same while it runs,
@@ -437,7 +566,6 @@ with the signed bundle:
   one process,
   one call;
 - a drop on the Dock icon;
-- which of `.ogg` and `.opus` need their type declared by the bundle;
 - a song in Downloads,
   Desktop or Documents:
   macOS may ask before the player lists the folder,
@@ -621,7 +749,7 @@ Built from this (**Written by Claude**):
   The folder comes from `findDocumentPath`;
   where a provider has none,
   the tree's folders are listed until the songs are found.
-- A visit keeps only the volume and the playback mode in the session.
+- A visit keeps only the playback mode in the session.
 
 ## The virtual folder
 
@@ -1233,16 +1361,27 @@ Each is one run.
    the next start shows the last real folder,
    refresh drops a removed song.
    A test times the opening of 10,000 songs.
-4. `opened-files` for Linux,
-   the hand-over before the window,
-   `DBusActivatable`,
-   the service file and the install lines.
-   Tests on a private bus:
-   cold start,
+4. **Partly built**:
+   `opened-files` for Linux and the hand-over before the window.
+   Built (Written by Claude,
+   open to a veto):
+   the `opened-files` crate with its tests on a private bus
+   (cold start,
    running player,
+   queued and later opens in order,
    100,000 songs,
    both address forms,
-   no bus.
+   a non-UTF-8 name,
+   a stalled and a refusing holder,
+   release of the name,
+   two simultaneous starts,
+   no bus),
+   and the desktop player's call before any window,
+   cache or sound output,
+   with the name released first thing of `EngineQuit`.
+   Not built:
+   `DBusActivatable`,
+   the service file and the install lines.
    Time from launch to hand-over's end is measured.
    **A person:**
    in GNOME and Plasma,
@@ -1258,13 +1397,42 @@ Each is one run.
    cold activation.
    **A person:**
    the same in a real GNOME and Plasma session.
-6. macOS:
+6. **Built and tried on the GitHub macOS runner** (Written by Claude,
+   not approved):
+   macOS:
    document types in `Info.plist`,
    the added method.
+   Built:
+   the plist's Alternate audio and folder types,
+   the method added to `WinitApplicationDelegate` after Slint's event loop exists and before
+   it runs,
+   paths from file URL bytes,
+   the same `DeliveryState` and `deliver_to` as Linux,
+   one log line and a normal start when the class or delegate is absent,
+   and headless tests for the added method and the plist's extensions.
+   Shown on a GitHub `macos-15` runner on 2026-12-25:
+   the ad-hoc signed bundle installed in `/Applications` received `open -a` while closed and while
+   running,
+   three songs at once,
+   a folder,
+   one song from each of two folders,
+   a name with spaces,
+   an umlaut and CJK letters,
+   and `open <song>` without `-a` as the default WAV handler;
+   `lsregister -dump` named the claimed types;
+   the runner had no sound device,
+   so the window showed `No sound output` and the log named the chosen song.
+   Not shown:
+   a signed and notarized bundle in Finder,
+   a Dock drop,
+   the privacy question in Downloads,
+   Desktop or Documents,
+   and real playback sound.
    Check:
-   build and tests on CI.
+   Clippy and the tests of `opened-files` and the touched desktop files passed on the macOS runner
+   and on rented Linux.
    **The Mac:**
-   the list under "macOS".
+   the remaining list under "macOS".
 7. Windows:
    first the trial under "Windows" in a guest,
    then the server,
@@ -1285,14 +1453,43 @@ Each is one run.
    real folder or not,
    the folder below a tree,
    auto-play.
-10. Android:
-    the virtual folder as a source,
-    the name for the cache,
-    the saved session left alone.
+10. Android,
+    built 2026-12-25
+    (**Written by Claude**,
+    not approved):
+    songs that lie in no one given folder are a virtual folder named "Opened songs".
+    They make one page,
+    the first song plays before the providers are asked for folder names or levels,
+    and the supporting line names a song's folder only where its provider told one.
+    The visit keeps its opened songs and its cache facts,
+    and drops them when it ends.
+    A rescan asks each opened song once whether it still exists,
+    keeps a song whose provider gives no answer or returns no cursor,
+    and drops a song only on an empty answer or `FileNotFoundException`.
+    Trash is offered only for songs in a storage provider tree the app may write to,
+    with Undo as elsewhere,
+    and a lent song has no trash entry and no message.
+    Levels of opened songs go only to the private cache,
+    keyed by the provider's display name with no folder key,
+    and the folder rules of the person's own folder still apply to its own songs.
+    The deck and the media controls name "Opened songs" as the folder line,
+    the media metadata's subtitle beside the artist only in a virtual folder.
+    The chosen folder,
+    its track and its place stay saved,
+    and no folder page,
+    letter page,
+    read-only notice,
+    folder chooser memory,
+    drive rule,
+    watcher,
+    walk notice,
+    write warning,
+    media index or background scan applies to the visit.
     **The phone:**
     Files and a cloud app,
     one and several songs,
-    with the app swiped away.
+    with the app swiped away,
+    and the media controls' folder line where Android shows it.
 
 A later tidy step renames "virtual folder" to "letter page" where it means a letter,
 in comments and test names of `desktop-app`,

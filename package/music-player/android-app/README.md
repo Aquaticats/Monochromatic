@@ -60,13 +60,40 @@ so a running player takes them.
   which holds them all.
 - Songs of two given folders,
   or of none,
-  are listed alone under "Opened songs".
-  Songs listed alone have no trash.
+  are a virtual folder named "Opened songs":
+  one page with its songs in the order the system named them,
+  and the first one sounds before later providers are asked for folder names or levels.
+- Two songs with one name are told apart by the supporting line,
+  which names the song's folder where its provider tells it and shows nothing invented where it does not.
+- A rescan asks each opened song once whether it still exists.
+  A song whose provider gives no answer or returns no cursor stays;
+  only an empty answer or `FileNotFoundException` drops it,
+  and the playing song goes on.
+- Move to trash is offered only for a song in a storage provider tree the app may write to,
+  with Undo as elsewhere.
+  A lent song has no trash entry and no message.
+- Levels of opened songs go only to the private cache,
+  keyed by the provider's display name with no folder key,
+  so the same file finds its level under another address;
+  nothing is written into or beside their folders.
+  The person's own folder keeps measuring its songs as before.
+- In the deck and the media controls the folder line is "Opened songs";
+  the notification metadata carries it as the subtitle beside the artist,
+  and an ordinary library keeps its artist line and no folder line.
 - It is a visit:
   the chosen folder,
   the track and the position saved in it stay as they were,
   and the next ordinary start shows them.
-  Only the volume and the playback mode are stored meanwhile.
+  Only the playback mode is stored meanwhile.
+- No folder page,
+  letter page,
+  read-only folder notice,
+  folder chooser memory,
+  drive rule,
+  watcher,
+  walk notice,
+  write warning,
+  media index or background scan of a folder applies while a virtual folder shows.
 - A `file:` address,
   an address of the app's own providers and anything that is not audio are left out.
   When nothing is left,
@@ -417,8 +444,7 @@ loads it paused after the list is up,
 unless the person has chosen something meanwhile.
 A folder that has not answered after `FOLDER_ANSWER_GRACE_MILLIS` leaves the app's own place in use.
 A headset's or notification's play request starts with the same place.
-Volume,
-playback mode and the files that cannot be played stay in the app's own storage,
+Playback mode and the files that cannot be played stay in the app's own storage,
 and so does the whole place with Android's media library.
 `LastPlaceKeeperTest`,
 `FolderPlaceRestoreTest`,
@@ -593,7 +619,6 @@ Until `PlaybackService` binds,
 the real player layout over an empty `PlayerContentModel`,
 so the first frame has the player's shape instead of a starting gate.
 While the library loads the empty-library notice stays off the player's frame.
-`deleteLegacyAnalysisChannel` runs on the IO dispatcher after `onCreate` instead of before the first frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
 and
@@ -1047,8 +1072,7 @@ the gain is the optional third line of that payload,
 written as raw bits and present only when the gain is known,
 never for a track that played at the ceiling because it was unmeasured.
 `SessionStore.read` and `openSelection*` open the gain with the address,
-so it is there as soon as the address is opened,
-and a session saved by an older version without a gain still opens.
+so it is there as soon as the address is opened.
 A saved gain can be out of date when the file was replaced while the app was not running,
 so a start from the saved session still asks the cache as a start without a gain does;
 a different answer is applied as a late gain through the engine's command queue like any other,
@@ -2075,7 +2099,7 @@ and the next launch prefers that over the place in the chosen folder.
 The save keeps the restored second,
 its folder time,
 the track,
-the volume and the playback mode,
+and the playback mode,
 which `RestoredSecondSurvivesRestartTest` and Rust
 `engine_tests::a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_applies_it` pin.
 

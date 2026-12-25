@@ -244,7 +244,7 @@ const backendFacts = (
     pushDestinationPrefix: (backend.pushDestinationOf as (file: string) => string)(''),
     hostnameRule: kind === 'libvirt'
       ? 'the-name-itself'
-      : (kind === 'local-beam-gcloud' ? 'from-provider' : 'prefixed-with-mvm'),
+      : (kind === 'auto' ? 'from-provider' : 'prefixed-with-mvm'),
     recordedProvider: options.recordedProvider ?? null,
   };
 };
@@ -700,7 +700,7 @@ const backendFacts = (
     pushDestinationPrefix: (backend.pushDestinationOf as (file: string) => string)(''),
     hostnameRule: kind === 'libvirt'
       ? 'the-name-itself'
-      : (kind === 'local-beam-gcloud' ? 'from-provider' : 'prefixed-with-mvm'),
+      : (kind === 'auto' ? 'from-provider' : 'prefixed-with-mvm'),
     recordedProvider: options.recordedProvider ?? null,
   };
 };
@@ -722,7 +722,7 @@ const captureGuestScript = async (): Promise<Record<string, unknown>> => {
   ): Promise<void> => {
     const captured = await withCase(`guest-${name}`, async (caseDir) => {
       process.env.MVM_BACKEND = input.backendKind;
-      if (input.backendKind === 'local-beam-gcloud') {
+      if (input.backendKind === 'auto') {
         mkdirSync('provider-records', { recursive: true, mode: 0o700, });
         process.env.MVM_PROVIDER_RECORDS_DIR = 'provider-records';
         if (input.recordedProvider !== undefined)
@@ -794,16 +794,16 @@ const captureGuestScript = async (): Promise<Record<string, unknown>> => {
     backendKind: 'libvirt', name: 'guest-a', logDir: '<case>/logs/./../logs/', script: 'true', log: 'normalized.log', timeoutMilliseconds: 900_000,
     answers: [{ status: 0, stdout: 'normalized\n', },],
   });
-  await guestCase('local-beam-gcloud-provider-libvirt', {
-    backendKind: 'local-beam-gcloud', recordedProvider: 'libvirt', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000,
+  await guestCase('auto-provider-libvirt', {
+    backendKind: 'auto', recordedProvider: 'libvirt', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000,
     answers: [{ status: 0, stdout: 'ok\n', },],
   });
-  await guestCase('local-beam-gcloud-provider-beam', {
-    backendKind: 'local-beam-gcloud', recordedProvider: 'beam', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000,
+  await guestCase('auto-provider-beam', {
+    backendKind: 'auto', recordedProvider: 'beam', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000,
     answers: [{ status: 0, stdout: 'ok\n', },],
   });
-  await guestCase('local-beam-gcloud-no-record', {
-    backendKind: 'local-beam-gcloud', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000,
+  await guestCase('auto-no-record', {
+    backendKind: 'auto', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000,
     answers: [{ status: 0, stdout: 'ok\n', },],
   });
   return {
@@ -837,7 +837,7 @@ const captureDetachedStart = async (): Promise<Record<string, unknown>> => {
     const captured = await withCase(`start-${name}`, async (caseDir) => {
       forgetPreparedGuests();
       mkdirSync(dirname(join(caseDir, 'logs', `guest-push-${input.log}.log`)), { recursive: true, mode: 0o700, });
-      if (input.backendKind === 'local-beam-gcloud') {
+      if (input.backendKind === 'auto') {
         mkdirSync('provider-records', { recursive: true, mode: 0o700, });
         process.env.MVM_PROVIDER_RECORDS_DIR = 'provider-records';
         if (input.recordedProvider !== undefined)
@@ -917,16 +917,16 @@ const captureDetachedStart = async (): Promise<Record<string, unknown>> => {
     backendKind: 'gcloud', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'g.log', timeoutMilliseconds: 900_000, nameCheck: 'none',
     answers: [{ status: 0, }, { status: 0, }, { status: 0, }, { status: 0, },],
   });
-  await startCase('local-beam-gcloud-provider-libvirt', {
-    backendKind: 'local-beam-gcloud', recordedProvider: 'libvirt', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000, nameCheck: 'launcher',
+  await startCase('auto-provider-libvirt', {
+    backendKind: 'auto', recordedProvider: 'libvirt', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000, nameCheck: 'launcher',
     answers: [{ status: 0, }, { status: 0, }, { status: 0, }, { status: 0, },],
   });
-  await startCase('local-beam-gcloud-provider-beam', {
-    backendKind: 'local-beam-gcloud', recordedProvider: 'beam', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000, nameCheck: 'step',
+  await startCase('auto-provider-beam', {
+    backendKind: 'auto', recordedProvider: 'beam', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000, nameCheck: 'step',
     answers: [{ status: 0, }, { status: 0, }, { status: 0, }, { status: 0, },],
   });
-  await startCase('local-beam-gcloud-no-record', {
-    backendKind: 'local-beam-gcloud', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000, nameCheck: 'none',
+  await startCase('auto-no-record', {
+    backendKind: 'auto', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'local.log', timeoutMilliseconds: 900_000, nameCheck: 'none',
     answers: [{ status: 0, }, { status: 0, }, { status: 0, }, { status: 0, },],
   });
   for (const item of [
@@ -1004,7 +1004,7 @@ const backendFacts = (kind: string): Record<string, unknown> => {
     pushDestinationPrefix: (backend.pushDestinationOf as (file: string) => string)(''),
     hostnameRule: kind === 'libvirt'
       ? 'the-name-itself'
-      : (kind === 'local-beam-gcloud' ? 'from-provider' : 'prefixed-with-mvm'),
+      : (kind === 'auto' ? 'from-provider' : 'prefixed-with-mvm'),
     recordedProvider: null,
   };
 };

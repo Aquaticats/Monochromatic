@@ -4,6 +4,7 @@
 //!
 //! The window tests of the terminal and of the file managers use this crate,
 //! and the boundary tests of the browser selector and of the sticky file manager take its picture of a failed test.
+//! The speed tests of the terminal and of the file managers time their first window here.
 //!
 //! The compositor (`package/nested-wayland-session/cli`) runs with `--headless --gpu software`:
 //! it needs no display and no graphics card,
@@ -30,6 +31,14 @@
 //! - `program_in_a_headless_compositor.rs`:
 //!   the program,
 //!   from its start to its end.
+//! - `how_soon_the_first_window_shows.rs`:
+//!   how long a program takes until the compositor lists its window.
+//! - `smallest_windows.rs`:
+//!   the smallest window of each toolkit,
+//!   to time the programs against.
+//! - `comparing_first_windows.rs`:
+//!   the window tests' assertion,
+//!   with the shared crate taking the turns and judging the ratio.
 
 // What:     `#![cfg(target_os = "linux")]` compiles the whole crate only for Linux; the `!` makes the
 //           attribute apply to the file it stands in, which is the whole crate.
@@ -139,3 +148,41 @@ pub use program_in_a_headless_compositor::start;
 /// export { startWithCompositor } from './program_in_a_headless_compositor.ts';
 /// ```
 pub use program_in_a_headless_compositor::start_with_compositor;
+
+/// Starts two programs in turns through the shared comparison of turns,
+/// and lets it judge their ratio.
+mod comparing_first_windows;
+/// What:
+///     `mod` makes the file of each name part of the crate.
+/// Why:
+///     The speed tests of the window programs use them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as howSoonTheFirstWindowShows from './how_soon_the_first_window_shows.ts';
+/// ```
+mod how_soon_the_first_window_shows;
+/// The smallest window of each toolkit.
+mod smallest_windows;
+
+/// The speed test's assertion.
+pub use comparing_first_windows::expect_first_window_within_times_of;
+/// Hand the timing of a first window to the tests.
+/// What:
+///     `CompositorForTimedStarts` and `TimedProgram` are what a speed test starts programs with.
+/// Why:
+///     Each window program's crate has a speed test of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { CompositorForTimedStarts, TimedProgram } from './how_soon_the_first_window_shows.ts';
+/// ```
+pub use how_soon_the_first_window_shows::CompositorForTimedStarts;
+/// The program a test times.
+pub use how_soon_the_first_window_shows::TimedProgram;
+/// The smallest window of each toolkit.
+pub use smallest_windows::smallest_gtk_window;
+/// The smallest Qt window.
+pub use smallest_windows::smallest_qt_window;
+/// The smallest Slint window.
+pub use smallest_windows::smallest_slint_window;

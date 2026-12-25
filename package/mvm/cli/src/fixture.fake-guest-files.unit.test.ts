@@ -19,7 +19,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { GUEST_BAKE_READY_MARKER_PATH, } from '../dist/final/node/index.mjs';
+
 import { guestFileCommand, } from './fixture.fake-guest-files.ts';
+import { FAKE_GUEST_BAKE_READY_MARKER_PATH, } from './fixture.guest-bake-ready-marker-path.ts';
 
 //region Fixtures
 
@@ -159,6 +162,17 @@ await describe({
         },),
 
         //endregion An unreachable guest file is a failure, not an absence
+
+        //region The stand-in's marker path matches the package's
+
+        it({
+          name: 'answers for the same bake ready marker path the built package uses',
+          fn: async () => {
+            expect(FAKE_GUEST_BAKE_READY_MARKER_PATH,).toBe(GUEST_BAKE_READY_MARKER_PATH,);
+          },
+        },),
+
+        //endregion The stand-in's marker path matches the package's
       ],
     },),
   ],

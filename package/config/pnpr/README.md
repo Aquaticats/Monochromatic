@@ -75,6 +75,16 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
 - `src/start-image.ts`:
    runs the locally built image on `127.0.0.1:17677` with the bounded resources;
    `start:image` depends on `build:image` and starts this script.
+- `src/start-rebuild-check-registry.ts`,
+   `src/prepare-image-check-config.ts`,
+   `src/start-image-check-registry.ts`
+   and `src/verify-image-publish.ts`:
+   the steps of the publish workflow that start a disposable registry and check an image against it.
+   They import only Node's own modules,
+   because the image check installs no dependency;
+   their logic is in `src/disposable-registry.ts`,
+   `src/image-check.ts`
+   and `src/image-publish-verification.ts`.
 
 ## Which packages publish
 

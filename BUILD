@@ -22,6 +22,7 @@ files(
     sources=[
         ".gitignore",
         "oxlint.config.ts",
+        "speed_test_entries.json",
         "unit_test_exempt_packages.json",
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",
@@ -1464,6 +1465,28 @@ files(
 )
 
 files(
+    name="workspace_sources_package_computer-load_core_without_built_computer-load_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/computer-load/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/computer-load/core/dist/final/node/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_const_core",
     sources=[
         "package/async-time/core/**",
@@ -2365,6 +2388,7 @@ files(
     name="workspace_sources_package_forbidden-strings_cli",
     sources=[
         "package/async-time/core/**",
+        "package/cachyos-image/core/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
@@ -2381,6 +2405,7 @@ files(
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],
@@ -2390,6 +2415,7 @@ files(
     name="workspace_sources_package_forbidden-strings_cli.fuzz",
     sources=[
         "package/async-time/core/**",
+        "package/cachyos-image/core/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
@@ -2407,6 +2433,7 @@ files(
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],
@@ -3412,6 +3439,7 @@ files(
     sources=[
         "package/common-folder/core-rust/**",
         "package/debounced-folder-watch/core-rust/**",
+        "package/opened-files/core-rust/**",
         "package/drive-answer/core-rust/**",
         "package/file-read-ahead/core-rust/**",
         "package/music-player/paired-text/**",
@@ -6510,6 +6538,22 @@ files(
 )
 
 files(
+    name="external_inputs_package_fs-id_cli",
+    sources=[
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
+)
+
+files(
     name="external_inputs_package_git-executable_core",
     sources=["package/*/*/package.json"],
 )
@@ -7125,6 +7169,7 @@ adhoc_tool(
         "//package/async-prompt/cli:build",
         "//package/before-enter/cli:build",
         "//package/browser-selector/desktop-app:build",
+        "//package/browser-selector/shared-by-client-and-server:build",
         "//package/browserslist/core-rust:build",
         "//package/cargo-shadow/cli:build",
         "//package/catalog-specifier/core-rust:build",
@@ -7169,6 +7214,7 @@ adhoc_tool(
         "//package/doodle-widget/app:build",
         "//package/advisor/dsh-plugin:build",
         "//package/common-folder/core-rust:build",
+        "//package/opened-files/core-rust:build",
         "//package/dsh-plugin/neuralwatt:build",
         "//package/dsh-plugin/qwen-token-plan-individual:build",
         "//package/electron-infra/app-counter:build",
@@ -7206,6 +7252,7 @@ adhoc_tool(
         "//package/git-executable/core:build",
         "//package/git-policy/cli:build",
         "//package/git-policy/cli.fuzz:build",
+        "//package/hidden-kwin-session/starting-a-program-in-a-test-rust:build",
         "//package/hyperscript/core:build",
         "//package/i18n-compose/core:build",
         "//package/ide/app:build",
@@ -7826,12 +7873,14 @@ adhoc_tool(
         "//package/async-prompt/cli:test",
         "//package/before-enter/cli:test",
         "//package/browser-selector/desktop-app:test",
+        "//package/browser-selector/shared-by-client-and-server:test",
         "//package/browserslist/core-rust:test",
         "//package/cargo-shadow/cli:test",
         "//package/catalog-specifier/core-rust:test",
         "//package/chromapm/cli:test",
         "//package/codex-plugin/bash-limit:test",
         "//package/common-folder/core-rust:test",
+        "//package/opened-files/core-rust:test",
         "//package/config/rolldown:test",
         "//package/config/tofu:test",
         "//package/config/typescript:test",
@@ -7863,6 +7912,7 @@ adhoc_tool(
         "//package/fs-id/core-rust:test",
         "//package/fy/cli-rust:test",
         "//package/git-policy/cli.fuzz:test",
+        "//package/hidden-kwin-session/starting-a-program-in-a-test-rust:test",
         "//package/ide/app:_dependency_test",
         "//package/installing-a-user-unit/core-rust:test",
         "//package/intellij-plugin/islands-black:test",
@@ -8336,6 +8386,7 @@ adhoc_tool(
         "//package/backup-path/cli:lint",
         "//package/before-enter/cli:lint",
         "//package/browser-selector/desktop-app:lint",
+        "//package/browser-selector/shared-by-client-and-server:lint",
         "//package/browserslist/core-rust:lint",
         "//package/cachyos-image/core:lint",
         "//package/cargo-shadow/cli:lint",
@@ -8359,6 +8410,7 @@ adhoc_tool(
         "//package/cloudflare-worker/rand:lint",
         "//package/codex-plugin/bash-limit:lint",
         "//package/common-folder/core-rust:lint",
+        "//package/opened-files/core-rust:lint",
         "//package/config/dprint:lint",
         "//package/config/lfs-r2-worker:lint",
         "//package/config/opensnitch-ebpf-module-rebuild:lint",
@@ -8432,6 +8484,7 @@ adhoc_tool(
         "//package/git-policy/cli.fuzz:lint",
         "//package/git-policy/cli:lint",
         "//package/hardware-error/watch:lint",
+        "//package/hidden-kwin-session/starting-a-program-in-a-test-rust:lint",
         "//package/hyperscript/core:lint",
         "//package/i18n-compose/core:lint",
         "//package/ide/app:lint",

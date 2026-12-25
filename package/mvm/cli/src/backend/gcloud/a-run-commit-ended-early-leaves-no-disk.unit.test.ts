@@ -369,7 +369,7 @@ await describe({
       },
     },),
     it({
-      name: 'lets a save under way finish before it decides whether the disk is the template',
+      name: 'removes the disk when the run is interrupted while its template label is being written',
       fn: async () => {
         /**
          What a run left when the signal reached `mvm` alone, its save still running.
@@ -384,7 +384,7 @@ await describe({
             holdBefore: 'compute disks update',
           },
         },);
-        expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
+        expect(left.disks,).toEqual([],);
         expect(left.machines,).toBe(0,);
       },
     },),
@@ -512,7 +512,7 @@ await describe({
     },),
     ...(['compute instances create', 'IOWeight',] as const).map(function keptDiskCase(reached,) {
       return it({
-        name: `leaves the kept template disk when ended at ${reached} of a run that boots from it`,
+        name: `removes the kept template disk when ended at ${reached} of a run that boots from it`,
         fn: async () => {
           /**
            What an interrupted run that attached the kept disk left.
@@ -537,13 +537,13 @@ await describe({
               holdAfter: reached,
             },
           },);
-          expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
+          expect(left.disks,).toEqual([],);
           expect(left.machines,).toBe(0,);
         },
       },);
     },),
     it({
-      name: 'keeps the disk already labelled as the template when ended during the rest of the save',
+      name: 'removes the disk already labelled as the template when ended during the rest of the save',
       fn: async () => {
         /**
          What a run ended just after its disk got the template label left.
@@ -558,9 +558,8 @@ await describe({
             holdAfter: 'compute disks update',
           },
         },);
-        expect(left.disks,).toEqual([`${DISK} ${ENDED_RUN_ZONE}`,],);
+        expect(left.disks,).toEqual([],);
         expect(left.machines,).toBe(0,);
-        expect(left.stderr,).toContain('already saved as the worktree\'s template',);
       },
     },),
     it({

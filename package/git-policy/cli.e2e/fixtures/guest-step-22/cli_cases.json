@@ -2129,7 +2129,7 @@
       }
     },
     {
-      "name": "run-local-beam-gcloud-provider-libvirt",
+      "name": "run-auto-provider-libvirt",
       "input": {
         "argv": [
           "run",
@@ -2139,7 +2139,7 @@
           "<case>/logs"
         ],
         "checkHome": false,
-        "backend": "local-beam-gcloud",
+        "backend": "auto",
         "recipeFailures": null,
         "scenario": null,
         "launch": null,
@@ -2174,7 +2174,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/subject.tar.gz",
@@ -2185,7 +2185,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2201,7 +2201,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/guest-crate-build.log.step.sh",
@@ -2212,7 +2212,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/guest-crate-build.log.launch.sh",
@@ -2223,7 +2223,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2238,7 +2238,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2251,7 +2251,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/guest-crate-build.log",
@@ -2262,7 +2262,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2278,7 +2278,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/guest-pool.log.step.sh",
@@ -2289,7 +2289,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/guest-pool.log.launch.sh",
@@ -2300,7 +2300,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2315,7 +2315,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2328,7 +2328,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/guest-pool.log",
@@ -2339,7 +2339,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2355,7 +2355,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/guest-arm.log.step.sh",
@@ -2366,7 +2366,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/guest-arm.log.launch.sh",
@@ -2377,7 +2377,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2392,7 +2392,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2405,7 +2405,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/guest-arm.log",
@@ -2416,7 +2416,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/step-22-measurements-arm.log",
@@ -2427,7 +2427,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2443,7 +2443,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/guest-holder-scan.log.step.sh",
@@ -2454,7 +2454,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/guest-holder-scan.log.launch.sh",
@@ -2465,7 +2465,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2480,7 +2480,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2493,7 +2493,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/guest-holder-scan.log",
@@ -2504,7 +2504,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/holder-scan-arm.log",
@@ -4461,7 +4461,7 @@
           "ok": false,
           "error": {
             "name": "Error",
-            "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+            "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
           }
         },
         "exitStatus": 0,
@@ -4509,7 +4509,7 @@
           "ok": false,
           "error": {
             "name": "Error",
-            "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+            "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
           }
         },
         "exitStatus": 0,

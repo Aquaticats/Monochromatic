@@ -22,6 +22,28 @@ import type { GcloudNetworkRoute, } from './config.ts';
  */
 const CONNECT_TIMEOUT_SECONDS = 10;
 
+/**
+ Seconds between OpenSSH's own signs of life, which keep a silent command's
+ session from looking idle to a relay or firewall on the way.
+
+ Measured against two things: a silent Google Cloud session broke off after 19
+ to 21 minutes three times on 2026-12-25, while on the same computer a silent
+ Amazon Session Manager session with `ServerAliveInterval=30` and
+ `ServerAliveCountMax=20` held for 4,200 seconds (`ssh-through-session.ts` on
+ `feat/mvm-cli-aws-makes-reaches-and-ends-a-machine`), so this computer's
+ firewall ends no silent connection by itself. Google's IAP tunnel is the
+ relay whose silence limit the old `gcloud compute ssh` call, with no
+ keep-alive option, met.
+ */
+const ALIVE_INTERVAL_SECONDS = 15;
+
+/**
+ Unanswered signs of life after which a connection is taken as dead: three
+ messages of fifteen seconds, so a dead connection is noticed within 45
+ seconds while a silent command keeps its connection open.
+ */
+const ALIVE_COUNT_MAX = 3;
+
 //endregion Constants
 
 //region OpenSSH options
@@ -63,6 +85,10 @@ export function gcloudOpenSshOptionTokens({
     'IdentitiesOnly=yes',
     '-o',
     `ConnectTimeout=${String(CONNECT_TIMEOUT_SECONDS,)}`,
+    '-o',
+    `ServerAliveInterval=${String(ALIVE_INTERVAL_SECONDS,)}`,
+    '-o',
+    `ServerAliveCountMax=${String(ALIVE_COUNT_MAX,)}`,
   ];
 }
 

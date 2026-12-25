@@ -26,7 +26,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "files": [
           {
@@ -54,7 +54,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "files": [
           {
@@ -84,7 +84,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "files": [
           {
@@ -552,7 +552,7 @@
           "<case>/logs"
         ],
         "env": {
-          "MVM_BACKEND": "local-beam-gcloud",
+          "MVM_BACKEND": "auto",
           "MVM_PROVIDER_RECORDS_DIR": "<case>/provider-records"
         },
         "providerRecords": {
@@ -579,7 +579,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "lock-guest-pool3",
               "--",
@@ -2167,7 +2167,7 @@
           "<case>/logs"
         ],
         "env": {
-          "MVM_BACKEND": "local-beam-gcloud",
+          "MVM_BACKEND": "auto",
           "MVM_PROVIDER_RECORDS_DIR": "<case>/provider-records"
         },
         "providerRecords": {
@@ -2229,7 +2229,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "lock-guest-local",
               "<case>/logs/subject.tar.gz",
@@ -2240,7 +2240,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "lock-guest-local",
               "--",
@@ -2251,7 +2251,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "lock-guest-local",
               "--",
@@ -2262,7 +2262,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "lock-guest-local",
               "--",
@@ -2273,7 +2273,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "lock-guest-local",
               "/mnt/shared/lock-arm.log",

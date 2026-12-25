@@ -211,6 +211,16 @@ pub fn manifest_path(arguments: &[OsString]) -> Option<PathBuf> {
     return long.map(PathBuf::from);
 }
 
+/// The `--path` value of `cargo install`,
+/// which names the package whose workspace that command resolves.
+pub fn install_path(arguments: &[OsString]) -> Option<PathBuf> {
+    if find_verb(arguments).as_deref() != Some("install") {
+        return None;
+    }
+    let words: Vec<String> = words_before_double_dash(arguments);
+    return long_option_value(&words, "--path").map(PathBuf::from);
+}
+
 /// What:
 /// `fn short_option_value(words, name) -> Option<String>` is the value after the last separate `-m <value>` style option.
 /// Why:

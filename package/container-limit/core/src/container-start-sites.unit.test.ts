@@ -227,8 +227,12 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     '.github/workflows/ide-release.yml',
     '.github/workflows/music-player-release.yml',
   ].map((path,) => ({ path, role: 'hosted-runner' as const, }),),
-  // The docker run of pnpr-publish.yml, which the runner's root docker daemon accepts with `--blkio-weight`.
-  { path: '.github/workflows/pnpr-publish.yml', role: 'starts' as const, },
+  // The docker run of the two disposable registries of pnpr-publish.yml, which the runner's root docker daemon accepts
+  // with `--blkio-weight`. The workflow itself only removes the containers this module starts.
+  { path: 'package/config/pnpr/src/disposable-registry.ts', role: 'starts' as const, },
+  { path: '.github/workflows/pnpr-publish.yml', role: 'reads' as const, },
+  // The pnpr step tests' stand-in `docker`, a shell program that records its words and starts nothing.
+  { path: 'package/config/pnpr/src/pnpr-step-fixture.ts', role: 'reads' as const, },
   // The music player's Alpine packaging and runtime smoke steps, which spell their container bounds from the job's
   // BUILD_* and CONTAINER_EXTRA_OPTIONS variables.
   { path: 'package/monorepo-task/core-exec/src/music-player-alpine-action-package.ts', role: 'starts' as const, },
@@ -351,6 +355,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ...[
     '.github/workflows/site-publish.yml',
     'package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs',
+    // The guardrail's list of programs whose start is heavy work holds both names, and its built file holds the same list;
+    // neither runs a command.
+    'package/claude-code-plugin/guardrail/bundle/node/index.mjs',
+    'package/pi-plugin/guardrail/src/heavy-work-programs.ts',
     'package/container-limit/core/src/argument-text-of-a-container-start.ts',
     'package/container-limit/core/src/container-start-vocabulary.ts',
     'package/container-limit/core/src/container-starts-in-source-text.ts',
@@ -358,6 +366,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/container-limit/core/src/rust-comments-in-source-text.ts',
     'package/claude-code-plugin/source/src/handler/bash-output-filter/validation.ts',
     'package/forbidden-strings/cli/bin/scanner-run.ts',
+    // The stand-in program body of the started-command tests names the tool and starts no container.
+    'package/forbidden-strings/cli/bin/started-test-container-stand-ins.ts',
     'package/forbidden-strings/cli/data/betterleaks-default-config.toml',
     // The pnpr image tasks call the two scripts above and name podman only in their descriptions.
     'package/config/pnpr/BUILD',
@@ -367,11 +377,14 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
     // This stand-in names `podman` only as a provider key and a refusal label; it starts no container.
-    'package/mvm/cli/src/backend/local-beam-gcloud/fixture.run-commit-container-child.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/fixture.run-commit-container-child.ts',
     // The words a full provider answers with, by provider; `podman` is one of the names.
-    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-quota-refusals.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     'package/mvm/cli/src/backend/run-commit/run-commit-work-needs.ts',
     'package/mvm/cli/src/backend/run-commit/toolchain-pins.ts',
+    // The report of a run compares providers by key; `podman` is the key of the local containers.
+    'package/mvm/cli/src/backend/run-report/run-report.ts',
+    'package/mvm/cli/src/backend/run-report/run-summary-lines.ts',
     'package/mvm/cli/src/backend/ovh/images.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
@@ -505,6 +518,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ...[
     'package/cargo-shadow/cli/bin/test-suite.ts',
     'package/mvm/cli/src/backend/podman/create.ts',
+    // Runs a compile in a container on a machine rented for it alone, bounded by what the machine was asked to have.
+    'package/mvm/cli/src/dev-tools-compiled-program-build-providers.ts',
     'package/terminal-recording/recorder/src/environment-arguments.ts',
     'package/git-policy/cli.container-tests/src/base_image_command_build_test_image.rs',
     'package/git-policy/cli.container-tests/src/base_image_command_download_control.rs',
@@ -617,12 +632,12 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mutation-test/cli-cargo-mutants/src/mutation_units_images.rs',
     'package/mutation-test/cli-cargo-mutants/src/mutation_units_podman.rs',
     'package/mvm/cli/src/backend/container-routes/unsupported-clone.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/chain-types.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/create-container-local-step.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/create-failure-kinds.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-chain.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-local-admission.ts',
-    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-ports.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/chain-types.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/create-container-local-step.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/create-failure-kinds.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-chain.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-local-admission.ts',
+    'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-ports.ts',
     'package/mvm/cli/src/backend/local-container-toolchain.ts',
     'package/mvm/cli/src/backend/podman/config.ts',
     'package/mvm/cli/src/backend/podman/index.ts',
@@ -1241,13 +1256,14 @@ await describe({
       },
     },),
     it({
-      name: 'spells the weight of the docker run in pnpr-publish.yml as the shared weight',
+      name: 'spells the weight of the docker run of pnpr-publish.yml\'s disposable registries as the shared weight',
       fn: async () => {
         /**
-         The workflow text; docker has `--blkio-weight` and no `--cgroup-conf`.
+         The module that writes the run; docker has `--blkio-weight` and no `--cgroup-conf`, and the job that imports the
+         module installs no dependency to take the constant from.
          */
-        const workflow = textOf('.github/workflows/pnpr-publish.yml',);
-        expect(workflow,).toContain(`--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,);
+        const module = textOf('package/config/pnpr/src/disposable-registry.ts',);
+        expect(module,).toContain(`--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,);
         expect(LOWEST_DISK_WEIGHT,).toBe(10,);
       },
     },),

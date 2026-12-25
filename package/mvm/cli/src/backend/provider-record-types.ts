@@ -41,7 +41,7 @@ export const NO_PROVIDER_RECORD: unique symbol = Symbol('returned when no provid
 //region Types
 
 /**
- Provider a machine was made on within the local-beam-gcloud chain.
+ Provider a machine was made on within the auto chain.
  */
 export type ProviderName =
   | 'beam'
@@ -53,7 +53,7 @@ export type ProviderName =
 
 /**
  Provider a machine record may name, including the rented backends outside the
- local-beam-gcloud chain.
+ auto chain.
  */
 export type RecordProviderName = ProviderName | 'hetzner' | 'ovh';
 

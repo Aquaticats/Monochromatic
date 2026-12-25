@@ -13,9 +13,9 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
-  DEFAULT_FLOOR_MEMORY_GIB,
   DEFAULT_FLOOR_VCPUS,
 } from '../size-request.ts';
+import { memoryGiBForProcessors, } from '../memory-for-a-rented-machine.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 
 //region Constants
@@ -279,7 +279,10 @@ export function cloudRunJobAllocation({
    */
   const memoryFloor = Math.max(
     CLOUDRUN_MIN_MEMORY_GIB,
-    memoryGiB ?? DEFAULT_FLOOR_MEMORY_GIB,
+    memoryGiBForProcessors({
+      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+      vcpus: cpuFloor,
+    },),
   );
   /**
    Smallest allowed vCPU value meeting the CPU floor.

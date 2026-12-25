@@ -174,6 +174,8 @@ pub(crate) fn sync_watches(
     }
     let mut armed_new = false;
     for added in wanted.difference(&current.clone()) {
+        #[cfg(test)]
+        crate::test_support::delay_watch_step("arm-watch");
         if watcher.watch(added, RecursiveMode::NonRecursive).is_ok() {
             current.insert(added.clone());
             armed_new = true;
@@ -350,6 +352,8 @@ pub(crate) fn cycle(
     last_written: &mut BTreeMap<String, Observed>,
     cache: &Mutex<WatchCache>,
 ) {
+    #[cfg(test)]
+    crate::test_support::delay_watch_step("cycle-start");
     notifier.finish(sink);
     if !changed.is_empty() {
         // What: Lock the shared watch cache and drop the facts a changed path may have invalidated.
@@ -368,6 +372,8 @@ pub(crate) fn cycle(
         ..base.clone()
     };
     let mut seen = WatchPaths::default();
+    #[cfg(test)]
+    crate::test_support::delay_watch_step("cycle-check");
     let code = run_locked(shared, &check, &mut collected, &mut seen, cache);
     let unsettled = seen.unsettled_sources.clone();
     if !seen.files.is_empty() || !seen.directories.is_empty() {
@@ -416,6 +422,8 @@ pub(crate) fn cycle(
         ..base.clone()
     };
     let mut after = WatchPaths::default();
+    #[cfg(test)]
+    crate::test_support::delay_watch_step("cycle-write");
     let write_code = run_locked(shared, &write, sink, &mut after, cache);
     // What: Take the written states out before the rest of `after` may replace `paths`.
     // Why: Every successful write updates the watch's record even when no new path was read.

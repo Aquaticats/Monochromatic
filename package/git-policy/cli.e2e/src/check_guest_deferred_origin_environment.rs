@@ -2,7 +2,7 @@
 //!  The process facts and guest-script execution the deferred-origin driver
 //!  needs on top of the shared guest operations.
 //! Why:
-//!  A `local-beam-gcloud` guest answers the hostname of the concrete provider its record names,
+//!  A `auto` guest answers the hostname of the concrete provider its record names,
 //!  and the shared `run_guest_script` helper builds its guest command line without that record.
 //!  This module resolves the record through the shared provider lookup and then runs the script through the shared
 //!  step,
@@ -314,12 +314,12 @@ impl DeferredOriginEnvironment {
     /// What:
     ///  The concrete provider word for one guest of a backend.
     /// Why:
-    ///  Only `local-beam-gcloud` reads its record;
+    ///  Only `auto` reads its record;
     ///  every other backend answers an empty provider word that its hostname rule ignores.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// if (backend.kind !== 'local-beam-gcloud') return '';
+    /// if (backend.kind !== 'auto') return '';
     /// return recordedProviderOf({ name });
     /// ```
     pub fn provider_word(
@@ -332,9 +332,9 @@ impl DeferredOriginEnvironment {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (backend.kind !== 'local-beam-gcloud') return '';
+        // if (backend.kind !== 'auto') return '';
         // ```
-        if backend.kind != GuestBackendKind::LocalBeamGcloud {
+        if backend.kind != GuestBackendKind::AsksEachPlaceInTurn {
             return String::new();
         }
         // What: Read the machine's record from the shared provider folder.

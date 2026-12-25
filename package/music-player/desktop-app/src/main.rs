@@ -195,6 +195,9 @@ mod ui_trash;
 /// import { letTheWindowGo } from './main_window_leaving';
 /// ```
 mod main_window_leaving;
+
+/// Songs a later start hands to the player that already runs (D171).
+mod songs_from_a_later_start;
 /// Keyboard shortcuts for the player:
 /// each key becomes a `ShortcutRequest`,
 /// the `keymap` classifier names the action,
@@ -276,6 +279,7 @@ pub(crate) use test_modules::{
     ui_render_support,
     ui_test_shortcuts,
     ui_test_support,
+    wine_for_tests,
 };
 
 /// Window binding for the track menu:
@@ -784,6 +788,27 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
+    // What:     `let holder = match ... hand_over_at_start(&cli.paths)` offers this start's named songs
+    //           to a player that already runs, or takes the application's bus name for this start.
+    // Why:      A second start with songs ends here with success, before the backend, the window,
+    //           the peak cache or the sound output is created.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let holder: Holder | null;
+    // switch (handOverAtStart(cli.paths).kind) {
+    //   case 'handedOver': return;
+    //   case 'holding': holder = started.holder; break;
+    //   case 'alone': holder = null; break;
+    // }
+    // ```
+    let holder: Option<Arc<monochromatic_opened_files::Holder>> =
+        match songs_from_a_later_start::hand_over_at_start(&cli.paths) {
+            songs_from_a_later_start::AtStart::HandedOver => return Ok(()),
+            songs_from_a_later_start::AtStart::Holding(holder) => Some(holder),
+            songs_from_a_later_start::AtStart::Alone => None,
+        };
+
     // What:     Install Slint's winit backend explicitly, with a window-attributes
     //           hook that stamps the Wayland app id. This `{ ... }` is a BARE BLOCK
     //           SCOPE: the locals inside (`builder`, `backend`, ...) are dropped at
@@ -1032,7 +1057,8 @@ fn main() -> Result<()> {
     // Joins the service's threads when `main` ends, before the thread-local handle is dropped during process exit.
     let _search_shutdown = ui_search::ServiceShutdown;
     let scan_service = search_service.clone();
-    let engine = Rc::new(Engine::spawn(engine_folder_write_notifier, move |update| {
+    // `holder.clone()` is another owner of the bus name, which the engine's quit gives up first.
+    let engine = Rc::new(Engine::spawn(engine_folder_write_notifier, holder.clone(), move |update| {
         // What:     post the sweep's progress to the system indicator before the window sees the update.
         // Why:      D107: the indicator runs on its own thread, so this only queues a message; the window draws no
         //           analysis indicator at all.
@@ -1225,7 +1251,6 @@ fn main() -> Result<()> {
         if let Some(root) = session.source_root {
             engine.send(Command::RestoreWhenThere {
                 root,
-                selected: session.selected,
                 position: session.position_secs,
                 playback_mode: session.playback_mode,
             });
@@ -1243,6 +1268,27 @@ fn main() -> Result<()> {
             });
         }
     }
+    // What:     `deliver_opens_to(holder, engine.sender())` hands the running player's engine every open
+    //           a later start sent while the window was being built, and every one after.
+    // Why:      The opens that came early waited in the holder's queue; they arrive after this start's own songs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (holder) deliverOpensTo(holder, engine.sender());
+    // ```
+    if let Some(running_holder) = holder.as_ref() {
+        songs_from_a_later_start::deliver_opens_to(running_holder, engine.sender());
+    }
+    // What:     `listen_for_files_opened_in_finder()` adds macOS's `application:openURLs:`
+    //           to winit's delegate class now that Slint's event loop exists, before it runs.
+    // Why:      macOS hands songs opened in Finder to the running app's delegate, not as arguments;
+    //           on Linux and Windows this call does nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // listenForFilesOpenedInFinder();
+    // ```
+    songs_from_a_later_start::listen_for_files_opened_in_finder();
 
     // What:     `app.run()?; Ok(())`. Show the window and run the event loop until
     //           it closes; `?` converts any `PlatformError` into `anyhow::Error`.

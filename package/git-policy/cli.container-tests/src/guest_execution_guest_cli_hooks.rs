@@ -340,7 +340,7 @@ pub fn execution_backend_words_of(backend: &GuestBackend) -> GuestScriptBackendW
     // ```
     let rule: GuestHostnameRule = match backend.kind {
         GuestBackendKind::Libvirt => GuestHostnameRule::TheNameItself,
-        GuestBackendKind::LocalBeamGcloud => GuestHostnameRule::FromMachineRecord,
+        GuestBackendKind::AsksEachPlaceInTurn => GuestHostnameRule::FromMachineRecord,
         _ => GuestHostnameRule::PrefixedWithMvm,
     };
     return GuestScriptBackendWords {
@@ -372,7 +372,7 @@ pub fn execution_backend_words_with_provider(
     // return { ...executionBackendWordsOf(backend), hostnameRule: { kind: 'from-provider', provider } };
     // ```
     let words: GuestScriptBackendWords = execution_backend_words_of(backend);
-    if backend.kind == GuestBackendKind::LocalBeamGcloud {
+    if backend.kind == GuestBackendKind::AsksEachPlaceInTurn {
         let rule: GuestHostnameRule = GuestHostnameRule::FromProvider(provider.to_owned());
         return GuestScriptBackendWords {
             hostname_rule: rule,

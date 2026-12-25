@@ -117,6 +117,14 @@ import dev.monochromatic.musicplayer.core.isHandedSong
 // import { mayBeAskedAbout } from "./core/OutsideSongRules";
 // ```
 import dev.monochromatic.musicplayer.core.mayBeAskedAbout
+// What:     `FileNotFoundException` is the exception a provider throws for a document that is gone.
+// Why:      a refresh drops only a song whose query answers empty or throws this, never a provider that died.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: an Error with a code.
+// ```
+import java.io.FileNotFoundException
 
 /**
  * What:     A tag for log lines. `const val` is a compile-time constant.
@@ -159,7 +167,8 @@ private const val MEDIA_DOCUMENTS_AUTHORITY: String = "com.android.providers.med
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * type OutsideSong = { playAddress: Uri; name: string; tree: Uri[]; documentId: string | null };
+ * type OutsideSong = { playAddress: Uri; name: string; trees: Uri[]; documentId: string | null;
+ *   folderName: string | null };
  * ```
  */
 internal data class OutsideSong(
@@ -167,6 +176,8 @@ internal data class OutsideSong(
     val name: String,
     val trees: List<Uri>,
     val documentId: String?,
+    /** Innermost folder name the provider told for this song, or null when it told none. */
+    val folderName: String? = null,
 )
 
 /**
@@ -391,6 +402,74 @@ internal object OutsideSongs {
         // Expected for every tree that does not hold the song, so the refusal is told in one line.
         Log.i(TAG, "$documentId is not in $tree: ${outside.cause?.cause ?: outside.message}")
         false
+    }
+
+    /**
+     * The one granted tree that holds every song, or null when there is none. `all` is `every`.
+     * Why:      A song of two trees, or of none, makes a virtual folder without asking any provider.
+     */
+    fun commonTreeOf(songs: List<OutsideSong>): Uri? =
+        songs.firstOrNull()?.trees?.firstOrNull { held -> songs.all { song -> held in song.trees } }
+
+    /**
+     * The songs with the folder name their provider tells for each name that occurs more than once.
+     * Why:      Two songs with one name need their folders in the supporting line to be told apart.
+     */
+    fun withFolderNames(context: Context, songs: List<OutsideSong>): List<OutsideSong> {
+        /** How often each shown name appears among the opening's songs. */
+        val counts: Map<String, Int> = songs.groupingBy { song -> song.name }.eachCount()
+        return songs.map { song ->
+            if (counts[song.name] ?: 0 < 2) {
+                return@map song
+            }
+            /** Folder name the provider told for this song, or null when it told none. */
+            val folder: String? = folderNameOf(context, song)
+            song.copy(folderName = folder)
+        }
+    }
+
+    /** The innermost folder name the provider tells for [song], or null when it tells none. */
+    fun folderNameOf(context: Context, song: OutsideSong): String? {
+        /** A granted tree holding the song. */
+        val tree: Uri = song.trees.firstOrNull() ?: return null
+        /** The song's id in its provider. */
+        val documentId: String = song.documentId ?: return null
+        /** The song's document address under that tree. */
+        val under: Uri = DocumentsContract.buildDocumentUriUsingTree(tree, documentId)
+        return try {
+            LimitedProviderCalls.call(under.toString()) {
+                /** The path of ids from the tree's root down to the song. */
+                val path: List<String> =
+                    checkNotNull(DocumentsContract.findDocumentPath(context.contentResolver, under)).path
+                /** The folder that directly holds the song. */
+                val parentId: String = path.getOrNull(path.size - 2) ?: return@call null
+                /** The folder address under the tree. */
+                val parent: Uri = DocumentsContract.buildDocumentUriUsingTree(tree, parentId)
+                nameOf(context.contentResolver, parent)?.trim()?.takeIf { name -> name.isNotEmpty() }
+            }
+        } catch (unreached: FileNotReached) {
+            Log.w(TAG, "the folder of $documentId was not told: ${unreached.message}")
+            null
+        }
+    }
+
+    /**
+     * Whether [address] still answers with a row, using one provider question. A provider that does not answer, or
+     * whose query returns no cursor at all, keeps the song; only an empty answer or a missing document drops it.
+     */
+    fun stillThere(context: Context, address: Uri): Boolean = try {
+        LimitedProviderCalls.call(address.toString()) {
+            // No cursor at all means the provider died or refused, which is no answer about the song.
+            context.contentResolver.query(address, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { row -> row.moveToFirst() }
+                ?: true
+        }
+    } catch (unreached: FileNotReached) {
+        /** Whether the provider said that there is no such document; any other failure is no answer. */
+        val gone: Boolean = generateSequence(unreached.cause) { failure -> failure.cause }
+            .any { failure -> failure is FileNotFoundException }
+        Log.w(TAG, if (gone) "an opened song is gone" else "an opened song gave no answer", unreached)
+        !gone
     }
 
     /**

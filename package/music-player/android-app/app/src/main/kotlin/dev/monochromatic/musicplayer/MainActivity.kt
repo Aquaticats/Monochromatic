@@ -29,12 +29,12 @@
 //     button does, D151), signals the service to load once a source can be read, and
 //     shows `playerScreen`, which draws the message without tracks in the player when the open source needs it.
 //   - `playerScreen`: the desktop's narrow layout with responsive progress/transport
-//     and volume/end-of-track pairs, source actions, settings, and tracks.
+//     and end-of-track pairs, source actions, settings, and tracks.
 //     Each playback pair shares one line when it fits and wraps as a complete group when
 //     the window narrows.
 //     Tap a track to play; tap the playing track to pause/resume.
 //   - `startingPlayerContent`: the player's own frame while the playback service binds, and
-//     the empty-library notice. `seekRow`/`volumeRow`/
+//     the empty-library notice. `seekRow`/
 //     `settingsPage`/`trackPager`/`trackRow`: pieces of the player screen.
 //   - `formatTime`: format a seconds value as `m:ss`.
 // ============================================================================
@@ -367,7 +367,7 @@ import androidx.compose.material3.Scaffold
 
 // What:     `import androidx.compose.material3.Slider` pulls in the `Slider` composable (a
 //           draggable value track).
-// Why:      The seek bar and volume control are `Slider`s.
+// Why:      The seek bar is a `Slider`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -1089,14 +1089,6 @@ class MainActivity : ComponentActivity() {
         // console.info(`[${LOG_TAG}] MainActivity.onCreate`);
         // ```
         Log.i(LOG_TAG, "MainActivity.onCreate")
-        // Drop the notification channel of builds before D107 on every launch, because an upgrade after the first
-        // analysis finished never starts the sweep service that would otherwise do it. The channel deletion is a
-        // binder call to the notification service, so it follows the first frame off the main thread.
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                deleteLegacyAnalysisChannel(this@MainActivity)
-            }
-        }
         // The one-time parallel true-peak index starts from the `onAudioGranted` callback that `appRoot` receives,
         // once a music source is readable, because a start here on a first launch finds no library before access.
         // Ask for the notification permission once, when the analysis that just started reports its first total.

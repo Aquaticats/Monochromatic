@@ -1,6 +1,6 @@
 // A session is the platform-independent value restored before Android scans its
 // library. Android persists the library grant separately, so this record stores only
-// selected-track identity and the name the app showed for it, resume state, volume,
+// selected-track identity and the name the app showed for it, resume state,
 // and one playback mode.
 
 // What:     `package ...core` places this pure value beside Queue and PlaybackMode.
@@ -24,7 +24,6 @@ package dev.monochromatic.musicplayer.core
 //   readonly selected: string | null;
 //   readonly selectedDisplay: string | null;
 //   readonly positionSecs: number;
-//   readonly volume: number;
 //   readonly playbackMode: PlaybackMode;
 // };
 // ```
@@ -41,7 +40,7 @@ data class Session(
     val selected: String? = null,
 
     // What:     `String?` is nullable text, so `selectedDisplay` holds the display path the library showed for the
-    //           selected track, or null when nothing is selected or the store predates this field.
+    //           selected track, or null when nothing is selected.
     // Why:      A Play request reaches a restarted service before any scan has delivered the library, and the media
     //           notification has to name the track it resumes; this is the name the app already showed for it.
     // Gotcha:   `selected` is the identity the resume opens the file by; this is only a label, and the scan's own
@@ -65,17 +64,6 @@ data class Session(
     // ```
     /** Resume position in seconds. */
     val positionSecs: Double = 0.0,
-
-    // What:     `Float` is Kotlin's 32-bit floating type; `Double` is its wider
-    //           sibling.
-    // Why:      Volume matches the 32-bit audio path and needs no Double precision.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // readonly volume: number;
-    // ```
-    /** Output gain from zero to one. */
-    val volume: Float = 1.0f,
 
     // What:     `PlaybackMode` is the closed four-state enum from the sibling file.
     // Why:      One value, rather than shuffle plus a boolean, makes exactly one

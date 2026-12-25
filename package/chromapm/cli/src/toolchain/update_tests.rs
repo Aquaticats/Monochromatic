@@ -33,7 +33,11 @@ use super::lock_cmd::{
 };
 use super::model::{
     Artifact,
+    Declaration,
+    LockedTool,
+    Options,
     Request,
+    Route,
 };
 use super::scope::ScopeKind;
 use super::scope::{
@@ -1265,3 +1269,110 @@ fn an_install_after_a_run_that_held_a_tool_asks_for_the_row_the_lock_keeps() {
 }
 
 //endregion a tool whose lookup fails and the row the lock keeps
+
+#[test]
+fn an_update_of_the_session_manager_plugin_finds_nothing_newer() {
+    let directory = crate::test_scratch::scratch();
+    let home = directory.path().join("home");
+    let root = directory.path().join("work");
+    fs::create_dir_all(&home).expect("make the home");
+    fs::create_dir_all(&root).expect("make the worktree");
+    let env = EnvMap::from_pairs(&[("HOME", home.to_str().expect("utf-8"))]);
+    let scope = super::scope::repo_scope(&root, &env).expect("a scope");
+    let plan_text = r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "session-manager-plugin": {
+      "request": "session-manager-plugin@latest",
+      "route": "deb",
+      "os": ["linux"],
+      "bins": ["session-manager-plugin"],
+      "options": {
+        "debProgram": "usr/local/sessionmanagerplugin/bin/session-manager-plugin"
+      }
+    }
+  }
+}
+"#;
+    fs::write(&scope.plan_file, plan_text).expect("write the plan");
+    let options: Options = Options {
+        deb_program: Some("usr/local/sessionmanagerplugin/bin/session-manager-plugin".to_string()),
+        ..Options::default()
+    };
+    let declaration: Declaration = Declaration {
+        id: "session-manager-plugin".to_string(),
+        request: Request::parse("session-manager-plugin@latest").expect("the request parses"),
+        route: Route::Deb,
+        manager: None,
+        package_id: None,
+        bins: vec!["session-manager-plugin".to_string()],
+        os: Some(vec![super::model::OsFamily::Linux]),
+        env: Vec::new(),
+        options,
+    };
+    let locked: Lock = Lock {
+        tools: vec![LockedTool {
+            declaration,
+            version: "1.2.936.0".to_string(),
+            artifacts: vec![
+                (
+                    "linux-arm64".to_string(),
+                    Artifact {
+                        url: "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb".to_string(),
+                        sha256: sha256_hex(b"arm package"),
+                    },
+                ),
+                (
+                    "linux-arm64-musl".to_string(),
+                    Artifact {
+                        url: "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb".to_string(),
+                        sha256: sha256_hex(b"arm package"),
+                    },
+                ),
+                (
+                    "linux-x64".to_string(),
+                    Artifact {
+                        url: "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb".to_string(),
+                        sha256: sha256_hex(b"x86 package"),
+                    },
+                ),
+                (
+                    "linux-x64-musl".to_string(),
+                    Artifact {
+                        url: "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb".to_string(),
+                        sha256: sha256_hex(b"x86 package"),
+                    },
+                ),
+            ],
+        }],
+    };
+    fs::write(&scope.lock_file, render_lock(&locked)).expect("write the lock");
+    let before = fs::read_to_string(&scope.lock_file).expect("read the lock");
+    let http = FakeHttp::new();
+    http.serve(
+        "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/VERSION",
+        b"1.2.936.0",
+    );
+    http.serve(
+        "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb",
+        b"x86 package",
+    );
+    http.serve(
+        "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb",
+        b"arm package",
+    );
+    let runner = FakeRunner::new();
+    let report = run_update(&scope, &env, &runner, &http, &linux(), false).expect("a report");
+    assert_eq!(
+        outcome_of(&report, "session-manager-plugin"),
+        &OutcomeKind::Unchanged
+    );
+    assert!(
+        !report.wrote,
+        "nothing moved, so the lock is not written again"
+    );
+    assert_eq!(
+        fs::read_to_string(&scope.lock_file).expect("read the lock"),
+        before
+    );
+}

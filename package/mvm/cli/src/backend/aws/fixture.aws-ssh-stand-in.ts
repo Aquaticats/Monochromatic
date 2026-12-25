@@ -30,6 +30,16 @@ import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
+import {
+  answerStandInGuestCommand,
+  answerStandInGuestCopy,
+  answerStandInGuestPush,
+} from '../gcloud/fixture.gcloud-guest-files.ts';
+
+/**
+ How long the plugin that never ends by itself stays: one hour, far above the ten seconds a test gives it to go.
+ */
+const LONGER_THAN_ANY_TEST_MS = 3_600_000;
 
 /**
  Directory holding the case's state.
@@ -307,6 +317,12 @@ async function main(): Promise<void> {
   const machines: Readonly<Record<string, unknown>> = isRecord(parsed.machines,)
     ? parsed.machines
     : {};
+  /**
+   Folder standing for the guest's files, when the case names one.
+   */
+  const guestFolder = ((typeof parsed.guestFolder) === 'string')
+    ? parsed.guestFolder
+    : undefined;
 
   /**
    The proxy command among the options.
@@ -376,16 +392,31 @@ async function main(): Promise<void> {
       from = '',
       to = '',
     ] = argv.slice(-2,);
-    await copyFile(
-      placeOf({
-        guest,
-        word: from,
-      },),
-      placeOf({
-        guest,
-        word: to,
-      },),
-    );
+    if (guestFolder !== undefined) {
+      await (to.startsWith('ubuntu@i-',)
+        ? answerStandInGuestPush({
+          destination: to,
+          folder: guestFolder,
+          source: from,
+        },)
+        : answerStandInGuestCopy({
+          destination: to,
+          folder: guestFolder,
+          source: from,
+        },));
+    }
+    else {
+      await copyFile(
+        placeOf({
+          guest,
+          word: from,
+        },),
+        placeOf({
+          guest,
+          word: to,
+        },),
+      );
+    }
   }
   else {
     if ((machines.leavesProcess === true) || (machines.pluginNeverEnds === true)) {
@@ -409,6 +440,24 @@ async function main(): Promise<void> {
         process.stdout
           .write('us-east-1a',);
       }
+    }
+    else if (guestFolder !== undefined) {
+      /**
+       Folder of the guest's own stand-in programs, such as `git`.
+       */
+      const guestBin = join(
+        guestFolder,
+        'bin',
+      );
+      await answerStandInGuestCommand({
+        // The guest script resets PATH to the fixed tool folders; its own bin
+        // folder goes first so the stand-in `git` wins over the host's.
+        command: command.replaceAll(
+          'export PATH=/usr/local/bin',
+          `export PATH=${guestBin}:/usr/local/bin`,
+        ),
+        folder: guestFolder,
+      },);
     }
     else {
       /**
@@ -440,11 +489,8 @@ if ((tool === 'hold') || (tool === 'hold-forever')) {
       ),
       String(process.pid,),
     );
-    // Never ends by itself: only a signal or the end of the group it stands in ends it.
-    await once(
-      process.stdout,
-      'drain',
-    );
+    // Stays far longer than any test waits, so in a test only a signal or the end of the group it stands in ends it.
+    await delay(LONGER_THAN_ANY_TEST_MS,);
   }
   else {
     // Stands for the Session Manager plugin that outlives `ssh` and keeps the stream until released.

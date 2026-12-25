@@ -141,7 +141,11 @@ internal fun cacheMetasOf(tracks: List<Track>): (Int) -> TrackFingerprint.CacheM
     if (tracks is PageTracks && paged != null) {
         return { index -> paged.factsAt(tracks.libraryIndexAt(index), "").cacheMeta() }
     }
-    return { index -> TrackCacheMetadata.of(tracks[index].uri) }
+    return { index ->
+        /** Address of the row's track. */
+        val uri: String = tracks[index].uri
+        TrackCacheMetadata.of(uri) ?: OpenedSongsCache.metaOf(uri)
+    }
 }
 
 /**
@@ -151,21 +155,6 @@ internal fun cacheMetasOf(tracks: List<Track>): (Int) -> TrackFingerprint.CacheM
 internal fun signatureOfFacts(sizeBytes: Long, modifiedMs: Long): Long =
     TrackSignatures.signatureOf(sizeBytes = sizeBytes, modifiedMs = wholeSecondMillis(modifiedMs))
 
-/**
- * The signature over the time to the millisecond, or 0 when the time is a whole second and so has no signature of
- * its own. Versions up to 0.1.21 kept the analysis' record under this one.
- */
-internal fun exactSignatureOfFacts(sizeBytes: Long, modifiedMs: Long): Long =
-    if (wholeSecondMillis(modifiedMs) == modifiedMs) {
-        0L
-    } else {
-        TrackSignatures.signatureOf(sizeBytes = sizeBytes, modifiedMs = modifiedMs)
-    }
-
 /** The signature of the row at [position]. */
 internal fun PackedTracks.signatureAt(position: Int): Long =
     signatureOfFacts(sizeBytesAt(position), modifiedMsAt(position))
-
-/** The millisecond signature of the row at [position], or 0. */
-internal fun PackedTracks.exactSignatureAt(position: Int): Long =
-    exactSignatureOfFacts(sizeBytesAt(position), modifiedMsAt(position))

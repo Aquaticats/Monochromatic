@@ -499,19 +499,19 @@ fn create_log_directory(log_dir: &str) -> Result<(), GuestScriptRefusal> {
 ///  `backend` is the full record and `environment` supplies home and override;
 ///  the result owns the provider word or empty text.
 /// Why:
-///  A libvirt machine made by `local-beam-gcloud` answers the run's name,
+///  A libvirt machine made by `auto` answers the run's name,
 ///  while cloud providers answer `mvm-<name>`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const provider = backend.kind === 'local-beam-gcloud' ? recordedProviderOf({ name }) : '';
+/// const provider = backend.kind === 'auto' ? recordedProviderOf({ name }) : '';
 /// ```
 fn virtual_provider_word(
     backend: &git_policy_cli_container_tests::guest_options_backend::GuestBackend,
     name: &str,
     environment: &RemovalForceCliEnvironment,
 ) -> String {
-    if backend.kind != GuestBackendKind::LocalBeamGcloud {
+    if backend.kind != GuestBackendKind::AsksEachPlaceInTurn {
         return String::new();
     }
     // What: Resolve the provider record folder from home and the override.
@@ -610,7 +610,7 @@ pub fn run_removal_force_command<Runner: ProgramRunner, Reporter: GuestRunReport
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const provider = backend.kind === 'local-beam-gcloud' ? recordedProviderOf({ name }) : '';
+    // const provider = backend.kind === 'auto' ? recordedProviderOf({ name }) : '';
     // ```
     let provider: String = virtual_provider_word(
         &resolved.backend,
