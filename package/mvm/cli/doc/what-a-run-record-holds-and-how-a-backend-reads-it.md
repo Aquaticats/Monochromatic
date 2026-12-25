@@ -9,7 +9,8 @@ because its caller is gone:
 its numbers would go into this same run-records folder,
 written by the sweep under the job stored in the run-owned provider record and only if that record also kept the job key.
 
-`mvm run` and `mvm run-commit` on a rented machine read these records when the caller writes neither `--vcpus` nor `--memory`:
+`mvm run` and `mvm run-commit` on a rented machine read these records when the caller
+writes neither `--vcpus` nor `--memory`:
 they take the size at which the job cost least so far,
 setup included,
 through one pure choice every rented provider shares
@@ -19,7 +20,8 @@ both numbers and each alone,
 and containers and local machines (podman,
 libvirt,
 beam-container,
-gcloud-run) keep their defaults because nothing is rented there.
+gcloud-run)
+keep their defaults because nothing is rented there.
 With no record of the job the default floors of 4 vCPUs and 8 GiB stay as they were.
 
 ## The file
@@ -116,7 +118,8 @@ malformed or foreign record file is no history and never an error;
 only records whose job matches the asked job are kept.
 A container or local machine keeps its defaults and reads none of this.
 
-Only records with `status` zero — runs whose command did not fail — a measured `usage`
+Only records with `status` zero (runs whose command did not fail),
+a measured `usage`
 and a `cost` count.
 Costs are compared in one currency:
 the caller's when named,
