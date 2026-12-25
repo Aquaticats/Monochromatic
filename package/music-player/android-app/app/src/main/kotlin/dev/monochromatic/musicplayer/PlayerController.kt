@@ -2203,7 +2203,7 @@ class PlayerController(private val engine: AudioEngine) {
      * visit: OutsideVisit | null
      * ```
      */
-    var visit: OutsideVisit? by mutableStateOf(null)
+    internal var visit: OutsideVisit? by mutableStateOf(null)
 
     /**
      * What:     The folder whose list is shown, as `listsFolder` was told it.

@@ -92,10 +92,10 @@ internal const val OPENED_SONGS_NAME: String = "Opened songs"
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * type OutsideVisit = { name: string; lent: boolean };
+ * type OutsideVisit = { name: string; lent: boolean; folder: OutsideFolder | null };
  * ```
  */
-data class OutsideVisit(val name: String, val lent: Boolean)
+internal data class OutsideVisit(val name: String, val lent: Boolean, val folder: OutsideFolder? = null)
 
 /**
  * What:     While a visit is showing, stores the volume and playback mode and says it did; otherwise stores
@@ -196,7 +196,7 @@ internal class OutsideOpening(
             withoutARealFolder(tracks, lent)
             return true
         }
-        controller.visit = OutsideVisit(name = folder.name, lent = false)
+        controller.visit = OutsideVisit(name = folder.name, lent = false, folder = folder)
         if (allListed && folder.key == controller.listedFolder()) {
             Log.i(TAG, "the folder of the opened songs is open already: ${folder.key}")
             return true
@@ -246,7 +246,7 @@ internal class OutsideOpening(
      */
     private suspend fun showFolder(folder: OutsideFolder, opened: List<Track>) {
         /** The tracks of the folder. */
-        val listing: List<Track> = withContext(Dispatchers.IO) { listingOf(folder) }
+        val listing: List<Track> = withContext(Dispatchers.IO) { listingOfOutsideFolder(context, folder) }
         if (listing.isEmpty()) {
             Log.w(TAG, "the folder did not list; the opened songs stay alone: ${folder.key}")
             return
@@ -263,28 +263,6 @@ internal class OutsideOpening(
         Log.i(TAG, "the folder of the opened songs holds ${whole.size} tracks: ${folder.key}")
     }
 
-    /**
-     * What:     The tracks of a folder. For the chosen folder itself the list it keeps is read, which is far
-     *           quicker than listing it; any other folder is listed. `await()` waits for a value being read.
-     * Why:      A chosen folder can hold very many songs.
-     *
-     * In TS you'd write (pseudocode):
-     * ```ts
-     * async function listingOf(folder: OutsideFolder): Promise<Track[]>
-     * ```
-     */
-    private suspend fun listingOf(folder: OutsideFolder): List<Track> {
-        /** Whether the folder is the granted tree itself. */
-        val isRoot: Boolean = folder.documentId == DocumentsContract.getTreeDocumentId(folder.tree)
-        if (isRoot && folder.tree == LibraryRoot.rememberedRoot(context)) {
-            /** The list the folder keeps of itself. */
-            val kept: List<Pair<String, String>> = MusicFolderProcessOwner.fileListOf(context, folder.tree).await()
-            if (kept.isNotEmpty()) {
-                return rowsOfFileList(kept, facts = emptyMap(), unit = "")
-            }
-        }
-        return SafTreeSource.query(context.contentResolver, folder.tree, startDocumentId = folder.documentId).tracks
-    }
 
     /**
      * What:     The address the loaded track already has, when it names the same document as this song; else
@@ -304,4 +282,27 @@ internal class OutsideOpening(
             DocumentsContract.isDocumentUri(context, address) &&
             DocumentsContract.getDocumentId(address) == song.documentId
     }
+}
+
+/**
+ * What:     The tracks of a folder. For the chosen folder itself the list it keeps is read, which is far
+ *           quicker than listing it; any other folder is listed. `await()` waits for a value being read.
+ * Why:      A chosen folder can hold very many songs.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * async function listingOf(folder: OutsideFolder): Promise<Track[]>
+ * ```
+ */
+internal suspend fun listingOfOutsideFolder(context: Context, folder: OutsideFolder): List<Track> {
+    /** Whether the folder is the granted tree itself. */
+    val isRoot: Boolean = folder.documentId == DocumentsContract.getTreeDocumentId(folder.tree)
+    if (isRoot && folder.tree == LibraryRoot.rememberedRoot(context)) {
+        /** The list the folder keeps of itself. */
+        val kept: List<Pair<String, String>> = MusicFolderProcessOwner.fileListOf(context, folder.tree).await()
+        if (kept.isNotEmpty()) {
+            return rowsOfFileList(kept, facts = emptyMap(), unit = "")
+        }
+    }
+    return SafTreeSource.query(context.contentResolver, folder.tree, startDocumentId = folder.documentId).tracks
 }

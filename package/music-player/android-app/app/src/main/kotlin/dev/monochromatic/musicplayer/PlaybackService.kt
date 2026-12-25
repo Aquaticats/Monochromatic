@@ -2304,6 +2304,29 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
+     * What:     Lists the folder of a visit again and takes its changes into the shown list.
+     * Why:      A song trashed or added there shows as in any folder.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function rescanVisitedFolder(folder: OutsideFolder): void
+     * ```
+     */
+    private fun rescanVisitedFolder(folder: OutsideFolder) {
+        if (loadJob?.isActive == true || outsideOpening?.isActive == true) return
+        loadJob = launchLoad {
+            /** The library as the rescan begins: what leaves it while the listing is read stays gone. */
+            val since: LibraryAsItWas = controller.libraryNow()
+            /** The visited folder's tracks now. */
+            val tracks: List<Track> =
+                withContext(Dispatchers.IO) { listingOfOutsideFolder(this@PlaybackService, folder) }
+            if (tracks.isNotEmpty()) {
+                controller.reconcileFromScan(tracks, since = since)
+            }
+        }
+    }
+
+    /**
      * Defines rescan behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
@@ -2320,6 +2343,20 @@ class PlaybackService : MediaSessionService() {
         // A track that waits for its card must not be taken for one that left the library; the return lists anew.
         if (controller.waitsForAVolume()) return
         // A lost grant or another folder is followed here; it returns at once.
+        // What:     During a visit a rescan lists the visited folder, or nothing when the songs have none.
+        // Why:      A rescan of the person's own folder would put its tracks in the place of the opened songs
+        //           and stop them (seen on the emulator).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (controller.visit) { if (controller.visit.folder) relist(controller.visit.folder); return; }
+        // ```
+        /** The visit that is showing, or null. */
+        val visit: OutsideVisit? = controller.visit
+        if (visit != null) {
+            visit.folder?.let { folder -> rescanVisitedFolder(folder) }
+            return
+        }
         MusicFolderProcessOwner.followRememberedFolder(this)
         // What:     `if (loadJob?.isActive == true) return` bails when a load/reload/restore (or
         //           a prior rescan) is still running. `loadJob?.isActive` is the coroutine's
