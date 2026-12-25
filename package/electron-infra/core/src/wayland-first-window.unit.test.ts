@@ -8,9 +8,11 @@
 import {
   chmod,
   mkdir,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
 
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
@@ -43,6 +45,17 @@ const MOST_TIMES = 3;
  Longest one case may run: the slow app takes every turn it is allowed.
  */
 const CASE_LIMIT_MS = 60_000;
+
+/**
+ How long after a comparison its hosted process may still be there, in milliseconds: it looks every tenth of a second
+ whether anyone is left to stop it.
+ */
+const LEFT_BEHIND_AFTER_MS = 5_000;
+
+/**
+ How long is left between two looks for a process that should be gone, in milliseconds.
+ */
+const LOOK_AGAIN_MS = 50;
 
 /**
  Writes an executable Node script.
@@ -86,27 +99,32 @@ async function makeStandIns(): Promise<AsyncDisposable & {
    */
   const pidPath = join(directory.path, 'app.pid',);
   /**
-   The stand-in compositor: it runs the hosted command with a display of its own, lists a window while the app's process
-   lives, and ends with the hosted command's status.
+   The stand-in compositor: it runs the hosted command with a display of its own, says that command's process id, lists
+   a window while the app's process lives, and ends with the hosted command's status. When a file named `die` lies in
+   its folder, it ends at its first listed window instead, leaving the hosted command behind, as a compositor that
+   crashed would.
    */
   const compositor = join(directory.path, 'compositor',);
   await writeStandIn(compositor, [
     "const { createServer } = require('node:net');",
     "const { spawn } = require('node:child_process');",
-    "const { readFileSync } = require('node:fs');",
+    "const { existsSync, readFileSync, writeFileSync } = require('node:fs');",
     'const argv = process.argv.slice(2);',
     "const socketPath = argv[argv.indexOf('--socket') + 1];",
     "const hosted = argv.slice(argv.indexOf('--') + 1);",
     `function appRuns() { try { process.kill(Number(readFileSync(${JSON.stringify(pidPath,)}, 'utf8')), 0); return true; } catch { return false; } }`,
     'const server = createServer((connection) => {',
     "  connection.setEncoding('utf8');",
+    "  connection.on('error', () => {});",
     "  connection.once('data', (chunk) => {",
+    `    if (appRuns() && existsSync(${JSON.stringify(join(directory.path, 'die',),)})) process.exit(3);`,
     String.raw`    if (String(chunk).trim() === 'windows') connection.end(appRuns() ? 'ok 1 stand-in window\n' : 'ok 0\n');`,
     String.raw`    else connection.end('ok\n');`,
     '  });',
     '});',
     'server.listen(socketPath, () => {',
     "  const host = spawn(hosted[0], hosted.slice(1), { env: { ...process.env, WAYLAND_DISPLAY: 'wayland-stand-in', DBUS_SESSION_BUS_ADDRESS: 'unix:path=/stand-in' }, stdio: 'inherit' });",
+    `  writeFileSync(${JSON.stringify(join(directory.path, 'hosted.pid',),)}, String(host.pid));`,
     "  host.on('exit', (code) => { server.close(); process.exit(code ?? 1); });",
     '});',
   ],);
@@ -137,7 +155,9 @@ async function makeStandIns(): Promise<AsyncDisposable & {
 }
 
 /**
- Times the stand-in app given these variables.
+ Times the stand-in app.
+
+ @param standIns - the stand-in compositor and app
 
  @param appEnvironment - variables the app under test reads
 
@@ -145,11 +165,18 @@ async function makeStandIns(): Promise<AsyncDisposable & {
 
  @example
  ```ts
- await timedStandIn({});
+ await comparisonSaid({ standIns, appEnvironment: {}, });
  ```
  */
-async function timedStandIn(appEnvironment: Readonly<Record<string, string>>,): Promise<string> {
-  await using standIns = await makeStandIns();
+async function comparisonSaid(
+  {
+    standIns,
+    appEnvironment,
+  }: {
+    readonly standIns: Awaited<ReturnType<typeof makeStandIns>>;
+    readonly appEnvironment: Readonly<Record<string, string>>;
+  },
+): Promise<string> {
   try {
     await expectFirstWindowWithinTimesOfSmallest({
       what: 'the stand-in app',
@@ -167,6 +194,61 @@ async function timedStandIn(appEnvironment: Readonly<Record<string, string>>,): 
   catch (error) {
     return Error.isError(error,) ? `${error.name}: ${error.message}` : String(error,);
   }
+}
+
+/**
+ Times the stand-in app given these variables, in stand-ins of its own.
+
+ @param appEnvironment - variables the app under test reads
+
+ @returns what was thrown, or an empty string when the comparison passed
+
+ @example
+ ```ts
+ await timedStandIn({});
+ ```
+ */
+async function timedStandIn(appEnvironment: Readonly<Record<string, string>>,): Promise<string> {
+  await using standIns = await makeStandIns();
+  return await comparisonSaid({
+    standIns,
+    appEnvironment,
+  },);
+}
+
+/**
+ Says whether a process ends within the time given to it.
+
+ @param pid - its process number
+
+ @returns whether it is gone before the deadline
+
+ @example
+ ```ts
+ await endsSoon(process.pid,); // false
+ ```
+ */
+async function endsSoon(pid: number,): Promise<boolean> {
+  /**
+   When a process still there counts as left behind.
+   */
+  const deadline = performance.now() + LEFT_BEHIND_AFTER_MS;
+  while (performance.now() < deadline) {
+    try {
+      process.kill(
+        pid,
+        0,
+      );
+    }
+    catch (error) {
+      // ESRCH: there is no process of that number any more.
+      if (Error.isError(error,) && ('code' in error) && (error.code === 'ESRCH')) return true;
+      throw error;
+    }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the pause between two looks.
+    await wait(LOOK_AGAIN_MS,);
+  }
+  return false;
 }
 
 await describe({
@@ -194,6 +276,31 @@ await describe({
       timeout: CASE_LIMIT_MS,
       fn: async () => {
         expect(await timedStandIn({ STAND_IN_ENDS: '1', },),).toContain('ended before it opened a window',);
+      },
+    },),
+    it({
+      name: 'leaves no hosted process behind when the compositor dies under it',
+      timeout: CASE_LIMIT_MS,
+      fn: async () => {
+        await using standIns = await makeStandIns();
+        await writeFile(
+          join(
+            standIns.root,
+            'die',
+          ),
+          '',
+        );
+        expect(await comparisonSaid({
+          standIns,
+          appEnvironment: {},
+        },),).not.toBe('',);
+        expect(await endsSoon(Number(await readFile(
+          join(
+            standIns.root,
+            'hosted.pid',
+          ),
+          'utf8',
+        ),),),).toBe(true,);
       },
     },),
   ],

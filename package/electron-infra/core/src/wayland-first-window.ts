@@ -51,23 +51,23 @@ import {
 //region Constants
 
 /**
- How long the hosted process waits to be told to stop before it ends on its own, in milliseconds: longer than the push
- checks let one package's task run (`TASK_LIMIT_MILLISECONDS`, twenty minutes, in `monorepo-task/core-exec`), so that a
- test that was killed leaves no process for good.
- */
-const HOSTED_PROCESS_LIMIT_MS = 1_800_000;
-
-/**
  What the hosted Node process runs: it writes the display and the session bus the compositor gave it into the file it is
  given, which appears whole, and ends with status 0 once a file of that name with `.stop` after it is there, so that the
- compositor ends with status 0 too and kills nothing.
+ compositor ends with status 0 too and kills nothing. It also ends, with status 1, when the session file, the test
+ process whose number it was given or its compositor is gone. A process left behind holds the test's output open, and
+ the push checks then wait for it to the end of their limit and say nothing of what failed.
  */
 const TELL_THE_SESSION = [
   "const { existsSync, renameSync, writeFileSync } = require('node:fs');",
-  "writeFileSync(process.argv[1] + '.new', JSON.stringify([process.env.WAYLAND_DISPLAY, process.env.DBUS_SESSION_BUS_ADDRESS]));",
-  "renameSync(process.argv[1] + '.new', process.argv[1]);",
-  "setInterval(() => { if (existsSync(process.argv[1] + '.stop')) process.exit(0); }, 100);",
-  `setTimeout(() => process.exit(1), ${String(HOSTED_PROCESS_LIMIT_MS,)});`,
+  'const [sessionPath, testPid] = process.argv.slice(1);',
+  'const compositorPid = process.ppid;',
+  "writeFileSync(sessionPath + '.new', JSON.stringify([process.env.WAYLAND_DISPLAY, process.env.DBUS_SESSION_BUS_ADDRESS]));",
+  "renameSync(sessionPath + '.new', sessionPath);",
+  'function testRuns() { try { process.kill(Number(testPid), 0); return true; } catch { return false; } }',
+  'setInterval(() => {',
+  "  if (existsSync(sessionPath + '.stop')) process.exit(0);",
+  '  if (!existsSync(sessionPath) || !testRuns() || process.ppid !== compositorPid) process.exit(1);',
+  '}, 100);',
 ].join('\n',);
 
 //endregion Constants
@@ -255,6 +255,7 @@ export async function expectFirstWindowWithinTimesOfSmallest(
       '--eval',
       TELL_THE_SESSION,
       sessionPath,
+      String(process.pid,),
     ],
     {
       env: sessionEnv,
