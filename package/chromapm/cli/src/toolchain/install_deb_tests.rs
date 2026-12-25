@@ -8,10 +8,10 @@
 use std::fs;
 /// Imports `Write` from `std::io` for the gzip encoder.
 use std::io::Write;
-/// Imports `Command` from `std::process` to make an xz data.tar through the same system program the reader uses.
-use std::process::Command;
 /// Imports `Path` and `PathBuf` from `std::path`.
 use std::path::PathBuf;
+/// Imports `Command` from `std::process` to make an xz data.tar through the same system program the reader uses.
+use std::process::Command;
 
 /// Imports `Compression` and `GzEncoder` from `flate2`,
 /// the same gzip encoder the crate already depends on.
@@ -254,7 +254,6 @@ fn a_package(
         ("data.tar.gz", &data),
     ]);
 }
-
 
 /// What:
 /// A package whose data archive is compressed by the system `xz` program.
@@ -571,6 +570,10 @@ fn a_zstd_data_tar_is_refused_by_name() {
     let package: Vec<u8> = ar_archive(&[("data.tar.zst", b"not unpacked")]);
     let (directory, result) = unpack_fixture(&package);
     let error: ToolchainError = result.expect_err("the zstd package is refused");
-    assert!(refusal_text(&error).contains("data.tar.zst"), "{}", refusal_text(&error));
+    assert!(
+        refusal_text(&error).contains("data.tar.zst"),
+        "{}",
+        refusal_text(&error)
+    );
     assert!(!directory.path().join("into").join(DEB_BIN).exists());
 }
