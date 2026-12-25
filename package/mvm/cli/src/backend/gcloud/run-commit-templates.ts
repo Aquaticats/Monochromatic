@@ -16,7 +16,7 @@ import { listGcloudDisks, } from './machine-presence.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
   endExpiredKeptDisksInBackground,
-  isExpiredUnusedKeptRunCommitDisk,
+  isExpiredKeptTemplateDisk,
 } from './run-commit-kept-disk-expiry.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
 import {
@@ -132,7 +132,7 @@ export async function listGcloudRunCommitTemplates({
     project,
     zones,
   },)) {
-    if (isExpiredUnusedKeptRunCommitDisk({
+    if (isExpiredKeptTemplateDisk({
       disk,
       nowMs,
     },))
@@ -184,7 +184,7 @@ export async function findGcloudRunCommitTemplateDisk({
     zones,
   },)).filter(function sameName(disk,) {
     return (disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === templateName)
-      && (!isExpiredUnusedKeptRunCommitDisk({
+      && (!isExpiredKeptTemplateDisk({
         disk,
         nowMs,
       },));
@@ -240,7 +240,7 @@ export async function gcloudRunCommitTemplateLines({
   },);
   return disks
     .filter(function isKept(disk,) {
-      return !isExpiredUnusedKeptRunCommitDisk({
+      return !isExpiredKeptTemplateDisk({
         disk,
         nowMs,
       },);

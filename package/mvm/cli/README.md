@@ -928,9 +928,7 @@ the message holds what each answered and what stands at the path on the machine
 (`namei --long` and `ls -l`,
 read as root),
 and the machine is destroyed only after that.
-A kept template disk expires 24 hours after its last use
-(its last detach time,
-or its creation time when no machine detached it yet),
+A kept template disk expires 24 hours after it was made,
 the owner's decision of 2026-12-23
 ("We make every such image expire in 24h - this is also to ensure the image never gets too stale.")
 that stored dev-tools images follow too.
@@ -944,7 +942,14 @@ while two commands at once each ignore the other's removal refusal.
 A disk attached to a machine,
 a disk without both `mvm=true` and a non-empty `mvm-template` label,
 or one whose template name a live local `run-commit` holds the lock for is
-never touched.
+never touched by the background sweep;
+a run holding its own template's lock still replaces its own disk older than a
+day.
+A background removal that fails leaves one line in mvm's log folder,
+and the next command that lists disks names once how many failed and the last
+reason.
+From another computer a run whose kept disk was deleted just before it attaches
+it meets a template whose disk is gone and prepares a new one.
 When a region's disk limit is near,
 less than one disk's room left under the quota the provider reports,
 a run goes on without keeping its new template disk,

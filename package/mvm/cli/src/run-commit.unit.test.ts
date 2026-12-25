@@ -3065,7 +3065,7 @@ await describe({
                     zone: 'northamerica-northeast1-a',
                   },
                   {
-                    creationTimestamp: oldTime,
+                    creationTimestamp: freshTime,
                     labels: { 'mvm-template': 'fresh-template', mvm: 'true', },
                     lastDetachTimestamp: freshTime,
                     name: 'mvm-fresh-template',

@@ -18,7 +18,8 @@ import {
 import { removeGoneRunMachines, } from './run-commit-gone-run-machines.ts';
 import {
   endExpiredKeptDisksInBackground,
-  isExpiredKeptTemplateDisk,
+  isExpiredUnusedKeptRunCommitDisk,
+  reportBackgroundRemovalFailures,
 } from './run-commit-kept-disk-expiry.ts';
 import {
   isRunCommitDiskOfThisHost,
@@ -227,6 +228,7 @@ export async function takeOverLeftoverDisks({
   /**
    Disks the zones hold as the run starts.
    */
+  reportBackgroundRemovalFailures({ rl, },);
   const listed = await listGcloudDisks({
     project,
     zones,
@@ -273,9 +275,10 @@ export async function takeOverLeftoverDisks({
        */
       const templateName = disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '';
       if ((templateName === runName)
-        && isExpiredKeptTemplateDisk({
+        && isExpiredUnusedKeptRunCommitDisk({
           disk,
           nowMs: Date.now(),
+          ownTemplateName: runName,
         },)) {
         rl.info(`removing the expired kept run-commit template disk ${disk.name} in ${disk.zone} so this run prepares a fresh one`,);
         try {

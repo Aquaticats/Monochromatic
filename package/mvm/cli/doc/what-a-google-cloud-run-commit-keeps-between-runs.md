@@ -73,9 +73,7 @@ single-writer attachment and reported as a busy template without deleting the di
 The local lock under `~/.local/share/mvm/run-commit-locks/` keeps two callers on
 one host apart before either asks a provider.
 
-A kept template disk expires 24 hours after its last use
-(its last detach time,
-or its creation time when no machine detached it yet),
+A kept template disk expires 24 hours after it was made,
 the owner's decision of 2026-12-23
 ("We make every such image expire in 24h - this is also to ensure the image never gets too stale.")
 that stored dev-tools images also follow.
@@ -87,7 +85,14 @@ nobody waits for that removal and a refused removal never fails the command.
 A disk attached to a machine,
 one without both `mvm=true` and a non-empty `mvm-template` label,
 or one whose template name a live local `run-commit` holds the lock for is never
-touched.
+touched by the background sweep;
+a run holding its own template's lock still replaces its own disk older than a
+day.
+A failed background removal appends one line to mvm's log folder,
+and the next
+command that lists disks says once how many failed and the last reason.
+From another computer a run whose kept disk was deleted just before it attaches
+it meets a template whose disk is gone and prepares a new one.
 When a region's disk limit is near
 (less than one disk's room left under the quota `gcloud compute regions describe`
 reports),

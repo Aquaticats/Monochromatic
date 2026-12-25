@@ -5,6 +5,8 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import {
   iapNatPairLeftover,
@@ -21,7 +23,10 @@ import {
 } from './router-and-nat-records.ts';
 import { listRunCommitTemplateDisks, } from './run-commit-templates.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
-import { keptDiskAgeWords, } from './run-commit-kept-disk-expiry.ts';
+import {
+  keptDiskAgeWords,
+  reportBackgroundRemovalFailures,
+} from './run-commit-kept-disk-expiry.ts';
 import { resolveGcloudProject, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';
 import { resolveGcloudZones, } from './zones.ts';
@@ -32,6 +37,11 @@ import {
 } from '../stored-cloud-images/index.ts';
 import { listGcloudStoredImages, } from './stored-image-store.ts';
 import { storedImageKindWords, } from './cachyos-image-labels.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Helpers
 
@@ -80,6 +90,10 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
    Ordered zones searched for machines.
    */
   const zones = await resolveGcloudZones({ project, },);
+  /**
+   One line for background kept-disk removals that failed since the last report.
+   */
+  reportBackgroundRemovalFailures({ rl: l, },);
   /**
    Folders this host kept under names no machine still carries.
    */
