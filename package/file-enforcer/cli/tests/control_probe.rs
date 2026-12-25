@@ -101,12 +101,20 @@ fn control_counts() -> io::Result<()> {
     fs::create_dir_all(&runtime_base)?;
     let runtime = tempfile::tempdir_in(&runtime_base)?;
     fs::set_permissions(runtime.path(), fs::Permissions::from_mode(0o700))?;
-    fs::write(work.join("file-enforcer.config.jsonc"), "{\"rules\": []}")?
+    fs::write(work.join("file-enforcer.config.jsonc"), "{\"rules\": []}")?;
     fs::write(work.join("AGENTS.md"), "body\n")?;
     fs::write(work.join("CLAUDE.md"), "head\nbody\n")?;
     let help = counted(
         Path::new(env!("CARGO_BIN_EXE_file-enforcer")),
         &["--help"],
+        &root,
+        &home,
+        runtime.path(),
+        &work,
+    );
+    let version = counted(
+        Path::new(env!("CARGO_BIN_EXE_file-enforcer")),
+        &["--version"],
         &root,
         &home,
         runtime.path(),
@@ -121,6 +129,6 @@ fn control_counts() -> io::Result<()> {
         &work,
     );
     panic!(
-        "same program without the check path (`file-enforcer --help`):\n{help}\n\nempty program (`/usr/bin/true`):\n{empty}"
+        "same program without the check path (`file-enforcer --help`):\n{help}\n\nsame program, empty invocation (`file-enforcer --version`):\n{version}\n\nempty program (`/usr/bin/true`):\n{empty}"
     );
 }
