@@ -27,6 +27,11 @@ import {
   unnamedDecisionOf,
 } from './ci-push-checks-plan-packages.ts';
 import {
+  nameablePackagesOf,
+  namedPackagesDecisionOf,
+  requireNameablePackages,
+} from './ci-push-checks-plan-named-packages.ts';
+import {
   type ChangedPaths,
   type CheckDecision,
   type PushCheck,
@@ -145,6 +150,14 @@ export type PlanInput = {
    The checks a manual run names, none when it names none, which runs every check.
    */
   readonly namedChecks?: readonly string[];
+  /**
+   The package folders a manual run names, none when it names none, which runs every package of the named checks.
+   */
+  readonly namedPackages?: readonly string[];
+  /**
+   The folders whose `BUILD` file declares an Oxlint task, which a manual run may name for the Oxlint check.
+   */
+  readonly lintedFolders?: ReadonlySet<string>;
 };
 
 /**
@@ -203,6 +216,26 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       },)) throw new SelectionError(`the manual run names a check this workflow does not have: ${id}`,);
   }
   /**
+   The package folders a manual run names, which no other kind of run reads.
+   */
+  const namedPackages = input.kind === 'dispatch' ? input.namedPackages ?? [] : [];
+  /**
+   The folders each package-by-package check can check.
+   */
+  const nameable = nameablePackagesOf({
+    testedFolders: input.testablePackages
+      ?.tested
+      .keys()
+      ?? [],
+    cargoFolders: input.cargoFolders,
+    lintedFolders: input.lintedFolders ?? new Set<string>(),
+  },);
+  requireNameablePackages({
+    namedPackages,
+    namedChecks: [...named,],
+    nameable,
+  },);
+  /**
    The range of a cumulative comparison, read once because every check of one request compares against the same base.
    */
   const requestChanged = input.baseCommit === ''
@@ -239,10 +272,17 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     },);
     if (planner.present) {
       /**
-       The decision the check's own selection made, whose package list is carried in its own output line.
+       The decision the check's own selection made, or the named packages' when a manual run names some, whose package list
+       is carried in its own output line.
        */
-      const decided = await planner.value
-        .decision();
+      const decided = namedPackages.length > 0
+        ? namedPackagesDecisionOf({
+          id: check.id,
+          namedPackages,
+          checkable: nameable.get(check.id,) ?? new Set<string>(),
+        },)
+        : await planner.value
+          .decision();
       /**
        The carry token the quick job writes for this check.
        */
