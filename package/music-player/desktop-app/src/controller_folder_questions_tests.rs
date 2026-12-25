@@ -125,6 +125,8 @@ impl Rig {
     /// so a reading taken before
     /// this wait also counts the current track's worker and the sweep of the queue.
     fn finish_opening_measurements(&mut self) {
+        // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
+        self.controller.heard_until_sound = None;
         let deadline = Instant::now() + PROMPT;
         loop {
             self.controller.poll_pending_peak();
