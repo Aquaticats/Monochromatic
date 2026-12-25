@@ -417,11 +417,8 @@ pub fn observed_cargo_version(
     if is_repository_published(tool) {
         return winning_version(scope, tool);
     }
-    if let Some(locked) = recorded_version(
+    return recorded_version(
         &version_directory(&scope.toolchain_root, &crate_name, &tool.version),
         &crate_name,
-    ) {
-        return Some(locked);
-    }
-    return newest_installed(&scope.toolchain_root, &crate_name);
+    );
 }

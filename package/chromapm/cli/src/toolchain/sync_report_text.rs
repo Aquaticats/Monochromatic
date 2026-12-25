@@ -49,11 +49,10 @@ pub fn format_sync_report(report: &SyncReport) -> String {
         text.push_str(&format!("chromapm install: warning: {warning}\n"));
     }
     text.push_str(&format!(
-        "chromapm install: {} installed, {} unchanged, {} failed, {} stayed behind\n",
+        "chromapm install: {} installed, {} unchanged, {} failed\n",
         report.installed.len(),
         report.unchanged.len(),
-        report.failed.len(),
-        report.stayed_behind_tools.len()
+        report.failed.len()
     ));
     if !report.system_packages.is_empty() {
         text.push_str(&format!(

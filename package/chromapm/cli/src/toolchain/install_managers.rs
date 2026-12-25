@@ -221,22 +221,12 @@ pub fn install_uv(
     // const args = ['tool', 'install', '--force', whatToInstall];
     // ```
     let may_compile: bool = ctx.scope.compile_on_this_computer;
-    let args: Vec<&str> = vec!["tool", "install", "--force", &what_to_install];
-    // What: the request `uv` runs, with the compiler refusal folder first on `PATH` unless this run may compile.
-    // Why: uv's isolated build environment inherits this process's PATH and the variables build tools read,
-    //  so plain Python builds while every compiler a build might start fails with a line naming it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const request = mayCompile ? ctx.request(uvText, args) : RunRequest.new(uvText, args).withEnv(theEnvironmentThatRefusesCompilers(ctx.scope, ctx.env, theFolderThatRefusesCompilers(ctx.scope.stateDir)));
-    // ```
-    let request: RunRequest = if may_compile {
-        ctx.request(&uv_text, &args)
-    } else {
-        let folder: std::path::PathBuf = the_folder_that_refuses_compilers(&ctx.scope.state_dir)?;
-        let env = the_environment_that_refuses_compilers(ctx.scope, ctx.env, &folder);
-        RunRequest::new(&uv_text, &args).with_env(env)
-    };
+    let mut args: Vec<&str> = vec!["tool", "install", "--force"];
+    if !may_compile {
+        args.push("--no-build");
+    }
+    args.push(&what_to_install);
+    let request: RunRequest = ctx.request(&uv_text, &args);
     let outcome: RunOutcome = ctx.run(&request);
     if !outcome.succeeded() {
         let refused: Vec<String> = refused_compiler_lines(&outcome.stderr);
