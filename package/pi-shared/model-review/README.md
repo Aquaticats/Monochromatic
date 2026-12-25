@@ -54,8 +54,8 @@ instead of retrying a request for text the provider never sent.
 A genuinely omitted tool call still reports no tool call with the text the reviewer wrote.
 
 Complete attempt orchestration lives in the consumer:
-`package/pi-plugin/goal/src/review-runner.ts` runs `runGoalReviewerAttempt()`
-using these exports.
+`runGoalReviewerAttempt()` in `package/pi-plugin/goal/src/review-attempts.ts`
+runs one using these exports.
 
 ## Availability fallback
 
