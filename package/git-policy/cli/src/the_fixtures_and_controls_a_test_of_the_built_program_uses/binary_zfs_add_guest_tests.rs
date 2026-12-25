@@ -5335,6 +5335,10 @@ mod untouched_clone;
 #[path = "binary_zfs_add_settle_death_guest_tests.rs"]
 mod settle_death;
 
+/// The measurement of an add over a checkout that holds many large files.
+#[path = "binary_zfs_add_large_files_guest_tests.rs"]
+mod large_files;
+
 //endregion The grant split, as the delegated account
 
 /// Both files are written after the mount has recorded its untouched tree.
