@@ -271,7 +271,10 @@ export function startObservingPiRun({
           },);
         },
       ],
-      ['auto_retry_start', function onAutoRetryStart(): void { state.piRetryTurnOwed = true; },],
+      [
+        'auto_retry_start',
+        function onAutoRetryStart(): void { state.piRetryTurnOwed = true; },
+      ],
       [
         'tool_execution_start',
         function onToolStart({ event, }: { readonly event: PiRecord },): void {

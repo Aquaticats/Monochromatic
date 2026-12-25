@@ -359,9 +359,9 @@ export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean
 export async function playLastStretchAbort(command: PiRecord,): Promise<boolean> {
   if (
     (scenario !== CUT_CALL_THEN_REPORTS_SCENARIO)
-    && (scenario !== CUT_CALL_THEN_SILENT_SCENARIO)
-    && (scenario !== REPORTS_AT_TURN_CAP_SCENARIO)
-    && (scenario !== LATE_CALL_AFTER_RESERVE_SCENARIO)
+      && (scenario !== CUT_CALL_THEN_SILENT_SCENARIO)
+      && (scenario !== REPORTS_AT_TURN_CAP_SCENARIO)
+      && (scenario !== LATE_CALL_AFTER_RESERVE_SCENARIO)
   ) {
     return false;
   }

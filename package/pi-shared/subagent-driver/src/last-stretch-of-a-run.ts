@@ -155,13 +155,21 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
 
    @param wantClock - whether the wall clock's last stretch is due
    */
-  async function steer({ wantTurn, wantClock, }: { readonly wantTurn: boolean; readonly wantClock: boolean },): Promise<void> {
+  async function steer({
+    wantTurn,
+    wantClock,
+  }: {
+    readonly wantTurn: boolean;
+    readonly wantClock: boolean
+  },): Promise<void> {
     /**
      How many turns are left of the cap now, counted on all turns because Pi's retries spend it too, never less than one.
      */
     const turnsLeft = Math.max(
       1,
-      turnCap - watch.record.turnCount(),
+      turnCap
+        - watch.record
+          .turnCount(),
     );
     /**
      The message both limits name.
@@ -177,11 +185,13 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
       },);
     if (wantClock) {
       done.steered = true;
-      watch.record.noteLastStretchBegan();
+      watch.record
+        .noteLastStretchBegan();
     }
     if (wantTurn) {
       done.turnSteered = true;
-      watch.record.noteTurnStretchBegan(turnsLeft,);
+      watch.record
+        .noteTurnStretchBegan(turnsLeft,);
     }
     /**
      What Pi answered.
@@ -248,6 +258,8 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
 
   /**
    Cuts the open calls of one report-reserve round and asks for the report.
+
+   @param calls - the calls this round cut
    */
   async function cutAndAskForTheReport(calls: readonly CutCall[],): Promise<void> {
     watch.record
@@ -306,9 +318,15 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
      Whether the turn cap's last stretch is due, counted on turns that are not Pi's own automatic retries.
      */
     const atTurnStretch = (!done.turnSteered)
-      && (watch.record.turnCount() > 0)
-      && (watch.record.turnCount() < turnCap)
-      && (watch.record.turnsWithoutPiRetries() >= (turnCap - turnStretchTurns));
+      && (watch.record
+        .turnCount()
+        > 0)
+      && (watch.record
+        .turnCount()
+        < turnCap)
+      && (watch.record
+        .turnsWithoutPiRetries()
+        >= (turnCap - turnStretchTurns));
     /**
      Whether the wall clock's last stretch is still owed.
      */
@@ -327,20 +345,25 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
       /**
        The calls Pi still holds open that no earlier round cut.
        */
-      const open = watch.record.openCalls()
+      const open = watch.record
+        .openCalls()
         .filter(function notCutYet(call,) {
-          return !done.cutCallKeys.has(keyOfCall(call,),);
+          return !done.cutCallKeys
+            .has(keyOfCall(call,),);
         },);
       if ((open.length > 0)
         && (done.cutRounds < REPORT_RESERVE_CUT_ROUNDS)
-        && (!watch.record.reportAfterCallCut())) {
+        && (!watch.record
+          .reportAfterCallCut())) {
         for (const call of open) {
-          done.cutCallKeys.add(keyOfCall(call,),);
+          done.cutCallKeys
+            .add(keyOfCall(call,),);
         }
         done.cutRounds += 1;
         await cutAndAskForTheReport(cutCallsOf({
           open,
-          elapsed: watch.record.millisecondsSoFar(),
+          elapsed: watch.record
+            .millisecondsSoFar(),
         },),);
       }
     }
@@ -359,8 +382,10 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
      The calls Pi still holds open at the cap.
      */
     const calls = cutCallsOf({
-      open: watch.record.openCalls(),
-      elapsed: watch.record.millisecondsSoFar(),
+      open: watch.record
+        .openCalls(),
+      elapsed: watch.record
+        .millisecondsSoFar(),
     },);
     watch.record
       .noteTurnCapCallsCut(calls,);
@@ -411,9 +436,11 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
       },);
     /* oxlint-disable eslint/no-await-in-loop -- each wait is one look at Pi's answer, bounded until the report arrives or the
        deadline passes. See doc/lint/sequential-awaits.md. */
-    while ((!watch.record.reportAfterTurnCap())
+    while ((!watch.record
+      .reportAfterTurnCap())
       && (Date.now() < waitDeadline)
-      && (!watch.connection.hasExited())) {
+      && (!watch.connection
+        .hasExited())) {
       await wait(POLL_MILLISECONDS,);
     }
     /* oxlint-enable eslint/no-await-in-loop */
