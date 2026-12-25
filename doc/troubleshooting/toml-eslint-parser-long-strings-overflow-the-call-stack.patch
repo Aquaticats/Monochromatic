@@ -1,0 +1,60 @@
+diff --git a/src/tokenizer/tokenizer.ts b/src/tokenizer/tokenizer.ts
+index 26d873d..e182669 100644
+--- a/src/tokenizer/tokenizer.ts
++++ b/src/tokenizer/tokenizer.ts
+@@ -109,6 +109,19 @@ type DateTimeData = {
+   offsetSign?: number;
+ };
+ 
++// Arguments of one call live on the stack, so a long token is converted in parts.
++const CODE_POINTS_PER_CALL = 0x8000;
++
++function textOfCodePoints(codePoints: number[]): string {
++  let text = "";
++  for (let start = 0; start < codePoints.length; start += CODE_POINTS_PER_CALL) {
++    text += String.fromCodePoint(
++      ...codePoints.slice(start, start + CODE_POINTS_PER_CALL),
++    );
++  }
++  return text;
++}
++
+ /**
+  * Tokenizer for TOML.
+  */
+@@ -539,7 +552,7 @@ export class Tokenizer {
+     if (cp !== CodePoint.QUOTATION_MARK) {
+       return this.reportParseError("unterminated-string");
+     }
+-    this.endToken("BasicString", "end", String.fromCodePoint(...out));
++    this.endToken("BasicString", "end", textOfCodePoints(out));
+     return "DATA";
+   }
+ 
+@@ -573,7 +586,7 @@ export class Tokenizer {
+           this.endToken(
+             "MultiLineBasicString",
+             "end",
+-            String.fromCodePoint(...out),
++            textOfCodePoints(out),
+           );
+           return "DATA";
+         }
+@@ -669,7 +682,7 @@ export class Tokenizer {
+     if (cp !== CodePoint.SINGLE_QUOTE) {
+       return this.reportParseError("unterminated-string");
+     }
+-    this.endToken("LiteralString", "end", String.fromCodePoint(...out));
++    this.endToken("LiteralString", "end", textOfCodePoints(out));
+     return "DATA";
+   }
+ 
+@@ -703,7 +716,7 @@ export class Tokenizer {
+           this.endToken(
+             "MultiLineLiteralString",
+             "end",
+-            String.fromCodePoint(...out),
++            textOfCodePoints(out),
+           );
+           return "DATA";
+         }

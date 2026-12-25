@@ -4,7 +4,7 @@
   "description": "Neutral tool-output truncation and size formatting with pi-identical semantics.",
   "type": "module",
   "private": true,
-  "version": "0.0.5",
+  "version": "0.0.6",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {
@@ -20,6 +20,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:"
   },
   "files": [
