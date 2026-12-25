@@ -2703,8 +2703,10 @@ Two more things are left out:
 a task another job already runs,
 which is one the catalogue names,
 one of the Android app's host checks,
-or one a step or a drift check runs
+one a step or a drift check runs
 (`TASKS_RUN_AMONG_OTHER_STEPS` in `ci-push-checks-plan-package-inputs.ts`),
+or one the container tests job runs
+(`testableContainerTasksOf` with the same inputs the plan gives it),
 compared by its Pants address,
 and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names with what keeps it from running on a hosted runner.
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
@@ -3537,6 +3539,9 @@ and a task is one of them when all of these hold:
 
 A new task that starts containers declares `//:podman`,
 and is run from the next night on.
+The package tests job leaves these tasks to this job,
+reading the same `testableContainerTasksOf` result,
+so no task runs in both jobs.
 
 #### What a night selects
 
@@ -4756,8 +4761,9 @@ comments aside;
 the catalogue,
 the Android app's host checks,
 the Playwright tasks of the browser tests job and the drift checks' tasks;
-and what the package tests job and the Rust tests job would choose from the `BUILD` files,
-window tests included.
+and what the package tests job,
+the Rust tests job and the container tests job would choose from the `BUILD` files,
+window tests included and container tasks read by `testableContainerTasksOf` with the same inputs the plan gives it.
 
 `src/ci-push-checks-test-tasks-no-job-runs.data.ts` holds the list,
 one group for each thing that keeps tasks out,
@@ -4769,7 +4775,8 @@ so a group found by name or folder takes a new task of the same kind without an 
 It also holds the tasks a job runs as a program without naming them,
 each with the file and the text that runs it.
 The crate test tasks `ci-push-checks-rust-tests-exemptions.data.ts` leaves out count as listed.
-The list is the one place the package tests job leaves a test task out by.
+The list names the test tasks no job runs;
+the package tests job also leaves out the tasks the container tests job runs.
 
 What it cannot see:
 whether a step a job selects is reached when the job runs,
@@ -4782,7 +4789,10 @@ an unrun task not reported,
 a wrapper taken for a task,
 the job running what a crate's `test` runs,
 the browser job's task not read,
-and the plan's reading of the root `BUILD` leaving a package's other test tasks out.
+the plan's reading of the root `BUILD` leaving a package's other test tasks out,
+a container task not counted as run,
+a listed container task passing,
+and a container task left in the package tests job.
 
 #### BUILD files Pants cannot read
 
