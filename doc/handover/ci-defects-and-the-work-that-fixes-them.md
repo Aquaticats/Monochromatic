@@ -68,7 +68,7 @@ With a writer:
   and took 126 to 138 ms where its bundle took 46 and an empty Node 25
   (measured in turns on 2026-12-25).
 - `test/multi-how-fast-a-window-shows-its-first-picture`.
--   `test/fs-id-cli-counts-the-disk-work-of-a-question`,
+- `test/fs-id-cli-counts-the-disk-work-of-a-question`,
   then the same for `terminal-exec/cli`,
   `dependency-catalog/cli-tighten` and `file-enforcer/cli`.
 - `ci/multi-apt-asks-only-ubuntus-own-lists`:
