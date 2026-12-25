@@ -97,7 +97,7 @@ export type CrateTestRunner = (request: {
  await fetchCrate({ folder: 'package/or-throw/core', cwd: process.cwd() });
  ```
  */
-async function fetchCrate({
+export async function fetchCrate({
   folder,
   cwd,
 }: {

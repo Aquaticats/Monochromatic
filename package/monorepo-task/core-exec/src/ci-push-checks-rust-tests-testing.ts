@@ -42,3 +42,15 @@ export {
   testsRunOf,
   withoutColorCodes,
 } from './ci-push-checks-rust-tests-task.ts';
+export {
+  clearTestEvidence,
+  crateWindowTaskIn,
+  keepWindowEvidence,
+  testCrateWindows,
+  windowRedReasonOf,
+  WINDOW_COMPOSITOR_BUILD_TASK,
+  WINDOW_EVIDENCE_FOLDER,
+  WINDOW_EVIDENCE_OF_TESTS_FOLDER,
+  withWindowOutcomes,
+  type CrateWindowOutcome,
+} from './ci-push-checks-rust-tests-window.ts';

@@ -18,6 +18,7 @@ import {
 import {
   CARGO_RUNNABLE,
   CRATE_TEST_TARGET_NAME,
+  CRATE_WINDOW_TEST_TARGET_NAME,
   crateTestTargetNameOf,
   foldersTestedByOtherChecks,
   targetsReaderOf,
@@ -210,7 +211,8 @@ function readsOfCrate({
 
 /**
  The test target of one crate, or nothing when its `BUILD` file declares none: the package folders whose tasks run first
- and the paths outside its own folder that it, or a task it runs after, declares it reads.
+ and the paths outside its own folder that it, or a task it runs after, declares it reads. A crate with a window test
+ reads what that target does too, the nested compositor it starts among it.
 
  @param folder - the crate's package folder
 
@@ -257,9 +259,23 @@ function crateTargetOf({
   const target = targets.get(name.value,);
   if (target === undefined) return NOTHING_FOUND;
   /**
-   The folders of the other packages whose tasks the target runs first.
+   The targets the check runs for this crate: its tests and, when it declares one, its window test.
    */
-  const dependencyFolders = target.dependencies
+  const run = targets.has(CRATE_WINDOW_TEST_TARGET_NAME,)
+    ? [
+      name.value,
+      CRATE_WINDOW_TEST_TARGET_NAME,
+    ]
+    : [name.value,];
+  /**
+   The folders of the other packages whose tasks those targets run first.
+   */
+  const dependencyFolders = run
+    .flatMap(function dependenciesOfTarget(started: string,): readonly string[] {
+      return targets.get(started,)
+        ?.dependencies
+        ?? [];
+    },)
     .map(function folderOfDependency(address: string,): string {
       return addressOf({
         from: folder,
@@ -276,12 +292,15 @@ function crateTargetOf({
   const declaredReads = inputsBeyondSharedBlockOf({
     folder,
     invalidationSources: closureInputsOf({
-      starts: [
-        {
+      starts: run.map(function addressOfRun(started: string,): {
+        readonly folder: string;
+        readonly name: string;
+      } {
+        return {
           folder,
-          name: name.value,
-        },
-      ],
+          name: started,
+        };
+      },),
       targetsOf,
     },),
     declared,

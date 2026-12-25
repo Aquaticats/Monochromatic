@@ -2,7 +2,7 @@
 
 /**
  The step of the Rust tests check of `.github/workflows/push-checks.yml`: the crates the plan selected, this matrix leg's
- part of them tested.
+ part of them tested, and then the window tests of those that have one (`ci-push-checks-rust-tests-window.ts`).
 
  The work is `ci-push-checks-rust-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
  `SHARD` and the time the leg may keep starting crates, `START_LIMIT_MINUTES`, which the workflow gives the step as
@@ -27,6 +27,11 @@ import {
   summaryLinesOf,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
+import {
+  mkdir,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   publishRedState,
@@ -38,6 +43,10 @@ import {
 } from './ci-push-checks-rust-tests-run.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
 import { crateTestTaskIn, } from './ci-push-checks-rust-tests-task.ts';
+import {
+  testCrateWindows,
+  withWindowOutcomes,
+} from './ci-push-checks-rust-tests-window.ts';
 import {
   appendToRunnerFile,
   failWith,
@@ -140,6 +149,40 @@ async function skipGlobalZshCompletions(cwd: string,): Promise<void> {
 }
 
 /**
+ Gives the window tests a folder for their sockets on a runner, which has no login session to make one. Some of the
+ window tests take `XDG_RUNTIME_DIR` as they find it, and the compositor cannot open its socket without it.
+
+ @example
+ ```ts
+ await giveRuntimeFolder();
+ ```
+ */
+async function giveRuntimeFolder(): Promise<void> {
+  if (process.env
+    .GITHUB_ACTIONS
+    !== 'true') return;
+  if ((process.env
+    .XDG_RUNTIME_DIR
+    ?? '') !== '') return;
+  /**
+   The folder, which only this account can open, as the specification of the variable asks.
+   */
+  const folder = join(
+    requiredEnvironment('RUNNER_TEMP',),
+    'window-test-runtime',
+  );
+  await mkdir(
+    folder,
+    {
+      mode: 0o700,
+      recursive: true,
+    },
+  );
+  process.env
+    .XDG_RUNTIME_DIR = folder;
+}
+
+/**
  Writes the commands that run the red crates' tests again, which the job's last step prints beside the check's name.
 
  @param outcomes - what became of each crate, with the tasks that run a red one again
@@ -223,7 +266,7 @@ async function runRustTestsStep(): Promise<void> {
   /**
    The same, each red crate with the task that runs it again.
    */
-  const outcomes: readonly PackageTestOutcome[] = await Promise.all(tried.map(
+  const tested: readonly PackageTestOutcome[] = await Promise.all(tried.map(
     async function withTask(outcome: CrateTestOutcome,): Promise<PackageTestOutcome> {
       return {
         ...outcome,
@@ -236,6 +279,23 @@ async function runRustTestsStep(): Promise<void> {
       };
     },
   ),);
+  await giveRuntimeFolder();
+  /**
+   The window tests of the crates that have one, after every crate's tests.
+   */
+  const windows = await testCrateWindows({
+    folders,
+    outcomes: tried,
+    cwd,
+    deadline: startDeadlineOf(startedAt,),
+  },);
+  /**
+   Each crate with its window test in it.
+   */
+  const outcomes = withWindowOutcomes({
+    outcomes: tested,
+    windows,
+  },);
   for (const line of summaryLinesOf({ outcomes, },)) say(line,);
   /**
    The crates the next push must test again.
