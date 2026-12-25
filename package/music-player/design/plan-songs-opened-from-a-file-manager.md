@@ -601,11 +601,10 @@ Tried with a script that wrote what the player would write (23 lines of PowerShe
 
 ### Way 2: an installer
 
-Tried with Inno Setup 6.7.1 (a script of 42 lines)
-and,
-smaller,
-with an MSI from WiX 3.14.1
-(one file type and a shortcut).
+Tried with Inno Setup 6.7.1,
+whose script had 42 lines,
+and with a smaller MSI from WiX 3.14.1,
+which had one file type and a shortcut.
 Both were compiled by a command without a person.
 GitHub's [Windows Server 2025 image](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md)
 lists both tools.
