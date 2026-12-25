@@ -333,6 +333,7 @@ pub(crate) struct HeldFilePagesOutcome {
 ///     the paths it finds files by,
 ///     its running helpers,
 ///     the ranges helpers already hold,
+///     the ranges left out because a helper with room could not hold them,
 ///     the files that cannot be held,
 ///     and the lines it already wrote.
 /// Why:
@@ -340,7 +341,7 @@ pub(crate) struct HeldFilePagesOutcome {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class HeldFilePages { serverPid: number; serverProgram: string; clientProgram: string; helperProgram: string; helpers: Helper[]; held: Map<string, [number, number][]>; unholdable: Set<string>; reportedPaths: Set<string>; reportedShortfall: boolean; helperUnavailable: boolean; helperCapacity: number; }
+/// class HeldFilePages { serverPid: number; serverProgram: string; clientProgram: string; helperProgram: string; helpers: Helper[]; held: Map<string, [number, number][]>; leftOut: Map<string, [number, number][]>; unholdable: Set<string>; reportedPaths: Set<string>; reportedShortfall: boolean; helperUnavailable: boolean; helperCapacity: number; }
 /// ```
 pub(crate) struct HeldFilePages {
     /// The server's process number,
@@ -358,6 +359,10 @@ pub(crate) struct HeldFilePages {
     /// by the file's device and inode,
     /// as sorted non-overlapping intervals.
     held_intervals: BTreeMap<(u64, u64), Vec<(u64, u64)>>,
+    /// File offsets a helper with room could not hold at all,
+    /// by the file's device and inode,
+    /// as sorted non-overlapping intervals.
+    left_out_intervals: BTreeMap<(u64, u64), Vec<(u64, u64)>>,
     /// Files whose pages cannot be held because the path now names another file.
     unholdable: BTreeSet<(u64, u64)>,
     /// Paths already named in a log line about left-out pages.
@@ -414,6 +419,7 @@ impl HeldFilePages {
             helper_program,
             helpers: Vec::new(),
             held_intervals: BTreeMap::new(),
+            left_out_intervals: BTreeMap::new(),
             unholdable: BTreeSet::new(),
             reported_paths: BTreeSet::new(),
             reported_shortfall: false,
@@ -718,17 +724,14 @@ impl HeldFilePages {
                 self.restart_helpers();
                 break;
             }
-            // What:     `let mut locked_here = 0_u64;` counts this batch's locked bytes;
-            //           `let mut refused_lock = false;` records whether an answer said a lock was refused.
-            // Why:      A helper that locked nothing because its lock was refused is dropped,
-            //           while a helper that only met replaced files stays.
+            // What:     `let mut locked_here = 0_u64;` counts this batch's locked bytes.
+            // Why:      The helper's remaining room drops by what it locked.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // let lockedHere = 0; let refusedLock = false;
+            // let lockedHere = 0;
             // ```
             let mut locked_here = 0_u64;
-            let mut refused_lock = false;
             // What:     `for (item, answer) in sent.iter().zip(answers.iter())` visits each sent range with its
             //           answer; `.iter()` lends each list, `.zip` pairs them in order.
             // Why:      The helper answers in the request's order.
@@ -792,17 +795,32 @@ impl HeldFilePages {
                         self.report_file_failure(&item.log_path, &answer.reason);
                     }
                     HoldingOutcome::HeldLessLockRefused => {
-                        // `refused_lock = true` remembers that a lock was refused for this batch.
-                        refused_lock = true;
-                        self.report_shortfall(&answer.reason);
-                        // `if held < item.length` puts the unheld suffix at the front of the queue.
-                        if held < item.length {
-                            // `item.clone()` copies the range's names and numbers; `..item.clone()` fills the
-                            // rest of the struct from that copy.
-                            let mut rest = item.clone();
-                            rest.offset += held;
-                            rest.length -= held;
-                            pending.push_front(rest);
+                        // What:     `if held == 0` runs when the helper locked none of the range it was asked for.
+                        // Why:      A range a helper with room could not hold at all is left out and named once,
+                        //           not asked again to a new helper for good.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // if (held === 0) { addInterval(this.leftOutIntervals.get(key), item.offset, item.offset + item.length); this.reportFileFailure(item.logPath, answer.reason); }
+                        // ```
+                        if held == 0 {
+                            let intervals = self
+                                .left_out_intervals
+                                .entry((item.device, item.inode))
+                                .or_default();
+                            add_interval(intervals, item.offset, item.offset + item.length);
+                            self.report_file_failure(&item.log_path, &answer.reason);
+                        } else {
+                            self.report_shortfall(&answer.reason);
+                            // `if held < item.length` puts the unheld suffix at the front of the queue.
+                            if held < item.length {
+                                // `item.clone()` copies the range's names and numbers; `..item.clone()` fills the
+                                // rest of the struct from that copy.
+                                let mut rest = item.clone();
+                                rest.offset += held;
+                                rest.length -= held;
+                                pending.push_front(rest);
+                            }
                         }
                     }
                 }
@@ -810,12 +828,6 @@ impl HeldFilePages {
             // `if locked_here > 0` lowers the helper's remaining room by what it locked.
             if locked_here > 0 {
                 self.helpers[index].remaining = self.helpers[index].remaining.saturating_sub(locked_here);
-            }
-            // `if locked_here == 0 && refused_lock` restarts every helper, dropping one whose lock was refused
-            // with no progress, and clears the pages held before, which its death released.
-            if locked_here == 0 && refused_lock {
-                self.restart_helpers();
-                continue;
             }
         }
         // `HeldFilePagesOutcome { ... }` returns what this pass did.
@@ -1108,10 +1120,11 @@ impl HeldFilePages {
                     }
                 }
             }
-            // `let held = self.held_intervals.get(&(device, inode)).map_or(&[][..], Vec::as_slice);` gets the
-            // file's held intervals or an empty slice; `.map_or(a, b)` runs `a` when there is nothing and `b`
-            // otherwise.
+            // `let held_intervals = self.held_intervals.get(&(device, inode));` gets the file's held intervals
+            // or nothing; `let left_out_intervals = self.left_out_intervals.get(&(device, inode));` gets the
+            // ranges already refused by a helper with room.
             let held_intervals = self.held_intervals.get(&(device, inode));
+            let left_out_intervals = self.left_out_intervals.get(&(device, inode));
             // `for (start, end) in merged` visits each merged run.
             for (start, end) in merged {
                 // `let not_held = match held_intervals { Some(intervals) => subtract_intervals(intervals, start, end), None => vec![(start, end)] };`
@@ -1122,23 +1135,38 @@ impl HeldFilePages {
                 };
                 // `for (part_start, part_end) in not_held` visits each unheld part.
                 for (part_start, part_end) in not_held {
-                    // What:     `ranges.push(FilePageRange { ... })` adds the part with its file's numbers and
-                    //           names; `open_path.clone()` and `log_path.clone()` copy the two names for it.
-                    // Why:      The helper is told this part and the log still knows the file's name.
+                    // What:     `let still_wanted = match left_out_intervals { ... }` subtracts the ranges left out
+                    //           from this unheld part.
+                    // Why:      A range a helper with room could not hold is not asked for again in later passes.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // ranges.push({ device, inode, offset: partStart, length: partEnd - partStart, openPath, logPath, priority });
+                    // const stillWanted = leftOutIntervals ? subtractIntervals(leftOutIntervals, partStart, partEnd) : [[partStart, partEnd]];
                     // ```
-                    ranges.push(FilePageRange {
-                        device,
-                        inode,
-                        offset: part_start,
-                        length: part_end - part_start,
-                        open_path: open_path.clone(),
-                        log_path: log_path.clone(),
-                        priority,
-                    });
+                    let still_wanted = match left_out_intervals {
+                        Some(file_intervals) => subtract_intervals(file_intervals, part_start, part_end),
+                        None => vec![(part_start, part_end)],
+                    };
+                    // `for (wanted_start, wanted_end) in still_wanted` visits each part not left out.
+                    for (wanted_start, wanted_end) in still_wanted {
+                        // What:     `ranges.push(FilePageRange { ... })` adds the part with its file's numbers and
+                        //           names; `open_path.clone()` and `log_path.clone()` copy the two names for it.
+                        // Why:      The helper is told this part and the log still knows the file's name.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // ranges.push({ device, inode, offset: wantedStart, length: wantedEnd - wantedStart, openPath, logPath, priority });
+                        // ```
+                        ranges.push(FilePageRange {
+                            device,
+                            inode,
+                            offset: wanted_start,
+                            length: wanted_end - wanted_start,
+                            open_path: open_path.clone(),
+                            log_path: log_path.clone(),
+                            priority,
+                        });
+                    }
                 }
             }
         }

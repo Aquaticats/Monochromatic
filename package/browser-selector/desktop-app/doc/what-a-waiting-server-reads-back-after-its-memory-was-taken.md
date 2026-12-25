@@ -25,7 +25,8 @@ and helper programs lock the pages of its files
 (the section "Another process locks the server's files",
 and the README's part on the server).
 The target `test.memory-taken` repeats the measurement as a test:
-no major page fault for the second and the fourth window.
+at most 8 major faults for the second and the fourth window,
+a bound that allows a page a later window newly touched.
 
 ## The question
 

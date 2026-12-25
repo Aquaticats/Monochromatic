@@ -6,20 +6,26 @@
 //! These fit in what is left of the process's `RLIMIT_MEMLOCK` after the client's file.
 //! They include the heap and the stacks
 //! and the written pages of the program file and of the libraries.
+//!
+//! Every pass locks every present private range and remembers no address:
+//! `mlock` on a range already locked costs nothing against the limit,
+//! because the kernel subtracts the previously locked pages
+//! (`count_mm_mlocked_page_nr` in Linux's `mm/mlock.c`),
+//! so a page mapped again at a reused address is locked too.
+//! The lowest page of the unbroken run of private mappings that ends in `[stack]` is left unlocked:
+//! Linux's `acct_stack_growth` (`mm/vma.c`) asks `mlock_future_ok` (`mm/mmap.c`)
+//! whether a growing locked stack would pass `RLIMIT_MEMLOCK`,
+//! and refuses the growth when the limit is full,
+//! which ends the process with SIGSEGV.
+//! Not locking that page splits the stack mapping,
+//! and `/proc` names only the mapping holding the stack's start (`vma_is_initial_stack` in
+//! `fs/proc/task_mmu.c`),
+//! so each pass walks down from `[stack]` over mappings that end where the next begins.
+//! The stack guard gap (`stack_guard_gap`,
+//! 256 pages in `mm/mmap.c`,
+//! checked in `expand_downwards` in `mm/vma.c`)
+//! keeps any other mapping from standing directly below it.
 
-/// The set of page addresses the server locks in itself.
-/// What:
-///     `BTreeMap` keeps its keys in order;
-///     `BTreeSet` does the same without values.
-/// Why:
-///     The keeper remembers which private pages it already locked,
-///     so a later pass locks only new ones and never locks the same page twice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: `new Set<number>()`.
-/// ```
-use std::collections::BTreeSet;
 /// A raw C pointer,
 /// the kind of pointer `mlock` speaks in.
 /// What:
@@ -83,37 +89,43 @@ use crate::mapped_pages;
 
 /// What:
 ///     How one locking pass went:
-///     how many private bytes it newly locked and why it could not lock all it saw,
+///     how many private bytes it newly locked,
+///     how many bytes the process locks now,
+///     and why it could not lock all it saw,
 ///     if it could not.
 /// Why:
-///     The keeper logs one shortfall line and the pass summary needs the bytes.
+///     The keeper logs one shortfall line and the pass summary needs the bytes;
+///     the total shows whether a later pass lost locked pages.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PrivateLockingOutcome = { newlyLockedBytes: number; shortfall: string | undefined };
+/// type PrivateLockingOutcome = { newlyLockedBytes: number; totalLockedBytes: number; shortfall: string | undefined };
 /// ```
 pub(crate) struct PrivateLockingOutcome {
     /// The bytes this pass newly locked.
     pub(crate) newly_locked_bytes: u64,
+    /// The bytes this process locks after the pass,
+    /// the client's file among them.
+    pub(crate) total_locked_bytes: u64,
     /// The reason fewer present private pages were locked than seen,
     /// or nothing when all fit.
     pub(crate) shortfall: Option<String>,
 }
 
 /// What:
-///     The private pages the server has locked so far.
+///     The private pages the server locks,
+///     with no remembered addresses.
+///     Its sibling is a set of locked addresses,
+///     which misses a page mapped again at a reused address.
 /// Why:
-///     One record spans the server's life,
-///     so later windows' new private pages are added without unlocking earlier ones.
+///     One value spans the server's life;
+///     each pass locks every present private range and the kernel's count keeps already locked pages from costing room.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class PrivatePages { locked: Set<number>; }
+/// class PrivatePages {}
 /// ```
-pub(crate) struct PrivatePages {
-    /// The addresses of the private pages already locked.
-    locked_addresses: BTreeSet<u64>,
-}
+pub(crate) struct PrivatePages;
 
 /// What:
 ///     Creates a record with nothing locked yet.
@@ -130,16 +142,15 @@ impl PrivatePages {
     /// Why:
     ///     The first pass locks the server's own pages after the first window closed.
     pub(crate) fn new() -> Self {
-        // `Self { locked_addresses: BTreeSet::new() }` builds the record with an empty set.
-        return Self {
-            locked_addresses: BTreeSet::new(),
-        };
+        // `Self` builds the record, which holds no addresses.
+        return Self;
     }
 
     /// What:
-    ///     Finds the present anonymous private pages of this process and locks as many new ones as the
-    ///     process's lock limit allows.
-    ///     Returns the bytes newly locked and any shortfall.
+    ///     Finds the present anonymous private pages of this process and locks every present range,
+    ///     leaving the lowest page of the unbroken private run ending in `[stack]` unlocked.
+    ///     Answers the bytes newly locked,
+    ///     the total locked and any shortfall.
     /// Why:
     ///     Private pages are not shared with another process,
     ///     so only this server can hold them.
@@ -152,9 +163,62 @@ impl PrivatePages {
         // Reads this process's mappings and opens its page map.
         let mappings = mapped_pages::read_mappings()?;
         let pagemap = File::open("/proc/self/pagemap")?;
+        // What:     `let mut stack_run_lowest_page: Option<u64> = None;` finds the mapping named `[stack]`
+        //           and walks down over mappings whose end is the start of the run so far;
+        //           `&mappings` lends the list and `index` counts its mappings.
+        // Why:      After one pass the stack is split into an unnamed lower mapping and `[stack]`,
+        //           and `/proc` names only the mapping holding the stack's start;
+        //           the lowest page of that whole run is the one that must stay unlocked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let stackRunLowestPage: number | undefined = undefined;
+        // for (let index = 0; index < mappings.length; index++) {
+        //   if (mappings[index].path !== '[stack]') continue;
+        //   let start = mappings[index].start;
+        //   let earlier = index;
+        //   while (earlier > 0 && mappings[earlier - 1].end === start) { earlier--; start = mappings[earlier].start; }
+        //   stackRunLowestPage = start; break;
+        // }
+        // ```
+        let mut stack_run_lowest_page: Option<u64> = None;
+        // `for (index, mapping) in mappings.iter().enumerate()` visits each mapping with its position.
+        for (index, mapping) in mappings.iter().enumerate() {
+            // What:     `if mapping.path != "[stack]" { continue; }` skips mappings not named as the stack;
+            //           `&mapping.path` compares as text.
+            // Why:      The walk starts at the mapping `/proc` names `[stack]`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (mapping.path !== '[stack]') continue;
+            // ```
+            if mapping.path != "[stack]" {
+                continue;
+            }
+            // `let mut start = mapping.start;` is the run's lowest address so far;
+            // `let mut earlier = index;` is the mapping whose start it is.
+            let mut start = mapping.start;
+            let mut earlier = index;
+            // What:     `while earlier > 0 && mappings[earlier - 1].end == start` walks down while the previous
+            //           mapping ends exactly where this run begins, lowering `start` to that mapping's start.
+            // Why:      The split stack pieces stand directly beside each other, and the guard gap keeps any
+            //           unrelated mapping from ending at the stack's start.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // while (earlier > 0 && mappings[earlier - 1].end === start) { earlier--; start = mappings[earlier].start; }
+            // ```
+            while earlier > 0 && mappings[earlier - 1].end == start {
+                earlier -= 1;
+                start = mappings[earlier].start;
+            }
+            // `stack_run_lowest_page = Some(start);` records the run's lowest page; `break;` stops the search.
+            stack_run_lowest_page = Some(start);
+            break;
+        }
         // What:     `Vec::new()` holds every present private page now; `mapped_pages::coalesce_pages`
         //           can group them for locking.
-        // Why:      The list also prunes the remembered set of pages that went away.
+        // Why:      Every pass locks every present private range.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -205,6 +269,18 @@ impl PrivatePages {
             // `present.extend(pages)` appends the mapping's pages to the list.
             present.extend(pages);
         }
+        // What:     `if let Some(lowest) = stack_run_lowest_page { present.retain(|address| *address != lowest); }`
+        //           leaves the stack run's lowest page out of the list in every pass.
+        // Why:      Locking that page makes the growing stack mapping locked, and Linux refuses to grow it past
+        //           a full `RLIMIT_MEMLOCK`; leaving it unlocked keeps the part that grows unlocked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (stackRunLowestPage !== undefined) present = present.filter((address) => address !== stackRunLowestPage);
+        // ```
+        if let Some(lowest_stack_page) = stack_run_lowest_page {
+            present.retain(|address| return *address != lowest_stack_page);
+        }
         // What:     `present.sort_unstable(); present.dedup();` puts the addresses in order and removes
         //           duplicates, as a page can be listed once only but this keeps the invariant sure.
         // Why:      Coalescing expects sorted addresses without duplicates.
@@ -215,64 +291,29 @@ impl PrivatePages {
         // ```
         present.sort_unstable();
         present.dedup();
-        // What:     `self.locked_addresses.retain(|address| present.binary_search(address).is_ok())` keeps
-        //           only remembered pages that are still present private pages; `.binary_search` looks an
-        //           address up in the sorted list.
-        // Why:      A page the process unmapped no longer counts as locked.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const presentSet = new Set(present); this.lockedAddresses = new Set([...this.lockedAddresses].filter((a) => presentSet.has(a)));
-        // ```
-        self.locked_addresses
-            .retain(|address| return present.binary_search(address).is_ok());
-        // What:     `present.retain(|address| !self.locked_addresses.contains(address))` leaves only the
-        //           present pages not already locked.
-        // Why:      Only new pages need a lock call.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const fresh = present.filter((address) => !this.lockedAddresses.has(address));
-        // ```
-        present.retain(|address| return !self.locked_addresses.contains(address));
         // What:     `let page = mapped_pages::page_size_bytes();` is one page's byte length;
         //           `let limit = lock_limit_bytes();` is this process's soft `RLIMIT_MEMLOCK`;
-        //           `let locked_now = read_locked_bytes();` is the bytes this process locks already,
+        //           `let locked_before = read_locked_bytes();` is the bytes this process locks before the pass,
         //           the client's file among them.
-        // Why:      Only the rest of the limit is left for these pages.
+        // Why:      The kernel's own count is how the pass learns its room and what it newly locked.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const page = pageSizeBytes(); const limit = lockLimitBytes(); const lockedNow = readLockedBytes();
+        // const page = pageSizeBytes(); const limit = lockLimitBytes(); const lockedBefore = readLockedBytes();
         // ```
         let page = mapped_pages::page_size_bytes();
         let limit = lock_limit_bytes();
-        let locked_now = read_locked_bytes();
-        // What:     `let allowance = if limit == u64::MAX { u64::MAX } else { limit.saturating_sub(locked_now) };`
-        //           is the bytes still allowed; `.saturating_sub` subtracts without going below zero.
-        // Why:      The kernel refuses a lock that would pass the limit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let allowance = limit === Number.MAX_SAFE_INTEGER ? Number.MAX_SAFE_INTEGER : Math.max(0, limit - lockedNow);
-        // ```
-        let mut allowance = if limit == u64::MAX {
-            u64::MAX
-        } else {
-            limit.saturating_sub(locked_now)
-        };
-        // `let mut newly_locked_bytes = 0_u64;` counts the bytes this pass newly locked.
-        let mut newly_locked_bytes = 0_u64;
+        let locked_before = read_locked_bytes();
         // `let mut shortfall: Option<String> = None;` holds the reason fewer were locked,
         // `None` while all fit.
         let mut shortfall: Option<String> = None;
         // What:     `for (start, length) in mapped_pages::coalesce_pages(&present, page)` visits each run of
-        //           consecutive new pages; `&present` lends the sorted list.
-        // Why:      One lock call covers a run.
+        //           present private pages; `&present` lends the sorted list.
+        // Why:      One lock call covers a run, and an already locked run costs nothing against the limit.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const [start, length] of coalescePages(fresh, page)) { ... }
+        // for (const [start, length] of coalescePages(present, page)) { ... }
         // ```
         for (start, length) in mapped_pages::coalesce_pages(&present, page) {
             // What:     `if shortfall.is_some() { break; }` stops after a refusal.
@@ -285,66 +326,27 @@ impl PrivatePages {
             if shortfall.is_some() {
                 break;
             }
-            // What:     `allowance / page * page` rounds the allowance down to whole pages;
-            //           `std::cmp::min(length, ...)` is how much of this run may be locked;
-            //           `if take == 0` records the limit's shortfall and stops.
-            // Why:      The kernel charges whole pages and refuses anything over the limit.
+            // What:     `unsafe { mm::mlock(start as *mut c_void, length as usize) }` locks the whole run;
+            //           it is unsafe because the address is raw; `match` on its `Result` takes success or refusal.
+            // Why:      Already locked pages of the run cost nothing against the limit,
+            //           so a run holding new pages at reused addresses is locked in one call.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const take = Math.min(length, Math.floor(allowance / page) * page);
-            // if (take === 0) { shortfall = ...; break; }
+            // let locked = true; try { mlock(start, length); } catch (error) { locked = false; ... }
             // ```
-            let take = std::cmp::min(length, (allowance / page).saturating_mul(page));
-            if take == 0 {
-                shortfall = Some(format!(
-                    "the process's lock limit allows no more of its private pages (limit {limit} bytes, {locked_now} bytes already locked)"
-                ));
-                break;
-            }
-            // What:     `unsafe { mm::mlock(start as *mut c_void, take as usize) }` locks the run; it is unsafe
-            //           because the address is raw; `match` on its `Result` takes success or the refusal.
-            // Why:      Locked pages stay in memory while the server waits.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // let locked = true; try { mlock(start, take); } catch (error) { locked = false; ... }
-            // ```
-            match unsafe { mm::mlock(start as *mut c_void, take as usize) } {
-                Ok(()) => {
-                    // What:     Records every page of the locked prefix as locked and moves the allowance past
-                    //           them; `.step_by(page as usize)` visits each page address.
-                    // Why:      The next pass then skips them.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // for (let address = start; address < start + take; address += page) this.lockedAddresses.add(address);
-                    // newlyLockedBytes += take; allowance -= take;
-                    // ```
-                    for address in (start..start + take).step_by(page as usize) {
-                        self.locked_addresses.insert(address);
-                    }
-                    newly_locked_bytes += take;
-                    allowance = allowance.saturating_sub(take);
-                    // `if take < length` records that only a prefix of this run fit.
-                    if take < length {
-                        shortfall = Some(format!(
-                            "the process's lock limit allows no more of its private pages (limit {limit} bytes, {locked_now} bytes already locked)"
-                        ));
-                    }
-                }
+            match unsafe { mm::mlock(start as *mut c_void, length as usize) } {
+                Ok(()) => {}
                 Err(error) => {
                     // What:     The whole run was refused, so pages are tried one at a time from the start;
-                    //           `let mut locked_pages = 0_u64;` counts those the kernel took;
-                    //           `let page_count = (take / page) as usize;` is the run's page count.
+                    //           `let page_count = (length / page) as usize;` is the run's page count.
                     // Why:      The limit may allow part of the run and refuse the rest.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // let lockedPages = 0; const pageCount = take / page;
+                    // const pageCount = length / page;
                     // ```
-                    let mut locked_pages = 0_u64;
-                    let page_count = (take / page) as usize;
+                    let page_count = (length / page) as usize;
                     // `for index in 0..page_count` visits each page of the run in order.
                     for index in 0..page_count {
                         // What:     `start + index as u64 * page` is the page's address;
@@ -359,39 +361,37 @@ impl PrivatePages {
                         // `match` on the lock call takes `Ok(())` for success and `Err(_)` for the refusal that
                         // ends the walk.
                         match unsafe { mm::mlock(address as *mut c_void, page as usize) } {
-                            Ok(()) => {
-                                self.locked_addresses.insert(address);
-                                locked_pages += 1;
-                            }
+                            Ok(()) => {}
                             Err(_page_error) => break,
                         }
                     }
-                    // What:     `locked_pages * page` is the bytes of this run now locked.
-                    // Why:      They count toward this pass's newly locked bytes and the allowance.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const lockedBytes = lockedPages * page; newlyLockedBytes += lockedBytes; allowance -= lockedBytes;
-                    // ```
-                    let locked_bytes = locked_pages * page;
-                    newly_locked_bytes += locked_bytes;
-                    allowance = allowance.saturating_sub(locked_bytes);
-                    // `shortfall = Some(format!(...))` records the refusal and the bytes held.
+                    // `shortfall = Some(format!(...))` records the refusal and the limit's state.
                     shortfall = Some(format!(
-                        "locking the process's private pages in memory was refused after {locked_bytes} of {take} bytes: {error}"
+                        "locking the process's private pages in memory was refused: {error} (limit {limit} bytes, {locked_before} bytes already locked before the pass)"
                     ));
                 }
             }
         }
-        // What:     `PrivateLockingOutcome { newly_locked_bytes, shortfall }` returns the pass's numbers.
-        // Why:      The keeper logs a shortfall once and sums what is held.
+        // What:     `let locked_after = read_locked_bytes();` reads the kernel's locked byte count after the pass;
+        //           `locked_after.saturating_sub(locked_before)` is the bytes this pass newly locked.
+        // Why:      The kernel's count includes a page mapped again at a reused address.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { newlyLockedBytes, shortfall };
+        // const lockedAfter = readLockedBytes(); const newlyLockedBytes = Math.max(0, lockedAfter - lockedBefore);
+        // ```
+        let locked_after = read_locked_bytes();
+        let newly_locked_bytes = locked_after.saturating_sub(locked_before);
+        // What:     `PrivateLockingOutcome { ... }` returns the pass's numbers.
+        // Why:      The keeper logs a shortfall once, writes a summary on change, and tracks lost pages.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { newlyLockedBytes, totalLockedBytes: lockedAfter, shortfall };
         // ```
         return Ok(PrivateLockingOutcome {
             newly_locked_bytes,
+            total_locked_bytes: locked_after,
             shortfall,
         });
     }

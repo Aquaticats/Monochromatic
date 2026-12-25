@@ -274,7 +274,8 @@ All runs used hidden sessions while other work loaded the machine.
   and small helper programs lock the pages of its files,
   because the limit for locked memory counts for each process.
   In the test that takes everything the kernel gives up,
-  the next window caused no major page fault,
+  the next window took at most 8 major faults,
+  a bound that allows a page it newly touched,
   against 239 without the server's own lock and 208 without the helpers.
 - **Other systems**:
   Windows and macOS come later and are not built yet.
