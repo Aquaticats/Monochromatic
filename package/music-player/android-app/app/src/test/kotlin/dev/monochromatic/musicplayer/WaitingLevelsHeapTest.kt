@@ -1,0 +1,343 @@
+// How many levels wait in Java memory while many songs are measured, when the folder's file is slow to accept a write.
+// The shared core asks for a write once more levels wait than its limit; this case keeps the old time rule out of the
+// way with a million-song file size and a clock that never advances, so only the count makes a write due.
+
+// What:     `package` places this case beside the app's own classes.
+// Why:      it reads their internal maps, file and owner types.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `DocumentsContract` builds the tree and document addresses of a phone's own storage.
+// Why:      the waiting levels carry the same kind of address the Android app holds.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: an Android API
+// ```
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+// What:     `ApplicationProvider` hands out the Robolectric application.
+// Why:      the folder measuring needs a context and a remembered folder.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the test harness provides the app
+// ```
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.atomic.AtomicInteger
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Songs in the measured library: four count-triggered writes at the shared limit. */
+private const val SONGS: Int = 131_072
+
+/** Levels measured first, below the shared limit, to count what one waiting level holds. */
+private const val SAMPLE_LEVELS: Int = 16_000
+
+/** Songs measured between looks at the heap: a small overshoot past one write. */
+private const val CHUNK: Int = 2_048
+
+/** Rows one write answer may carry, as the native side cuts long answers. */
+private const val ANSWER_ROWS: Int = 512
+
+/** Bytes a million-song measured facts file takes, so the time rule waits 36 minutes. */
+private const val MILLION_SONG_FILE_BYTES: Long = 271_000_000L
+
+/** Bytes one measured record of the file takes, as the cloud-drive plan measured it. */
+private const val BYTES_OF_A_LEVEL: Long = 271L
+
+/** Gains and lengths the invented measuring hands out. */
+private const val MEASURED_GAIN: Float = 0.5f
+private const val MEASURED_PEAK: Float = 0.9f
+private const val MEASURED_SECONDS: Double = 180.0
+private const val MEASURED_KIND: Byte = 2
+
+/** Storage unit of the packed list. */
+private const val UNIT: String = "unit:invented"
+
+/** How long a wait for the folder or a write may take, in milliseconds. */
+private const val WAIT_MS: Long = 120_000L
+
+/** The chosen folder of the case. */
+private val TREE: Uri =
+    DocumentsContract.buildTreeDocumentUri(EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY, "primary:Music")
+
+/** The chosen folder as the owner names it. */
+private val FOLDER: String = TREE.toString()
+
+/** Path below the folder of song [song], shaped as an artist, an album and a title. */
+private fun pathOf(song: Int): String =
+    "Artist %04d/Album %02d/%02d - A Track Title %07d.flac".format(song / 120, song / 12 % 10, song % 12 + 1, song)
+
+/** Address of song [song], built as the phone's storage provider builds track addresses. */
+private fun uriOf(path: String): String =
+    DocumentsContract.buildDocumentUriUsingTree(TREE, "primary:Music/$path").toString()
+
+/** Size the walk and the measuring give song [song]. */
+private fun sizeOf(song: Int): Long = 1_000L + song
+
+/** Time the walk gives song [song], in milliseconds. */
+private fun modifiedOf(song: Int): Long = 1_700_000_000_000L + song
+
+/**
+ * A folder's file that keeps counters only, never the levels themselves, and asks the shared core when a write is
+ * due. It hands the answer back in runs of [ANSWER_ROWS] rows like the native side does.
+ */
+private class FilingFolder(private val folder: String) : MusicFolderFacade {
+    /** Answers waiting for the owner's answer thread; null ends it. */
+    private val answers: LinkedBlockingQueue<MusicFolderAnswer?> = LinkedBlockingQueue()
+
+    /** Levels waiting for the next write. */
+    private var waitingLevels: Int = 0
+
+    /** Bytes those levels add to the file. */
+    private var waitingBytes: Long = 0L
+
+    /** Levels already put into the file by writes. */
+    private var writtenLevels: Int = 0
+
+    /** Writes the fake file has accepted and queued an answer for. */
+    val writesQueued: AtomicInteger = AtomicInteger(0)
+
+    /** Bytes of the file as it stands before the waiting levels. */
+    private var fileBytes: Long = MILLION_SONG_FILE_BYTES
+
+    override fun start() {
+        answers.put(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList()))
+    }
+
+    override fun nextEvent(): MusicFolderAnswer? = answers.take()
+
+    override fun look(walk: FolderWalkResult) = Unit
+
+    override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) = Unit
+
+    override fun trackUriOf(path: String): String = uriOf(path)
+
+    override fun recordMeasured(level: MusicFolderMeasuredLevel) {
+        /** Levels waiting if this one joins them. */
+        val next: Int = waitingLevels + 1
+        /** Bytes of the file if this write is made now. */
+        val nextBytes: Long = fileBytes + waitingBytes + BYTES_OF_A_LEVEL
+        // The time rule's wait at a million-song file is 2168 seconds, so with `since = 0` only the count can ask.
+        /** Whether the shared core says a write is due. */
+        val due: Boolean = NativeBridge.nativeWriteIsDue(nextBytes, 0L, false, next.toLong())
+        if (!due) {
+            waitingLevels = next
+            waitingBytes += BYTES_OF_A_LEVEL
+            return
+        }
+        /** First song of this write. */
+        val from: Int = writtenLevels
+        /** Songs this write puts into the file. */
+        val total: Int = next
+        fileBytes = nextBytes
+        writtenLevels += total
+        waitingLevels = 0
+        waitingBytes = 0
+        /** First row of the next answer run. */
+        var offset = 0
+        while (offset < total) {
+            /** Rows of this run. */
+            val rows: Int = minOf(ANSWER_ROWS, total - offset)
+            /** Paths of this run. */
+            val paths: List<String> = List(rows) { at -> pathOf(from + offset + at) }
+            /** Levels of this run. */
+            val levels: List<MusicFolderLevel> = List(rows) { at ->
+                MusicFolderLevel(path = paths[at], gain = MEASURED_GAIN, kind = MEASURED_KIND, peak = MEASURED_PEAK)
+            }
+            answers.put(
+                MusicFolderAnswer.Written(
+                    levels = levels,
+                    noLongerCounting = emptyList(),
+                    recordsWritten = total,
+                    failure = null,
+                    looked = false,
+                    kept = emptyList(),
+                    seconds = emptyMap(),
+                    paths = paths,
+                    last = offset + rows >= total,
+                ),
+            )
+            offset += rows
+        }
+        writesQueued.incrementAndGet()
+    }
+
+    override fun close() {
+        answers.put(null)
+    }
+}
+
+/** The heap waiting levels take while many songs are measured against a file that answers slowly. */
+@RunWith(RobolectricTestRunner::class)
+class WaitingLevelsHeapTest {
+    private val application = ApplicationProvider.getApplicationContext<android.app.Application>()
+
+    /** The folder's file stand-in. */
+    private val file = FilingFolder(FOLDER)
+
+    /** The writes that reached the owner. */
+    private val writesWorked: AtomicInteger = AtomicInteger(0)
+
+    /** What the process knows about the folder's file. */
+    private val known = MusicFolderKnownLevels { action -> action() }
+
+    /** The process's owner of the folder, with the real release of written levels wired in. */
+    private val owner: MusicFolderOwner = MusicFolderOwner(
+        facadeFor = { _ -> file },
+        gains = object : MusicFolderGains {
+            override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
+
+            override fun forget(uris: List<String>) = Unit
+        },
+        writes = object : MusicFolderWrites {
+            override fun switched(folder: String?) = Unit
+
+            override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
+
+            override fun worked(folder: String) {
+                writesWorked.incrementAndGet()
+            }
+        },
+        control = { task -> task.run() },
+        known = known,
+        wrote = MusicFolderMeasuring::written,
+    )
+
+    /** Sets the remembered folder and the measuring stubs. */
+    @Before
+    fun chooseTheFolder() {
+        LibraryRoot.save(application, TREE)
+        application.contentResolver.takePersistableUriPermission(TREE, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        MusicFolderProcessOwner.replaceForTests(owner)
+        MusicFolderMeasuring.resetForTests()
+        MusicFolderMeasuring.stampOf = { _, uri ->
+            /** Song number in this case's addresses. */
+            val song: Int = songOf(uri.toString())
+            FileStamp(name = "Track.flac", sizeBytes = sizeOf(song), modifiedMs = modifiedOf(song))
+        }
+        MusicFolderMeasuring.measureFile = { _, _, _, _ ->
+            doubleArrayOf(MEASURED_GAIN.toDouble(), MEASURED_KIND.toDouble(), MEASURED_PEAK.toDouble(), MEASURED_SECONDS)
+        }
+        MusicFolderMeasuring.keepPrivately = { _, _, _ -> }
+        known.changed = { _ -> }
+        known.switched(FOLDER)
+    }
+
+    /** Lets go of the folder, the owner and the measuring stubs. */
+    @After
+    fun putBack() {
+        owner.follow { null }
+        MusicFolderProcessOwner.replaceForTests(null)
+        MusicFolderMeasuring.resetForTests()
+        LibraryRoot.clear(application)
+    }
+
+    /** Song number of a track address made by [uriOf]. */
+    private fun songOf(uri: String): Int {
+        /** Text after the last separator of its display path. */
+        val name: String = Uri.decode(uri).substringAfterLast('/')
+        /** The number in the title. */
+        val number: String = name.substringBefore(".flac").substringAfterLast(' ')
+        return number.toInt()
+    }
+
+    /** Builds the app's packed list of [SONGS] invented songs. */
+    private fun packedList(): PackedTracks {
+        /** The list being packed. */
+        val builder = PackedTracksBuilder()
+        for (song in 0 until SONGS) {
+            /** Song path. */
+            val path: String = pathOf(song)
+            builder.add(
+                uri = uriOf(path),
+                displayPath = path,
+                sizeBytes = sizeOf(song),
+                modifiedMs = modifiedOf(song),
+                name = path.substringAfterLast('/'),
+                unit = UNIT,
+            )
+        }
+        return builder.snapshot()
+    }
+
+    /** Waits until [what] holds, or fails after [WAIT_MS]. */
+    private fun await(what: String, holds: () -> Boolean) {
+        /** Deadline on this computer's monotonic clock. */
+        val deadline: Long = System.nanoTime() + WAIT_MS * 1_000_000L
+        while (!holds()) {
+            assertTrue("timed out waiting for $what", System.nanoTime() < deadline)
+            Thread.sleep(1L)
+        }
+    }
+
+    /** Writes one song's level through the app's measuring, adding it to both waiting maps. */
+    private fun measure(song: Int) {
+        MusicFolderMeasuring.measure(application, FOLDER, Uri.parse(uriOf(pathOf(song))), full = true)
+    }
+
+    /** More than one write's worth of waiting levels stays bounded, and the levels are let go once written. */
+    @Test(timeout = 600_000L)
+    fun manyMeasuredSongsWithASlowFileKeepOnlyTheLimitsLevelsWaiting() {
+        /** The list the app holds, whose columns hold levels once the file answers. */
+        val list: PackedTracks = packedList()
+        owner.follow { FOLDER }
+        await("the folder's opening") { known.wasRead(FOLDER) }
+        known.adopt(list)
+        /** Heap with the list held and nothing waiting. */
+        val empty: Long = liveHeapBytes()
+
+        // Below the shared limit no write is due: the old time rule is the only other one and cannot fire here.
+        for (song in 0 until SAMPLE_LEVELS) {
+            measure(song)
+        }
+        /** Heap with [SAMPLE_LEVELS] waiting levels. */
+        val waiting: Long = liveHeapBytes()
+        /** Bytes one waiting level held in those two maps and its address text. */
+        val bytesALevel: Long = (waiting - empty) / SAMPLE_LEVELS
+        assertEquals("no write was due below the limit", 0, file.writesQueued.get())
+        assertTrue("one waiting level took $bytesALevel bytes", bytesALevel > 0L)
+
+        /** Most bytes over [empty] seen while measuring. */
+        var peak: Long = waiting - empty
+        /** First song of the next chunk. */
+        var from: Int = SAMPLE_LEVELS
+        while (from < SONGS) {
+            /** Position after this chunk. */
+            val to: Int = minOf(from + CHUNK, SONGS)
+            for (song in from until to) {
+                measure(song)
+            }
+            peak = maxOf(peak, liveHeapBytes() - empty)
+            await("the writes queued so far") { writesWorked.get() >= file.writesQueued.get() }
+            from = to
+        }
+        /** Heap once every waiting level was written and its answer applied. */
+        val after: Long = liveHeapBytes()
+        // Three times one sample allows the limit plus a chunk and the maps' spare tables; without the count mend
+        // every one of the [SONGS] levels would wait, over eight times the sample.
+        assertTrue("${SONGS} songs waited $peak bytes beside the $waiting sample", peak <= 3L * (waiting - empty))
+        assertTrue(
+            "the written levels stayed in memory: peak $peak bytes, after $after, empty $empty",
+            after - empty < peak / 2L,
+        )
+        assertTrue("writes were made by the count", file.writesQueued.get() >= 2)
+        println(
+            "waiting levels: $bytesALevel bytes each, $SAMPLE_LEVELS=$waiting, peak=$peak, after=$after, empty=$empty, writes=${file.writesQueued.get()}",
+        )
+    }
+}

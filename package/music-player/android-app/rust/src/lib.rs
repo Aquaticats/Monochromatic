@@ -421,6 +421,9 @@ mod music_folder_library_worker_views;
 /// JNI entries over the Android music-folder library worker.
 #[cfg(any(target_os = "android", test))]
 mod music_folder_jni;
+/// The shared rule for when a facts write is due,
+/// compiled on the host for JVM heap tests.
+mod music_folder_write_due_jni;
 /// Conversion of one worker event into the Kotlin result object.
 mod music_folder_jni_event_result;
 /// Path translation between the opened folder and the cache root.

@@ -90,6 +90,21 @@ object NativeBridge {
     /** Asks the owner to write what waits. */
     external fun nativeMusicFolderFlush(handle: Long)
 
+    /**
+     * Answers the shared rule whether a facts write is due.
+     *
+     * @param fileBytes size the facts file takes including the waiting levels
+     * @param sinceMillis milliseconds since the last write, or -1 for none
+     * @param lastWriteFailed whether the last write was refused
+     * @param waitingLevels how many measured levels wait
+     */
+    external fun nativeWriteIsDue(
+        fileBytes: Long,
+        sinceMillis: Long,
+        lastWriteFailed: Boolean,
+        waitingLevels: Long,
+    ): Boolean
+
     // What:     `external fun` names a function written in Rust.
     // Why:      every file the calling thread opens to measure is then read in turns, behind the playing song.
     //
