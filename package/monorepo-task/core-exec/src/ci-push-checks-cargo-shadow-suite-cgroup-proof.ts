@@ -39,7 +39,7 @@ export const CGROUP_V2_PREFIX = '0::';
 /**
  The user manager slice the cargo-shadow tests place their scopes in.
  */
-export const APP_SLICE_NAME = 'system.slice';
+export const APP_SLICE_NAME = 'app.slice';
 
 /**
  What a cgroup v2 membership reading answered: a path or the absence of a v2 line.
