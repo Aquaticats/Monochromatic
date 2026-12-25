@@ -107,6 +107,24 @@ The folder belongs to the administrator.
     Declared the same way,
     under a name that says so.
 
+### Who is asking
+
+- The command is installed with a group of its own
+  that no person and no other program is in.
+  Linux tells the service the group of whoever asks,
+  so the service knows the real command from a copy.
+  The first idea was to look at the file of the program that asks.
+  A thief could have started the real command and taken control of it.
+  Linux does not allow that for a program with a group of its own.
+- Because of that the service needs no special rights.
+- Where a program has switched off new rights for everything it starts,
+  as some sandboxes do,
+  the command does not get its group.
+  Stand-ins work there and real values do not.
+- A request that names another site than the one its connection was opened for is refused.
+  Many sites share the same servers,
+  and the secret could end up with a stranger there.
+
 ### Using it
 
 - `secret shell` starts the person's own shell.

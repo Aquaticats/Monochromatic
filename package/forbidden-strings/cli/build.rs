@@ -68,6 +68,10 @@ mod format;
 #[path = "src/rule/frx/sections.rs"]
 mod sections;
 
+/// Registers the finder of skipped spaces that the shared `format` module asks.
+#[path = "src/rule/frx/space_the_engine_skips.rs"]
+mod space_the_engine_skips;
+
 /// Compiles the ported baseline once and writes its serialized bytes into `OUT_DIR`,
 /// beside a name sidecar carrying each rule's section name for finding identity.
 ///
@@ -88,6 +92,7 @@ fn main() {
     println!("cargo:rerun-if-changed=data/builtin-rules.txt");
     println!("cargo:rerun-if-changed=src/rule/frx/format.rs");
     println!("cargo:rerun-if-changed=src/rule/frx/sections.rs");
+    println!("cargo:rerun-if-changed=src/rule/frx/space_the_engine_skips.rs");
     println!("cargo:rerun-if-changed=src/rule/frx/escape.rs");
     println!("cargo:rerun-if-changed=src/rule/frx/error.rs");
 

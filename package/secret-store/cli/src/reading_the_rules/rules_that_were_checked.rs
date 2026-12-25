@@ -56,17 +56,19 @@ use monochromatic_jsonc_edit::parse_jsonc_as;
 use crate::keeping_secrets_in_files::names_of_secrets::SecretName;
 
 /// What:
-/// Patterns and what they are matched against.
+/// Patterns,
+/// what they are matched against and whether one of a list fits.
 /// Why:
 /// Every list in the rules but one is a list of patterns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Kind, Pattern } from './patterns_for_the_whole_text.ts';
+/// import { anyFits, Kind, Pattern } from './patterns_for_the_whole_text.ts';
 /// ```
 use crate::reading_the_rules::patterns_for_the_whole_text::{
     Kind,
     Pattern,
+    any_fits,
 };
 
 /// What:
@@ -142,6 +144,8 @@ pub struct SecretRule {
     pub sent_in: Vec<Pattern>,
     /// The fields of the address it is sent in.
     pub sent_in_address: Vec<Pattern>,
+    /// The texts in front of it when it is a part of the path.
+    pub sent_in_path: Vec<Pattern>,
     /// The fields of a JSON text or a form it is sent in.
     pub sent_in_text: Vec<Pattern>,
     /// More variables that hold the same stand-in.
@@ -176,6 +180,7 @@ impl SecretRule {
     pub fn gets_a_stand_in(&self) -> bool {
         let is_sent_somewhere: bool = !self.sent_in.is_empty()
             || !self.sent_in_address.is_empty()
+            || !self.sent_in_path.is_empty()
             || !self.sent_in_text.is_empty();
         return !self.goes_to.is_empty() && is_sent_somewhere;
     }
@@ -218,9 +223,9 @@ pub struct Rules {
 }
 
 /// What:
-/// Reading the rules.
+/// Reading the rules and asking them.
 /// Why:
-/// This is the only way to get any.
+/// `read` is the only way to get any.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -273,6 +278,28 @@ impl Rules {
             return Ok(rules);
         }
         return Err(check.mistakes);
+    }
+
+    /// What:
+    /// The rules of the secrets that programs may send to a site.
+    /// Why:
+    /// With an empty list the service leaves the connection closed and passes it on as it is.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forSite(site: string): SecretRule[]
+    /// ```
+    pub fn for_site(
+        &self,
+        site: &str,
+    ) -> Vec<&SecretRule> {
+        let mut fitting: Vec<&SecretRule> = Vec::new();
+        for secret in &self.secrets {
+            if secret.gets_a_stand_in() && any_fits(&secret.goes_to, site) {
+                fitting.push(secret);
+            }
+        }
+        return fitting;
     }
 }
 
@@ -343,6 +370,7 @@ impl Check<'_> {
         let place: String = format!("secrets.{name}");
         let is_sent_somewhere: bool = !written.sent_in.is_empty()
             || !written.sent_in_address.is_empty()
+            || !written.sent_in_path.is_empty()
             || !written.sent_in_text.is_empty();
         if written.goes_to.is_empty() && is_sent_somewhere {
             self.add(
@@ -364,7 +392,7 @@ impl Check<'_> {
             self.add(
                 place.clone(),
                 String::from(
-                    "goesTo needs to know where in a request the secret is, for example \"sentIn\": [\"authorization\"]; there are also sentInAddress and sentInText",
+                    "goesTo needs to know where in a request the secret is, for example \"sentIn\": [\"authorization\"]; there are also sentInAddress, sentInPath and sentInText",
                 ),
             );
         }
@@ -382,6 +410,7 @@ impl Check<'_> {
             &written.sent_in_address,
             Kind::Field,
         );
+        let sent_in_path = self.patterns(&place, "sentInPath", &written.sent_in_path, Kind::Field);
         let sent_in_text = self.patterns(&place, "sentInText", &written.sent_in_text, Kind::Field);
         let real_value_for = self.patterns(
             &place,
@@ -412,6 +441,7 @@ impl Check<'_> {
             goes_to,
             sent_in,
             sent_in_address,
+            sent_in_path,
             sent_in_text,
             also_called,
             real_value_for,

@@ -767,8 +767,14 @@ and Beam's machines held 28 of the account's 30.
 Nobody was told by `mvm`,
 because only a `create` sends the notification and this was a `run-commit`
 (being mended with [issue 7297](https://github.com/Aquaticats/Monochromatic/issues/7297)).
-The owner asked at 23:35 whether the bar is met,
-and the design is being prepared since then.
+The owner asked at 23:35 whether the bar is met.
+The design was put to the owner on 2026-12-25 and answered the same night
+([design and answers](../planning/mvm-aws-backend-what-it-needs-and-what-the-owner-decides.md)):
+sign-in through IAM Identity Center,
+the limit "Take what AWS reports,
+no matter how high/low.",
+`mvm` makes and keeps the free standing things,
+and a standing yes for paid runs with the bounds of the one for Google Cloud.
 
 ## Btrfs and ZFS run on Beam
 

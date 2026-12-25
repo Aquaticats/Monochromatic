@@ -7,7 +7,18 @@
 import { ZipWriter, } from '@monochromatic-dev/zip-writer-core/ts';
 
 import { ZERO_UUID, } from './constants.ts';
-import type { PenpotDocument, } from './types.ts';
+import type {
+  PenpotDocument,
+  PenpotShape,
+} from './types.ts';
+
+/**
+ Identifier and shape of one entry of a document's shapes.
+ */
+type PageShape = readonly [
+  string,
+  PenpotShape,
+];
 
 /**
  JSON indentation width for every emitted entry.
@@ -88,21 +99,62 @@ function addJson(
 }
 
 /**
- Write every shape for one page (root frame first) into the archive.
- 
- @param zip - {@link ZipWriter} archive writer
- 
- @param doc - converted {@link PenpotDocument}
- 
- @param pageId - page whose shapes are written
- 
- @param pageDir - archive directory prefix for the page
- 
- @mutates doc through JSON.stringify hooks
- 
+ Group the shapes by the page they stand on, each page's in the document's
+ order.
+
+ Grouping once keeps the writing in proportion to the document: looking through
+ every shape for those of each page takes pages times shapes, and a slide deck
+ has a page for each slide.
+
+ @param shapes - every shape of the document by identifier
+
+ @returns identifier and shape of each, by page
+
  @example
  ```ts
- addPageShapes({ zip, doc, pageId: page.id, pageDir, });
+ const onPage = shapesByPage(doc.shapes,).get(page.id,);
+ ```
+ */
+function shapesByPage(shapes: PenpotDocument['shapes'],): ReadonlyMap<string, readonly PageShape[]> {
+  /**
+   Lists filled in the document's order.
+   */
+  const byPage = new Map<string, PageShape[]>();
+  for (const [shapeId, shape,] of shapes) {
+    /**
+     Shapes of this shape's page found so far.
+     */
+    const onPage = byPage.get(shape.pageId,) ?? [];
+    onPage.push([
+      shapeId,
+      shape,
+    ],);
+    byPage.set(
+      shape.pageId,
+      onPage,
+    );
+  }
+  return byPage;
+}
+
+/**
+ Write every shape for one page (root frame first) into the archive.
+
+ @param zip - {@link ZipWriter} archive writer
+
+ @param doc - converted {@link PenpotDocument}
+
+ @param pageId - page whose shapes are written
+
+ @param pageDir - archive directory prefix for the page
+
+ @param shapes - identifier and shape of each on the page, in the document's order
+
+ @mutates doc through JSON.stringify hooks
+
+ @example
+ ```ts
+ addPageShapes({ zip, doc, pageId: page.id, pageDir, shapes, });
  ```
  */
 function addPageShapes(
@@ -111,11 +163,13 @@ function addPageShapes(
     doc,
     pageId,
     pageDir,
+    shapes,
   }: {
     readonly zip: ZipWriter;
     readonly doc: PenpotDocument;
     readonly pageId: string;
     readonly pageDir: string;
+    readonly shapes: readonly PageShape[];
   },
 ): void {
   /**
@@ -131,14 +185,12 @@ function addPageShapes(
       value: rootShape,
     },);
   }
-  for (const [shapeId, shape,] of doc.shapes) {
-    if (shape.pageId === pageId) {
-      addJson({
-        zip,
-        path: `${pageDir}/${shapeId}.json`,
-        value: shape,
-      },);
-    }
+  for (const [shapeId, shape,] of shapes) {
+    addJson({
+      zip,
+      path: `${pageDir}/${shapeId}.json`,
+      value: shape,
+    },);
   }
 }
 
@@ -180,6 +232,10 @@ export function serializePenpotZip(doc: PenpotDocument,): Uint8Array {
     value: doc.file,
   },);
 
+  /**
+   Each page's shapes, found in one pass over all of them.
+   */
+  const pageShapes = shapesByPage(doc.shapes,);
   for (const [, page,] of doc.pages) {
     /**
      Directory prefix for this page's JSON and its shape entries.
@@ -195,6 +251,7 @@ export function serializePenpotZip(doc: PenpotDocument,): Uint8Array {
       doc,
       pageId: page.id,
       pageDir,
+      shapes: pageShapes.get(page.id,) ?? [],
     },);
   }
 
