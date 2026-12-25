@@ -29,6 +29,12 @@ use crate::linux::creating_a_channel::create_channel;
 use crate::linux::dbus_step_bound::step;
 /// Imports the backend that names the notification interface.
 use crate::linux::freedesktop::Backend;
+/// Imports the service names the poster's own tests read through this module.
+#[cfg(test)]
+use crate::linux::freedesktop::{
+    NOTIFICATIONS_INTERFACE,
+    NOTIFICATIONS_PATH,
+};
 /// Imports the hints that go with a `Notify` call.
 use crate::linux::hints_of_a_notify_call::hints;
 /// Imports the thread that reads the signals of a subscription.
@@ -38,6 +44,9 @@ use crate::linux::signal_listener::spawn_listener_on_stream;
 use crate::linux::what_the_server_can_do::ServerAnswer;
 /// Imports what hears a click on a notification itself.
 use crate::what_every_system_shares::body_clicks;
+/// Imports the lifetime the poster's own tests build notices with.
+#[cfg(test)]
+use crate::what_every_system_shares::notice::Lifetime;
 /// Imports what the app says of itself and of one notification.
 use crate::what_every_system_shares::notice::{
     AfterPress,

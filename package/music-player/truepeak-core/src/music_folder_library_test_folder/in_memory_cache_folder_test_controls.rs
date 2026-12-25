@@ -14,11 +14,8 @@ use super::in_memory_cache_folder::{
     InMemoryCache,
     StoredFile,
 };
-/// Import the noted steps of a session.
-use super::steps::{
-    Journal,
-    Step,
-};
+/// Import the noted step type a session's journal lists.
+use super::steps::Step;
 /// Import the hash table used to start an empty cache state.
 use std::collections::HashMap;
 /// Import the owned OS string type file names are.
