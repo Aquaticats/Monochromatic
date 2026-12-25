@@ -32,7 +32,6 @@ import {
 import {
   createAwsStoredImage,
   deleteAwsStoredImage,
-  describeAwsStoredImage,
   listAwsStoredImages,
   type AwsCreatedImage,
 } from './stored-image-store.ts';
@@ -148,32 +147,17 @@ async function removeBakeImage({
     },);
     return;
   }
-  if (imageId !== undefined) {
-    /**
-     Image found by its Amazon id.
-     */
-    const found = await describeAwsStoredImage({
-      imageId,
-      region,
-    },);
-    if (found !== undefined) {
-      await deleteAwsStoredImage({
-        image: found,
-        region,
-      },);
-    }
-    return;
-  }
   try {
     /**
-     Images the listing holds, to find one by name.
+     Images the listing holds, to find the one this bake made.
      */
     const listed = await listAwsStoredImages(region,);
     /**
-     Image with this bake's name.
+     Image with this bake's id or name.
      */
-    const named = listed.find(function sameName(candidate,) {
-      return candidate.name === imageName;
+    const named = listed.find(function sameImage(candidate,) {
+      return (candidate.name === imageName)
+        || ((imageId !== undefined) && (candidate.imageId === imageId));
     },);
     if (named !== undefined)
       await deleteAwsStoredImage({

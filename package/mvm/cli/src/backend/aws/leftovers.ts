@@ -136,10 +136,16 @@ async function standingInRegion({
   readonly region: string;
 },): Promise<readonly Leftover[]> {
   /**
-   Groups of mvm's name there.
+   Groups of mvm's name there and images mvm stored there.
    */
-  const groups = await awsSecurityGroupIds(region,);
-  if ((groups.length === 0) && (!named))
+  const [
+    groups,
+    images,
+  ] = await Promise.all([
+    awsSecurityGroupIds(region,),
+    listAwsStoredImages(region,),
+  ],);
+  if ((groups.length === 0) && (!named) && (images.length === 0))
     return [];
   /**
    Templates, schedules and machines of the region.
@@ -161,7 +167,7 @@ async function standingInRegion({
    Stored images split by age, all left in place.
    */
   const storedImages = storedImagesAt({
-    images: await listAwsStoredImages(region,),
+    images,
     nowMs,
   },);
   /**

@@ -349,7 +349,6 @@ await describe({
             '--internal-aws-bake',
             JSON.stringify({
               region: 'us-east-1',
-              root: made.work,
             },),
           ],
           {
