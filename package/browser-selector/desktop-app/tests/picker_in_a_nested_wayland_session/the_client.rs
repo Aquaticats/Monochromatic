@@ -250,6 +250,9 @@ fn two_links_at_once_with_no_server_get_one_server_and_two_windows() {
 ///     a number sign and a non-Latin
 ///     character,
 ///     and for a relative path read against the client's folder.
+///     For a file,
+///     GIO hands a `%u` application the local path in place of the `file:` address it was given,
+///     so the path is what that browser records.
 /// Why:
 ///     The client starts the program that opens it,
 ///     with the server's arguments unchanged.
@@ -280,8 +283,9 @@ fn the_plain_row_gets_the_exact_link_and_a_relative_path_of_the_client_s_folder(
     desk.hosting.wait_for_text("Alpha Browser");
     desk.hosting.key("enter");
     relative.succeeded();
-    let address = gio::File::for_path(pages.join(HOSTILE_PAGE)).uri().to_string();
-    assert_eq!(desk.hosting.opened_by_the_plain_browser(), address);
+    // What GIO makes of the address of a file for this application: the file's full path.
+    let path = pages.join(HOSTILE_PAGE);
+    assert_eq!(Path::new(&desk.hosting.opened_by_the_plain_browser()), path);
     desk.end_the_servers();
 }
 
@@ -307,9 +311,9 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
     let browser = desk.hosting.fixtures.helium_wrapper.clone();
     fixtures::write_program(&browser, STAYING_BROWSER);
     // The first client starts the server, with its own folder and variable.
-    let mut command = desk.command(Path::new(CLIENT_PROGRAM));
-    command.arg("https://example.test/starts-the-server").env("MARKER", "of the first client");
-    let mut first = desk.start(command);
+    let mut starting = desk.command(Path::new(CLIENT_PROGRAM));
+    starting.arg("https://example.test/starts-the-server").env("MARKER", "of the first client");
+    let mut first = desk.start(starting);
     desk.hosting.wait_for_windows(1);
     desk.hosting.wait_for_text("Helium · Work");
     desk.hosting.key("esc");
