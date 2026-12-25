@@ -29,6 +29,8 @@ import {
 import {
   recordedWords,
   runStepProgram,
+  type ServedAnswer,
+  type ServedRequest,
   scratchFolder,
   serve,
   writeRegistryFiles,
@@ -75,7 +77,17 @@ const VERSION = '9.9.9';
 /**
  The archive the stand-in production registry serves.
  */
-const ARCHIVE = Buffer.from('a made-up archive',);
+const ARCHIVE = 'a made-up archive';
+
+/**
+ The header a workload publish carries.
+ */
+const SIGNED = `Bearer pnpr_workload_${TOKEN}`;
+
+/**
+ What the stand-in disposable registry writes back to a signed publish.
+ */
+const REFUSAL_BODY = '{"refused":"by the stand-in"}';
 
 /**
  The route of the package at either registry.
@@ -110,25 +122,77 @@ type Faults = {
 };
 
 /**
- One request a stand-in got.
- */
-type Asked = {
-  readonly method: string;
-  readonly url: string;
-  readonly authorization: string;
-};
-
-/**
  What one check did.
  */
 type Checked = {
   readonly error: string;
   readonly lines: readonly string[];
-  readonly source: readonly Asked[];
-  readonly registry: readonly Asked[];
+  readonly source: readonly ServedRequest[];
+  readonly registry: readonly ServedRequest[];
   readonly published: unknown;
   readonly sourceOrigin: string;
 };
+
+/**
+ What the stand-in production registry, which also stands for GitHub's token endpoint, answers.
+
+ @param request - what was asked
+
+ @param faults - what differs from a passing check
+
+ @returns the answer
+ */
+function productionAnswer({
+  request,
+  faults,
+}: {
+  readonly request: ServedRequest;
+  readonly faults: Faults;
+},): ServedAnswer {
+  const origin = `http://${request.host}`;
+  if (request.url === ROUTE) {
+    return {
+      status: faults.sourceStatus ?? 200,
+      body: JSON.stringify({
+        'dist-tags': { latest: VERSION, },
+        versions: { [VERSION]: { name: IMAGE_CHECK_PACKAGE, version: VERSION, dist: { tarball: `${origin}/archives/logger-core-${VERSION}.tgz`, }, }, },
+      },),
+    };
+  }
+  if (request.url.startsWith('/archives/',)) return { status: faults.archiveStatus ?? 200, body: ARCHIVE, };
+  return { status: faults.tokenStatus ?? 200, body: JSON.stringify(faults.tokenBody ?? { value: TOKEN, },), };
+}
+
+/**
+ What the stand-in disposable registry answers.
+
+ @param request - what was asked
+
+ @param faults - what differs from a passing check
+
+ @returns the answer
+ */
+function disposableAnswer({
+  request,
+  faults,
+}: {
+  readonly request: ServedRequest;
+  readonly faults: Faults;
+},): ServedAnswer {
+  if (request.url === '/-/ready') return { status: faults.readyStatus ?? 200, };
+  if (request.url === '/-/metrics') return { status: faults.metricsStatus ?? 404, };
+  if (request.url === '/npm/left-pad') return { status: faults.upstreamStatus ?? 404, };
+  if (request.url.startsWith('/served/',)) return { status: 200, body: faults.served ?? ARCHIVE, };
+  if (request.method === 'PUT') {
+    if (request.authorization !== SIGNED) return { status: faults.anonymousStatus ?? 401, };
+    if (request.url !== ROUTE) return { status: faults.outsideStatus ?? 403, };
+    return { status: faults.publishStatus ?? 201, body: REFUSAL_BODY, };
+  }
+  return {
+    status: 200,
+    body: JSON.stringify({ versions: { [VERSION]: { dist: { tarball: `http://${request.host}/served/archive.tgz`, }, }, }, },),
+  };
+}
 
 /**
  Runs the publish check against stand-ins that answer as a passing check's registries do, but for the faults given.
@@ -143,53 +207,18 @@ type Checked = {
  ```
  */
 async function checkWith(faults: Faults,): Promise<Checked> {
-  const source: Asked[] = [];
-  const registry: Asked[] = [];
+  const source: ServedRequest[] = [];
+  const registry: ServedRequest[] = [];
   const held: { published: unknown; } = { published: undefined, };
-  const note = function noteIn(list: Asked[], request: { method?: string; url?: string; headers: { authorization?: string; }; },) {
-    list.push({
-      method: request.method ?? '',
-      url: request.url ?? '',
-      authorization: request.headers.authorization ?? '',
-    },);
-  };
-  await using production = await serve(function answer(request, response,) {
-    note(source, request,);
-    const url = request.url ?? '';
-    const origin = `http://${request.headers.host ?? ''}`;
-    if (url === ROUTE) {
-      response.writeHead(faults.sourceStatus ?? 200, { 'content-type': 'application/json', },).end(JSON.stringify({
-        'dist-tags': { latest: VERSION, },
-        versions: { [VERSION]: { name: IMAGE_CHECK_PACKAGE, version: VERSION, dist: { tarball: `${origin}/archives/logger-core-${VERSION}.tgz`, }, }, },
-      },),);
-      return;
-    }
-    if (url.startsWith('/archives/',)) {
-      response.writeHead(faults.archiveStatus ?? 200,).end(ARCHIVE,);
-      return;
-    }
-    response.writeHead(faults.tokenStatus ?? 200, { 'content-type': 'application/json', },)
-      .end(JSON.stringify(faults.tokenBody ?? { value: TOKEN, },),);
+  await using production = await serve(function answer(request,) {
+    source.push(request,);
+    return productionAnswer({ request, faults, },);
   },);
-  await using disposable = await serve(function answer(request, response, body,) {
-    note(registry, request,);
-    const url = request.url ?? '';
-    const origin = `http://${request.headers.host ?? ''}`;
-    const signed = request.headers.authorization === `Bearer pnpr_workload_${TOKEN}`;
-    const status = function end(code: number, text = '',) {
-      response.writeHead(code, { 'content-type': 'application/json', },).end(text,);
-    };
-    if (url === '/-/ready') return status(faults.readyStatus ?? 200,);
-    if (url === '/-/metrics') return status(faults.metricsStatus ?? 404,);
-    if (url === '/npm/left-pad') return status(faults.upstreamStatus ?? 404,);
-    if (url.startsWith('/served/',)) return response.writeHead(200,).end(faults.served ?? ARCHIVE,);
-    if (request.method === 'PUT') {
-      if (!signed) return status(faults.anonymousStatus ?? 401,);
-      if (url !== ROUTE) return status(faults.outsideStatus ?? 403,);
-      held.published = JSON.parse(body,);
-      return status(faults.publishStatus ?? 201, '{"refused":"by the stand-in"}',);
-    }
-    return status(200, JSON.stringify({ versions: { [VERSION]: { dist: { tarball: `${origin}/served/archive.tgz`, }, }, }, },),);
+  await using disposable = await serve(function answer(request,) {
+    registry.push(request,);
+    if ((request.method === 'PUT') && (request.url === ROUTE) && (request.authorization === SIGNED))
+      held.published = JSON.parse(request.body,);
+    return disposableAnswer({ request, faults, },);
   },);
   const lines: string[] = [];
   let error = '';
@@ -217,7 +246,7 @@ async function checkWith(faults: Faults,): Promise<Checked> {
 /**
  The requests that write, as method and path.
  */
-function writes(asked: readonly Asked[],): readonly string[] {
+function writes(asked: readonly ServedRequest[],): readonly string[] {
   return asked.filter(function isWrite({ method, },) {
     return method === 'PUT';
   },)
@@ -321,9 +350,9 @@ await describe({
           fn: async () => {
             await using scratch = await scratchFolder();
             const record = await writeStandInDocker({ folder: scratch.path, status: 0, },);
-            const start = async function startWith(env: Readonly<Record<string, string>>,) {
+            async function start(env: Readonly<Record<string, string>>,) {
               return await runStepProgram({ program: 'start-image-check-registry.ts', cwd: scratch.path, standIns: scratch.path, env, },);
-            };
+            }
             const unnamed = await start({ PNPR_VERIFY_IMAGE: PINNED, },);
             const unpinned = await start({ PNPR_VERIFY_IMAGE: 'ghcr.io/pnpm/pnpr:latest', PNPR_VERIFY_CONFIG: '/w/config.yaml', },);
             expect(unnamed.status,).not.toBe(0,);
@@ -360,7 +389,7 @@ await describe({
             // The production registry is only read.
             expect(writes(checked.source,),).toStrictEqual([],);
             expect((checked.published as { readonly _attachments: Record<string, { readonly data: string; }>; })._attachments[`logger-core-${VERSION}.tgz`]?.data,)
-              .toBe(ARCHIVE.toString('base64',),);
+              .toBe(Buffer.from(ARCHIVE,).toString('base64',),);
           },
         },),
         it({
@@ -406,15 +435,19 @@ await describe({
         it({
           name: 'names the permission the job needs when GitHub gave no token request',
           fn: async () => {
-            await using registry = await serve(function ready(_request, response,) {
-              response.writeHead(200,).end(_request.url === '/-/ready' ? '' : JSON.stringify({
-                'dist-tags': { latest: VERSION, },
-                versions: { [VERSION]: { dist: { tarball: `http://${_request.headers.host ?? ''}/a.tgz`, }, }, },
-              },),);
+            await using registry = await serve(function answer(request,) {
+              return productionAnswer({ request, faults: {}, },);
             },);
             let error = '';
             try {
-              await verifyImagePublish({ environment: {}, say: function ignore() {}, origin: registry.origin, source: registry.origin, },);
+              await verifyImagePublish({
+                environment: {},
+                say: function ignore() {
+                  // Nothing is said before the token is asked for.
+                },
+                origin: registry.origin,
+                source: registry.origin,
+              },);
             }
             catch (caught) {
               error = Error.isError(caught,) ? caught.message : String(caught,);

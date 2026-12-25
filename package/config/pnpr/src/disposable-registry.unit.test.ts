@@ -132,9 +132,9 @@ await describe({
       name: 'starts the image the recipe pins with the deployed configuration, and returns once it says it is ready',
       fn: async () => {
         let asked = 0;
-        await using registry = await serve(function readyOnTheSecondQuestion(request, response,) {
+        await using registry = await serve(function readyOnTheSecondQuestion({ url, },) {
           asked += 1;
-          response.writeHead((request.url === '/-/ready') && (asked > 1) ? 200 : 503,).end();
+          return { status: (url === '/-/ready') && (asked > 1) ? 200 : 503, };
         },);
         const run = await startedOn({ recipe: PINNED_RECIPE, origin: registry.origin, },);
         expect(run.ended,).toBe('',);
@@ -151,19 +151,22 @@ await describe({
     it({
       name: 'reads the recipe this repository ships',
       fn: async () => {
-        await using registry = await serve(function ready(_request, response,) {
-          response.writeHead(200,).end();
+        await using registry = await serve(function ready() {
+          return { status: 200, };
         },);
         const docker: (readonly string[])[] = [];
         await startRebuildCheckRegistry({
           repository: REPOSITORY,
-          say: function ignore() {},
+          say: function ignore() {
+            // A registry that is ready at once says nothing.
+          },
           runDocker: function record(words: readonly string[],) {
             docker.push(words,);
           },
           origin: registry.origin,
         },);
-        expect(docker[0]?.some((word,) => /^ghcr\.io\/pnpm\/pnpr:[^@]+@sha256:[a-f0-9]{64}$/u.test(word,),),).toBe(true,);
+        const images = (docker[0] ?? []).filter((word,) => word.startsWith('ghcr.io/pnpm/pnpr:',) && word.includes('@sha256:',));
+        expect(images,).toHaveLength(1,);
       },
     },),
     it({

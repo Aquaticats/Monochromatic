@@ -40,7 +40,28 @@ export const IMAGE_CHECK_PACKAGE: string = '@monochromatic-dev/logger-core';
 /**
  A pnpr image named with a SHA-256 digest, from one of the two repositories that may be checked.
  */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- the whole accepted form of one input, anchored at both ends and linear, as the step it replaces spelled it.
 const PINNED_PNPR_IMAGE: RegExp = /^ghcr\.io\/(?:pnpm|aquaticat)\/pnpr(?::[^@\s]+)?@sha256:[a-f0-9]{64}$/u;
+
+/**
+ The status of an answer that gives what was asked for.
+ */
+const OK_STATUS = 200;
+
+/**
+ The status a registry refuses a write with that carries no credential.
+ */
+const UNAUTHORIZED_STATUS = 401;
+
+/**
+ The status a registry refuses a write with that the credential does not allow.
+ */
+const FORBIDDEN_STATUS = 403;
+
+/**
+ The status of a path a registry does not serve.
+ */
+const NOT_FOUND_STATUS = 404;
 
 /**
  The mode of the folder the check keeps its configuration in.
@@ -299,7 +320,7 @@ export async function verifyImagePublish({
   const originalResponse = await fetch(`${source}${route}`,);
   assert.equal(
     originalResponse.status,
-    200,
+    OK_STATUS,
   );
   /**
    Its document.
@@ -319,7 +340,7 @@ export async function verifyImagePublish({
   const archiveResponse = await fetch(metadata.dist.tarball,);
   assert.equal(
     archiveResponse.status,
-    200,
+    OK_STATUS,
   );
   /**
    The archive's bytes.
@@ -328,7 +349,10 @@ export async function verifyImagePublish({
   /**
    The archive's file name, as its address ends.
    */
-  const filename = new URL(metadata.dist.tarball,).pathname.split('/',).at(-1,) ?? '';
+  const filename = new URL(metadata.dist.tarball,).pathname
+    .split('/',)
+    .at(-1,)
+    ?? '';
   /**
    GitHub's ID token request endpoint and its bearer, present only with `id-token: write`.
    */
@@ -359,7 +383,7 @@ export async function verifyImagePublish({
   );
   assert.equal(
     tokenResponse.status,
-    200,
+    OK_STATUS,
   );
   /**
    The token, not yet checked to be text.
@@ -387,7 +411,7 @@ export async function verifyImagePublish({
   );
   assert.equal(
     denied.status,
-    401,
+    UNAUTHORIZED_STATUS,
   );
   /**
    A write of a name the workload may not publish.
@@ -402,7 +426,7 @@ export async function verifyImagePublish({
   );
   assert.equal(
     outside.status,
-    403,
+    FORBIDDEN_STATUS,
   );
   /**
    The signed publish of the copied version.
@@ -444,19 +468,27 @@ export async function verifyImagePublish({
   const downloaded = await fetch((copied.versions[version] as VersionDocument).dist.tarball,);
   assert.equal(
     downloaded.status,
-    200,
+    OK_STATUS,
   );
   assert.deepEqual(
     Buffer.from(await downloaded.arrayBuffer(),),
     archive,
   );
+  /**
+   The registry's metrics, which it must not serve.
+   */
+  const metrics = await fetch(`${origin}/-/metrics`,);
   assert.equal(
-    (await fetch(`${origin}/-/metrics`,)).status,
-    404,
+    metrics.status,
+    NOT_FOUND_STATUS,
   );
+  /**
+   A package of the public registry, which it must not proxy.
+   */
+  const upstream = await fetch(`${origin}/npm/left-pad`,);
   assert.equal(
-    (await fetch(`${origin}/npm/left-pad`,)).status,
-    404,
+    upstream.status,
+    NOT_FOUND_STATUS,
   );
   say(`Verified ${IMAGE_CHECK_PACKAGE}@${version}: anonymous write rejected, off-target workload rejected, signed publish accepted, ${String(archive.length,)} archive bytes preserved, metrics and upstream proxy absent`,);
 }

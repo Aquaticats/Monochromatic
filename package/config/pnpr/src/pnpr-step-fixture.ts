@@ -7,7 +7,7 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   chmod,
@@ -17,12 +17,7 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import {
-  createServer,
-  type IncomingMessage,
-  type Server,
-  type ServerResponse,
-} from 'node:http';
+import { createServer, } from 'node:http';
 import {
   delimiter,
   dirname,
@@ -40,6 +35,11 @@ const PROGRAM_SECONDS = 60;
  Milliseconds in one second.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ The status of a program a signal ended, which has none of its own.
+ */
+const NO_STATUS = -1;
 
 /**
  The mode of a stand-in program.
@@ -159,62 +159,154 @@ export async function runStepProgram({
   readonly standIns: string;
   readonly env: Readonly<Record<string, string>>;
 },): Promise<EndedProgram> {
-  /* oxlint-disable promise/avoid-new -- execFile answers through a callback, and its error argument is the status of a program
-     that failed, which is an answer here and not a rejection. */
-  return await new Promise<EndedProgram>(function run(resolve,) {
-    execFile(
-      process.execPath,
-      [join(import.meta.dirname, program,),],
-      {
-        cwd,
-        env: {
-          PATH: [standIns, dirname(process.execPath,), '/usr/bin', '/bin',].join(delimiter,),
-          ...env,
-        },
-        timeout: PROGRAM_SECONDS * MILLISECONDS_PER_SECOND,
-        killSignal: 'SIGKILL',
+  /**
+   The stand-ins, this Node and the system's folders.
+   */
+  const searchPath = [
+    standIns,
+    dirname(process.execPath,),
+    '/usr/bin',
+    '/bin',
+  ].join(delimiter,);
+  /**
+   The program as it runs, with nothing on its input.
+   */
+  const child = spawn(
+    process.execPath,
+    [join(import.meta.dirname, program,),],
+    {
+      cwd,
+      env: {
+        PATH: searchPath,
+        ...env,
       },
-      function answer(error, stdout, stderr,) {
-        resolve({
-          status: error === null ? 0 : (((typeof error.code) === 'number') ? error.code : -1),
-          stdout: String(stdout,),
-          stderr: String(stderr,),
-        },);
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+      timeout: PROGRAM_SECONDS * MILLISECONDS_PER_SECOND,
+      killSignal: 'SIGKILL',
+    },
+  );
+  /**
+   What standard output held, piece by piece.
+   */
+  const stdout: string[] = [];
+  /**
+   What standard error held, piece by piece.
+   */
+  const stderr: string[] = [];
+  child.stdout
+    .setEncoding('utf8',);
+  child.stderr
+    .setEncoding('utf8',);
+  child.stdout
+    .on(
+      'data',
+      function keepOutput(piece: string,) {
+        stdout.push(piece,);
       },
     );
-  },);
-  /* oxlint-enable promise/avoid-new */
+  child.stderr
+    .on(
+      'data',
+      function keepError(piece: string,) {
+        stderr.push(piece,);
+      },
+    );
+  /**
+   The status the program ended with, which a signal has none of.
+   */
+  const [status,] = (await once(
+    child,
+    'close',
+  )) as [number | null,];
+  return {
+    status: status ?? NO_STATUS,
+    stdout: stdout.join('',),
+    stderr: stderr.join('',),
+  };
 }
+
+/**
+ One request a server of the test's own got, as data.
+ */
+export type ServedRequest = {
+  readonly method: string;
+  readonly url: string;
+  readonly host: string;
+  readonly authorization: string;
+  readonly body: string;
+};
+
+/**
+ What the server answers a request with.
+ */
+export type ServedAnswer = {
+  readonly status: number;
+  readonly body?: string;
+};
 
 /**
  A server of the test's own on this machine, whose every request the handler answers.
 
- @param handle - answers one request with its whole body read
+ @param handle - answers one request, its whole body read
 
  @returns the server's origin and its disposer
 
  @example
  ```ts
- await using server = await serve(function ready(_request, response,) { response.end(); },);
+ await using server = await serve(function ready() { return { status: 200, }; },);
  ```
  */
 export async function serve(
-  handle: (request: IncomingMessage, response: ServerResponse, body: string,) => void,
+  handle: (request: ServedRequest,) => ServedAnswer,
 ): Promise<{
   readonly origin: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
-  const server: Server = createServer(function answer(request, response,) {
-    const chunks: Buffer[] = [];
-    request.on('data', function keep(chunk: Buffer,) {
-      chunks.push(chunk,);
+  /**
+   The server, which reads a request's body whole before it asks the handler.
+   */
+  const server = createServer(async function answer(request, response,) {
+    /**
+     The body, piece by piece.
+     */
+    const pieces: string[] = [];
+    request.setEncoding('utf8',);
+    for await (const piece of request) pieces.push(String(piece,),);
+    /**
+     The handler's answer.
+     */
+    const answered = handle({
+      method: request.method ?? '',
+      url: request.url ?? '',
+      host: request.headers
+        .host
+        ?? '',
+      authorization: request.headers
+        .authorization
+        ?? '',
+      body: pieces.join('',),
     },);
-    request.on('end', function done() {
-      handle(request, response, Buffer.concat(chunks,).toString('utf8',),);
-    },);
+    response.writeHead(
+      answered.status,
+      { 'content-type': 'application/json', },
+    );
+    response.end(answered.body ?? '',);
   },);
-  server.listen(0, '127.0.0.1',);
-  await once(server, 'listening',);
+  server.listen(
+    0,
+    '127.0.0.1',
+  );
+  await once(
+    server,
+    'listening',
+  );
+  /**
+   Where the server listens.
+   */
   const address = server.address();
   if ((address === null) || ((typeof address) === 'string')) throw new Error('the test server has no port',);
   return {
@@ -222,7 +314,10 @@ export async function serve(
     async [Symbol.asyncDispose](): Promise<void> {
       server.closeAllConnections();
       server.close();
-      await once(server, 'close',);
+      await once(
+        server,
+        'close',
+      );
     },
   };
 }
