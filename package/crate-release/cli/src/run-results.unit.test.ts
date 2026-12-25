@@ -12,14 +12,14 @@ import {
 } from './run-results.ts';
 
 /**
- Listed runs of the publish workflow, newest first as `gh run list` prints them.
+ Listed runs of the publish workflow, newest first as GitHub lists them.
  */
 const listed = [
-  { databaseId: 903, headSha: 'cccccccccccccccccccccccccccccccccccccccc', createdAt: '2026-11-01T11:00:00Z' },
-  { databaseId: 902, headSha: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', createdAt: '2026-11-01T10:05:00Z' },
-  { databaseId: 901, headSha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', createdAt: '2026-11-01T09:00:00Z' },
+  { id: 903, head_sha: 'cccccccccccccccccccccccccccccccccccccccc', created_at: '2026-11-01T11:00:00Z' },
+  { id: 902, head_sha: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', created_at: '2026-11-01T10:05:00Z' },
+  { id: 901, head_sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', created_at: '2026-11-01T09:00:00Z' },
 ];
-const listing = JSON.stringify(listed);
+const listing = JSON.stringify({ workflow_runs: listed });
 
 await describe({
   name: '',
@@ -103,7 +103,7 @@ await describe({
         it({
           name: 'reads the creation time of the run',
           fn: async () => {
-            expect(parseRunCreatedAt('{"createdAt":"2026-11-01T10:00:00Z","status":"completed"}')).toEqual({
+            expect(parseRunCreatedAt('{"created_at":"2026-11-01T10:00:00Z","status":"completed"}')).toEqual({
               found: true,
               value: '2026-11-01T10:00:00Z',
             });
@@ -115,8 +115,8 @@ await describe({
           '[]',
           'null',
           '{}',
-          '{"createdAt":5}',
-          '{"createdAt":"yesterday"}',
+          '{"created_at":5}',
+          '{"created_at":"yesterday"}',
         ].map(function missingCase(body) {
           return it({
             name: `reports no creation time for ${JSON.stringify(body)}`,
@@ -137,7 +137,7 @@ await describe({
             expect(result.found).toBe(true);
             expect(result.found ? result.value.runs : []).toEqual(
               listed.toReversed().map(function runOf(entry) {
-                return { runId: String(entry.databaseId), headSha: entry.headSha, createdAt: entry.createdAt };
+                return { runId: String(entry.id), headSha: entry.head_sha, createdAt: entry.created_at };
               }),
             );
             expect(result.found ? result.value.unreadableEntries : -1).toBe(0);
@@ -146,10 +146,10 @@ await describe({
         it({
           name: 'orders by instant, not by text, so an offset spelling does not change the order',
           fn: async () => {
-            const body = JSON.stringify([
-              { databaseId: 1, headSha: 'a', createdAt: '2026-11-01T12:00:00+02:00' },
-              { databaseId: 2, headSha: 'b', createdAt: '2026-11-01T10:30:00Z' },
-            ]);
+            const body = JSON.stringify({ workflow_runs: [
+              { id: 1, head_sha: 'a', created_at: '2026-11-01T12:00:00+02:00' },
+              { id: 2, head_sha: 'b', created_at: '2026-11-01T10:30:00Z' },
+            ] });
             const result = parseDispatchedRuns(body);
             expect((result.found ? result.value.runs : []).map(function idOf(run) {
               return run.runId;
@@ -159,13 +159,14 @@ await describe({
         it({
           name: 'finds no runs in an empty listing, which is not an error',
           fn: async () => {
-            expect(parseDispatchedRuns('[]')).toEqual({ found: true, value: { runs: [], unreadableEntries: 0 } });
+            expect(parseDispatchedRuns('{"workflow_runs":[]}')).toEqual({ found: true, value: { runs: [], unreadableEntries: 0 } });
           },
         }),
         ...[
           '',
           'not json',
-          '{"databaseId":1}',
+          '{"id":1}',
+          '[]',
           'null',
         ].map(function malformedCase(body) {
           return it({
@@ -178,17 +179,17 @@ await describe({
         it({
           name: 'skips malformed entries, counts them, and still reads the others',
           fn: async () => {
-            const readable = { databaseId: 8, headSha: 'dddddddddddddddddddddddddddddddddddddddd', createdAt: '2026-11-01T11:30:00Z' };
+            const readable = { id: 8, head_sha: 'dddddddddddddddddddddddddddddddddddddddd', created_at: '2026-11-01T11:30:00Z' };
             const malformed = [
               1,
               null,
-              { databaseId: '5', headSha: 'a', createdAt: '2026-11-01T11:00:00Z' },
-              { databaseId: 6, headSha: 'a', createdAt: 'later' },
-              { databaseId: 7, createdAt: '2026-11-01T11:00:00Z' },
+              { id: '5', head_sha: 'a', created_at: '2026-11-01T11:00:00Z' },
+              { id: 6, head_sha: 'a', created_at: 'later' },
+              { id: 7, created_at: '2026-11-01T11:00:00Z' },
             ];
-            const result = parseDispatchedRuns(JSON.stringify([...malformed, readable]));
+            const result = parseDispatchedRuns(JSON.stringify({ workflow_runs: [...malformed, readable] }));
             expect(result.found ? result.value.runs : []).toEqual([
-              { runId: String(readable.databaseId), headSha: readable.headSha, createdAt: readable.createdAt },
+              { runId: String(readable.id), headSha: readable.head_sha, createdAt: readable.created_at },
             ]);
             expect(result.found ? result.value.unreadableEntries : -1).toBe(malformed.length);
           },

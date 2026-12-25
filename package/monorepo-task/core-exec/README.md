@@ -94,6 +94,32 @@ and the generated `BUILD` files embed that variable.
 `src/processor-allowance.unit.test.ts` covers the quota,
 fallback and malformed-file cases.
 
+## A limit for each test file
+
+`src/root-unit-test-discovery.ts`,
+behind every package's `test.unit` and the root `//:test.unit`,
+gives each test file the limit in `src/run-one-test-file-under-a-limit.ts`,
+where the measurement behind it is written.
+A file past it is ended with everything it started,
+named,
+its output printed again,
+and the other files go on.
+Each file is named when it starts and when it ends,
+with the seconds it took,
+and the files still running are named while the run lasts.
+A file with `.expensive.` in its name has no limit,
+because ending one can leave a rented machine running.
+
+- A file that ends by itself while processes of its own still run has them ended,
+  and a line says so.
+- A process a file started outside its process group is left running;
+  the run stops reading its output after a short wait and says so.
+- `MONOCHROMATIC_TEST_FILE_LIMIT_MILLISECONDS` replaces the limit,
+  for a run made slow on purpose.
+  The `test.unit` tasks pass no such variable on,
+  so it works only when the program is started directly.
+- A run killed with `SIGKILL` cannot end the files it started.
+
 ## Preparing the closure check's package prerequisites
 
 `src/prepare-rust-closure-packages.ts` prepares the package folders whose closure check needs more than the Ubuntu
