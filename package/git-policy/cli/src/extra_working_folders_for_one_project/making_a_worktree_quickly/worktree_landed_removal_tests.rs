@@ -16,6 +16,8 @@ use super::{
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::holds_its_own_commits;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_which_was_made_from_which::Lineage;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::take_reads;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,
     examine_and_remove,
@@ -816,7 +818,11 @@ fn a_branch_that_has_moved_since_it_was_made_holds_a_commit_of_its_own() {
     let common: PathBuf = main.join(".git");
     let task: &str = "refs/heads/task-z";
     assert!(
-        !holds_its_own_commits(common.as_path(), task, head_of(fresh.as_path()).trim()),
+        !holds_its_own_commits(
+            &Lineage::read(&git_context(), common.as_path()),
+            task,
+            head_of(fresh.as_path()).trim()
+        ),
         "a branch a person added and committed nothing on holds no commit of its own"
     );
     git(
@@ -829,14 +835,22 @@ fn a_branch_that_has_moved_since_it_was_made_holds_a_commit_of_its_own() {
         ],
     );
     assert!(
-        holds_its_own_commits(common.as_path(), task, head_of(fresh.as_path()).trim()),
+        holds_its_own_commits(
+            &Lineage::read(&git_context(), common.as_path()),
+            task,
+            head_of(fresh.as_path()).trim()
+        ),
         "a branch that has a commit of its own is no longer a branch that never moved"
     );
     // A repository that keeps no reflog for the branch proves nothing, so the branch stays a candidate.
     let logs: PathBuf = common.join("logs/refs/heads/task-z");
     std::fs::remove_file(logs.as_path()).expect("the branch's own reflog");
     assert!(
-        holds_its_own_commits(common.as_path(), task, head_of(fresh.as_path()).trim()),
+        holds_its_own_commits(
+            &Lineage::read(&git_context(), common.as_path()),
+            task,
+            head_of(fresh.as_path()).trim()
+        ),
         "without a reflog nothing proves the branch never moved, so it is examined as it was before"
     );
     drop(root);
@@ -5204,13 +5218,17 @@ fn one_merge_of_several_branches_lands_only_what_was_made_for_the_receiving_one(
         arguments.extend_from_slice(merged);
         git(main.as_path(), arguments.as_slice());
         let now: String = head_of(main.as_path()).trim().to_string();
+        let common: PathBuf = main.join(".git");
+        let context = git_context();
+        let lineage = Lineage::read(&context, common.as_path());
         let found = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge(
-            &git_context(),
+            &context,
             main.as_path(),
-            main.join(".git").as_path(),
+            common.as_path(),
             before.as_str(),
             now.as_str(),
             receiving,
+            &lineage,
         )
         .expect("the landed branches");
         // Put the branch back, so each case starts from the same graph.
@@ -5242,5 +5260,64 @@ fn one_merge_of_several_branches_lands_only_what_was_made_for_the_receiving_one(
         Vec::<String>::new(),
         "nothing there was made for receiver"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  One sweep over several landed branches reads each branch's reflog at most twice:
+///  once for its first line and once for its whole text.
+/// Why:
+///  Every candidate's witness question walks every landed branch,
+///  so without a sweep's memory each branch's reflog was read once per candidate.
+#[test]
+fn one_sweep_reads_each_landed_branchs_reflog_without_repeating_it() {
+    let root: PathBuf = fixture("landed-reflog-one-sweep");
+    let main: PathBuf = repository(root.as_path(), "main");
+    let branches: &[&str] = &["one", "two", "three", "four"];
+    for branch in branches {
+        git(
+            main.as_path(),
+            &["switch", "--quiet", "--create", branch, "main"],
+        );
+        std::fs::write(main.join(branch), branch).expect("a file of the branch");
+        git(main.as_path(), &["add", "--", branch]);
+        git(main.as_path(), &["commit", "--quiet", "--message=work"]);
+    }
+    git(main.as_path(), &["switch", "--quiet", "main"]);
+    let before: String = head_of(main.as_path()).trim().to_string();
+    let mut merge_arguments: Vec<&str> = vec!["merge", "--quiet", "--no-ff", "--message=land"];
+    merge_arguments.extend_from_slice(branches);
+    git(main.as_path(), merge_arguments.as_slice());
+    let now: String = head_of(main.as_path()).trim().to_string();
+    let common: PathBuf = main.join(".git");
+    let context = git_context();
+    let lineage: Lineage<'_> = Lineage::read(&context, common.as_path());
+    let _ignored_reads: Vec<PathBuf> = take_reads();
+    let found = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::candidates_landed_by_merge(
+        &context,
+        main.as_path(),
+        common.as_path(),
+        before.as_str(),
+        now.as_str(),
+        "main",
+        &lineage,
+    )
+    .expect("the landed branches");
+    let reads: Vec<PathBuf> = take_reads();
+    assert_eq!(found.len(), branches.len(), "every branch landed: {found:?}");
+    let logs: PathBuf = common.join("logs");
+    let questions_of_one_branch: usize = 2;
+    for branch in branches {
+        let reflog: PathBuf = logs.join("refs/heads").join(branch);
+        let opened: usize = reads
+            .iter()
+            .filter(|path| path.as_path() == reflog.as_path())
+            .count();
+        assert!(opened > 0, "the sweep read {branch}'s reflog");
+        assert!(
+            opened <= questions_of_one_branch,
+            "{branch}'s reflog was opened {opened} times in one sweep"
+        );
+    }
     remove(root.as_path());
 }

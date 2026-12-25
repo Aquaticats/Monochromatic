@@ -260,6 +260,8 @@ fn read_bounded(
 ) -> std::io::Result<Vec<u8>> {
     let mut bytes: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(&mut std::io::Read::take(&file, limit + 1), &mut bytes)?;
+    #[cfg(test)]
+    note_bytes_read(bytes.len());
     if bytes.len() as u64 > limit {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
@@ -285,6 +287,99 @@ pub fn read_plain_file(
     limit: u64,
 ) -> std::io::Result<Vec<u8>> {
     return read_plain_file_with(path, limit, Links::NotFollowed);
+}
+
+/// How many bytes one read that stops at the first line takes from the file at once.
+/// Why:
+///  A reflog line is a few hundred bytes,
+/// so one chunk holds the line and a caller reads no more of a multi-megabyte file
+///  than that chunk,
+///  while the chunk keeps the number of read calls small when a sweep reads many branches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIRST_LINE_READ_CHUNK = 4096;
+/// ```
+const FIRST_LINE_READ_CHUNK: usize = 4096;
+
+/// What:
+///  The bytes of the plain file at `path` through its first line break,
+///  opened without blocking and without following a link,
+///  refused when it is anything else or its first line is larger than `limit`.
+/// Why:
+///  A caller that reads only a reflog's oldest entry,
+///  such as the question of what a branch was made from,
+///  needs no byte after the first line break,
+///  and a reflog grows with every move of its branch while its first line stays put.
+///  The limit bounds the first line alone,
+///  so a file past it is still read when its first line is short.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readPlainFileFirstLine(path: string, limit: number): Buffer; // throws
+/// ```
+pub fn read_plain_file_first_line(
+    path: &Path,
+    limit: u64,
+) -> std::io::Result<Vec<u8>> {
+    #[cfg(test)]
+    note_a_read(path);
+    let mut file: std::fs::File = opened_plain(path, Links::NotFollowed)?;
+    return read_first_line_bounded(&mut file, limit);
+}
+
+/// What:
+///  Read chunks from `file` until its first line break or the end,
+///  and refuse it when the bytes through that break are more than `limit`.
+/// Why:
+///  One loop holds both bounds:
+///  the first line is kept whole,
+///  and no byte past its break is added to the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readFirstLineBounded(file: File, limit: number): Buffer {
+///   let bytes = Buffer.alloc(0);
+///   while (true) {
+///     const chunk = file.read(FIRST_LINE_READ_CHUNK);
+///     if (chunk.length === 0) return bytes;
+///     const at = chunk.indexOf(0x0a);
+///     const taken = at === -1 ? chunk.length : at + 1;
+///     if (bytes.length + taken > limit) throw new Error('it is larger than this command reads');
+///     bytes = Buffer.concat([bytes, chunk.subarray(0, taken)]);
+///     if (at !== -1) return bytes;
+///   }
+/// }
+/// ```
+fn read_first_line_bounded(
+    file: &mut std::fs::File,
+    limit: u64,
+) -> std::io::Result<Vec<u8>> {
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut chunk: [u8; FIRST_LINE_READ_CHUNK] = [0_u8; FIRST_LINE_READ_CHUNK];
+    loop {
+        let count: usize = std::io::Read::read(file, &mut chunk)?;
+        if count == 0 {
+            return Ok(bytes);
+        }
+        #[cfg(test)]
+        note_bytes_read(count);
+        let line_end: Option<usize> = chunk[..count].iter().position(|byte| *byte == b'\n');
+        let taken: usize = match line_end {
+            Some(at) => at + 1,
+            None => count,
+        };
+        if bytes.len() as u64 + taken as u64 > limit {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "it is larger than this command reads",
+            ));
+        }
+        bytes.extend_from_slice(&chunk[..taken]);
+        if line_end.is_some() {
+            return Ok(bytes);
+        }
+    }
 }
 
 /// What:
@@ -433,6 +528,50 @@ thread_local! {
     static READS: std::cell::RefCell<Vec<std::path::PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
+/// What:
+///  The bytes the reads on this thread took since the last control took them.
+/// Why:
+///  A control that says a read stops at a reflog's first line counts bytes rather than time,
+///  and the count must not grow with the rest of the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BYTES_READ = 0;
+/// ```
+#[cfg(test)]
+thread_local! {
+    /// The bytes read on this thread since the last control took them.
+    static BYTES_READ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Counts bytes this thread's plain-file reads returned from the operating system.
+/// Why:
+///  Every bounded read records the bytes it took,
+///  including the bytes one chunk holds past a first line break.
+#[cfg(test)]
+fn note_bytes_read(count: usize) {
+    BYTES_READ.with(|bytes| {
+        bytes.set(bytes.get() + count as u64);
+    });
+}
+
+/// What:
+///  The bytes this thread's plain-file reads took since the last call,
+///  taken and forgotten.
+/// Why:
+///  A control asks how much a step it is about to run read,
+///  so the count starts empty at the question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const bytes = takeBytesRead();
+/// ```
+#[cfg(test)]
+pub(crate) fn take_bytes_read() -> u64 {
+    return BYTES_READ.with(|bytes| {
+        return bytes.replace(0);
+    });
+}
 /// Records one read of the thread's own list,
 /// which the controls read.
 #[cfg(test)]

@@ -54,15 +54,22 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitRequest,
 };
 /// What:
-///  `branch_created_from` reads the start point a branch's first reflog line names.
+///  `BranchReflogs` reads the start point a branch's first reflog line names,
+///  and remembers what one sweep has learnt about a branch's reflog.
+///  `MergeMove` is the one move a merge wrote in its own branch,
+///  which the witness question skips.
 /// Why:
-///  It is the only record of what a branch was made from.
+///  The start point is the only record of what a branch was made from,
+///  and a sweep asks about the same branches many times.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { branchCreatedFrom } from './worktree_branch_reflog';
+/// import { BranchReflogs, MergeMove } from './worktree_branch_reflog';
 /// ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::branch_created_from;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_reflog::{
+    BranchReflogs,
+    MergeMove,
+};
 /// What:
 ///  `HashSet` is a set with constant-time membership,
 ///  the sibling of the ordered `BTreeSet`.
@@ -110,9 +117,9 @@ use std::path::Path;
 /// type Lineage = { commonDir: string; mainBranch: string | undefined };
 /// ```
 pub(crate) struct Lineage<'a> {
-    /// The repository's common Git directory,
-    /// which holds every reflog.
-    common_dir: &'a Path,
+    /// What this sweep has learnt about the branches it has read,
+    /// so a reflog is read again only when its size or modification time changed.
+    reflogs: BranchReflogs<'a>,
     /// The branch the main checkout holds,
     /// unless its own reflog says it was made from something else.
     main_branch: Option<String>,
@@ -139,11 +146,14 @@ impl<'a> Lineage<'a> {
         context: &GitContext,
         common_dir: &'a Path,
     ) -> Lineage<'a> {
+        // What: `BranchReflogs::new` makes the reader every question of this judgment shares.
+        // Why:  the first question already read the main branch's reflog.
+        let reflogs: BranchReflogs<'a> = BranchReflogs::new(common_dir);
         // What: `Lineage { .. }` builds the record; a field named like a variable takes its value.
         // Why:  the caller judges its pairs with it.
         return Lineage {
-            common_dir,
-            main_branch: main_checkout_branch(context, common_dir),
+            reflogs,
+            main_branch: main_checkout_branch(context, common_dir, &reflogs),
         };
     }
 
@@ -180,15 +190,52 @@ impl<'a> Lineage<'a> {
         receiving: &str,
     ) -> bool {
         // Start points that name each other, from a branch name used again, prove no direction.
-        if made_from(self.common_dir, receiving, merged) {
+        if made_from(&self.reflogs, receiving, merged) {
             return false;
         }
         // The main branch never lands anywhere by these two:
         // its reflog names no local branch it was made from, and a branch is not merged into itself.
         // What: `as_deref` views the owned name, if there is one, as borrowed text.
         // Why:  compare it with the other name without copying.
-        return made_from(self.common_dir, merged, receiving)
+        return made_from(&self.reflogs, merged, receiving)
             || self.main_branch.as_deref() == Some(receiving);
+    }
+
+    /// What:
+    ///  The commit the branch named by `reference` was made at,
+    ///  read from this judgment's remembered reflogs.
+    /// Why:
+    ///  The sweep asks whether a candidate's tip is that commit,
+    ///  and the same branch's oldest line may already be read for the start-point walk.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lineage.madeAt('refs/heads/feature')
+    /// ```
+    pub(crate) fn made_at(
+        &self,
+        reference: &str,
+    ) -> Option<String> {
+        return self.reflogs.made_at(reference);
+    }
+
+    /// What:
+    ///  Whether the reflog of `reference` records a move onto `commit`,
+    ///  read from this judgment's remembered reflogs.
+    /// Why:
+    ///  The witness question asks about every landed branch beside each candidate.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lineage.movedOnto('refs/heads/main', commit, mergeMove)
+    /// ```
+    pub(crate) fn moved_onto(
+        &self,
+        reference: &str,
+        commit: &str,
+        merge_move: Option<MergeMove<'_>>,
+    ) -> bool {
+        return self.reflogs.moved_onto(reference, commit, merge_move);
     }
 }
 
@@ -206,6 +253,7 @@ impl<'a> Lineage<'a> {
 fn main_checkout_branch(
     context: &GitContext,
     common_dir: &Path,
+    reflogs: &BranchReflogs<'_>,
 ) -> Option<String> {
     // What: `map(OsString::from)` turns each text into an argument, and `to_vec` makes a growable list.
     // Why:  `--git-dir` names the common directory, whose `HEAD` is the main checkout's.
@@ -222,7 +270,7 @@ fn main_checkout_branch(
         .to_owned();
     // What: `then_some` gives `Some(text)` when the test is true and nothing otherwise.
     // Why:  an empty answer names no branch, and a task's branch parked in the main checkout is not the main one.
-    return (!text.is_empty() && is_nobodys_task_branch(common_dir, text.as_str())).then_some(text);
+    return (!text.is_empty() && is_nobodys_task_branch(reflogs, text.as_str())).then_some(text);
 }
 
 /// What:
@@ -237,12 +285,12 @@ fn main_checkout_branch(
 /// isNobodysTaskBranch(commonDir, 'refs/heads/main') // true when made from 'origin/main' or nothing
 /// ```
 fn is_nobodys_task_branch(
-    common_dir: &Path,
+    reflogs: &BranchReflogs<'_>,
     reference: &str,
 ) -> bool {
     // What: `let Some(x) = .. else { .. }` takes the value out, or leaves the function.
     // Why:  no line naming a start point means nothing says it is a task's branch.
-    let Some(word) = branch_created_from(common_dir, reference) else {
+    let Some(word) = reflogs.created_from(reference) else {
         return true;
     };
     // What: `trim_start_matches` drops a leading run of this text; `split_once` cuts at the first `/`.
@@ -284,7 +332,7 @@ fn branch_named(word: &str) -> String {
 /// madeFrom(commonDir, 'refs/heads/c', 'refs/heads/a') // true when c was made from b and b from a
 /// ```
 fn made_from(
-    common_dir: &Path,
+    reflogs: &BranchReflogs<'_>,
     branch: &str,
     base: &str,
 ) -> bool {
@@ -293,7 +341,7 @@ fn made_from(
     // What: `while let` repeats as long as the call finds a start point; `insert` answers false for one already seen.
     // Why:  walk towards the base, and stop in a ring.
     while seen.insert(current.clone()) {
-        let Some(word) = branch_created_from(common_dir, current.as_str()) else {
+        let Some(word) = reflogs.created_from(current.as_str()) else {
             return false;
         };
         current = branch_named(word.as_str());

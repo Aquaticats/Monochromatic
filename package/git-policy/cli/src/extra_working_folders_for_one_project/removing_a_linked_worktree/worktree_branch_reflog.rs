@@ -33,11 +33,64 @@
 // The answer is the shared one: `is_space_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
+/// What:
+///  `read_plain_file` reads a whole plain file under a limit,
+///  and `read_plain_file_first_line` stops at its first line break.
+/// Why:
+///  The sweep reads a branch's oldest entry for its first line
+///  and every line of a branch for the witness question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readPlainFile, readPlainFileFirstLine } from '../plain_file';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    read_plain_file,
+    read_plain_file_first_line,
+};
+/// What:
+///  `RefCell` lets a reader shared by one sweep record what it has learnt through an ordinary borrow.
+/// Why:
+///  A sweep asks about a branch from several helpers that lend the same reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a mutable object captured by the helpers.
+/// ```
+use std::cell::RefCell;
+/// What:
+///  `HashMap` maps each branch reference to what this sweep has read of its reflog.
+/// Why:
+///  A lookup by branch name is what remembers a reflog across one sweep's questions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const learnt = new Map<string, LearntReflog>();
+/// ```
+use std::collections::HashMap;
+/// What:
+///  `Path` is a borrowed filesystem path and `PathBuf` its owned sibling.
+/// Why:
+///  The common Git directory is lent to the reader and a reflog path is built to read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a path is a string.
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `SystemTime` is an instant a file's metadata carries as its modification time.
+/// Why:
+///  A remembered reflog is used again only while its size and modification time are unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Date, from stat.mtime.
+/// ```
+use std::time::SystemTime;
 
 /// What:
 ///  The one move a merge makes in the branch it ran in,
@@ -80,6 +133,286 @@ pub(crate) struct MergeMove<'a> {
 const REFLOG_LIMIT: u64 = 16 << 20;
 
 /// What:
+///  The size and modification time of one reflog file when it was read.
+/// Why:
+///  A sweep remembers what it read about a branch,
+///  and a reflog rewritten since then has a new stamp and is read again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FileStamp = { size: number; modified: Date };
+/// ```
+#[derive(Clone, Copy, Eq, PartialEq)]
+struct FileStamp {
+    /// The file's length in bytes.
+    size: u64,
+    /// The time the file last changed.
+    modified: SystemTime,
+}
+
+/// What:
+///  What one read of a reflog kept:
+///  its first line or its whole text.
+/// Why:
+///  The oldest-entry questions need only the first line,
+///  while the move question needs every entry,
+///  so a branch read for the first question need not be read whole until the second asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReflogText = { kind: 'firstLine'; bytes: Buffer } | { kind: 'whole'; bytes: Buffer };
+/// ```
+enum ReflogText {
+    /// The bytes through the first line break,
+    /// as `read_plain_file_first_line` returned them.
+    FirstLine(Vec<u8>),
+    /// Every byte of the reflog,
+    /// as `read_plain_file` returned them.
+    Whole(Vec<u8>),
+}
+
+/// What:
+///  One branch's remembered reflog and the stamp its file had when it was read.
+/// Why:
+///  A later question about the same branch during one sweep reuses the text while the stamp still matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LearntReflog = { stamp: FileStamp; text: ReflogText };
+/// ```
+struct LearntReflog {
+    /// The size and modification time the file had when `text` was read.
+    stamp: FileStamp,
+    /// What was kept of the file's bytes.
+    text: ReflogText,
+}
+
+/// What:
+///  What one sweep has learnt about the branches whose reflogs it read.
+/// Why:
+///  A sweep asks about the same branch repeatedly,
+///  and a reflog of megabytes is read once for the length of that sweep,
+///  or read again only when its size or modification time has changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class BranchReflogs {
+///   constructor(private commonDir: string) {}
+///   private learnt = new Map<string, LearntReflog>();
+///   madeAt(reference: string): string | undefined { ... }
+/// }
+/// ```
+pub(crate) struct BranchReflogs<'a> {
+    /// The repository's common Git directory,
+    /// which holds every reflog.
+    common_dir: &'a Path,
+    /// The branches this sweep has read,
+    /// keyed by their full reference name.
+    learnt: RefCell<HashMap<String, LearntReflog>>,
+}
+
+impl<'a> BranchReflogs<'a> {
+    /// What:
+    ///  A reader for one sweep of `common_dir` with nothing remembered yet.
+    /// Why:
+    ///  The sweep hands one reader to every question it asks,
+    ///  so each branch's reflog is read once while its stamp stays the same.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const reflogs = new BranchReflogs(commonDir);
+    /// ```
+    pub(crate) fn new(common_dir: &'a Path) -> BranchReflogs<'a> {
+        return BranchReflogs {
+            common_dir,
+            learnt: RefCell::new(HashMap::new()),
+        };
+    }
+
+    /// The path of a reference's reflog under the common Git directory.
+    fn path_of(
+        &self,
+        reference: &str,
+    ) -> PathBuf {
+        return self.common_dir.join("logs").join(reference);
+    }
+
+    /// What:
+    ///  The commit the branch named by `reference` was made at,
+    ///  from its remembered reflog or a first-line read of it.
+    /// Why:
+    ///  The answer is the second field of the oldest line,
+    ///  and a sweep asks it for each branch whose tip it examines.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reflogs.madeAt('refs/heads/feature')
+    /// ```
+    pub(crate) fn made_at(
+        &self,
+        reference: &str,
+    ) -> Option<String> {
+        let path: PathBuf = self.path_of(reference);
+        let Some(stamp) = stamp_of(path.as_path()) else {
+            self.learnt.borrow_mut().remove(reference);
+            return None;
+        };
+        {
+            let learnt = self.learnt.borrow();
+            if let Some(knowledge) = learnt.get(reference)
+                && knowledge.stamp == stamp
+            {
+                let oldest: &[u8] = match &knowledge.text {
+                    ReflogText::FirstLine(line) => line.split(is_line_end).next()?,
+                    ReflogText::Whole(text) => text.split(is_line_end).next()?,
+                };
+                return made_at_in_line(oldest);
+            }
+        }
+        self.learnt.borrow_mut().remove(reference);
+        let Ok(bytes) = read_plain_file_first_line(path.as_path(), REFLOG_LIMIT) else {
+            return None;
+        };
+        let answer: Option<String> = {
+            let oldest: &[u8] = bytes.split(is_line_end).next()?;
+            made_at_in_line(oldest)
+        };
+        self.learnt.borrow_mut().insert(
+            reference.to_owned(),
+            LearntReflog {
+                stamp,
+                text: ReflogText::FirstLine(bytes),
+            },
+        );
+        return answer;
+    }
+
+    /// What:
+    ///  The word the branch named by `reference` was made from,
+    ///  from its remembered reflog or a first-line read of it.
+    /// Why:
+    ///  A chain of start points is walked for each merge judgment,
+    ///  and each question needs only the oldest line of one branch.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reflogs.createdFrom('refs/heads/feature')
+    /// ```
+    pub(crate) fn created_from(
+        &self,
+        reference: &str,
+    ) -> Option<String> {
+        let path: PathBuf = self.path_of(reference);
+        let Some(stamp) = stamp_of(path.as_path()) else {
+            self.learnt.borrow_mut().remove(reference);
+            return None;
+        };
+        {
+            let learnt = self.learnt.borrow();
+            if let Some(knowledge) = learnt.get(reference)
+                && knowledge.stamp == stamp
+            {
+                let oldest: &[u8] = match &knowledge.text {
+                    ReflogText::FirstLine(line) => line.split(is_line_end).next()?,
+                    ReflogText::Whole(text) => text.split(is_line_end).next()?,
+                };
+                return created_from_in_line(oldest);
+            }
+        }
+        self.learnt.borrow_mut().remove(reference);
+        let Ok(bytes) = read_plain_file_first_line(path.as_path(), REFLOG_LIMIT) else {
+            return None;
+        };
+        let answer: Option<String> = {
+            let oldest: &[u8] = bytes.split(is_line_end).next()?;
+            created_from_in_line(oldest)
+        };
+        self.learnt.borrow_mut().insert(
+            reference.to_owned(),
+            LearntReflog {
+                stamp,
+                text: ReflogText::FirstLine(bytes),
+            },
+        );
+        return answer;
+    }
+
+    /// What:
+    ///  Whether the reflog of `reference` records a move onto `commit`,
+    ///  from its remembered whole text or a whole read of it.
+    /// Why:
+    ///  The witness question reads every line,
+    ///  and a sweep asks it for each landed branch beside each candidate,
+    ///  so a branch already read whole is not read again while its stamp matches.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reflogs.movedOnto('refs/heads/main', commit, mergeMove)
+    /// ```
+    pub(crate) fn moved_onto(
+        &self,
+        reference: &str,
+        commit: &str,
+        merge_move: Option<MergeMove<'_>>,
+    ) -> bool {
+        let path: PathBuf = self.path_of(reference);
+        let Some(stamp) = stamp_of(path.as_path()) else {
+            self.learnt.borrow_mut().remove(reference);
+            return false;
+        };
+        {
+            let learnt = self.learnt.borrow();
+            if let Some(knowledge) = learnt.get(reference)
+                && knowledge.stamp == stamp
+                && let ReflogText::Whole(text) = &knowledge.text
+            {
+                return moved_onto_in_text(text.as_slice(), commit, merge_move);
+            }
+        }
+        self.learnt.borrow_mut().remove(reference);
+        let Ok(text) = read_plain_file(path.as_path(), REFLOG_LIMIT) else {
+            return false;
+        };
+        let answer: bool = moved_onto_in_text(text.as_slice(), commit, merge_move);
+        self.learnt.borrow_mut().insert(
+            reference.to_owned(),
+            LearntReflog {
+                stamp,
+                text: ReflogText::Whole(text),
+            },
+        );
+        return answer;
+    }
+}
+
+/// What:
+///  The size and modification time of the plain file at `path`,
+///  or nothing when it is no plain file.
+/// Why:
+///  A link,
+///  a named pipe or a missing file has no remembered bytes,
+///  and a plain file's stamp decides whether remembered bytes are still its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stampOf(path: string): FileStamp | undefined {
+///   const stat = lstatSync(path);
+///   return stat.isFile() ? { size: stat.size, modified: stat.mtime } : undefined;
+/// }
+/// ```
+fn stamp_of(path: &Path) -> Option<FileStamp> {
+    let metadata: std::fs::Metadata = std::fs::symlink_metadata(path).ok()?;
+    if !metadata.file_type().is_file() {
+        return None;
+    }
+    let modified: SystemTime = metadata.modified().ok()?;
+    return Some(FileStamp {
+        size: metadata.len(),
+        modified,
+    });
+}
+
+/// What:
 ///  Whether one reflog field is the name a reference had before it existed,
 ///  which is the null object name of the repository's own hash.
 /// Why:
@@ -114,26 +447,21 @@ fn is_zero(byte: &u8) -> bool {
     return *byte == b'0';
 }
 
-/// The bytes of the reflog of `reference`,
-/// read without waiting for a writer,
-/// without following a link to it,
-/// and no further than `REFLOG_LIMIT`,
-/// or nothing when this repository keeps no reflog that can be read for it.
+/// What:
+///  The commit field of one oldest reflog line,
+///  or nothing when the line has no second field.
 /// Why:
-///  A reflog's name sits beside a checkout,
-///  and any process that may write that directory may plant a named pipe or a link at it
-///  (`plain_file.rs`).
+///  Both oldest-entry questions read the same field from the line their reader kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// readReflog(commonDir, 'refs/heads/feature') // Buffer | undefined
+/// function madeAtInLine(line: Buffer): string | undefined {
+///   return line.toString('utf8').split(' ')[1];
+/// }
 /// ```
-fn read_reflog(
-    common_dir: &Path,
-    reference: &str,
-) -> Option<Vec<u8>> {
-    let path: PathBuf = common_dir.join("logs").join(reference);
-    return read_plain_file(path.as_path(), REFLOG_LIMIT).ok();
+fn made_at_in_line(oldest: &[u8]) -> Option<String> {
+    let made: &[u8] = oldest.split(is_space_byte).nth(1)?;
+    return std::str::from_utf8(made).ok().map(str::to_owned);
 }
 
 /// The commit the branch named by `reference` was made at,
@@ -154,14 +482,37 @@ pub(crate) fn branch_made_at(
     common_dir: &Path,
     reference: &str,
 ) -> Option<String> {
-    let text: Vec<u8> = read_reflog(common_dir, reference)?;
-    let oldest: &[u8] = text.split(is_line_end).next()?;
-    let made: &[u8] = oldest.split(is_space_byte).nth(1)?;
-    return std::str::from_utf8(made).ok().map(str::to_owned);
+    return BranchReflogs::new(common_dir).made_at(reference);
 }
 
 /// What Git writes in a branch's first reflog line before the name it was made from.
 const CREATED_FROM: &[u8] = b"\tbranch: Created from ";
+
+/// What:
+///  The word one oldest reflog line names after `CREATED_FROM`,
+///  or nothing.
+/// Why:
+///  A skipped line or a line without those words names no start point,
+///  and both the cached and uncached answers search the same line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function createdFromInLine(line: Buffer): string | undefined {
+///   const at = line.indexOf(CREATED_FROM);
+///   return at < 0 ? undefined : line.subarray(at + CREATED_FROM.length).toString('utf8');
+/// }
+/// ```
+fn created_from_in_line(oldest: &[u8]) -> Option<String> {
+    // What: `windows(n)` walks every run of `n` bytes, and `position` finds where the first equal run starts.
+    // Why:  the words follow the person's name and time, whose length varies.
+    let at: usize = oldest
+        .windows(CREATED_FROM.len())
+        .position(is_created_from)?;
+    let word: &[u8] = oldest.get(at + CREATED_FROM.len()..)?;
+    // What: `from_utf8` views bytes as text, `ok` turns a failure into "nothing", `to_owned` copies it.
+    // Why:  the caller keeps the name after the reflog's bytes are gone.
+    return std::str::from_utf8(word).ok().map(str::to_owned);
+}
 
 /// The word the branch named by `reference` was made from,
 /// as the first line of its own reflog spells it,
@@ -183,19 +534,7 @@ pub(crate) fn branch_created_from(
     common_dir: &Path,
     reference: &str,
 ) -> Option<String> {
-    // What: `?` returns "nothing" from this function at once when the call before it gave nothing.
-    // Why:  a branch with no readable reflog was made from nothing this can name.
-    let text: Vec<u8> = read_reflog(common_dir, reference)?;
-    let oldest: &[u8] = text.split(is_line_end).next()?;
-    // What: `windows(n)` walks every run of `n` bytes, and `position` finds where the first equal run starts.
-    // Why:  the words follow the person's name and time, whose length varies.
-    let at: usize = oldest
-        .windows(CREATED_FROM.len())
-        .position(is_created_from)?;
-    let word: &[u8] = oldest.get(at + CREATED_FROM.len()..)?;
-    // What: `from_utf8` views bytes as text, `ok` turns a failure into "nothing", `to_owned` copies it.
-    // Why:  the caller keeps the name after the reflog's bytes are gone.
-    return std::str::from_utf8(word).ok().map(str::to_owned);
+    return BranchReflogs::new(common_dir).created_from(reference);
 }
 
 /// Whether these bytes are the words before a start point.
@@ -261,9 +600,24 @@ pub(crate) fn branch_moved_onto(
     commit: &str,
     merge_move: Option<MergeMove<'_>>,
 ) -> bool {
-    let Some(text) = read_reflog(common_dir, reference) else {
-        return false;
-    };
+    return BranchReflogs::new(common_dir).moved_onto(reference, commit, merge_move);
+}
+
+/// What:
+///  Whether any line of this reflog text records a move onto `commit` that is not the merge's own move.
+/// Why:
+///  The witness question reads every line of the text,
+///  and both the remembered and freshly read answers scan the same bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function movedOntoInText(text: Buffer, commit: string, mergeMove?: MergeMove): boolean;
+/// ```
+fn moved_onto_in_text(
+    text: &[u8],
+    commit: &str,
+    merge_move: Option<MergeMove<'_>>,
+) -> bool {
     let wanted: &[u8] = commit.as_bytes();
     for line in text.split(is_line_end) {
         let Some((old, next)) = moved_between(line) else {

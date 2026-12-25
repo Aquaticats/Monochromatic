@@ -88,9 +88,9 @@ pub(super) fn retry_remembered(
     earlier_kept: &[RememberedKept],
     registered: &[RegisteredWorktree],
     examined_this_sweep: &HashSet<PathBuf>,
+    lineage: &Lineage<'_>,
     sweep: &mut LandedSweep,
 ) {
-    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
     for remembered in earlier_kept {
         if examined_this_sweep.contains(&remembered.worktree) {
             continue;

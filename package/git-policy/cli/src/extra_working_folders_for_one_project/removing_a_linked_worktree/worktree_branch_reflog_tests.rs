@@ -13,11 +13,17 @@
 //! ```
 
 use super::{
+    BranchReflogs,
     MergeMove,
+    branch_created_from,
     branch_made_at,
     branch_moved_onto,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    take_bytes_read,
+    take_reads,
+};
 use std::path::PathBuf;
 
 /// The commit a fixture's reflog is written about,
@@ -46,6 +52,10 @@ const WHO: &str = "A Person <a@example.com> 1794436000 -0500";
 
 /// How long an answer that must not wait may take in a control.
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// How many bytes of filler one control writes after a reflog's first line,
+/// so the reflog is several megabytes.
+const FILLER_BYTES: usize = 4 << 20;
 
 /// A named pipe at `path`,
 /// which blocks whoever opens it for reading until a writer comes.
@@ -280,6 +290,143 @@ fn a_reflog_reached_through_a_link_answers_nothing() {
         .expect("a reflog a link names answers without reading through it");
     assert_eq!(made, None, "a link names no commit");
     assert!(!moved, "a link records no move onto any commit");
+}
+
+/// What:
+///  A reflog of several megabytes is read only through its first line,
+///  for both questions that need only the oldest entry.
+/// Why:
+///  The sweep asks what a branch was made from and the commit it was made at,
+///  and reading the whole reflog for either cost megabytes per question.
+#[test]
+fn a_reflog_of_several_megabytes_takes_bytes_through_its_first_line_only() {
+    let first_line: String = format!("{NO_COMMIT} {FIRST} {WHO}\tbranch: Created from HEAD");
+    let filler: String = "x".repeat(FILLER_BYTES);
+    let lines: Vec<String> = vec![first_line, filler];
+    let common: PathBuf = a_common_dir_with_reflog(
+        "branch-reflog-first-line-only",
+        "refs/heads/task-z",
+        lines.as_slice(),
+    );
+    let reflog: PathBuf = common.join("logs/refs/heads/task-z");
+    let length: u64 = std::fs::metadata(reflog.as_path())
+        .expect("the reflog's size")
+        .len();
+    let _ignored_reads: Vec<PathBuf> = take_reads();
+    let _ignored_bytes: u64 = take_bytes_read();
+    assert_eq!(
+        branch_created_from(common.as_path(), "refs/heads/task-z").as_deref(),
+        Some("HEAD")
+    );
+    let created_bytes: u64 = take_bytes_read();
+    assert!(
+        created_bytes < length,
+        "the start-point question takes fewer bytes than the reflog holds"
+    );
+    let _ignored_reads: Vec<PathBuf> = take_reads();
+    let _ignored_bytes: u64 = take_bytes_read();
+    assert_eq!(
+        branch_made_at(common.as_path(), "refs/heads/task-z").as_deref(),
+        Some(FIRST)
+    );
+    let made_bytes: u64 = take_bytes_read();
+    assert!(
+        made_bytes < length,
+        "the made-at question takes fewer bytes than the reflog holds"
+    );
+}
+
+/// What:
+///  One sweep's reader reads a branch's reflog once,
+///  and reads it again when its size or modification time changes.
+/// Why:
+///  A sweep asks about the same branch many times,
+///  while a reflog another process rewrote must answer with its new bytes.
+#[test]
+fn one_sweep_reads_a_branch_again_only_when_its_reflog_changed() {
+    let first: String = format!("{NO_COMMIT} {FIRST} {WHO}\tbranch: Created from base");
+    let common: PathBuf = a_common_dir_with_reflog(
+        "branch-reflog-sweep-cache",
+        "refs/heads/task-z",
+        &[first],
+    );
+    let reflog: PathBuf = common.join("logs/refs/heads/task-z");
+    let original_modified: std::time::SystemTime = std::fs::metadata(reflog.as_path())
+        .expect("the reflog's metadata")
+        .modified()
+        .expect("the reflog's modification time");
+    let reader: BranchReflogs<'_> = BranchReflogs::new(common.as_path());
+    let _ignored_reads: Vec<PathBuf> = take_reads();
+    assert_eq!(
+        reader.created_from("refs/heads/task-z").as_deref(),
+        Some("base")
+    );
+    assert_eq!(
+        reader.made_at("refs/heads/task-z").as_deref(),
+        Some(FIRST)
+    );
+    assert_eq!(
+        reader.created_from("refs/heads/task-z").as_deref(),
+        Some("base")
+    );
+    let unchanged_reads: Vec<PathBuf> = take_reads();
+    assert_eq!(
+        unchanged_reads
+            .iter()
+            .filter(|path| path.as_path() == reflog.as_path())
+            .count(),
+        1,
+        "three questions about an unchanged reflog read it once"
+    );
+    // A reflog of another length at the same modification time is read again.
+    let longer: String = format!("{NO_COMMIT} {FIRST} {WHO}\tbranch: Created from a-longer-base");
+    std::fs::write(reflog.as_path(), longer.as_bytes()).expect("a longer reflog");
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(reflog.as_path())
+        .expect("the reflog opens");
+    file.set_modified(original_modified)
+        .expect("the modification time is set");
+    drop(file);
+    let _ignored_reads: Vec<PathBuf> = take_reads();
+    assert_eq!(
+        reader.created_from("refs/heads/task-z").as_deref(),
+        Some("a-longer-base")
+    );
+    let resized_reads: Vec<PathBuf> = take_reads();
+    assert_eq!(
+        resized_reads
+            .iter()
+            .filter(|path| path.as_path() == reflog.as_path())
+            .count(),
+        1,
+        "a reflog whose size changed is read again"
+    );
+    // A reflog of the same length at another modification time is read again too.
+    let newer: String = format!("{NO_COMMIT} {FIRST} {WHO}\tbranch: Created from b-longer-base");
+    assert_eq!(newer.len(), longer.len());
+    std::fs::write(reflog.as_path(), newer.as_bytes()).expect("a rewritten reflog");
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(reflog.as_path())
+        .expect("the reflog opens");
+    file.set_modified(original_modified + std::time::Duration::from_secs(1))
+        .expect("the modification time is set");
+    drop(file);
+    let _ignored_reads: Vec<PathBuf> = take_reads();
+    assert_eq!(
+        reader.created_from("refs/heads/task-z").as_deref(),
+        Some("b-longer-base")
+    );
+    let changed_time_reads: Vec<PathBuf> = take_reads();
+    assert_eq!(
+        changed_time_reads
+            .iter()
+            .filter(|path| path.as_path() == reflog.as_path())
+            .count(),
+        1,
+        "a reflog whose modification time changed is read again"
+    );
 }
 
 /// What:

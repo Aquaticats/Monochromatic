@@ -204,6 +204,9 @@ pub fn sweep_landed_worktrees(
         landed_branch: String::from(landed_branch),
         ..LandedSweep::default()
     };
+    // What: one reader remembers each branch's reflog for the whole sweep.
+    // Why:  the candidates and the walk of their worktrees ask about the same branches.
+    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
     let landed: Vec<LandedCandidate> = match candidates_landed_by_merge(
         place.context,
         place.cwd,
@@ -211,6 +214,7 @@ pub fn sweep_landed_worktrees(
         before,
         now,
         landed_branch,
+        &lineage,
     ) {
         Ok(found) => {
             let mut landed: Vec<LandedCandidate> = Vec::new();
@@ -227,7 +231,7 @@ pub fn sweep_landed_worktrees(
             return sweep;
         }
     };
-    return sweep_selected(place, &landed, sweep);
+    return sweep_selected(place, &landed, sweep, &lineage);
 }
 
 /// What:
@@ -266,7 +270,7 @@ pub(crate) fn sweep_landed_worktrees_for_record(
             candidates.push(one.clone());
         }
     }
-    return sweep_selected(place, &candidates, sweep);
+    return sweep_selected(place, &candidates, sweep, &lineage);
 }
 
 /// What:
@@ -306,6 +310,7 @@ fn sweep_selected(
     place: &LandedPlace<'_>,
     candidates: &[LandedCandidate],
     mut sweep: LandedSweep,
+    lineage: &Lineage<'_>,
 ) -> LandedSweep {
     if candidates.is_empty() {
         return sweep;
@@ -361,8 +366,7 @@ fn sweep_selected(
     let sweep_destination: String = sweep.landed_branch.clone();
     // What: `match` takes the reading or its failure; a failure ends the sweep with its words.
     // Why:  where the work landed is what the ignored files are compared with, so a guess is not taken for it.
-    let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
-    let on_main: MainHolds = match main_holds(place.context, place.common_dir, &lineage) {
+    let on_main: MainHolds = match main_holds(place.context, place.common_dir, lineage) {
         Ok(found) => found,
         Err(reason) => {
             sweep.failed = Some(reason);
@@ -399,7 +403,7 @@ fn sweep_selected(
             && an_earlier_landing_stands(
                 place.context,
                 place.common_dir,
-                &lineage,
+                lineage,
                 earlier_kept.as_slice(),
                 one,
                 standing.as_str(),
@@ -490,6 +494,7 @@ fn sweep_selected(
         earlier_kept.as_slice(),
         registered.as_slice(),
         &examined_this_sweep,
+        lineage,
         &mut sweep,
     );
     return sweep;
