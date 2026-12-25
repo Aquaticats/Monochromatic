@@ -328,7 +328,10 @@ pub(crate) fn waiting_saved_merge_lines(git_dir: &Path) -> String {
     };
     let mut lines: String = String::new();
     for record in records {
-        let Ok(why) = std::fs::read_to_string(crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::waiting_marker(record.as_path()).as_path()) else {
+        let Ok(why_bytes) = read_plain_file(crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::waiting_marker(record.as_path()).as_path(), SMALL_FILE_LIMIT) else {
+            continue;
+        };
+        let Ok(why) = String::from_utf8(why_bytes) else {
             continue;
         };
         let Ok(bytes) = read_plain_file(record.as_path(), SMALL_FILE_LIMIT) else {
