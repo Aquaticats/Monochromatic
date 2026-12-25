@@ -480,7 +480,7 @@ function runCliInBackground({
   const closed = once(child, 'close',);
   const exited = (async function waitForClose(): Promise<number> {
     const result: readonly unknown[] = await closed;
-    return (typeof result[0] === 'number') ? result[0] : 1;
+    return ((typeof result[0]) === 'number') ? result[0] : 1;
   })();
   return {
     exited,

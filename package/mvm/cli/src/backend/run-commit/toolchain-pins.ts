@@ -207,9 +207,15 @@ async function repositoryLockTextOf(root: string,): Promise<string> {
     );
   }
   catch (error: unknown) {
+    /**
+     Whether the file is absent rather than unreadable.
+     */
     const missing = Error.isError(error,)
       && ('code' in error)
       && (error.code === 'ENOENT');
+    /**
+     What the failure says about the file.
+     */
     const reason = missing
       ? `the file ${lockPath} does not exist`
       : `reading ${lockPath} failed: ${caughtValueText(error,)}`;
