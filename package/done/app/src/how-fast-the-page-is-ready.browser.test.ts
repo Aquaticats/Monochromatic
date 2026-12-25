@@ -138,10 +138,12 @@ const MADE_UP_TASKS = [
 /**
  Most the page's processor time may be of an empty page's, as a multiple.
 
- Placeholder until measured on a rented Google Cloud machine with five runs of the test; replaced by one and a half
- times the highest ratio then.
+ One and a half times the highest measured ratio, rounded up to a half: 1.5 times 2.40 is 3.6, rounded up to 4.
+ Measured 2026-12-25 on Google Cloud n4-highcpu-2 (2 vCPUs, 4 GiB) in asia-east2-a: five runs of five turns each in
+ Chromium only, ratios 2.39, 2.13, 2.18, 2.40 and 2.21; rounds from 1.74 to 2.94; fastest turns 34.9 to 39.5 ms
+ against 16.0 to 17.3 ms.
  */
-const MOST_TIMES = 100;
+const MOST_TIMES = 4;
 
 //endregion Constants
 
