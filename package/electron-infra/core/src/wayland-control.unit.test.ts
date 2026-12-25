@@ -17,6 +17,7 @@ import {
   type Socket,
 } from 'node:net';
 import { join, } from 'node:path';
+import { text, } from 'node:stream/consumers';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -386,6 +387,165 @@ async function makeClosingResponseServer(): Promise<ClosingResponseServer> {
     },
   };
 }
+
+/**
+ Longest the child of a write-after-close case holds its event loop for the server to close the connection.
+ */
+const serverCloseDeadlineMs = 8_000;
+
+/**
+ Longest a write-after-close case waits for its child, beyond which the child is killed.
+ */
+const writeAfterCloseExitDeadlineMs = 10_000;
+
+/**
+ Child program source that asks for a command to be sent, holds its event loop until the server has closed the
+ connection, and only then lets the command be written: the answer the server gave is waiting unread and the write fails.
+ It prints what came of the command as one JSON object.
+
+ Arguments: built package entry, control socket, the file the server makes once it closed, and the longest hold.
+ */
+const writeAfterCloseChildSource = [
+  "const { existsSync } = await import('node:fs');",
+  'const { sendControlCommand } = await import(process.argv[1]);',
+  "const reply = sendControlCommand({ socketPath: process.argv[2], command: 'ping' });",
+  'const pause = new Int32Array(new SharedArrayBuffer(4));',
+  'const deadline = Date.now() + Number(process.argv[4]);',
+  'while (!existsSync(process.argv[3])) {',
+  "  if (Date.now() > deadline) throw new Error('the server never closed the connection');",
+  '  Atomics.wait(pause, 0, 0, 5);',
+  '}',
+  'try {',
+  '  process.stdout.write(JSON.stringify({ reply: await reply }));',
+  '}',
+  'catch (error) {',
+  '  process.stdout.write(JSON.stringify({ causeCode: error.cause?.code ?? error.cause?.message }));',
+  '}',
+].join('\n',);
+
+/**
+ What came of one command whose write met a connection the server had closed.
+ */
+type OutcomeAfterClose = {
+  /** Response line the client returned. */
+  readonly reply?: string;
+  /** Code, or else message, of what the client gave as the cause of its failure. */
+  readonly causeCode?: string;
+};
+
+/**
+ Sends one command to a server that answers and closes on connect without reading, writing it only after that close.
+
+ The server runs in this process and the client in a child, so the child can hold its own event loop while the server
+ works.
+
+ @param serverAnswer - bytes the server writes before it closes; empty for a server that closes without answering
+
+ @returns what came of the command in the child
+
+ @throws When the child ends with a status other than zero or prints no outcome
+
+ @example
+ ```ts
+ const outcome = await sendAfterServerClosed({ serverAnswer: 'ok\n', });
+ ```
+ */
+async function sendAfterServerClosed({ serverAnswer, }: { readonly serverAnswer: string; },): Promise<OutcomeAfterClose> {
+  await using fixture = await makeFilesystemFixture();
+  /**
+   Socket path the client connects to.
+   */
+  const socketPath = join(
+    fixture.root,
+    'control.sock',
+  );
+  /**
+   File made once the server's end of the connection is closed.
+   */
+  const closedPath = join(
+    fixture.root,
+    'server-closed',
+  );
+  /**
+   Server that answers and closes without reading a byte of the command.
+   */
+  const server = createServer(function answerAndCloseAtOnce(connection: Socket,): void {
+    connection.on('close', function markClosed(): void {
+      void writeFile(closedPath, '', 'utf8',);
+    },);
+    connection.write(serverAnswer, function destroyAfterAnswer(): void {
+      connection.destroy();
+    },);
+  },);
+  server.listen(socketPath,);
+  await once(server, 'listening',);
+  /**
+   Cleanup guard closing the server.
+   */
+  await using _serverGuard = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      /**
+       Settlement of the server shutdown before its directory disappears.
+       */
+      const closed = once(server, 'close',);
+      server.close();
+      await closed;
+    },
+  };
+  /**
+   Child program sending the command.
+   */
+  const child = spawn(
+    process.execPath,
+    [
+      '--input-type=module-typescript',
+      '--eval',
+      writeAfterCloseChildSource,
+      new URL(
+        '../dist/final/node/index.mjs',
+        import.meta.url,
+      ).href,
+      socketPath,
+      closedPath,
+      String(serverCloseDeadlineMs,),
+    ],
+    {
+      stdio: [
+        'ignore',
+        'pipe',
+        'inherit',
+      ],
+      timeout: writeAfterCloseExitDeadlineMs,
+    },
+  );
+  const [output, exitEvent,] = await Promise.all([
+    text(child.stdout,),
+    once(child, 'exit',),
+  ],);
+  if (exitEvent[0] !== 0)
+    throw new Error(`the sending child ended with status ${String(exitEvent[0],)} and signal ${String(exitEvent[1],)}`,);
+  return JSON.parse(output,) as OutcomeAfterClose;
+}
+
+await describe({
+  name: sendControlCommand.name,
+  children: [
+    it({
+      name: 'returns a reply that had arrived before the write of the command failed',
+      timeout: writeAfterCloseExitDeadlineMs,
+      fn: async () => {
+        expect(await sendAfterServerClosed({ serverAnswer: 'ok\n', },),).toStrictEqual({ reply: 'ok', },);
+      },
+    },),
+    it({
+      name: 'gives the failed write as the cause when the server closed without a reply',
+      timeout: writeAfterCloseExitDeadlineMs,
+      fn: async () => {
+        expect(await sendAfterServerClosed({ serverAnswer: '', },),).toStrictEqual({ causeCode: 'EPIPE', },);
+      },
+    },),
+  ],
+},);
 
 /**
  Child program source that sends one large command, waits for a late socket error,
