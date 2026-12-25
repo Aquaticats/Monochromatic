@@ -194,11 +194,22 @@ export async function runCommitWithPorts({
     rl,
     templateName: plan.templateName,
   },);
-  const fullName = chosen.attempt.port.fullNameOf(plan.machineName,);
-  const answerLine = chosen.attempt.answerLine;
+  /**
+   Full name the chosen provider knows the machine by.
+   */
+  const fullName = chosen.attempt
+    .port
+    .fullNameOf(plan.machineName,);
+  /**
+   Line naming the offer the answer prints, and provider that ran the machine.
+   */
+  const {
+    answerLine,
+    provider,
+  } = chosen.attempt;
   if (answerLine !== undefined)
     rl.info(answerLine,);
-  rl.info(`mvm: ran ${fullName} on the ${chosen.attempt.provider} provider`,);
+  rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
   /**
    Milliseconds the host spent making the machine.
    */
