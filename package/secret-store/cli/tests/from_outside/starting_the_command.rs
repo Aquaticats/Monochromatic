@@ -23,6 +23,21 @@ use std::process::{
     Output,
 };
 
+/// The service without systemd around it.
+/// It cannot work,
+/// and it says so.
+const STARTED_BY_HAND: [&str; 9] = [
+    "service",
+    "--files",
+    "/",
+    "--home",
+    "/",
+    "--person",
+    "1",
+    "--group-of-the-command",
+    "1",
+];
+
 /// What:
 /// Starts the program and waits for its end.
 /// Why:
@@ -61,17 +76,7 @@ fn the_version_is_shown() {
 /// The service is only ever started by systemd.
 #[test]
 fn a_failure_is_told_in_words() {
-    let output: Output = secret(&[
-        "service",
-        "--files",
-        "/",
-        "--home",
-        "/",
-        "--person",
-        "1",
-        "--group-of-the-command",
-        "1",
-    ]);
+    let output: Output = secret(&STARTED_BY_HAND);
     assert_eq!(output.status.code(), Some(1));
     let words: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(
@@ -79,4 +84,20 @@ fn a_failure_is_told_in_words() {
         "{words}"
     );
     assert_eq!(words.lines().count(), 1);
+}
+
+/// A reader that goes away early,
+/// as `head` does,
+/// is no crash of the command.
+/// The exit code of a crash is another one.
+#[test]
+fn a_reader_that_goes_away_is_no_crash() {
+    let (reader, writer) = std::io::pipe().expect("a pipe can be made");
+    drop(reader);
+    let status = Command::new(env!("CARGO_BIN_EXE_secret"))
+        .args(STARTED_BY_HAND)
+        .stderr(writer)
+        .status()
+        .expect("the program starts");
+    assert_eq!(status.code(), Some(1));
 }
