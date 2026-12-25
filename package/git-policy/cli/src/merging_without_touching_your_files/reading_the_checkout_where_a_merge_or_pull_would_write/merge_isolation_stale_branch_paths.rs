@@ -199,8 +199,11 @@ pub(crate) fn stale_branch_paths(
     head: &str,
     candidates: &[Vec<u8>],
 ) -> Result<Vec<StalePath>, Bail> {
+    // At most this many dirty overlapping paths get a history lookup per merge: each lookup is one
+    // bounded Git step (`run_git`'s step ceiling), so the number of walks one merge can wait on is fixed.
+    const AT_MOST_STALE_PATHS_LOOKED_UP: usize = 64;
     let mut stale: Vec<StalePath> = Vec::new();
-    for path in candidates {
+    for path in candidates.iter().take(AT_MOST_STALE_PATHS_LOOKED_UP) {
         let state: WorktreeState =
             worktree_state(&session.context, root, path.as_slice()).map_err(Bail::from)?;
         let WorktreeState::Content {

@@ -400,7 +400,8 @@ pub(crate) fn attempt_round(
     if opens_editor && !staged_work && !judging_here {
         return Err(Bail::Forward(None));
     }
-    if let Some(tree) = merge_tree_object(&session, head, target)?
+    if !stale.is_empty()
+        && let Some(tree) = merge_tree_object(&session, head, target)?
         && let Some(conflict) = a_stale_path_that_would_get_markers(
             &session,
             root,

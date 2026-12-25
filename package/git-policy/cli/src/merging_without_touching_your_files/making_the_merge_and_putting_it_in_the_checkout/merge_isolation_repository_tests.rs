@@ -2725,3 +2725,36 @@ fn a_real_person_edit_still_gets_its_conflict_markers() {
     );
     remove(parent.as_path());
 }
+
+/// A merge with no path whose bytes are an earlier commit's runs no trial merge first:
+/// one `merge-tree` start,
+/// as before.
+#[test]
+fn a_merge_without_a_stale_path_starts_merge_tree_once() {
+    let (parent, repo): (PathBuf, PathBuf) = diverged_with_staged_work("merge-no-stale-trial");
+    let log: PathBuf = parent.join("starts.log");
+    let shim: PathBuf = parent.join("recording-git");
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec /usr/bin/git \"$@\"\n",
+        log.display()
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
+    let outcome: IsolatedMerge = attempted_with(
+        shim.as_path(),
+        repo.as_path(),
+        Route::Direct,
+        &["merge", "--no-edit", "feature"],
+        &[],
+    );
+    assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
+    let starts: Vec<String> =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(
+            log.as_path(),
+        );
+    let trees: Vec<&String> = starts
+        .iter()
+        .filter(|start| return start.contains("merge-tree"))
+        .collect();
+    assert_eq!(trees.len(), 1, "one merge-tree start: {trees:?}");
+    remove(parent.as_path());
+}
