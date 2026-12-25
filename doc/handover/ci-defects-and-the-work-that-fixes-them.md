@@ -54,10 +54,18 @@ With a writer:
   and `refactor/file-enforcer-core-rust-the-shell-path-kind-under-the-length-limit`.
 - `fix/test-harness-core-expect-the-growth-check-measures-again-before-it-fails`:
   the TypeScript sibling of the Rust growth check.
-- speed tests for the DSH plugins,
-  four lint plugins,
-  the forked libraries and thirteen small ones;
-  those of the Pi plugins are written,
+- `test/multi-every-dsh-plugin-loads-within-times-of-an-empty-one`:
+  speed tests for three DSH plugins;
+  their run on GitHub decides.
+- `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
+  growth tests for four lint plugins,
+  which found four rules that read the whole file again for every statement.
+  Three are mended;
+  `no-arrow-function` on nested arrows stays a known red.
+  The tests are being changed to time Oxlint itself instead of a copy of its lookups.
+- speed tests for the forked libraries and thirteen small ones.
+- `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
+  speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
 - `perf/monorepo-task-core-exec-the-two-slowest-test-files-no-longer-hold-up-the-suite`:
   one file takes 218 of the 250 seconds of the suite of `core-exec`.
@@ -119,15 +127,16 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     for four crates of the secret store whose publisher or repository changed
     (reviewed;
     the exceptions wait for the owner);
-  - fifteen findings of the repository's linter in Rust files,
+  - findings of the repository's linter in Rust files,
     most of them files over 300 lines of code:
     those of `cargo-shadow` and `file-enforcer` have a writer here,
     those of `chromapm` and the Git wrapper are with the session that owns them,
-    those of the music player with its own;
+    those of the music player and of `opened-files` are mended on `main` since 2026-12-25T12:01-05:00;
   - the tests of `mvm/cli`,
     stopped after 1,200 seconds,
-    the ledger of container starts and two lines of Oxlint,
-    all three with the session that owns `mvm`;
+    and twelve of its cases that fail,
+    all with the session that owns `mvm`
+    (the ledger of container starts and two lines of Oxlint are mended on `main` since 2026-12-25T11:43-05:00);
   - small causes in seven packages,
     mended on `main` since 2026-12-25T12:01-05:00.
 - **A whole push run of `main` takes 60 minutes**
