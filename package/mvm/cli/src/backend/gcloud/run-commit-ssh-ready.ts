@@ -176,7 +176,24 @@ export async function waitForGcloudRunCommitSsh({
     attempts: 0,
     last: '',
   };
+  /**
+   The failure that ended the readiness wait without an answering probe.
+
+   @returns the error naming the machine and what the last probe answered
+   */
+  function noAnswerError(): Error {
+    return new Error(
+      `Google Cloud machine ${VM_PREFIX}${name} did not answer SSH within ${String(timeoutMs,)}ms after ${String(state.attempts,)} probes; the last answer was: ${state.last}`,
+    );
+  }
   for (;;) {
+    /**
+     Milliseconds left of the readiness wait.
+     */
+    const remainingMs = deadline - Date.now();
+    if ((state.attempts > 0) && (remainingMs <= 0)) {
+      throw noAnswerError();
+    }
     state.attempts += 1;
     /**
      What one `gcloud compute ssh --command=true` answered.
@@ -191,7 +208,11 @@ export async function waitForGcloudRunCommitSsh({
         ...targetSshArgs(target,),
         '--command=true',
       ],
-      deadlineMs: READY_PROBE_TIMEOUT_MS,
+      // A probe started inside the readiness wait gets no longer than what is left of that wait.
+      deadlineMs: Math.min(
+        READY_PROBE_TIMEOUT_MS,
+        Math.max(1, remainingMs,),
+      ),
       formatJson: false,
       ...(signal === undefined ? {} : { signal, }),
     },);
@@ -208,14 +229,20 @@ export async function waitForGcloudRunCommitSsh({
         .id,
       text: `${answer.stderr}${answer.stdout}`.trim(),
     },);
-    // A probe its own deadline ended is tried again for the same words as one that exited. The words are matched in
-    // the streams themselves: `said` leaves the middle of a long one out.
-    if (isTransientSshFailure(`${answer.stderr}${answer.stdout}`.toLowerCase(),)) {
-      state.last = said;
+    /**
+     Whether the probe ended without an exit status, by its deadline or a signal.
+     */
+    const endedWithoutStatus = answer.timedOut || (answer.status === undefined);
+    // A probe the computer ended, by its deadline or a signal, is tried again as one answered with a transient refusal.
+    // The words are matched in the streams themselves: `said` leaves the middle of a long one out.
+    if (endedWithoutStatus || isTransientSshFailure(`${answer.stderr}${answer.stdout}`.toLowerCase(),)) {
+      state.last = (said !== '')
+        ? said
+        : (answer.timedOut
+          ? `the gcloud command for the SSH readiness probe did not finish before its deadline and was ended`
+          : `the gcloud command for the SSH readiness probe was ended by ${answer.signalName ?? 'a signal'} without an exit status`);
       if (Date.now() >= deadline) {
-        throw new Error(
-          `Google Cloud machine ${VM_PREFIX}${name} did not answer SSH within ${String(timeoutMs,)}ms after ${String(state.attempts,)} probes; the last answer was: ${state.last}`,
-        );
+        throw noAnswerError();
       }
       if (state.attempts === 1) {
         rl.info(

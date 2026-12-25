@@ -6,6 +6,12 @@
  @module
  */
 
+import {
+  askGcloudUntilItAnswers,
+  isGcloudCallThatDidNotStart,
+} from './a-gcloud-call-that-got-no-answer.ts';
+import { machineStatusSaysGone, } from './find-machine.ts';
+import { gcloudMachinesHolding, } from './machine-presence.ts';
 import { readCreateAnswer, } from './create-answer.ts';
 import { handleGcloudUnknownRefusal, } from './create-attempt-unknown.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
@@ -17,6 +23,7 @@ import {
   type GcloudFamilyQuotaPass,
 } from './family-quota-pass.ts';
 import {
+  gcloudFailureText,
   isQuotaExceededRefusal,
   isUnknownPlaceOrTypeRefusal,
   isZoneCapacityRefusal,
@@ -170,6 +177,30 @@ export async function tryGcloudRunCommitOption({
     model: option.model,
   },);
   rl.info(line,);
+  /**
+   Words of this option's create command, asked again when the command could not start.
+   */
+  const createArgs = [
+    'compute',
+    'instances',
+    'create',
+    setup.fullName,
+    ...runCommitInstanceArgs({
+      attempt: option.attempt,
+      deleteAfter: gcloudOneCommandDeleteAfter(),
+      diskName,
+      labels: runCommitMachineLabels({
+        hostMark: setup.hostMark,
+        name: request.name,
+        runName: request.templateName,
+      },),
+      model: option.model,
+      projectArgs: setup.project
+        .projectArgs,
+      publicKey: setup.publicKey,
+      route: setup.route,
+    },),
+  ];
   for (;;) {
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
@@ -177,33 +208,51 @@ export async function tryGcloudRunCommitOption({
      What this attempt's create command answered.
      */
     // oxlint-disable-next-line no-await-in-loop -- one create option at a time, so a quota refusal retries the same request
-    const answer = await runGcloud({
-      args: [
-        'compute',
-        'instances',
-        'create',
-        setup.fullName,
-        ...runCommitInstanceArgs({
-          attempt: option.attempt,
-          deleteAfter: gcloudOneCommandDeleteAfter(),
-          diskName,
-          labels: runCommitMachineLabels({
-            hostMark: setup.hostMark,
-            name: request.name,
-            runName: request.templateName,
-          },),
-          model: option.model,
-          projectArgs: setup.project
-            .projectArgs,
-          publicKey: setup.publicKey,
-          route: setup.route,
-        },),
-      ],
-      deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
-      signal: abort.signal,
+    const answer = await askGcloudUntilItAnswers({
+      ask: async function askCreate() {
+        return await runGcloud({
+          args: createArgs,
+          deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+          signal: abort.signal,
+        },);
+      },
+      // A create command that could not start sent nothing; one that timed out may have made the machine, so the listing answers for it.
+      retryable: isGcloudCallThatDidNotStart,
+      what: `the create of ${setup.fullName}`,
     },);
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
+    if (answer.timedOut || (answer.status === undefined)) {
+      /**
+       Machines the listing names under this run's full name.
+       */
+      const { found, } = await gcloudMachinesHolding({
+        fullName: setup.fullName,
+        project: setup.project,
+        zones: setup.zones,
+      },);
+      if (found.some(function stands(machine,) {
+        return !machineStatusSaysGone(machine,);
+      },)) {
+        return {
+          kind: 'made',
+          line,
+        };
+      }
+      // The listing answered and named no standing machine, so nothing this run asked for stands to remove.
+      await removeFailedAttempt({
+        fullName: setup.fullName,
+        name: request.name,
+        project: setup.project,
+        removeDisk: dropCandidate,
+        rl,
+        zones: setup.zones,
+      },);
+      throw new GcloudRunCommitFailureError({
+        kind: 'outage',
+        message: `the gcloud command for the create of ${setup.fullName} gave no answer, and the listing named no machine standing: ${gcloudFailureText({ answer, project: setup.project.id, })}`,
+      },);
+    }
     if ((!answer.timedOut) && (answer.status === 0)) {
       /**
        What reading the create answer found.

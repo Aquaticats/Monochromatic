@@ -67,6 +67,28 @@ const CHILD = join(
   'fixture.stream-detached-child.ts',
 );
 
+/**
+ Deadline of one listing call in the late-listing case, small so the case does
+ not wait a real minute.
+ */
+const LATE_LISTING_TIMEOUT_MS = 200;
+
+/**
+ Bounded wait for a listing answer in the late-listing case, small so the case
+ does not wait two real minutes.
+ */
+const LATE_LISTING_ANSWER_WAIT_MS = 1_000;
+
+/**
+ Pause between two listing tries in the late-listing case.
+ */
+const LATE_LISTING_ANSWER_PAUSE_MS = 1;
+
+/**
+ Pause before the tunnel is cut, so the first line has reached the caller.
+ */
+const CUT_AFTER_PRINT_MS = 400;
+
 //endregion Constants
 
 //region Helpers
@@ -416,6 +438,33 @@ await describe({
           'utf8',
         );
         expect(once,).toBe('x\n',);
+      },
+    },),
+    it({
+      name: 'keeps a command running when the listing that looks the machine up hangs past its deadline once',
+      fn: async () => {
+        await using box = await streamCase({
+          extraEnv: {
+            MVM_GCLOUD_ANSWER_PAUSE_MS: String(LATE_LISTING_ANSWER_PAUSE_MS,),
+            MVM_GCLOUD_ANSWER_WAIT_MS: String(LATE_LISTING_ANSWER_WAIT_MS,),
+            MVM_GCLOUD_LIST_TIMEOUT_MS: String(LATE_LISTING_TIMEOUT_MS,),
+          },
+        },);
+        const running = box.run([
+          'sh',
+          '-c',
+          String.raw`printf 'started\n'; sleep 1; printf 'done\n'`,
+        ],);
+        expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
+        await delay(CUT_AFTER_PRINT_MS,);
+        await box.writeWorld({ instanceListHangsTimes: 1, },);
+        await box.breakNewestTunnel();
+        const result = await running;
+        expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toBe('started\ndone\n',);
+        expect((await box.tunnels()).length,).toBe(2,);
+        expect(result.stderr,).not.toContain('is gone',);
       },
     },),
     it({
