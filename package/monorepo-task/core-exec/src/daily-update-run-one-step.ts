@@ -8,9 +8,10 @@
  */
 
 import { oneAfterAnother, } from './daily-update-one-after-another.ts';
-import type {
-  UpdateGroup,
-  UpdateStep,
+import {
+  atStepStart,
+  type UpdateGroup,
+  type UpdateStep,
 } from './daily-update-plan.ts';
 import type {
   CommandRun,
@@ -74,9 +75,19 @@ export async function runStep({
    the files it writes back. Kept in one field the loop below sets and the answers below read.
    */
   const install = { hasRun: false, };
+  /**
+   When this step starts, which is after everything the steps before it resolved.
+   */
+  const stepStart = new Date();
   // Commands of one step depend on each other, so they run one after another and the first failure stops the rest.
   for await (const run of oneAfterAnother({
-    items: step.commands,
+    items: step.commands
+      .map(function givenItsInstant(command,) {
+        return atStepStart({
+          command,
+          stepStart,
+        },);
+      },),
     run: async function runOne(command,): Promise<CommandRun> {
       if (command.installsDependencies === true)
         install.hasRun = true;
