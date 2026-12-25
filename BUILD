@@ -8,7 +8,13 @@ files(name="sandbox_deps_manifest", sources=["sandbox-deps.json"])
 
 files(
     name="sandbox_setup",
-    sources=["package/monorepo-task/pants-build/src/sandbox-setup.ts"],
+    sources=[
+        "package/monorepo-task/pants-build/src/sandbox-setup.ts",
+        "package/monorepo-task/pants-build/src/sandbox.ts",
+        "package/monorepo-task/pants-build/src/find-the-checkout-a-sandbox-was-made-from.ts",
+        "package/monorepo-task/pants-build/src/compare-what-two-pnpm-lockfiles-hold-for-a-package.ts",
+        "package/monorepo-task/pants-build/src/the-packages-a-checkouts-own-install-uses.ts",
+    ],
 )
 
 files(
@@ -24,6 +30,12 @@ files(
         "chromapm.lock.json",
         "chromapm.plan.jsonc",
         "pants.toml",
+        # What a `link:` override of pnpm-workspace.yaml loads out of the checkout: no lockfile entry changes with these
+        # files, so a step is cached by them only as inputs.
+        "package/pnpm-override/*/package.json",
+        "package/pnpm-override/*/*.cjs",
+        "package/pnpm-override/*/*.cts",
+        "package/pnpm-override/*/lib/**",
     ],
 )
 
@@ -827,7 +839,9 @@ files(
 files(
     name="workspace_sources_package_claude-code-plugin_guardrail",
     sources=[
+        "package/computer-load/core/**",
         "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/config-file/**",
         "package/agent-harness-shared/current-time-context/**",
         "package/agent-harness-shared/session-discovery/**",
         "package/agent-harness-shared/shell-command-analyzer/**",
@@ -847,12 +861,19 @@ files(
         "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
+        "package/hyperscript/core/**",
         "package/logger/core/**",
+        "package/mvm/cli/**",
+        "package/mvm/guest-name/**",
+        "package/named-error/core/**",
         "package/null-record/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
         "package/ownership-marker/foreign-borrowed/**",
+        "package/pi-plugin/guardrail/**",
+        "package/pi-shared/extension-verification/**",
         "package/repository-link/check/**",
+        "package/scratch/parent/**",
         "package/shell-argument/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
@@ -1418,6 +1439,49 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_computer-load_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/computer-load/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_computer-load_core_without_built_computer-load_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/computer-load/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/computer-load/core/dist/final/node/**",
     ],
 )
 
@@ -3370,6 +3434,7 @@ files(
     sources=[
         "package/common-folder/core-rust/**",
         "package/debounced-folder-watch/core-rust/**",
+        "package/opened-files/core-rust/**",
         "package/drive-answer/core-rust/**",
         "package/file-read-ahead/core-rust/**",
         "package/music-player/paired-text/**",
@@ -3525,6 +3590,7 @@ files(
 files(
     name="workspace_sources_package_mvm_cli",
     sources=[
+        "package/computer-load/core/**",
         "package/agent-harness-shared/text-scan/**",
         "package/async-time/core/**",
         "package/cachyos-image/core/**",
@@ -4196,22 +4262,36 @@ files(
 files(
     name="workspace_sources_package_pi-plugin_guardrail",
     sources=[
+        "package/computer-load/core/**",
         "package/agent-harness-shared/config-file/**",
         "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/text-scan/**",
         "package/async-time/core/**",
+        "package/cachyos-image/core/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
+        "package/hyperscript/core/**",
         "package/logger/core/**",
+        "package/mvm/cli/**",
+        "package/mvm/guest-name/**",
+        "package/named-error/core/**",
+        "package/null-record/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
         "package/ownership-marker/foreign-borrowed/**",
         "package/pi-shared/extension-verification/**",
+        "package/repository-link/check/**",
+        "package/scratch/parent/**",
+        "package/shell-argument/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
@@ -6453,6 +6533,22 @@ files(
 )
 
 files(
+    name="external_inputs_package_fs-id_cli",
+    sources=[
+        "package/logger/core/src/**",
+        "package/test-harness/core-expect/src/disk-work.ts",
+        "package/test-harness/core/src/allowances-beside-the-once-rule.ts",
+        "package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts",
+        "package/test-harness/core/src/count-disk-work-in-a-trace.ts",
+        "package/test-harness/core/src/count-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/disk-work-of-system-calls.data.ts",
+        "package/test-harness/core/src/expect-disk-work-of-a-run.ts",
+        "package/test-harness/core/src/read-one-line-of-strace.ts",
+        "package/test-harness/core/src/scratch-root.ts",
+    ],
+)
+
+files(
     name="external_inputs_package_git-executable_core",
     sources=["package/*/*/package.json"],
 )
@@ -7112,6 +7208,7 @@ adhoc_tool(
         "//package/doodle-widget/app:build",
         "//package/advisor/dsh-plugin:build",
         "//package/common-folder/core-rust:build",
+        "//package/opened-files/core-rust:build",
         "//package/dsh-plugin/neuralwatt:build",
         "//package/dsh-plugin/qwen-token-plan-individual:build",
         "//package/electron-infra/app-counter:build",
@@ -7216,6 +7313,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:build",
         "//package/pi-plugin/openai-fast:build",
         "//package/pi-plugin/openference:build",
+        "//package/computer-load/core:build",
         "//package/pi-plugin/qwen-token-plan-individual:build",
         "//package/pi-plugin/rate-limit-fallback:build",
         "//package/pi-plugin/spawn:build",
@@ -7407,6 +7505,7 @@ adhoc_tool(
         "//package/pi-plugin/model-retirement:watch.build",
         "//package/pi-plugin/neuralwatt:watch.build",
         "//package/pi-plugin/openference:watch.build",
+        "//package/computer-load/core:watch.build",
         "//package/pi-plugin/qwen-token-plan-individual:watch.build",
         "//package/pi-plugin/rate-limit-fallback:watch.build",
         "//package/pi-plugin/spawn:watch.build",
@@ -7610,6 +7709,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:test.unit",
         "//package/pi-plugin/openai-fast:test.unit",
         "//package/pi-plugin/openference:test.unit",
+        "//package/computer-load/core:test.unit",
         "//package/pi-plugin/qwen-token-plan-individual:test.unit",
         "//package/pi-plugin/rate-limit-fallback:test.unit",
         "//package/pi-plugin/refresh-before-load:test.unit",
@@ -7772,6 +7872,7 @@ adhoc_tool(
         "//package/chromapm/cli:test",
         "//package/codex-plugin/bash-limit:test",
         "//package/common-folder/core-rust:test",
+        "//package/opened-files/core-rust:test",
         "//package/config/rolldown:test",
         "//package/config/tofu:test",
         "//package/config/typescript:test",
@@ -7989,6 +8090,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:test.unit",
         "//package/pi-plugin/openai-fast:test.unit",
         "//package/pi-plugin/openference:test.unit",
+        "//package/computer-load/core:test.unit",
         "//package/pi-plugin/qwen-token-plan-individual:test.unit",
         "//package/pi-plugin/rate-limit-fallback:test.unit",
         "//package/pi-plugin/refresh-before-load:test.unit",
@@ -8298,6 +8400,7 @@ adhoc_tool(
         "//package/cloudflare-worker/rand:lint",
         "//package/codex-plugin/bash-limit:lint",
         "//package/common-folder/core-rust:lint",
+        "//package/opened-files/core-rust:lint",
         "//package/config/dprint:lint",
         "//package/config/lfs-r2-worker:lint",
         "//package/config/opensnitch-ebpf-module-rebuild:lint",
@@ -8443,6 +8546,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:lint",
         "//package/pi-plugin/openai-fast:lint",
         "//package/pi-plugin/openference:lint",
+        "//package/computer-load/core:lint",
         "//package/pi-plugin/qwen-token-plan-individual:lint",
         "//package/pi-plugin/rate-limit-fallback:lint",
         "//package/pi-plugin/refresh-before-load:lint",
@@ -9142,6 +9246,7 @@ adhoc_tool(
         "//package/pi-plugin/neuralwatt:format.oxlint",
         "//package/pi-plugin/openai-fast:format.oxlint",
         "//package/pi-plugin/openference:format.oxlint",
+        "//package/computer-load/core:format.oxlint",
         "//package/pi-plugin/qwen-token-plan-individual:format.oxlint",
         "//package/pi-plugin/rate-limit-fallback:format.oxlint",
         "//package/pi-plugin/refresh-before-load:format.oxlint",

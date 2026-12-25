@@ -20,14 +20,21 @@ import { machineFolder, } from './vm-folder.ts';
 //region Kinds and removers
 
 /**
- Every kind of leftover a backend may name.
+ A kind of leftover a command of mvm removes: every kind but what AWS keeps for
+ later machines, which mvm does not remove.
+ */
+export type RemovableLeftoverKind = Exclude<LeftoverKind, 'aws-kept'>;
+
+/**
+ Every kind of leftover a command of mvm removes.
 
  @example
  ```ts
  LEFTOVER_KINDS.includes('run-commit-template'); // true
  ```
  */
-export const LEFTOVER_KINDS: readonly LeftoverKind[] = [
+export const LEFTOVER_KINDS: readonly RemovableLeftoverKind[] = [
+  'aws-left-by-create',
   'iap-nat-pair',
   'machine-folder',
   'run-commit-template',
@@ -64,6 +71,10 @@ export type LeftoverRemover = {
  ```
  */
 export const LEFTOVER_REMOVERS: Readonly<Record<string, LeftoverRemover>> = {
+  'aws-left-by-create': {
+    method: 'destroy',
+    subcommand: 'destroy',
+  },
   'iap-nat-pair': {
     method: 'removeNetwork',
     subcommand: 'remove-network',
@@ -146,7 +157,8 @@ export function leftoverRemovalCommand({
 
 /**
  One printed `leftovers` line: what stands there, then the command that removes
- it.
+ it, or, for what AWS keeps for later machines and mvm does not remove, that a
+ person removes it in the AWS console.
 
  @param entry - leftover entry to print
 
@@ -158,7 +170,60 @@ export function leftoverRemovalCommand({
  ```
  */
 export function leftoverLine(entry: Leftover,): string {
+  if (entry.kind === 'aws-kept')
+    return `kept on purpose: ${entry.display}; it costs nothing, and mvm does not remove it (the AWS console does)`;
   return `${entry.display}; remove it with \`${leftoverRemovalCommand(entry)}\``;
+}
+
+/**
+ Builds the entry of a free thing AWS keeps for later machines.
+
+ @param display - what stands, and where
+
+ @returns the structured leftover entry
+
+ @example
+ ```ts
+ awsKeptLeftover('IAM role mvm-machine');
+ ```
+ */
+export function awsKeptLeftover(display: string,): Leftover {
+  return {
+    backend: 'aws',
+    display,
+    kind: 'aws-kept',
+    name: '',
+  };
+}
+
+/**
+ Builds the entry of what a create that did not finish, or a machine that is
+ gone, left behind, which a destroy of the name removes.
+
+ @param display - what stands, and where
+
+ @param name - machine name the destroy takes
+
+ @returns the structured leftover entry
+
+ @example
+ ```ts
+ awsLeftByCreateLeftover({ display: 'launch template mvm-dev-0a1b2c3d in us-east-1', name: 'dev' });
+ ```
+ */
+export function awsLeftByCreateLeftover({
+  display,
+  name,
+}: {
+  readonly display: string;
+  readonly name: string;
+},): Leftover {
+  return {
+    backend: 'aws',
+    display,
+    kind: 'aws-left-by-create',
+    name,
+  };
 }
 
 /**

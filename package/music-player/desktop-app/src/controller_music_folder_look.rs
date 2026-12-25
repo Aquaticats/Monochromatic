@@ -198,7 +198,9 @@ impl Controller {
         let same_list: bool = Arc::ptr_eq(&listed, &self.queue.shared_tracks());
         // Given up before the list is edited, so that the edit need not copy it.
         drop(listed);
+        let the_list_changed: bool;
         if same_list {
+            the_list_changed = list.is_some();
             self.apply_look_plan(&root, &plan, list);
             // A million paths take a while to free, which a thread of its own does.
             let _detached = thread::spawn(move || drop(tracks));
@@ -211,7 +213,21 @@ impl Controller {
             let again = plan_of_a_look(self.queue.tracks(), &tracks, &unanswered);
             // The list kept changing under the look: this one time it is rebuilt here.
             let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(self.queue.tracks(), &root, &again);
+            the_list_changed = rebuilt.is_some();
             self.apply_look_plan(&root, &again, rebuilt);
+        }
+        // A visit's song held while the look ran keeps its place, its sound and its position.
+        if self.folder_questions.pressed.take().is_some() {
+            self.folder_questions.pressed_in_walked_rows = false;
+            self.music_folder_start.place_awaiting_the_walk = None;
+            if let Some(index) = self.queue.current_index() {
+                let _selected = self.queue.play_index(index);
+            }
+            if !the_list_changed {
+                self.emit_reconciled();
+            }
+            let held = self.take_what_was_held();
+            self.answer_what_was_held(held);
         }
         self.choose_the_place_that_awaited_the_walk(&root, true);
         let look = FolderLook {

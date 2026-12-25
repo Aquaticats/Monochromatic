@@ -141,7 +141,11 @@ internal fun cacheMetasOf(tracks: List<Track>): (Int) -> TrackFingerprint.CacheM
     if (tracks is PageTracks && paged != null) {
         return { index -> paged.factsAt(tracks.libraryIndexAt(index), "").cacheMeta() }
     }
-    return { index -> TrackCacheMetadata.of(tracks[index].uri) }
+    return { index ->
+        /** Address of the row's track. */
+        val uri: String = tracks[index].uri
+        TrackCacheMetadata.of(uri) ?: OpenedSongsCache.metaOf(uri)
+    }
 }
 
 /**

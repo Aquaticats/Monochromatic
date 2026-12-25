@@ -99,9 +99,17 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests start fish',
   },
   {
+    folder: 'package/fs-id/cli',
+    needs: ['apt:strace',],
+    reason: 'its disk work test counts one plain question of the program under strace',
+  },
+  {
     folder: 'package/file-manager/app',
-    needs: [...WINDOW_TEST_NEEDS,],
-    reason: WINDOW_TEST_REASON,
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:strace',
+    ],
+    reason: 'its window tests start the built program in the nested compositor, count its disk work under strace until its first window, and time that window against a GTK window built with cc',
   },
   {
     folder: 'package/file-manager/variant-gtk-sticky',
@@ -175,6 +183,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests start the accessibility registry, a private dbus-daemon, speech-dispatcher and Orca inside bubblewrap, load EGL, and host the windows Orca reads: a zenity dialog, a GTK 4 fixture in Python, a QML fixture, a Slint fixture in slint-viewer (which links libinput and libgbm) and an Electron window. The program and its tests need Orca 51 and Ubuntu has 50, so a task builds 51 with meson and the development packages listed; apt:orca stays for what Orca needs at run time',
   },
   {
+    folder: 'package/pnpm-shadow/cli',
+    needs: ['apt:strace',],
+    reason: 'its disk work test counts one plain pnpm start under strace',
+  },
+  {
     folder: 'package/search-shadow/cli',
     needs: ['tool:ripgrep',],
     reason: 'its tests hold its ripgrep flag lists against the installed ripgrep’s manual and a table measured on the version the lock names',
@@ -188,9 +201,13 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/terminal/app',
     needs: [
       ...WINDOW_TEST_NEEDS,
+      // slint-viewer, the smallest Slint window the terminal's speed test compares with, links these two.
+      'apt:libgbm1',
+      'apt:libinput10',
+      'tool:slint-viewer',
       'tool:zig',
     ],
-    reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig, and its window test runs on the host alone',
+    reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig, and its window test runs on the host alone, timing its first window against one of slint-viewer',
   },
   {
     folder: 'package/wg/cli-quicker-exempt',

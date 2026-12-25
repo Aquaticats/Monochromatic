@@ -5,7 +5,6 @@
  */
 import {
   mkdir,
-  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -13,7 +12,6 @@ import {
   join,
   resolve,
 } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 import { mapInSequence } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
@@ -120,15 +118,16 @@ function isNode(value: unknown): value is HastNode {
 }
 
 /**
- Resolve the incumbent pnpm-installed renderer without introducing or selecting another dependency.
+ Load one renderer this package declares. It is imported by name, because with pnpm's global virtual store no folder of
+ the checkout holds the installed versions.
 
- @param name - package name of the renderer, which pnpm installs once as `name@version`
+ @param name - package name of the renderer
 
  @param exportName - the export to return
 
  @returns the named export
 
- @throws Error when no or several versions are installed, or the export is missing
+ @throws Error when the export is missing or is no function
 
  @example
  ```ts
@@ -143,30 +142,9 @@ async function installed({
   readonly exportName: string;
 }): Promise<Callable> {
   /**
-   The pnpm store of the repository.
-   */
-  const store = resolve(
-    import.meta.dirname,
-    '../../../../node_modules/.pnpm',
-  );
-  /**
-   The installed versions of the renderer.
-   */
-  const entries = (await readdir(store)).filter(function isRenderer(entry) {
-    return entry.startsWith(`${name}@`);
-  });
-  if (entries.length !== 1) throw new Error(`Expected one installed ${name} renderer, found ${entries.length}.`);
-  /**
    The renderer's module namespace.
    */
-  const renderer: unknown = await import(pathToFileURL(join(
-    store,
-    entries[0] ?? '',
-    'node_modules',
-    name,
-    'index.js',
-  ))
-    .href);
+  const renderer: unknown = await import(name);
   if ((!isHolder(renderer)) || (!(exportName in renderer)))
     throw new Error(`The installed ${name} renderer has no ${exportName} export.`);
   /**

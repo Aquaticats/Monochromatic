@@ -22,6 +22,10 @@ import {
   GCLOUD_CACHYOS_GUEST_ACCOUNT,
   labelListNamesCachyos,
 } from './cachyos-guest.ts';
+import {
+  OPEN_KVM_RULE,
+  OPEN_KVM_RULE_PATH,
+} from '../kvm-device-open-to-every-account.ts';
 import { customNeedsExtensions, } from './create-size-line.ts';
 import type {
   GcloudCreateAttempt,
@@ -177,17 +181,13 @@ function guestNameSetup(guestName: string,): readonly string[] {
 }
 
 /**
- The setup lines that let the account mvm logs in as open `/dev/kvm`.
-
- Ubuntu gives the device to root and the group `kvm` with mode 0660 and puts its
- login account in no such group (seen on 2026-12-25 on Google's Ubuntu 24.04). A
- udev rule is used in place of a group, because it holds from the first login on
- and also when the device appears later.
+ The setup lines that let the account mvm logs in as open `/dev/kvm`, before the
+ first login.
  */
 const OPEN_KVM_SETUP: readonly string[] = [
   'bootcmd:',
   '  - |',
-  '    echo \'KERNEL=="kvm", MODE="0666"\' > /etc/udev/rules.d/99-mvm-kvm.rules',
+  `    echo '${OPEN_KVM_RULE}' > ${OPEN_KVM_RULE_PATH}`,
   '    udevadm control --reload',
   '    udevadm trigger --name-match=kvm || true',
 ];

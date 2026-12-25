@@ -1,0 +1,270 @@
+/**
+ Which of one package's tasks the package tests check runs: its TypeScript unit tests, its TypeScript type check and every
+ other test, check and verify task, read from the targets of its `BUILD` file.
+
+ This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
+
+ @module
+ */
+
+import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
+import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
+import { typeCheckTargetOf, } from './ci-push-checks-package-type-checks.ts';
+import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import {
+  isPackageJobTaskName,
+  ownTargetsRunBy,
+  runsRust,
+  testTaskNamesOf,
+} from './ci-push-checks-test-tasks.ts';
+
+//region Constants
+
+/**
+ The task name a package's unit tests are declared under, as a task reference spells it.
+ */
+export const PACKAGE_UNIT_TEST_TASK = 'test:unit';
+
+/**
+ The name of the target that runs a package's unit tests.
+ */
+const UNIT_TEST_TARGET = 'test.unit';
+
+/**
+ The name of the target that runs a package's window test.
+ */
+const WINDOW_TEST_TARGET = 'test.wayland';
+
+/**
+ The runnable of a target that runs cargo, which is a Rust test and no TypeScript one.
+ */
+const CARGO_RUNNABLE = '//:cargo';
+
+/**
+ The name of a target that runs a package's whole suite: the Rust tests check runs a crate's, through Cargo or a program
+ that starts it, and a TypeScript package's is its `test.unit`, so this check runs neither.
+ */
+const WHOLE_SUITE_TARGET = 'test';
+
+//endregion Constants
+
+//region The tasks of one package
+
+/**
+ The task reference of one package's unit tests.
+
+ @param folder - the package folder
+
+ @returns the task reference
+
+ @example
+ ```ts
+ packageUnitTestTaskOf({ folder: 'package/a/core' }); // '//package/a/core:test:unit'
+ ```
+ */
+export function packageUnitTestTaskOf({ folder, }: { readonly folder: string; },): string {
+  return `//${folder}:${PACKAGE_UNIT_TEST_TASK}`;
+}
+
+/**
+ The task reference of one of a package's Pants targets, as `lint.types` is `//package/a/b:lint:types`.
+
+ @param folder - the package folder
+
+ @param target - the target's name
+
+ @returns the task reference
+
+ @example
+ ```ts
+ taskReferenceOf({ folder: 'package/a/core', target: 'lint.types' }); // '//package/a/core:lint:types'
+ ```
+ */
+function taskReferenceOf({
+  folder,
+  target,
+}: {
+  readonly folder: string;
+  readonly target: string;
+},): string {
+  return `//${folder}:${target.replaceAll(
+    '.',
+    ':',
+  )}`;
+}
+
+/**
+ What of one package's tasks this check runs.
+ */
+export type PackageTasks = {
+  /**
+   The task reference of its unit tests, or an empty string.
+   */
+  readonly unitTestTask: string;
+  /**
+   The task reference of its type check, or an empty string.
+   */
+  readonly typeCheckTask: string;
+  /**
+   The task reference of its window test, or an empty string.
+   */
+  readonly windowTestTask: string;
+  /**
+   The task references of its other test, check and verify tasks, ordered.
+   */
+  readonly testTasks: readonly string[];
+  /**
+   The Pants targets all of them name.
+   */
+  readonly targetNames: readonly string[];
+  /**
+   Whether a task the package declares is left to another check, to an exemption or to the list of tasks no job runs.
+   */
+  readonly leftOut: boolean;
+  /**
+   Whether a passing type check prints a line of the compiler.
+   */
+  readonly typeCheckPrints: boolean;
+};
+
+/**
+ The tasks of one package that are this check's to run: its TypeScript unit tests, its TypeScript type check, beside
+ TypeScript unit tests its window test, and every other test, check and verify task that does no work with Cargo.
+
+ A task is compared by the Pants address it names, so `test:unit` in one spelling and `test.unit` in the other are one
+ task, and a package whose other task a check runs keeps the rest here.
+
+ @param folder - the package folder
+
+ @param targets - the targets of the package's `BUILD` file
+
+ @param leftOutAddresses - the Pants addresses that are not this check's to run
+
+ @param isListed - whether the list of tasks no job runs names an address
+
+ @returns the tasks, each empty when the package has none for this check
+
+ @example
+ ```ts
+ packageTasksOf({ folder: 'package/a/core', targets: targetsIn(buildText), leftOutAddresses: new Set() });
+ ```
+ */
+export function packageTasksOf({
+  folder,
+  targets,
+  leftOutAddresses,
+  isListed = isOnTheList,
+}: {
+  readonly folder: string;
+  readonly targets: ReadonlyMap<string, BuildTarget>;
+  readonly leftOutAddresses: ReadonlySet<string>;
+  readonly isListed?: (address: string,) => boolean;
+},): PackageTasks {
+  /**
+   The unit test target, when it runs TypeScript.
+   */
+  const unitTest = targets.get(UNIT_TEST_TARGET,);
+  /**
+   The target that type checks the package, when it declares one.
+   */
+  const typeCheck = typeCheckTargetOf({
+    folder,
+    targets,
+  },);
+  /**
+   The type check's target name, or an empty string.
+   */
+  const declaredTypeCheck = typeCheck.present
+    ? typeCheck.value
+      .name
+    : '';
+  /**
+   What a crate's whole suite runs, which the Rust tests check therefore runs too.
+   */
+  const runByCrateSuite = runsRust({
+    targets,
+    name: WHOLE_SUITE_TARGET,
+  },)
+    ? ownTargetsRunBy({
+      targets,
+      name: WHOLE_SUITE_TARGET,
+    },)
+    : new Set<string>();
+  /**
+   The package's other test, check and verify targets that do no work with Cargo.
+   */
+  const declaredTests = testTaskNamesOf({ targets, },)
+    .filter(function isThisJobs(name: string,): boolean {
+      return (name !== UNIT_TEST_TARGET)
+        && (name !== WHOLE_SUITE_TARGET)
+        && (name !== WINDOW_TEST_TARGET)
+        && (!runByCrateSuite.has(name,))
+        && (name !== declaredTypeCheck)
+        && isPackageJobTaskName(name,)
+        && (!runsRust({
+          targets,
+          name,
+        },));
+    },);
+  /**
+   Whether the package's unit tests are TypeScript ones.
+   */
+  const testsTypeScript = (unitTest !== undefined) && (unitTest.runnable !== CARGO_RUNNABLE);
+  /**
+   The targets the package declares for this check, before any is left out.
+   */
+  const declaredNames = [
+    ...(testsTypeScript ? [UNIT_TEST_TARGET,] : []),
+    ...(testsTypeScript && targets.has(WINDOW_TEST_TARGET,) ? [WINDOW_TEST_TARGET,] : []),
+    ...(declaredTypeCheck === '' ? [] : [declaredTypeCheck,]),
+    ...declaredTests,
+  ];
+  /**
+   Those that are this check's to run.
+   */
+  const targetNames = declaredNames.filter(function isThisChecks(target: string,): boolean {
+    /**
+     The address the target is run by.
+     */
+    const address = pantsTargetAddressOf({ task: taskReferenceOf({
+      folder,
+      target,
+    },), },);
+    return (!leftOutAddresses.has(address,)) && (!isListed(address,));
+  },);
+  /**
+   The type check's target name among them, or an empty string.
+   */
+  const typeCheckName = targetNames.includes(declaredTypeCheck,) ? declaredTypeCheck : '';
+  return {
+    unitTestTask: targetNames.includes(UNIT_TEST_TARGET,) ? packageUnitTestTaskOf({ folder, },) : '',
+    typeCheckTask: typeCheckName === '' ? '' : taskReferenceOf({
+      folder,
+      target: typeCheckName,
+    },),
+    windowTestTask: targetNames.includes(WINDOW_TEST_TARGET,)
+      ? taskReferenceOf({
+        folder,
+        target: WINDOW_TEST_TARGET,
+      },)
+      : '',
+    testTasks: targetNames.filter(function isAnotherTest(name: string,): boolean {
+      return (name !== UNIT_TEST_TARGET)
+        && (name !== WINDOW_TEST_TARGET)
+        && (name !== typeCheckName);
+    },)
+      .map(function referenceOf(target: string,): string {
+        return taskReferenceOf({
+          folder,
+          target,
+        },);
+      },),
+    targetNames,
+    leftOut: targetNames.length < declaredNames.length,
+    typeCheckPrints: typeCheck.present
+      && typeCheck.value
+        .printsWhatItWrote,
+  };
+}
+
+//endregion The tasks of one package

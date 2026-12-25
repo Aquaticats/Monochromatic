@@ -402,6 +402,16 @@ and `music-player` takes any number of songs and folders there.
   with the song selected.
 - Several open the deepest folder that holds them all,
   with the first song selected.
+- The named song is loaded at once and plays or waits paused as chosen below,
+  while the folder's list is still being read.
+  When the list arrives the same song stays current,
+  the sound does not stop and the position does not jump,
+  and the row is marked on the page where the song is.
+  A song that vanished or cannot be decoded is answered as a pressed row is.
+- While the list is not there yet,
+  Next,
+  Previous and the end of the song wait for it,
+  as they do for a row pressed while the walk still runs.
 - Whether the selected song plays follows "Auto-play on select" in Settings,
   as when you pick a song in the list.
   `--start-playing` plays it in any case.
@@ -419,6 +429,17 @@ and `music-player` takes any number of songs and folders there.
 - A path that is not there and a file that is no song are passed over when something else opens.
   A drive that has not answered after a second and a half is passed over too,
   once another has answered.
+- On Linux a start with songs hands them to a player already running on the session bus
+  through `org.freedesktop.Application.Open`
+  ([`opened-files`](../../opened-files/core-rust/README.md),
+  Written by Claude),
+  and ends successfully before it opens a window,
+  a cache or a sound output.
+  The running player takes them as a visit with its own Auto-play on select setting
+  and playback mode,
+  and gives the bus name up as the first step of its quit.
+  A start without songs is still a player of its own.
+  The caller's activation token is passed to the running player and not used yet.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,

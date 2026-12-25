@@ -16,13 +16,13 @@ import type {
 } from '../types.ts';
 import {
   localOnlyReason,
-  localRefusalReason,
   type VirtualContext,
 } from './chain.ts';
+import { describeAskOrder, } from './creation-order.ts';
 import { offerPriceLine, } from './create-offer-lines.ts';
 import { gatherCloudOffers, } from './gather-offers.ts';
 import { imageExclusions, } from './image-exclusions.ts';
-import { jobAsk, } from './job-ask.ts';
+import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { LISTED_SIZES, } from '../sizes-listing.ts';
 import {
   machineKindForNeeds,
@@ -155,68 +155,46 @@ export async function sizesOverChain({
    Machine kind this request asks for.
    */
   const kind = (localOnly === '') ? machineKindForNeeds(needs,) : 'virtual-machine';
-  if (kind === 'container') {
-    /**
-     What the local container toolchain check answered.
-     */
-    const containerToolchain = await ctx.containerToolchain();
-    if (containerToolchain.usable) {
-      /**
-       This machine's readings, which say whether local admits the work.
-       */
-      const probe = await ctx.probeResources();
-      if (localRefusalReason({
-        ask: jobAsk({
-          kind,
-          ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-          ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-        },),
-        probe,
-      },) === '') {
-        return await ctx.providers
-          .podman
-          .sizes(args,);
-      }
-    }
-    return await cloudSizes({
-      args,
-      ctx,
-      needs,
-      what: 'the containers and machines Beam and Google Cloud offer, in the order they are worth trying; this workstation`s Podman is first while the LXO lines admit the job, last when its load passed it over, and costs nothing by the hour:',
-    },);
-  }
-  /**
-   What the local toolchain check answered.
-   */
-  const toolchain = await ctx.toolchain();
   if (localOnly !== '')
     return await ctx.providers
       .libvirt
       .sizes(args,);
-  if (toolchain.usable) {
-    /**
-     This machine's readings, which say whether local admits the work.
-     */
-    const probe = await ctx.probeResources();
-    if (localRefusalReason({
-      ask: jobAsk({
-        kind,
-        ...((args.image === undefined) ? {} : { image: args.image, }),
-        ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-        ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-      },),
-      probe,
-    },) === '') {
-      return await ctx.providers
+  /**
+   Places that cannot make the image the request names.
+   */
+  const exclusions = imageExclusions({
+    image: args.image ?? '',
+    kind,
+    providers: ctx.providers,
+  },);
+  /**
+   Where this workstation stands, read as a create reads it.
+   */
+  const admission = await admitThisWorkstation({
+    ctx,
+    exclusions,
+    ...((args.image === undefined) ? {} : { image: args.image, }),
+    kind,
+    ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+    ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+  },);
+  if (admission.order === 'first') {
+    return await ((kind === 'container')
+      ? ctx.providers
+        .podman
+        .sizes(args,)
+      : ctx.providers
         .libvirt
-        .sizes(args,);
-    }
+        .sizes(args,));
   }
   return await cloudSizes({
     args,
     ctx,
     needs,
-    what: 'the cheapest available machines this workstation, Beam and Google Cloud offer, in hourly price order; this workstation is first while the LXO lines admit the job, last when its load passed it over, and costs nothing by the hour:',
+    what: `${describeAskOrder({
+      kind,
+      standing: admission.order,
+    },)}:`,
   },);
 }
 

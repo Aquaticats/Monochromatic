@@ -12,11 +12,15 @@
  */
 
 import {
+  DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_RUSTUP_HOME,
 } from '../../dev-tools-recipe-paths.ts';
 import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
+import {
+  cargoShadowReadyLinesOf,
+} from '../../dev-tools-recipe-cargo-shadow.ts';
 import {
   androidSdkInstallLinesOf,
   quotedWord,
@@ -116,7 +120,10 @@ export async function runCommitPreparationScriptOf({
     'export HOME=/root',
     'export CARGO_HOME=/root/.cargo',
     `export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}`,
-    `export PATH=/usr/local/bin:/opt/mvm-dev-tools/bin:/root/.local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    // A machine that lives for one job keeps no shared Cargo build cache and takes no private Cargo namespace.
+    'unset CARGO_SHADOW_PRIVATE_CARGO_STATE',
+    'export CARGO_BUILD_BUILD_DIR=target',
+    `export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:/usr/local/sbin:/usr/local/bin:/opt/mvm-dev-tools/bin:/root/.local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/bin:/sbin:/bin`,
     `echo ${quotedWord(`mvm run-commit: preparing dev tools from ${DEV_TOOLS_MANIFEST_PATH}${recipe.digest}`,)}`,
     `cat > ${RECIPE_SCRIPT_PATH} <<'${RECIPE_HEREDOC_END}'`,
     ...recipe.script
@@ -125,6 +132,7 @@ export async function runCommitPreparationScriptOf({
     RECIPE_HEREDOC_END,
     `sh ${RECIPE_SCRIPT_PATH}`,
     `rm --force ${RECIPE_SCRIPT_PATH}`,
+    ...cargoShadowReadyLinesOf(),
     ...(needsAndroidSdk
       ? await androidSdkInstallLinesOf({
         androidDigest,

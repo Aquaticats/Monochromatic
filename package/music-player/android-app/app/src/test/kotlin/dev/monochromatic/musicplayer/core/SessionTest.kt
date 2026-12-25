@@ -36,7 +36,6 @@ class SessionTest {
         val session = Session()
         assertNull(session.selected)
         assertEquals(0.0, session.positionSecs, 0.0)
-        assertEquals(1.0f, session.volume, 0.0f)
         assertEquals(PlaybackMode.IN_ORDER, session.playbackMode)
     }
 
@@ -46,7 +45,6 @@ class SessionTest {
         val original = Session(
             selected = "content://media/external/audio/media/42",
             positionSecs = 12.5,
-            volume = 0.7f,
             playbackMode = PlaybackMode.SHUFFLE_PAGE,
         )
         val copied = original.copy()

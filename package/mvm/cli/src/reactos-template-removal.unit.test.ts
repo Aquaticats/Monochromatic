@@ -25,6 +25,7 @@ import {
 
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import { it, } from './fixture.test-limits.ts';
+import { endAtTheLastResort, } from './fixture.wait-with-an-end.ts';
 
 /**
  Builds of master, newest first.
@@ -73,17 +74,20 @@ async function filesAfterRemoval({ disk, records, templates, }: Case,): Promise<
   ],);
   // execFile is a callback API, bridged once
   const stdout = await new Promise<string>((resolve, reject,) => {
-    execFile(
-      process.execPath,
-      [join(import.meta.dirname, 'fixture.reactos-template-removal.ts',), NEWEST, BEFORE,],
-      { env: { ...process.env, HOME: home, XDG_CACHE_HOME: join(home, 'cache',), }, },
-      (error, out,) => {
-        if (error === null)
-          resolve(out,);
-        else
-          reject(new Error('the fixture failed', { cause: error, },),);
-      },
-    );
+    // Ends the program should it never close.
+    endAtTheLastResort({
+      child: execFile(
+        process.execPath,
+        [join(import.meta.dirname, 'fixture.reactos-template-removal.ts',), NEWEST, BEFORE,],
+        { env: { ...process.env, HOME: home, XDG_CACHE_HOME: join(home, 'cache',), }, },
+        (error, out,) => {
+          if (error === null)
+            resolve(out,);
+          else
+            reject(new Error('the fixture failed', { cause: error, },),);
+        },
+      ),
+    },);
   },);
   const answer = stdout.split('\n',).find((line,) => line.startsWith('FILES ',),) ?? 'FILES []';
   return JSON.parse(answer.slice('FILES '.length,),) as readonly string[];

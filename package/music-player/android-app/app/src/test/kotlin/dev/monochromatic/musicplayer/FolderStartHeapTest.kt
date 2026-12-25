@@ -15,6 +15,7 @@ import android.provider.DocumentsContract
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -249,8 +250,8 @@ class FolderStartHeapTest {
         known.adopt(scanned.controller.listedRows()!!.packedRows()!!)
         // Compose keeps the screen's state before the last write, and with it the first list, until later writes.
         // The running app writes it all the time; here a few writes stand for that.
-        for (volume in listOf(0.5f, 0.25f, 0.5f)) {
-            scanned.controller.setVolume(volume)
+        for (mode in listOf(PlaybackMode.SHUFFLE_ALL, PlaybackMode.IN_ORDER, PlaybackMode.SHUFFLE_ALL)) {
+            scanned.controller.setPlaybackMode(mode)
             Snapshot.sendApplyNotifications()
         }
         states.settled("walked")
