@@ -252,6 +252,10 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/forbidden-strings/cli:build',
     alwaysRun: false,
     job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/forbidden-strings/cli/',
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'build-monochromatic-lint',
@@ -298,6 +302,10 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/forbidden-strings/cli:test',
     alwaysRun: false,
     job: SCANNER_AND_LINTER_JOB,
+    reads: [
+      'package/forbidden-strings/cli/',
+      'package/time-growth-with-input-size/core-rust/',
+    ],
   },
   {
     id: 'unit-monochromatic-lint',

@@ -17,7 +17,7 @@ export type PackageRunnerNeed = {
    */
   readonly folder: string;
   /**
-   One of `user-manager`, `user-namespaces`, `history`, `system-node`, `tool:<name>`, `rust`, `rust:<component>`,
+   One of `user-manager`, `user-namespaces`, `system-node`, `tool:<name>`, `rust`, `rust:<component>`,
    `apt:<package>`, `task:<Pants address>`, `image:<container image>`, `lfs:<include patterns>` or
    `env:<name>=<value>`.
    */
@@ -40,10 +40,6 @@ export type LegNeeds = {
    Whether one needs unprivileged user namespaces, which Ubuntu's AppArmor restricts.
    */
   readonly userNamespaces: boolean;
-  /**
-   Whether one reads the repository's history.
-   */
-  readonly history: boolean;
   /**
    Whether one starts programs that look for Node under a `PATH` of the system folders alone.
    */
@@ -69,7 +65,7 @@ export type LegNeeds = {
 /**
  The needs that are a single word, each with the field that says it is needed.
  */
-const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'history' | 'systemNode' | 'rustToolchain'> = new Map([
+const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'systemNode' | 'rustToolchain'> = new Map([
   [
     'user-manager',
     'userManager',
@@ -77,10 +73,6 @@ const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'histor
   [
     'user-namespaces',
     'userNamespaces',
-  ],
-  [
-    'history',
-    'history',
   ],
   [
     'system-node',
@@ -307,7 +299,6 @@ export function legNeedsOf({
   const flags = {
     userManager: false,
     userNamespaces: false,
-    history: false,
     systemNode: false,
     rustToolchain: false,
   };

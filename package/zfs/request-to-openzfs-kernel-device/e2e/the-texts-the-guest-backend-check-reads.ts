@@ -8,6 +8,8 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
+
 //region The texts
 
 /**
@@ -31,6 +33,18 @@ export type TheTextsTheGuestBackendCheckReads = {
    */
   readonly packageBuild: string;
 };
+
+/**
+ Say whether one source file of the recipe contributes to the recipe's own text this check reads: every module
+ run-fixture.ts reaches but the backend module and the create step the check names separately.
+
+ @param name - the source file's name in this folder
+
+ @returns true when its text is part of the recipe text
+ */
+function isRecipeText(name: string,): boolean {
+  return (name !== 'guest-backend.ts') && (name !== 'create-the-machine-step.ts');
+}
 
 /**
  Read the four source texts the guest backend check makes its claims against.
@@ -59,14 +73,7 @@ export async function readTheTextsTheGuestBackendCheckReads(): Promise<TheTextsT
     'registry.ts',
   );
   /**
-   The path of this package's recipe.
-   */
-  const recipePath = join(
-    import.meta.dirname,
-    'run-fixture.ts',
-  );
-  /**
-   The path of the create step.
+   The path of this package's create step.
    */
   const createStepPath = join(
     import.meta.dirname,
@@ -81,17 +88,15 @@ export async function readTheTextsTheGuestBackendCheckReads(): Promise<TheTextsT
     'BUILD',
   );
   /**
-   The four texts, read together so one slow file delays no other.
+   The texts, read together so one slow file delays no other; the recipe's own text is every module run-fixture.ts
+   reaches but the backend module and the create step the check names separately.
    */
   const [registry, recipeText, createStepText, packageBuild,] = await Promise.all([
     readFile(
       registryPath,
       'utf8',
     ),
-    readFile(
-      recipePath,
-      'utf8',
-    ),
+    theRecipesOwnText({ keeps: isRecipeText, },),
     readFile(
       createStepPath,
       'utf8',

@@ -104,7 +104,7 @@ use crate::shadow_identity::VetRefusal;
 /// The spawn path hands its failure back as one `std::io::Error`,
 /// and that error keeps the refusal itself as the value it was built around,
 /// so the print asks the error what it carries instead of reading its words back
-/// (`src/shim.rs`,
+/// (`src/shim_running_the_program.rs`,
 /// `run_program`).
 /// The type lives in the shared folder this round must not change,
 /// so the promise is stated here,
@@ -772,7 +772,7 @@ pub fn refused_by_the_check(
 /// or the check's refusal inside it as its own type
 /// (`VetRefusal`),
 /// which a shell that prints the check's words as the kernel's would name the program twice
-/// (`package/cargo-shadow/cli/src/shim.rs`,
+/// (`package/cargo-shadow/cli/src/shim_running_the_program.rs`,
 /// the spawn path's `run_program`).
 /// Both are starts that did not happen,
 /// so both print the three parts,

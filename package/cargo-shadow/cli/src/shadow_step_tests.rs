@@ -130,14 +130,14 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use super::{
-    Snapshot,
-    read_snapshot,
-    restore_snapshot,
-};
 use crate::journal_replace::{
     Seams,
     no_hook,
+};
+use crate::shadow_step_manifest_change::{
+    Snapshot,
+    read_snapshot,
+    restore_snapshot,
 };
 use crate::test_scratch::scratch;
 
