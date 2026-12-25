@@ -535,8 +535,9 @@ fn open_through_gio(
         .env(GIO_LAUNCH_HELPER_RECORD_ENVIRONMENT, &client_record)
         .stdout(Stdio::null())
         .stderr(Stdio::inherit());
-    let helper_pid = helper.id();
     let child = helper.spawn().expect("start the GIO launch helper");
+    // `Child::id` is this test's own process, not GIO's `AppInfoExt::id`.
+    let helper_pid = child.id();
     let status = ended_in_time(child);
     assert!(status.success(), "the GIO launch helper ended with {status}");
     let launched = std::fs::read_to_string(&launch_record).expect("read the launch record");
