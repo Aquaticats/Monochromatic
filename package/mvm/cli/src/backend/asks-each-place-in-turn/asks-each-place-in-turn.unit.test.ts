@@ -873,6 +873,27 @@ await describe({
       },
     },),
     it({
+      name: 'names every place it asked, Amazon included, when no place has the machine',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        /**
+         What a command for a machine nobody has is answered.
+         */
+        const refused = await thrownBy(() => world.backend.exec({
+          name: 'dev-01',
+          words: ['true',],
+        },),);
+        /**
+         What ending a machine nobody has is answered.
+         */
+        const notEnded = await thrownBy(() => world.backend.destroy({ word: 'dev-01', },),);
+        for (const place of ['local (libvirt)', 'Beam (beam)', 'Google Cloud (gcloud)', 'AWS (aws)',]) {
+          expect(refused,).toContain(place,);
+          expect(notEnded,).toContain(place,);
+        }
+      },
+    },),
+    it({
       name: 'adopts a machine with no record on a follow-up call',
       fn: async () => {
         await using world = await buildWorld({},);

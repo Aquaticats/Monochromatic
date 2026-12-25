@@ -499,6 +499,22 @@ await describe({
       },
     },),
     it({
+      name: 'says it in a run too, whose answer prints no notes of the machine',
+      fn: async (ctx,) => {
+        await using world = await buildWorld({ gcloudOffers: googleMachinesIn(['northamerica-northeast1-a',],), },);
+        /**
+         Progress lines of the run.
+         */
+        const said: string[] = [];
+        ctx.sinon.stub(console, 'info',).callsFake(function capture(message: unknown,): void {
+          said.push(String(message,),);
+        },);
+        const { created, } = await world.backend.run({ words: ['true',], },);
+        expect(created.provider,).toBe('gcloud',);
+        expect(said.join('',),).toContain('put sudo before one that needs root',);
+      },
+    },),
+    it({
       name: 'asks Google Cloud once when its whole quota is full, then takes the container',
       fn: async () => {
         await using world = await buildWorld({

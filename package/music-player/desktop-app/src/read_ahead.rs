@@ -361,15 +361,12 @@ impl ReadAhead {
     ) -> HeldFile {
         // On repeat the track that follows is the one that plays: it is held once.
         // A second copy would read the drive again, take memory beside the first and be listed in its place.
+        // What is held next stays: it is the track that a press on Next reaches while this one repeats.
         if let Some(playing) = self.playing.as_ref()
             && playing.path == path
             && fresh(&playing.file, path)
         {
-            let file = playing.file.clone();
-            if let Some(old) = self.next.take() {
-                old.file.allow(room_bytes(), false);
-            }
-            return file;
+            return playing.file.clone();
         }
         // `match` with `if` takes the branch only when the extra test holds too.
         match self.next.as_ref() {

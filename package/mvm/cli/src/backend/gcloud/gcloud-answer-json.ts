@@ -90,6 +90,11 @@ export function parseGcloudJson({
     },);
     return (said === '') ? '' : `${lead}${said}`;
   }
+  if (answer.apiUnanswered === true) {
+    throw new GcloudAnswerNotWholeError(
+      `the gcloud command for ${what} got no answer${quoted('; it said: ',)}`,
+    );
+  }
   if (answer.timedOut) {
     throw new GcloudAnswerNotWholeError(
       `the gcloud command for ${what} did not finish before its deadline and was ended${

@@ -133,7 +133,10 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    `network`,
    `image` and `screen` arguments as `create_vm`,
    so `network: none` runs the command in a guest with no network device at all,
-   and `none` beside `from` is refused the same way
+   and `none` beside `from` is refused the same way;
+   the answer names the machine's size and notes,
+   such as commands that are not root there,
+   above the command's output
 - **screenshot_vm**:
    saves a PNG of a libvirt guest's screen and returns the picture,
    to `file` on the host,
