@@ -295,7 +295,7 @@ enum Bound {
     /// A device.
     Device {
         _listener: pw::device::DeviceListener,
-        _device: pw::device::Device,
+        _device: Rc<pw::device::Device>,
     },
 }
 
@@ -466,16 +466,35 @@ pub(super) fn listen(
                     let Ok(device) = owner.bind::<pw::device::Device, _>(global) else {
                         return;
                     };
+                    // What:     `Rc::new(device)` gives the object a shared owner; `Rc::downgrade` makes a
+                    //           handle that does not keep it alive.
+                    // Why:      Its own callback asks it for the routes again, and must not keep it for ever.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const weakDevice = new WeakRef(device);
+                    // ```
+                    let device = Rc::new(device);
+                    let again = Rc::downgrade(&device);
                     let told = Arc::clone(&heard);
                     let listener = device
                         .add_listener_local()
+                        .info(move |info| {
+                            // A subscription alone was seen to bring the first routes and no later ones
+                            // (PipeWire 1.6, WirePlumber 0.5), so a change of the parameters asks anew.
+                            if info.change_mask().contains(pw::device::DeviceChangeMask::PARAMS)
+                                && let Some(changed) = again.upgrade()
+                            {
+                                changed.enum_params(0, Some(ParamType::EnumRoute), 0, u32::MAX);
+                                changed.enum_params(0, Some(ParamType::Route), 0, u32::MAX);
+                            }
+                        })
                         .param(move |_seq, kind, _index, _next, param| {
                             if let Some(pod) = param {
                                 hear_route(&told, id, kind, pod.as_bytes());
                             }
                         })
                         .register();
-                    device.subscribe_params(&[ParamType::EnumRoute, ParamType::Route]);
                     bound.borrow_mut().insert(id, Bound::Device { _listener: listener, _device: device });
                 }
                 _ => {}
