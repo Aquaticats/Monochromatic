@@ -1399,7 +1399,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":build.js.node",
         "//:workspace_sources_package_intellij-plugin_islands-black",
     ],
     workdir=".",

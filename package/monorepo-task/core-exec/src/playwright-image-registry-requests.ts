@@ -18,7 +18,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { curlDownloadRetryFlags, } from './download-retry.ts';
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   jsonAt,
   rawJsonTextOrEmpty,
@@ -199,6 +199,10 @@ export async function request(
     readonly address: string;
   },
 ): Promise<RequestResult> {
+  /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The finished request, its standard output captured because that is where `--write-out` prints.
    */

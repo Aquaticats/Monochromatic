@@ -150,6 +150,7 @@ const backend = createAsksEachPlaceInTurnBackend({
     },);
   },
   providers: {
+    aws: refuseCalls('aws',),
     beam: refuseCalls('beam',),
     'beam-container': beamContainerBackend,
     gcloud: refuseCalls('gcloud',),

@@ -7,13 +7,12 @@
  */
 
 import {
-  GCLOUD_DEFAULT_IMAGE_FAMILY,
-  GCLOUD_DEFAULT_IMAGE_PROJECT,
   GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
   type GcloudNetworkRoute,
 } from './config.ts';
 import {
   gcloudBoundedProvisioningArgs,
+  gcloudImageArgs,
   gcloudMachineTypeArgs,
   gcloudMaintenanceArgs,
   gcloudMetadataArg,
@@ -36,7 +35,13 @@ import type { GcloudAnswer, } from './runner.ts';
 
  @param labels - comma-separated labels the disk carries
 
+ @param image - stored image the disk boots, or absent for the plain Ubuntu family
+
+ @param imageProject - project holding {@link image}, when one is named
+
  @param projectArgs - `--project=` argument when the caller named the project
+
+ @param sizeGb - boot disk size in gibibytes
 
  @returns the words after `gcloud compute disks create`
 
@@ -48,13 +53,19 @@ import type { GcloudAnswer, } from './runner.ts';
 export function runCommitDiskCreateArgs({
   attempt,
   diskName,
+  image,
+  imageProject,
   labels,
   projectArgs,
+  sizeGb = GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
 }: {
   readonly attempt: GcloudCreateAttempt;
   readonly diskName: string;
+  readonly image?: string;
+  readonly imageProject?: string;
   readonly labels: string;
   readonly projectArgs: readonly string[];
+  readonly sizeGb?: number;
 },): readonly string[] {
   return [
     'compute',
@@ -62,9 +73,11 @@ export function runCommitDiskCreateArgs({
     'create',
     diskName,
     `--zone=${attempt.zone}`,
-    `--image-family=${GCLOUD_DEFAULT_IMAGE_FAMILY}`,
-    `--image-project=${GCLOUD_DEFAULT_IMAGE_PROJECT}`,
-    `--size=${String(GCLOUD_RUN_COMMIT_DISK_SIZE_GB,)}GB`,
+    ...gcloudImageArgs({
+      ...((image === undefined) ? {} : { image, }),
+      ...((imageProject === undefined) ? {} : { imageProject, }),
+    },),
+    `--size=${String(sizeGb,)}GB`,
     `--type=${attempt.bootDiskType}`,
     `--labels=${labels}`,
     ...projectArgs,

@@ -191,22 +191,28 @@ class PlaybackServiceIndexWalkWiringTest {
             "the launch walk stores no mark: its new tracks are not measured yet, and the app can end before they are",
             walk.contains("writeSweepLook("),
         )
+        /** What the analysis service prepares before measuring. */
+        val preparing: String = codeOnly(source("PreparedSweep.kt"))
         /** PeakSweepService code text without comments. */
         val analysis: String = codeOnly(source("PeakSweepService.kt"))
         assertTrue(
             "the analysis service captures the chosen folder's mark before listing",
-            analysis.indexOf("FolderIndexSource.mediaStoreMarkOf(applicationContext, chosenRoot)") <
-                analysis.indexOf("val loaded = LibrarySource.load(applicationContext)"),
+            preparing.indexOf("FolderIndexSource.mediaStoreMarkOf(appContext, root)") <
+                preparing.indexOf("theListToMeasure(held, wholeLookConfirmed)"),
+        )
+        assertTrue(
+            "a stored whole look or the app's finished walk confirms the held list at the mark read now",
+            preparing.contains("heldListIsWhole(held, chosenKey, chosenMark, readLook(context), finishedRows)"),
         )
         assertTrue(
             "both complete branches of the analysis service store the mark",
-            Regex("""writeSweepLook\([\s\S]*?complete = loaded\.complete,?\s*\)""")
+            Regex("""writeSweepLook\([\s\S]*?complete = prepared\.complete,?\s*\)""")
                 .findAll(analysis).count() >= COMPLETE_LOOK_SITES,
         )
         assertTrue(
             "an incomplete walk does not register views over files it did not list",
-            analysis.contains("if (loaded.complete) {") &&
-                analysis.contains("TruePeakGain.registerViews(applicationContext, library)"),
+            preparing.contains("if (list.complete) {") &&
+                preparing.contains("registerViews(context, library)"),
         )
     }
 

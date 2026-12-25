@@ -2004,8 +2004,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
-        "//:workspace_sources_package_test-harness_core",
+        ":build",
+        "//:workspace_sources_package_test-harness_core_without_built_test-harness_core",
     ],
     workdir=".",
     environment="workspace",
