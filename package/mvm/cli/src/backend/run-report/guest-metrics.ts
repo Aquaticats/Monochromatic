@@ -354,7 +354,7 @@ function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     '  printf \'proc_cpus=%s\\n\' "$mvm_metrics_cpus"',
     '  printf \'highest_processors_centi=%s\\n\' "$mvm_metrics_peak_cpu"',
     '  printf \'peak_memory_bytes=%s\\n\' "$mvm_metrics_peak_mem"',
-    '} || true',
+    '} 2>/dev/null > "$mvm_metrics_file" || true',
     'rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" 2>/dev/null || true',
   ];
 }
@@ -395,6 +395,7 @@ export function runCommitGuestScript(script: string, {
     `sh -c ${posixQuotedWord(script,)}`,
     'mvm_metrics_status=$?',
     ...metricsShellEpilogue('$mvm_metrics_status',),
+    'exit "$mvm_metrics_status"',
     '',
   ].join('\n',);
 }
@@ -423,6 +424,7 @@ export function runOneShotGuestScript(commandLine: string,): string {
     '  mvm_metrics_status=$1',
     '  trap - EXIT 2>/dev/null || true',
     ...metricsShellEpilogue('$mvm_metrics_status',),
+    '  exit "$mvm_metrics_status"',
     '}',
     'trap \'mvm_metrics_finish $?\' EXIT',
     'mvm_metrics_uptime 2>/dev/null > "$mvm_metrics_mark_file" || true',

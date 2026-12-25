@@ -232,7 +232,10 @@ export async function saveRunRecord({
   const records = [
     record,
     ...existing,
-  ];
+  ].slice(
+    0,
+    RUN_RECORDS_KEPT_PER_JOB,
+  );
   /**
    Whole file contents written into place.
    */
