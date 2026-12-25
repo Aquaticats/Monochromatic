@@ -166,7 +166,7 @@ export async function streamDetachedGcloudCommand({
   /**
    Bounded time without a record before this call gives up.
    */
-  const giveUpMs = streamGiveUpMs();
+  const giveUpMs = Number.POSITIVE_INFINITY;
   /**
    When this streaming call started, against the exec bound.
    */
