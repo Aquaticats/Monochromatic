@@ -19,6 +19,7 @@ import {
 import {
   containerBounds,
   limits,
+  podmanBuildEnvironment,
   scanner,
 } from './snapshot-constants.ts';
 
@@ -329,6 +330,7 @@ export async function buildImage({
       `localhost/scanner-${name}:${sourceSha256}`,
       context,
     ],
+    env: podmanBuildEnvironment(),
   });
   /**
    The content-addressed ID of the built image.

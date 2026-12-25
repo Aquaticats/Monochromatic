@@ -11,6 +11,33 @@ import { containerLimitArguments } from '@monochromatic-dev/mutation-test-cli-ca
 export const scanner = 'package/forbidden-strings/cli';
 
 /**
+ Directory the build's temporary scaffolding uses.
+
+ A Beam machine's root is overlayfs, and buildah's build-context overlay mounted with its upper directory there fails
+ with EINVAL; `/dev/shm` is tmpfs and accepts it
+ (`doc/troubleshooting/podman-build-context-overlay-mount-fails-on-an-overlay-root.md`). Only the small build-context
+ scaffolding goes there.
+ */
+const podmanBuildTemporaryDirectory = '/dev/shm';
+
+/**
+ Environment of a `podman build` call, with its temporary directory on tmpfs.
+
+ @returns the caller's environment with `TMPDIR` set to `/dev/shm`
+
+ @example
+ ```ts
+ const env = podmanBuildEnvironment();
+ ```
+ */
+export function podmanBuildEnvironment(): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    TMPDIR: podmanBuildTemporaryDirectory,
+  };
+}
+
+/**
  Memory, CPUs and process count every verification run uses: 2 GiB, 2 CPUs and 128 processes.
  */
 export const containerBounds = {

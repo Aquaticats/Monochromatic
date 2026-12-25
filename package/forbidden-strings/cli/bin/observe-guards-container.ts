@@ -26,7 +26,10 @@ import {
   run,
   ScannerVerificationError,
 } from './container-snapshot.ts';
-import { containerBounds } from './snapshot-constants.ts';
+import {
+  containerBounds,
+  podmanBuildEnvironment,
+} from './snapshot-constants.ts';
 import {
   type Control,
   selectControl,
@@ -186,6 +189,7 @@ async function buildObserverImage({
       imageFile,
       context,
     ],
+    env: podmanBuildEnvironment(),
   });
   return (await readFile(
     imageFile,
