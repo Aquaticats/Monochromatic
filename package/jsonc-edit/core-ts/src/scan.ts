@@ -353,7 +353,10 @@ export function scanLineComment({
    stops at the comment's own terminator instead of reading the whole rest of
    the document for a terminator a short comment does not have.
    */
-  const end = (function findCommentEnd() {
+  const end = (function findCommentEnd(): number {
+    /**
+     Offset of the comment's first line ending, or source length.
+     */
     let found = source.length;
     for (let cursor = index + 2; cursor < source.length; cursor += 1) {
       /**

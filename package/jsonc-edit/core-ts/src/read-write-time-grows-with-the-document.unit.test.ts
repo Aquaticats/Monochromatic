@@ -167,7 +167,7 @@ function expectParseGrowsWithDocument({
       );
       return source;
     },
-    run: (source,) => (function parseMany() {
+    run: (source,) => (function parseMany(): JsoncEditState {
       /**
        Last parsed document of this round.
        */

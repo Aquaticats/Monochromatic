@@ -52,11 +52,10 @@ import {
 const MAX_GROWTH_PER_DOUBLING = 3;
 
 /**
- Adverbials every nested verb phrase carries, so a chain's per-level work gets
- the base timing above the clock floor at a depth that stays within the call
- stack.
+ Renders of one nested phrase timed per round, so the per-level word work is
+ small beside the copied text and the base time clears the clock floor.
  */
-const ADVERBIALS_PER_LEVEL = 8;
+const NESTED_RENDERS_PER_TIMED_RUN = 4;
 
 /**
  Renders timed per round on one subject text. One render of the base text is
@@ -132,19 +131,6 @@ function sentenceWithNestedComplements(
           kind: 'complement.infinitive',
           phrase: inner,
         },
-        adverbials: Array.from(
-          { length: ADVERBIALS_PER_LEVEL, },
-          function adverbialAt() {
-            return {
-              kind: 'adverbial.location' as const,
-              relation: 'at' as const,
-              place: {
-                kind: 'noun.bare' as const,
-                noun: 'cat' as const,
-              },
-            };
-          },
-        ),
       };
     },
     {
@@ -248,9 +234,17 @@ await describe({
          */
         const measurement = measureTwoSizeRatio({
           grow: sentenceWithNestedComplements,
-          run: (sentence,) => i18n.sentence('en', sentence,),
-          size: 800,
-          repeats: 3,
+          run: (sentence,) => {
+            /**
+             Last rendered sentence of this round.
+             */
+            let rendered = '';
+            for (let render = 0; render < NESTED_RENDERS_PER_TIMED_RUN; render += 1)
+              rendered = i18n.sentence('en', sentence,);
+            return rendered;
+          },
+          size: 1_600,
+          repeats: 5,
         },);
         printMeasurement({
           shape: 'known red, nested complements',

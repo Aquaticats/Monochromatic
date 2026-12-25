@@ -113,6 +113,9 @@ export function createLruKeySet(
    @param node - node to detach
    */
   function detach(node: LruNode,): void {
+    /**
+     Neighbours of the node being detached.
+     */
     const {
       newer,
       older,
@@ -135,6 +138,9 @@ export function createLruKeySet(
    @param node - node to attach
    */
   function attachNewest(node: LruNode,): void {
+    /**
+     Current newest node, or {@link NO_NODE} while empty.
+     */
     const { newest, } = ends;
     node.newer = NO_NODE;
     node.older = newest;
@@ -166,6 +172,9 @@ export function createLruKeySet(
 
       if (nodes.size
         > maxSize) {
+        /**
+         Current oldest node, or {@link NO_NODE} while empty.
+         */
         const { oldest, } = ends;
         if (oldest === NO_NODE)
           return ABSENT;
