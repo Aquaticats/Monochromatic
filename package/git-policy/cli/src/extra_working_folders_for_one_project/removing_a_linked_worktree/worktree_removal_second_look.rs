@@ -249,7 +249,13 @@ pub(crate) fn why_the_worktree_stays(
     }
     // A commit only this worktree's own state names dies with it, and an edit a mark hides goes with it unseen: both are
     // Git work no removal destroys, and one question asks about both.
-    if let Some(why) = git_work_it_would_destroy(look.context, look.common_dir, worktree, admin) {
+    if let Some(why) = git_work_it_would_destroy(
+        look.context,
+        look.common_dir,
+        worktree,
+        admin,
+        look.landed_on.is_some(),
+    ) {
         return Some(why);
     }
     // What the readable entries of every process show: a folder, root, program, open file or command line path in it.

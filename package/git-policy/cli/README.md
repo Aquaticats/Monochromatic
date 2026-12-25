@@ -211,6 +211,7 @@ run the real Git unchanged.
   a deletion,
   a tag or a dry run passes.
   The rule does not look at deletions.
+  `shallow-fetch` refuses a `git fetch` or `git pull` that would make a repository with linked worktrees shallow.
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
   (`close`,
@@ -543,11 +544,23 @@ run the real Git unchanged.
   never by a list of spellings kept here,
   so `2`,
   `-1` and `0x10` are the mirror Git performs and an unreadable value stops the push Git would stop.
+  The commits to read are listed by Git (`git rev-list <tips> --not <confirmed tracking refs>`)
+  when the destination's refs are confirmed,
+  so Git's commit-graph finds the stops in one pass;
+  the in-process walk remains for the other cases.
+  Three seconds is not a fallback:
+  a scan that runs past it says once,
+  in plain words,
+  how many seconds it has taken and how many commits it still looks at,
+  and goes on to its end.
   A repository the readers decline,
-  or an object missing from `.git/lfs`,
+  an object missing from the history or unreadable,
+  or a walk past 100000 commits
   falls back to `git-lfs push <remote> <refs>`
    (with `--all` in the untrusted cases),
   which scans itself;
+  the awaiting push runs the scan as a blocking-pool job,
+  so it holds up no other task of the service's runtime;
   a clone whose `.git/lfs` lacks an old object then
    refuses the push with `git-lfs`'s words instead of publishing pointers nobody can fill.
   When `git-lfs push` fails,
@@ -994,8 +1007,14 @@ run the real Git unchanged.
   with the index the fill owns under a private name,
   the copied Git administration is exchanged with the saved pointer in one `renameat2(RENAME_EXCHANGE)`,
   and the result is checked before the record says the worktree is usable.
-  A main checkout with uncommitted edits is served like a clean one,
-  and so is one whose `index.lock` another command holds:
+  A main checkout with uncommitted edits is served like a clean one:
+  a tracked file or link it deleted,
+  alone or with its whole folder,
+  or swapped for the other of the two,
+  stands in the new worktree as the commit has it.
+  A tracked path whose folder stands as a link or as a file refuses the add when the capture is taken,
+  and the refusal says the same command can be run again once the folder is back.
+  So is one whose `index.lock` another command holds:
   Git writes a whole new index into the lock and renames it over `index`,
   so the copied index is whole,
   the copied lock goes with the copied Git administration into the trash,
@@ -1004,6 +1023,17 @@ run the real Git unchanged.
   An add whose commit is not the checkout's `HEAD` is served the same way:
   the new worktree holds what Git's own checkout of that commit holds,
   plus the ignored files the snapshot carried.
+  A large file (Git LFS) the clone already holds as that checkout would write it is left alone
+  rather than written again through the filter,
+  and every doubt about it (another filter command,
+  a fetch filter,
+  `GIT_LFS_SKIP_SMUDGE`,
+  a pointer text in place of the content,
+  a changed file) sends the path to Git
+  (the SPEC's ZFS add section lists the conditions).
+  A run whose environment sets `GIT_LFS_SKIP_SMUDGE` therefore leaves none:
+  every large file goes to Git,
+  which writes the pointer text that setting asks for.
   When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
   the add settles only the clone and origin snapshot it made and recorded,
   resets the record at the same slot,
@@ -1020,11 +1050,22 @@ run the real Git unchanged.
   through the same protocol a removal uses,
   and cleans that folder and claim after it;
   the handler unmounts the clone at its slot;
-  its marker records a digest of the mounted clone's worktree,
-  preserving staged data in `.git/index` across a refresh of Git's file statistics,
-  so a later resume keeps the tree,
-  the clone and its snapshot when a person wrote into the half-filled worktree,
-  and names them.
+  nobody waits while the refused clone is read.
+  When the written space and the pool cannot say at once that nobody wrote into it,
+  the add sets the clone aside,
+  takes a new snapshot and a new clone under another dataset name (`<slot>-<12 hexadecimal digits>`),
+  and goes on.
+  The commit service looks through a set-aside clone once the worktree stands,
+  one at a time at low priority:
+  it destroys a clone that holds only what the add made it with,
+  and keeps a clone that holds anything else.
+  A clone the service cannot compare is tried a few times,
+  then left as it is for `git monochromatic-git-policy-cli doctor`,
+  which also names a set-aside folder whose record cannot be read.
+  A kept clone is named in one short line by a `git worktree` command,
+  or a command in that worktree,
+  and `git monochromatic-git-policy-cli doctor` says why it is kept,
+  how to read it and how to remove it.
   Each settle enters its timing step before it scans for a holder or digests the tree,
   so a long digest is named rather than standing between two steps.
   When the clone is mounted and answers the record's GUID,
@@ -1039,13 +1080,23 @@ run the real Git unchanged.
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
-  When another mount namespace holds a copy of the clone that does not follow the host's unmount,
-  whether this account's own task table found it or the handler refused the unmount,
-  the clone stays mounted and the add finishes the worktree from it with Git's own checkout,
+  When a program holds the copy as the add is about to throw it away
+  (a working folder or an open file in it,
+  a mount of it in another mount namespace,
+  or anything else the pool calls busy),
+  the add says that it waits and asks again for as long as a removal does,
+  so a holder that leaves costs the add only that time.
+  A holder that stays is not ended,
+  its mount is left alone and nothing is destroyed:
+  the clone stays,
+  or is mounted at its slot again,
+  and the add finishes the worktree from it with Git's own checkout,
   checking the same tree,
   keeping the clone and its snapshot as the worktree's own,
-  and naming the route in one line;
-  the holder's mount is not unmounted and the next ordinary removal takes the clone later.
+  and naming the holder and the route in one line;
+  the next ordinary removal takes the clone later.
+  A copy that counts more written space after a wait is not destroyed,
+  and goes the same way.
   A kill during either settle leaves a marker the next add at the same name finishes,
   including the marker at `next=fill` of a kept clone's fill.
   A next add that names the branch a stopped add made continues that add's record,
@@ -1057,9 +1108,58 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
-  A wrapped Git command other than a management command that meets a slot whose unfinished add already made its clone settles it before Git runs:
-  an add at that slot and a removal of it go to their own routes instead;
-  it takes the slot's claim and re-reads the binding under it,
+  Until the add has ended,
+  a Git command typed in the new folder does not run,
+  except the add or removal of that slot and `git worktree list`:
+  one line says what state of the add it met.
+  While a running `git worktree add` holds the slot's claim,
+  the line says the worktree is still being made,
+  by which process and since when,
+  and it is ready when `git worktree add` has ended with 0
+  (`git rev-parse HEAD` answering is no sign of that).
+  When the add was cut off and the commit service holds the claim to settle it,
+  the line says that the commit service is settling it,
+  and what a person can do meanwhile:
+  wait for it to finish,
+  or remove the slot from the main checkout,
+  which makes the try let go.
+  In the folder a failed add left with nobody holding it,
+  the line names `git worktree add` to finish it and `git worktree remove` to remove it,
+  typed from the main checkout.
+  Commands the add itself or the commit service starts run as usual.
+  An unfinished add whose clone already stands costs the commands of other worktrees one record read:
+  they take no claim,
+  open no folder of it and wait for no settle.
+  The first such command asks the commit service to settle it;
+  the service makes one try after its upkeep.
+  Only a `git worktree` command (`list`,
+  `add`,
+  `remove`,
+  `prune` and the rest) prints anything about it there,
+  and every other command says nothing.
+  A `git worktree` command may say that the service was asked,
+  and says once how a settle ended.
+  An add the service cannot settle stays,
+  and each later `git worktree` command names it in one short line:
+  the slot,
+  the `git worktree remove --force` command that removes it,
+  and that `git monochromatic-git-policy-cli doctor` names the reason.
+  `doctor` prints the whole reason,
+  also on a machine where it can read no pool,
+  and a command inside that worktree prints it too.
+  It is tried again only after its records,
+  its clone's mount or the installed release changed,
+  after a person undid the one difference that kept its tree (noticed after the next commit),
+  or when a person asks with an add or a removal at that path.
+  A removal a person types does not wait behind a try:
+  it asks the try to let go and takes the slot when it has.
+  A command that stands inside the unfinished worktree,
+  or names it with `-C`,
+  `--git-dir` or `--work-tree`,
+  still settles it before Git runs.
+  A settle,
+  by the service or by such a command,
+  takes the slot's claim and re-reads the binding under it,
   so a completed add or a removed record between scan and claim is left alone;
   when the record reached the mounted phase and the fill prepared the exchange,
   or the exchange already ran,
@@ -1109,7 +1209,8 @@ run the real Git unchanged.
   where the clones are,
   which no step of the add requires and `doctor` does not ask for:
   `zfs allow -d -u <account> diff <clone container dataset>`.
-  Without it the add walks the mounted clone on several threads,
+  Without it a refused add sets the clone aside,
+  and the rollback of a killed add walks the mounted clone on several threads,
   which takes tens of seconds for a checkout of two million entries.
   The walk puts a write watch on each folder before it reads that folder.
   The clone is destroyed with no second clone when nothing is that new,
@@ -1128,9 +1229,14 @@ run the real Git unchanged.
   as sanoid does every hour) are destroyed with it,
   once it is proven the add's own,
   because the pool answers busy to the destroy of a clone that has one.
-  When a comparison found nothing and only the second clone will not go,
-  Git's own checkout finishes the worktree,
+  When a second clone that a comparison left of the add will not go,
+  Git's own checkout finishes a refused add,
   and the commit service removes that clone and the origin snapshot later.
+  A second clone the root handler has not yet answered about is not one that will not go:
+  the add then ends,
+  says so,
+  and keeps what it made,
+  and running it again finishes it as a ZFS clone.
   Before the add's origin snapshot is destroyed,
   a second clone that a killed comparison left of it is removed,
   also when the add's own clone is already gone.
@@ -1297,10 +1403,17 @@ run the real Git unchanged.
   `managed add refused: the account companion's ... failed: ...; this slot takes the reflink or ordinary Git route.`
   and that add takes the same reflink or Git route every other add takes,
   with nothing removed and nothing bound.
-  The check is bounded by 100 milliseconds,
-  which is the slowest run this build measured plus a margin covering this host's cold and loaded samples
+  The check usually answers in a few milliseconds
   (`doc/planning/cli-git-zfs-account-companion-cost.md`),
-  and a check that misses the bound is killed and refused as unproven.
+  and your add waits for it however long it takes:
+  a busy computer makes it late,
+  and a late answer is no reason to give up the clone.
+  A wait of more than a few seconds prints a line saying so,
+  which names the check's process;
+  a check that ends without answering is noticed at once and refused.
+  To stop waiting,
+  end the command,
+  which ends the check too.
   1. A btrfs snapshot of the worktree the command is run from (the main checkout included) when it is a clean subvolume
      on the destination's filesystem.
      Real Git runs with `--no-checkout`,
@@ -1397,6 +1510,14 @@ run the real Git unchanged.
      the result is proven before the worktree is handed over,
      and the changes stay in the main checkout,
      which is never written.
+     The status that lists those changes writes no index and leaves Git's own untracked cache as the repository
+     configures it;
+     a stale cache can hide an untracked `.gitattributes` file from its names,
+     and the restore's proof then refuses the snapshot and loses nothing.
+     It names every untracked file itself except below a wholly untracked folder,
+     which it names alone;
+     those folders are searched for `.gitattributes` without following links,
+     and Git's attributes listing runs only where one stands or the search cannot tell.
      Ignored paths of the source that the new commit does not ignore are carried through the clean and the reset,
      and the proof accepts them:
      the same name,
@@ -2122,6 +2243,18 @@ A landed worktree is removed provided all of these hold:
    because Git records no owner of a commit,
    and a landed worktree whose tip another branch's history passed through stays the same way,
    with the notice saying so;
+- no commit only its own records name is left named by nothing,
+   except that the lines of `FETCH_HEAD` proven to come from a network remote
+   (`https://`,
+   `ssh://`,
+   `git@host:path`) are filtered out for a landed worktree before its object names are asked of:
+   fetching that commit again costs nothing.
+   Every other line stays and is asked of as before,
+   including one whose address is a path on this computer (`.`,
+   a folder,
+   `file://`),
+   because the other place may be gone,
+   and one that cannot be read or understood.
 - the worktree does not hold another worktree this repository registers,
    whose files and whose own record a removal would take with it,
    and the registrations are read again inside the removal,
@@ -2434,6 +2567,17 @@ and the records an operation leaves
 `NOTES_MERGE_PARTIAL` and `NOTES_MERGE_REF` of a `git notes merge` that stopped,
 and the files of `rebase-merge/`,
 `rebase-apply/` and `sequencer/`).
+For a landed worktree,
+the lines of `FETCH_HEAD` proven to come from a network remote
+(`https://`,
+`ssh://`,
+`git@host:path`) are filtered out before its object names are asked of,
+because fetching that commit again costs nothing;
+every other line,
+including one from a path on this computer (`.`,
+a folder,
+`file://`) and one that cannot be read or understood,
+stays and is asked of as before.
 A detached `HEAD` is read in both stores:
 a repository whose references are files keeps the object name in that record,
 and a reftable repository keeps `ref: refs/heads/.invalid` in a linked worktree's record whatever its state,
@@ -3070,6 +3214,10 @@ A command reads only a few of them.
 The commit service sweeps the whole folder once a day,
 while no person waits,
 and removes each record whose processes have ended.
+One service sweeps at a time,
+however many worktrees have one,
+and its log says when the sweep began,
+and how many records it read when it ended.
 It keeps a record whose process number stands beside a lock in any worktree.
 If it cannot look into every one of those Git directories,
 because one cannot be read or holds more than 262,144 entries,
@@ -3464,6 +3612,24 @@ and the exit status never depends on it.
 A repository that wants the doctor to go on naming a record whose index file is gone sets
 `keepOrphanedOwedIndexRecords: true` (see "Configuration").
 
+The doctor also summarizes the failed work records of the repository's work queue:
+one line for each kind that failed lately on standard error,
+with how many failed and the reason that repeated most,
+and no record is listed one by one or changed.
+A record counts as lately while it is younger than the time a finished record is kept,
+`A_FINISHED_RECORD_IS_READ`.
+The exit status never depends on it.
+
+The doctor also reports each push this worktree queued and no service has claimed,
+with the same words a command prints for it,
+read from the queue and its claims without waking a service,
+settling a record or changing anything:
+when a push of this repository runs it names that push's branch and the last sign of life of its service,
+when no push runs and a service process of this repository is alive it says the service has not taken the push up yet,
+and otherwise it says no service has looked at this repository since the record was written,
+with `git monochromatic-git-policy-cli service status` and a push the person makes as the ways forward.
+The exit status never depends on it.
+
 The doctor also names registered worktrees outside the repository's worktree place,
 one line each on standard error,
 when the repository lists `worktree-place` and does not set it to `off`
@@ -3472,6 +3638,14 @@ Each line names the worktree,
 the place,
 and the `git worktree move --` and `git worktree remove --` commands that would move or remove it.
 Nothing is moved and nothing is refused,
+and the exit status never depends on it.
+
+The doctor also names each unfinished ZFS add that the commit service tried and could not settle,
+one line each on standard error,
+beginning `zfs: unfinished add:`,
+with the whole reason and the command that removes it.
+It reads the add's records alone,
+changes nothing,
 and the exit status never depends on it.
 
 After the filesystem section the doctor prints one line,
@@ -3748,6 +3922,7 @@ and each kind names what a person ends it with:
   because the force that passes the refusal takes the folder with the registration;
 - the proof cannot be made at all,
   because the index or the object store has a layout the reader does not know,
+  the repository is shallow (the sentence names `.git/shallow` and `git fetch --unshallow`),
   or a replace ref or a graft moves the commit:
   the sentence says the removal could not prove the worktree clean and gives that reason,
   with `git -C <slot> status` as what a person reads next;
@@ -5852,6 +6027,8 @@ A wrapper-only option is removed before Git sees the arguments and applies to th
   `--overwrite-ignore` is the spelling that gets past it.
 - `--no-enforce-worktree-branch` skips `branch-worktree-only`.
 - `--no-enforce-bulk-add` skips `add-explicit`.
+- `--no-enforce-shallow-fetch` skips `shallow-fetch`,
+   written directly after `fetch` or `pull`.
 - `--no-worktree-copy` lets Git make an ordinary directory and skips the copy of ignored files.
   Put it before Git's worktree options,
   as in `git worktree add --no-worktree-copy --detach ../topic HEAD`.
@@ -7719,12 +7896,19 @@ when it is not.
 The wrapper keeps the ref that was typed with every merge it saves.
 When the branch the merge was to land on has only moved forward since the save,
 the first command in that worktree that finds the index free and no merge open
-makes the merge again from that ref as it then points,
+makes the merge again,
 with the saved commit's message,
 through the steps of a first merge:
 built files,
 the word-level second pass,
 the version rises and the checks of the paths it writes.
+A merge saved behind another program's held index lock is made again from the commit that was typed,
+the second parent of the saved merge,
+even when the branch that was typed has moved on,
+was deleted or was made anew;
+the line names that commit and says when the branch has moved on since.
+A merge saved beside an open merge is made again from the ref that was typed as it then points,
+so it may merge a commit newer than the one the person asked for.
 It then lands it,
 owes its push once,
 sweeps the worktrees whose branches it landed,
@@ -7732,19 +7916,49 @@ and says that the merge was made again.
 Until such a command,
 a held index or an open merge leaves the record waiting.
 
+The pass takes the worktree's install mark so one pass runs at a time,
+and it lists and reads the records under that mark.
+A record that is gone is never written back.
+
 A branch that already holds the typed ref gets no second merge,
 and the record ends as it did before.
 
 The merge is not made again when:
 
-- it conflicts with what the branch now holds;
 - the typed ref is gone,
   or would only fast-forward,
   or the branch no longer holds the commit the merge was saved on;
-- there are uncommitted changes to files it writes,
-  or the save itself holds captured uncommitted edits;
+- the save itself holds captured uncommitted edits;
 - the saved commit is signed or cannot be read,
   or a check of a first merge refuses its tree.
+
+Three causes leave the record rather than ending it:
+a conflict with what the target now holds,
+uncommitted changes to files the merge writes in the target worktree,
+and a Git process that does not start.
+The next command tries the merge again,
+and one line on standard error says that the saved merge still waits,
+names what it waits for,
+gives the `git merge <commit>` that lands the saved commit by hand,
+and gives the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
+Every command that moves or publishes a branch (`commit`,
+`merge`,
+`pull` and `push`)
+says that line at each run;
+other commands say it once beside the record for each cause.
+Deleting the side ref with its expected value drops the record and its wait marker at the next command,
+and a merge made by hand that lands the saved commit drops them silently at the next command.
+If the hand merge conflicts,
+the saved waiting line does not appear while that conflict is open;
+after the person resolves and commits it,
+the next command drops the record and side ref silently.
+A help request (`merge --help`,
+`merge -h`,
+`help merge`,
+and the same for `commit`,
+`pull` and `push`)
+moves nothing,
+says no waiting line and answers at once.
 
 The command that tried says which merge did not land,
 why,
@@ -8385,14 +8599,22 @@ none is waited out or retried on the moved head yet:
   so it never lands later by itself,
   and ends with "This commit waited N minutes for the commit service and was withdrawn";
    if the commit landed at that moment the command reports success.
-   Five seconds without a word ask the service again with the same commit,
-  and the line that says so names how long the service has said nothing,
-  that the commit cannot land twice,
-  and that this command goes on by itself,
-  so the person reading it is asked to do nothing;
-  a service that greets nothing on the connection made again ends the command with "The commit service stopped answering".
-   That silence is measured against a service that beats once a second while it works,
-  and the beats never wait for the background work the same service does:
+   A service that is alive and slow is waited for.
+   It beats once a second from a thread that does none of its disk work,
+  and after five seconds without a word the command looks at the service's process
+  and says what it found:
+  that the service works and on what,
+  and then that this command waits for it,
+  again in every such interval.
+   Only a service that is stopped by a signal or a debugger,
+  that ran none of its threads since the look before while none waits for the disk or a processor,
+  or that has ended,
+  is given up:
+  the same commit is sent once more,
+  and the command ends with "The commit service of this worktree stopped answering" when that brings nothing.
+   It reads the branch itself before it ends and says whether the commit was made;
+  it asks the person to look only where the branch cannot settle it.
+   The beats also never wait for the background work the same service does:
    each interval of the wait asks for its note as it opens,
   and a later interval's words are written when that read answers,
   before that interval's beat
@@ -8415,7 +8637,8 @@ none is waited out or retried on the moved head yet:
   because the wait is on what the service reads and not on a clock) and `REQUEST_WRITE_CEILING` (10 seconds for the whole
   request),
   the greeting at the start wait the command was given,
-  and the answer at `HEARTBEAT_SILENCE` and `ANSWER_CEILING`
+  and the answer at `ANSWER_CEILING`,
+  or earlier where the service is shown unable to answer
   (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the measurement beside each).
   A request is a JSON object and a framing newline,
   and the service takes it only when the whole line arrived:
@@ -8684,7 +8907,7 @@ a wrong type or an unknown policy id is a configuration failure that exits `2` b
 ### Policies
 
 The wrapper ships these policies and no others.
-The first five run at their default severity without being listed.
+The first five and `shallow-fetch` run at their default severity without being listed.
 The remaining policies run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
 and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
@@ -8879,6 +9102,34 @@ and a configuration that does not name a policy behaves exactly as it did before
   The policy does not reach `/usr/bin/git` or the commit service's own push;
    it is off unless a repository lists it (issue 7009,
    `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
+- `shallow-fetch`:
+   default `error`,
+   no options,
+   and on without being listed.
+  In a repository that is not shallow and has a linked worktree,
+   refuses at `pre-forward` a `git fetch` or `git pull` with `--depth`,
+   `--shallow-since`,
+   `--shallow-exclude`,
+   `--deepen` or `--update-shallow`,
+   attached or separate,
+   shortened as far as Git takes it (`--dep=1`),
+   also through an alias.
+  Such a fetch writes `shallow` into the Git directory all worktrees share,
+   which cuts the history for every one of them.
+  Leave the option out,
+   or fetch in a clone or a scratch repository;
+   `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
+  A repository that is shallow already (a CI runner) passes,
+   as do one without linked worktrees,
+   `--unshallow`,
+   and an option its `--no-` form takes back.
+  Git 2.56.1 has no setting that asks a fetch for a depth.
+  The finding code is `cuts-shared-history`.
+  It does not reach `/usr/bin/git` or `git fetch-pack`.
+  While a repository is shallow the commit service starts no maintenance there,
+   logs that once,
+   and every refusal of the object reader names `.git/shallow` and `git fetch --unshallow`
+   (issue 7298).
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine in-process on a guarded thread
@@ -10070,6 +10321,8 @@ standard error and exit code Git itself would give:
   top level and prefix options),
   and the Git paths and object format the commit path asks for;
 - `ls-files --stage -z` and `ls-files --unmerged -z`;
+- `ls-files -z --full-name -- *Cargo.toml`,
+  the tracked manifests a new worktree's package repair is given;
 - `diff-index --cached` (name-only and raw,
   with `--diff-filter` and literal pathspecs),
   `diff --cached --name-only -z`,

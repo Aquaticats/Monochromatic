@@ -10,6 +10,7 @@
 use super::{
     PUSH_QUEUED_AFTER,
     SaidBefore,
+    doctor_queued_push_lines,
     queued_push_notices,
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::service_handoff_push_notices::held_push_notices_naming_released;
@@ -50,6 +51,7 @@ use std::path::{
 use std::process::{
     Child,
     Command,
+    Stdio,
 };
 use std::time::{
     Duration,
@@ -242,6 +244,8 @@ fn a_push_behind_one_a_running_service_holds_is_said_to_wait_behind_it() {
         line.contains(format!("waits behind the push of {EARLIER}").as_str()),
         "{line}"
     );
+    assert!(line.contains("refs/heads/main"), "{line}");
+    assert!(line.contains("its last sign of life: "), "{line}");
     assert!(line.contains("needs no further commit"), "{line}");
     assert!(line.contains("has waited"), "{line}");
     assert!(!line.contains("no service"), "{line}");
@@ -256,6 +260,7 @@ fn a_push_a_running_service_read_the_wake_for_is_said_so_however_long_it_waited(
     let wake: Answers = answering(WakeAnswer::Read);
     let line: String = the_line(said_by(&queue, &wake, None));
     assert!(line.contains("has just read this command's wake"), "{line}");
+    assert!(line.contains("has not taken it up yet"), "{line}");
     assert!(!line.contains("waits behind"), "{line}");
     assert!(!line.contains("no service has looked"), "{line}");
     assert_eq!(
@@ -271,8 +276,16 @@ fn a_push_no_service_took_is_said_with_what_was_met() {
     let queue: Queue = queue("waits-unserved");
     queued(&queue, LATER, WAITED);
     let none: String = the_line(said_by(&queue, &no_service(), None));
+    assert!(
+        none.contains("no service has looked at this repository since the record was written"),
+        "{none}"
+    );
     assert!(none.contains("no commit service took it"), "{none}");
     assert!(none.contains("the service did not start"), "{none}");
+    assert!(
+        none.contains("git monochromatic-git-policy-cli service status"),
+        "{none}"
+    );
     assert!(
         none.contains("a push you make of refs/heads/main sends it"),
         "{none}"
@@ -286,9 +299,12 @@ fn a_push_no_service_took_is_said_with_what_was_met() {
     ));
     assert!(unread.contains("cannot be told"), "{unread}");
     assert!(unread.contains("the wake stands unread"), "{unread}");
+    assert!(unread.contains("has not taken it up yet"), "{unread}");
+    assert!(!unread.contains("no service has looked"), "{unread}");
     let unasked: String = the_line(said_by(&queue, &answering(WakeAnswer::NoWayToAsk), None));
     assert!(unasked.contains("cannot be told"), "{unasked}");
     assert!(unasked.contains("no way to reach one"), "{unasked}");
+    assert!(!unasked.contains("no service has looked"), "{unasked}");
     remove(queue.root.as_path());
 }
 
@@ -304,6 +320,10 @@ fn a_claim_left_by_a_killed_service_is_no_push_in_hand() {
     std::fs::write(folder.join("process"), owner.token()).expect("an ended claimant");
     let gone: String = the_line(said_by(&queue, &no_service(), None));
     assert!(!gone.contains("waits behind"), "{gone}");
+    assert!(
+        gone.contains("no service has looked at this repository since the record was written"),
+        "{gone}"
+    );
     assert!(gone.contains("no commit service took it"), "{gone}");
     assert!(!gone.contains("is being made"), "{gone}");
     // The push program it started may outlive it; that is not a service pushing either.
@@ -382,6 +402,69 @@ fn a_claim_the_wake_itself_brings_about_does_not_silence_the_line() {
         &SaidBefore::nothing(),
     ));
     assert!(line.contains("has just read this command's wake"), "{line}");
+    remove(queue.root.as_path());
+}
+
+#[test]
+fn the_doctor_names_a_living_claims_branch_and_since_when_it_ran() {
+    let queue: Queue = queue("waits-doctor-behind");
+    queued(&queue, EARLIER, WAITED);
+    claim_the_oldest(queue.work.as_path());
+    queued(&queue, LATER, WAITED);
+    let lines: Vec<String> = doctor_queued_push_lines(queue.git_dir.as_path(), SystemTime::now());
+    assert_eq!(lines.len(), 1, "one line: {lines:?}");
+    assert!(lines[0].contains(LATER), "{}", lines[0]);
+    assert!(
+        lines[0].contains(format!("waits behind the push of {EARLIER}").as_str()),
+        "{}",
+        lines[0]
+    );
+    assert!(lines[0].contains("refs/heads/main"), "{}", lines[0]);
+    assert!(lines[0].contains("its last sign of life: "), "{}", lines[0]);
+    remove(queue.root.as_path());
+}
+
+#[test]
+fn the_doctor_names_a_living_service_and_no_service_alike() {
+    let queue: Queue = queue("waits-doctor-service");
+    queued(&queue, LATER, WAITED);
+    let instance: String =
+        crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            queue.git_dir.as_path(),
+        );
+    let mut service: Child = spawn_owned(
+        Command::new("sh")
+            .args([
+                "-c",
+                "read line",
+                "service",
+                "run",
+                "--instance",
+                instance.as_str(),
+            ])
+            .stdin(Stdio::piped()),
+    )
+    .expect("a stand-in service starts");
+    let living: Vec<String> = doctor_queued_push_lines(queue.git_dir.as_path(), SystemTime::now());
+    let _killed = service.kill();
+    let _waited = wait_within(service, FIXTURE_GIT_BOUND);
+    let alive: String = living.join("\n");
+    assert!(alive.contains("has not taken it up yet"), "{alive}");
+    assert!(
+        alive.contains(format!("has waited {} seconds", WAITED.as_secs()).as_str()),
+        "{alive}"
+    );
+    assert!(!alive.contains("no service has looked"), "{alive}");
+    let gone: Vec<String> = doctor_queued_push_lines(queue.git_dir.as_path(), SystemTime::now());
+    let none: String = gone.join("\n");
+    assert!(
+        none.contains("no service has looked at this repository since the record was written"),
+        "{none}"
+    );
+    assert!(
+        none.contains("git monochromatic-git-policy-cli service status"),
+        "{none}"
+    );
     remove(queue.root.as_path());
 }
 

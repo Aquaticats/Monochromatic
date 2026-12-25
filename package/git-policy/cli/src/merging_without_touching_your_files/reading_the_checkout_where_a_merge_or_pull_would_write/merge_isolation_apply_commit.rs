@@ -14,7 +14,10 @@
 //! ```
 
 /// The questions an isolated merge asks Git.
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
+    GitAnswerFailure,
+    Session,
+};
 /// The settings read for the merge.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::MergeConfig;
 /// The command-line reading,
@@ -43,7 +46,7 @@ pub fn commit_merge(
     config: &MergeConfig,
     ends: (&str, &str, &str),
     message: Vec<u8>,
-) -> Result<String, String> {
+) -> Result<String, GitAnswerFailure> {
     let (head, target, tree): (&str, &str, &str) = ends;
     let signing: Option<String> = match &shape.signing {
         Signing::Never => None,
@@ -61,9 +64,11 @@ pub fn commit_merge(
     if let Some(flag) = signing.as_deref() {
         arguments.push(flag);
     }
-    let created: GitOutput = session.run_with_input(arguments.as_slice(), message)?;
+    let created: GitOutput = session
+        .run_with_input(arguments.as_slice(), message)
+        .map_err(GitAnswerFailure::CouldNotStart)?;
     if !created.succeeded() {
-        return Err(created.error_text());
+        return Err(GitAnswerFailure::Refused(created.error_text()));
     }
     return Ok(String::from_utf8_lossy(&created.stdout).trim().to_owned());
 }

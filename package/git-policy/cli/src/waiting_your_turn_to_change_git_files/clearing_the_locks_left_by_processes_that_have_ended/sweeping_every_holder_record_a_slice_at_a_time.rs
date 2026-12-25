@@ -1,7 +1,9 @@
 //! What:
 //!  A sweep of the whole folder of lock-holder records,
 //!  one slice at a time,
-//!  with the note beside the folder that says whether such a sweep is due.
+//!  with the slices,
+//!  what they read and what they remove;
+//!  the note beside the folder that says who sweeps and when is `the_note_that_lets_one_sweep_run_at_a_time.rs`.
 //! Why:
 //!  A command's pass reads one bounded window of the folder,
 //!  so that no start grows with what the folder holds,
@@ -13,23 +15,34 @@
 //!  Where it cannot see one of those Git directories whole,
 //!  it removes nothing:
 //!  unknown keeps.
+//!  One sweep of a repository's records runs at a time,
+//!  whatever the number of its services:
+//!  a sweep holds the note (an exclusive `flock`) from its beginning to its end,
+//!  and the system lets the hold go when its process ends.
+//!  Sweeps side by side each read the folder,
+//!  and each skips what another removed,
+//!  so they close up and then work through the same records.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! if (sweepIsDue(commonDir)) { const sweep = WholeFolderSweep.begin(commonDir); while (!sweep.slice(limit).ended); }
+//! const sweep = WholeFolderSweep.beginIfDue(commonDir, times); while (sweep && !sweep.slice(limit).ended);
 //! ```
 
-/// Import the records of one reading.
+/// Import the records of one reading and what a sweep of them did.
 /// What:
-///  `RecordedHolders` parses the records and removes the ones that explain nothing.
+///  `RecordedHolders` parses the records and removes the ones that explain nothing,
+///  and `Swept` says how many went and which boots stand in the way.
 /// Why:
 ///  A slice must judge by the very rule a command's pass judges by.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RecordedHolders } from './lock-holder-record-reads';
+/// import { RecordedHolders, type Swept } from './lock-holder-record-reads';
 /// ```
-use super::lock_holder_record_reads::RecordedHolders;
+use super::lock_holder_record_reads::{
+    RecordedHolders,
+    Swept,
+};
 /// Import the reading of one group of a listing.
 /// What:
 ///  `next_group` reads the next entries of an open listing.
@@ -98,31 +111,27 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 /// import { DISPLACED_DIRECTORY } from 'fix-packages-after-copying-a-folder';
 /// ```
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
-/// Import the name of the file of stated boots.
+/// Import the note that says who sweeps and when.
 /// What:
-///  `ENDED_BOOTS_FILE` is that file's name below the common Git directory.
+///  `hold_of_the_sweep` takes the one hold,
+///  `sweep_is_due` reads the note's words,
+///  `write_note` writes `RUNNING` or `DONE`,
+///  and `stated_at` says when the file of stated boots was written.
 /// Why:
-///  A newly written statement makes a sweep due.
+///  This file reads and removes the records;
+///  whether it may begin is asked there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ENDED_BOOTS_FILE } from './boots-a-person-says-are-over';
+/// import { DONE, RUNNING, holdOfTheSweep, statedAt, sweepIsDue, writeNote } from './the-note-that-lets-one-sweep-run';
 /// ```
-use super::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
-/// Import the read and the write of a plain file.
-/// What:
-///  Both open without waiting and without following a link,
-///  and refuse a name that holds anything but a plain file.
-/// Why:
-///  The note stands at a fixed name where a pipe or a link must neither stall nor redirect the service.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readPlainText, writePlainFile } from './plain-file';
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
-    read_plain_text,
-    write_plain_file,
+use super::the_note_that_lets_one_sweep_run_at_a_time::{
+    DONE,
+    RUNNING,
+    hold_of_the_sweep,
+    stated_at,
+    sweep_is_due,
+    write_note,
 };
 /// Import the open of a folder that refuses a link.
 /// What:
@@ -209,30 +218,17 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import a length of time and a moment of the wall clock.
+/// Import a length of time.
 /// What:
-///  `Duration` is a span,
-///  `SystemTime` a moment.
+///  `Duration` is a span of time.
 /// Why:
-///  They space the sweeps out and decide nothing about any record.
+///  A sweep is begun only when the two spans of its caller say so.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: milliseconds and Date.
+/// // Built in: a number of milliseconds.
 /// ```
-use std::time::{
-    Duration,
-    SystemTime,
-};
-
-/// The note beside the record folder that says when it was last swept whole.
-pub(crate) const SWEEP_NOTE_FILE: &str = "cli-git-lock-holders-sweep";
-
-/// The first word of the note while a sweep runs.
-const RUNNING: &str = "running";
-
-/// The first word of the note once a sweep has met the end of the folder.
-const DONE: &str = "done";
+use std::time::Duration;
 
 /// What:
 ///  How many directory entries the search for locks reads below one Git directory
@@ -300,14 +296,16 @@ const PASSED_OVER_AT_THE_TOP: &[&str] = &[
 /// What:
 ///  One sweep in progress:
 ///  the repository,
-///  the open folder and the listing's place in it.
+///  the open folder,
+///  the listing's place in it and the hold on the note.
 /// Why:
 ///  Slices run one after another with pauses between,
 ///  and each goes on where the last one stopped.
+///  No other sweep begins while this value lives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WholeFolderSweep = { commonDir: string; folder: FileHandle; listing: Dir; stated: number };
+/// type WholeFolderSweep = { commonDir: string; folder: FileHandle; listing: Dir; hold: FileHandle; stated: number };
 /// ```
 pub(crate) struct WholeFolderSweep {
     /// The common Git directory whose records are swept.
@@ -317,6 +315,9 @@ pub(crate) struct WholeFolderSweep {
     folder: File,
     /// Where the listing stands.
     listing: Dir,
+    /// The note,
+    /// held exclusively until this value is gone.
+    hold: File,
     /// When the file of stated boots was written,
     /// as it was when this sweep began.
     stated: u128,
@@ -332,9 +333,11 @@ pub(crate) struct WholeFolderSweep {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Slice = { removed: number; unjudged: string[]; ended: boolean };
+/// type Slice = { read: number; removed: number; unjudged: string[]; ended: boolean };
 /// ```
 pub(crate) struct Slice {
+    /// How many records were read.
+    pub(crate) read: usize,
     /// How many records went.
     pub(crate) removed: usize,
     /// The boot of each record kept because no command can judge it.
@@ -343,13 +346,42 @@ pub(crate) struct Slice {
     pub(crate) ended: bool,
 }
 
+/// What:
+///  `impl Drop for ..` is code that runs when a value of the type goes out of scope,
+///  much like the end of a TS `using` block.
+/// Why:
+///  The hold is let go by name and not by closing the file alone:
+///  a child program that another thread starts at that moment shares the open file until it has started,
+///  and would keep the hold that long.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [Symbol.dispose]() { flock(this.hold, LOCK_UN); }
+/// ```
+impl Drop for WholeFolderSweep {
+    /// What:
+    ///  Give up the hold.
+    ///  `let _released` discards the answer on purpose.
+    /// Why:
+    ///  A hold that cannot be given up goes with the file a moment later.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// try { flock(this.hold, LOCK_UN); } catch {}
+    /// ```
+    fn drop(&mut self) {
+        let _released: std::io::Result<()> = self.hold.unlock();
+    }
+}
+
 impl WholeFolderSweep {
     /// What:
     ///  Start a sweep of the records of `common_dir`,
-    ///  or nothing where there is no folder to sweep.
+    ///  or nothing where there is no folder to sweep or another sweep holds the note.
     ///  `Option<Self>` is `WholeFolderSweep | undefined`.
     /// Why:
-    ///  A link at the folder's name selects no files.
+    ///  A link at the folder's name selects no files,
+    ///  and one sweep at a time reads them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -364,21 +396,59 @@ impl WholeFolderSweep {
         // let folder; try { folder = openFolder(folderOf(commonDir)); } catch { return undefined; }
         // ```
         let folder: File = open_folder(folder_of(common_dir).as_path()).ok()?;
+        // What: `?` on an `Option` returns `None` at once when there is no hold.
+        // Why:  It is asked after the folder, so a repository without records gets no note.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hold = holdOfTheSweep(commonDir); if (!hold) return undefined;
+        // ```
+        let hold: File = hold_of_the_sweep(common_dir)?;
         let listing: Dir = Dir::read_from(&folder).ok()?;
         // What: `Some(Self { ... })` is "here is a sweep"; `.to_path_buf()` makes an owned copy of the path.
         // Why:  The sweep keeps what it needs for later slices.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { commonDir, folder, listing, stated: statedAt(commonDir) };
+        // return { commonDir, folder, listing, hold, stated: statedAt(commonDir) };
         // ```
         return Some(Self {
             common_dir: common_dir.to_path_buf(),
             folder,
             listing,
+            hold,
             stated: stated_at(common_dir),
             most_entries: MOST_ENTRIES_OF_ONE_GIT_DIRECTORY,
         });
+    }
+
+    /// What:
+    ///  `begin`,
+    ///  and nothing where the note says no sweep is due.
+    ///  `Duration` is a length of time.
+    /// Why:
+    ///  The note is asked while the hold is taken,
+    ///  so a service that asked as another one finished reads that one's last word,
+    ///  and no half-written note of this release is read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static beginIfDue(commonDir: string, betweenSweeps: number, abandonedAfter: number): WholeFolderSweep | undefined
+    /// ```
+    pub(crate) fn begin_if_due(
+        common_dir: &Path,
+        between_sweeps: Duration,
+        abandoned_after: Duration,
+    ) -> Option<Self> {
+        let sweep: Self = Self::begin(common_dir)?;
+        // What: `.then_some(x)` is `condition ? x : undefined`; the value not handed out is dropped here.
+        // Why:  Dropping the sweep lets its hold go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return sweepIsDue(...) ? sweep : release(sweep);
+        // ```
+        return sweep_is_due(common_dir, between_sweeps, abandoned_after).then_some(sweep);
     }
 
     /// What:
@@ -400,6 +470,14 @@ impl WholeFolderSweep {
         limit: usize,
     ) -> Slice {
         let group: Group = next_group(&self.folder, &mut self.listing, limit);
+        // What: `.len()` is the list's length.
+        // Why:  The names are moved into the records next, so they are counted first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = group.names.length;
+        // ```
+        let read: usize = group.names.len();
         // What: `try_clone` makes a second handle to the same open folder; `let Ok(..) else` leaves on failure.
         // Why:  The records take a handle of their own. Without one the sweep stops.
         //
@@ -409,6 +487,7 @@ impl WholeFolderSweep {
         // ```
         let Ok(folder) = self.folder.try_clone() else {
             return Slice {
+                read: 0,
                 removed: 0,
                 unjudged: Vec::new(),
                 ended: true,
@@ -418,28 +497,29 @@ impl WholeFolderSweep {
             RecordedHolders::of_names(self.common_dir.as_path(), folder, group.names);
         let search: LockSearch =
             locks_of_the_repository(self.common_dir.as_path(), self.most_entries);
-        // What: `let mut` declares a count that may change; the `if` leaves it zero when the search was not whole.
-        // Why:  Unknown keeps.
+        // What: `.then(..)` runs the closure `|| ...` (TS `() => ...`) only when the flag is true,
+        //       and gives its answer inside `Some`, else `None`.
+        // Why:  Unknown keeps: without a whole search there is no list of numbers, and nothing goes.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const removed = search.whole ? records.sweep(standingLockPids(search.locks)) : 0;
+        // const pids = search.whole ? standingLockPids(search.locks) : undefined;
         // ```
-        let mut removed: usize = 0;
-        if search.whole {
-            // What: `.as_slice()` lends the list without copying it.
-            // Why:  Both calls only read it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // removed = records.sweep(standingLockPids(search.locks));
-            // ```
-            let pids: Vec<i64> = standing_lock_pids(search.locks.as_slice());
-            removed = records.sweep(pids.as_slice());
-        }
+        let pids: Option<Vec<i64>> = search
+            .whole
+            .then(|| return standing_lock_pids(search.locks.as_slice()));
+        // What: `.as_deref()` lends the list inside the `Option` without copying it.
+        // Why:  The records only read it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const swept = records.sweepNamingUnjudgedBoots(pids);
+        // ```
+        let swept: Swept = records.sweep_naming_unjudged_boots(pids.as_deref());
         return Slice {
-            removed,
-            unjudged: records.unjudged_boots(),
+            read,
+            removed: swept.removed,
+            unjudged: swept.unjudged,
             ended: group.ended,
         };
     }
@@ -454,37 +534,6 @@ impl WholeFolderSweep {
     pub(crate) fn note_done(&self) {
         write_note(self.common_dir.as_path(), DONE, self.stated);
     }
-}
-
-/// What:
-///  Write the note.
-/// Why:
-///  It only spaces the sweeps out:
-///  a note that cannot be written,
-///  or is half written,
-///  costs a sweep too many or too late and never a record,
-///  so nothing is made durable and a failure is passed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// writeFileSync(join(commonDir, SWEEP_NOTE_FILE), `${state} ${stated}\n`);
-/// ```
-fn write_note(
-    common_dir: &Path,
-    state: &str,
-    stated: u128,
-) {
-    // What: `let _written =` discards the result on purpose; `format!` builds a text from a template.
-    // Why:  See the function's own comment.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { writeFileSync(path, text); } catch {}
-    // ```
-    let _written: std::io::Result<()> = write_plain_file(
-        common_dir.join(SWEEP_NOTE_FILE).as_path(),
-        format!("{state} {stated}\n").as_bytes(),
-    );
 }
 
 /// What:
@@ -700,115 +749,6 @@ fn locks_of_the_repository(
         search.search_root(root.as_path(), most_entries);
     }
     return search;
-}
-
-/// How long after 1970 the moment `written` is,
-/// or nothing for an earlier moment.
-fn since_1970(written: SystemTime) -> Option<Duration> {
-    return written.duration_since(SystemTime::UNIX_EPOCH).ok();
-}
-
-/// The span `since` in nanoseconds.
-fn nanoseconds_of(since: Duration) -> u128 {
-    return since.as_nanos();
-}
-
-/// How long ago the moment `written` was,
-/// or nothing for a moment that lies ahead.
-fn age_of(written: SystemTime) -> Option<Duration> {
-    return written.elapsed().ok();
-}
-
-/// The number `word` spells,
-/// or nothing.
-fn number_of(word: &str) -> Option<u128> {
-    return word.parse::<u128>().ok();
-}
-
-/// What:
-///  When the file of stated boots was last written,
-///  in nanoseconds since 1970,
-///  or zero where there is none.
-///  `u128` is a whole number wide enough for that count;
-///  `u64` would also do,
-///  and `as_nanos` answers `u128`.
-/// Why:
-///  A sweep is due again as soon as a person has stated another boot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function statedAt(commonDir: string): bigint
-/// ```
-fn stated_at(common_dir: &Path) -> u128 {
-    let Ok(metadata) = std::fs::symlink_metadata(common_dir.join(ENDED_BOOTS_FILE)) else {
-        return 0;
-    };
-    // What: `.and_then` chains a second step that can fail; `.map_or(0, ..)` gives zero for any failure.
-    // Why:  A time before 1970 or one the platform cannot give counts as none.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return metadata.mtimeNs ?? 0n;
-    // ```
-    return metadata
-        .modified()
-        .ok()
-        .and_then(since_1970)
-        .map_or(0, nanoseconds_of);
-}
-
-/// What:
-///  Whether a sweep of the records of `common_dir` should start now.
-/// Why:
-///  Every service of a repository asks,
-///  and one of them sweeping once in `between_sweeps` is enough.
-///  A note that says a sweep runs is believed while it is fresher than `abandoned_after`,
-///  because a service can end in the middle of a sweep.
-///  No clock decides what a record says:
-///  a clock set back only makes a sweep start early.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function sweepIsDue(commonDir: string, betweenSweeps: number, abandonedAfter: number): boolean
-/// ```
-pub(crate) fn sweep_is_due(
-    common_dir: &Path,
-    between_sweeps: Duration,
-    abandoned_after: Duration,
-) -> bool {
-    let note = common_dir.join(SWEEP_NOTE_FILE);
-    let (Ok(text), Ok(metadata)) = (
-        read_plain_text(note.as_path()),
-        std::fs::symlink_metadata(note.as_path()),
-    ) else {
-        return true;
-    };
-    // What: `.elapsed()` is the time since that moment, an error when the moment lies ahead.
-    // Why:  A note from the future is taken as old.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const age = Date.now() - metadata.mtimeMs; if (age < 0) return true;
-    // ```
-    let Some(age) = metadata.modified().ok().and_then(age_of) else {
-        return true;
-    };
-    let mut words = text.split_whitespace();
-    // What: `match` picks the arm for the first word; `Some(RUNNING)` is "there is a word and it is \`running\`".
-    // Why:  A running sweep, a finished one and a damaged note are answered differently.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (state === 'running') ...; else if (state === 'done') ...; else return true;
-    // ```
-    match words.next() {
-        Some(RUNNING) => return age >= abandoned_after,
-        Some(DONE) => {
-            let seen: Option<u128> = words.next().and_then(number_of);
-            return age >= between_sweeps || seen != Some(stated_at(common_dir));
-        }
-        _ => return true,
-    }
 }
 
 /// Planted folders swept slice by slice,

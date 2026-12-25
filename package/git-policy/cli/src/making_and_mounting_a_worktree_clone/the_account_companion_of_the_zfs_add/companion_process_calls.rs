@@ -4,25 +4,17 @@
 //!  the fork with its bounded retry,
 //!  the child's process group,
 //!  the pid descriptor it waits on,
-//!  the kill that ends a group at the deadline,
 //!  and the ending a wait answers.
 //! Why:
 //!  The parent is the add's own process,
 //!  which is not a thread the runtime polls,
-//!  and its whole wait is one `poll` on the child's pid descriptor bounded by the companion's deadline
-//!  (`doc/planning/cli-git-zfs-start-probe-design.md`,
-//!  "The account companion",
-//! "Its deadline").
-//!  A child a signal cannot end is handed to the crate's reaper for a child the starter holds only as a number,
-//!  rather than waited on here
-//!  (`process/stuck_children_reaped_when_the_kernel_lets_go.rs`,
-//!  `reap_soon_pid`),
-//!  which is that file's rule for a command's child applied to the raw pid this module forked.
+//!  and it sleeps in `poll` on the child's pid descriptor until the child ends
+//!  (`companion_wait_until_the_child_ends.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const [read, write] = pipe(); const pid = fork(); setpgid(pid, pid);
-//! poll(pidfd, deadline) ? collect(pid) : { kill(-pid, SIGKILL); reapSoonPid(pid); };
+//! await ended(pidfd);
 //! ```
 
 use super::companion_calls::CompanionCall;
@@ -95,7 +87,7 @@ pub fn fork() -> Result<Option<libc::pid_t>, std::io::Error> {
 /// What:
 ///  Put the child in a process group of its own,
 ///  from the parent's side,
-///  so the deadline's kill reaches it even before its own call.
+///  so a signal sent to the add's group does not reach it before its own call.
 ///
 /// # Errors
 /// The call refused.
@@ -222,21 +214,6 @@ fn exit_from(status: libc::c_int) -> Exit {
     }
     return Exit::Exited {
         status: libc::WEXITSTATUS(status),
-    };
-}
-
-/// What:
-///  Kill one child's whole process group,
-///  which is how the deadline ends a child and everything it started.
-///
-/// # Errors
-/// The call refused.
-pub fn kill_group(pid: libc::pid_t) -> Result<(), std::io::Error> {
-    // SAFETY: `kill` reads two numbers and touches no memory of ours, and the group is this child's own.
-    return if unsafe { libc::kill(-pid, libc::SIGKILL) } == 0 {
-        Ok(())
-    } else {
-        Err(std::io::Error::last_os_error())
     };
 }
 

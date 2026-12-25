@@ -17,6 +17,7 @@ use super::{
     MANAGEMENT_COMMAND,
     plan_invocation,
 };
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::checking_the_policies_section::known_policy_ids;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::Action;
@@ -576,11 +577,14 @@ fn policy_commands_validate_configuration_then_run_policies() {
         "",
     );
     // An invalid key is exactly one config-invalid event and no refusal notice.
+    // The names come from the function the message is made with;
+    // `unknown_policy_ids_are_rejected_with_the_shipped_list` spells them out.
+    let known: String = known_policy_ids();
     std::fs::write(&source, r#"{ "policies": { "unknown": "off" } }"#).expect("invalid config");
     assert_eq!(
         stopped(plan_invocation(arguments.as_slice(), &[], &resolution)),
         format!(
-            "{{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"config-invalid\",\"message\":\"{}: Unknown policy ID: unknown. Shipped policies: require-root, linked-worktree-only, branch-worktree-only, name-description, worktree-place, add-explicit, final-newline, markdown/autofix, mono/forbidden-root-context, mono/dependent-version-bump, mono/changed-package-version-bump, mono/catalog-specifiers, security/forbidden-strings, forced-push.\",\"hint\":\"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs.\"}}\n",
+            "{{\"schemaVersion\":1,\"sequence\":0,\"type\":\"engine-failure\",\"code\":\"config-invalid\",\"message\":\"{}: Unknown policy ID: unknown. Shipped policies: {known}.\",\"hint\":\"Hint: if you just edited monochromatic-git-policy-cli.config.jsonc, fix the key the message names or revert the edit; an unknown key, a wrong type or an unknown policy id fails before any policy runs.\"}}\n",
             source.display()
         )
     );

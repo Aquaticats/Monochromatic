@@ -284,6 +284,7 @@ fn run(
             plan,
             common_dir: common_dir.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
 }
@@ -814,6 +815,7 @@ fn a_registration_holding_a_submodules_repository_is_left_to_git_and_goes_with_o
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     };
     // What: the answer the removal's own proof gives this state, and the answer a control's stand-in gives it.
     // Why:  they are one answer in the release, and a stand-in that asked another face answered a state the release never
@@ -2907,6 +2909,7 @@ fn an_unreadable_process_table_refuses_and_names_the_force() {
             plan: &plan,
             common_dir: common_dir.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
         worktree.as_path(),
         &registration,
