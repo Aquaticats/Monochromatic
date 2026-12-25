@@ -8,7 +8,8 @@
  @module
  */
 
-import { execFileSync, } from 'node:child_process';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import { readFile, } from 'node:fs/promises';
 import {
   join,
@@ -101,15 +102,26 @@ export function disposableRegistryWords({
 
  @example
  ```ts
- runDockerFromPath(['version',],);
+ await runDockerFromPath(['version',],);
  ```
  */
-export function runDockerFromPath(words: readonly string[],): void {
-  execFileSync(
+export async function runDockerFromPath(words: readonly string[],): Promise<void> {
+  /**
+   Docker as it runs.
+   */
+  const docker = spawn(
     'docker',
-    words,
+    [...words,],
     { stdio: 'inherit', },
   );
+  /**
+   What Docker ended with, its status first; a Docker that cannot be started rejects instead.
+   */
+  const ended: readonly unknown[] = await once(
+    docker,
+    'exit',
+  );
+  if (ended[0] !== 0) throw new Error(`docker ended with status ${String(ended[0],)}`,);
 }
 
 //endregion The container
@@ -168,6 +180,7 @@ export async function waitUntilRegistryAnswers({
       refused(health.status,);
     }
     catch (error) {
+      // oxlint-disable-next-line no-restricted-syntax/prefer-caught-value-text -- the image check job installs no dependency, so this module imports Node's own modules only.
       unreachable(Error.isError(error,) ? error.message : String(error,),);
     }
     if (Date.now() >= deadline) throw new Error(timedOut,);
@@ -179,6 +192,13 @@ export async function waitUntilRegistryAnswers({
 //endregion The wait
 
 //region The rebuild check's registry
+
+/**
+ An answer that is not ready yet is asked again without a line.
+ */
+function sayNothingOfARefusal(): void {
+  // The wait itself says why a question got no answer; a status it got one with is no news.
+}
 
 /**
  Starts the empty registry a rebuild check publishes nothing to, from the image the registry's own `Containerfile` pins, and
@@ -213,7 +233,7 @@ export async function startRebuildCheckRegistry({
 }: {
   readonly repository: string;
   readonly say: (line: string,) => void;
-  readonly runDocker?: (words: readonly string[],) => void;
+  readonly runDocker?: (words: readonly string[],) => Promise<void>;
   readonly origin?: string;
   readonly deadlineMilliseconds?: number;
   readonly pauseMilliseconds?: number;
@@ -232,23 +252,25 @@ export async function startRebuildCheckRegistry({
    The image it builds from, when a digest pins it.
    */
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- one fixed pattern, linear in the recipe's length: a FROM line whose image a sha256 digest pins.
-  const image = /^FROM (\S+@sha256:[a-f0-9]{64})$/mu.exec(containerfile,)?.[1];
+  const image = /^FROM (?<pinned>\S+@sha256:[a-f0-9]{64})$/mu.exec(containerfile,)?.groups?.pinned;
   if (image === undefined) throw new Error('The pnpr Containerfile must pin its base image by digest',);
-  runDocker(disposableRegistryWords({
+  /**
+   The deployed configuration, which the registry mounts.
+   */
+  const configFile = resolve(
+    repository,
+    'package/config/pnpr/config.yaml',
+  );
+  await runDocker(disposableRegistryWords({
     name: 'pnpr-rebuild-check',
-    configFile: resolve(
-      repository,
-      'package/config/pnpr/config.yaml',
-    ),
+    configFile,
     image,
   },),);
   await waitUntilRegistryAnswers({
     origin,
     deadlineMilliseconds,
     pauseMilliseconds,
-    refused: function sayNothing() {
-      // A registry that answers but is not ready yet is asked again without a line.
-    },
+    refused: sayNothingOfARefusal,
     unreachable: function sayWhy(why,) {
       say(`Waiting for the empty registry: ${why}`,);
     },

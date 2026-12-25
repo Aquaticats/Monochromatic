@@ -8,39 +8,26 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
-import { once, } from 'node:events';
+import { execFile, } from 'node:child_process';
 import { readdir, } from 'node:fs/promises';
+import { promisify, } from 'node:util';
+import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
+import {
+  COMMAND_OUTPUT_BYTES,
+  type CommandOutput,
+  outputOfACommandThatThrew,
+} from './run-command.ts';
 
 /**
- The status of a program a signal ended, which has none of its own.
+ `execFile` with a promise result, typed through Node's own adapter contract, as `run-command.ts` types it
+ (`doc/troubleshooting/oxlint-promisify-void-return.md`).
  */
-const NO_STATUS = -1;
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
 
 /**
- How one program ended and what it printed.
+ Runs a program without a shell and waits for it to end.
  */
-export type EndedProgram = {
-  /**
-   The exit status, or -1 when a signal ended the program.
-   */
-  readonly status: number;
-
-  /**
-   What standard output held.
-   */
-  readonly stdout: string;
-
-  /**
-   What standard error held.
-   */
-  readonly stderr: string;
-};
-
-/**
- Milliseconds in one second.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
+const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
  Runs one program with only the variables given.
@@ -74,63 +61,33 @@ export async function runWithOnlyTheseVariables({
   readonly cwd: string;
   readonly env: Readonly<Record<string, string>>;
   readonly seconds: number;
-},): Promise<EndedProgram> {
-  /**
-   The program as it runs, with nothing on its input.
-   */
-  const child = spawn(
-    file,
-    [...args,],
-    {
-      cwd,
-      env,
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe',
-      ],
-      timeout: seconds * MILLISECONDS_PER_SECOND,
-      killSignal: 'SIGKILL',
-    },
-  );
-  /**
-   What standard output held, piece by piece.
-   */
-  const stdout: string[] = [];
-  /**
-   What standard error held, piece by piece.
-   */
-  const stderr: string[] = [];
-  child.stdout
-    .setEncoding('utf8',);
-  child.stderr
-    .setEncoding('utf8',);
-  child.stdout
-    .on(
-      'data',
-      function keepOutput(piece: string,) {
-        stdout.push(piece,);
+},): Promise<CommandOutput> {
+  try {
+    /**
+     What the program printed.
+     */
+    const done = await execFileAsync(
+      file,
+      [...args,],
+      {
+        cwd,
+        env: { ...env, },
+        encoding: 'utf8',
+        maxBuffer: COMMAND_OUTPUT_BYTES,
+        timeout: seconds * MILLISECONDS_PER_SECOND,
+        killSignal: 'SIGKILL',
       },
     );
-  child.stderr
-    .on(
-      'data',
-      function keepError(piece: string,) {
-        stderr.push(piece,);
-      },
-    );
-  /**
-   The status the program ended with, which a signal has none of.
-   */
-  const [status,] = (await once(
-    child,
-    'close',
-  )) as [number | null,];
-  return {
-    status: status ?? NO_STATUS,
-    stdout: stdout.join('',),
-    stderr: stderr.join('',),
-  };
+    return {
+      status: 0,
+      stdout: done.stdout,
+      stderr: done.stderr,
+    };
+  }
+  catch (caught) {
+    // A program that ends with a failure is an answer here: its status and streams are what a test reads.
+    return outputOfACommandThatThrew(caught,);
+  }
 }
 
 /**
@@ -146,8 +103,12 @@ export async function runWithOnlyTheseVariables({
  ```
  */
 export async function entriesUnder(folder: string,): Promise<readonly string[]> {
-  return (await readdir(
+  /**
+   Every entry, however deep.
+   */
+  const entries = await readdir(
     folder,
     { recursive: true, },
-  )).toSorted();
+  );
+  return entries.toSorted();
 }

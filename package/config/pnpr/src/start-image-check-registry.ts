@@ -9,4 +9,4 @@
 
 import { startImageCheckRegistry, } from './image-check.ts';
 
-startImageCheckRegistry({ environment: process.env, },);
+await startImageCheckRegistry({ environment: process.env, },);

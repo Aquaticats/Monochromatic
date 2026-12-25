@@ -32,10 +32,10 @@ import {
   writeProgram,
 } from '../dist/final/node/index.mjs';
 import {
-  type EndedProgram,
   entriesUnder,
   runWithOnlyTheseVariables,
 } from './a-command-run-with-only-the-variables-it-is-given-fixture.ts';
+import type { CommandOutput, } from './run-command.ts';
 
 //region Constants
 
@@ -358,7 +358,7 @@ async function runTheCommand({
 }: {
   readonly bench: TheBench;
   readonly words: readonly string[];
-},): Promise<EndedProgram> {
+},): Promise<CommandOutput> {
   return await runWithOnlyTheseVariables({
     file: process.execPath,
     args: [COMMAND, ...words,],

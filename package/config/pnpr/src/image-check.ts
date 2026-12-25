@@ -101,6 +101,122 @@ function stepVariable({
 }
 
 /**
+ One field of an answer a registry or GitHub gave.
+
+ @param value - the answer or a part of it
+
+ @param key - the field
+
+ @returns the field, or nothing for a value without it
+
+ @example
+ ```ts
+ fieldOf({ value: { dist: {}, }, key: 'dist', },);
+ ```
+ */
+function fieldOf({
+  value,
+  key,
+}: {
+  readonly value: unknown;
+  readonly key: string;
+},): unknown {
+  if (((typeof value) !== 'object') || (value === null)) return undefined;
+  return Reflect.get(
+    value,
+    key,
+  );
+}
+
+/**
+ A field that has to hold text.
+
+ @param value - the answer or a part of it
+
+ @param key - the field
+
+ @returns the text
+
+ @throws Error naming the field when it holds anything else
+
+ @example
+ ```ts
+ textOf({ value: { latest: '1.0.0', }, key: 'latest', },);
+ ```
+ */
+function textOf({
+  value,
+  key,
+}: {
+  readonly value: unknown;
+  readonly key: string;
+},): string {
+  /**
+   What the field holds.
+   */
+  const field = fieldOf({
+    value,
+    key,
+  },);
+  if ((typeof field) !== 'string') throw new Error(`the registry's answer holds no ${key}`,);
+  return field;
+}
+
+/**
+ What a registry's document says of one version.
+
+ @param document - the package's document
+
+ @param version - the version
+
+ @returns what the document holds for it
+
+ @example
+ ```ts
+ versionIn({ document, version: '1.0.0', },);
+ ```
+ */
+function versionIn({
+  document,
+  version,
+}: {
+  readonly document: unknown;
+  readonly version: string;
+},): unknown {
+  return fieldOf({
+    value: fieldOf({
+      value: document,
+      key: 'versions',
+    },),
+    key: version,
+  },);
+}
+
+/**
+ Where a registry's document says a version's archive is.
+
+ @param metadata - what the document holds for the version
+
+ @returns the address
+
+ @throws Error when the version names none
+
+ @example
+ ```ts
+ archiveAddressOf(metadata,);
+ ```
+ */
+function archiveAddressOf(metadata: unknown,): string {
+  return textOf({
+    value: fieldOf({
+      value: metadata,
+      key: 'dist',
+    },),
+    key: 'tarball',
+  },);
+}
+
+/**
  Refuses an image that is not a digest-pinned pnpr image.
 
  @param environment - the step's variables
@@ -235,26 +351,30 @@ export async function prepareImageCheckConfig({
 
  @example
  ```ts
- startImageCheckRegistry({ environment: process.env, },);
+ await startImageCheckRegistry({ environment: process.env, },);
  ```
  */
-export function startImageCheckRegistry({
+export async function startImageCheckRegistry({
   environment,
   runDocker = runDockerFromPath,
 }: {
   readonly environment: Readonly<NodeJS.ProcessEnv>;
-  readonly runDocker?: (words: readonly string[],) => void;
-},): void {
+  readonly runDocker?: (words: readonly string[],) => Promise<void>;
+},): Promise<void> {
   /**
    The image to check.
    */
   const image = pinnedImageOf(environment,);
-  runDocker(disposableRegistryWords({
+  /**
+   The configuration the step before prepared.
+   */
+  const configFile = stepVariable({
+    environment,
+    name: 'PNPR_VERIFY_CONFIG',
+  },);
+  await runDocker(disposableRegistryWords({
     name: 'pnpr-image-check',
-    configFile: stepVariable({
-      environment,
-      name: 'PNPR_VERIFY_CONFIG',
-    },),
+    configFile,
     image,
   },),);
 }
@@ -325,19 +445,28 @@ export async function verifyImagePublish({
   /**
    Its document.
    */
-  const original = (await originalResponse.json()) as PackageDocument;
+  const original: unknown = await originalResponse.json();
   /**
    The newest version.
    */
-  const version = original['dist-tags'].latest;
+  const version = textOf({
+    value: fieldOf({
+      value: original,
+      key: 'dist-tags',
+    },),
+    key: 'latest',
+  },);
   /**
    What the document says of that version.
    */
-  const metadata = original.versions[version] as VersionDocument;
+  const metadata = versionIn({
+    document: original,
+    version,
+  },);
   /**
    The production registry's answer for the version's archive.
    */
-  const archiveResponse = await fetch(metadata.dist.tarball,);
+  const archiveResponse = await fetch(archiveAddressOf(metadata,),);
   assert.equal(
     archiveResponse.status,
     OK_STATUS,
@@ -386,17 +515,17 @@ export async function verifyImagePublish({
   /**
    The token, not yet checked to be text.
    */
-  const { value: token, } = (await tokenResponse.json()) as { readonly value: unknown; };
-  assert.equal(
-    typeof token,
-    'string',
-  );
+  const token = fieldOf({
+    value: await tokenResponse.json(),
+    key: 'value',
+  },);
+  if ((typeof token) !== 'string') throw new Error('GitHub\'s ID token answer holds no token',);
   // Masked before any later line could hold the credential.
-  say(`::add-mask::${token as string}`,);
+  say(`::add-mask::${token}`,);
   /**
    The header of a workload publish.
    */
-  const authorization = `Bearer pnpr_workload_${token as string}`;
+  const authorization = `Bearer pnpr_workload_${token}`;
   /**
    An anonymous write.
    */
@@ -457,13 +586,20 @@ export async function verifyImagePublish({
     `Signed publish: HTTP ${String(published.status,)}: ${published.ok ? '' : await published.text()}`,
   );
   /**
-   What the disposable registry now says of the package.
+   The disposable registry's answer for the package after the publish.
    */
-  const copied = (await (await fetch(`${origin}${route}`,)).json()) as PackageDocument;
+  const copiedResponse = await fetch(`${origin}${route}`,);
+  /**
+   What it now says of the package.
+   */
+  const copied: unknown = await copiedResponse.json();
   /**
    The archive as the disposable registry serves it.
    */
-  const downloaded = await fetch((copied.versions[version] as VersionDocument).dist.tarball,);
+  const downloaded = await fetch(archiveAddressOf(versionIn({
+    document: copied,
+    version,
+  },),),);
   assert.equal(
     downloaded.status,
     OK_STATUS,
@@ -490,18 +626,3 @@ export async function verifyImagePublish({
   );
   say(`Verified ${IMAGE_CHECK_PACKAGE}@${version}: anonymous write rejected, off-target workload rejected, signed publish accepted, ${String(archive.length,)} archive bytes preserved, metrics and upstream proxy absent`,);
 }
-
-/**
- A version as a registry's document describes it, as far as the check reads it.
- */
-type VersionDocument = {
-  readonly dist: { readonly tarball: string; };
-};
-
-/**
- A package as a registry's document describes it, as far as the check reads it.
- */
-type PackageDocument = {
-  readonly 'dist-tags': { readonly latest: string; };
-  readonly versions: Readonly<Record<string, VersionDocument>>;
-};

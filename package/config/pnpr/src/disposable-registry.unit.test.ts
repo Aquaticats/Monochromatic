@@ -22,6 +22,7 @@ import {
   startRebuildCheckRegistry,
 } from '../dist/final/node/index.mjs';
 import {
+  messageOfTheFailure,
   recordedWords,
   runStepProgram,
   scratchFolder,
@@ -89,13 +90,13 @@ async function startedOn({
   await writeRegistryFiles({ folder: scratch.path, containerfile: recipe, config: 'refs/heads/main\n', },);
   const docker: (readonly string[])[] = [];
   const lines: string[] = [];
-  try {
+  const ended = await messageOfTheFailure(async function start() {
     await startRebuildCheckRegistry({
       repository: scratch.path,
       say: function keep(line: string,) {
         lines.push(line,);
       },
-      runDocker: function record(words: readonly string[],) {
+      runDocker: async function record(words: readonly string[],) {
         docker.push(words,);
         if (dockerFails) throw new Error('docker ended with status 125',);
       },
@@ -103,11 +104,8 @@ async function startedOn({
       deadlineMilliseconds: SHORT_DEADLINE_MILLISECONDS,
       pauseMilliseconds: SHORT_PAUSE_MILLISECONDS,
     },);
-    return { docker, lines, ended: '', folder: scratch.path, };
-  }
-  catch (error) {
-    return { docker, lines, ended: Error.isError(error,) ? error.message : String(error,), folder: scratch.path, };
-  }
+  },);
+  return { docker, lines, ended, folder: scratch.path, };
 }
 
 await describe({
@@ -131,10 +129,10 @@ await describe({
     it({
       name: 'starts the image the recipe pins with the deployed configuration, and returns once it says it is ready',
       fn: async () => {
-        let asked = 0;
+        const asked = { count: 0, };
         await using registry = await serve(function readyOnTheSecondQuestion({ url, },) {
-          asked += 1;
-          return { status: (url === '/-/ready') && (asked > 1) ? 200 : 503, };
+          asked.count += 1;
+          return { status: (url === '/-/ready') && (asked.count > 1) ? 200 : 503, };
         },);
         const run = await startedOn({ recipe: PINNED_RECIPE, origin: registry.origin, },);
         expect(run.ended,).toBe('',);
@@ -143,7 +141,7 @@ await describe({
           configFile: resolve(run.folder, 'package/config/pnpr/config.yaml',),
           image: PINNED,
         },),],);
-        expect(asked,).toBe(2,);
+        expect(asked.count,).toBe(2,);
         // An answer that is not ready yet is asked again without a line.
         expect(run.lines,).toStrictEqual([],);
       },
@@ -160,7 +158,7 @@ await describe({
           say: function ignore() {
             // A registry that is ready at once says nothing.
           },
-          runDocker: function record(words: readonly string[],) {
+          runDocker: async function record(words: readonly string[],) {
             docker.push(words,);
           },
           origin: registry.origin,

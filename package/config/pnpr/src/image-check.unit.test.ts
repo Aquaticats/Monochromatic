@@ -31,6 +31,7 @@ import {
   runStepProgram,
   type ServedAnswer,
   type ServedRequest,
+  messageOfTheFailure,
   scratchFolder,
   serve,
   writeRegistryFiles,
@@ -236,8 +237,7 @@ async function checkWith(faults: Faults,): Promise<Checked> {
     return disposableAnswer({ request, faults, },);
   },);
   const lines: string[] = [];
-  let error = '';
-  try {
+  const error = await messageOfTheFailure(async function verify() {
     await verifyImagePublish({
       environment: {
         ACTIONS_ID_TOKEN_REQUEST_URL: `${production.origin}/token?api-version=2.0`,
@@ -251,10 +251,7 @@ async function checkWith(faults: Faults,): Promise<Checked> {
       deadlineMilliseconds: SHORT_DEADLINE_MILLISECONDS,
       pauseMilliseconds: SHORT_PAUSE_MILLISECONDS,
     },);
-  }
-  catch (caught) {
-    error = Error.isError(caught,) ? caught.message : String(caught,);
-  }
+  },);
   return { error, lines, source, registry, published: held.published, sourceOrigin: production.origin, };
 }
 
@@ -301,17 +298,13 @@ await describe({
           fn: async () => {
             await using scratch = await scratchFolder();
             const refusals = await Promise.all(REFUSED_IMAGES.map(async function refusalOf(image,) {
-              try {
+              return await messageOfTheFailure(async function prepare() {
                 await prepareImageCheckConfig({
                   environment: { PNPR_VERIFY_IMAGE: image, GITHUB_REF: BRANCH_REF, GITHUB_OUTPUT: join(scratch.path, 'output',), },
                   home: scratch.path,
                   repository: scratch.path,
                 },);
-                return `accepted ${image}`;
-              }
-              catch (error) {
-                return Error.isError(error,) ? error.message : String(error,);
-              }
+              },);
             },),);
             expect(refusals,).toStrictEqual(REFUSED_IMAGES.map(() => 'verify_image must name a pnpr image pinned by its SHA-256 digest',),);
             expect(await readdir(scratch.path,),).toStrictEqual([],);
@@ -351,9 +344,9 @@ await describe({
           name: 'starts the image with the prepared configuration as the image check\'s container',
           fn: async () => {
             const docker: (readonly string[])[] = [];
-            startImageCheckRegistry({
+            await startImageCheckRegistry({
               environment: { PNPR_VERIFY_IMAGE: PINNED, PNPR_VERIFY_CONFIG: '/w/config.yaml', },
-              runDocker: function record(words: readonly string[],) {
+              runDocker: async function record(words: readonly string[],) {
                 docker.push(words,);
               },
             },);
@@ -453,8 +446,7 @@ await describe({
             await using registry = await serve(function answer(request,) {
               return productionAnswer({ request, faults: {}, },);
             },);
-            let error = '';
-            try {
+            const error = await messageOfTheFailure(async function verify() {
               await verifyImagePublish({
                 environment: {},
                 say: function ignore() {
@@ -463,10 +455,7 @@ await describe({
                 origin: registry.origin,
                 source: registry.origin,
               },);
-            }
-            catch (caught) {
-              error = Error.isError(caught,) ? caught.message : String(caught,);
-            }
+            },);
             expect(error,).toBe('no GitHub OIDC request environment; the job needs permissions id-token: write',);
           },
         },),
