@@ -375,9 +375,9 @@ fn recorded_provider_for(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (backend.kind !== 'local-beam-gcloud') return '';
+    // if (backend.kind !== 'auto') return '';
     // ```
-    if context.backend.kind != GuestBackendKind::LocalBeamGcloud {
+    if context.backend.kind != GuestBackendKind::AsksEachPlaceInTurn {
         return String::new();
     }
     let override_value: Option<&str> = context

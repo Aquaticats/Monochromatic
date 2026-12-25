@@ -176,7 +176,7 @@ const SEARCHING_CREATE_MS = 1_800_000;
  ```
  */
 export function createBoundsOf({ backend, }: { readonly backend: GuestBackend; },): CreateBounds {
-  if (backend.kind !== 'local-beam-gcloud')
+  if (backend.kind !== 'auto')
     return CREATE_BOUNDS;
   return {
     ...CREATE_BOUNDS,
@@ -402,7 +402,10 @@ function makeThePushedFolder({
    The command that makes the folder, or nothing on a backend that mounts it at create time.
    */
   const command = backend.makesThePushedFolder;
-  if ((command === undefined) || mountsTheHostsFolder({ backend, name, },))
+  if ((command === undefined) || mountsTheHostsFolder({
+    backend,
+    name,
+  },))
     return;
   host({
     options: { logDir, },

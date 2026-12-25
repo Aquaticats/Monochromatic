@@ -5240,7 +5240,7 @@
       "operation": "listPrefixOf",
       "input": {
         "prefix": "qa-",
-        "backendKind": "local-beam-gcloud",
+        "backendKind": "auto",
         "mvmAnswers": [
           {
             "status": 0,
@@ -5261,12 +5261,12 @@
           {
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "list",
               "--prefix",
               "qa-"
             ],
-            "MVM_BACKEND": "local-beam-gcloud"
+            "MVM_BACKEND": "auto"
           }
         ]
       }
@@ -5315,7 +5315,7 @@
       "input": {
         "letters": "qa",
         "testLetters": "qb",
-        "backendKind": "local-beam-gcloud",
+        "backendKind": "auto",
         "mvmAnswers": [
           {
             "status": 0,
@@ -5336,41 +5336,41 @@
         "printed": [
           "destroy r1 exit 0",
           "destroy r2 exit 0",
-          "listing after on the local-beam-gcloud backend: <machine> active\n<machine> active\n<machine> active\nzb-r1 active",
-          "listing after on the local-beam-gcloud backend: "
+          "listing after on the auto backend: <machine> active\n<machine> active\n<machine> active\nzb-r1 active",
+          "listing after on the auto backend: "
         ],
         "requests": [
           {
             "action": "destroy",
             "slot": "r1",
-            "backendKind": "local-beam-gcloud"
+            "backendKind": "auto"
           },
           {
             "action": "destroy",
             "slot": "r2",
-            "backendKind": "local-beam-gcloud"
+            "backendKind": "auto"
           }
         ],
         "calls": [
           {
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "list",
               "--prefix",
               "qa-"
             ],
-            "MVM_BACKEND": "local-beam-gcloud"
+            "MVM_BACKEND": "auto"
           },
           {
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "list",
               "--prefix",
               "qb-"
             ],
-            "MVM_BACKEND": "local-beam-gcloud"
+            "MVM_BACKEND": "auto"
           }
         ]
       }
@@ -5383,7 +5383,7 @@
       "input": {
         "letters": "qa",
         "testLetters": "qb",
-        "backendKind": "local-beam-gcloud",
+        "backendKind": "auto",
         "mvmAnswers": [
           {
             "status": 0,
@@ -5404,41 +5404,41 @@
         "printed": [
           "destroy r1 exit 0",
           "destroy r2 exit 0",
-          "listing after on the local-beam-gcloud backend: ",
-          "listing after on the local-beam-gcloud backend: "
+          "listing after on the auto backend: ",
+          "listing after on the auto backend: "
         ],
         "requests": [
           {
             "action": "destroy",
             "slot": "r1",
-            "backendKind": "local-beam-gcloud"
+            "backendKind": "auto"
           },
           {
             "action": "destroy",
             "slot": "r2",
-            "backendKind": "local-beam-gcloud"
+            "backendKind": "auto"
           }
         ],
         "calls": [
           {
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "list",
               "--prefix",
               "qa-"
             ],
-            "MVM_BACKEND": "local-beam-gcloud"
+            "MVM_BACKEND": "auto"
           },
           {
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "list",
               "--prefix",
               "qb-"
             ],
-            "MVM_BACKEND": "local-beam-gcloud"
+            "MVM_BACKEND": "auto"
           }
         ]
       }

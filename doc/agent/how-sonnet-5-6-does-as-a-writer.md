@@ -8374,7 +8374,38 @@ which did the same for the container tests.
   a missing focus token,
   a helper program and a missing title bar,
   and wrote down how a slower program could still get past the judged figure.
-  One test of the package was red on its branch after it had ended,
-  because its own report named only the targets it had been given.
+  One test of the package's Wayland target was red on its branch after it had ended:
+  it ran a helper that only another test calls.
+- **Rounds:**
+  one.
+
+### A refused copy of a worktree is set aside, not waited for, 2026-12-25
+
+- **Asked:**
+  a worktree add whose copy was refused goes on at once,
+  and what somebody wrote into the refused copy is never lost.
+- **Time:**
+  416 minutes;
+  724,707 tokens.
+- **Done:**
+  that,
+  measured in a guest with real ZFS:
+  the add ended 2.4 s after the refusal,
+  and 107 s after it with the old reading put back and each look slowed.
+  The commit service looks through the copy later,
+  removes it when nobody wrote into it,
+  and names it otherwise.
+- **Report against diff:**
+  the session read the files that decide about a deletion,
+  and they bore the report out.
+- **What to watch:**
+  each guard has a named test that fails without it,
+  and it lists the guards it did not take out.
+  It says which of its guest tests is unreliable,
+  how often a removal cancels with its change and without,
+  and names a defect of another tool it met and did not write up.
+  It passed over a record that cannot be read without a word,
+  and its branch met nine conflicts with the release it was written for,
+  because it ran for seven hours.
 - **Rounds:**
   one.

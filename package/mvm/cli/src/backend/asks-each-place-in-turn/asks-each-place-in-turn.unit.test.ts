@@ -13,6 +13,7 @@
 import {
   mkdtemp,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -34,7 +35,7 @@ import {
   BeamCreateFailureError,
   classifyBeamAnswer,
   ContainerRouteFailureError,
-  createLocalBeamGcloudBackend,
+  createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   describeAskOrder,
   GcloudCreateFailureError,
@@ -551,7 +552,7 @@ async function buildWorld({
   /**
    The assembled backend.
    */
-  const backend = createLocalBeamGcloudBackend({
+  const backend = createAsksEachPlaceInTurnBackend({
     containerToolchain: async function containerToolchainAnswer(): Promise<LocalContainerToolchainCheck> {
       return containerToolchain;
     },
@@ -1777,6 +1778,53 @@ await describe({
       },
     },),
     it({
+      name: 'finds, runs on and destroys a machine whose record was written before the backend was renamed',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        world.beam.machines.set(
+          'old-01',
+          { name: 'old-01', state: 'running', },
+        );
+        // The record the version on main wrote: the same fields, with no field the
+        // renamed backend added.
+        await writeFile(
+          join(world.dir, 'old-01.json',),
+          `${JSON.stringify({
+            attempt: '2f6538fd-8417-4edc-97c8-de6005fe0770',
+            createdAt: '2026-12-25T06:15:45-05:00',
+            name: 'old-01',
+            pid: 1327249,
+            processStart: '46580840',
+            provider: 'beam',
+            providerName: 'mvm-old-01',
+            state: 'ready',
+            version: 1,
+          }, null, 2)}\n`,
+        );
+        /**
+         Every listed row.
+         */
+        const rows = await world.backend.list();
+        expect(rows.map(function name(row,) {
+          return row.name;
+        },),).toContain('old-01',);
+        expect(rows.find(function same(row,) {
+          return row.name === 'old-01';
+        },)?.provider,).toBe('beam',);
+        /**
+         What exec answered.
+         */
+        const answer = await world.backend.exec({
+          words: ['true',],
+          name: 'old-01',
+        },);
+        expect(answer.stdout,).toBe('ran on beam',);
+        await world.backend.destroy({ word: 'old-01', },);
+        expect(world.beam.machines.size,).toBe(0,);
+        expect(await world.records.read('old-01',),).toBe(NO_PROVIDER_RECORD,);
+      },
+    },),
+    it({
       name: 'removes a stale record on the next create',
       fn: async () => {
         await using world = await buildWorld({},);
@@ -2005,7 +2053,7 @@ await describe({
          */
         const said = await thrownBy(() => world.backend.destroy({ word: 'dev-01', },),);
         expect(said,).toContain('Beam (beam)',);
-        expect(said,).toContain('local-beam-gcloud destroy dev-01',);
+        expect(said,).toContain('auto destroy dev-01',);
         expect(world.beam.machines.has('dev-01',),).toBe(true,);
       },
     },),

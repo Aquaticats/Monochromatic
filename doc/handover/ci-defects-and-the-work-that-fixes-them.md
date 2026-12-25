@@ -43,6 +43,8 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
+as of 2026-12-25T07:36-05:00.
+as of 2026-12-25T08:33-05:00.
 as of 2026-12-25T08:52-05:00.
 
 With a writer:
@@ -59,6 +61,25 @@ With a writer:
 - `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
   101 and 111 job minutes in the last two finished runs on `main`,
   a quarter of each.
+- the seventh bundle,
+  on `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
+  the last two commands no test started,
+  every public package in the list of `npm-publish.yml`,
+  the last shell steps over the limit,
+  and the disk counts of `backup-path/cli` and `fy/cli`.
+- `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
+  four container tests of the scanner build on an image that only one computer has.
+- `perf/environment-launcher-starts-from-one-bundled-file`:
+  a start of `launcher` opens 74 source files of ours,
+  and took 126 to 138 ms where its bundle took 46 and an empty Node 25
+  (measured in turns on 2026-12-25).
+- `test/multi-how-fast-a-window-shows-its-first-picture`.
+- `test/fs-id-cli-counts-the-disk-work-of-a-question`,
+  then the same for `terminal-exec/cli`,
+  `dependency-catalog/cli-tighten` and `file-enforcer/cli`.
+- `ci/multi-apt-asks-only-ubuntus-own-lists`:
+  (measured in turns on 2026-12-25);
+  with the disk count of `terminal-exec/cli`.
 - the ninth bundle,
   on `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
   four container tests of the scanner built on an image that only one computer has,

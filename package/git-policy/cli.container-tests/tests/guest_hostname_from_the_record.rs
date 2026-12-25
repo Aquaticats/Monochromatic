@@ -70,7 +70,7 @@ fn a_virtual_backend_rechecks_the_machine_record() {
 
 /// Compare both APIs with the hostname choices of mvm-guest-backend.ts on the same records.
 fn compare_hostnames(records: &Path) {
-    let virtual_backend = guest_backend_of(GuestBackendKind::LocalBeamGcloud);
+    let virtual_backend = guest_backend_of(GuestBackendKind::AsksEachPlaceInTurn);
     let words = execution_backend_words_of(&virtual_backend);
     assert_eq!(virtual_backend.hostname_of("missing"), "mvm-missing");
     assert_eq!(words.hostname_of("machine"), "mvm-machine");
