@@ -1,0 +1,13 @@
+# Run as root in a clean virtual machine. The person is the user with the number 1000.
+export LANG=C.UTF-8; U=$(getent passwd 1000 | cut -d: -f1); H=$(getent passwd 1000 | cut -d: -f6); mkdir -p /opt/t; cp /mnt/shared/{secret,terminal.py,app.py} /opt/t/ 2>/dev/null; chmod 755 /opt/t/*; cd /opt/t
+as() { runuser -u $U -- env -i HOME=$H USER=$U LOGNAME=$U SHELL=/bin/bash PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm LANG=C.UTF-8 XDG_RUNTIME_DIR=/run/user/1000 TMPDIR=/var/tmp "$@"; }; say() { echo; echo "### $1"; }; tty() { as python3 /opt/t/terminal.py "$@" | tr -d '\r'; }
+# The same program, which waits six seconds instead of three hours before it stops by itself.
+echo "$U ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/trial; cp /mnt/shared/secret-with-a-short-wait /opt/t/; chmod 755 secret-with-a-short-wait; S=secret-store-1000.service; until_stopped() { b=$(date +%s%N); for i in $(seq 300); do systemctl is-active --quiet $S || break; sleep 0.1; done; echo "it stopped after $(( ($(date +%s%N) - b) / 1000000 )) ms: $(systemctl show $S -p ActiveState -p Result | tr '\n' ' ')"; }
+printf '%s\n' '{ "secrets": { "ECHO_KEY": { "goesTo": ["postman-echo[.]com"], "sentIn": ["authorization"] } } }' > /run/user/1000/copy.jsonc; chown 1000 /run/user/1000/copy.jsonc
+say "set up"; as ./secret-with-a-short-wait install > /dev/null; echo echo-REAL-made-up | as secret set ECHO_KEY; tty '(y or n)=y\n' -- sudo secret rules --save /run/user/1000/copy.jsonc | grep Saved
+say "nobody needs it"; as secret status | head -n 1; until_stopped; echo "its door: $(systemctl is-active secret-store-1000.socket)"
+say "a question starts it again"; as secret status | head -n 1; systemctl is-active $S
+say "questions keep it"; for i in 1 2 3 4 5; do as secret status > /dev/null; sleep 3; done; echo "after 15 s with questions: $(systemctl is-active $S)"; until_stopped
+say "a stand-in from before it stopped"; printf '%s\n' 'ask() { curl -sS -H "authorization: Bearer $ECHO_KEY" https://postman-echo.com/headers | grep -oE "Bearer [^\"]*"; }; ask; for i in $(seq 300); do systemctl is-active --quiet secret-store-1000.service || break; sleep 0.1; done; echo "in between: $(systemctl is-active secret-store-1000.service)"; ask' | as secret shell
+say "a slow answer is not cut off"; printf '%s\n' 'curl -sS -w " HTTP %{http_code} after %{time_total} s\n" -H "authorization: Bearer $ECHO_KEY" https://postman-echo.com/delay/9' | as secret shell; until_stopped
+say "log"; journalctl -u $S --no-pager -o cat | tail -n 14 | cut -c1-160; systemctl show $S -p NRestarts; as secret uninstall | head -n 1
