@@ -30,6 +30,7 @@ const CARGO_HEAVY: ReadonlySet<string> = new Set([
   'clippy',
   'd',
   'doc',
+  'dylint',
   'fix',
   'fuzz',
   'install',
@@ -267,9 +268,6 @@ async function isBuildOrTest({
     ];
     if (linted.length === 0)
       return true;
-    return linted.some(function compiles(path,) {
-      return (!path.endsWith('.md',)) && (!path.endsWith('.mdx',));
-    },);
     /**
      Whether each linted path holds Rust sources.
      */
