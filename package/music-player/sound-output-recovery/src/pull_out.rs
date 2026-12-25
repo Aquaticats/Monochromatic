@@ -376,14 +376,46 @@ impl OutputWatch {
             return;
         }
         // Plugged into another route a moment ago, so this one emptied because it was left.
-        let left_for_another = self.routes.iter().any(|((of, other), route)| {
+        if !self.plugged_elsewhere(device, name, now) {
+            self.open_doubt(sink, false, now);
+        }
+    }
+
+    /// Whether another route of the device was plugged into a moment ago.
+    fn plugged_elsewhere(
+        &self,
+        device: u32,
+        name: &str,
+        now: Instant,
+    ) -> bool {
+        // What:     `.iter().any(...)` is TS's `.some(...)`; `((of, other), route)` takes the key pair apart.
+        // Why:      A plug seen elsewhere on the device explains what happens to this route.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [...routes].some(([[of, other], route]) => ...);
+        // ```
+        return self.routes.iter().any(|((of, other), route)| {
             return *of == device
                 && other != name
                 && route.since_plugged.is_some_and(|at| return now.duration_since(at) < SETTLE_BEFORE_VERDICT);
         });
-        if !left_for_another {
-            self.open_doubt(sink, false, now);
-        }
+    }
+
+    /// Whether a sink went only because something else was just plugged into its device,
+    /// so the system turns the device to it while the old route still has its plug.
+    fn turned_to_a_new_plug(
+        &self,
+        sink: Sink,
+        now: Instant,
+    ) -> bool {
+        // A sink with no device or no route is never that case.
+        let Some((device, name)) = sink.device.zip(self.route_of(sink)) else {
+            return false;
+        };
+        // The old route must still have its plug.
+        let still_there = self.routes.get(&(device, name.clone())).is_some_and(|route| return route.plugged != Plugged::No);
+        return still_there && self.plugged_elsewhere(device, &name, now);
     }
 
     /// The route the sink's place uses.
@@ -452,6 +484,7 @@ impl OutputWatch {
         // ```
         if let Some(sink) = self.sinks.remove(&id)
             && self.playing_on == Some(id)
+            && !self.turned_to_a_new_plug(sink, now)
         {
             self.open_doubt(sink, true, now);
         }

@@ -184,3 +184,14 @@ fn a_route_nobody_played_on_raises_no_doubt() {
     watch.route_listed(CARD + 1, "headphones", Plugged::No, now);
     assert!(!watch.in_doubt());
 }
+
+#[test]
+fn a_sink_given_up_for_a_new_plug_raises_no_doubt_and_no_silence() {
+    let start = Instant::now();
+    let now = start + SETTLE_BEFORE_VERDICT * 4;
+    let mut watch = into_a_card(start);
+    watch.route_listed(CARD, "screen", Plugged::No, start);
+    watch.route_listed(CARD, "screen", Plugged::Yes, now);
+    watch.removed(HEADPHONE_SINK, now);
+    assert!(!watch.in_doubt());
+}
