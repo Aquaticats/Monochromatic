@@ -1442,24 +1442,29 @@ and Windows' media panel names it.
 The setup file is built from `windows/music-player.iss` with Inno Setup;
 its name,
 version,
-audio file types and the mutex the running player holds are checked against the program by
-tests.
+audio file types and the mutex the running player holds are checked against the program by tests.
+The build uses the Inno Setup 6 that GitHub's Windows images carry (6.7.1 on `windows-2025` and `windows-11-arm`
+on 2026-12-25) and pins no Inno Setup version.
+Inno Setup's latest releases on 2026-12-25 were 6.7.4 and 7.1.1;
+its license permits use including commercial projects and requests a commercial license from commercial users.
+Its x64 compiler runs on arm64 Windows 11 through emulation and its scripts can build arm64 installers,
+but one setup file carries one architecture's program:
+the x64,
+x64 GNU and arm64 jobs each build their own setup from the same script.
 
 It stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
 an uninstaller beside it,
 a Start menu shortcut,
 and registry entries under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
 `HKCU\Software\Classes\.<audio type>\OpenWithProgids`,
-`HKCU\Software\Monochromatic\MusicPlayer` and
-`HKCU\Software\RegisteredApplications`.
+`HKCU\Software\Monochromatic\MusicPlayer` and `HKCU\Software\RegisteredApplications`.
 Windows' own records of the person's chosen default are not removed by the uninstaller.
 The plain program in the release stays available and writes none of this.
 
 Removing Music Player under Windows' **Installed apps** removes the program,
 the shortcut and those registry entries.
 The person's settings and cache stay:
-`%APPDATA%\monochromatic\musicplayer\config` and
-`%LOCALAPPDATA%\monochromatic\musicplayer\cache`.
+`%APPDATA%\monochromatic\musicplayer\config` and `%LOCALAPPDATA%\monochromatic\musicplayer\cache`.
 The uninstaller says so when it finishes,
 and its confirmation names what stays.
 

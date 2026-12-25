@@ -77,11 +77,43 @@ jobs:
           $info = (Get-Item 'dist/music-player-0.1.21-windows-x64.exe').VersionInfo
           Write-Host "ProductName=$($info.ProductName) FileDescription=$($info.FileDescription) OriginalFilename=$($info.OriginalFilename)"
           if ($info.ProductName -ne 'Music Player' -or $info.FileDescription -ne 'Music Player') { throw 'version resource does not say Music Player' }
-      - name: List Inno Setup
+      - name: Compile an arm64 setup script with the installed Inno Setup
         shell: pwsh
         run: |
-          Get-ChildItem 'C:\Program Files (x86)\Inno Setup 6','C:\Program Files\Inno Setup 6' -ErrorAction SilentlyContinue | Select-Object FullName
-          if (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe') { & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /? | Select-Object -First 3 }
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\arm64-setup" | Out-Null
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /DSourceExe="$PWD\dist\music-player-0.1.21-windows-x64.exe" /DOutputDir="$env:RUNNER_TEMP\arm64-setup" /DOutputBaseFilename=arm64-setup /DArm64Build=1 "$PWD\package\music-player\desktop-app\windows\music-player.iss"
+          if (-not (Test-Path "$env:RUNNER_TEMP\arm64-setup\arm64-setup.exe")) { throw 'arm64 script did not compile' }
+      - name: Probe the desktop and capture the setup pages
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path pictures | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          Write-Host "desktop=$($screen.Width)x$($screen.Height) session=$env:SESSIONNAME"
+          function Save-Screen([string]$name) {
+            $bmp = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($screen.Left, $screen.Top, 0, 0, $bmp.Size)
+            $path = Join-Path "$PWD\pictures" $name
+            $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose()
+            $bmp.Dispose()
+          }
+          Save-Screen 'desktop-probe.png'
+          $setup = Start-Process -FilePath "$PWD\dist\music-player-0.1.21-windows-x64-setup.exe" -PassThru
+          Start-Sleep -Seconds 3
+          $wshell = New-Object -ComObject wscript.shell
+          $wshell.AppActivate($setup.Id) | Out-Null
+          Save-Screen 'setup-1-welcome.png'
+          $wshell.SendKeys('{ENTER}')
+          Start-Sleep -Seconds 2
+          Save-Screen 'setup-2-progress.png'
+          Start-Sleep -Seconds 5
+          Save-Screen 'setup-3-finished.png'
+          $wshell.SendKeys('{ENTER}')
+          Start-Sleep -Seconds 2
+          if (Test-Path "$env:LOCALAPPDATA\Programs\Music Player\music-player.exe") { Write-Host 'ui-setup-installed' } else { Write-Host 'ui-setup-not-installed' }
       - name: Upload trial files
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -89,6 +121,8 @@ jobs:
           name: temporary-trial-windows
           path: |
             dist/*.exe
+            pictures/*.png
             ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/arm64-setup/*.exe
           if-no-files-found: ignore
           retention-days: 3

@@ -946,8 +946,7 @@ The same page provides [checksums](#verify-a-download) and license notices.
 - Windows setup:
   `music-player-<version>-windows-x64-setup.exe` and `music-player-<version>-windows-arm64-setup.exe`.
   The setup adds Music Player to the Start menu,
-  Open with and Default apps for your account and is removed under
-  Installed apps;
+  Open with and Default apps for your account and is removed under Installed apps;
   your settings and cache stay.
   The plain programs are below it.
 - Windows plain program:

@@ -6,8 +6,7 @@
 ///     its sibling `String` is an owned heap text.
 /// Why:
 ///     The Windows version resource (read by `build.rs`),
-///     notifications and media controls (through `identity.rs`)
-///     all need the same words,
+///     notifications and media controls (through `identity.rs`) all need the same words,
 ///     so this small file holds them once.
 ///
 /// In TS you'd write (pseudocode):

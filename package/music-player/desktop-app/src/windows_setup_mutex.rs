@@ -8,8 +8,7 @@
 /// all the same pointer wrapper.
 /// Why:
 ///     The guard closes its mutex handle when `main` returns,
-/// so the running player holds the name
-///     only while it runs.
+///     so the running player holds the name only while it runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,8 +119,7 @@ impl Drop for HeldSetupMutex {
 ///     open in the returned guard,
 ///     or returns `None` when Windows refuses.
 ///     `Option<HeldSetupMutex>` is either a guard or nothing,
-///     the sibling of a `Result` that would
-///     carry the error type.
+///     the sibling of a `Result` that would carry the error type.
 /// Why:
 ///     Setup and the uninstaller ask the person to close a running player when this mutex exists,
 ///     so the player holds it from startup until it returns from `main`.

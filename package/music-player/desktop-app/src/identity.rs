@@ -198,8 +198,7 @@ pub const MACOS_BUNDLE_IDENTIFIER: &str = "dev.monochromatic.musicplayer";
 /// What:
 ///     `pub use crate::app_name::APP_NAME;` offers the name a person reads under `identity`.
 ///     The defining file is `src/app_name.rs`,
-///     so `build.rs` can read the same text for the
-///     Windows version resource.
+///     so `build.rs` can read the same text for the Windows version resource.
 /// Why:
 ///     Notifications,
 ///     media controls and Windows' registration all show this name,

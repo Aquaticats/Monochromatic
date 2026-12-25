@@ -16,18 +16,25 @@
 #[path = "../truepeak-core/src/decoder_lock_hash.rs"]
 mod decoder_lock_hash;
 
-/// Import the display name the player's icon and version resource show.
+/// Import the display name the player's Windows version resource shows.
 /// What:
-///     `mod app_name;` compiles `src/app_name.rs` into this build script,
+///     `mod app_name;` compiles `src/app_name.rs` into this build script on Windows only,
 ///     whose only item is `APP_NAME`.
 /// Why:
 ///     The version resource is written here,
 ///     and the program's own name must come from the one place a person's text lives.
+/// Gotcha:
+///   `#[cfg(windows)]` tests the host that runs the build script,
+/// as the icon embedding
+///     below does;
+/// on Linux the module would be dead code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
+/// // only on win32:
 /// import { APP_NAME } from "./src/app_name";
 /// ```
+#[cfg(windows)]
 #[path = "src/app_name.rs"]
 mod app_name;
 
