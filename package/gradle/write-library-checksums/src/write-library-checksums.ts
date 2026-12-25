@@ -103,7 +103,8 @@ async function buildEnvironment(): Promise<Readonly<Record<string, string>>> {
    */
   const inherited = process
     .env
-    .PATH ?? '';
+    .PATH
+    ?? '';
   return Object.fromEntries([
     ...TOOL_VARIABLES.flatMap(function variableOf(name: string,): (readonly [
       string,
