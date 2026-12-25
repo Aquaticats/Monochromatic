@@ -60,6 +60,17 @@ The runner in [module-test](../core/README.md) still re-exports the existing int
   A side whose turn is a process start of a few milliseconds needs many turns:
   what a busy computer adds to a start is the same size as the start.
 
+- `expectDiskWorkWithin`,
+  which fails when a run did more to a file than its job needs or started a program the job does not need.
+  A fast drive hides disk work,
+  so the work is counted and never timed.
+  The counts come from elsewhere
+  (`countDiskWork` of `@monochromatic-dev/test-harness-core`);
+  the caller says the most each path may see,
+  from the input it gave the program or from the count of a control run,
+  and names at least one path the job cannot be done without opening,
+  so a count that saw nothing fails.
+
 Chai and Sinon remain implementation dependencies.
 Importing this package does not execute a test or install the runner's rejection observer.
 

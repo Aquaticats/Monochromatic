@@ -24,6 +24,14 @@
       "types": "./dist/final/node/time-a-program-run.d.mts",
       "default": "./dist/final/node/time-a-program-run.mjs"
     },
+    "./count-disk-work-of-a-run": {
+      "types": "./dist/final/node/count-disk-work-of-a-run.d.mts",
+      "default": "./dist/final/node/count-disk-work-of-a-run.mjs"
+    },
+    "./expect-disk-work-of-a-run": {
+      "types": "./dist/final/node/expect-disk-work-of-a-run.d.mts",
+      "default": "./dist/final/node/expect-disk-work-of-a-run.mjs"
+    },
     "./process-state": {
       "types": "./dist/final/node/process-state.d.mts",
       "default": "./dist/final/node/process-state.mjs"
@@ -95,6 +103,14 @@
       "./time-a-program-run": {
         "types": "./dist/final/node/time-a-program-run.d.mts",
         "default": "./dist/final/node/time-a-program-run.mjs"
+      },
+      "./count-disk-work-of-a-run": {
+        "types": "./dist/final/node/count-disk-work-of-a-run.d.mts",
+        "default": "./dist/final/node/count-disk-work-of-a-run.mjs"
+      },
+      "./expect-disk-work-of-a-run": {
+        "types": "./dist/final/node/expect-disk-work-of-a-run.d.mts",
+        "default": "./dist/final/node/expect-disk-work-of-a-run.mjs"
       },
       "./process-state": {
         "types": "./dist/final/node/process-state.d.mts",
