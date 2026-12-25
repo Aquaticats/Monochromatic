@@ -155,14 +155,15 @@ export const windowEvidenceOfTestsFolder = 'target/window-test-evidence/from-the
 //region Deadlines -- how long each wait may take before the test fails
 
 /**
- Deadline for the hosted app to open a window, in milliseconds.
+ Deadline for the hosted app to open a window, in milliseconds. On 2026-12-25, with a load average of 220 on 30 threads,
+ the counter app reported its first state 74 s after the compositor's socket appeared; an idle run takes some seconds.
 
  @example
  ```ts
  console.log(windowReadyDeadlineMs);
  ```
  */
-export const windowReadyDeadlineMs = 60_000;
+export const windowReadyDeadlineMs = 180_000;
 
 /**
  Polling interval for socket and state readiness checks, in milliseconds.
@@ -175,34 +176,37 @@ export const windowReadyDeadlineMs = 60_000;
 export const pollIntervalMs = 50;
 
 /**
- Deadline for compositor socket readiness, in milliseconds.
+ Deadline for compositor socket readiness, in milliseconds. Sixty seconds is what the window tests of the Rust programs
+ give a step (`STEP_LIMIT` in `package/nested-wayland-session/starting-a-program-in-a-test-rust`). Ten were too few: on
+ 2026-12-25, with a load average of 249 on 30 threads, the compositor was still making its GL context after ten.
  
  @example
  ```ts
  console.log(socketReadyDeadlineMs);
  ```
  */
-export const socketReadyDeadlineMs = 10_000;
+export const socketReadyDeadlineMs = 60_000;
 
 /**
- Deadline for renderer state observation, in milliseconds.
+ Deadline for renderer state observation, in milliseconds. A step's time, as for the socket, since the app is drawn and
+ runs on the same busy machine.
  
  @example
  ```ts
  console.log(stateReadyDeadlineMs);
  ```
  */
-export const stateReadyDeadlineMs = 10_000;
+export const stateReadyDeadlineMs = 60_000;
 
 /**
- Deadline for one compositor control-socket command, in milliseconds.
+ Deadline for one compositor control-socket command, in milliseconds. A step's time, as for the socket.
  
  @example
  ```ts
  console.log(controlResponseDeadlineMs);
  ```
  */
-export const controlResponseDeadlineMs = 10_000;
+export const controlResponseDeadlineMs = 60_000;
 
 /**
  Deadline for hosted app shutdown after `quit`, in milliseconds.
