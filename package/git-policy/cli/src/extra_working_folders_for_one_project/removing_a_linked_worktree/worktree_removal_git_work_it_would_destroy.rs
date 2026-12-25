@@ -91,6 +91,7 @@ pub(crate) fn git_work_it_would_destroy(
     common_dir: &Path,
     target: &Path,
     admin: &Path,
+    remote_fetch_is_no_reason: bool,
 ) -> Option<String> {
     let taken: Vec<Taken> = match the_worktrees_it_takes(common_dir, target, admin) {
         Ok(found) => found,
@@ -101,7 +102,12 @@ pub(crate) fn git_work_it_would_destroy(
         }
     };
     let mut reasons: Vec<String> =
-        match git_work_a_removal_would_strand(context, common_dir, taken.as_slice()) {
+        match git_work_a_removal_would_strand(
+            context,
+            common_dir,
+            taken.as_slice(),
+            remote_fetch_is_no_reason,
+        ) {
             Ok(stranded) => stranded,
             Err(reason) => vec![format!(
                 "nothing proves no commit of this worktree is named by nothing: {reason}"
@@ -226,6 +232,7 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
             common,
             target,
             registration.admin.as_path(),
+            false,
         )?,
     };
     return Some(

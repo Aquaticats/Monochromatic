@@ -1,4 +1,10 @@
 {
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_the_objects_a_fetch_head_names.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_removal_the_objects_a_fetch_head_names",
+    "why": "It reads which object each line of a worktree's FETCH_HEAD names and whether that line came from this computer or a network remote, which the stranded-work question asks beside the other names that die with the worktree."
+  },
   "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_queue_and_wake_hand_over.rs": {
     "crate": "cli",
     "folder": "removing_a_linked_worktree",

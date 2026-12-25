@@ -330,6 +330,7 @@ fn a_removal_hands_the_subvolume_over_and_does_not_destroy_it_here() {
             plan: &plan,
             common_dir: common_dir.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
     assert!(stand.handed.get(), "the removal handed the subvolume over");

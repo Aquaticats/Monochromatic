@@ -2012,6 +2012,103 @@ fn a_landed_worktree_holding_an_ignored_build_directory_is_removed() {
 }
 
 /// What:
+///  A commit no branch or reflog names,
+///  put into the worktree's `FETCH_HEAD` as one line from `address`.
+/// Why:
+///  The line has the shape Git 2.56.1's `append_fetch_head` writes,
+///  and only `FETCH_HEAD` names the commit,
+///  so the sweep's answer is about that record alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fetched = commitTree(treeOfHead); writeFile(admin/FETCH_HEAD, `${fetched}\t\tbranch 'main' of ${address}\n`);
+/// ```
+fn a_commit_only_a_fetch_head_line_names(
+    landed: &Landed,
+    address: &str,
+) -> String {
+    let tree: String = git_text(landed.worktree.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    let fetched: String = git_text(
+        landed.worktree.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            "HEAD",
+            "-m",
+            "the fetched commit",
+        ],
+    );
+    let admin: PathBuf = admin_of(landed.worktree.as_path());
+    let line: String = format!("{fetched}\t\tbranch 'main' of {address}\n");
+    std::fs::write(admin.join("FETCH_HEAD").as_path(), line.as_bytes())
+        .expect("the fetched head line");
+    return fetched;
+}
+
+/// What:
+///  A landed worktree whose only other name is a `FETCH_HEAD` line from a network remote is removed.
+/// Why:
+///  Fetching that commit again costs nothing,
+///  while keeping the worktree for it kept it for ever.
+#[test]
+fn a_network_fetched_commit_does_not_keep_a_landed_worktree() {
+    let landed: Landed = a_repository_with_a_worktree("landed-fetch-head-network");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    a_commit_only_a_fetch_head_line_names(
+        &landed,
+        "https://example.invalid/owner/repo.git",
+    );
+    let sweep: LandedSweep = land_feature(&landed);
+    assert!(
+        sweep.kept.is_empty(),
+        "a network fetched commit keeps no landed worktree: {sweep:?}"
+    );
+    assert_eq!(
+        sweep.removed.len() + sweep.handed_over.len(),
+        1,
+        "the landed worktree is removed or handed over: {sweep:?}"
+    );
+    if !sweep.handed_over.is_empty() {
+        assert_eq!(
+            let_the_service_finish(&sweep, &landed),
+            vec![Verdict::Done],
+            "the service's own removal succeeds"
+        );
+    }
+    assert!(!landed.worktree.exists(), "the worktree is gone");
+}
+
+/// What:
+///  A landed worktree whose only other name is a `FETCH_HEAD` line from a folder on this computer stays.
+/// Why:
+///  That folder may be gone,
+///  so the commit cannot be fetched again.
+#[test]
+fn a_local_fetched_commit_keeps_a_landed_worktree() {
+    let landed: Landed = a_repository_with_a_worktree("landed-fetch-head-local");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    a_commit_only_a_fetch_head_line_names(
+        &landed,
+        "/a/folder/on/this/computer/remote.git",
+    );
+    let sweep: LandedSweep = land_feature(&landed);
+    assert_eq!(
+        sweep.kept.len(),
+        1,
+        "a local fetched commit keeps the landed worktree: {sweep:?}"
+    );
+    assert!(
+        sweep.kept[0].why.contains("FETCH_HEAD"),
+        "the reason names the record that holds it: {}",
+        sweep.kept[0].why
+    );
+    assert!(landed.worktree.exists(), "the worktree stays");
+}
+
+/// What:
 ///  The commit a reference lock holds in a landed worktree reaches a reference of this repository
 ///  before the sweep removes that worktree,
 ///  and real Git's maintenance then leaves it alone.
@@ -4800,6 +4897,7 @@ fn a_cut_off_add_returns_the_record_to_the_service_after_a_failed_destroy() {
         plan: &plan,
         common_dir: &made.common,
         last_look: None,
+        remote_fetch_is_no_reason: false,
     };
     let outcome = remove_with(&RefusingHandOverAndDestroy, &request);
     assert!(

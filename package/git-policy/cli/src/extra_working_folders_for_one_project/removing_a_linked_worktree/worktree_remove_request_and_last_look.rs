@@ -118,6 +118,9 @@ pub struct RemoveRequest<'a> {
     /// immediately before anything is destroyed,
     /// whose refusal is why nothing is removed.
     pub last_look: Option<&'a dyn LastLook>,
+    /// Whether a `FETCH_HEAD` line from a network remote is no reason to keep this worktree,
+    /// which is so for a worktree whose branch landed and not for the person's own removal.
+    pub remote_fetch_is_no_reason: bool,
 }
 
 // What:     `impl std::fmt::Debug for RemoveRequest<'_>` writes how a request reads

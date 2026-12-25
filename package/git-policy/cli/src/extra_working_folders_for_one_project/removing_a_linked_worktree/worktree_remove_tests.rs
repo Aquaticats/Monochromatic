@@ -90,6 +90,7 @@ fn outcome_plan(
         plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
 }
 
@@ -269,6 +270,7 @@ fn btrfs_a_worktree_holding_a_nested_worktree_is_kept_with_it() {
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     let RemoveOutcome::Refused(report) = outcome else {
         panic!(
@@ -456,6 +458,7 @@ fn btrfs_a_worktree_added_between_the_walk_and_the_destroy_is_left_and_the_rest_
             plan: &plan,
             common_dir: common_dir.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
     let RemoveOutcome::RemovedAround(left) = outcome else {
@@ -641,6 +644,7 @@ fn btrfs_a_subvolume_of_the_persons_own_in_the_git_directory_refuses_before_the_
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     if !removal_allowed(root.as_path()) {
         // Nothing here can destroy a subvolume, so the removal is Git's and nothing of the wrapper's runs.
@@ -973,6 +977,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_leaves_the_around_routes_own_ending() 
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     let ended: String = format!("{outcome:?}");
@@ -1022,6 +1027,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_ends_the_same_way_in_a_plain_directory
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     let ended: String = format!("{outcome:?}");
@@ -1201,6 +1207,7 @@ fn btrfs_a_destroy_here_after_a_refused_hand_over_ends_as_its_own_ending() {
             plan: &plan,
             common_dir: common_dir.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
     let ended: String = format!("{outcome:?}");
@@ -1278,6 +1285,7 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert!(

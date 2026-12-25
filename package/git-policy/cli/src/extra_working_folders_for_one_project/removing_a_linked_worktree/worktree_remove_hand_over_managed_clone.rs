@@ -289,7 +289,11 @@ pub(crate) fn check_clone_contents(
     // if (gitWorkItWouldDestroy(context, places)) return keep()
     // ```
     if let Some(why) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-        context, places.common_dir, places.slot, places.registration,
+        context,
+        places.common_dir,
+        places.slot,
+        places.registration,
+        state.landed_on.is_some(),
     ) {
         return Err(why);
     }

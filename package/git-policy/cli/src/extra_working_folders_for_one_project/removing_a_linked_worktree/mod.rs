@@ -105,6 +105,9 @@
 //!   the two object names one line holds,
 //!   the message beside them,
 //!   and whether a file below `logs` is a reflog at all.
+//! - `worktree_removal_the_objects_a_fetch_head_names.rs`:
+//!   the objects the lines of a worktree's `FETCH_HEAD` name,
+//!   and whether each line came from a path on this computer or a network remote.
 //! - `worktree_removal_the_names_that_die_with_the_worktree.rs`:
 //!   the names a worktree's own Git directory holds that a removal deletes with it:
 //!   the references Git keeps for one worktree,
@@ -361,6 +364,10 @@ pub mod worktree_removal_the_lines_of_a_reflog;
 /// the answer Git gave for the entries this program read,
 /// and whether that answer is about exactly those entries.
 pub mod worktree_removal_the_entries_gits_own_expiry_keeps;
+
+/// The objects the lines of a worktree's `FETCH_HEAD` name,
+/// and whether each line came from a path on this computer or a network remote.
+pub mod worktree_removal_the_objects_a_fetch_head_names;
 
 /// The names a worktree's own Git directory holds that a removal deletes with it:
 /// the references Git keeps for one worktree,

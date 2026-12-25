@@ -56,6 +56,16 @@ use super::worktree_removal_what_a_record_holds::{
     read_a_record_or_nothing,
     refusal_words,
 };
+// What:     `use super::worktree_removal_the_objects_a_fetch_head_names::objects_a_fetch_head_names;`
+//           imports the reading of a `FETCH_HEAD` line's object and address.
+// Why:      a line fetched from a network remote is no reason to keep a landed worktree, while a local path and an
+//           unreadable line still are, and that decision needs the line's address.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { objectsAFetchHeadNames } from './worktree_removal_the_objects_a_fetch_head_names';
+// ```
+use super::worktree_removal_the_objects_a_fetch_head_names::objects_a_fetch_head_names;
 // What:     `use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{GitContext, GitOutput, GitRequest, run_git};` imports how a Git is started and
 //           what it answers.
 // Why:      The references Git keeps for one worktree are named only by Git, because it alone knows which namespaces those
@@ -123,14 +133,11 @@ use std::path::{
 ///  `MERGE_AUTOSTASH` of a merge whose autostash waits,
 ///  `BISECT_LOG`,
 /// `BISECT_EXPECTED_REV` and `BISECT_START` of a bisect,
-///  and `FETCH_HEAD`,
-/// which `git-fetch(1)` writes for what it brought here.
-///  A commit made here and fetched by its object name is named by nothing else,
-///  so a question that left `FETCH_HEAD` out let a collection take it.
+///  and `FETCH_HEAD` is read on its own for the address each line came from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const NAMING_RECORDS = ['ORIG_HEAD', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD', 'MERGE_AUTOSTASH', 'BISECT_LOG', 'BISECT_EXPECTED_REV', 'BISECT_START', 'FETCH_HEAD'];
+/// const NAMING_RECORDS = ['ORIG_HEAD', 'MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD', 'MERGE_AUTOSTASH', 'BISECT_LOG', 'BISECT_EXPECTED_REV', 'BISECT_START'];
 /// ```
 const NAMING_RECORDS: &[&str] = &[
     "ORIG_HEAD",
@@ -142,7 +149,6 @@ const NAMING_RECORDS: &[&str] = &[
     "BISECT_LOG",
     "BISECT_EXPECTED_REV",
     "BISECT_START",
-    "FETCH_HEAD",
 ];
 
 /// The records inside the directories an operation in progress keeps,
@@ -262,6 +268,7 @@ pub(super) fn names_that_die_with_the_worktree(
     context: &GitContext,
     root: &Path,
     admin: &Path,
+    remote_fetch_is_no_reason: bool,
 ) -> Result<Vec<(String, String)>, String> {
     let mut held: Vec<(String, String)> = Vec::new();
     let logs = match files_beneath(admin.join("logs").as_path()) {
@@ -316,6 +323,27 @@ pub(super) fn names_that_die_with_the_worktree(
         let holder: String = format!("the record `{name}`");
         let text: Vec<u8> = read_a_record_or_nothing(admin.join(name).as_path(), holder.as_str())?;
         push_object_names(&mut held, text.as_slice(), holder);
+    }
+    // What:     the objects the understood lines of `FETCH_HEAD` name, in the order Git wrote them.
+    // Why:      a line from a path on this computer keeps the worktree, a network line does not for a landed one, and an
+    //           unreadable line keeps it as before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fetchHolder = 'the record `FETCH_HEAD`';
+    // const fetchText = readARecordOrNothing(admin.join('FETCH_HEAD'), fetchHolder);
+    // for (const object of objectsAFetchHeadNames(fetchText, remoteFetchIsNoReason)) held.push([object, fetchHolder]);
+    // ```
+    let fetch_holder: String = String::from("the record `FETCH_HEAD`");
+    let fetch_text: Vec<u8> = read_a_record_or_nothing(
+        admin.join("FETCH_HEAD").as_path(),
+        fetch_holder.as_str(),
+    )?;
+    let fetch_objects: Vec<String> =
+        objects_a_fetch_head_names(fetch_text.as_slice(), remote_fetch_is_no_reason)
+            .map_err(|reason| return format!("{fetch_holder} {reason}"))?;
+    for object in fetch_objects {
+        held.push((object, fetch_holder.clone()));
     }
     for &(directory, name) in NAMING_RECORD_FILES {
         let holder: String = format!("the record `{directory}/{name}`");
