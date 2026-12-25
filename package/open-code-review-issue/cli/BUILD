@@ -252,7 +252,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.integration",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/cli.integration.test.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/cli.integration.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_open-code-review-issue_cli"],
     workdir=".",
     cache_scope="success",
@@ -296,7 +296,7 @@ adhoc_tool(
 adhoc_tool(
     name="_buildAndTest_step_2",
     runnable="//:node",
-    args=["src/cli.integration.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/cli.integration.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_buildAndTest_step_1", ":build_outputs", "//:workspace_sources_package_open-code-review-issue_cli"],
     workdir=".",
     environment="workspace",

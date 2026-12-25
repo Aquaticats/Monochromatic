@@ -65,11 +65,9 @@ With a writer:
 - `fix/multi-a-fresh-cost-log-lock-is-never-taken-for-the-old-one`:
   a fault those tests found,
   in two sister plugins.
-- `feat/test-harness-core-every-passing-file-names-its-test-count`,
-  finished and landing after the Rust tests:
-  the owner's answer of 2026-12-24,
-  "Line,
-  and the runner checks it (Recommended)".
+- `fix/multi-no-task-lists-a-folder-while-it-is-built`:
+  five tasks list a package's built files while a step of theirs rebuilds them.
+  That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
 - `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`:
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
   and a Gradle cache entry of its own for the Android checks.
@@ -98,10 +96,10 @@ now being brought up to `main`:
   Written by Claude;
   the owner has not been asked about this one.
 
-A trial,
-not for landing as it is:
-`ci/codeql-reads-the-rust-crates-on-two-machines`
-(run 51704747571 tries six ways at once).
+- `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
+  a crate release takes the tested commit and not whatever `main` holds,
+  so nothing on `main` waits for a release and no release is refused because `main` moved
+  ([why](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)).
 
 Next,
 not begun:
@@ -281,15 +279,16 @@ so each gap is confirmed before a test is written.
   Its check runs in the push checks since 2026-12-24 and finds nothing in `.github/`.
   Not a defect of ours;
   those programs have tests.
-- **CodeQL reads no Rust**,
-  though the repository holds 71 crates.
-  Two attempts (run 51677196341) lost their runner while the crates were still being read
-  ([the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
-  Run 51701087140 gave `package/git-policy` a machine of its own:
-  it was gone after three minutes,
-  before one crate was loaded.
-  The other machine stopped in `package/music-player/desktop-app/src/slint_generated.rs`,
-  which includes all the Rust Slint generates.
+- **CodeQL reads no `package/git-policy`**,
+  the largest crate.
+  Its extractor fills the machine's memory and GitHub shuts the machine down,
+  with the crate's test files left out too
+  (run 51705971074;
+  [the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
+  All other Rust is read every night in two parts since 2026-12-24T22:06-05:00
+  (until then none was).
+  In that trial 5,873 files were read without an error and 15 with one.
+  The nightly run has not shown it yet.
 
 ## Workflows that break the repository's own rules
 
