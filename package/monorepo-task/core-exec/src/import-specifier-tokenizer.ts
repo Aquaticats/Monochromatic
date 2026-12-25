@@ -60,7 +60,7 @@ export type SourceToken = {
    */
   readonly kind: 'identifier' | 'regex' | 'string' | 'punctuation' | 'template';
   /**
-   Identifier name, string value, or punctuation character.
+   Identifier name, string value, punctuation character, or a template literal's text as written.
    */
   readonly text: string;
   /**
@@ -270,7 +270,10 @@ export function tokenizeSource({
       }
       tokens.push({
         kind: 'template',
-        text: '',
+        text: sourceText.slice(
+          state.index + 1,
+          cursor,
+        ),
         line: tokenLine,
       },);
       state.index = cursor + 1;
