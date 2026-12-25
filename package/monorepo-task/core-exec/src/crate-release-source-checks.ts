@@ -22,6 +22,7 @@ import { join, } from 'node:path';
 import { USER_AGENT_HEADER, } from './crate-publish-registry.ts';
 import {
   failWith,
+  jsonAt,
   requiredEnvironment,
   runProgram,
 } from './github-actions-step-support.ts';
@@ -129,20 +130,20 @@ function packagedCommit(record: string,): string {
     /**
      The record as cargo wrote it.
      */
-    const parsed = JSON.parse(record,) as {
-      readonly git?: {
-        readonly sha1?: unknown;
-        readonly dirty?: unknown
-      }
-    };
-    /**
-     What it says of the repository.
-     */
-    const git = parsed.git
-      ?? {};
-    if (git.dirty === true)
+    const parsed: unknown = JSON.parse(record,);
+    if (jsonAt({
+      value: parsed,
+      keys: ['git', 'dirty',],
+    },) === true)
       return '';
-    return (typeof git.sha1) === 'string' ? git.sha1 as string : '';
+    /**
+     The commit it names.
+     */
+    const commit = jsonAt({
+      value: parsed,
+      keys: ['git', 'sha1',],
+    },);
+    return (typeof commit) === 'string' ? commit : '';
   }
   catch (error) {
     sayUnreadable(error,);

@@ -844,6 +844,12 @@ in each run.
   At 576 MB the dump holds a `HashMap<String, KnownTrack>` of a million entries,
   an array of a million strings,
   and 293 MB of strings and their bytes.
+  Mended:
+  an answer about written levels arrives in runs of 512 rows
+  (`REPORTED_ROWS_AT_ONCE` in `rust/src/music_folder_library_events.rs`),
+  and each run is applied and let go before the next,
+  so the passing map of one answer holds one run only.
+  `KnownLevelsAnswerRunsHeapTest` measures 0 bytes a song added in runs and 196 in one piece.
 - **A start,
   or a rescan of the folder as it was** (main thread,
   31 s after a start at 256 MB,
@@ -857,7 +863,15 @@ in each run.
   an `ArrayList` of a million address strings,
   about 265 MB with their bytes,
   of 430 to 440 MB held.
-  This is what step 5 drops.
+  The list was not Search's:
+  the dump names `PeakSweepService.sweepLibrary`,
+  the measuring in the foreground,
+  which copied every address
+  (looked up on 2026-12-25,
+  **Written by Claude**).
+  Mended with `sweepAddressesOf`,
+  a view of the packed list for both ways of measuring;
+  on a computer's Java the list took 92 MB at a million songs and the view takes nothing.
 - **Shuffle over all** (at 576 MB):
   510 MB after a collection,
   mostly the address strings and the `KnownTrack` map.
