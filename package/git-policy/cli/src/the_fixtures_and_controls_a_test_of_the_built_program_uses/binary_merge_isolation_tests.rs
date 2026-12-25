@@ -3168,7 +3168,7 @@ fn an_ordinary_commit_touches_no_file_on_disk() {
         let out: Observed = run_commit(
             &fixture,
             repo.as_path(),
-            &["commit", "--quiet", "--message=untrack"],
+            &["commit", "--no-only", "--quiet", "--message=untrack"],
         );
         assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
         assert_eq!(

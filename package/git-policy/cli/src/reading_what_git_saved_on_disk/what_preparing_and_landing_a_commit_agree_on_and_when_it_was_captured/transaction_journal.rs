@@ -293,6 +293,9 @@ pub fn write_correction_debts(
     records: &[AddedPath],
     format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat,
 ) -> std::io::Result<()> {
+    if records.is_empty() {
+        return Ok(());
+    }
     let mut debts: Vec<CorrectionDebt> = Vec::new();
     for record in records {
         let after_digest: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(record.intended.as_ref(), format);

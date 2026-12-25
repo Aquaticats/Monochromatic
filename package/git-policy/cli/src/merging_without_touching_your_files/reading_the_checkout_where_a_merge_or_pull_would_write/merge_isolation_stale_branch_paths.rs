@@ -40,6 +40,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
 /// What:
@@ -182,12 +183,95 @@ pub(crate) struct StalePath {
     pub(crate) object: String,
 }
 
+/// Reads the index entries of all candidates in one Git start.
+fn index_entries_all(
+    session: &Session,
+    candidates: &[Vec<u8>],
+) -> Result<std::collections::BTreeMap<Vec<u8>, (String, String)>, Bail> {
+    let mut found: std::collections::BTreeMap<Vec<u8>, (String, String)> =
+        std::collections::BTreeMap::new();
+    if candidates.is_empty() {
+        return Ok(found);
+    }
+    let mut arguments: Vec<OsString> = vec![
+        OsString::from("ls-files"),
+        OsString::from("-s"),
+        OsString::from("-z"),
+        OsString::from("--full-name"),
+        OsString::from("--"),
+    ];
+    for path in candidates {
+        arguments.push(literal_spec(path.as_slice()));
+    }
+    let output: GitOutput = run_arguments(session, arguments).map_err(Bail::from)?;
+    if !output.succeeded() {
+        return Err(Bail::from(format!(
+            "git ls-files failed: {}",
+            output.error_text()
+        )));
+    }
+    for record in output.stdout.split(|byte| {
+        return *byte == 0;
+    }) {
+        let Some(tab) = record.iter().position(|byte| {
+            return *byte == b'\t';
+        }) else {
+            continue;
+        };
+        let header: String = String::from_utf8_lossy(&record[..tab]).into_owned();
+        let fields: Vec<&str> = header.split(' ').collect();
+        if fields.len() == 3 && fields[2] == "0" {
+            found.insert(
+                record[tab + 1..].to_vec(),
+                (String::from(fields[0]), String::from(fields[1])),
+            );
+        }
+    }
+    return Ok(found);
+}
+
+/// Hashes the bytes on disk at one path with Git's blob hash and mode.
+fn disk_entry(
+    root: &Path,
+    path: &[u8],
+    format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat,
+) -> Option<(String, String)> {
+    let location: std::path::PathBuf = root.join(
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes(path),
+    );
+    let metadata = std::fs::symlink_metadata(location.as_path()).ok()?;
+    let (bytes, mode): (Vec<u8>, &str) = if metadata.file_type().is_symlink() {
+        let target = std::fs::read_link(location.as_path()).ok()?;
+        (
+            std::os::unix::ffi::OsStrExt::as_bytes(target.as_os_str()).to_vec(),
+            "120000",
+        )
+    } else if metadata.is_file() {
+        (
+            std::fs::read(location.as_path()).ok()?,
+            if metadata.permissions().mode() & 0o111 != 0 {
+                "100755"
+            } else {
+                "100644"
+            },
+        )
+    } else {
+        return None;
+    };
+    let digest: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(bytes.as_slice(), format);
+    let oid: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
+    return Some((String::from(mode), oid));
+}
+
 /// What:
 ///  The candidates whose worktree content equals an earlier commit's content of that path on this branch,
 ///  with an index entry that is that content or the branch's own.
 /// Why:
 ///  Such a path may be a person's deliberate restore of earlier bytes,
 ///  so the merge must never overwrite it silently.
+///  All candidates' branch tree,
+///  index and disk state are read once;
+///  only those left ask history.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,30 +283,28 @@ pub(crate) fn stale_branch_paths(
     head: &str,
     candidates: &[Vec<u8>],
 ) -> Result<Vec<StalePath>, Bail> {
-    // At most this many dirty overlapping paths get a history lookup per merge: each lookup is one
-    // bounded Git step (`run_git`'s step ceiling), so the number of walks one merge can wait on is fixed.
-    const AT_MOST_STALE_PATHS_LOOKED_UP: usize = 64;
     let mut stale: Vec<StalePath> = Vec::new();
-    for path in candidates.iter().take(AT_MOST_STALE_PATHS_LOOKED_UP) {
-        let state: WorktreeState =
-            worktree_state(&session.context, root, path.as_slice()).map_err(Bail::from)?;
-        let WorktreeState::Content {
-            object,
-            mode,
-        } = state
-        else {
+    if candidates.is_empty() {
+        return Ok(stale);
+    }
+    let head_entries = tree_entries(&session.context, root, head, candidates)
+        .map_err(|code| return Bail::from(format!("the branch tree cannot be read ({code:?})")))?;
+    let index_entries_map = index_entries_all(session, candidates)?;
+    let format = if head_entries.values().any(|(_, oid)| oid.len() == 64) {
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256
+    } else {
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1
+    };
+    for path in candidates {
+        let Some(worktree_entry) = disk_entry(root, path.as_slice(), format) else {
             continue;
         };
-        let worktree_entry: (String, String) = (mode, object.clone());
-        let head_entries = tree_entries(&session.context, root, head, std::slice::from_ref(path))
-            .map_err(|code| {
-            return Bail::from(format!("the branch tree cannot be read ({code:?})"));
-        })?;
         let head_entry: Option<(String, String)> = head_entries.get(path).cloned();
-        let index_entry: Option<(String, String)> =
-            index_entry_of(session, path.as_slice()).map_err(Bail::from)?;
+        if head_entry.as_ref() == Some(&worktree_entry) {
+            continue;
+        }
+        let index_entry: Option<(String, String)> = index_entries_map.get(path).cloned();
         if index_entry.as_ref() != Some(&worktree_entry) && index_entry != head_entry {
-            // The index holds staging that is neither the worktree's bytes nor the branch's.
             continue;
         }
         let commits: Vec<String> =
@@ -244,7 +326,7 @@ pub(crate) fn stale_branch_paths(
                 stale.push(StalePath {
                     path: path.clone(),
                     commit,
-                    object: object.clone(),
+                    object: worktree_entry.1.clone(),
                 });
                 break;
             }

@@ -92,16 +92,22 @@ fn update_correction_debt(
     if metadata.file_type().is_symlink() || !metadata.is_file() {
         return Ok(false);
     }
-    let before: Vec<u8> = blob_bytes(git, repository, debt.before_oid.as_str())?;
-    let after: Vec<u8> = blob_bytes(git, repository, debt.after_oid.as_str())?;
     let current: Vec<u8> = std::fs::read(location.as_path())
         .map_err(|error| format!("{} cannot be read: {error}", location.display()))?;
-    if current == after {
+    let format = if debt.before_oid.len() == 64 {
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256
+    } else {
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1
+    };
+    let digest: Vec<u8> = crate::the_background_commit_helper::landing_commits::index_reset_worktree_stat_proofs::blob_name(current.as_slice(), format);
+    let current_oid: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
+    if current_oid == debt.after_oid {
         return Ok(true);
     }
-    if current != before {
+    if current_oid != debt.before_oid {
         return Ok(false);
     }
+    let after: Vec<u8> = blob_bytes(git, repository, debt.after_oid.as_str())?;
     let identity = identity_of(&metadata);
     let replaced: bool = replace_worktree_file(location.as_path(), after.as_slice(), &identity)
         .map_err(|error| format!("{} cannot be written: {}", location.display(), error.0))?;
