@@ -319,27 +319,6 @@ pub(crate) enum TheRecordedClone {
 }
 
 /// What:
-///  The written space the record's clone counts now,
-///  and nothing where the pool cannot say.
-/// Why:
-///  A settle reads it before the last proof of a copy,
-///  and asks the destroy again after a wait only while the copy still counts it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const written = writtenSpaceOfTheClone(steps, record); // number | undefined
-/// ```
-pub(crate) fn the_written_space_of_the_clone(
-    steps: &Steps<'_>,
-    record: &BindingRecord,
-) -> Option<u64> {
-    return steps.device.written_of_the_clone(
-        record.clone_dataset.as_str(),
-        record.origin_snapshot.as_str(),
-    );
-}
-
-/// What:
 ///  Destroy the clone this record names,
 ///  waiting for a passing holder,
 ///  and say whether it stands because the pool still calls it busy.

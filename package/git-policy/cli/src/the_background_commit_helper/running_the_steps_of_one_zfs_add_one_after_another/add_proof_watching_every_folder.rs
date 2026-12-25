@@ -109,6 +109,17 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// const table = new Map<number, string>();
 /// ```
 use std::collections::HashMap;
+/// Import the one reading every test-only switch goes through.
+/// What:
+///     `test_only_switches` answers a variable's value in a build made for tests.
+/// Why:
+///     A release never reads the variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testOnlySwitches from './test_only_switches';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
 /// Import the NUL-terminated string the kernel reads.
 /// What:
 ///  `CString` is a string ending in a zero byte,
@@ -229,6 +240,34 @@ use std::path::{
 ///  so sixteen showed no gain beyond the spread,
 ///  measured 2026-12-24.
 const WALK_MAX_WORKERS: usize = 8;
+
+/// The variable a control sets to make every look at every entry take at least that many milliseconds.
+pub const LOOK_TAKES_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_LOOK_AT_EVERY_ENTRY_TAKES_MS";
+
+/// What:
+///     `text` answers the variable's value in a build made for tests and nothing in a release;
+///     `parse::<u64>` reads a whole number that is not negative and answers `Err` for anything else.
+///     `let ... else` leaves the function when there is nothing to read.
+/// Why:
+///     A look at every entry of a large checkout takes minutes,
+///     and a fixture's takes a moment,
+///     so a control that times the command plants the minutes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function takeAsLongAsATestAsks(): Promise<void>
+/// ```
+fn take_as_long_as_a_test_asks() {
+    let Some(text) = test_only_switches::text(LOOK_TAKES_VARIABLE) else {
+        return;
+    };
+    let Ok(milliseconds) = text.parse::<u64>() else {
+        return;
+    };
+    // `Duration::from_millis` makes a span of time,
+    // and `sleep` stops this thread for it.
+    std::thread::sleep(std::time::Duration::from_millis(milliseconds));
+}
 
 /// A change time:
 /// whole seconds since 1970 and the nanoseconds beyond them.
@@ -443,6 +482,9 @@ impl WritesAfterTheComparison {
         root: &Path,
         since: ChangeTime,
     ) -> Result<(WritesAfterTheComparison, Option<Vec<u8>>), String> {
+        // A test makes this look take as long as a large checkout's does,
+        // so it can tell whether a command waited for it.
+        take_as_long_as_a_test_asks();
         // SAFETY: `inotify_init1` takes flags only and returns a descriptor this process owns.
         let raw_descriptor: libc::c_int =
             unsafe { libc::inotify_init1(libc::IN_CLOEXEC | libc::IN_NONBLOCK) };

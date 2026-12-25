@@ -211,11 +211,12 @@ pub(crate) fn write_the_rounds_merge(
     let new_oid: String = match commit_merge(session, shape, config, (head, target, tree), message)
     {
         Ok(created) => created,
-        Err(reason) => {
+        Err(failure) => {
             return Err(refused(
                 128,
                 format!(
-                    "monochromatic-git-policy-cli: git merge {reference}: the merge commit could not be created, and nothing was changed: {reason}\n"
+                    "monochromatic-git-policy-cli: git merge {reference}: the merge commit could not be created, and nothing was changed: {}\n",
+                    failure.into_message()
                 ),
             ));
         }

@@ -27,8 +27,13 @@ use super::archive_staging::{
     staging_dir_of,
     write_completion_marker_without_a_digest,
 };
-/// Imports `no_archive_failure` from `super::binstall_no_archive`.
-use super::binstall_no_archive::no_archive_failure;
+/// Imports the failure for a repository crate with no usable archive,
+/// and the two readings of cargo-binstall's output a third-party crate without one needs.
+use super::binstall_no_archive::{
+    no_archive_failure,
+    reason_lines,
+    stopped_for_disabled_compile,
+};
 /// Imports what a build that finished is measured by,
 /// the record that says an earlier release's build finished,
 /// and how a finished build is published.
@@ -45,6 +50,8 @@ use super::cargo_installs::{
     remove_older_than_newest_with_kept,
     version_directory,
 };
+/// Imports the answer of an installer that could only build.
+use super::compiling_on_this_computer::would_compile;
 /// Imports `Context` from `super::context`.
 use super::context::Context;
 /// Imports `ToolchainError` from `super::error`.
@@ -123,10 +130,16 @@ pub fn install_cargo_binstall(
     ];
     // A crate this repository publishes installs from its own release archive or fails loudly: never from source,
     // never from the third-party quick-install host.
+    // Any other crate keeps quick-install, which downloads a prebuilt program,
+    // and loses the compile fallback unless this run was told to compile here.
     let repository_crate: bool = is_repository_published(tool);
+    let may_compile: bool = ctx.scope.compile_on_this_computer;
     if repository_crate {
         args.push("--disable-strategies".to_string());
         args.push("compile,quick-install".to_string());
+    } else if !may_compile {
+        args.push("--disable-strategies".to_string());
+        args.push("compile".to_string());
     }
     for feature in tool
         .declaration
@@ -175,6 +188,21 @@ pub fn install_cargo_binstall(
             )
         {
             return Err(error);
+        }
+        // What: both output streams as one text, `format!` being a TS template literal.
+        // Why: only the sentence about the disabled compile fallback says the crate has nothing prebuilt;
+        //  any other failure (the network, a missing crate) stays a failure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const text = `${outcome.stdout}\n${outcome.stderr}`;
+        // ```
+        let text: String = format!("{}\n{}", outcome.stdout, outcome.stderr);
+        if !repository_crate && !may_compile && stopped_for_disabled_compile(&text) {
+            let mut why: Vec<String> =
+                vec!["cargo binstall found no prebuilt archive it could use for it, and no compiler was started".to_string()];
+            why.extend(reason_lines(&text));
+            return Err(would_compile(why));
         }
         return Err(failed_step(
             "cargo binstall",
@@ -258,6 +286,20 @@ pub fn install_cargo_git(
             &tool.version,
         )
         .map(|()| return Vec::new());
+    }
+    // What: an early return before anything is made on disk.
+    // Why: this route can only build, so without the option there is nothing to do, and adopting a finished build
+    //  above costs no compile.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!ctx.scope.compileOnThisComputer) throw wouldCompile([...]);
+    // ```
+    if !ctx.scope.compile_on_this_computer {
+        return Err(would_compile(vec![
+            "the cargo-git route builds every tool from source, and no compiler was started"
+                .to_string(),
+        ]));
     }
     let staging: PathBuf = staging_dir_of(&install_dir);
     // A leftover of a killed run that had this process id would be built into.

@@ -8323,3 +8323,155 @@ which did the same for the container tests.
   It listed about 12,700 log folders on the owner's computer for two minutes before it stopped that itself.
 - **Rounds:**
   one.
+
+### An add keeps the large files its copy already holds, 2026-12-25
+
+- **Asked:**
+  a new worktree no longer writes the large files again that its copy of the main checkout already holds right.
+- **Time:**
+  222 minutes;
+  787,116 tokens.
+- **Done:**
+  that for the ZFS route,
+  measured in a guest by turns of old and new:
+  3,030 files written against none,
+  397 MB against 1.8 MB,
+  about 2.4 s against 0.6 s.
+- **Report against diff:**
+  the session read both new files and they bore the report out.
+- **What to watch:**
+  its first version left nothing in folders,
+  because it looked only at names at the top,
+  and its unit tests kept their files there too.
+  The run in a real guest caught that,
+  and it added the test that fails without the mend.
+  It says which failures of the placement test come from the base,
+  and names what it only expects and has not measured.
+- **Rounds:**
+  one.
+
+### A test times a link from its call to its shown window, 2026-12-25
+
+- **Asked:**
+  a test in a hidden KWin session that times a link from its call to its shown window,
+  splits that time,
+  and fails when the picker takes longer than its budget.
+- **Time:**
+  232 minutes,
+  a stop by the usage limit among them;
+  209,000 tokens.
+- **Done:**
+  that,
+  with one target that judges and one that only prints,
+  and the start of programs in a hidden KWin session as a crate of its own.
+- **Report against diff:**
+  the session read the diff and ran the test on the owner's computer.
+  It gave whole times there,
+  and named the part of a link that was over the budget.
+- **What to watch:**
+  it showed the test red for a slower server,
+  an additional file,
+  a missing focus token,
+  a helper program and a missing title bar,
+  and wrote down how a slower program could still get past the judged figure.
+  One test of the package's Wayland target was red on its branch after it had ended:
+  it ran a helper that only another test calls.
+- **Rounds:**
+  one.
+
+### A refused copy of a worktree is set aside, not waited for, 2026-12-25
+
+- **Asked:**
+  a worktree add whose copy was refused goes on at once,
+  and what somebody wrote into the refused copy is never lost.
+- **Time:**
+  416 minutes;
+  724,707 tokens.
+- **Done:**
+  that,
+  measured in a guest with real ZFS:
+  the add ended 2.4 s after the refusal,
+  and 107 s after it with the old reading put back and each look slowed.
+  The commit service looks through the copy later,
+  removes it when nobody wrote into it,
+  and names it otherwise.
+- **Report against diff:**
+  the session read the files that decide about a deletion,
+  and they bore the report out.
+- **What to watch:**
+  each guard has a named test that fails without it,
+  and it lists the guards it did not take out.
+  It says which of its guest tests is unreliable,
+  how often a removal cancels with its change and without,
+  and names a defect of another tool it met and did not write up.
+  It passed over a record that cannot be read without a word,
+  and its branch met nine conflicts with the release it was written for,
+  because it ran for seven hours.
+- **Rounds:**
+  one.
+
+### The speed tests of the first windows, 2026-12-25
+
+- **Asked:**
+  a test for each of the window programs that fails when its first picture takes longer than a small multiple
+  of the smallest window beside it.
+- **Time:**
+  343 minutes for the last of three pieces;
+  407,275 tokens.
+- **Done:**
+  that,
+  for four Rust and two Electron windows.
+- **Report against diff:**
+  the session read the diff and it bore the report out.
+- **What to watch:**
+  one hosted process could outlive its compositor;
+  the session found it and it was mended before the landing.
+  It wrote its own taking of turns beside the crate that already does it,
+  which another writer then took out.
+- **Rounds:**
+  two.
+
+### The last two commands a test starts, and the npm publish list, 2026-12-25
+
+- **Asked:**
+  start the last two commands that no test started,
+  and let the npm publish workflow offer every public package.
+- **Time:**
+  228 minutes;
+  220,940 tokens.
+- **Done:**
+  that,
+  with a test that keeps the list complete.
+- **Report against diff:**
+  the session read the diff and it bore the report out.
+- **What to watch:**
+  Oxlint on GitHub was red for a file over the length limit and an array used as a set,
+  which the session mended.
+  Its new tests found two commands of another package that answer bad input badly;
+  it named them and left them.
+- **Rounds:**
+  one.
+
+### The closure check costs half, 2026-12-25
+
+- **Asked:**
+  find why the closure rule takes a quarter of the machine time of a push run,
+  and end what is wasted.
+- **Time:**
+  383 minutes;
+  691,396 tokens.
+- **Done:**
+  54 job minutes where the last two runs of `main` took 104 and 113,
+  on three machines instead of six.
+- **Report against diff:**
+  the session read the diff and it bore the report out.
+- **What to watch:**
+  it measured before it changed anything,
+  and the cause was not the one the brief named:
+  the rule's own library was compiled again for every crate.
+  It compared every finding of both ways,
+  with a violation planted where a shared folder could have hidden one.
+  It says what it weighed and left,
+  and which numbers it did not measure.
+- **Rounds:**
+  one.

@@ -28,7 +28,14 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     publish_under,
     record_naming,
 };
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
+    read_binding,
+    write_binding,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::{
+    given_up_folder,
+    given_up_key,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     home_folder,
@@ -241,6 +248,7 @@ fn a_settled_line_is_said_once_and_only_to_a_command_about_it() {
         pid: 1,
         seen: String::new(),
         said: String::from("rolled back the add\n"),
+        tries: 0,
     };
     write_attempt(home.as_path(), "topic", "any", &done).expect("the record writes");
     assert_eq!(what_a_command_says(root.as_path(), false), "");
@@ -256,6 +264,59 @@ fn a_settled_line_is_said_once_and_only_to_a_command_about_it() {
         what_a_command_says(slot.as_path(), false),
         "finished the add\n"
     );
+    remove(root.as_path());
+}
+
+/// A set-aside copy the service keeps is named like an add that stays:
+/// by a `git worktree` command,
+/// or by a command that stands in the worktree whose add set it aside,
+/// and by no other.
+#[test]
+fn a_kept_set_aside_copy_is_named_only_to_a_command_about_it() {
+    let root: PathBuf = fixture("set-aside-copy-named");
+    let common: PathBuf = common_directory_in(root.as_path());
+    std::fs::create_dir_all(home_folder(common.as_path()).as_path()).expect("the record folder");
+    let slot: PathBuf = root.join(".claude").join("worktrees").join("topic");
+    let beside: PathBuf = root.join(".claude").join("worktrees").join("beside");
+    std::fs::create_dir_all(slot.as_path()).expect("the slot folder");
+    std::fs::create_dir_all(beside.as_path()).expect("another worktree's folder");
+    let record: BindingRecord = record_naming(
+        Phase::Settling,
+        slot.as_path(),
+        common.join("worktrees").join("topic").as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
+    );
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
+    let folder: PathBuf = given_up_folder(common.as_path()).join(key.as_str());
+    std::fs::create_dir_all(folder.as_path()).expect("the copy's record folder");
+    let held: std::fs::File = std::fs::File::open(folder.as_path()).expect("the folder opens");
+    write_binding(&held, key.as_str(), &record).expect("the binding writes");
+    let kept: Attempt = Attempt {
+        state: AttemptState::Stays,
+        pid: 1,
+        seen: String::new(),
+        said: String::from("person-note.txt is not in the fresh copy"),
+        tries: 0,
+    };
+    write_attempt(folder.as_path(), key.as_str(), NONCE, &kept).expect("the note writes");
+    assert_eq!(what_a_command_says(root.as_path(), false), "");
+    assert_eq!(what_a_command_says(beside.as_path(), false), "");
+    for said in [
+        what_a_command_says(root.as_path(), true),
+        what_a_command_says(slot.as_path(), false),
+    ] {
+        assert!(said.contains(record.clone_dataset.as_str()), "{said}");
+        assert!(said.contains("set aside"), "{said}");
+        assert!(said.contains("doctor"), "{said}");
+        assert!(
+            !said.contains("person-note.txt"),
+            "the reason is left to doctor: {said}"
+        );
+    }
     remove(root.as_path());
 }
 

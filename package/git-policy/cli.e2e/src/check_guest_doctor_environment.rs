@@ -24,7 +24,7 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
 ///     `provider_records_folder(home, override)` resolves the folder holding virtual-provider records;
 ///     `recorded_provider_of(name, folder)` reads one guest's recorded provider word.
 /// Why:
-///     This module reads the provider record only for a `local-beam-gcloud` backend,
+///     This module reads the provider record only for a `auto` backend,
 ///     and hands all other backends the plain words.
 ///
 /// In TS you'd write (pseudocode):
@@ -126,7 +126,7 @@ impl CheckGuestDoctorEnvironment {
         backend: &GuestBackend,
         name: &str,
     ) -> GuestScriptBackendWords {
-        if backend.kind == GuestBackendKind::LocalBeamGcloud {
+        if backend.kind == GuestBackendKind::AsksEachPlaceInTurn {
             let directory: PathBuf = self.provider_records_directory();
             let provider: String = recorded_provider_of(name, directory.as_path());
             return execution_backend_words_with_provider(backend, provider.as_str());

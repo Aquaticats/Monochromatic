@@ -82,6 +82,9 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden
 /// The name-description check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_name_description::check_name_description;
+/// The shallow-fetch check,
+/// one policy of its own file.
+use crate::running_every_check_in_order::the_built_in_policies::policy_shallow_fetch::check_shallow_fetch;
 /// The forced-push check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_forced_push::{
@@ -427,6 +430,15 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                     self.start_directory.path(),
                     &mut self.notices,
                     self.push_probe,
+                );
+            }
+            PolicyId::ShallowFetch => {
+                let forwarded: GuardedForwarded = guarded_forwarded(self);
+                return check_shallow_fetch(
+                    &mut self.facts,
+                    forwarded.effective_word.as_slice(),
+                    forwarded.decided_region.as_slice(),
+                    &mut self.notices,
                 );
             }
         }

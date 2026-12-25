@@ -399,6 +399,8 @@ export const SHARED_START_OPTION_SPECS: OptionSpecs = {
   model: { type: 'string', },
   'turn-cap': { type: 'string', },
   'idle-seconds': { type: 'string', },
+  'last-stretch-seconds': { type: 'string', },
+  'report-reserve-seconds': { type: 'string', },
   'runs-folder': { type: 'string', },
   'checkout-folder': { type: 'string', },
   'wait-for-the-git-wrapper': { type: 'boolean', },
@@ -481,6 +483,8 @@ export type OptionWordValues = {
   readonly model?: string;
   readonly turnCap?: number;
   readonly idleSeconds?: number;
+  readonly lastStretchSeconds?: number;
+  readonly reportReserveSeconds?: number;
   readonly runsFolder?: string;
   readonly checkoutFolder?: string;
   readonly scratchFolder?: string;

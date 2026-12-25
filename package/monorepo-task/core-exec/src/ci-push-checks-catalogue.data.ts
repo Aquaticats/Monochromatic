@@ -101,6 +101,7 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'chromapm.lock.json',
   'chromapm.plan.jsonc',
   'tsconfig.json',
+  'speed_test_entries.json',
   'unit_test_exempt_packages.json',
 ];
 
@@ -494,9 +495,9 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   ...DRIFT_CHECKS,
   {
     // Every package is judged, so a change anywhere under `package/` starts it: a new package is what it exists for.
-    // It reads the root `BUILD` and the list of excused packages too, which are shared inputs.
+    // It reads the root `BUILD`, the workflows and the list of excused packages too, which are shared inputs.
     id: 'package-test-kinds',
-    title: 'check that every package has the tests its kind needs',
+    title: 'check that every package has the tests its kind needs, every test task is run or listed, and Pants reads every BUILD file',
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
@@ -526,6 +527,9 @@ const QUICK_CHECKS: readonly PushCheck[] = [
       'package/monorepo-task/core-exec/src/repo-tools-setup-cargo-installs.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-lock-rows.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-npm-installs.ts',
+      'package/monorepo-task/core-exec/src/download-retry.ts',
+      'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
+      'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
       'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
       'package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts',
     ],
@@ -534,15 +538,16 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   },
   {
     id: 'plugin-bundles',
-    title: 'build every committed plugin bundle and compare it with its commit',
+    title: 'build every committed bundle and compare it with its commit',
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-plugin-bundles-v1`,
+    marker: `${MARKER_MASTHEAD}-plugin-bundles-v2`,
     reads: [
       'package/claude-code-plugin/',
       'package/claude-code-plugin/source/',
       'package/config/rolldown/',
+      'package/environment/launcher/',
       '.browserslistrc',
       '**/bundle/node/**',
       '**/dist/**',
@@ -999,12 +1004,18 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
+  'package/monorepo-task/core-exec/src/download-retry.ts',
+  'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
+  'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
   'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
   // The unit test runner reads the list of excused packages through this.
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+  // The unit test runner ends a file with everything it started and passes its output on in whole lines through these.
+  'package/monorepo-task/core-exec/src/end-a-process-and-everything-below-it.ts',
+  'package/monorepo-task/core-exec/src/pass-a-stream-on-in-whole-lines.ts',
   'package/monorepo-task/core-exec/src/run-one-test-file-under-a-limit.ts',
   // The unit test runner starts every file with the preload that refuses a file that ran no test.
   'package/test-harness/core/src/async-failure-runtime-key.ts',

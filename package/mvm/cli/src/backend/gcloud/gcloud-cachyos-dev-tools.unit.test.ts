@@ -11,11 +11,9 @@
  */
 
 import { access, } from 'node:fs/promises';
-import {
-  join,
-  resolve as resolvePath,
-} from 'node:path';
+import { join, } from 'node:path';
 
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import {
   describe,
   expect,
@@ -73,13 +71,10 @@ import { it, } from '../../fixture.test-limits.ts';
 //region Fixtures
 
 /**
- Repository root holding the lock file the recipe reads, from this package
- folder.
+ Repository root holding the lock file the recipe reads, found from wherever
+ the test runner started the file.
  */
-const REPOSITORY_ROOT = resolvePath(
-  process.cwd(),
-  '../../..',
-);
+const REPOSITORY_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
  Digest of the CachyOS recipe this checkout makes.

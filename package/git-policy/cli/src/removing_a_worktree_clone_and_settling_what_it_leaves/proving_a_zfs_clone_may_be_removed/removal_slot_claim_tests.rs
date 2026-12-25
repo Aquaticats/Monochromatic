@@ -776,6 +776,7 @@ fn a_removal_takes_the_claim_over_from_a_try_that_lets_go() {
         pid: std::process::id(),
         seen: String::new(),
         said: String::new(),
+        tries: 0,
     };
     write_attempt(home.as_path(), "topic", "any", &running).expect("the record writes");
     let watched: PathBuf = home.clone();

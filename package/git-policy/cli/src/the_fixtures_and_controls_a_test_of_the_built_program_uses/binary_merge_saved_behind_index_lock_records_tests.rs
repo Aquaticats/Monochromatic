@@ -254,7 +254,7 @@ fn save_behind_a_held_lock(
     fixture: &Fixture,
     repo: &Path,
 ) -> SavedMerge {
-    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
+    super::support_git_processes_of_a_repository::hold_index_lock(repo);
     let saved: Observed = run_commit(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
     let said: String = said_by(&saved);
     assert_eq!(saved.code, Some(0), "the merge saves itself: {said}");
@@ -268,7 +268,7 @@ fn save_behind_a_held_lock(
 
 /// Let the held lock go.
 fn release_held_lock(repo: &Path) {
-    std::fs::remove_file(repo.join(".git/index.lock")).expect("the held lock goes");
+    super::support_git_processes_of_a_repository::release_index_lock(repo);
 }
 
 /// What:
@@ -318,7 +318,7 @@ fn two_records_behind_a_held_lock(
     fixture: &Fixture,
     repo: &Path,
 ) -> SavedMerge {
-    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
+    super::support_git_processes_of_a_repository::hold_index_lock(repo);
     killed_at(
         fixture,
         repo,
@@ -447,7 +447,7 @@ fn one_merge_behind_a_held_index_lock_leaves_one_record() {
         let fixture: Fixture = fixture(format!("merge-held-lock-one-record-{carries}").as_str());
         let repo: PathBuf = match carries {
             true => carried_edit_repository(&fixture, "repo"),
-            false => diverged(&fixture, "repo"),
+            false => super::merge_isolation::diverged(&fixture, "repo"),
         };
         let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
         assert!(names_a_side_ref(records_of(repo.as_path())[0].as_path()));
@@ -868,6 +868,77 @@ fn two_commands_that_read_one_saved_merge_together_land_it_once() {
     remove_settled(&fixture);
 }
 
+/// Two real commands start together after the target moved:
+/// one pass at a time makes the saved merge again once,
+/// and no record is written back after the other command removed it.
+#[test]
+fn two_commands_make_one_saved_merge_again_once() {
+    let fixture: Fixture = fixture("merge-held-lock-made-again-together");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let _saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    std::fs::write(repo.join("moved.txt"), b"moved\n").expect("the other session's file");
+    git(&fixture, repo.as_path(), &["add", "--", "moved.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=moved", "--", "moved.txt"],
+    );
+    let moved: String = answer(&fixture, repo.as_path(), &["rev-parse", "main"]);
+    let feature: String = answer(&fixture, repo.as_path(), &["rev-parse", "feature"]);
+    let first: Held = status_held_at(
+        &fixture,
+        repo.as_path(),
+        "merge-saved-made-again-made",
+        "first",
+    );
+    let second: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let second_said: String = said_by(&second);
+    assert_eq!(
+        second.code,
+        Some(0),
+        "the second command exits 0: {second_said}"
+    );
+    assert!(
+        !second_said.contains("was made again"),
+        "the second command leaves the pass the first holds: {second_said}"
+    );
+    release(&first);
+    let (first_code, first_said): (Option<i32>, String) = ended(first);
+    let said: String = format!("first: {first_said}\nsecond: {second_said}");
+    println!("{said}");
+    assert_eq!(first_code, Some(0), "the first command exits 0: {said}");
+    assert_eq!(
+        said.matches("was made again").count(),
+        1,
+        "one command makes the saved merge again: {said}"
+    );
+    assert_eq!(
+        answer(
+            &fixture,
+            repo.as_path(),
+            &["log", "-1", "--format=%P", "HEAD"]
+        ),
+        format!("{moved} {feature}"),
+        "the merge is made once on the moved target: {said}"
+    );
+    assert_eq!(
+        records_of(repo.as_path()),
+        Vec::<PathBuf>::new(),
+        "no record is left: {said}"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["for-each-ref", "--format=%(refname)", "refs/cli-git/kept"]
+        ),
+        "",
+        "no side ref is left: {said}"
+    );
+    remove_settled(&fixture);
+}
+
 /// A second command run while the first has written the merge and not yet moved the branch
 /// leaves that finish to the first,
 /// and the merge lands once.
@@ -1024,7 +1095,7 @@ fn push_records(repo: &Path) -> usize {
 fn a_status_after_the_saved_merge_pushes_it_once() {
     let world: RemoteWorld = remote_world("merge-held-lock-push-status");
     let repo: PathBuf = world.repo.clone();
-    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
+    super::support_git_processes_of_a_repository::hold_index_lock(&repo);
     let merged: Observed =
         run_in_remote_world(&world, &["merge", "--no-ff", "--no-edit", "feature"]);
     assert_eq!(merged.code, Some(0), "{}", said_by(&merged));

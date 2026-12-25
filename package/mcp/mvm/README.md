@@ -17,7 +17,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    `kernel-modules`,
    `kvm`,
    `nested-podman` or `container-kernel-missing-system-call`;
-   under `local-beam-gcloud` the cheapest offer of that kind wins,
+   under `auto` the cheapest offer of that kind wins,
    and container offers never include a virtual machine
    (image plus,
    for hetzner,
@@ -29,15 +29,16 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    or the smallest numbers when no hourly price can be read.
    On gcloud it takes the cheapest fitting machine type by the spot or standard
    rate read from Google Cloud's Cloud Billing Catalog price list at the choice,
-   and under `local-beam-gcloud` the virtual provider tries this workstation
-   first while the `LXO` threshold admits it and then asks the fitting offers in order:
+   and under `auto` the virtual provider tries this workstation
+   first while its room allows it and then asks the fitting offers in order:
    for a job that needs no virtual machine a container that costs no more than the machine it replaces,
    then the cheapest virtual machine,
    and for a job that needs one the cheapest virtual machine on libvirt,
    Beam or Google Cloud Compute Engine that meets the need,
    moving to the next offer
    after a capacity or quota refusal and naming every choice's price,
-   region and price-list read date.
+   region and price-list read date,
+   and tries this workstation again at the end if only its load sent the job away.
    A call that writes neither floor is given the default floors of 4 vCPUs and 8 GiB on every backend,
    except a libvirt `reactos` guest,
    which is given 3 GiB because its devices reach no memory above 4 GiB,
@@ -117,7 +118,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    OVHcloud bills with the one a create would take marked,
    on gcloud the offered machine types ordered cheapest first by the spot rate
    from Google Cloud's price list,
-   and on local-beam-gcloud the priced Beam and Google Cloud offers ordered
+   and on auto the priced Beam and Google Cloud offers ordered
    cheapest first with each price,
    region and read date named.
    Called with neither floor it prints what the default floors of 4 vCPUs and 8 GiB select,
@@ -143,7 +144,9 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    **pull_from_vm**,
    **update_templates**:
    file transfer,
-   and image refresh
+   and image refresh;
+   on gcloud a path below `/root` is written or read as root,
+   the same two ways the CLI uses
 
 Every tool requires a `backend` argument (`aws`,
 `beam`,
@@ -152,7 +155,7 @@ Every tool requires a `backend` argument (`aws`,
 `gcloud-run`,
 `hetzner`,
 `libvirt`,
-`local-beam-gcloud`,
+`auto`,
 `ovh`,
 or `podman`).
 There is no default,
@@ -167,24 +170,25 @@ so a call that leaned on it would make a machine on a backend its transcript nev
 The refusal names the argument and every kind there is:
 
 ```text
-no backend named: every mvm tool call names one with its `backend` argument, one of aws, beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman
+no backend named: every mvm tool call names one with its `backend` argument, one of auto, aws, beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, ovh, podman
 ```
 
 The advertised schema lists `backend` as required,
 so a client that validates locally refuses such a call too.
 It mirrors the CLI's `--backend` selection,
 which also has no default.
-Under `local-beam-gcloud` the provider record routes each follow-up call to the machine create landed on,
-and callers still name `local-beam-gcloud` on every call.
+Under `auto` the provider record routes each follow-up call to the machine create landed on,
+and callers still name `auto` on every call.
 A concrete backend keeps no record,
 so pass the same `backend` to follow-up tool calls that you used in `create_vm`.
-Under `local-beam-gcloud` the virtual provider records the provider each create
+Under `auto` the virtual provider records the provider each create
 landed on,
 names it in its answer and its listing,
 and sweeps all three providers
 on destroy and cleanup;
-a create orders every fitting offer of the kind the job needs by hourly price
-after this workstation while `LXO` admits it:
+a create tries this workstation first while its room allows it,
+then every fitting cloud offer of the kind the job needs by hourly price,
+and this workstation again at the end if only its load sent the job away:
 containers unless `needs_vm` declares a need only a virtual machine meets.
 Under `gcloud` the server carries the full backend:
 list,
@@ -230,13 +234,14 @@ all with the same `backend` argument on every follow-up call.
    `MVM_GCLOUD_NETWORK`,
    `MVM_GCLOUD_COMMAND`,
    `MVM_GCLOUD_DATA_DIR`.
-- **local-beam-gcloud**:
-   the virtual provider that tries this workstation first while the `LXO`
-   threshold admits the work,
+- **auto**:
+   the virtual provider that tries this workstation first while its room admits
+   the work,
    then every fitting offer in every region by the prices of each provider's own list:
    a container while it costs no more than the machine it replaces,
    and otherwise the cheapest virtual machine that meets the job's needs;
    a capacity or quota refusal moves to the next offer,
+   and this workstation is tried again at the end if only its load sent the job away;
    and the all-full notification fires only when every offer refused.
 - **libvirt**:
    local QEMU/KVM.

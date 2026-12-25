@@ -4694,11 +4694,12 @@ fn a_refused_settle_leaves_a_state_git_worktree_remove_clears() {
 
 /// What:
 ///  T33,
-///  a person's write into a half-filled worktree is kept and named by the next add,
-///  and after they remove it the next add continues the settle.
+///  a person's write into a half-filled worktree is kept and named:
+///  the next add sets the clone aside and finishes beside it,
+///  and the commit service keeps the clone with the write and names it.
 /// Why:
 ///  A later resume must never destroy what a person wrote after the failed add,
-///  and a tree that holds only what the add put there must still be settleable.
+///  and it must not make the person wait while every entry is read.
 #[test]
 fn a_person_write_into_a_half_filled_worktree_is_kept_and_named() {
     if !guest() {
@@ -4710,66 +4711,29 @@ fn a_person_write_into_a_half_filled_worktree_is_kept_and_named() {
     let _said: String = fixture.leave_a_half_filled_worktree(PROOF_RETRY_PERSON_SLOT);
     fixture.write_the_cache_pin();
     let slot: PathBuf = fixture.slot(PROOF_RETRY_PERSON_SLOT);
-    let written: PathBuf = slot.join(PROOF_RETRY_PERSON_FILE);
-    std::fs::write(written.as_path(), b"kept what a person wrote\n")
-        .expect("the person's file is written into the half-filled worktree");
-    let refused: Output = fixture.run_add_with_the_real_handler(PROOF_RETRY_PERSON_SLOT);
-    let refused_said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
-    assert!(
-        !refused.status.success(),
-        "a next add meeting a person's tree must keep it and refuse: {refused_said}"
-    );
-    assert!(
-        refused_said.contains("cannot prove that the worktree"),
-        "the refusal names the kept tree: {refused_said}"
-    );
-    assert!(
-        refused_said.contains(&format!("`{PROOF_RETRY_PERSON_SLOT}`")),
-        "the refusal names the worktree: {refused_said}"
-    );
-    assert!(
-        refused_said.contains(&fixture.clone(PROOF_RETRY_PERSON_SLOT)),
-        "the refusal names the clone: {refused_said}"
-    );
-    assert!(
-        refused_said.contains("are kept"),
-        "the refusal says the tree and its objects are kept: {refused_said}"
-    );
-    assert!(
-        fixture.dataset_stands(fixture.clone(PROOF_RETRY_PERSON_SLOT).as_str()),
-        "the person's tree keeps the clone standing"
-    );
-    assert!(
-        fixture.mounted_at(slot.as_path()),
-        "the person's tree stays mounted"
-    );
-    assert_eq!(
-        std::fs::read(written.as_path()).expect("the person's file still stands"),
-        b"kept what a person wrote\n"
-    );
-    let record: BindingRecord = fixture
-        .binding(PROOF_RETRY_PERSON_SLOT)
-        .expect("the binding");
-    assert_eq!(record.phase, Phase::Settling);
-    assert!(
-        fixture
-            .home()
-            .join(format!("{PROOF_RETRY_PERSON_SLOT}.settle"))
-            .is_file(),
-        "the settle marker stays for the next command"
-    );
-    std::fs::remove_file(written.as_path()).expect("the person's file goes");
+    std::fs::write(
+        slot.join(PROOF_RETRY_PERSON_FILE),
+        b"kept what a person wrote\n",
+    )
+    .expect("the person's file is written into the half-filled worktree");
     let finished: Output = fixture.run_add_with_the_real_handler(PROOF_RETRY_PERSON_SLOT);
     let finished_said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
     assert!(
         finished.status.success(),
-        "after the person's file goes the next add finishes the settle: {finished_said}"
+        "the next add goes on beside the written clone: {finished_said}"
     );
+    assert!(finished_said.contains("is set aside"), "{finished_said}");
     assert!(
         finished_said.contains("made the worktree as a ZFS clone"),
         "the next add finished the clone route: {finished_said}"
     );
-    fixture.clear_the_slot(PROOF_RETRY_PERSON_SLOT);
+    untouched_clone::require_that_the_service_keeps_the_written_clone(
+        &fixture,
+        PROOF_RETRY_PERSON_SLOT,
+        &[PROOF_RETRY_PERSON_FILE],
+        b"kept what a person wrote\n",
+    );
+    untouched_clone::remove_the_new_worktree(&fixture, PROOF_RETRY_PERSON_SLOT);
     fixture.restore_the_proof_retry_file();
     fixture.write_the_cache_pin();
 }
@@ -5625,13 +5589,13 @@ mod settle_death;
 
 /// Both files are written after the mount has recorded its untouched tree.
 /// A concurrent commit before the snapshot made the captured index stale.
-/// Retrying must leave both files available before doing anything to this clone.
+/// The add must go on beside this clone and leave both files in it for the commit service to keep.
 #[test]
 fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
     if !guest() {
         return;
     }
-    let mut fixture = Fixture::prepare();
+    let fixture = Fixture::prepare();
     let _restore = fixture.shared_restore(Some("proof-draft-before-settle"));
     fixture.prepare_the_real_handler();
     let name = "proof-draft-before-settle";
@@ -5658,61 +5622,39 @@ fn a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry() {
     let copied = slot.join(".git");
     assert!(copied.is_dir());
     let draft = b"a draft written after mount\n";
-    let working_draft = slot.join(PROOF_RETRY_PERSON_FILE);
-    let admin_draft = copied.join(PROOF_RETRY_PERSON_FILE);
-    std::fs::write(&working_draft, draft).expect("working draft");
-    std::fs::write(&admin_draft, draft).expect("copied Git draft");
+    std::fs::write(slot.join(PROOF_RETRY_PERSON_FILE), draft).expect("working draft");
+    std::fs::write(copied.join(PROOF_RETRY_PERSON_FILE), draft).expect("copied Git draft");
     std::fs::write(&release, b"release\n").expect("release the first proof");
-    // A broken implementation may go on to a new attempt. Let it finish to see what survived.
     while let Some(held) =
         fixture.serve_the_real_handler_until_the_next_hold_or_end(&child, &release, &last)
     {
         last = held;
-        std::fs::write(&release, b"release\n").expect("let a mistaken retry finish");
+        std::fs::write(&release, b"release\n").expect("release the next attempt");
     }
     let output = output_of_the_started_child(child);
     let message = String::from_utf8_lossy(&output.stderr);
-    fixture.select_recovery_program();
-    // A fresh process sees the interrupted proof without the original add's in-memory state.
-    let retry = fixture.run_wrapper_at_with_handler(
-        &fixture.root,
-        &["worktree", "add", slot.to_str().expect("a text slot")],
-    );
-    assert!(
-        !retry.status.success(),
-        "a second add accepted the edited clone: {retry:?}"
-    );
-    let working = std::fs::read(&working_draft).ok();
-    let admin = std::fs::read(&admin_draft).ok();
-    let still_mounted = fixture.mounted_at(&slot);
-    let kept = fixture.binding(name);
-    fixture.clear_the_slot(name);
-    fixture.restore_the_proof_retry_file();
-    fixture.write_the_cache_pin();
     assert!(
         message.contains("the frozen proof refused attempt"),
         "{message}"
     );
-    assert_eq!(
-        working.as_deref(),
-        Some(draft.as_slice()),
-        "working draft: {message}"
-    );
-    assert_eq!(
-        admin.as_deref(),
-        Some(draft.as_slice()),
-        "copied draft: {message}"
-    );
     assert!(
-        !output.status.success(),
-        "a modified clone was accepted: {message}"
+        output.status.success(),
+        "the add goes on beside the written clone: {message}"
     );
-    assert!(message.contains("are kept"), "{message}");
-    assert!(still_mounted);
-    assert_eq!(
-        kept.expect("the binding remains for recovery").phase,
-        Phase::Settling
+    assert!(message.contains("is set aside"), "{message}");
+    assert!(
+        !slot.join(PROOF_RETRY_PERSON_FILE).exists(),
+        "the new worktree is made of the new snapshot"
     );
+    untouched_clone::require_that_the_service_keeps_the_written_clone(
+        &fixture,
+        name,
+        &[PROOF_RETRY_PERSON_FILE, ".git/written-by-a-person.txt"],
+        draft,
+    );
+    untouched_clone::remove_the_new_worktree(&fixture, name);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
 }
 
 /// Make the state of the failed add independent of the other commands in the same repository.

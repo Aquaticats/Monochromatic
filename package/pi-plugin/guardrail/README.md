@@ -11,6 +11,8 @@ refuses Bash,
 refuses Bash tool calls that hold a here-document,
 adds the agent slice to slice-less `systemd-run --user` Bash calls or refuses when it cannot place the option without doubt,
 and refuses `edit` or `write` calls for protected paths matched with `.gitignore` semantics.
+It also [notes heavy work on a loaded computer](#a-note-before-heavy-work-on-a-loaded-computer),
+and refuses nothing for that.
 
 ## Pi dependency trust
 
@@ -499,6 +501,92 @@ The guardrail ships this protected-path rule:
 Because matching follows `.gitignore` semantics,
 `pnpm-lock.yaml` matches that basename anywhere under pi's current working directory.
 
+### A note before heavy work on a loaded computer
+
+A `bash` call,
+or a `process` call with its `start` action,
+that starts heavy work while the computer is loaded runs as asked,
+and one line is put at the end of its result.
+The line says what is how busy,
+and gives a command for this very work that can be copied.
+It refuses nothing.
+
+```text
+# the line at the end of the result of `cargo test`
+This computer is loaded: processor 75% busy, memory 74% used, disk nvme1n1 98% busy (the line is 50%).
+This call runs as asked; to run it on a rented machine instead
+(it takes the pushed commit; `--backend gcloud` when Beam is full): `mvm --backend beam run-commit -- 'cargo test'`
+```
+
+The note itself is one line;
+it is broken here to fit.
+
+Loaded means that the processor,
+the memory,
+the disk space of the work's folder or of the home folder,
+or the busy share of a disk below them
+is at or above the line of rule `LXO`.
+The readings and the line are the shared package (`package/computer-load/core`),
+so the number stands in one place.
+The graphics card is not read,
+because asking for it starts a program before every heavy command,
+and swap is not named by the rule.
+
+Heavy work is:
+
+- `cargo` and `cargo-shadow` subcommands that compile or run,
+  `go build` and its like,
+  `gradle`;
+- a `pants` goal or task that builds or tests,
+  a lint task of a Rust package,
+  `cargo dylint`,
+  and `monochromatic-lint` with no path or on a path that holds Rust sources;
+  the same linter over Markdown or TypeScript alone is not heavy;
+- an Android emulator or `qemu-system-*`;
+- `podman` or `docker` `build` and `run`;
+- `mvm` on the `libvirt` or `podman` backend;
+- `git worktree add` while another one runs;
+- `journalctl` with a pattern in `--unit`;
+- a search from the top of a checkout:
+  `rg`,
+  recursive `grep`,
+  `fd`,
+  `find` and `git grep`.
+
+The words are read with the shell parser the guards use,
+so `echo cargo test` and a commit message that names a build are not heavy.
+A command that starts none of this pays for the reading of its words and nothing else:
+the computer is read only for heavy work.
+
+A call that a `codemode` script makes gets its note on the result of the script.
+A start of a subagent,
+a read and an edit never get one.
+
+The note never holds a call back.
+A computer that cannot be read,
+or takes longer than the bound in `src/heavy-work-note.ts`,
+means no note.
+
+#### What the note does not see
+
+- A script file the command runs,
+  an `npm` or `pnpm` script,
+  `make`,
+  and a test file run with `node`.
+- A command inside the body of a shell function,
+  and a command the parser rejects.
+- `mvm` started through `node` or through `pants run`.
+- A `cd` inside a subshell is read as if it held for the rest of the line.
+- The `MVM_BACKEND` of the shell's own environment:
+  only a backend the command line names counts.
+- What a job asks for:
+  the rule also sends away work that would push a resource over its second line,
+  and a command does not say what it will take.
+- A rented machine with KVM:
+  Beam machines have none,
+  while a Google `n1` machine has `/dev/kvm` with nested virtualization,
+  as the note of an emulator says.
+
 ## Global config
 
 A custom `--agent-dir` or `PI_CODING_AGENT_DIR` selects the folder holding `extensions/pi-guardrail.json`.
@@ -556,6 +644,21 @@ src/
   script-file-guard.ts             # Literal-`rm` check for `write` and `edit` on shell scripts
   codemode-script-guard.ts         # Refuses a code-mode script that builds an `rm` command at run time
   codemode-script-literals.ts      # Reads the string and template literals one script spells
+  heavy-work-note.ts               # The note before heavy work, for Pi and Claude Code
+  heavy-work-read.ts               # The heavy work a command line starts, read with the shared parser
+  heavy-work-programs.ts           # Which programs are heavy, from the words of one command
+  heavy-work-pants.ts              # Whether a `pants` call builds or tests
+  heavy-work-searches.ts           # Whether a search walks a whole checkout
+  heavy-work-arguments.ts          # Subcommands and option values of one command
+  heavy-work-elsewhere.ts          # The command that runs the work somewhere else
+  heavy-work-paths.ts              # Folders a command names and the checkout they stand in
+  heavy-work-quoting.ts            # Spelling of one word in a command someone copies
+  heavy-work-types.ts              # Shapes of the note
+  heavy-work-pi.ts                 # Puts the note on a Pi tool result
+  computer-load.ts                 # What is busy, read with the computer-load package
+  another-worktree-add.ts          # Whether a `git worktree add` runs already
+  fixture.stand-in-computer.ts     # A loaded or idle computer for the note's tests
+  fixture.stand-in-load-of-a-computer.ts # The same for a hook started as a program
   path-guard.ts                    # `ignore`-backed protected-path matching
   path-normalize.ts                # Tool path extraction and cwd-relative normalization
   config.ts                        # Global config loader orchestration

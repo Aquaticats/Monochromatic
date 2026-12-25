@@ -50,7 +50,7 @@ import {
   isRecord,
 } from '@monochromatic-dev/type-guard-core/ts';
 
-import { GUEST_BAKE_READY_MARKER_PATH, } from '../dist/final/node/index.mjs';
+import { FAKE_GUEST_BAKE_READY_MARKER_PATH, } from './fixture.guest-bake-ready-marker-path.ts';
 
 //region Shapes
 
@@ -531,7 +531,7 @@ async function prepareBakeReadyMarker({
    Stand-in path of the marker file on the host.
    */
   const hostPath = hostPathOf({
-    guestPath: GUEST_BAKE_READY_MARKER_PATH,
+    guestPath: FAKE_GUEST_BAKE_READY_MARKER_PATH,
     root: join(
       directory,
       'guest',
@@ -962,7 +962,7 @@ export async function guestFileCommand({
     return { failure: SILENT, };
   }
   if ((execute === 'guest-file-open')
-    && (String(request.path,) === GUEST_BAKE_READY_MARKER_PATH)) {
+    && (String(request.path,) === FAKE_GUEST_BAKE_READY_MARKER_PATH)) {
     await prepareBakeReadyMarker({
       directory,
       scenario,

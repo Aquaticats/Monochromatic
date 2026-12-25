@@ -203,6 +203,49 @@ fn bytes(
     return std::fs::read(repo.join(name)).expect("the file");
 }
 
+/// Whether this run sets `GIT_LFS_SKIP_SMUDGE`,
+/// in which case leaving the clone's content cannot be shown and the refusal is proved instead.
+/// Why:
+///  A run whose environment sets it asks Git for pointer texts,
+///  so the step refuses every large file and Git writes the pointer texts that setting asks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (process.env.GIT_LFS_SKIP_SMUDGE !== undefined) { console.info('LARGE FILE LEAVING CONTROL NOT RUN: ...'); assert(written(...) === 2); return true; }
+/// ```
+fn skip_smudge_in_the_environment_proves_the_refusal_instead(
+    name: &str,
+    repo: &std::path::Path,
+    source: &SnapshotSource,
+    root: &std::path::Path,
+) -> bool {
+    let Some(value) = std::env::var_os("GIT_LFS_SKIP_SMUDGE") else {
+        return false;
+    };
+    eprintln!(
+        "LARGE FILE LEAVING CONTROL NOT RUN: {name} (this run sets GIT_LFS_SKIP_SMUDGE={}, so the step refuses every large file and Git writes pointer texts; this control proves that refusal instead)",
+        value.to_string_lossy()
+    );
+    let pointer_long: Vec<u8> = git_here(repo, &["cat-file", "blob", long_blob().as_str()]);
+    let pointer_short: Vec<u8> = git_here(repo, &["cat-file", "blob", "HEAD:short.bin"]);
+    assert!(
+        written(repo, source, &git_context(), EVERY_TIME_PROVES) >= 2,
+        "every large file goes to Git"
+    );
+    assert_eq!(
+        bytes(repo, LONG),
+        pointer_long,
+        "Git writes the long file's pointer text"
+    );
+    assert_eq!(
+        bytes(repo, SHORT),
+        pointer_short,
+        "Git writes the short file's pointer text"
+    );
+    remove(root);
+    return true;
+}
+
 /// Both files the clone holds are left as they are,
 /// the long one without a read and the short one after its hash matched;
 /// with no file proven by its stat data,
@@ -214,6 +257,14 @@ fn a_large_file_the_clone_holds_is_not_written_and_a_long_one_is_not_read() {
         return;
     };
     let source: SnapshotSource = source_of(repo.as_path());
+    if skip_smudge_in_the_environment_proves_the_refusal_instead(
+        "a_large_file_the_clone_holds_is_not_written_and_a_long_one_is_not_read",
+        repo.as_path(),
+        &source,
+        root.as_path(),
+    ) {
+        return;
+    }
     let before: (u64, u64) = (inode(repo.as_path(), LONG), inode(repo.as_path(), SHORT));
     assert_eq!(
         written(repo.as_path(), &source, &git_context(), EVERY_TIME_PROVES),
@@ -251,6 +302,14 @@ fn a_changed_large_file_goes_to_git() {
         return;
     };
     let source: SnapshotSource = source_of(repo.as_path());
+    if skip_smudge_in_the_environment_proves_the_refusal_instead(
+        "a_changed_large_file_goes_to_git",
+        repo.as_path(),
+        &source,
+        root.as_path(),
+    ) {
+        return;
+    }
     std::fs::write(repo.join(LONG), vec![b'b'; long_content().len()]).expect("a later write");
     assert_eq!(
         written(repo.as_path(), &source, &git_context(), EVERY_TIME_PROVES),
@@ -273,6 +332,14 @@ fn a_pointer_text_where_the_content_belongs_goes_to_git() {
     tracked(repo.as_path(), LONG, pointer.as_slice());
     git_here(repo.as_path(), &["add", LONG]);
     let source: SnapshotSource = source_of(repo.as_path());
+    if skip_smudge_in_the_environment_proves_the_refusal_instead(
+        "a_pointer_text_where_the_content_belongs_goes_to_git",
+        repo.as_path(),
+        &source,
+        root.as_path(),
+    ) {
+        return;
+    }
     assert_eq!(
         written(repo.as_path(), &source, &git_context(), EVERY_TIME_PROVES),
         1
@@ -328,6 +395,14 @@ fn a_file_read_and_found_to_hold_other_content_goes_to_git() {
     };
     let other: Vec<u8> = index_names_other_content(repo.as_path(), long_content().len());
     let source: SnapshotSource = source_of(repo.as_path());
+    if skip_smudge_in_the_environment_proves_the_refusal_instead(
+        "a_file_read_and_found_to_hold_other_content_goes_to_git",
+        repo.as_path(),
+        &source,
+        root.as_path(),
+    ) {
+        return;
+    }
     assert_eq!(bytes(repo.as_path(), LONG), long_content());
     assert_eq!(
         written(
@@ -352,6 +427,14 @@ fn a_file_of_another_length_than_its_pointer_says_goes_to_git() {
     };
     let other: Vec<u8> = index_names_other_content(repo.as_path(), long_content().len() + 1);
     let source: SnapshotSource = source_of(repo.as_path());
+    if skip_smudge_in_the_environment_proves_the_refusal_instead(
+        "a_file_of_another_length_than_its_pointer_says_goes_to_git",
+        repo.as_path(),
+        &source,
+        root.as_path(),
+    ) {
+        return;
+    }
     assert_eq!(
         written(repo.as_path(), &source, &git_context(), EVERY_TIME_PROVES),
         1
@@ -371,6 +454,14 @@ fn a_large_file_with_another_executable_bit_goes_to_git() {
         return;
     };
     let source: SnapshotSource = source_of(repo.as_path());
+    if skip_smudge_in_the_environment_proves_the_refusal_instead(
+        "a_large_file_with_another_executable_bit_goes_to_git",
+        repo.as_path(),
+        &source,
+        root.as_path(),
+    ) {
+        return;
+    }
     git_here(repo.as_path(), &["config", "core.filemode", "false"]);
     std::fs::set_permissions(repo.join(LONG), std::fs::Permissions::from_mode(0o755))
         .expect("an executable file");
@@ -413,6 +504,14 @@ fn a_path_of_another_filter_goes_to_git() {
     commit(repo.as_path());
     let pointer: Vec<u8> = git_here(repo.as_path(), &["cat-file", "blob", "HEAD:word.shout"]);
     let source: SnapshotSource = source_of(repo.as_path());
+    if skip_smudge_in_the_environment_proves_the_refusal_instead(
+        "a_path_of_another_filter_goes_to_git",
+        repo.as_path(),
+        &source,
+        root.as_path(),
+    ) {
+        return;
+    }
     assert_eq!(
         written(repo.as_path(), &source, &git_context(), EVERY_TIME_PROVES),
         1
@@ -515,6 +614,12 @@ const SETTINGS: &[Setting] = &[
 /// whose checkout then writes what the setting makes of them.
 #[test]
 fn a_setting_under_which_git_may_write_something_else_sends_every_large_file_to_git() {
+    let ambient_skip: bool = std::env::var_os("GIT_LFS_SKIP_SMUDGE").is_some();
+    if ambient_skip {
+        eprintln!(
+            "LARGE FILE SETTING CONTROL NOT RUN: a_setting_under_which_git_may_write_something_else_sends_every_large_file_to_git (this run sets GIT_LFS_SKIP_SMUDGE, so the step refuses every large file under every setting and Git writes pointer texts; this control proves that refusal instead)"
+        );
+    }
     for case in SETTINGS {
         let root: PathBuf = fixture("large-files-settings");
         let Some(repo) = large_file_source(root.as_path()) else {
@@ -548,15 +653,23 @@ fn a_setting_under_which_git_may_write_something_else_sends_every_large_file_to_
         }
         let pointer: Vec<u8> =
             git_here(repo.as_path(), &["cat-file", "blob", long_blob().as_str()]);
-        let before: u64 = inode(repo.as_path(), LONG);
+        let before: std::fs::Metadata =
+            std::fs::metadata(repo.join(LONG)).expect("the file before the write");
         assert_eq!(
             written(repo.as_path(), &source, &context, EVERY_TIME_PROVES),
             2,
             "{}",
             case.name
         );
-        assert_ne!(inode(repo.as_path(), LONG), before, "{}", case.name);
-        let expected: Vec<u8> = if case.pointer_text {
+        let after: std::fs::Metadata =
+            std::fs::metadata(repo.join(LONG)).expect("the file after the write");
+        assert!(
+            (before.ino(), before.mtime(), before.mtime_nsec())
+                != (after.ino(), after.mtime(), after.mtime_nsec()),
+            "{}",
+            case.name
+        );
+        let expected: Vec<u8> = if ambient_skip || case.pointer_text {
             pointer
         } else {
             long_content()

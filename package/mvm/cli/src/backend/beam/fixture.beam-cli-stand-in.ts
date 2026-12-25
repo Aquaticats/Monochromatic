@@ -236,6 +236,10 @@ type StandInWorld = {
   readonly newHangs?: boolean;
   readonly rmFails?: boolean;
   readonly rmLeaves?: boolean;
+  /**
+   Whether `vm rm` waits until the case releases the stand-ins before it removes anything.
+   */
+  readonly rmHeld?: boolean;
   readonly execReply?: {
     readonly exit_code: number;
     readonly stdout: string;
@@ -251,6 +255,18 @@ type StandInWorld = {
    */
   readonly execRefusal?: string;
   readonly execHeld?: boolean;
+  /**
+   Piece of a pulled file that comes back empty with status 0, and how many
+   reads of it do.
+   */
+  readonly pieceThatComesEmpty?: {
+    readonly piece: number;
+    readonly times: number;
+  };
+  /**
+   Length `stat` answers for every file, as read before the file grew.
+   */
+  readonly sizeReadBeforeTheFileGrew?: number;
   /**
    Text `beam vm template create` writes on standard error before exiting 1.
    */
@@ -492,6 +508,33 @@ async function gzipBuffer(input: Buffer,): Promise<Buffer> {
   return await promisify(gzip,)(input,);
 }
 
+
+/**
+ How often one piece of a guest file was asked for, the running call included.
+
+ @param blockWord - index of the piece as the command named it
+
+ @param guestPath - file the pieces belong to
+
+ @returns number of recorded calls for that piece
+ */
+async function pieceReadsSoFar({
+  blockWord,
+  guestPath,
+}: {
+  readonly blockWord: string;
+  readonly guestPath: string;
+},): Promise<number> {
+  return (await readFile(
+    callsPath,
+    'utf8',
+  ))
+    .split('\n',)
+    .filter(function asksForThePiece(line,) {
+      return line.endsWith(`${JSON.stringify(guestPath,)},${JSON.stringify(blockWord,)}]}`,);
+    },)
+    .length;
+}
 
 /**
  Records one invocation.
@@ -1023,6 +1066,8 @@ async function vmRemove({
       .write('Removing VM...\n✓ VM removed\n',);
     return;
   }
+  if (world.rmHeld === true)
+    await heldUntilReleased(stateDirectory,);
   /**
    Machines left after this remove.
    */
@@ -1339,14 +1384,14 @@ async function vmExec({
       value: {
         exit_code: 0,
         stderr: '',
-        stdout: `${String(saved.length,)}\n`,
+        stdout: `${String(world.sizeReadBeforeTheFileGrew ?? saved.length,)}\n`,
       },
     },);
     return;
   }
   if ((command[0] === 'sh')
     && (command[1] === '-c')
-    && (command[2] === `dd if="$1" bs=${String(GUEST_PULL_CHUNK_BYTES,)} skip="$2" count=1 2>/dev/null | gzip -c | base64`)
+    && (command[2] === `dd if="$1" bs=${String(GUEST_PULL_CHUNK_BYTES,)} skip="$2" count=1 iflag=fullblock status=none | gzip -c | base64`)
     && (command[3] === 'sh')
     && ((typeof command[4]) === 'string')
     && ((typeof command[5]) === 'string')) {
@@ -1398,6 +1443,25 @@ async function vmExec({
       start,
       end,
     );
+    /**
+     Piece the case lets come back empty, as when `dd` failed inside its pipeline.
+     */
+    const emptyPiece = world.pieceThatComesEmpty;
+    if ((emptyPiece !== undefined) && (emptyPiece.piece === block)
+      && ((await pieceReadsSoFar({
+        blockWord,
+        guestPath,
+      },)) <= emptyPiece.times)) {
+      answerJson({
+        value: {
+          exit_code: 0,
+          stderr: `dd: error reading '${guestPath}': Input/output error\n`,
+          stdout: `${(await gzipBuffer(Buffer.alloc(0,),))
+            .toString('base64',)}\n`,
+        },
+      },);
+      return;
+    }
     answerJson({
       value: {
         exit_code: 0,

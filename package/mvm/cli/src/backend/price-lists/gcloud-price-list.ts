@@ -247,6 +247,44 @@ export async function readGcloudPriceList({
 //region Rate lookup
 
 /**
+ Finds the hourly rate of one graphics card in one region and usage.
+
+ @param prices - Google Cloud price list answer
+
+ @param accelerator - accelerator type name, such as `nvidia-tesla-t4`
+
+ @param region - Compute Engine region
+
+ @param usage - catalog usage type
+
+ @returns USD per hour of one card, or {@link NO_PRICE_RATE} when the list has no such rate
+
+ @example
+ ```ts
+ gcloudGraphicsCardHourUsd({ accelerator: 'nvidia-tesla-t4', prices, region: 'us-central1', usage: 'Preemptible' });
+ ```
+ */
+export function gcloudGraphicsCardHourUsd({
+  accelerator,
+  prices,
+  region,
+  usage,
+}: {
+  readonly accelerator: string;
+  readonly prices: GcloudPriceListRead;
+  readonly region: string;
+  readonly usage: 'OnDemand' | 'Preemptible';
+},): number | typeof NO_PRICE_RATE {
+  return gcloudRateUsd({
+    family: accelerator,
+    prices,
+    region,
+    resource: 'GPU',
+    usage,
+  },);
+}
+
+/**
  Finds the normalized rate for one family, region, resource and usage.
 
  @param prices - Google Cloud price list answer
@@ -276,7 +314,7 @@ export function gcloudRateUsd({
   readonly family: string;
   readonly prices: GcloudPriceListRead;
   readonly region: string;
-  readonly resource: 'CPU' | 'RAM';
+  readonly resource: 'CPU' | 'GPU' | 'RAM';
   readonly usage: 'OnDemand' | 'Preemptible';
 },): number | typeof NO_PRICE_RATE {
   if (prices.entries === undefined)

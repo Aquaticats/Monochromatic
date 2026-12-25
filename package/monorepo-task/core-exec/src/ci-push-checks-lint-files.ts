@@ -39,6 +39,10 @@ import {
 } from './github-actions-step-support.ts';
 import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
 import {
+  isWorkflowAptUpdatePath,
+  workflowAptUpdateLinesOf,
+} from './ci-push-checks-workflow-apt-get-update.ts';
+import {
   isWorkflowPermissionsPath,
   readWorkflowTextOf,
   workflowPermissionLinesOf,
@@ -284,6 +288,25 @@ async function lintWholeTree({
   },);
   for (const line of permissionLines) sayOnStandardError(line,);
   /**
+   The workflow and action files the whole-tree apt-get update check reads.
+   */
+  const aptUpdatePaths = [...new Set([
+    ...listing.tracked,
+    ...listing.untracked,
+  ],),]
+    .filter(function isWorkflowOrAction(path: string,): boolean {
+      return isWorkflowAptUpdatePath({ path, },) && (!ignored.has(path,));
+    },);
+  /**
+   The apt-get update lines this whole-tree run prints.
+   */
+  const aptUpdateLines = await workflowAptUpdateLinesOf({
+    paths: aptUpdatePaths,
+    cwd,
+    readWorkflow,
+  },);
+  for (const line of aptUpdateLines) sayOnStandardError(line,);
+  /**
    What the linter left.
    */
   const outcome = await runLinter({
@@ -300,7 +323,7 @@ async function lintWholeTree({
    The status the linter's findings decide.
    */
   const status = judgedStatusOf({ outcome, },);
-  return (permissionLines.length > 0) && (status === 0) ? 1 : status;
+  return ((permissionLines.length > 0) || (aptUpdateLines.length > 0)) && (status === 0) ? 1 : status;
 }
 
 /**
@@ -406,7 +429,22 @@ export async function lintChangedFiles({
       readWorkflow,
     },);
     for (const line of permissionLines) sayOnStandardError(line,);
-    return (permissionLines.length > 0) && (status === 0) ? 1 : status;
+    /**
+     The workflow and action files this range changes, which the apt-get update check reads.
+     */
+    const aptUpdatePaths = files.filter(function isWorkflowOrAction(path: string,): boolean {
+      return isWorkflowAptUpdatePath({ path, },);
+    },);
+    /**
+     The apt-get update lines this range prints.
+     */
+    const aptUpdateLines = await workflowAptUpdateLinesOf({
+      paths: aptUpdatePaths,
+      cwd,
+      readWorkflow,
+    },);
+    for (const line of aptUpdateLines) sayOnStandardError(line,);
+    return ((permissionLines.length > 0) || (aptUpdateLines.length > 0)) && (status === 0) ? 1 : status;
   }
   if (outcome.startErrorCode !== ARGUMENT_LIST_REFUSED) {
     sayOnStandardError(startFailureLineOf({ code: outcome.startErrorCode, },),);

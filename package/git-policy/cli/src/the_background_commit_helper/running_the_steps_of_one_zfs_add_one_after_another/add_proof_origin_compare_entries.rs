@@ -77,6 +77,33 @@ pub(super) struct WalkedTrees<'a> {
 }
 
 /// What:
+///  Record and name one entry of the clone that the fresh copy lacks and no record explains.
+///  `&mut Option<...>` lends the slot the kept path is written into.
+/// Why:
+///  Two judgements of the comparison say the same of such an entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theEntryNoRecordExplains(path, entry, kept): string
+/// ```
+fn the_entry_no_record_explains(
+    path: &[u8],
+    entry: &TreeEntry,
+    kept: &mut Option<KeptPathFact>,
+) -> String {
+    // `to_vec` and `clone` copy the borrowed bytes into the record.
+    *kept = Some(KeptPathFact {
+        path: path.to_vec(),
+        facts: Some(entry.facts.clone()),
+    });
+    // `from_utf8_lossy` reads the bytes as text, with a mark for what is not UTF-8.
+    return format!(
+        "{} is not in the fresh copy and no record explains it",
+        String::from_utf8_lossy(path)
+    );
+}
+
+/// What:
 ///  Compare two walked trees against the add's records and name the path that kept the tree when one does.
 /// Why:
 ///  A control can call this seam with folder facts it makes by hand,
@@ -100,16 +127,6 @@ pub(super) fn compare_walked_trees(
         restore,
         clean_removes,
     } = trees;
-    if fresh_root_entry.facts != current_root_entry.facts {
-        *kept = Some(KeptPathFact {
-            path: b".".to_vec(),
-            facts: Some(current_root_entry.facts.clone()),
-        });
-        return Err(format!(
-            "the root folder {} differs from the fresh copy",
-            clone_root.display()
-        ));
-    }
     let mut fresh_handled: BTreeSet<Vec<u8>> = BTreeSet::new();
     let mut current_handled: BTreeSet<Vec<u8>> = BTreeSet::new();
     if let Some(record) = left_out {
@@ -270,11 +287,16 @@ pub(super) fn compare_walked_trees(
             fresh_handled.insert(path.clone());
         }
     }
-    for (path, entry) in fresh.iter() {
-        if fresh_handled.contains(path) {
-            continue;
+    // What is new is named before what changed: a file written into a folder also changes that folder's times,
+    //  and the file is what a person looks for.
+    for (path, entry) in current.iter() {
+        if !current_handled.contains(path.as_slice()) && !fresh.contains_key(path.as_slice()) {
+            return Err(the_entry_no_record_explains(path, entry, kept));
         }
-        let Some(found) = current.get(path.as_slice()) else {
+    }
+    // What is gone is named next, for the same reason: taking a file out of a folder changes that folder's times.
+    for path in fresh.keys() {
+        if !fresh_handled.contains(path) && !current.contains_key(path.as_slice()) {
             *kept = Some(KeptPathFact {
                 path: path.clone(),
                 facts: None,
@@ -283,30 +305,45 @@ pub(super) fn compare_walked_trees(
                 "{} is missing from the clone",
                 String::from_utf8_lossy(path.as_slice())
             ));
-        };
-        if found.facts != entry.facts {
-            *kept = Some(KeptPathFact {
-                path: path.clone(),
-                facts: Some(found.facts.clone()),
-            });
-            return Err(format!(
-                "{} differs from the fresh copy",
-                String::from_utf8_lossy(path.as_slice())
-            ));
         }
-        current_handled.insert(path.clone());
+    }
+    // Files before folders among what changed. An array of two answers is walked in its order.
+    for folders in [false, true] {
+        for (path, entry) in fresh.iter() {
+            if entry.is_dir != folders || fresh_handled.contains(path) {
+                continue;
+            }
+            // Every entry left has a counterpart, so `if let Some(found)` only unwraps it.
+            if let Some(found) = current.get(path.as_slice())
+                && found.facts != entry.facts
+            {
+                *kept = Some(KeptPathFact {
+                    path: path.clone(),
+                    facts: Some(found.facts.clone()),
+                });
+                return Err(format!(
+                    "{} differs from the fresh copy",
+                    String::from_utf8_lossy(path.as_slice())
+                ));
+            }
+            current_handled.insert(path.clone());
+        }
     }
     for (path, entry) in current.iter() {
         if !current_handled.contains(path.as_slice()) {
-            *kept = Some(KeptPathFact {
-                path: path.clone(),
-                facts: Some(entry.facts.clone()),
-            });
-            return Err(format!(
-                "{} is not in the fresh copy and no record explains it",
-                String::from_utf8_lossy(path.as_slice())
-            ));
+            return Err(the_entry_no_record_explains(path, entry, kept));
         }
+    }
+    // The top folder is judged last: anything written at the top changes its times and was named by now.
+    if fresh_root_entry.facts != current_root_entry.facts {
+        *kept = Some(KeptPathFact {
+            path: b".".to_vec(),
+            facts: Some(current_root_entry.facts.clone()),
+        });
+        return Err(format!(
+            "the root folder {} differs from the fresh copy",
+            clone_root.display()
+        ));
     }
     return Ok(());
 }

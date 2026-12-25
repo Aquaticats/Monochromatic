@@ -74,7 +74,7 @@ use monochromatic_jsonc_edit::JsoncValue;
 /// ```ts
 /// function knownPolicyIds(): string;
 /// ```
-fn known_policy_ids() -> String {
+pub(crate) fn known_policy_ids() -> String {
     // What: `String::new()` is empty owned text; `mut` allows appending.
     // Why:  The list is built once, only on the failure path.
     //

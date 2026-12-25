@@ -756,14 +756,14 @@
       }
     },
     {
-      "name": "run-local-beam-gcloud-recorded-libvirt",
+      "name": "run-auto-recorded-libvirt",
       "operation": "deferred-origin-guest-driver",
       "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
       "input": {
         "argv": [
           "run",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "guest-a",
           "--log-dir",
@@ -814,7 +814,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/subject.tar.gz",
@@ -825,7 +825,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -836,7 +836,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -847,7 +847,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/deferred-origin-arm.log",

@@ -22,6 +22,10 @@ import {
   GCLOUD_CACHYOS_GUEST_ACCOUNT,
   labelListNamesCachyos,
 } from './cachyos-guest.ts';
+import {
+  OPEN_KVM_RULE,
+  OPEN_KVM_RULE_PATH,
+} from '../kvm-device-open-to-every-account.ts';
 import { customNeedsExtensions, } from './create-size-line.ts';
 import type {
   GcloudCreateAttempt,
@@ -177,17 +181,13 @@ function guestNameSetup(guestName: string,): readonly string[] {
 }
 
 /**
- The setup lines that let the account mvm logs in as open `/dev/kvm`.
-
- Ubuntu gives the device to root and the group `kvm` with mode 0660 and puts its
- login account in no such group (seen on 2026-12-25 on Google's Ubuntu 24.04). A
- udev rule is used in place of a group, because it holds from the first login on
- and also when the device appears later.
+ The setup lines that let the account mvm logs in as open `/dev/kvm`, before the
+ first login.
  */
 const OPEN_KVM_SETUP: readonly string[] = [
   'bootcmd:',
   '  - |',
-  '    echo \'KERNEL=="kvm", MODE="0666"\' > /etc/udev/rules.d/99-mvm-kvm.rules',
+  `    echo '${OPEN_KVM_RULE}' > ${OPEN_KVM_RULE_PATH}`,
   '    udevadm control --reload',
   '    udevadm trigger --name-match=kvm || true',
 ];
@@ -342,9 +342,18 @@ export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly s
    without `/dev/kvm`, so the plan holds only types that have it.
    */
   const nested = (attempt.nestedVirtualization === true) ? ['--enable-nested-virtualization',] : [];
+  /**
+   The graphics card the machine attaches, when the job needs one.
+   */
+  const accelerator = (attempt.graphicsCard === undefined)
+    ? []
+    : [`--accelerator=type=${attempt.graphicsCard
+      .type},count=${String(attempt.graphicsCard
+        .count,)}`,];
   if (attempt.custom === undefined) {
     return [
       `--machine-type=${attempt.machineType}`,
+      ...accelerator,
       ...nested,
     ];
   }
@@ -357,6 +366,7 @@ export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly s
     `--custom-memory=${String(custom.memoryGiB,)}GB`,
     `--custom-vm-type=${custom.vmType}`,
     ...((customNeedsExtensions(custom,)) ? ['--custom-extensions',] : []),
+    ...accelerator,
     ...nested,
   ];
 }
@@ -412,6 +422,35 @@ export function gcloudBoundedProvisioningArgs({
     '--instance-termination-action=DELETE',
     `--max-run-duration=${deleteAfter}`,
   ];
+}
+
+/**
+ The host-maintenance flag a compatible machine needs: a machine with a graphics
+ card cannot live-migrate, so Google Cloud's default `MIGRATE` is refused and
+ standard machines must say `TERMINATE` (Google's host-maintenance-policy guide,
+ read 2026-12-25; spot machines already default to and only allow `TERMINATE`).
+
+ @param attempt - attempt whose machine may carry a graphics card
+
+ @param model - provisioning model being asked for
+
+ @returns the maintenance policy flag, or none when the default fits
+
+ @example
+ ```ts
+ gcloudMaintenanceArgs({ attempt, model: 'STANDARD' }); // ['--maintenance-policy=TERMINATE'] for a card
+ ```
+ */
+export function gcloudMaintenanceArgs({
+  attempt,
+  model,
+}: {
+  readonly attempt: GcloudCreateAttempt;
+  readonly model: GcloudProvisioningModel;
+},): readonly string[] {
+  if ((attempt.graphicsCard === undefined) || (model !== 'STANDARD'))
+    return [];
+  return ['--maintenance-policy=TERMINATE',];
 }
 
 /**
@@ -503,6 +542,10 @@ export function gcloudCreateArgs({
         deleteAfter,
         model,
       },)),
+    ...gcloudMaintenanceArgs({
+      attempt,
+      model,
+    },),
     `--zone=${attempt.zone}`,
     ...projectArgs,
   ];

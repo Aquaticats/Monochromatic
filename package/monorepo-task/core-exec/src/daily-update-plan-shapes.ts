@@ -15,7 +15,7 @@ import {
 /**
  Repository-relative path of the environment launcher entry the plan runs.
  */
-export const ENVIRONMENT_LAUNCHER_SCRIPT = 'package/environment/launcher/src/bin/launcher.ts';
+export const ENVIRONMENT_LAUNCHER_SCRIPT = 'package/environment/launcher/bundle/node/bin.mjs';
 
 /**
  Milliseconds in one second.

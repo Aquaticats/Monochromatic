@@ -12,7 +12,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
-import { floorsInEffect, } from '../size-request.ts';
+import { containerAllocation, } from '../size-request.ts';
 import type { BeamTier, } from '../beam/config.ts';
 import {
   BeamCreateFailureError,
@@ -21,6 +21,7 @@ import {
   isNameTakenRefusal,
   isSharedSizeRefusal,
 } from '../beam/failure.ts';
+import { isRecord as isBeamRecord, } from '../beam/records.ts';
 import {
   maskBeamText,
   type BeamAnswer,
@@ -205,6 +206,48 @@ function isRoomRefusal(refusal: SandboxRefusal,): boolean {
 //region Create
 
 /**
+ The virtual CPUs and memory a Beam container sandbox is made with, which a
+ create asks Beam for and a `sizes` listing prints.
+
+ @param memoryGiB - memory the caller wrote, when any
+
+ @param vcpus - processors the caller wrote, when any
+
+ @returns the two numbers Beam is given: each one the caller wrote, and
+ {@link DEFAULT_CONTAINER_ALLOCATION}'s number for one left out or both
+
+ @example
+ ```ts
+ beamContainerAllocation({ vcpus: 2 }); // { memoryMiB: 8_192, vcpus: 2 }
+ ```
+ */
+export function beamContainerAllocation({
+  memoryGiB,
+  vcpus,
+}: {
+  readonly memoryGiB?: number;
+  readonly vcpus?: number;
+},): {
+  readonly memoryMiB: number;
+  readonly vcpus: number;
+} {
+  /**
+   The numbers this sandbox is made with.
+   */
+  const allocation = containerAllocation({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
+  },);
+  return {
+    memoryMiB: Math.max(
+      MINIMUM_SANDBOX_MEMORY_MIB,
+      Math.round(allocation.memoryGiB * MEBIBYTES_PER_GIBIBYTE),
+    ),
+    vcpus: allocation.vcpus,
+  };
+}
+
+/**
  Creates one Beam container sandbox and records where follow-up calls find it.
 
  @param name - machine name without mvm's prefix
@@ -267,40 +310,138 @@ export async function beamContainerCreate({
     },);
   }
   /**
-   Floors in effect for this request.
+   Numbers this sandbox is made at.
    */
-  const floors = floorsInEffect({
-    named: (vcpus === undefined) && (memoryGiB === undefined),
-    request: {
-      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-      ...((vcpus === undefined) ? {} : { vcpus, }),
-    },
+  const {
+    memoryMiB,
+    vcpus: allocatedVcpus,
+  } = beamContainerAllocation({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
   },);
+  /**
+   Beam's ID of the image the sandbox starts from, empty for Beam's default
+   image. Built last, so a request refused for another reason builds nothing.
+   */
+  const imageId = (image === PLAIN_CACHYOS_IMAGE_NAME) ? await beamCachyosPlainImageId() : '';
+  return await createSandboxFromImageId({
+    ...((cpuTier === undefined) ? {} : { cpuTier, }),
+    ...((forOneCommand === undefined) ? {} : { forOneCommand, }),
+    imageId,
+    logTag: beamContainerCreate.name,
+    memoryMiB,
+    name,
+    vcpus: allocatedVcpus,
+  },);
+}
+
+/**
+ Creates one Beam container sandbox from a chosen Beam image ID and records it,
+ for callers whose image is one an exact base image reference built.
+
+ @param imageId - Beam's ID of the image the sandbox starts from
+
+ @param name - machine name without mvm's prefix
+
+ @param forOneCommand - whether the sandbox is made for one command
+
+ @param vcpus - virtual CPUs the sandbox gets
+
+ @param memoryGiB - least memory in gibibytes, or omitted for the default floor
+
+ @returns what the sandbox was made with
+
+ @throws {@link ContainerRouteFailureError} or {@link BeamCreateFailureError} when Beam refuses
+
+ @example
+ ```ts
+ await beamContainerCreateFromImageId({ imageId: 'img-1', name: 'build-01', forOneCommand: true, vcpus: 8, memoryGiB: 8 });
+ ```
+ */
+export async function beamContainerCreateFromImageId({
+  forOneCommand,
+  imageId,
+  memoryGiB,
+  name,
+  vcpus,
+}: {
+  readonly forOneCommand?: boolean;
+  readonly imageId: string;
+  readonly memoryGiB?: number;
+  readonly name: string;
+  readonly vcpus?: number;
+},): Promise<CreatedMachine> {
+  validateBeamContainerName(name,);
+  /**
+   Numbers this sandbox is made at.
+   */
+  const {
+    memoryMiB,
+    vcpus: allocatedVcpus,
+  } = beamContainerAllocation({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
+  },);
+  return await createSandboxFromImageId({
+    ...((forOneCommand === undefined) ? {} : { forOneCommand, }),
+    imageId,
+    logTag: beamContainerCreateFromImageId.name,
+    memoryMiB,
+    name,
+    vcpus: allocatedVcpus,
+  },);
+}
+
+/**
+ Makes one sandbox from one image ID on the first capacity tier with room and
+ records where later calls find it.
+
+ @param cpuTier - capacity tier pinned, or omitted to ask every tier cheap first
+
+ @param forOneCommand - whether the sandbox is made for one command
+
+ @param imageId - Beam's ID of the image the sandbox starts from
+
+ @param logTag - logger tag for progress lines
+
+ @param memoryMiB - memory in mebibytes
+
+ @param name - machine name without mvm's prefix
+
+ @param vcpus - virtual CPUs
+
+ @returns what the sandbox was made with
+
+ @throws {@link ContainerRouteFailureError} or {@link BeamCreateFailureError} when Beam refuses
+ */
+async function createSandboxFromImageId({
+  cpuTier,
+  forOneCommand,
+  imageId,
+  logTag,
+  memoryMiB,
+  name,
+  vcpus: allocatedVcpus,
+}: {
+  readonly cpuTier?: BeamTier;
+  readonly forOneCommand?: boolean;
+  readonly imageId: string;
+  readonly logTag: string;
+  readonly memoryMiB: number;
+  readonly name: string;
+  readonly vcpus: number;
+},): Promise<CreatedMachine> {
   /**
    Logger scoped to this create.
    */
   const rl = tagged({
-    tag: beamContainerCreate.name,
+    tag: logTag,
     l,
   },);
   /**
    Full sandbox name.
    */
   const fullName = beamContainerName(name,);
-  /**
-   Memory Beam is asked for, in mebibytes.
-   */
-  const memoryMiB = Math.max(
-    MINIMUM_SANDBOX_MEMORY_MIB,
-    Math.round((floors.request
-      .memoryGiB
-      ?? 1) * MEBIBYTES_PER_GIBIBYTE),
-  );
-  /**
-   Beam's ID of the image the sandbox starts from, empty for Beam's default
-   image. Built last, so a request refused for another reason builds nothing.
-   */
-  const imageId = (image === PLAIN_CACHYOS_IMAGE_NAME) ? await beamCachyosPlainImageId() : '';
   /**
    The sandbox and the tier that had room for it.
    */
@@ -326,9 +467,7 @@ export async function beamContainerCreate({
         name: fullName,
         tier: candidate,
         ttlSeconds: (forOneCommand === true) ? BEAM_CONTAINER_ONE_COMMAND_TTL_SECONDS : BEAM_CONTAINER_TTL_SECONDS,
-        vcpus: floors.request
-          .vcpus
-          ?? 1,
+        vcpus: allocatedVcpus,
       },);
       if (answer.kind === 'made') {
         return {
@@ -370,9 +509,7 @@ export async function beamContainerCreate({
     memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
     prices,
     tier,
-    vcpus: floors.request
-      .vcpus
-      ?? 1,
+    vcpus: allocatedVcpus,
   },);
   /**
    Price words of the size line.
@@ -383,11 +520,18 @@ export async function beamContainerCreate({
   return {
     machineKind: 'container',
     notes: [`mvm: ${fullName} is a Beam container sandbox (beam-container) on the ${tier} tier at ${priceWords}`],
+    osFamily: 'linux',
     provider: 'beam-container',
     providerName: containerId,
-    sizeLine: `size ${String(floors.request
-      .vcpus
-      ?? 1,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox on the ${tier} tier at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
+    size: {
+      ...((hour === NO_PRICE_RATE) ? {} : { hourlyPrice: {
+        amount: hour,
+        currency: 'USD',
+      }, }),
+      memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
+      vcpus: allocatedVcpus,
+    },
+    sizeLine: `size ${String(allocatedVcpus,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox on the ${tier} tier at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
   };
 }
 

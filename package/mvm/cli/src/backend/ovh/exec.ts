@@ -10,6 +10,7 @@
  */
 
 import { ephemeralRun, } from '../ephemeral-run.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type { ExecResult, } from '../../exec.ts';
 import {
   type NetworkMode,
@@ -201,6 +202,8 @@ export async function ovhPull({
  @param vcpus - fewest virtual CPUs the fresh machine may have; a clone keeps
  the source's size, so a floor beside `from` is refused
  
+ @param needs - needs the job declared, which the fresh machine is made to meet
+ 
  @param network - whether the guest gets a network device; an OVHcloud instance is
  a machine the provider starts with a network interface, so `none` is refused here
 
@@ -220,14 +223,18 @@ export async function ovhPull({
 export function ovhRun({
   from,
   image,
+  measure,
   memoryGiB,
+  needs,
   network,
   vcpus,
   words,
 }: {
   readonly from?: string;
   readonly image?: string;
+  readonly measure?: boolean;
   readonly memoryGiB?: number;
+  readonly needs?: readonly VirtualMachineNeed[];
   readonly network?: NetworkMode;
   readonly vcpus?: number;
   readonly words: readonly string[];
@@ -241,7 +248,9 @@ export function ovhRun({
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
     ...((image === undefined) ? {} : { image, }),
+    ...((measure === undefined) ? {} : { measure, }),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((needs === undefined) ? {} : { needs, }),
     ...(network === undefined ? {} : { network, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
     words,
