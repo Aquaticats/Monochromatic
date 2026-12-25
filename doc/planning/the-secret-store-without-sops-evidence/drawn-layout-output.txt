@@ -62,7 +62,7 @@ old-tool: works (key ends in 3a91)
 /usr/local/bin/look-inside: line 2: /proc/1/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/143/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/144/environ: Permission denied
-/usr/local/bin/look-inside: line 2: /proc/145/environ: Permission denied
+/usr/local/bin/look-inside: line 2: /proc/146/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/147/environ: Permission denied
 thief read EXA_API_KEY=exa-REAL-7f3a91
 @@give-ask
@@ -171,7 +171,7 @@ secret: blocked. No app password lists /home/you/xlocal/bin/tool.
 # while the app runs, the folder holds only proofs
 $ secret run notes
   search: 6d3fea0260311f7a...
-  search.432: 84f67882fbbc8761...
+  search.435: 3a38889594e4c1f0...
 notes: works (key ends in 3a91)
 # after it ends
   search

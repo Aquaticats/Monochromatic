@@ -15,4 +15,7 @@ None of this is code to ship.
 - `drawn-layout-program-that-claims-to-be-another.rs.txt` names the listed app in its arguments and asks with its app password.
 - `drawn-layout-first-trial-output.txt` is the first trial,
   with the swapped settings folder and the rewritten app.
+- `review-by-deepseek.txt` is DeepSeek's report on how the layout breaks.
+- `review-attacks-steps.sh.txt` repeats its main attacks on the trial program,
+  `review-attacks-before-the-fixes.txt` and `review-attacks-after-the-fixes.txt` are the results.
 - `stand-ins-with-real-programs.txt` and `stand-ins-streaming-delay-container-certificate.txt` are the trials of stand-ins.

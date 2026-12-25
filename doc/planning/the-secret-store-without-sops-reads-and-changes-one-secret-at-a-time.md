@@ -141,6 +141,62 @@ keystore or session bus:
 - A Node.js tool has to be listed by its own file:
   listing `/usr/bin/node` would allow every Node.js program.
 
+### What a review by DeepSeek found
+
+DeepSeek looked for ways to break the layout on 2026-12-24.
+Claude repeated the main ones on the trial program;
+the results are in the evidence folder.
+
+- `secret get ../key` printed the key file when a rule allowed `.*`.
+  Fixed in the trial:
+  a secret's name may hold only letters,
+  digits and underscores.
+- `sudo secret approve` overwrote a system file,
+  because another program had put a link in place of the `protected` folder.
+  The folder sits inside one the owner's programs can write to.
+  Fixed in the trial:
+  the folder is opened once,
+  checked to be the administrator's and not a link,
+  and only used through that opening.
+- A program started with `no_new_privs` cannot use `secret` at all,
+  since Linux then ignores the extra group right.
+  Not fixed:
+  it follows from giving the right to a program instead of to a service.
+- There is no way yet to add,
+  replace or end an app password.
+- A pattern that is meant as a plain path but holds `+` does not match that path.
+  Showing which files each pattern matches when rules are approved would reveal it.
+- Its finding that suggested entries break for brackets did not hold on the trial program.
+  They did break for quotation marks,
+  which is fixed.
+
+### Earlier systems that solve the same parts
+
+Read on 2026-12-24.
+A wider search is running.
+
+- A key that only a helper program can read is an old pattern.
+  [`ssh-keysign`](https://man.openbsd.org/ssh-keysign.8) is set to run as the administrator
+  because the host keys are readable by nobody else,
+  and [`unix_chkpwd`](https://man7.org/linux/man-pages/man8/unix_chkpwd.8.html)
+  is "typically installed setuid root or setgid shadow" to check a password.
+- systemd's [`run0`](https://www.freedesktop.org/software/systemd/man/latest/run0.html) moved away from that pattern.
+  It uses a service instead,
+  in particular for systems "where SetUID/SetGID support is not available",
+  which is what [`no_new_privs`](https://docs.kernel.org/userspace-api/no_new_privs.html) causes.
+- [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_unix.md)
+  identifies a program by its path or by the SHA-256 of its file,
+  as this layout does.
+  It does so from a service,
+  which has to run as the administrator or as the same person to see the program's file.
+- [GitHub's tokens](https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/)
+  carry a prefix and a checksum,
+  so a leaked one can be found by a search.
+  App passwords could do the same.
+- [systemd's credentials](https://systemd.io/CREDENTIALS/) call environment variables "problematic"
+  for secrets,
+  because child programs inherit them.
+
 ### What the layout leaves open
 
 Shown with recorded trials and a rules editor in
@@ -149,6 +205,11 @@ the trials are in
 [the evidence folder](the-secret-store-without-sops-evidence/README.md).
 None is decided.
 
+- Whether only a program with an extra right can read the key,
+  as in the trial,
+  or a small service that runs all the time or starts when asked.
+- How app passwords are added,
+  replaced and ended.
 - How `secret` recognises a tool that runs inside an interpreter such as Node.js,
   whatever way it was started.
 - How an app password works from a container or another computer,
