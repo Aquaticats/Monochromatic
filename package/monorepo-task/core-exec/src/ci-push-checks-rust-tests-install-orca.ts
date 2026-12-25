@@ -6,11 +6,11 @@
 
  The compositor's `orca` control commands speak Orca 51's D-Bus interface, `org.gnome.Orca1.Service`, and its real-Orca
  tests expect Orca 51's utterances, in which a control's name and role are one. Ubuntu 26.04 ships Orca 50, which
- publishes `org.gnome.Orca.Service` (`src/orca/dbus_service.py` of tag 50.3) and speaks the two apart
- (`_speak_list` in `src/orca/speech.py` of tag 50.3, against `src/orca/speech_presenter.py` of tag 51.2). So the released
- source of Orca 51 is built with meson, as its `README.md` says, against the runner's own libraries, and installed under
- `/usr/local`, whose `bin` comes before `/usr/bin` on `PATH` and which the sandbox Orca runs in can read. The archive is
- checked against the checksums file GNOME publishes beside it.
+ publishes `org.gnome.Orca.Service` and there spoke the two apart
+ (`doc/troubleshooting/orca-50-has-no-orca1-dbus-service.md`). So the released source of Orca 51 is built with meson,
+ as its `README.md` says, against the runner's own libraries, and installed under `/usr/local`, whose `bin` comes before
+ `/usr/bin` on `PATH` and which the sandbox Orca runs in can read. The archive is checked against the checksums file
+ GNOME publishes beside it.
 
  A runner or a developer machine whose Orca is already 51 or newer gets nothing built. Outside GitHub Actions the program
  refuses to build, because the install writes system folders with `sudo`.
