@@ -71,12 +71,6 @@
   "package/pi-plugin/auto-mode": {
     "own-tests": "the module is a placeholder that exports nothing until the ground-up rebuild lands"
   },
-  "package/pi-shared/subagent-driver": {
-    "starts-the-command": {
-      "check-a-start-after-a-merge-to-the-drivers-source": "open gap found on 2026-12-24, no branch closes it: no test starts it",
-      "hold-the-write-and-sync-probe": "open gap found on 2026-12-24, no branch closes it: its test reads the unit that would start it"
-    }
-  },
   "package/pnpm-shadow/cli": {
     "rust-windows-clippy": "Unix only by design: src/lib.rs stops a Windows build with compile_error!"
   },

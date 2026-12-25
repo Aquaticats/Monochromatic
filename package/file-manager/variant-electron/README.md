@@ -63,7 +63,8 @@ and the main-process listing confinement from `dist/main`.
 ## Pure Wayland verification
 
 The boundary test builds a throwaway fixture directory tree,
-launches the app through `/usr/bin/env --unset=DISPLAY` inside the nested compositor,
+launches the app inside a headless nested compositor,
+with none of the desktop's variables,
 drives it purely with compositor keyboard input,
 and polls the state file the main process mirrors renderer
 state into (`MONOCHROMATIC_FILE_MANAGER_ELECTRON_STATE_PATH`),
@@ -73,6 +74,12 @@ The decisive assertions are `rootPinned: true` while `scrolledDown: true` (stick
 actually sticking) and `overlapCount: 0` (flow actually prevents overlap).
 A screenshot with the rail debug tint (`MONOCHROMATIC_FILE_MANAGER_ELECTRON_DEBUG_TINT`)
 is captured for visual comparison against the GTK original's `Y6L` lane overlays.
+
+## Speed
+
+The first window takes the time of the smallest Electron window:
+1.04 times on GitHub's runner on 2026-12-25 (373.3 ms against 360.5 ms).
+`test.wayland` fails when it takes more than 1.35 times.
 
 ## Environment variables
 

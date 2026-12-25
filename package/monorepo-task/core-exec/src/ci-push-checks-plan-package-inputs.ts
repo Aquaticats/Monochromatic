@@ -121,6 +121,7 @@ function tasksOfCheck(check: PushCheck,): readonly string[] {
 }
 
 /**
+/**
  The TypeScript type checks a job of the workflow runs among its own steps' `TASKS`, which the catalogue does not name,
  each with the check whose step runs it: the logger fuzz check and the toml-edit fuzz check. A publish to the private
  registry asks that check's record whether the type check passed.
@@ -145,12 +146,28 @@ export const CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS: ReadonlyMap<string, string> 
 ],);
 
 /**
- The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the type checks
- other checks' steps run, and the Android app's host checks, whose list is its own.
+ The test tasks a job runs among its own steps, which the catalogue does not name: the logger and toml-edit fuzz checks
+ and the host-evidence checks in the workflow, the Kotlin linter's publish workflow and the pnpr configuration drift
+ check.
+ */
+const TEST_TASKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
+  '//package/logger/core:test:burst-capacity',
+  '//package/toml-edit/core.conformance:test:conformance',
+  '//package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host',
+  '//package/test-harness/core-matrix:test',
+  '//package/search-fetch/pi-plugin:verify:extension',
+  '//package/linter/kotlin:verify:publication',
+  '//package/config/pnpr:check:config',
+];
+
+/**
+ The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the ones other
+ jobs' steps run, and the Android app's host checks, whose list is its own.
  */
 export const OTHER_CHECKS_TASKS: readonly string[] = [
   ...CHECK_CATALOGUE.flatMap(tasksOfCheck,),
   ...CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS.keys(),
+  ...TEST_TASKS_RUN_AMONG_OTHER_STEPS,
   ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
     return hostCheck.task;
   },),
@@ -278,6 +295,15 @@ export async function packageInputsOf({
       .endsWith('/Cargo.toml',);
   },);
   /**
+   What the container tests check can run, which the package tests check leaves to it.
+   */
+  const containerTasks = testableContainerTasksOf({
+    buildFiles,
+    rootBuildText,
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: CONTAINER_TEST_EXEMPTIONS,
+  },);
+  /**
    What the package tests check can test.
    */
   const testable = testedPackagesOf({
@@ -286,6 +312,7 @@ export async function packageInputsOf({
     rootBuildText,
     otherChecksTasks: OTHER_CHECKS_TASKS,
     exemptions: PACKAGE_TEST_EXEMPTIONS,
+    containerTasks,
   },);
   /**
    Reads files of the commit under test.
@@ -370,12 +397,7 @@ export async function packageInputsOf({
     },),
   };
   return {
-    testableContainerTasks: testableContainerTasksOf({
-      buildFiles,
-      rootBuildText,
-      otherChecksTasks: OTHER_CHECKS_TASKS,
-      exemptions: CONTAINER_TEST_EXEMPTIONS,
-    },),
+    testableContainerTasks: containerTasks,
     testableCrates: testedCratesOf({
       buildFiles,
       rootBuildText,

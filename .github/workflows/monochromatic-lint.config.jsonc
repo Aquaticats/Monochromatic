@@ -4,14 +4,9 @@
 // This file governs only the YAML in this directory: the nearest configuration wins, so the root
 // configuration does not apply here. The repository-pinned monochromatic-lint reads these YAML files
 // and checks every step's script against these rules.
-// Each ratchet block below holds one file at the worst step it has today: lower its numbers as the
-// scripts move into TypeScript, and delete the block once the file passes the default budgets
-// (2 lines and no banned construct). Raising a number needs the repository owner's approval.
+// Every workflow is held to the default budgets (2 lines and no banned construct): no file has a ratchet
+// block of its own, and adding one needs the repository owner's approval.
 // Design and measurements: doc/planning/workflow-shell-line-limit.md.
-//
-// Four blocks left on 2026-12-06 with the files they governed, deleted when .github/workflows/push-checks.yml
-// replaced the nine per-push workflows: advisory-core.yml, env-local-json.yml, forbidden-strings.yml and
-// logger-fuzz.yml. No number here was raised.
 [
   {
     "name": "shell-steps",
@@ -26,22 +21,6 @@
       "shell/no-dollar-paren": { "severity": "error" },
       "shell/no-backtick": { "severity": "error" },
       "shell/no-ampersand": { "severity": "error" },
-    },
-  },
-  {
-    "name": "shell-ratchet-npm-release-yml",
-    "files": ["npm-release.yml/*"],
-    "rules": {
-      "shell/no-dollar-paren": { "severity": "error", "max": 1 },
-      "shell/no-pipe": { "severity": "error", "max": 1 },
-    },
-  },
-  {
-    "name": "shell-ratchet-pnpr-publish-yml",
-    "files": ["pnpr-publish.yml/*"],
-    "rules": {
-      "shell/max-lines": { "severity": "error", "max": 3 },
-      "shell/no-pipe": { "severity": "error", "max": 1 },
     },
   },
 ]

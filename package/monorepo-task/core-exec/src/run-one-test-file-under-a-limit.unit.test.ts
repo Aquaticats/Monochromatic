@@ -269,7 +269,7 @@ async function run({
    */
   const recorded = await recordedIn(recordPath,);
   return {
-    status: typeof code === 'number' ? code : -1,
+    status: (typeof code) === 'number' ? code : -1,
     output: printed.join('',),
     milliseconds: performance.now() - startedAt,
     ...(recorded === '' ? {} : { left: Number(recorded,), }),

@@ -48,7 +48,7 @@ class LockedCacheLoadTest {
     private val openedBytes: ByteArray = "$savedUri\n$savedDisplay".toByteArray(Charsets.UTF_8)
 
     /** Plain session values whose selection still waits behind the sealed bytes. */
-    private val plainSession: Session = Session(positionSecs = 7.25, volume = 0.8f)
+    private val plainSession: Session = Session(positionSecs = 7.25)
 
     /** Starts every case from an empty session preference file and no ledger file. */
     @Before
@@ -175,7 +175,7 @@ class LockedCacheLoadTest {
             .putString(KEY_SELECTED_SEALED, KEPT_SEALED_TEXT)
             .putLong("position_bits", 7.25.toRawBits())
             .commit()
-        SessionStore.save(context, Session(selected = null, positionSecs = 0.0, volume = 0.5f), keepLockedSelection = true)
+        SessionStore.save(context, Session(selected = null, positionSecs = 0.0), keepLockedSelection = true)
         SessionStore.awaitPendingSaves()
         /** Preferences after the save that kept the locked selection. */
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -186,7 +186,6 @@ class LockedCacheLoadTest {
             Double.fromBits(preferences.getLong("position_bits", 0L)),
             0.0,
         )
-        assertEquals(0.5f, preferences.getFloat("volume", 1.0f), 0.0f)
         SessionStore.save(context, Session(selected = null), keepLockedSelection = false)
         SessionStore.awaitPendingSaves()
         assertNull("a resolved empty selection clears the stored sealed bytes", preferences.getString(KEY_SELECTED_SEALED, null))
@@ -202,7 +201,7 @@ class LockedCacheLoadTest {
             .commit()
         SessionStore.save(
             context,
-            Session(selected = null, positionSecs = 0.0, volume = 0.5f),
+            Session(selected = null, positionSecs = 0.0),
             keepLockedSelection = true,
         )
         SessionStore.awaitPendingSaves()

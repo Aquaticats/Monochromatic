@@ -28,6 +28,7 @@ import {
   buildDeclarationsOf,
   folderAddressesIn,
   packageInputsOf,
+  packageTestStartsOf,
   rootBuildImpactOf,
   rootBuildOfRange,
   rootImpactReadersOf,
@@ -1141,6 +1142,27 @@ await describe({
     describe({
       name: 'this repository\'s own root BUILD',
       children: [
+        it({
+          name: 'counts a package\'s other test tasks among what its run reaches',
+          fn: async () => {
+            const [first,] = TESTABLE.tested
+              .values();
+            if (first === undefined) throw new Error('the repository holds no package the check tests',);
+            expect(packageTestStartsOf({
+              folder: 'package/demo/one',
+              testable: {
+                ...TESTABLE,
+                tested: new Map([[
+                  'package/demo/one',
+                  {
+                    ...first,
+                    testTasks: ['//package/demo/one:test:scripts',],
+                  },
+                ],],),
+              },
+            },),).toContain('//package/demo/one:test.scripts',);
+          },
+        },),
         it({
           name: 'tests every package when what every run uses changes, and only a package when its list does',
           fn: async () => {

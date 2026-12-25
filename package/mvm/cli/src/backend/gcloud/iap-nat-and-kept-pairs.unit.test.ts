@@ -311,7 +311,7 @@ async function callsOf({
 
 await describe({
   name: 'Google Cloud IAP router and NAT pair',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'makes the pair in a region lacking one with the standing pair\'s settings, and a later run finds it',

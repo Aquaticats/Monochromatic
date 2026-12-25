@@ -53,6 +53,11 @@ const ELECTRON_WINDOW_TEST_NEEDS: readonly string[] = [
  */
 export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
+    folder: 'package/config/pnpr',
+    needs: ['apt:pandoc',],
+    reason: 'its check:docs task renders the README with pandoc',
+  },
+  {
     folder: 'package/electron-infra/app-counter',
     needs: ELECTRON_WINDOW_TEST_NEEDS,
     reason: 'its window test builds the nested compositor and runs the counter app in it',
@@ -84,9 +89,12 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/music-player/design',
     needs: [
-      'lfs:package/music-player/design/questions/evidence/command-md3-baseline-header-comparison.png,package/music-player/design/questions/render/command-md3-*.png,package/music-player/design/questions/render/search-cover-viewport-refinement-s200.png,package/music-player/design/questions/render/search-e2-complete-*.png,package/music-player/design/questions/render/search-floating-inner-results-light-s200.png,package/music-player/design/questions/render/search-selected-*.png',
+      'apt:imagemagick',
+      'tool:agent-browser',
+      'user-namespaces',
+      'lfs:package/music-player/design/questions/evidence/command-md3-baseline-header-comparison.png,package/music-player/design/questions/render/command-md3-*.png,package/music-player/design/questions/render/search-cover-viewport-refinement-s200.png,package/music-player/design/questions/render/search-e2-complete-*.png,package/music-player/design/questions/render/search-floating-inner-results-light-s200.png,package/music-player/design/questions/render/search-selected-*.png,package/music-player/design/questions/evidence/cover-picker-revisit-*,package/music-player/design/questions/evidence/feedback-overlay-*,package/music-player/design/questions/evidence/first-run-access-*,package/music-player/design/questions/evidence/scan-indicator-*,package/music-player/design/questions/evidence/search-filename-actual-*,package/music-player/design/questions/evidence/search-filename-comparison-*,package/music-player/design/questions/evidence/settings-pane-*,package/music-player/design/questions/evidence/template-editor-*,package/music-player/design/questions/evidence/track-menu-*',
     ],
-    reason: 'its checks of the selected question page, the command questionnaire and the crease floor question read captures, which the repository keeps in Git LFS',
+    reason: 'its page tests read screenshots with ImageMagick, its render test opens the offline pages with agent-browser, whose Chrome sandbox needs a user namespace, and its checks of the question pages read captures, which the repository keeps in Git LFS: the patterns name the captures a trace of those tests saw them open',
   },
   {
     folder: 'package/music-player/readme-gallery',
@@ -135,8 +143,17 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/wg/cli-quicker',
-    needs: ['task://package/logger/core:build',],
-    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees',
+    needs: [
+      'task://package/logger/core:build',
+      'user-namespaces',
+      'apt:wireguard-tools',
+    ],
+    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees, and its integration tests make user and network namespaces of their own and run wg in them',
+  },
+  {
+    folder: 'package/ssg/aquati.cat',
+    needs: ['tool:caddy',],
+    reason: 'its test:caddy-block task serves the checked-in site block with the locked caddy',
   },
   {
     folder: 'package/typeface/aquaticat',

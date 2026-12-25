@@ -1296,7 +1296,6 @@ class PlayerController(private val engine: AudioEngine) {
     //     selected: this.currentUri(),
     //     selectedDisplay: this.currentDisplayPath(),
     //     positionSecs: this.engine.positionSec(),
-    //     volume: this.uiState.volume,
     //     playbackMode: this.queue.playbackMode(),
     //   });
     // }
@@ -1327,7 +1326,6 @@ class PlayerController(private val engine: AudioEngine) {
         selectedGain = currentSelectedGain(),
         // A track waiting for its volume keeps the place it had, whatever the engine answers meanwhile.
         positionSecs = positionSec(),
-        volume = uiState.volume,
         playbackMode = queue.playbackMode(),
     )
 
@@ -1367,20 +1365,16 @@ class PlayerController(private val engine: AudioEngine) {
     // What:     `fun applySettings(session: Session) { ... }` declares a public method taking a
     //           saved session, block body, `Unit` return.
     // Why:      The settings-only half of the old `restoreLibrary`, applied EARLY (before the
-    //           streaming load starts) so shuffle, repeat, and volume are correct from the first
-    //           frame and serve as the baseline the user can override mid-load. This is safe to
-    //           apply before any tracks exist and before the terminal track load because: volume
-    //           is a persistent gain on the engine that a later `engine.load` does not reset, and
-    //           shuffle is a stored mode field the queue re-reads on every `setTracks`/`playIndex`,
-    //           so setting the mode on an empty queue still yields the correct scope once tracks
-    //           arrive.
+    //           streaming load starts) so the playback mode is correct from the first frame and
+    //           serves as the baseline the user can override mid-load. This is safe to apply before
+    //           any tracks exist and before the terminal track load because shuffle is a stored mode
+    //           field the queue re-reads on every `setTracks`/`playIndex`, so setting the mode on an
+    //           empty queue still yields the correct scope once tracks arrive.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // applySettings(session) {
     //   this.queue.setPlaybackMode(session.playbackMode);
-    //   this.engine.setVolume(session.volume);
-    //   this.uiState = { ...this.uiState, volume: session.volume };
     // }
     // ```
     /**
@@ -1390,25 +1384,6 @@ class PlayerController(private val engine: AudioEngine) {
     fun applySettings(session: Session) {
         // Restore one mode before tracks arrive; later scope rebuilds read this value.
         queue.setPlaybackMode(session.playbackMode)
-        // What:     `engine.setVolume(session.volume)` applies the saved gain to the engine.
-        // Why:      Restore the user's volume from the first frame; this persistent gain survives
-        //           the terminal `engine.load`, so applying it early is safe.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.engine.setVolume(session.volume);
-        // ```
-        engine.setVolume(session.volume)
-        // What:     `uiState = uiState.copy(volume = session.volume)` reassigns `uiState` to a copy
-        //           with the saved volume (via the data-class `copy` + the Compose delegate).
-        // Why:      Make the slider match the engine immediately; `beginLoad`'s following `refresh`
-        //           carries this volume into the loading snapshot.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.uiState = { ...this.uiState, volume: session.volume };
-        // ```
-        uiState = uiState.copy(volume = session.volume)
     }
 
     // What:     `private fun restoreSelectedTrack(built: BuiltLibrary, session: Session, feedSearch: Boolean)`
@@ -1640,6 +1615,7 @@ class PlayerController(private val engine: AudioEngine) {
         tracks: List<Track>,
         followCurrent: Boolean = true,
         since: LibraryAsItWas = libraryNow(),
+        keepFolders: Boolean = false,
     ) {
         /** The list to install, brought up to the library of [from]. */
         var wanted: List<Track> = tracks
@@ -1678,7 +1654,7 @@ class PlayerController(private val engine: AudioEngine) {
                 if (sameLibrary(listed, now.uris, now.paths) && (newer == null || packed?.takeFactsOf(newer) == true)) {
                     null
                 } else {
-                    buildLibrary(listed, playingUri)
+                    buildLibrary(listed, playingUri, keepFolders)
                 }
             }
             if (built == null) {
@@ -2728,39 +2704,6 @@ class PlayerController(private val engine: AudioEngine) {
         onStateChanged?.invoke()
     }
 
-    // What:     `fun setVolume(volume: Float) { ... }` declares a public method taking a
-    //           `Float` gain (32-bit; sibling `Double` is 64-bit, but the audio API works in
-    //           32-bit floats), block body, `Unit`.
-    // Why:      Set the output gain.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // setVolume(volume: number): void { ... }
-    // ```
-    /**
-     * Defines set volume behavior for this music-player component; the TypeScript-oriented notes above explain
-     * its call shape and effects.
-     */
-    fun setVolume(volume: Float) {
-        // What:     `engine.setVolume(volume)` applies the gain to the engine.
-        // Why:      Change the actual output level.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.engine.setVolume(volume);
-        // ```
-        engine.setVolume(volume)
-        // What:     `uiState = uiState.copy(volume = volume)` reassigns `uiState` to a copy
-        //           with the new `volume` (via the data-class `copy` + the Compose delegate).
-        // Why:      Reflect the new volume in the UI snapshot without rebuilding everything.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.uiState = { ...this.uiState, volume };
-        // ```
-        uiState = uiState.copy(volume = volume)
-    }
-
     // What:     `fun positionSec(): Double` declares a public method
     //           returning a `Double`, as an EXPRESSION body that returns the engine's
     //           current position.
@@ -3021,11 +2964,21 @@ class PlayerController(private val engine: AudioEngine) {
         //   ? [detached]
         //   : this.snapshotItems.itemsFor({ order, display, uris: this.uris, artists: this.trackArtists, part });
         // ```
+        /** The visit showing as the snapshot is built, or null for the person's own library. */
+        val showingVisit: OutsideVisit? = visit
+        /** Folder line beside the artist: the virtual folder's name while one shows, else null. */
+        val folderLine: String? = if (showingVisit != null && showingVisit.folder == null) OPENED_SONGS_NAME else null
         /** Timeline rows: the one shown song, or the part of the library's playback order. */
         val items: List<SnapshotItem> = if (detached != null) {
             listOf(detached)
         } else if (held != null && heldPosition < 0) {
-            snapshotItems.itemsFor(order = listOf(held), display = display, uris = uris, artists = trackArtists)
+            snapshotItems.itemsFor(
+                order = listOf(held),
+                display = display,
+                uris = uris,
+                artists = trackArtists,
+                folderLine = folderLine,
+            )
         } else {
             snapshotItems.itemsFor(
                 order = order,
@@ -3033,6 +2986,7 @@ class PlayerController(private val engine: AudioEngine) {
                 uris = uris,
                 artists = trackArtists,
                 part = part,
+                folderLine = folderLine,
             )
         }
         // What:     `return PlaybackSnapshot( ... )` constructs and returns the snapshot with
@@ -3052,7 +3006,6 @@ class PlayerController(private val engine: AudioEngine) {
         //   items,
         //   currentIndex: this.queue.cursorPosition(),
         //   playWhenReady: this.engine.playWhenReady(),
-        //   volume: this.uiState.volume,
         //   durationMs: Math.trunc(this.durationSec() * MILLIS_PER_SEC),
         //   positionMs: Math.trunc(this.positionSec() * MILLIS_PER_SEC),
         // };
@@ -3089,14 +3042,6 @@ class PlayerController(private val engine: AudioEngine) {
             // playWhenReady: this.engine.playWhenReady(),
             // ```
             playWhenReady = engine.playWhenReady(),
-            // What:     `volume = uiState.volume` passes the current gain by name.
-            // Why:      Informational volume for external surfaces.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // volume: this.uiState.volume,
-            // ```
-            volume = uiState.volume,
             // What:     `durationMs = (durationSec() * MILLIS_PER_SEC).toLong()` converts the
             //           duration seconds to a `Long` milliseconds (multiply by 1000.0, then
             //           `.toLong()` truncates).
@@ -3781,7 +3726,6 @@ class PlayerController(private val engine: AudioEngine) {
         //   currentIndex: current,
         //   playing: this.isPlaying,
         //   playbackMode: this.queue.playbackMode(),
-        //   volume: this.uiState.volume,
         //   queueSize: this.queue.len(),
         //   loading: this.isLoading,
         // };
@@ -3862,15 +3806,6 @@ class PlayerController(private val engine: AudioEngine) {
             playing = isPlaying,
             // Mirror the one queue mode into the single-select control.
             playbackMode = queue.playbackMode(),
-            // What:     `volume = uiState.volume` carries the current volume forward by name
-            //           (reading the OLD snapshot's volume).
-            // Why:      Preserve the gain across the rebuild.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // volume: this.uiState.volume,
-            // ```
-            volume = uiState.volume,
             // What:     `measures = uiState.measures` carries the read track measures forward by name.
             // Why:      A rebuild of the snapshot must not drop the peaks and durations already read.
             //

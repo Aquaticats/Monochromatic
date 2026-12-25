@@ -64,6 +64,26 @@ pub fn toolchain_path_env(
     scope: &Scope,
     env: &EnvMap,
 ) -> BTreeMap<String, String> {
+    return toolchain_path_env_leading(scope, env, &[]);
+}
+
+/// What:
+/// The same environment as `toolchain_path_env`,
+/// with `leading` put at the front of `PATH` before the scope's manager directories and the inherited list.
+/// Why:
+/// The `uv` route gives a build that may not compile a folder of refusing compiler stand-ins first on `PATH`,
+/// and building the list here keeps that folder before every system compiler
+/// and before the scope's own exposure and toolchain directories.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function toolchainPathEnvLeading(scope: Scope, env: EnvMap, leading: string[]): Record<string, string>
+/// ```
+pub fn toolchain_path_env_leading(
+    scope: &Scope,
+    env: &EnvMap,
+    leading: &[PathBuf],
+) -> BTreeMap<String, String> {
     // What: `env.all().clone()` copies every variable of the given environment into the map the program gets.
     // Why: A program this tool starts has to see the same variables as the command that started it,
     // except the three this function sets.
@@ -74,7 +94,7 @@ pub fn toolchain_path_env(
     // ```
     let mut merged: BTreeMap<String, String> = env.all().clone();
     merged.insert("HOME".to_string(), scope.home.to_string_lossy().to_string());
-    merged.insert("PATH".to_string(), program_path(scope, env, &[]));
+    merged.insert("PATH".to_string(), program_path(scope, env, leading));
     return merged;
 }
 

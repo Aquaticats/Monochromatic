@@ -54,6 +54,7 @@ import {
   CRASH_STATUS,
   playPrompt,
 } from './stand-in-pi-prompt-plays-fixture.ts';
+import { playLastStretchAbort, } from './stand-in-pi-last-stretch-plays-fixture.ts';
 import {
   answer,
   answerAndExit,
@@ -300,6 +301,13 @@ async function actOnCommand({
     if ((parsed.id === 'dialog-1') && (parsed.cancelled === true)) {
       emit({ type: 'agent_settled', },);
     }
+    return;
+  }
+  if ((parsed.type === 'abort') && (await playLastStretchAbort(parsed,))) {
+    return;
+  }
+  if ((parsed.type === 'abort') && (scenario === 'clock-notice-then-turn')) {
+    answer({ id: parsed.id, },);
     return;
   }
   if ((parsed.type === 'prompt') || (parsed.type === 'steer')) {

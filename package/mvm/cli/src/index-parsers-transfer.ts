@@ -76,7 +76,7 @@ export const pushCmd: SubcommandParser = command(
       };
     },
   ),
-  { brief: message`Copy a file from the host into a running VM`, },
+  { brief: message`Copy a file from the host into a running VM; a Google Cloud path below /root is written as root`, },
 );
 
 /**
@@ -106,7 +106,7 @@ export const pullCmd: SubcommandParser = command(
       };
     },
   ),
-  { brief: message`Copy a file from a running VM to the host`, },
+  { brief: message`Copy a file from a running VM to the host; a Google Cloud path below /root is read as root`, },
 );
 
 //endregion Subcommand parsers

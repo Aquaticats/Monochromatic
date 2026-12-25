@@ -56,7 +56,7 @@ import dev.monochromatic.musicplayer.core.TemplatePreviewTrack
 // type PlayerUiState = Readonly<{
 //   pageLabels: readonly string[]; selectedPage: number;
 //   pageItems: readonly PageEntry[]; currentIndex: number | null;
-//   playing: boolean; playbackMode: PlaybackMode; volume: number;
+//   playing: boolean; playbackMode: PlaybackMode;
 //   queueSize: number; loading: boolean;
 // }>;
 // ```
@@ -122,9 +122,6 @@ data class PlayerUiState(
     val playing: Boolean = false,
     /** Single selected behavior for completion and transport. */
     val playbackMode: PlaybackMode = PlaybackMode.IN_ORDER,
-
-    /** Output gain from zero to one. */
-    val volume: Float = 1.0f,
 
     /** Total loaded-track count. */
     val queueSize: Int = 0,

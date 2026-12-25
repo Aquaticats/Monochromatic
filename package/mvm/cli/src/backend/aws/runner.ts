@@ -38,33 +38,30 @@ const l = tagged({ tag: 'mvm', },);
 const inLine = createCallLine(availableParallelism(),);
 
 /**
- Runs one `aws` call and answers the JSON it printed.
+ Runs one `aws` call and answers what it printed.
 
  @param args - service, operation and their options
 
  @param region - region the call asks
 
- @returns the parsed JSON value
+ @returns the words on standard output, and the call as messages name it
 
  @throws {@link AwsSignInError} when nobody is signed in or the sign-in has ended
 
- @throws {@link AwsCallError} when the call fails, does not end before its
- deadline, or prints something that is not JSON
+ @throws {@link AwsCallError} when the call fails or does not end before its deadline
 
  @throws {@link ExecutableNotFoundError} when the `aws` command cannot be started
-
- @example
- ```ts
- const regions = await runAws({ args: ['ec2', 'describe-regions'], region: 'us-east-1' });
- ```
  */
-export async function runAws({
+async function printedByAws({
   args,
   region,
 }: {
   readonly args: readonly string[];
   readonly region: string;
-},): Promise<unknown> {
+},): Promise<{
+  readonly printed: string;
+  readonly what: string;
+}> {
   /**
    Profile every call names, or empty text.
    */
@@ -119,11 +116,55 @@ export async function runAws({
       what,
     },);
   }
+  return {
+    printed: answer.stdout,
+    what,
+  };
+}
+
+/**
+ Runs one `aws` call and answers the JSON it printed.
+
+ @param args - service, operation and their options
+
+ @param region - region the call asks
+
+ @returns the parsed JSON value
+
+ @throws {@link AwsSignInError} when nobody is signed in or the sign-in has ended
+
+ @throws {@link AwsCallError} when the call fails, does not end before its
+ deadline, or prints something that is not JSON
+
+ @throws {@link ExecutableNotFoundError} when the `aws` command cannot be started
+
+ @example
+ ```ts
+ const regions = await runAws({ args: ['ec2', 'describe-regions'], region: 'us-east-1' });
+ ```
+ */
+export async function runAws({
+  args,
+  region,
+}: {
+  readonly args: readonly string[];
+  readonly region: string;
+},): Promise<unknown> {
+  /**
+   What the command printed.
+   */
+  const {
+    printed,
+    what,
+  } = await printedByAws({
+    args,
+    region,
+  },);
   try {
     /**
      The JSON value the command printed.
      */
-    const parsed: unknown = JSON.parse(answer.stdout,);
+    const parsed: unknown = JSON.parse(printed,);
     return parsed;
   }
   catch (error: unknown) {
@@ -131,4 +172,34 @@ export async function runAws({
     l.debug(`aws ${what}: ${Error.isError(error,) ? error.name : 'parse failure'}`,);
     throw new AwsCallError(`aws ${what} printed something that is not JSON`,);
   }
+}
+
+/**
+ Runs one `aws` call whose answer mvm does not read: several operations answer
+ nothing at all, and the command then prints nothing.
+
+ @param args - service, operation and their options
+
+ @param region - region the call asks
+
+ @throws {@link AwsSignInError} when nobody is signed in or the sign-in has ended
+
+ @throws {@link AwsCallError} when the call fails or does not end before its deadline
+
+ @example
+ ```ts
+ await tellAws({ args: ['ec2', 'wait', 'instance-terminated', '--instance-ids', 'i-0'], region: 'us-east-1' });
+ ```
+ */
+export async function tellAws({
+  args,
+  region,
+}: {
+  readonly args: readonly string[];
+  readonly region: string;
+},): Promise<void> {
+  await printedByAws({
+    args,
+    region,
+  },);
 }

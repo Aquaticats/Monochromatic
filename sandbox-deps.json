@@ -1231,6 +1231,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/pi-plugin-guardrail": {
+        "kind": "workspace",
+        "path": "package/pi-plugin/guardrail"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -1546,6 +1550,32 @@
       "@monochromatic-dev/or-throw-core": {
         "kind": "workspace",
         "path": "package/or-throw/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
+    "package/computer-load/core": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -2892,6 +2922,18 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
+      },
+      "remark-parse": {
+        "kind": "store",
+        "version": "11.0.0"
+      },
+      "remark-rehype": {
+        "kind": "store",
+        "version": "11.1.2"
+      },
+      "unified": {
+        "kind": "store",
+        "version": "11.0.5"
       }
     },
     "package/forbidden-strings/cli.fuzz": {
@@ -4199,6 +4241,10 @@
         "kind": "workspace",
         "path": "package/caught-value/core"
       },
+      "@monochromatic-dev/computer-load-core": {
+        "kind": "workspace",
+        "path": "package/computer-load/core"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -5193,6 +5239,10 @@
         "kind": "workspace",
         "path": "package/caught-value/core"
       },
+      "@monochromatic-dev/computer-load-core": {
+        "kind": "workspace",
+        "path": "package/computer-load/core"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -5220,6 +5270,10 @@
       "@monochromatic-dev/pi-shared-extension-verification": {
         "kind": "workspace",
         "path": "package/pi-shared/extension-verification"
+      },
+      "@monochromatic-dev/shell-argument-core": {
+        "kind": "workspace",
+        "path": "package/shell-argument/core"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
