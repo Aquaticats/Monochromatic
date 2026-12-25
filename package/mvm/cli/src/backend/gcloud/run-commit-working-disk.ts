@@ -74,14 +74,13 @@ export function workingSnapshotNameOf(templateName: string,): string {
 
  @param workingDiskName - name of the working disk to create
 
-
  @returns the working disk name
 
  @throws Error when snapshotting, creating the working disk or deleting the snapshot fails
 
  @example
  ```ts
- await copyKeptGcloudDisk({ candidate, hostMark, keptDisk, project, rl, templateName, workingDiskName, zones });
+ await copyKeptGcloudDisk({ candidate, hostMark, keptDisk, project, rl, templateName, workingDiskName });
  ```
  */
 export async function copyKeptGcloudDisk({

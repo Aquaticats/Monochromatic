@@ -146,32 +146,30 @@ export function createGcloudRunCommitPort({
         rl,
         templateSaved,
       },);
-      if (state?.snapshotName !== undefined) {
-        if (templateSaved && (state !== undefined)) {
-          try {
-            await publishGcloudRunCommitTemplate({
-              ...((state.diskType === undefined) ? {} : { diskType: state.diskType, }),
-              oldDiskName: state.diskName,
-              project: state.project,
-              rl,
-              snapshotName: state.snapshotName,
-              templateDiskName: state.templateDiskName ?? templateDiskNameOf(state.templateName,),
-              templateName: state.templateName,
-              zone: state.zone,
-              zones: state.zones,
-            },);
-          }
-          catch (error: unknown) {
-            rl.info(`could not publish the run-commit template ${state.templateName}: ${String(error)}`,);
-          }
-        }
-        else {
-          await deleteSnapshotQuietly({
-            name: state.snapshotName,
+      if (state?.snapshotName !== undefined && templateSaved) {
+        try {
+          await publishGcloudRunCommitTemplate({
+            ...((state.diskType === undefined) ? {} : { diskType: state.diskType, }),
+            oldDiskName: state.diskName,
             project: state.project,
             rl,
+            snapshotName: state.snapshotName,
+            templateDiskName: state.templateDiskName ?? templateDiskNameOf(state.templateName,),
+            templateName: state.templateName,
+            zone: state.zone,
+            zones: state.zones,
           },);
         }
+        catch (error: unknown) {
+          rl.info(`could not publish the run-commit template ${state.templateName}: ${String(error)}`,);
+        }
+      }
+      else if (state?.snapshotName !== undefined) {
+        await deleteSnapshotQuietly({
+          name: state.snapshotName,
+          project: state.project,
+          rl,
+        },);
       }
     },
     fullNameOf(name: string,): string {
