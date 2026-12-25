@@ -93,10 +93,10 @@ fn only_the_compile_option_lets_an_install_start_a_build() {
             .expect("start chromapm");
     };
     let without = install(&["install"]);
-    let said = String::from_utf8_lossy(&without.stdout).to_string()
+    let refusal = String::from_utf8_lossy(&without.stdout).to_string()
         + &String::from_utf8_lossy(&without.stderr);
-    assert!(said.contains("--compile-on-this-computer"), "{said}");
-    assert!(!calls.exists(), "cargo was started: {said}");
+    assert!(refusal.contains("--compile-on-this-computer"), "{refusal}");
+    assert!(!calls.exists(), "cargo was started: {refusal}");
     let with = install(&["install", "--compile-on-this-computer"]);
     let said =
         String::from_utf8_lossy(&with.stdout).to_string() + &String::from_utf8_lossy(&with.stderr);
