@@ -2,9 +2,10 @@
  The package tests of a publish to pnpr, for one shard: each planned package built, type checked and tested by the push
  checks' own code, then packed into the tarball the publish job uploads.
 
- A package is green only when what a push runs for it passed and the built files of its tarball are the bytes it was
- tested with. The tarball is packed once the package is built and before its tests start, so nothing a test writes into
- the package folder can reach it, and its built files are compared again after the tests.
+ A package is green when what a push runs for it passed and it could be packed. The tarball is packed once the package is
+ built and before its tests start. A test task may build its package again before it runs, and not every build writes the
+ same bytes twice (one records a live listing with the time), so the built files are compared after the tests, and a
+ package whose run left other ones is packed again, from the files the tests loaded.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -36,7 +37,10 @@ import {
 } from './ci-push-checks-package-tests-task.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import { PACKAGE_TEST_OWN_BUILDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
-import { sayOnStandardError, } from './github-actions-step-support.ts';
+import {
+  say,
+  sayOnStandardError,
+} from './github-actions-step-support.ts';
 
 //region What the shard reports
 
@@ -80,11 +84,6 @@ const NO_TEST_FILE_MARKER = ' runs no file: ';
  Why a package with a type check and no test is untested.
  */
 const ONLY_TYPE_CHECKED = 'its BUILD declares no test.unit target, so only its type check ran';
-
-/**
- Why a package whose tests changed its built files is red.
- */
-const BUILT_FILES_CHANGED = 'its tests left other built files than the packed ones, so what was tested is not what publishes';
 
 /**
  Why a package with neither is untested.
@@ -205,10 +204,6 @@ export async function testAndPackPackages({
    */
   const packed = new Map<string, string>();
   /**
-   What else makes a package red or untested, found while its tests ran.
-   */
-  const differing = new Map<string, readonly string[]>();
-  /**
    Packages whose test task ran no test file.
    */
   const ranNothing = new Map<string, string>();
@@ -248,6 +243,26 @@ export async function testAndPackPackages({
      Whether the package tests already built the package by its `build` target.
      */
     const built = runsUnitTests(folder,) && ownBuilds.includes('build',);
+    await packTarball({
+      folder,
+      build: !built,
+    },);
+  }
+
+  /**
+   Writes one package's tarball and keeps how that went.
+
+   @param folder - the package folder
+
+   @param build - whether to build the package first
+   */
+  async function packTarball({
+    folder,
+    build,
+  }: {
+    readonly folder: string;
+    readonly build: boolean;
+  },): Promise<void> {
     /**
      How the packing program went.
      */
@@ -257,13 +272,39 @@ export async function testAndPackPackages({
         outputDirectory,
         tarballNameOf(folder,),
       ),
-      build: !built,
+      build,
       cwd,
     },);
     packed.set(
       folder,
       run.status === 0 ? '' : `it could not be built and packed (exit status ${String(run.status,)})`,
     );
+  }
+
+  /**
+   Packs a package again when its test run left other built files than the ones its tarball holds, without building it,
+   so the tarball holds what the tests loaded.
+
+   @param folder - the package folder
+   */
+  async function packAgainIfRebuilt(folder: string,): Promise<void> {
+    /**
+     Built files that are no longer the packed ones.
+     */
+    const changed = await differences({
+      folder,
+      tarball: join(
+        outputDirectory,
+        tarballNameOf(folder,),
+      ),
+      cwd,
+    },);
+    if (changed.length === 0) return;
+    say(`::warning::${folder}: its test run left other built files than the ones packed before it (${changed.join('; ',)}), so it is packed again from the files the tests left`,);
+    await packTarball({
+      folder,
+      build: false,
+    },);
   }
 
   /**
@@ -340,17 +381,7 @@ export async function testAndPackPackages({
         await forItsOwnSake({
           folder,
           step: async function compareAfterTheTests(): Promise<void> {
-            differing.set(
-              folder,
-              await differences({
-                folder,
-                tarball: join(
-                  outputDirectory,
-                  tarballNameOf(folder,),
-                ),
-                cwd,
-              },),
-            );
+            await packAgainIfRebuilt(folder,);
           },
         },);
       return run;
@@ -389,19 +420,15 @@ export async function testAndPackPackages({
       },
     },);
     /**
-     Built files its tests changed after it was packed.
-     */
-    const changed = differing.get(folder,) ?? [];
-    /**
      Why packing failed, or an empty string.
      */
     const unpackable = packed.get(folder,) ?? '';
-    if ((unpackable !== '') || (changed.length > 0)) {
+    if (unpackable !== '') {
       results.push({
         folder,
         verdict: 'red',
-        reason: unpackable === '' ? BUILT_FILES_CHANGED : unpackable,
-        failingLines: changed,
+        reason: unpackable,
+        failingLines: [],
         tarball: '',
         untested: '',
       },);

@@ -385,16 +385,24 @@ await describe({
           },
         },),
         it({
-          name: 'holds back a package whose tests left other built files than its tarball holds',
+          name: 'packs a package again, without building it, when its test run left other built files',
           fn: async () => {
             await using checkout = await scratchCheckout({ 'package/a/core/BUILD': TEST_TARGET, },);
-            const { results, } = await runShard({
+            const {
+              steps,
+              results,
+            } = await runShard({
               root: checkout.root,
               folders: ['package/a/core',],
               behaviors: { 'package/a/core': { changed: ['dist/final/index.mjs differs from the tarball\'s',], }, },
             },);
-            expect(results[0]?.verdict,).toBe('red',);
-            expect(results[0]?.failingLines,).toStrictEqual(['dist/final/index.mjs differs from the tarball\'s',],);
+            expect(steps,).toStrictEqual([
+              'pack package/a/core after building it',
+              'test package/a/core',
+              'compare package/a/core',
+              'pack package/a/core',
+            ],);
+            expect(results[0]?.verdict,).toBe('green',);
           },
         },),
         it({
