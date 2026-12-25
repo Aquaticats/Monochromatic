@@ -150,6 +150,10 @@ export type MvmArgs =
       screen?: ScreenMode;
       vcpus?: number;
       /**
+       Whether to leave the run report lines off standard error.
+       */
+      quietReport?: boolean;
+      /**
        Words the caller gave after `--`, read exactly as `exec` reads its own.
        */
       words: readonly string[];
@@ -166,6 +170,10 @@ export type MvmArgs =
        Guest files to copy to the caller's working folder before the machine is destroyed.
        */
       pull?: readonly string[];
+      /**
+       Whether to leave the run report lines off standard error.
+       */
+      quietReport?: boolean;
       /**
        Words the caller gave after `--`, read as `run` reads its own.
        */
