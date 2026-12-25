@@ -82,7 +82,7 @@ pub(crate) fn follow(app: &AppWindow) -> Following {
 fn into_the_window(window: Weak<AppWindow>) -> impl Fn(bool) + Send + 'static {
     return move |less| {
         tracing::info!(less, "the system's reduced motion setting");
-        if let Err(error) = window.upgrade_in_event_loop(move |window| answered(&window, less)) {
+        if let Err(error) = window.upgrade_in_event_loop(move |app| answered(&app, less)) {
             tracing::debug!(%error, "the window is gone, so it is not told about motion");
         }
     };
@@ -102,10 +102,12 @@ pub(crate) fn answered(window: &AppWindow, less: bool) {
 /// `let_small_animations_run` covers the events that arrive before that.
 #[must_use]
 pub(crate) fn keep_small_animations() -> ChangeTracker {
+    // Put back before the tracker takes its first reading: the second closure runs only when a reading differs from
+    // the one before, so a first reading of "reduced" would hide the next time Slint says it.
+    let_small_animations_run();
     let tracker = ChangeTracker::default();
     // The first closure reads the preference, which makes the tracker watch it; the second runs after a change.
     tracker.init((), |()| return slint_asks_for_less(), |(), _| let_small_animations_run());
-    let_small_animations_run();
     return tracker;
 }
 

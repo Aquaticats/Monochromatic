@@ -329,11 +329,13 @@ fn with_less_motion_a_small_animation_takes_its_time_and_the_deck_does_not() {
     let half_way = app.get_settings_pane_opacity();
     assert!(half_way > 0.0 && half_way < 1.0, "the fade is under way: {half_way}");
 
+    // The button's face stands on the card for as long as the deck is on its way.
+    let faces = || return ElementHandle::find_by_element_type_name(&app, "RoundButtonFace").count();
+    assert_eq!(faces(), 1, "the closed button's face");
     let (x, y, width, height) = box_of(&button(&app).expect("the button"));
     press(&app, x + width / 2.0, y + height / 2.0);
-    let at_once = decks(&app)[0];
-    advance(SETTLED_MS);
-    assert_eq!(decks(&app)[0], at_once, "the deck does not travel");
+    assert!(app.get_deck_open(), "the press opens the deck");
+    assert_eq!(faces(), 0, "the deck is there at once");
 }
 
 #[test]
