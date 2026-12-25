@@ -214,7 +214,10 @@ export async function expectFirstUseWithinTimesOfAnEmptyWindow(
   /**
    The compositor, hosting nothing but its sleeping Node process, with the session it gives to the apps timed into it.
    */
-  await using session = await startTimedWaylandSession({ fixture, nestedWaylandBinary, },);
+  await using session = await startTimedWaylandSession({
+    fixture,
+    nestedWaylandBinary,
+  },);
   /**
    What every timed app gets.
    */

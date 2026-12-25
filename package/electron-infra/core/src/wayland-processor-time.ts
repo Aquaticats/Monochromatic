@@ -26,6 +26,16 @@ const NANOSECONDS_PER_MILLISECOND = 1_000_000;
  */
 const PROC_FOLDER = '/proc';
 
+/**
+ Absence of a process group in a malformed `/proc/<pid>/stat` line.
+ */
+const NOT_A_PROCESS_GROUP: unique symbol = Symbol('process stat has no process group',);
+
+/**
+ Absence of a process number from the process group asked for.
+ */
+const NOT_IN_THE_PROCESS_GROUP: unique symbol = Symbol('process is not in the process group',);
+
 //endregion Constants
 
 //region Errors
@@ -83,23 +93,23 @@ function isProcessDisappearedError({ error, }: { readonly error: unknown; },): b
  processGroupOfStat({ stat: '123 (a b) S 1 123 123 0' }); // 123
  ```
  */
-function processGroupOfStat({ stat, }: { readonly stat: string; },): number | undefined {
+function processGroupOfStat({ stat, }: { readonly stat: string; },): number | typeof NOT_A_PROCESS_GROUP {
   /**
    Where the command name ends.
    */
   const commandEnd = stat.lastIndexOf(')',);
-  if (commandEnd === (-1)) return undefined;
+  if (commandEnd === (-1)) return NOT_A_PROCESS_GROUP;
   /**
-   Fields after the command name, starting with the process state.
+   Fields after the command name, starting with the process state; the kernel separates them with single spaces.
    */
   const fields = stat.slice(commandEnd + 2,)
     .trim()
-    .split(/\s+/,);
+    .split(' ',);
   /**
    The process group id, the third field after the command name.
    */
   const group = Number(fields[2],);
-  return Number.isSafeInteger(group,) ? group : undefined;
+  return Number.isSafeInteger(group,) ? group : NOT_A_PROCESS_GROUP;
 }
 
 /**
@@ -126,16 +136,18 @@ async function processNumbersOfGroup({ pgid, }: { readonly pgid: number; },): Pr
    Candidate process numbers, since only numeric entries are processes.
    */
   const candidates = entries
-    .filter(function isProcessFolder(entry,): boolean {
-      return entry.isDirectory() && (/^\d+$/u).test(entry.name,);
-    },)
-    .map(function processNumber(entry,): number {
-      return Number(entry.name,);
+    .flatMap(function processNumber(entry,): readonly number[] {
+      if (!entry.isDirectory()) return [];
+      /**
+       Entry name read as a positive whole number, `NaN` or another non-number for entries such as `self`.
+       */
+      const number = Number(entry.name,);
+      return (Number.isSafeInteger(number,) && (number > 0)) ? [number,] : [];
     },);
   /**
    Each candidate that still lives and belongs to the group.
    */
-  const members = await Promise.all(candidates.map(async function groupOf(pid,): Promise<number | undefined> {
+  const members = await Promise.all(candidates.map(async function groupOf(pid,): Promise<number | typeof NOT_IN_THE_PROCESS_GROUP> {
     try {
       /**
        The process's stat text.
@@ -144,16 +156,16 @@ async function processNumbersOfGroup({ pgid, }: { readonly pgid: number; },): Pr
         `${PROC_FOLDER}/${String(pid,)}/stat`,
         'utf8',
       );
-      return (processGroupOfStat({ stat, },) === pgid) ? pid : undefined;
+      return (processGroupOfStat({ stat, },) === pgid) ? pid : NOT_IN_THE_PROCESS_GROUP;
     }
     catch (error: unknown) {
       // A process can end between the folder listing and this read.
       if (!isProcessDisappearedError({ error, },)) throw error;
-      return undefined;
+      return NOT_IN_THE_PROCESS_GROUP;
     }
   },),);
   return members.filter(function isMember(pid,): pid is number {
-    return pid !== undefined;
+    return pid !== NOT_IN_THE_PROCESS_GROUP;
   },);
 }
 

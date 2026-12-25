@@ -227,8 +227,8 @@ export async function startTimedWaylandSession(
     }
     catch (endError: unknown) {
       throw new Error(
-        `The compositor's session failed to start and could not be ended: ${String(endError,)}`,
-        { cause: error, },
+        `The compositor's session failed to start (${String(error,)}) and could not be ended: ${String(endError,)}`,
+        { cause: endError, },
       );
     }
     throw error;
