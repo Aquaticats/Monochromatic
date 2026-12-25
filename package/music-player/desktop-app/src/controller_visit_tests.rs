@@ -538,10 +538,12 @@ fn auto_play_off_selects_the_named_song_and_keeps_it_silent_while_the_walk_is_he
 #[test]
 fn next_waits_for_the_list_and_goes_to_the_next_song() {
     let mut rig = Rig::new("visit-next-early");
-    let gate = HungDrive::hang(&rig.tree.path("music"));
-    rig.name(&["music/a.flac"], false, true);
-    rig.wait_for_the_named_song("music/a.flac");
-    let wanted: PathBuf = rig.tree.path("music/a.flac");
+    // Two songs on one page, as the walk lists them: Next stays on the song's page.
+    put_songs(&rig.tree.path("music/album"), &["a1.flac", "a2.flac"]);
+    let gate = HungDrive::hang(&rig.tree.path("music/album"));
+    rig.name(&["music/album/a1.flac"], false, true);
+    rig.wait_for_the_named_song("music/album/a1.flac");
+    let wanted: PathBuf = rig.tree.path("music/album/a1.flac");
     assert_eq!(rig.controller.held_moves_of_a_press(), 0, "nothing waits yet");
     rig.controller.handle_command(Command::Next);
     assert!(rig.controller.a_press_waits_for_its_list(), "the song still waits for the list");
@@ -549,7 +551,7 @@ fn next_waits_for_the_list_and_goes_to_the_next_song() {
     assert_eq!(rig.controller.queue.current_path(), Some(&wanted), "Next waits for the list");
     assert!(rig.controller.playing, "the song goes on while it waits");
     drop(gate);
-    rig.wait_for_the_list_with("music/b.flac", 3);
+    rig.wait_for_the_list_with("music/album/a2.flac", 2);
     assert!(rig.controller.playing, "Next answered once the list was there");
     assert_eq!(rig.controller.shown_row(), Some(1));
     quit(rig.controller);
