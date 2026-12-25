@@ -204,8 +204,7 @@ before a first window of a Latin link,
 which is the family fontconfig sorts first for `system-ui` here.
 The timings and the counts of files were taken before the branch with the client of the picker server was merged.
 After that merge,
-pictures of the picker without a server were again equal byte for byte
-to those of that branch without this change,
+pictures of the picker without a server were again equal byte for byte to those of that branch without this change,
 light and dark,
 in the same three cases.
 
