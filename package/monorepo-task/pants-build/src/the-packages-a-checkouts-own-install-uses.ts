@@ -407,9 +407,13 @@ function firstDifference({
 const INSTALLED_LOCKFILE = 'node_modules/.pnpm/lock.yaml';
 
 /**
- Version of each dependency of one importer, as `sandbox-deps.json` gives it.
+ Each dependency of one importer as `sandbox-deps.json` gives it: a store dependency has a version, a workspace
+ dependency none.
  */
-export type ImporterVersions = Readonly<Record<string, { readonly version?: string; }>>;
+export type ImporterVersions = Readonly<Record<string, {
+  readonly kind: string;
+  readonly version?: string;
+}>>;
 
 /**
  One dependency asked for.
