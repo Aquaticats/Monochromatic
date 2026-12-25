@@ -459,9 +459,8 @@ fn lookalikes_and_large_files_are_not_named() {
 }
 
 /// Whatever the readers cannot answer declines instead of guessing:
-/// an unknown tip,
-/// a stop that is not a commit's parent chain in the store,
-/// a spent budget and a pointer with an extension line.
+/// an unknown tip and a pointer with an extension line.
+/// A scan past its budget goes on to its end and finds the same objects.
 #[test]
 fn what_the_readers_cannot_answer_declines() {
     let root = fixture("lfs-scan-decline");
@@ -476,11 +475,24 @@ fn what_the_readers_cannot_answer_declines() {
     let database =
         ObjectDatabase::open(repo.join(".git").as_path(), None, format).expect("database");
     let tip_name: Vec<Vec<u8>> = vec![from_hex(tip.as_bytes(), format).expect("name")];
-    assert_eq!(
-        new_pointer_objects(&database, format, tip_name.as_slice(), &[], Duration::ZERO),
-        None,
-        "a spent budget"
+    let mut spent: Duration = Duration::ZERO;
+    let (found, ran_past_budget) = new_pointer_objects_measured(
+        &database,
+        format,
+        tip_name.as_slice(),
+        &[],
+        SCAN_BUDGET,
+        &mut || {
+            spent += SCAN_BUDGET;
+            return spent;
+        },
     );
+    assert_eq!(
+        found,
+        Some(vec![oid(1), oid(2)]),
+        "past its budget the scan still reads to its end"
+    );
+    assert!(ran_past_budget, "the budget was spent");
     let extended: String = format!(
         "version https://git-lfs.github.com/spec/v1\next-0-foo sha256:{}\noid sha256:{}\nsize 9\n",
         oid(4),

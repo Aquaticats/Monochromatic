@@ -48,12 +48,16 @@ use std::collections::{
     HashMap,
     HashSet,
 };
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The most commits one scan visits before it gives the question to `git-lfs`.
 pub const MAX_COMMITS: usize = 100_000;
 
-/// The longest one scan runs before it gives the question to `git-lfs`.
+/// How long one scan runs before it says how many commits it still looks through;
+/// it goes on to its end rather than falling back to `git-lfs push --all`.
 pub const SCAN_BUDGET: Duration = Duration::from_secs(3);
 
 /// How many commits are still popped after only known commits remain queued,
@@ -169,9 +173,10 @@ fn new_commits(
             listed.push(name.clone());
         }
         popped += 1;
-        if popped > MAX_COMMITS || scan.past_its_deadline() {
+        if popped > MAX_COMMITS {
             return None;
         }
+        let _over: bool = scan.over_budget(walk.unknown_queued);
         let parents: Vec<Vec<u8>> = scan.commit(name.as_slice())?.parents;
         walk.expanded.insert(name);
         for parent in &parents {
@@ -208,7 +213,8 @@ fn new_commits(
 /// Every blob read is decoded like `git-lfs` decodes it (`lfs_pointer`);
 /// a read that fails,
 /// a malformed tree,
-/// a missing parent (a shallow clone) or a walk past [`MAX_COMMITS`] or [`SCAN_BUDGET`] declines.
+/// a missing parent (a shallow clone) or a walk past [`MAX_COMMITS`] declines.
+/// A walk past [`SCAN_BUDGET`] goes on to its end and says what it still looks through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,7 +227,40 @@ pub fn new_pointer_objects(
     stop: &[Vec<u8>],
     budget: Duration,
 ) -> Option<Vec<String>> {
-    let mut scan: Scan<'_> = Scan::of(database, format, budget);
+    let began: Instant = Instant::now();
+    let mut elapsed = move || began.elapsed();
+    return new_pointer_objects_measured(database, format, include, stop, budget, &mut elapsed).0;
+}
+
+/// What:
+///  The same scan with spent time read through `elapsed`.
+/// Why:
+///   A control crosses the budget without sleeping and proves the scan continues to the same objects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// newPointerObjectsMeasured(database, format, include, stop, budget, elapsed);
+/// ```
+pub fn new_pointer_objects_measured(
+    database: &ObjectDatabase,
+    format: ObjectFormat,
+    include: &[Vec<u8>],
+    stop: &[Vec<u8>],
+    budget: Duration,
+    elapsed: &mut dyn FnMut() -> Duration,
+) -> (Option<Vec<String>>, bool) {
+    let mut scan: Scan<'_> =
+        Scan::of_measured(database, format, budget, Box::new(move || elapsed()));
+    let found: Option<Vec<String>> = objects_from_scan(&mut scan, include, stop);
+    return (found, scan.ran_past_budget());
+}
+
+/// Run one scan over the commits `include` reaches and `stop` does not.
+fn objects_from_scan(
+    scan: &mut Scan<'_>,
+    include: &[Vec<u8>],
+    stop: &[Vec<u8>],
+) -> Option<Vec<String>> {
     for name in new_commits(&mut scan, include, stop)? {
         let commit: CommitFields = scan.commit(name.as_slice())?;
         let mut parent_trees: Vec<Vec<u8>> = Vec::with_capacity(commit.parents.len());
@@ -231,10 +270,9 @@ pub fn new_pointer_objects(
         scan.compare(commit.tree.as_slice(), parent_trees.as_slice())?;
     }
     let mut objects: BTreeSet<String> = BTreeSet::new();
+    let candidate_count: usize = scan.candidates().len();
+    let _over: bool = scan.over_budget(candidate_count);
     for candidate in scan.candidates() {
-        if scan.past_its_deadline() {
-            return None;
-        }
         // A blob is read only as far as a pointer can be long; a longer one is no pointer, whatever it holds.
         let blob = match database.read_no_longer_than(candidate.as_slice(), BLOB_SIZE_CUTOFF - 1)? {
             ShortObject::Whole(read) => read,

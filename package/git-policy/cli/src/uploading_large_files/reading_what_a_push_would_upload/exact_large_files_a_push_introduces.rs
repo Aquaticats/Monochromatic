@@ -88,7 +88,7 @@ mod unix {
     use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
     use crate::uploading_large_files::reading_what_a_push_would_upload::large_files_found_in_the_commits_to_push::{
         SCAN_BUDGET,
-        new_pointer_objects,
+        new_pointer_objects_measured,
     };
     use crate::uploading_large_files::reading_what_a_push_would_upload::lfs_upload_plan_itself::UploadPlan;
     use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_location_without_git::RepoLayout;
@@ -253,17 +253,18 @@ mod unix {
         }
         scan_said(GitLfsWord::ScanGaveUp);
         let began: std::time::Instant = std::time::Instant::now();
-        let Some(objects) = new_pointer_objects(
+        let mut elapsed = move || began.elapsed();
+        let (found, ran_past_budget) = new_pointer_objects_measured(
             &database,
             layout.object_format,
             include.as_slice(),
             stop.as_slice(),
             SCAN_BUDGET,
-        ) else {
-            // The scan answers no reason of its own: one that used its whole time declined for that.
-            if began.elapsed() >= SCAN_BUDGET {
-                scan_said(GitLfsWord::ScanOutOfTime);
-            }
+            &mut elapsed,
+        );
+        let Some(objects) = found else {
+            // The scan declines only where it cannot answer;
+            //  running past its budget goes on to its end instead.
             return None;
         };
         scan_said(GitLfsWord::ObjectNotStored);
@@ -294,6 +295,9 @@ mod unix {
             ),
         );
         scan_said(GitLfsWord::FoundObjects);
+        if ran_past_budget {
+            scan_said(GitLfsWord::FoundObjectsPastBudget);
+        }
         return Some(objects);
     }
 }

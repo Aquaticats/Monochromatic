@@ -21,6 +21,8 @@
 // The answer is the shared one: `is_line_feed_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
+/// The line that tells a person or the journal the scan went on past its budget.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// The kind of an object,
 /// and the length of a name in this format.
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
@@ -56,6 +58,9 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// The tag of the scan's over-budget line.
+const TAG: &str = "monochromatic-git-policy-cli lfs-object-scan";
 /// What one scan reads and remembers.
 pub(crate) struct Scan<'a> {
     /// The objects.
@@ -75,8 +80,15 @@ pub(crate) struct Scan<'a> {
     /// Blobs that are new relative to some parent,
     /// by name.
     candidates: BTreeSet<Vec<u8>>,
-    /// When the scan gives up.
-    deadline: Instant,
+    /// How long the scan may run before it says what it still looks through.
+    budget: Duration,
+    /// Reads the time the scan has spent;
+    /// a control supplies a seam of its own.
+    elapsed: Box<dyn FnMut() -> Duration + 'a>,
+    /// Whether the over-budget line was already said.
+    over_budget_said: bool,
+    /// Whether the scan ran past its budget.
+    ran_past_budget: bool,
 }
 
 impl<'a> Scan<'a> {
@@ -96,13 +108,25 @@ impl<'a> Scan<'a> {
         format: ObjectFormat,
         budget: Duration,
     ) -> Scan<'a> {
-        // What:     `Scan { ... }` builds one scan with empty maps and a deadline `budget` from now.
-        // Why:      The walk fills them; nothing about one upload is decided here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { database, format, commits: new Map(), times: new Map(), seenTrees: new Set(), candidates: new Set(), deadline: Date.now() + budgetMs };
-        // ```
+        let began: Instant = Instant::now();
+        return Scan::of_measured(database, format, budget, Box::new(move || began.elapsed()));
+    }
+
+    /// What:
+    ///  A scan whose spent time is read through the given function.
+    /// Why:
+    ///   A control proves the over-budget notice and the continued walk without sleeping.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Scan.ofMeasured(database, format, budget, elapsed); // elapsed: () => elapsedTime
+    /// ```
+    pub(crate) fn of_measured(
+        database: &'a ObjectDatabase,
+        format: ObjectFormat,
+        budget: Duration,
+        elapsed: Box<dyn FnMut() -> Duration + 'a>,
+    ) -> Scan<'a> {
         return Scan {
             database,
             format,
@@ -110,7 +134,10 @@ impl<'a> Scan<'a> {
             times: HashMap::new(),
             seen_trees: HashSet::new(),
             candidates: BTreeSet::new(),
-            deadline: Instant::now() + budget,
+            budget,
+            elapsed,
+            over_budget_said: false,
+            ran_past_budget: false,
         };
     }
 
@@ -162,9 +189,52 @@ impl<'a> Scan<'a> {
         return &self.candidates;
     }
 
-    /// Whether the scan has run out of its budget.
-    pub(crate) fn past_its_deadline(&self) -> bool {
-        return Instant::now() >= self.deadline;
+    /// What:
+    ///  Whether the scan has spent its budget,
+    ///  saying once how many commits or candidates it still looks through.
+    /// Why:
+    ///   Going over the budget no longer declines the scan:
+    ///  `git-lfs push --all` would read more than the scan it replaces.
+    ///   The line tells a person or the journal that the scan still runs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// scan.overBudget(remaining); // true once elapsed >= budget; warns once
+    /// ```
+    pub(crate) fn over_budget(
+        &mut self,
+        remaining: usize,
+    ) -> bool {
+        let spent: Duration = (self.elapsed)();
+        if spent < self.budget {
+            return false;
+        }
+        self.ran_past_budget = true;
+        if !self.over_budget_said {
+            self.over_budget_said = true;
+            warn(
+                TAG,
+                format!(
+                    "the pointer scan has spent {} ms and still looks through {remaining} commits",
+                    spent.as_millis()
+                )
+                .as_str(),
+            );
+        }
+        return true;
+    }
+
+    /// What:
+    ///  Whether the scan ran past its budget.
+    /// Why:
+    ///   The push's line tells that the scan went on after its budget instead of handing the work to `git-lfs --all`.
+    ///
+    /// In TS you'd write(pseudocode):
+    /// ```ts
+    /// scan.ranPastBudget(); // boolean
+    /// ```
+    pub(crate) fn ran_past_budget(&self) -> bool {
+        return self.ran_past_budget;
     }
 
     /// Record the blobs of `tree` that none of the `parents` (trees at the same place) holds under the same name.
@@ -173,9 +243,6 @@ impl<'a> Scan<'a> {
         tree: &[u8],
         parents: &[Vec<u8>],
     ) -> Option<()> {
-        if Instant::now() >= self.deadline {
-            return None;
-        }
         let mut parent_is_tree: bool = false;
         for parent in parents {
             if parent.as_slice() == tree {
