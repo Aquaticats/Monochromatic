@@ -24,13 +24,13 @@ export {
 export {
   isListedTestTask,
   isNamedBy,
+  TEST_TASK_LIST_PATH,
   type TestTaskRunAsAProgram,
   type TestTasksNoJobRuns,
 } from './ci-push-checks-test-tasks-no-job-runs.ts';
 export {
   checkTestTasks,
   reportTestTasks,
-  TEST_TASK_LIST_PATH,
   testTaskMessageOf,
   type TestTaskFinding,
 } from './ci-push-checks-test-tasks-run-check.ts';

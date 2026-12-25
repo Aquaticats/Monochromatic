@@ -13,6 +13,12 @@ import {
   TEST_TASKS_RUN_AS_A_PROGRAM,
 } from './ci-push-checks-test-tasks-no-job-runs.data.ts';
 
+/**
+ Where the list stands. It is how a tree is known to be the one the list is about, and it is left out of what a job itself
+ runs: the addresses it spells are of tasks no job runs.
+ */
+export const TEST_TASK_LIST_PATH = 'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs.data.ts';
+
 //region Shapes
 
 /**

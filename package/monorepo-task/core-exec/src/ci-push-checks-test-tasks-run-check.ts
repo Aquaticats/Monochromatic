@@ -17,6 +17,7 @@ import { tasksJobsRun, } from './ci-push-checks-test-tasks-jobs-run.ts';
 import {
   isListedTestTask,
   isNamedBy,
+  TEST_TASK_LIST_PATH,
   type TestTaskRunAsAProgram,
   type TestTasksNoJobRuns,
 } from './ci-push-checks-test-tasks-no-job-runs.ts';
@@ -30,10 +31,6 @@ import type { CheckoutTree, } from './package-test-kinds-tree.ts';
 
 //region Constants
 
-/**
- Where the list stands, which is how a tree is known to be the one the list is about.
- */
-export const TEST_TASK_LIST_PATH = 'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs.data.ts';
 
 /**
  The folders whose files are read as workflows.
