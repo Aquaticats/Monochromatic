@@ -154,6 +154,31 @@ await describe({
           },
         },),
         it({
+          name: 'says how to write the checksum file when Gradle refused a library that does not match it',
+          fn: async () => {
+            /**
+             What Gradle 9.8.1 printed on 2026-12-25 for a checksum file that recorded other content.
+             */
+            const printed = [
+              'Execution failed for task \':resolve\' (registered in build file \'build.gradle.kts\').',
+              '> Dependency verification failed for configuration \':standin\'',
+              '  2 artifacts failed verification:',
+              '    - lib-1.0.jar (test.standin:lib:1.0) from repository maven',
+            ];
+            /**
+             The report of the run that ended with it.
+             */
+            const report = linterKotlinReportOf({
+              status: 1,
+              lines: printed,
+              testFiles: TEST_FILES,
+            },);
+            expect(report.passed,).toBe(false,);
+            expect(report.errors,).toHaveLength(1,);
+            expect(report.errors[0],).toContain('pants --no-pantsd export-codegen //package/gradle/write-library-checksums:write',);
+          },
+        },),
+        it({
           name: 'passes green tests with a notice when a library site did not serve a download another one served',
           fn: async () => {
             /**

@@ -149,6 +149,8 @@ export function runCommitScriptOf({
     '  printf \'%s\\n\' "$mvm_metrics_mark_up" > "$MVM_RUN_METRICS_MARK" 2>/dev/null || true',
     'fi',
     'command_started=1',
+    // The steps before this one end at their first failure; the caller's own line goes on as in any shell.
+    'set +eu',
     commandLine,
     '',
   ].join('\n',);

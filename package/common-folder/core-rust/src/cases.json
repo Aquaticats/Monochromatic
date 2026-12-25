@@ -1,0 +1,229 @@
+[
+  {
+    "name": "one song opens its own folder",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "file": "/home/x/Music/a.flac"
+      }
+    ],
+    "opened": "/home/x/Music"
+  },
+  {
+    "name": "songs of one folder open that folder",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "file": "/home/x/Music/a.flac"
+      },
+      {
+        "file": "/home/x/Music/b.flac"
+      }
+    ],
+    "opened": "/home/x/Music"
+  },
+  {
+    "name": "the same song twice",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "file": "/home/x/Music/a.flac"
+      },
+      {
+        "file": "/home/x/Music/a.flac"
+      }
+    ],
+    "opened": "/home/x/Music"
+  },
+  {
+    "name": "nested folders open the outer one",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "file": "/home/x/Music/album/disc/a.flac"
+      },
+      {
+        "file": "/home/x/Music/album/b.flac"
+      }
+    ],
+    "opened": "/home/x/Music/album"
+  },
+  {
+    "name": "a shared first part of a name is no folder",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "file": "/home/x/Music/a.flac"
+      },
+      {
+        "file": "/home/x/Musicals/b.flac"
+      }
+    ],
+    "opened": "/home/x"
+  },
+  {
+    "name": "a folder counts as itself",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "folder": "/home/x/Music/album"
+      }
+    ],
+    "opened": "/home/x/Music/album"
+  },
+  {
+    "name": "a folder beside a song",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "folder": "/home/x/Music/album"
+      },
+      {
+        "file": "/home/x/Music/b.flac"
+      }
+    ],
+    "opened": "/home/x/Music"
+  },
+  {
+    "name": "songs in two folders of the home folder open the home folder",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "file": "/home/x/Downloads/a.flac"
+      },
+      {
+        "file": "/home/x/Music/b.flac"
+      }
+    ],
+    "opened": "/home/x"
+  },
+  {
+    "name": "nothing but the root in common",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "file": "/home/x/a.flac"
+      },
+      {
+        "file": "/srv/b.flac"
+      }
+    ],
+    "opened": "/"
+  },
+  {
+    "name": "a song at the root",
+    "mounts": [
+      "/"
+    ],
+    "named": [
+      {
+        "file": "/a.flac"
+      }
+    ],
+    "opened": "/"
+  },
+  {
+    "name": "two mount points have no folder",
+    "mounts": [
+      "/",
+      "/mnt/usb"
+    ],
+    "named": [
+      {
+        "file": "/home/x/a.flac"
+      },
+      {
+        "file": "/mnt/usb/b.flac"
+      }
+    ],
+    "opened": null
+  },
+  {
+    "name": "two drives beside each other have no folder",
+    "mounts": [
+      "/",
+      "/mnt/one",
+      "/mnt/two"
+    ],
+    "named": [
+      {
+        "file": "/mnt/one/a.flac"
+      },
+      {
+        "file": "/mnt/two/b.flac"
+      }
+    ],
+    "opened": null
+  },
+  {
+    "name": "one drive below the root",
+    "mounts": [
+      "/",
+      "/mnt/usb"
+    ],
+    "named": [
+      {
+        "file": "/mnt/usb/x/a.flac"
+      },
+      {
+        "file": "/mnt/usb/y/b.flac"
+      }
+    ],
+    "opened": "/mnt/usb"
+  },
+  {
+    "name": "a mount point between a folder and a song",
+    "mounts": [
+      "/",
+      "/mnt/usb"
+    ],
+    "named": [
+      {
+        "folder": "/mnt"
+      },
+      {
+        "file": "/mnt/usb/b.flac"
+      }
+    ],
+    "opened": null
+  },
+  {
+    "name": "no mount list compares the names alone",
+    "mounts": [],
+    "named": [
+      {
+        "file": "/home/x/a.flac"
+      },
+      {
+        "file": "/home/y/b.flac"
+      }
+    ],
+    "opened": "/home"
+  },
+  {
+    "name": "nothing named",
+    "mounts": [
+      "/"
+    ],
+    "named": [],
+    "opened": null
+  }
+]

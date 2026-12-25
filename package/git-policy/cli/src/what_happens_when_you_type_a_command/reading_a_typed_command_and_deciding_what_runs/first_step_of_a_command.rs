@@ -20,6 +20,22 @@
 //! await settleInterruptedMerges({ identity }); // throws the stop
 //! ```
 
+/// Making a saved merge again on a target that moved.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::make_saved_merges_again;
+/// Where the saved merges of this worktree are.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::WhereTheSavedMergesAre;
+/// The notices of saved merges that were not made again.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::tell_the_notices;
+/// The sweep of the worktrees whose branches a merge landed.
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_after_a_merge::{
+    LandedWindow,
+    after_a_merge,
+    window,
+};
+/// The options that select this repository for a command run elsewhere.
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_identity;
+/// How version corrections are staged into a private index.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_stage_corrections::stage_corrections_in_the_private_index;
 /// A conflicting merge beside staged files that a dead process left part way.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::stopped_merge_left_by_a_dead_process::{
     a_stopped_merge_waits,
@@ -235,8 +251,17 @@ fn settle_merges(
     environment: &[(OsString, OsString)],
     git_dir: &Path,
     common_dir: &Path,
+    identity: &WorktreeIdentity,
     out: &mut dyn Write,
 ) -> Result<(), RecoveryError> {
+    // What: a saved merge of this branch that another command could not make again is said here, once.
+    // Why:  the person whose branch it is learns it from their own next command (issue 7290).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tellTheNotices(git, worktreeRoot, commonDir, out);
+    // ```
+    tell_the_notices(context, worktree_root, common_dir, out);
     // A conflicting merge a dead process made beside staged files is finished first: its index must be in place before
     //  any command reads it. A failure leaves it for a later command and stops nothing.
     if a_stopped_merge_waits(git_dir)
@@ -258,9 +283,44 @@ fn settle_merges(
         common_dir: common_dir.to_path_buf(),
         git_dir: git_dir.to_path_buf(),
     };
+    // What: the commit this worktree names before anything lands, for the sweep of landed worktrees.
+    // Why:  a merge made again lands branches as a typed merge does, and their worktrees are swept the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const landedWindow = window(sweepContext, identity);
+    // ```
+    let sweep_context: GitContext = GitContext {
+        global_prefix: Vec::new(),
+        common_dir: None,
+        ..context.clone()
+    };
+    let landed_window: Option<(GitContext, LandedWindow)> = window(sweep_context, identity);
+    // What: a saved merge whose target moved is made again before recovery reads its record.
+    // Why:  recovery would otherwise end that record for the moved target.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const madeAgain = makeSavedMergesAgain(where, out);
+    // ```
+    let made_again: bool = make_saved_merges_again(
+        &WhereTheSavedMergesAre {
+            git: context,
+            root: worktree_root,
+            git_dir,
+            common_dir,
+            repository: of_identity(identity).as_slice(),
+            environment,
+            write_corrections: &stage_corrections_in_the_private_index,
+        },
+        out,
+    );
     // The notices of what recovery did go to the command's standard error, so a person who ran a read-only command
     //  learns that it finished a merge (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`, finding 1).
     let outcomes = recover_interrupted_merges(&place, git_dir, out)?;
+    if made_again && let Some((swept_context, before)) = landed_window.as_ref() {
+        let _swept = after_a_merge(swept_context, identity, before, 0);
+    }
     if !outcomes.is_empty() {
         debug(
             "startupGate",
@@ -339,6 +399,7 @@ pub fn recover_for_command_with_home(
         environment,
         git_dir,
         common_dir,
+        identity,
         &mut std::io::stderr(),
     ) {
         return stopped(&error);

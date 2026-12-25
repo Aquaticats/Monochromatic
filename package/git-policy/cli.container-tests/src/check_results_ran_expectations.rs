@@ -32,6 +32,18 @@ use crate::check_results_paths::{
     PathKind,
     path_kind_of,
 };
+/// Import the list of the checks a gate runs.
+///
+/// What:
+///     `RECORDED_CHECK_TASKS` is the borrowed list of their Pants targets.
+/// Why:
+///     a sidecar's `test` target is held to its test summaries only when the gate records it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recordedCheckTasks } from './native-check-answers.ts';
+/// ```
+use crate::gate_verdict_constants::RECORDED_CHECK_TASKS;
 /// Import the shared refusal type.
 ///
 /// What:
@@ -178,6 +190,18 @@ const UNIT_TEST_FILE_SUFFIX: &str = ".unit.test.ts";
 /// const unitTestTaskName = 'test.unit';
 /// ```
 const UNIT_TEST_TASK_NAME: &str = "test.unit";
+/// The name of the task that runs one Rust sidecar's tests.
+///
+/// What:
+///     `RECORDED_TEST_TASK_NAME` is the borrowed text `test`.
+/// Why:
+///     the gate's checks name the sidecars' test targets by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordedTestTaskName = 'test';
+/// ```
+const RECORDED_TEST_TASK_NAME: &str = "test";
 /// The name of the task that type-checks a package.
 ///
 /// What:
@@ -493,7 +517,19 @@ pub fn expectation_of_task(
         // Why:  a type check reports no count of the files it checked.
         return Ok(RanExpectation::TypeCheck);
     }
-    if parts.name != UNIT_TEST_TASK_NAME {
+    // What:     `.contains(&task)` asks whether the list holds this name (`&` only lends it);
+    //           `&&` and `!` are TS's.
+    // Why:      the gate runs the sidecars' `test` targets one by one,
+    //           and each has to show that it ran tests, as `test.unit` did for all of them.
+    //           A `test` target nobody recorded stays unstated.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const isRecordedTest = parts.name === 'test' && recordedCheckTasks.includes(task);
+    // ```
+    let is_recorded_test: bool =
+        parts.name == RECORDED_TEST_TASK_NAME && RECORDED_CHECK_TASKS.contains(&task);
+    if parts.name != UNIT_TEST_TASK_NAME && !is_recorded_test {
         // What: `RanExpectation::Unstated` selects no extra lines.
         // Why:  any other task's status alone is all its output can say.
         return Ok(RanExpectation::Unstated);

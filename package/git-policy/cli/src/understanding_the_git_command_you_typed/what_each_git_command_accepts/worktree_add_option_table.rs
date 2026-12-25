@@ -248,8 +248,15 @@ pub(crate) fn resolve_in<'a>(
 }
 
 /// What:
-///  Whether Git accepts the value an option was given,
-/// and takes the next token when the option wants it there.
+///  The value one occurrence of an option carries:
+///  the text after `=`,
+///  else the next word for an option that needs one,
+///  else nothing.
+///  `Option<Option<&[u8]>>` is two questions:
+///  the outer `None` means Git refuses the word,
+///  the inner `None` means the word has no value.
+///  `&mut impl Iterator<Item = (usize, &'a OsString)>` lends the walk over the numbered words,
+///  so the word taken as a value is not seen again.
 /// Why:
 ///   `do_get_value` (`parse-options.c`,
 /// line 136) refuses a value on a negated form and on a flag,
@@ -258,26 +265,27 @@ pub(crate) fn resolve_in<'a>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeValue(option, unset, attached, tokens): boolean;
+/// function takeValue(option, unset, attached, tokens): { value?: Buffer } | undefined;
 /// ```
 pub(crate) fn take_value<'a>(
     option: &AddOption,
     unset: bool,
-    attached: Option<&str>,
-    tokens: &mut impl Iterator<Item = &'a OsString>,
-) -> Option<()> {
+    attached: Option<&'a [u8]>,
+    tokens: &mut impl Iterator<Item = (usize, &'a OsString)>,
+) -> Option<Option<&'a [u8]>> {
     if unset && attached.is_some() {
         return None;
     }
-    match option.takes {
-        Takes::Nothing => return if attached.is_some() { None } else { Some(()) },
-        Takes::Required => {
-            if !unset && attached.is_none() {
-                tokens.next()?;
-            }
-            return Some(());
-        }
+    if option.takes == Takes::Nothing {
+        return if attached.is_some() { None } else { Some(None) };
     }
+    if unset {
+        return Some(None);
+    }
+    return match attached {
+        Some(value) => Some(Some(value)),
+        None => Some(Some(tokens.next()?.1.as_encoded_bytes())),
+    };
 }
 
 /// Option-table controls stay out of the release executable.

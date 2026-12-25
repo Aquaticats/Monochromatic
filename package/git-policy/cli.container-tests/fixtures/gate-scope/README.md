@@ -139,3 +139,14 @@ The remaining `test.unit` and `lint.types` entries are unchanged.
 - The output past the command runner's capture limit is not a stored case.
   The reference error sentence for a start failure is normalized.
 - No TypeScript generator is committed.
+
+## The checks as one Pants command each
+
+On 2026-12-25 the check list and start records of `checks-start.json` and `main-tip.json` were edited over the parsed JSON,
+not recaptured:
+the gate no longer starts `test.unit`,
+whose one Pants command canceled the other suites when one failed,
+and starts `format.rust.check`,
+the `test` task of `cli.container-tests`,
+of `cli.e2e` and of `cli.mutation`,
+each as a check of its own beside `lint.types`.

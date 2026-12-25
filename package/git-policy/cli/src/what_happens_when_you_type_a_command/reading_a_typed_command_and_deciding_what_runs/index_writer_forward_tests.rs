@@ -96,7 +96,8 @@ fn a_foreign_index_lock_is_gits_refusal_and_is_not_waited_for() {
     let root: PathBuf = fixture("forward-foreign-lock");
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), b"content\n").expect("file to add");
-    std::fs::write(repo.join(".git/index.lock"), b"").expect("foreign lock");
+    // Content in the lock keeps it: an empty one that nothing holds is removed before the command runs.
+    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("foreign lock");
     let forward: CoordinatedForward = add_forward(repo.as_path());
     let began: std::time::Instant = std::time::Instant::now();
     assert!(

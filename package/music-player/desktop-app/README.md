@@ -388,11 +388,39 @@ a folder reached through a bind mount of a subfolder is not found under another 
 a Flatpak portal folder is not searched for under `/run/flatpak/doc`.
 
 A folder or file named on the command line is waited for the same way,
-under its own name.
+under the first name given.
 Only a file that is there opens the folder it is in:
 a path that is missing,
 denied or silent never does,
 so that a drive that is gone does not open the folder that lists every drive.
+
+## Songs and folders opened from outside
+
+A file manager hands the songs you open to the player on its command line,
+and `music-player` takes any number of songs and folders there.
+
+- One folder opens as it is.
+- One song opens the folder it is in,
+  with the song selected.
+- Several open the deepest folder that holds them all,
+  with the first song selected.
+- Whether the selected song plays follows "Auto-play on select" in Settings,
+  as when you pick a song in the list.
+  `--start-playing` plays it in any case.
+- It is a visit.
+  The folder you chose with "Open folder",
+  and where you stopped in it,
+  are there at the next start without songs.
+  Choosing a folder with "Open folder" during a visit makes that one yours.
+  Your settings are saved as always,
+  and the folder you visit keeps its own record of where you were.
+- Songs of the folder that is already yours are not a visit:
+  your place moves to them.
+- Songs on different drives have no folder in common.
+  For now the first one's folder opens and the songs of other drives are left out.
+- A path that is not there and a file that is no song are passed over when something else opens.
+  A drive that has not answered after a second and a half is passed over too,
+  once another has answered.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
@@ -1689,16 +1717,8 @@ so selecting never navigates and nothing moves:
 the selected row is a filled pill in the secondary container role with a bold title (two channels),
 the title's box is sized by a hidden bold copy,
 and the new content fades in over 150 ms.
-Slint 1.19 makes every animation honour the system's reduced-motion setting,
-and only the Windows backend reports that setting:
-`i-slint-backend-winit` 1.19.1 `windows_settings.rs` reads `SPI_GETCLIENTAREAANIMATION`
-(the "Animation effects" switch under Settings,
-Accessibility,
-Visual effects) and `i-slint-compiler` 1.19.1 `llr/lower_expression.rs` `honor_reduced_motion`
-takes it out of every animation's `enabled`.
-No XDG setting exists for it on Linux and no macOS backend reads one,
-so the fade is always that short on those two platforms,
-and it is instant on Windows when animations are switched off there.
+It is a small animation,
+so it stays when the system asks for less motion (see "Less motion").
 While Settings is open the player layouts are hidden,
 so nothing of the player shows through the fade.
 The first row is selected when Settings opens.
@@ -2541,11 +2561,37 @@ which stay in view,
 so a press there closes it too;
 a deck taller than that scrolls inside,
 following the keyboard down to the selected mode.
-With reduced motion the deck appears and goes at once:
-Windows drops animations in Slint itself,
-on Linux the player reads and follows the settings portal (`src/system_motion.rs`),
-and on macOS nothing is read yet.
+When the system asks for less motion the deck appears and goes at once (see "Less motion").
 The motion's parts and times are in `ui/deck_as_a_button.slint`.
+
+## Less motion
+
+When the system asks for less motion,
+the round button and its deck change places at once,
+and the small animations stay:
+changes of color,
+check marks,
+short fades,
+a switch that slides over (D172).
+The player follows the setting at the start and at every change while it runs:
+
+- Linux:
+  `reduced-motion` of the desktop's settings portal
+  ([`src/system_motion_from_the_linux_portal.rs`](src/system_motion_from_the_linux_portal.rs)).
+  Without the portal or the key the deck travels.
+- macOS:
+  "Reduce motion",
+  read from `NSWorkspace` and read again at its notification of changed display options
+  ([`src/system_motion_from_the_mac_workspace.rs`](src/system_motion_from_the_mac_workspace.rs)).
+- Windows:
+  "Animation effects" switched off,
+  read with `SystemParametersInfoW` and read again at `WM_SETTINGCHANGE`
+  ([`src/system_motion_from_the_windows_setting.rs`](src/system_motion_from_the_windows_setting.rs)).
+
+Slint 1.19.1 would on its own drop every animation on Windows while "Animation effects" is off,
+the small ones too.
+The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
+so lists also glide after a flick on Windows as they do on Linux and macOS.
 
 ## How the heading fits
 

@@ -13,6 +13,7 @@
 #![cfg(unix)]
 
 /// Import the decision under test and shared fixtures.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::management_action_notes::COUNTED_INTRODUCTION;
 use super::{
     plan_management,
     plan_management_with_section,
@@ -807,7 +808,7 @@ fn doctor_lists_traditional_hooks_without_loading_the_configuration() {
     std::fs::write(repo.join(CONFIG_FILE_NAME), b"{ not valid").expect("a broken configuration");
     let inputs: ResolutionInputs = with_git(root.as_path());
     let (quiet_code, quiet_stdout, quiet_stderr) =
-        exit_parts(plan(&["doctor"], repo.as_path(), &inputs));
+        exit_parts(plan(&["doctor", "--every-line"], repo.as_path(), &inputs));
     assert_eq!(
         (
             quiet_code,
@@ -817,7 +818,8 @@ fn doctor_lists_traditional_hooks_without_loading_the_configuration() {
         (0, "", "")
     );
     executable(repo.join(".git/hooks/pre-commit").as_path(), b"#!/bin/sh\n");
-    let (code, stdout, stderr) = exit_parts(plan(&["doctor"], repo.as_path(), &inputs));
+    let (code, stdout, stderr) =
+        exit_parts(plan(&["doctor", "--every-line"], repo.as_path(), &inputs));
     assert_eq!(code, 1);
     assert_eq!(
         stdout,
@@ -830,12 +832,43 @@ fn doctor_lists_traditional_hooks_without_loading_the_configuration() {
     remove(root.as_path());
 }
 
+/// Without `--every-line` what needs nobody is counted at the end,
+/// after what needs a person,
+/// and a section's own counted line stands with the others.
+#[test]
+fn doctor_prints_what_needs_a_person_first_and_counts_the_rest() {
+    let root: PathBuf = fixture("management-doctor-short");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let inputs: ResolutionInputs = with_git(root.as_path());
+    executable(
+        repo.join(".git/hooks/post-merge").as_path(),
+        crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::lfs_shims::lfs_shim_text("post-merge").as_bytes(),
+    );
+    let (code, stdout, long) =
+        exit_parts(plan(&["doctor", "--every-line"], repo.as_path(), &inputs));
+    assert_eq!((code, stdout.as_str()), (0, ""));
+    assert!(long.contains("nothing needs doing"), "{long}");
+    assert!(!long.contains(COUNTED_INTRODUCTION), "{long}");
+    let (short_code, _stdout, short) = exit_parts(plan(&["doctor"], repo.as_path(), &inputs));
+    assert_eq!(short_code, code);
+    assert!(!short.contains("nothing needs doing"), "{short}");
+    let (_first, counted) = short
+        .split_once(COUNTED_INTRODUCTION)
+        .expect("the counted part");
+    assert!(
+        counted.contains("  doctor: Git LFS shim hooks, byte for byte: 1\n"),
+        "{short}"
+    );
+    remove(root.as_path());
+}
+
 /// `doctor` outside a repository reports the failure with status 2.
 #[test]
 fn doctor_outside_a_repository_fails_with_status_two() {
     let root: PathBuf = fixture("management-doctor-outside");
     let inputs: ResolutionInputs = with_git(root.as_path());
-    let (code, stdout, stderr) = exit_parts(plan(&["doctor"], root.as_path(), &inputs));
+    let (code, stdout, stderr) =
+        exit_parts(plan(&["doctor", "--every-line"], root.as_path(), &inputs));
     assert_eq!((code, stdout.as_str()), (2, ""));
     assert!(
         stderr.starts_with("git monochromatic-git-policy-cli doctor: "),
@@ -864,7 +897,7 @@ fn doctor_appends_the_supplied_filesystem_section_and_no_other_command_asks_for_
         return String::from("section text\n");
     };
     let doctor: Action = plan_management_with_section(
-        &[OsString::from("doctor")],
+        &[OsString::from("doctor"), OsString::from("--every-line")],
         global.as_slice(),
         &no_controls(),
         &[],
@@ -922,7 +955,7 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
     let global: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_os_string()];
     let doctor = || -> (i32, String, String) {
         return exit_parts(plan_management_with_section(
-            &[OsString::from("doctor")],
+            &[OsString::from("doctor"), OsString::from("--every-line")],
             global.as_slice(),
             &no_controls(),
             environment.as_slice(),
@@ -1447,6 +1480,7 @@ fn the_doctors_host_section_carries_the_link_line_only_with_an_identity_file() {
             git_dir: root.as_path(),
             common_dir: root.as_path(),
             worktree_place: None,
+            counted: None,
         };
     assert_eq!(
         filesystem_section_with_link_line(&nowhere),
@@ -1511,7 +1545,7 @@ fn the_doctors_link_line_reads_the_home_the_invocation_names() {
     environment.push((OsString::from("HOME"), home.into_os_string()));
     let global: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_os_string()];
     let action: Action = plan_management_with_section(
-        &[OsString::from("doctor")],
+        &[OsString::from("doctor"), OsString::from("--every-line")],
         global.as_slice(),
         &no_controls(),
         environment.as_slice(),
@@ -1568,6 +1602,7 @@ fn the_doctors_host_section_ends_with_the_group_drop_report() {
             git_dir: root.as_path(),
             common_dir: root.as_path(),
             worktree_place: None,
+            counted: None,
         };
     let without_a_report: String = host_section_with(&viewpoint, &String::new, true);
     assert!(
@@ -1619,6 +1654,7 @@ fn the_doctors_host_section_leaves_the_group_drop_report_out_where_the_route_can
             git_dir: root.as_path(),
             common_dir: root.as_path(),
             worktree_place: None,
+            counted: None,
         };
     let report: String = String::from(
         "account companion: this host skips the account companion's group drop: open /proc/self/setgroups answered EACCES (errno 13)\n",
@@ -1688,6 +1724,7 @@ fn the_doctors_worktree_place_section_names_a_worktree_outside_and_moves_nothing
         git_dir: common.as_path(),
         common_dir: common.as_path(),
         worktree_place: Some(".claude/worktrees"),
+        counted: None,
     };
     let section: String = host_worktree_place_section(&listed);
     assert!(
@@ -1739,6 +1776,7 @@ fn the_doctors_worktree_place_section_names_a_worktree_outside_and_moves_nothing
         git_dir: common.as_path(),
         common_dir: common.as_path(),
         worktree_place: None,
+        counted: None,
     };
     assert_eq!(host_worktree_place_section(&unlisted), String::new());
     remove(root.as_path());
