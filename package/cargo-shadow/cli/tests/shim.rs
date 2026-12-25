@@ -2478,7 +2478,7 @@ fn started_through_a_launcher_the_shadow_runs_once_and_never_takes_the_launcher_
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim_end(),
-        format!("{FAKE_MARKER} check -q --locked")
+        format!("{FAKE_MARKER} check -q")
     );
     let runs: usize = std::fs::read_to_string(&count)
         .expect("the launcher counted its runs")
