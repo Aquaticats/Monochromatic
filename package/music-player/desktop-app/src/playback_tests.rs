@@ -401,3 +401,132 @@ fn macos_document_types_cover_exactly_the_players_audio_extensions() {
         "macos/Info.plist document types must cover exactly AUDIO_EXTENSIONS"
     );
 }
+
+// What:     `fn windows_setup_audio_extensions(script: &str) -> Vec<String>` reads the audio
+//           extensions the Windows setup script registers under `OpenWithProgids`.
+//           `Vec<String>` is an owned growable list, the sibling of the borrowed slice `&[String]`.
+// Why:      The installer script is not Rust, so this guard compares its registered types with
+//           `AUDIO_EXTENSIONS`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function windowsSetupAudioExtensions(script: string): string[] {
+//   return script.split("\n")
+//     .filter((line) => line.includes("\\OpenWithProgids\"") && line.includes("Monochromatic.MusicPlayer.Song"))
+//     .map((line) => line.match(/Software\\\\Classes\\\\.([^\\\\]+)\\\\OpenWithProgids/)?.[1])
+//     .filter((ext): ext is string => ext !== undefined);
+// }
+// ```
+fn windows_setup_audio_extensions(script: &str) -> Vec<String> {
+    // What:     `extensions` collects the `.ext` names in the order the script lists them.
+    // Why:      The caller sorts and compares them with `AUDIO_EXTENSIONS`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const extensions: string[] = [];
+    // ```
+    let mut extensions: Vec<String> = Vec::new();
+    // What:     `for line in script.lines()` visits each line of the installer script.
+    // Why:      Each OpenWithProgids registration is one line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of script.split("\n")) { ... }
+    // ```
+    for line in script.lines() {
+        // What:     `if !line.contains("\\OpenWithProgids\"")` skips lines that are not an extension's
+        //           OpenWithProgids value.
+        // Why:      Only those lines carry the subkey with the extension.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!line.includes("\\OpenWithProgids\"")) continue;
+        // ```
+        if !line.contains("\\OpenWithProgids\"") {
+            continue;
+        }
+        // What:     `if let Some(start) = line.find("Software\\Classes\\.")` finds the start of the
+        //           extension inside the subkey; `if let Some(...)` is a one-arm match that runs only
+        //           when the text is present.
+        // Why:      The text between this marker and `\OpenWithProgids` is the extension without its dot.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const start = line.indexOf("Software\\\\Classes\\\\.");
+        // if (start === -1) continue;
+        // ```
+        if let Some(start) = line.find("Software\\Classes\\.") {
+            // What:     `let from_extension = &line[start + "Software\\Classes\\.".len()..]` borrows
+            //           the rest of the line after the prefix; `[..]` is a string slice by byte range.
+            // Why:      The extension ends where `\OpenWithProgids` begins.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const fromExtension = line.slice(start + prefix.length);
+            // ```
+            let from_extension = &line[start + "Software\\Classes\\.".len()..];
+            // What:     `if let Some(end) = from_extension.find("\\OpenWithProgids")` finds the end of
+            //           the extension; `.push(from_extension[..end].to_owned())` copies it into the list.
+            // Why:      `to_owned()` turns the borrowed slice into an owned `String` the vector keeps.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const end = fromExtension.indexOf("\\OpenWithProgids");
+            // if (end !== -1) extensions.push(fromExtension.slice(0, end));
+            // ```
+            if let Some(end) = from_extension.find("\\OpenWithProgids") {
+                extensions.push(from_extension[..end].to_owned());
+            }
+        }
+    }
+    // What:     `return extensions;` hands back the collected extension names.
+    // Why:      The caller compares them with the player's own list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return extensions;
+    // ```
+    return extensions;
+}
+
+// What:     `#[test]` marks a function the test runner calls.
+// Why:      The Inno Setup script cannot share `AUDIO_EXTENSIONS`, so this guard fails when the two
+//           lists differ.
+// In TS you'd write (pseudocode): test('Windows setup registers exactly the player audio types', () => { ... });
+#[test]
+fn windows_setup_registers_exactly_the_players_audio_extensions() {
+    // What:     `include_str!("../windows/music-player.iss")` inlines the setup script.
+    // Why:      It is the installer's side of the comparison.
+    let script = include_str!("../windows/music-player.iss");
+    // What:     `let mut declared = windows_setup_audio_extensions(script);` lists the registered
+    //           extensions.
+    // Why:      Sorting both sides makes the comparison order-independent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const declared = windowsSetupAudioExtensions(script).sort();
+    // ```
+    let mut declared = windows_setup_audio_extensions(script);
+    declared.sort();
+    // What:     `let mut expected: Vec<&str> = AUDIO_EXTENSIONS.to_vec(); expected.sort();` copies the
+    //           player's own list and sorts it.
+    // Why:      Compare both directions: nothing extra and nothing missing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const expected = [...AUDIO_EXTENSIONS].sort();
+    // ```
+    let mut expected: Vec<&str> = AUDIO_EXTENSIONS.to_vec();
+    expected.sort();
+    // What:     `assert_eq!(declared, expected, ...)` compares the two sorted lists.
+    // Why:      A new audio extension in code or a dropped installer entry fails here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(declared).toEqual(expected);
+    // ```
+    assert_eq!(
+        declared, expected,
+        "windows/music-player.iss OpenWithProgids entries must cover exactly AUDIO_EXTENSIONS"
+    );
+}

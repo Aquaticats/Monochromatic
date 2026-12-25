@@ -4817,7 +4817,9 @@ A comment never counts.
     the crate `package/time-growth-with-input-size/core-rust` in Rust,
     or `countDiskWork` where disk work is the cost;
   - a window's or page's first picture (`D`):
-    `expectWithinTimesOfControl` in TypeScript or `package/speed-comparison-in-turns/core-rust` in Rust;
+    `expectWithinTimesOfControl` in TypeScript,
+    `expectBuiltPageWithinTimesOfAnEmptyOne` from `@monochromatic-dev/test-harness-core` for a built web page against an empty page,
+    or `package/speed-comparison-in-turns/core-rust` in Rust;
   - the Android app's cost tests:
     `liveHeapBytes`,
     `liveHeapClasses` or `allocatedBytes`.
