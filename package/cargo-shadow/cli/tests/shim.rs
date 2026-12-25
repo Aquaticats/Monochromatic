@@ -88,10 +88,11 @@ const CRATE_DIR: &str = "package/x/y";
 /// anything else logs its arguments and prints the marker.
 /// Every call is logged.
 const FAKE_CARGO: &str = "#!/bin/sh\n\
+check_lock() { lock=Cargo.lock; [ -f \"$lock\" ] || lock=package/x/y/Cargo.lock; IFS= read -r first < \"$lock\"; [ \"$first\" = \"# satisfied\" ]; }\n\
 echo \"$@\" >> \"$FAKE_CARGO_LOG\"\n\
 if [ \"$1\" = update ]; then\n\
   case \" $* \" in\n\
-    *\" --locked \"*) head -n 1 Cargo.lock | grep -q satisfied; exit $? ;;\n\
+    *\" --locked \"*) if ! check_lock; then exit 1; fi ;;\n\
   esac\n\
   printf '# satisfied\\nversion = 4\\n' > Cargo.lock\n\
   exit 0\n\
@@ -101,7 +102,7 @@ if [ \"$1\" = metadata ]; then\n\
   exit 0\n\
 fi\n\
 case \" $* \" in\n\
-  *\" --locked \"*|*\" --frozen \"*) if ! head -n 1 Cargo.lock | grep -q satisfied; then echo 'error: the lock file needs to be updated but --locked was passed' >&2; exit 101; fi ;;\n\
+  *\" --locked \"*|*\" --frozen \"*) if ! check_lock; then echo 'error: the lock file needs to be updated but --locked was passed' >&2; exit 101; fi ;;\n\
 esac\n\
 if [ -n \"$FAKE_PRINT_BUILD_DIR\" ]; then echo \"build-dir=${CARGO_BUILD_BUILD_DIR-unset}\"; fi\n\
 echo \"fake-cargo-ran $@\"\n\
@@ -242,7 +243,7 @@ fn a_command_that_resolves_nothing_goes_straight_to_cargo_with_its_own_output_an
 }
 
 #[test]
-fn a_stale_lock_is_updated_before_a_resolving_command_which_then_gets_its_arguments_untouched() {
+fn a_stale_lock_is_updated_before_a_resolving_command_which_then_gets_locked() {
     let world = make_world();
     write_lock(&world, STALE);
 
@@ -250,17 +251,43 @@ fn a_stale_lock_is_updated_before_a_resolving_command_which_then_gets_its_argume
 
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim_end(),
-        format!("{FAKE_MARKER} check --workspace -q")
+        format!("{FAKE_MARKER} check --workspace -q --locked")
     );
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(read_lock(&world), SATISFIED);
     let last: Option<String> = log_lines(&world).last().cloned();
     assert_eq!(
         last,
-        Some("check --workspace -q".to_string()),
-        "no option may be added to the user's command"
+        Some("check --workspace -q --locked".to_string()),
+        "the command must not resolve again after the step wrote the lockfile"
     );
     assert!(String::from_utf8_lossy(&output.stderr).contains(CRATE_DIR));
+}
+
+#[test]
+fn a_missing_lock_is_written_under_the_policy_before_metadata_and_a_build() {
+    let lines: [&[&str]; 2] = [
+        &["metadata", "--offline", "--format-version", "1"],
+        &["build"],
+    ];
+    for arguments in lines {
+        let world = make_world();
+        let output = run_shadow(&world, arguments, "", 0);
+        let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+        assert_eq!(output.status.code(), Some(0), "{arguments:?}: {stderr}");
+        assert_eq!(
+            read_lock(&world),
+            SATISFIED,
+            "{arguments:?}: the missing lock was not written by the step"
+        );
+        let expected: String = format!("{} --locked", arguments.join(" "));
+        assert_eq!(
+            log_lines(&world).last().cloned(),
+            Some(expected),
+            "{arguments:?}: the command was not started with --locked: {:?}",
+            log_lines(&world)
+        );
+    }
 }
 
 #[test]
@@ -2183,7 +2210,7 @@ fn an_unrecorded_launcher_that_leads_back_stops_the_second_start_at_once_and_its
     );
     assert_eq!(
         String::from_utf8_lossy(&after_a.stdout).trim_end(),
-        format!("{FAKE_MARKER} check -q")
+        format!("{FAKE_MARKER} check -q --locked")
     );
 
     // Fix B, copied as printed: the record command writes the launcher's `.launch` file, after which the original PATH works.
@@ -2221,7 +2248,7 @@ fn an_unrecorded_launcher_that_leads_back_stops_the_second_start_at_once_and_its
     );
     assert_eq!(
         String::from_utf8_lossy(&after_b.stdout).trim_end(),
-        format!("{FAKE_MARKER} check -q")
+        format!("{FAKE_MARKER} check -q --locked")
     );
 }
 

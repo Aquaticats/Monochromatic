@@ -128,5 +128,5 @@ pub fn recorded_provider_for_process(name: &str) -> String {
 
 /// Whether one backend's hostname reads a virtual provider record.
 pub fn reads_provider_record(backend: &GuestBackend) -> bool {
-    return backend.kind == GuestBackendKind::LocalBeamGcloud;
+    return backend.kind == GuestBackendKind::AsksEachPlaceInTurn;
 }

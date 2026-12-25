@@ -4,6 +4,7 @@
  and configuring serial console autologin on Linux guests.
  */
 
+import type { DevToolsCompiledFile, } from './dev-tools-compiled-programs.ts';
 import type { InitSystem, } from './registry.ts';
 
 //region Guest agent under a confining SELinux policy
@@ -229,6 +230,7 @@ function templateRuncmdSystemd({
   machineTraces,
 }: {
   readonly devTools?: {
+    readonly compiledFiles?: readonly DevToolsCompiledFile[];
     readonly script: string;
     readonly scriptPath: string;
   };
@@ -262,7 +264,25 @@ function templateRuncmdSystemd({
    before its drop-in stood, and `enable --now` leaves a running unit alone:
    only a restart moves it into the domain that may answer the host.
    */
+  /**
+   Files from the seed ISO's finished compiled archives copied to where the
+   recipe reads them, mounted only when the bake carries any.
+   */
+  const compiledCopySteps = (devTools?.compiledFiles ?? []).length === 0
+    ? []
+    : [
+      'mkdir --parents /mnt/mvm-seed /root/mvm-dev-tools-compiled',
+      'mount --read-only "$(blkid --label cidata --output device | head --lines=1)" /mnt/mvm-seed',
+      ...(devTools?.compiledFiles ?? []).map(function copiesOf(file,) {
+        return `cp /mnt/mvm-seed/${file.isoName} /root/mvm-dev-tools-compiled/${file.guestName}`;
+      },),
+      'umount /mnt/mvm-seed',
+    ];
+  /**
+   Commands that install the recipe, clear traces and start the guest agent.
+   */
   const bakeSteps = [
+    ...compiledCopySteps,
     ...(devTools === undefined
       ? []
       : [`/bin/sh ${devTools.scriptPath} > /root/mvm-dev-tools-bake.log 2>&1`,]),
@@ -406,6 +426,7 @@ export function templateRuncmd({
   machineTraces,
 }: {
   readonly devTools?: {
+    readonly compiledFiles?: readonly DevToolsCompiledFile[];
     readonly script: string;
     readonly scriptPath: string
   };

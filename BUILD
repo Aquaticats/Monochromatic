@@ -22,6 +22,7 @@ files(
     sources=[
         ".gitignore",
         "oxlint.config.ts",
+        "speed_test_entries.json",
         "unit_test_exempt_packages.json",
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",
@@ -2387,6 +2388,7 @@ files(
     name="workspace_sources_package_forbidden-strings_cli",
     sources=[
         "package/async-time/core/**",
+        "package/cachyos-image/core/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
@@ -2403,6 +2405,7 @@ files(
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],
@@ -2412,6 +2415,7 @@ files(
     name="workspace_sources_package_forbidden-strings_cli.fuzz",
     sources=[
         "package/async-time/core/**",
+        "package/cachyos-image/core/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
@@ -2429,6 +2433,7 @@ files(
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],

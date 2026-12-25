@@ -900,13 +900,13 @@ so neither a local guest nor a rented machine can start by omission.
 A run names its backend in one of two ways,
 read in `mvm`'s own order:
 
-- `--backend <libvirt|beam|ovh|gcloud|local-beam-gcloud>` after the driver's step word,
+- `--backend <libvirt|beam|ovh|gcloud|auto>` after the driver's step word,
   which wins over everything else;
 - the `MVM_BACKEND` environment variable.
 
 A run that names neither stops at once,
 saying so and naming both ways and every backend a driver can drive:
-`no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those`.
+`no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those`.
 
 No task of this package names a backend:
 every guest task's command is its driver alone,
@@ -961,7 +961,7 @@ because the backends differ in four ways a guest step meets on every command:
   and an OVHcloud,
   Beam or Google Cloud instance answers `mvm-<name>`,
   which is the name `mvm` created and the name the crate's guest arms compare `gethostname()` with.
-  The virtual provider `local-beam-gcloud` reads the concrete provider from the record `mvm` wrote for the machine,
+  The virtual provider `auto` reads the concrete provider from the record `mvm` wrote for the machine,
   so a libvirt machine answers the name the run gave it and a cloud machine answers `mvm-<name>`;
 - how a command runs as root:
   a libvirt guest's command runs through the QEMU guest agent,
@@ -981,7 +981,7 @@ because the backends differ in four ways a guest step meets on every command:
   (`ensure_the_guest_shared_folder` in
   `package/git-policy/cli.container-tests/src/guest_script_shared_folder.rs`) and no arm script changed.
 
-The virtual provider `local-beam-gcloud` tries this machine first,
+The virtual provider `auto` tries this machine first,
 then Beam,
 then Google Cloud for the virtual-machine guest a driver's `--needs-vm kernel-modules` declares,
 and records the concrete provider it chose;
@@ -998,7 +998,7 @@ A driver's `create` hands the recipe no image word,
 so the recipe names the one its backend should get:
 `libvirt` takes `mvm`'s own Ubuntu 24.04 template,
 `ovh` takes the catalogue's `Ubuntu 24.04`,
-and `gcloud` and `local-beam-gcloud` take the Ubuntu 24.04 image its provider defaults to
+and `gcloud` and `auto` take the Ubuntu 24.04 image its provider defaults to
 (Google Cloud's `ubuntu-2404-lts-amd64` family for the cloud step),
 the release this package's arms and the recipe's packages are written for.
 That is the record's `defaultGuestImage`,
@@ -1023,7 +1023,7 @@ its log and its `DONE=` status line reach and leave the guest the same way on ei
 Two things a run should know:
 
 - the recipe's steps whose subject is a reboot or a power cut refuse on `ovh`,
-  `gcloud` and `local-beam-gcloud`,
+  `gcloud` and `auto`,
   and for a reason of `mvm`'s own:
   it never stops,
   pauses,
@@ -1181,7 +1181,7 @@ so the round itself is what leaves none behind:
   which the recipe's `destroy` step runs) and never `destroy --all`,
   which deletes every `mvm-*` machine in the project,
   including another round's;
-- through `--backend local-beam-gcloud`,
+- through `--backend auto`,
   listing the round's prefix and destroying a name sweep every provider of the chain:
   the destroy ends every match on its own provider,
   confirms each gone,
@@ -1189,11 +1189,11 @@ so the round itself is what leaves none behind:
 - destroy it when its step is done and whenever a step fails,
   because a failed step leaves the machine billing;
 - end with a listing through the round's backend that shows none of yours,
-  and through `local-beam-gcloud` that listing names the provider after each row's state;
+  and through `auto` that listing names the provider after each row's state;
 - the gate's `destroy <machine>` and the branch check's two cleanup slots resolve the backend the run names and pass it
   to every listing,
   destroy step and log name,
-  so a round whose backend is `local-beam-gcloud` cleans every provider and whose backend is `gcloud` cleans Google
+  so a round whose backend is `auto` cleans every provider and whose backend is `gcloud` cleans Google
   Cloud rather than assuming Beam.
 
 A driver's `all` step destroys the guest it made,

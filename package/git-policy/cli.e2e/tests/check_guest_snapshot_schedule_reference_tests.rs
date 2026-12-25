@@ -165,7 +165,7 @@ fn replay_reference_case(test_case: &Value) {
             .expect("the stale snapshot file is written");
     }
     // What: `provider_record` writes the optional virtual provider record.
-    // Why: A local-beam-gcloud guest's hostname depends on that record.
+    // Why: A auto guest's hostname depends on that record.
     //
     // In TS you'd write (pseudocode):
     // ```ts

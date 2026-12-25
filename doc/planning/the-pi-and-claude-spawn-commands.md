@@ -151,4 +151,11 @@ The shared formatter selects the product label and corresponding reference from 
 Each host keeps the information its own session lookup and parent message use.
 This records no owner acceptance of the implementation.
 
+## Where a Claude subagent starts
+
+A Claude subagent starts in the folder the session's shell stands in,
+whatever its brief names:
+one wrote into the collection branch's worktree on 2026-12-24.
+A brief therefore opens with the folder that is the writer's own.
+
 [published-children]: https://github.com/Aquaticats/Monochromatic/actions/runs/51023842127

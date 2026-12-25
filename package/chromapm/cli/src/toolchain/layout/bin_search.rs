@@ -159,7 +159,9 @@ pub fn bin_search_dirs(
                 dirs.push(link);
             }
         }
-        Route::CargoGit | Route::GoInstall | Route::Archive => dirs.extend(install_dir),
+        Route::CargoGit | Route::GoInstall | Route::Archive | Route::Deb => {
+            dirs.extend(install_dir)
+        }
         // A `rustup-toolchain` row's programs are the ones the toolchain its channel is holds,
         // and that directory is the manager's to name;
         // the neighbours in `~/.rustup/toolchains` are other toolchains and are never read:

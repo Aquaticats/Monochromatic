@@ -202,7 +202,7 @@ export async function readAwsCreateOffers({
         (named === '') ? describeFloors(floors,) : `the instance type "${named}"`
       }${(kvm) ? ' and KVM' : ''}: ${limitsClause(reads,)}; \`mvm --backend aws sizes\` lists what fits${
         (kvm)
-          ? '; nested virtualization is supported only on c8i, m8i and r8i types and their flex variants, which `--server-type` names, or use --backend gcloud, --backend libvirt or --backend local-beam-gcloud'
+          ? '; nested virtualization is supported only on c8i, m8i and r8i types and their flex variants, which `--server-type` names, or use --backend gcloud, --backend libvirt or --backend auto'
           : ''
       }${
         leftOut.map(function clause(line,) {

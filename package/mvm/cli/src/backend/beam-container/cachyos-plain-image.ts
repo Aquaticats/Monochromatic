@@ -39,7 +39,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
-import { randomUUID, } from 'node:crypto';
+import {
+  createHash,
+  randomUUID,
+} from 'node:crypto';
 import {
   chmod,
   mkdir,
@@ -117,6 +120,36 @@ function containerfileAskedAt(askedAtMs: number,): string {
     `RUN ${PACMAN_HOOKS_IN_A_CONTAINER_COMMAND} && pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed ${
       GUEST_PACKAGES.join(' ',)
     } && rm --recursive --force /var/cache/pacman/pkg/* /var/lib/pacman/sync/* && : asked-at-${String(askedAtMs,)}`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ Containerfile Beam builds for a compiled program's exact base image: the
+ base's own image alone, with an ask time inside its one RUN instruction so a
+ new ask starts a fresh layer.
+
+ @param baseImage - container image reference of the target base
+
+ @param askedAtMs - time of the ask
+
+ @returns the Containerfile's text
+
+ @example
+ ```ts
+ const text = buildBaseContainerfileAskedAt('docker.io/library/ubuntu:24.04', Date.now());
+ ```
+ */
+function buildBaseContainerfileAskedAt({
+  askedAtMs,
+  baseImage,
+}: {
+  readonly askedAtMs: number;
+  readonly baseImage: string;
+},): string {
+  return [
+    `FROM ${baseImage}`,
+    `RUN : asked-at-${String(askedAtMs,)}`,
     '',
   ].join('\n',);
 }
@@ -312,7 +345,13 @@ function imageIdOfBuildAnswer(stdout: string,): string {
  const imageId = await imageIdBeamAnswers(ask);
  ```
  */
-async function imageIdBeamAnswers(ask: BeamImageAsk,): Promise<string> {
+async function imageIdBeamAnswers({
+  ask,
+  containerfile,
+}: {
+  readonly ask: BeamImageAsk;
+  readonly containerfile: string;
+},): Promise<string> {
   /**
    Folder the handler stands in.
    */
@@ -326,7 +365,7 @@ async function imageIdBeamAnswers(ask: BeamImageAsk,): Promise<string> {
       CONTEXT_FOLDER_NAME,
     ),
     name: 'Containerfile',
-    text: containerfileAskedAt(ask.askedAtMs,),
+    text: containerfile,
   },);
   await writeOwnFile({
     folder: handlerFolder,
@@ -408,7 +447,10 @@ export async function beamCachyosPlainImageId(): Promise<string> {
   /**
    Beam's ID of the image.
    */
-  const imageId = await imageIdBeamAnswers(ask,);
+  const imageId = await imageIdBeamAnswers({
+    ask,
+    containerfile: containerfileAskedAt(ask.askedAtMs,),
+  },);
   /**
    Whole seconds Beam took.
    */
@@ -417,6 +459,98 @@ export async function beamCachyosPlainImageId(): Promise<string> {
     rl.info(`Beam had the new plain CachyOS image ${imageId} ready after ${seconds} seconds`,);
   else if (imageId !== ask.imageId)
     rl.info(`Beam answered with another image, ${imageId}, after ${seconds} seconds, so it built a new one`,);
+  await recordBeamImageAnswer({
+    ask,
+    imageId,
+  },);
+  return imageId;
+}
+
+/**
+ Beam's ID of an image of one exact base image reference, under
+ {@link STORED_IMAGE_LIFETIME_MS} old: the one this computer had Beam build for
+ it, or a new one Beam builds first. Each base image reference keeps its own
+ ask folder, so Ubuntu and each CachyOS processor level never share an image.
+
+ @param baseImage - full container image reference of the target base
+
+ @returns Beam's ID of the image
+
+ @throws {@link BeamCreateFailureError} with Beam's own words when the build fails
+
+ @example
+ ```ts
+ const imageId = await beamBaseImageId({ baseImage: 'docker.io/library/ubuntu:24.04' });
+ ```
+ */
+export async function beamBaseImageId({
+  baseImage,
+}: {
+  readonly baseImage: string;
+},): Promise<string> {
+  /**
+   Logger of this image.
+   */
+  const rl = tagged({
+    tag: beamBaseImageId.name,
+    l,
+  },);
+  /**
+   Folder holding this base's numbered asks, named by a digest of the image
+   reference.
+   */
+  const askFolder = join(
+    CACHE_DIR,
+    'beam-container-base-images',
+    createHash('sha256',)
+      .update(baseImage,)
+      .digest('hex',)
+      .slice(
+      0,
+      16,
+      ),
+  );
+  /**
+   Which image is asked for.
+   */
+  const ask = await currentBeamImageAsk({ askFolder, },);
+  if (ask.imageId === '') {
+    rl.info(
+      `this computer has no image under 24 hours old at Beam built from ${baseImage}, so Beam is asked to build one: ${HOW_LONG}`,
+    );
+  }
+  else {
+    rl.info(`using the ${baseImage} image ${ask.imageId} at Beam, which is ${
+      storedImageAgeWords({
+        image: {
+          digest: '',
+          madeAtMs: ask.askedAtMs,
+          madeByMvm: true,
+          name: ask.imageId,
+        },
+        nowMs: Date.now(),
+      },)
+    }`,);
+  }
+  /**
+   When Beam was asked.
+   */
+  const startedMs = Date.now();
+  /**
+   Beam's ID of the image.
+   */
+  const imageId = await imageIdBeamAnswers({
+    ask,
+    containerfile: buildBaseContainerfileAskedAt({
+      askedAtMs: ask.askedAtMs,
+      baseImage,
+    },),
+  },);
+  /**
+   Whole seconds Beam took.
+   */
+  const seconds = String(Math.round((Date.now() - startedMs) / MS_PER_SECOND,),);
+  rl.info(`Beam had the ${baseImage} image ${imageId} ready after ${seconds} seconds`,);
   await recordBeamImageAnswer({
     ask,
     imageId,
