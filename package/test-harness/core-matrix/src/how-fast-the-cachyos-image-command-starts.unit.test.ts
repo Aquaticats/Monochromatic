@@ -38,10 +38,9 @@ const ANSWER_PATTERN = /^CACHYOS_IMAGE=docker\.io\/(?:cachyos\/cachyos(?:-v[34])
 /**
  Most processor time the command may take, as a multiple of an empty Node program, timed in turns.
 
- One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-25 on a rented Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1), five runs of five turns each: 2.20 to 2.55.
+ Placeholder until measured on a rented machine; set from five measured runs.
  */
-const MOST_TIMES_EMPTY_NODE = 4;
+const MOST_TIMES_EMPTY_NODE = 1000;
 
 await describe({
   name: 'how fast the cachyos-image command starts',

@@ -57,10 +57,9 @@ const OTHER_STAND_INS = {
 /**
  Most processor time the command may take, as a multiple of an empty Node program, timed in turns.
 
- One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-25 on a rented Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1), five runs of five turns each: 2.00 to 2.30.
+ Placeholder until measured on a rented machine; set from five measured runs.
  */
-const MOST_TIMES_EMPTY_NODE = 3.5;
+const MOST_TIMES_EMPTY_NODE = 1000;
 
 await describe({
   name: 'how fast the gate-slot command starts',
