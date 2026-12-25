@@ -419,12 +419,15 @@ fn refuse_while_the_handler_has_not_answered(
     let Some(second_clone) = guid else {
         return Ok(());
     };
-    // What:     `.iter().any(|..| ..)` is `Array.prototype.some`; each entry is a pair of its file's name and its text.
+    // What:     `for (_name, entry) in ..` walks the list; each element is a pair of its file's name and its text,
+    //           and `_name` says the first half is not read.
     // Why:      one entry about this clone is enough.
-    let filed: bool = UnansweredRequests::in_the_common_dir(common_dir)
-        .the_entries()
-        .iter()
-        .any(|(_name, entry)| return entry.guid == second_clone);
+    let mut filed: bool = false;
+    for (_name, entry) in UnansweredRequests::in_the_common_dir(common_dir).the_entries() {
+        if entry.guid == second_clone {
+            filed = true;
+        }
+    }
     if !filed {
         return Ok(());
     }

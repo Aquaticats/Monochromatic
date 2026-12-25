@@ -46,8 +46,12 @@ use super::companion_test_switch::{
     Switch,
     from_environment,
 };
-/// When a wait that goes on says so.
-use super::companion_wait_until_the_child_ends::Waiting;
+/// When a wait that goes on says so,
+/// and the interface of who hears it.
+use super::companion_wait_until_the_child_ends::{
+    HearsThatTheWaitGoesOn,
+    Waiting,
+};
 /// The cadence an add that is still waiting speaks at,
 /// which the whole add already uses.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
@@ -111,27 +115,49 @@ pub fn before_the_add(
     quiet: bool,
 ) -> CompanionVerdict {
     let switch: Switch = from_environment();
-    // What:     `|pid, waited| { .. }` is an arrow function; `&mut say` lends it so the wait can call it.
+    // What:     `&mut SaysOnStandardError { .. }` makes the value and lends it to the wait, which calls its method.
     // Why:      the line goes to standard error, where the add's other lines go.
-    let mut say = |pid: libc::pid_t, waited: Duration| {
-        use std::io::Write as _;
-        if quiet {
-            return;
-        }
-        // What:     `let _written` keeps the write's result and ignores it.
-        // Why:      a line that cannot be printed must not fail the add it describes.
-        let _written: std::io::Result<()> =
-            writeln!(std::io::stderr(), "{}", the_waiting_line(pid, waited));
-    };
     return run_under_waiting(
         runtime,
         switch,
         &mut Waiting {
             first_after: add_standing_notice_after(),
             repeat: ADD_STANDING_NOTICE_REPEAT,
-            say: &mut say,
+            hears: &mut SaysOnStandardError {
+                quiet,
+            },
         },
     );
+}
+
+/// What:
+///  The add's own hearer of a wait that goes on.
+/// Why:
+///  An add asked for no lines (`--quiet`) waits all the same and says nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SaysOnStandardError implements HearsThatTheWaitGoesOn { constructor(readonly quiet: boolean) {} }
+/// ```
+struct SaysOnStandardError {
+    quiet: bool,
+}
+
+impl HearsThatTheWaitGoesOn for SaysOnStandardError {
+    fn still_waiting(
+        &mut self,
+        pid: libc::pid_t,
+        waited: Duration,
+    ) {
+        use std::io::Write as _;
+        if self.quiet {
+            return;
+        }
+        // What:     `let _written` keeps the write's result and ignores it.
+        // Why:      a line that cannot be printed must not fail the add it describes.
+        let _written: std::io::Result<()> =
+            writeln!(std::io::stderr(), "{}", the_waiting_line(pid, waited));
+    }
 }
 
 /// What:
@@ -168,16 +194,29 @@ pub(super) fn run_under(
     runtime: &RuntimeFolder,
     switch: Switch,
 ) -> CompanionVerdict {
-    let mut say = |_pid: libc::pid_t, _waited: Duration| {};
     return run_under_waiting(
         runtime,
         switch,
         &mut Waiting {
             first_after: ADD_STANDING_NOTICE_REPEAT,
             repeat: ADD_STANDING_NOTICE_REPEAT,
-            say: &mut say,
+            hears: &mut HearsNothing,
         },
     );
+}
+
+/// A hearer that keeps the lines of a control's wait to itself.
+#[cfg(test)]
+struct HearsNothing;
+
+#[cfg(test)]
+impl HearsThatTheWaitGoesOn for HearsNothing {
+    fn still_waiting(
+        &mut self,
+        _pid: libc::pid_t,
+        _waited: Duration,
+    ) {
+    }
 }
 
 /// Controls stay out of the release executable.

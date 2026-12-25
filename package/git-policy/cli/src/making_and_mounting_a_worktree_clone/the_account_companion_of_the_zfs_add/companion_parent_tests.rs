@@ -49,7 +49,10 @@ use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zf
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_steps::CompanionStep;
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_test_switch::Switch;
 /// When a wait that goes on says so.
-use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_wait_until_the_child_ends::Waiting;
+use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_wait_until_the_child_ends::{
+    HearsThatTheWaitGoesOn,
+    Waiting,
+};
 use std::path::PathBuf;
 use std::time::{
     Duration,
@@ -444,10 +447,11 @@ const HELD_AFTER: Switch = Switch::Hold {
 #[test]
 fn a_child_that_answers_late_is_waited_for_and_the_managed_attach_goes_ahead() {
     let every: Duration = Duration::from_millis(200);
-    // What:     `Vec<Duration>` is a growable list of time spans; the closure below fills it.
+    // What:     `Vec<Duration>` is a growable list of time spans, filled by the hearer below.
     // Why:      each call of the waiting line is one entry, with the time waited so far.
-    let mut said: Vec<Duration> = Vec::new();
-    let mut say = |_pid: libc::pid_t, waited: Duration| said.push(waited);
+    let mut heard: CollectsTheLines = CollectsTheLines {
+        said: Vec::new(),
+    };
     let runtime: RuntimeFolder = runtime_folder("answers-late");
     // What:     `Instant` is a reading of the clock, like `performance.now()`.
     // Why:      the control judges how long the whole run took.
@@ -458,10 +462,11 @@ fn a_child_that_answers_late_is_waited_for_and_the_managed_attach_goes_ahead() {
         &mut Waiting {
             first_after: every,
             repeat: every,
-            say: &mut say,
+            hears: &mut heard,
         },
     );
     let took: Duration = began.elapsed();
+    let said: Vec<Duration> = heard.said;
     assert!(
         verdict.the_managed_attach_goes_ahead(),
         "a late answer is still an answer: {verdict:?}"
@@ -498,13 +503,6 @@ fn a_child_that_answers_late_is_waited_for_and_the_managed_attach_goes_ahead() {
 #[test]
 fn a_child_ended_during_the_wait_is_found_at_once() {
     let soon: Duration = Duration::from_millis(200);
-    let mut say = |pid: libc::pid_t, _waited: Duration| {
-        // What:     `unsafe { .. }` marks a call the compiler cannot check; `libc::kill` sends a signal to a process.
-        // Why:      this is the control ending the companion in the middle of the wait.
-        // SAFETY: `kill` reads two numbers, and the number is the child this run forked.
-        let answered: libc::c_int = unsafe { libc::kill(pid, libc::SIGKILL) };
-        assert_eq!(answered, 0, "the control could not end the child");
-    };
     let runtime: RuntimeFolder = runtime_folder("ended-during-the-wait");
     let began: Instant = Instant::now();
     let verdict: CompanionVerdict = run_under_waiting(
@@ -513,7 +511,7 @@ fn a_child_ended_during_the_wait_is_found_at_once() {
         &mut Waiting {
             first_after: soon,
             repeat: Duration::from_secs(60),
-            say: &mut say,
+            hears: &mut EndsTheCompanion,
         },
     );
     let took: Duration = began.elapsed();

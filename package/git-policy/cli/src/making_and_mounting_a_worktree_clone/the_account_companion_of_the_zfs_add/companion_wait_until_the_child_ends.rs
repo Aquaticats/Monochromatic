@@ -41,26 +41,45 @@ use std::time::{
 const LOOK_AGAIN_PAUSE: Duration = Duration::from_millis(50);
 
 /// What:
-///  When a wait that goes on says so,
-///  and who hears it.
-///  `&'a mut dyn FnMut(...)` is a borrowed callback that may change what it captured;
-///  `'a` says the callback lives at least as long as this value does.
+///  Who hears that a wait goes on.
+///  A `trait` is an interface.
 /// Why:
 ///  The add prints a line,
-///  while a control collects the calls or ends the child from inside one,
-///  and names times short enough to run.
+///  while a control collects the calls or ends the child from inside one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Waiting = { firstAfter: number; repeat: number; say: (pid: number, waited: number) => void };
+/// interface HearsThatTheWaitGoesOn { stillWaiting(pid: number, waited: number): void }
+/// ```
+pub trait HearsThatTheWaitGoesOn {
+    /// Called with the child's process number and the time waited so far.
+    fn still_waiting(
+        &mut self,
+        pid: libc::pid_t,
+        waited: Duration,
+    );
+}
+
+/// What:
+///  When a wait that goes on says so,
+///  and who hears it.
+///  `&'a mut dyn Trait` is a borrowed value of some type that implements the interface,
+///  which may change itself;
+///  `'a` says it lives at least as long as this value does.
+/// Why:
+///  A control names times short enough to run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Waiting = { firstAfter: number; repeat: number; hears: HearsThatTheWaitGoesOn };
 /// ```
 pub struct Waiting<'a> {
     /// How long the wait is silent before its first line.
     pub first_after: Duration,
     /// How long between two lines after the first.
     pub repeat: Duration,
-    /// Called with the child's process number and the time waited so far.
-    pub say: &'a mut dyn FnMut(libc::pid_t, Duration),
+    /// Who is told each time a line is due.
+    pub hears: &'a mut dyn HearsThatTheWaitGoesOn,
 }
 
 /// What:
@@ -96,7 +115,7 @@ pub(super) fn wait_until_the_child_ends(
         }
         let waited: Duration = began.elapsed();
         if waited >= say_at {
-            (waiting.say)(child, waited);
+            waiting.hears.still_waiting(child, waited);
             say_at = waited.saturating_add(waiting.repeat);
         }
         // The sleep lasts until the next line is due, or less where the child ends first.
