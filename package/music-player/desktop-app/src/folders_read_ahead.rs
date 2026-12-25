@@ -387,7 +387,13 @@ impl Shared {
     fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) {
         let mut questions = self.lock();
         let allowed: usize = questions.count.allowed();
-        let was_full: bool = questions.in_flight.len() >= allowed;
+        // An asker whose answer came a moment ago is not an idle one: it takes its next folder at once.
+        // So all askers are busy also when they all run and folders still wait.
+        // Answers often come together,
+        // and counted by questions on the way alone,
+        // no rate was ever complete and the number stayed where it was.
+        let was_full: bool = questions.in_flight.len() >= allowed
+            || (questions.askers >= allowed && !questions.waiting.is_empty());
         questions.in_flight.remove(&folder);
         // `if let Some(..) = &read.folder` looks into an answer that could list the folder.
         if let Some(listing) = &read.folder {
