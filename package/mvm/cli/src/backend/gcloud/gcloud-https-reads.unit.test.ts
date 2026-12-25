@@ -96,22 +96,21 @@ await describe({
       name: 'reads the project and account from gcloud\'s active configuration without starting gcloud',
       fn: async () => {
         await using fixture = await prepareGcloudHttpsFixture({},);
-        const configured = await readGcloudCoreConfiguration();
-        expect(configured.project,).toBe(fixture.project,);
-        expect(configured.account,).toBe(fixture.account,);
-        /**
-         Project resolved from the configuration files.
-         */
-        const project = await withGcloudHttpsEnvironment({
+        await withGcloudHttpsEnvironment({
           apiUrl: 'http://127.0.0.1:1/compute/v1',
           fixture,
-          work: async () => await resolveGcloudProject(),
+          work: async () => {
+            const configured = await readGcloudCoreConfiguration();
+            expect(configured.project,).toBe(fixture.project,);
+            expect(configured.account,).toBe(fixture.account,);
+            const project = await resolveGcloudProject();
+            expect(project.id,).toBe(fixture.project,);
+            expect(project.shortForm,).toBe(`${fixture.project.slice(
+              0,
+              2,
+            )}...`,);
+          },
         },);
-        expect(project.id,).toBe(fixture.project,);
-        expect(project.shortForm,).toBe(`${fixture.project.slice(
-          0,
-          2,
-        )}...`,);
         expect(await fixture.calls(),).toEqual([],);
       },
     },),
@@ -140,6 +139,14 @@ await describe({
             return;
           }
           if (url.pathname.endsWith('/instances',)) {
+            if (url.searchParams.get('pageToken',) === 'instances-2') {
+              answerJson(
+                response,
+                200,
+                { items: [{ name: 'mvm-other', zone: `https://example/zones/${ZONE}`, status: 'RUNNING', },], },
+              );
+              return;
+            }
             answerJson(
               response,
               200,
@@ -236,7 +243,7 @@ await describe({
               answer: await runGcloud({ args: ['compute', 'instances', 'list', `--zones=${ZONE}`,], },),
               what: 'instances list',
             },);
-            expect(instances,).toHaveLength(1,);
+            expect(instances,).toHaveLength(2,);
             /**
              Disks from the zone listing.
              */
@@ -610,7 +617,7 @@ await describe({
         await withGcloudHttpsEnvironment({
           apiUrl: 'http://127.0.0.1:1/compute/v1',
           extra: {
-            MVM_GCLOUD_ANSWER: '[{"name":"router-a"}]',
+            MVM_TEST_GCLOUD_ANSWER: '[{"name":"router-a"}]',
             MVM_GCLOUD_COMMAND: JSON.stringify([join(
               fixture.bin,
               'gcloud',
@@ -640,7 +647,7 @@ await describe({
         await withGcloudHttpsEnvironment({
           apiUrl: server.apiUrl,
           extra: {
-            MVM_GCLOUD_ANSWER: '[{"name":"zone-a","region":"https://example/regions/reg-a","status":"UP"}]',
+            MVM_TEST_GCLOUD_ANSWER: '[{"name":"zone-a","region":"https://example/regions/reg-a","status":"UP"}]',
             MVM_TEST_GCLOUD_TOKEN_FAIL: '1',
           },
           fixture,
