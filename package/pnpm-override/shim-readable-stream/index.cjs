@@ -40,7 +40,3 @@ module.exports.Stream = Stream;
 module.exports._isArrayBufferView = Stream._isArrayBufferView;
 module.exports._isUint8Array = Stream._isUint8Array;
 module.exports._uint8ArrayToBuffer = Stream._uint8ArrayToBuffer;
-
-// Planted cost for one run: allocates a 40,000-entry array on every module load.
-const wastedPadding = new Array(40_000).fill(0);
-void wastedPadding;
