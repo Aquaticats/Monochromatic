@@ -414,6 +414,40 @@ await describe({
       },
     },),
     it({
+      name: 'passes the job\'s output on byte for byte and masks only what the aws command says of the connection',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        /**
+         Digits as many as an account number has, which a job may print for any reason.
+         */
+        const digits = '123456789012';
+        /**
+         A line longer than any excerpt mvm shows of a command's words.
+         */
+        const long = 'x'.repeat(20_000,);
+        /**
+         Run whose command prints indentation, an empty line, a long line, letters of several bytes and such digits.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--no-run-report',
+          '--',
+          `printf '  indented\t${digits}  \\n\\né ü\\n'; head -c ${String(long.length,)} /dev/zero | tr '\\0' x; printf '  warning ${digits}\\n' >&2; printf 'An error occurred (AccessDenied): User: arn:aws:iam::${digits}:user/a is not authorized\\n' >&2`,
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toBe(`  indented\t${digits}  \n\né ü\n${long}`,);
+        expect(result.stderr,).toContain(`  warning ${digits}\n`,);
+        expect(result.stderr,).toContain('An error occurred (AccessDenied): User: <masked> is not authorized\n',);
+        expect(result.stderr,).not.toContain('arn:aws',);
+      },
+    },),
+    it({
       name: 'destroys the machine after a failing command and leaves no record, schedule or launch template',
       fn: async () => {
         await using sandbox: Sandbox = await createSandbox({},);

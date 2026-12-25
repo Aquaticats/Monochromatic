@@ -1,7 +1,8 @@
 /**
- Streaming one `ssh` command over a Session Manager connection, forwarding
- complete lines through the AWS masking and ending the whole process group of
- `ssh` when the run is interrupted or its deadline passes.
+ Streaming one `ssh` command over a Session Manager connection: the job's output
+ arrives byte for byte, what the `aws` command says of the connection is masked,
+ and the whole process group of `ssh` ends when the run is interrupted or its
+ deadline passes.
 
  @module
  */
@@ -39,41 +40,101 @@ export type StreamedConnection = {
 //region Forwarding
 
 /**
- Forwards complete lines through the AWS masking, keeping any partial tail.
+ Byte that ends a line.
+ */
+const LINE_FEED = 0x0A;
 
- @param chunk - bytes that arrived
+/**
+ Words that show a line of standard error to be the `aws` command's own: it
+ opens the connection, and what it says of a refusal may name the account.
+ */
+const AWS_COMMAND_WORDS: readonly string[] = [
+  'An error occurred (',
+  'arn:aws',
+];
 
- @param rest - partial line from before
+/**
+ One line of standard error as it may be shown. A line of the job stays byte for
+ byte what the job wrote; a line of the `aws` command loses what names the
+ account.
 
- @param sink - stream the lines go to
+ @param line - the line's bytes, with the byte that ends it when it has one
 
- @returns the new partial line
+ @returns what is written
 
  @example
  ```ts
- forwardMaskedLines({ chunk: Buffer.from('a\\nb',), rest: '', sink: process.stdout }); // 'b'
+ shownErrorLine(Buffer.from('  warning: 123456789012\\n',)); // the same bytes
  ```
  */
-function forwardMaskedLines({
-  chunk,
-  rest,
-  sink,
-}: {
-  readonly chunk: Buffer;
-  readonly rest: string;
-  readonly sink: { write: (text: string,) => unknown; };
-},): string {
+function shownErrorLine(line: Buffer,): Buffer | string {
   /**
-   Lines and the partial tail of this chunk.
+   The line as text, read only to see whose it is.
    */
-  const parts = `${rest}${chunk.toString('utf8',)}`.split('\n',);
+  const text = line.toString('utf8',);
+  return AWS_COMMAND_WORDS.some(function isThere(word,) {
+    return text.includes(word,);
+  },)
+    ? `${maskAwsText(text,)}\n`
+    : line;
+}
+
+/**
+ Gathers standard error into lines, however its bytes arrive, and writes each
+ once it is whole. Every byte is looked at once.
+
+ @returns what takes the bytes, and what writes a last line without an end
+
+ @example
+ ```ts
+ const lines = errorLinesAsTheyArrive();
+ lines.take(Buffer.from('a',));
+ lines.end();
+ ```
+ */
+function errorLinesAsTheyArrive(): {
+  readonly end: () => void;
+  readonly take: (chunk: Buffer,) => void;
+} {
   /**
-   Text after the last newline.
+   Bytes of the line that has not ended yet.
    */
-  const tail = parts.pop() ?? '';
-  for (const line of parts)
-    sink.write(`${maskAwsText(line)}\n`,);
-  return tail;
+  const pending: Buffer[] = [];
+  /**
+   Writes the gathered line and begins the next.
+   */
+  function show(): void {
+    if (pending.length === 0)
+      return;
+    process.stderr
+      .write(shownErrorLine(Buffer.concat(pending,),),);
+    pending.length = 0;
+  }
+  return {
+    end: show,
+    take(chunk: Buffer,): void {
+      for (let from = 0; from < chunk.length;) {
+        /**
+         Where the line being read ends in this chunk, when it does.
+         */
+        const at = chunk.indexOf(
+          LINE_FEED,
+          from,
+        );
+        /**
+         End of what belongs to that line here.
+         */
+        const end = (at === (-1)) ? chunk.length : at + 1;
+        pending.push(chunk.subarray(
+          from,
+          end,
+        ),);
+        if (at !== (-1))
+          show();
+        from = end;
+      }
+    },
+  };
 }
 
 //endregion Forwarding
@@ -139,7 +200,7 @@ export async function runConnectedStreaming({
       },
       stdio: [
         'ignore',
-        'pipe',
+        'inherit',
         'pipe',
       ],
     },
@@ -151,33 +212,13 @@ export async function runConnectedStreaming({
     deadline: false,
   };
   /**
-   Text of a line not ended yet, so an identifier split across chunks stays whole.
+   Standard error, gathered into lines so an identifier split across chunks stays whole.
    */
-  const resting = {
-    stderr: '',
-    stdout: '',
-  };
-  child.stdout
-    ?.on(
-    'data',
-    function streamedOut(chunk: Buffer,): void {
-      resting.stdout = forwardMaskedLines({
-        chunk,
-        rest: resting.stdout,
-        sink: process.stdout,
-      },);
-    },
-    );
+  const errorLines = errorLinesAsTheyArrive();
   child.stderr
-    ?.on(
+    .on(
     'data',
-    function streamedErr(chunk: Buffer,): void {
-      resting.stderr = forwardMaskedLines({
-        chunk,
-        rest: resting.stderr,
-        sink: process.stderr,
-      },);
-    },
+    errorLines.take,
     );
   /**
    Asks the supervisor to end `ssh`'s whole process group.
@@ -236,12 +277,7 @@ export async function runConnectedStreaming({
     'abort',
     stop,
   );
-  if (resting.stdout !== '')
-    process.stdout
-      .write(maskAwsText(resting.stdout,),);
-  if (resting.stderr !== '')
-    process.stderr
-      .write(maskAwsText(resting.stderr,),);
+  errorLines.end();
   return {
     ...(((typeof closed[0]) === 'number') ? { status: closed[0], } : {}),
     timedOut: stopped.deadline,
