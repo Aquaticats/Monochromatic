@@ -1,0 +1,31 @@
+policy_module(secret_trial, 1.2)
+require { type unconfined_t, unconfined_service_t, setfiles_t, var_run_t, sshd_session_t, config_home_t; role unconfined_r; }
+type secret_app_search_t;
+domain_type(secret_app_search_t)
+role unconfined_r types secret_app_search_t;
+# Only what a small Python program needs. It may not read or run files from the person's home folder.
+corecmd_exec_bin(secret_app_search_t)
+files_read_etc_files(secret_app_search_t)
+files_read_usr_files(secret_app_search_t)
+miscfiles_read_localization(secret_app_search_t)
+userdom_search_user_home_dirs(secret_app_search_t)
+allow secret_app_search_t config_home_t:dir search_dir_perms;
+allow secret_app_search_t self:unix_stream_socket create_stream_socket_perms;
+allow secret_app_search_t self:fifo_file rw_fifo_file_perms;
+allow secret_app_search_t unconfined_service_t:unix_stream_socket connectto;
+allow secret_app_search_t var_run_t:sock_file { getattr write };
+allow secret_app_search_t { unconfined_t sshd_session_t }:fd use;
+allow secret_app_search_t { unconfined_t sshd_session_t }:fifo_file { getattr read write append ioctl };
+allow secret_app_search_t { unconfined_t sshd_session_t }:unix_stream_socket { getattr read write };
+allow secret_app_search_t unconfined_t:process sigchld;
+allow unconfined_service_t secret_app_search_t:file { read getattr open };
+# Neither of these is an ordinary file type, so the general rights of a person's programs do not reach them.
+type secret_app_search_exec_t; type secret_password_t;
+fs_associate(secret_app_search_exec_t)
+fs_associate(secret_password_t)
+allow unconfined_t secret_app_search_exec_t:file { getattr open read execute map ioctl };
+allow unconfined_t secret_app_search_t:process { transition siginh rlimitinh };
+type_transition unconfined_t secret_app_search_exec_t:process secret_app_search_t;
+allow secret_app_search_t secret_app_search_exec_t:file { entrypoint getattr open read execute map ioctl };
+allow secret_app_search_t secret_password_t:file { getattr open read };
+allow { setfiles_t unconfined_service_t } { secret_app_search_exec_t secret_password_t }:file { getattr relabelto };

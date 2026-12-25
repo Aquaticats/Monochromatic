@@ -137,6 +137,9 @@ pub(crate) fn apply_update(
             name,
             duration,
         } => {
+            // The position goes back first: `project` publishes the deck to the media controls, and a new track must
+            // not be published with the old one's position.
+            reset_position(app);
             set_now_playing(app, *index, name, *duration);
             follow_playing(*index);
             project(app);
@@ -376,6 +379,8 @@ pub(crate) fn apply_update(
         }
     }
     crate::keystore_notices::refresh(app);
+    // Every engine message ends here with the deck as it now is: the media controls get it (D160).
+    crate::media_controls_feed::show(app);
 }
 
 /// What:

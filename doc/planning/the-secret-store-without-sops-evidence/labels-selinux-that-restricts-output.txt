@@ -1,0 +1,70 @@
+=== Fedora Linux 43 (Cloud Edition), kernel 6.17.1-300.fc43.x86_64, SELinux Enforcing
+policy loaded: 1
+   unconfined_u:object_r:secret_password_t:s0 /home/you/.config/search.password
+system_u:object_r:secret_app_search_exec_t:s0 /opt/apps/search.py
+SELinux Enforcing
+
+# who the person's programs are
+$ id -Z
+unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
+
+# the listed script
+$ /opt/apps/search.py
+search: GIVEN   [label: unconfined_u:unconfined_r:secret_app_search_t:s0-s0:c0.c1023]
+search reads its password file: made-up-password-51f0
+
+# the same script, started through python
+$ python3 /opt/apps/search.py
+search: refused   [label: unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023]
+search reads its password file: Permission denied
+
+# another script
+$ ./thief.py
+thief: refused   [label: unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023]
+
+# code planted through the environment
+$ PYTHONPATH=/home/you/evil /opt/apps/search.py
+search: GIVEN   [label: unconfined_u:unconfined_r:secret_app_search_t:s0-s0:c0.c1023]
+search reads its password file: made-up-password-51f0
+
+# a thief claims the label
+$ ./claim.py unconfined_u:unconfined_r:secret_app_search_t:s0
+claiming the label: Permission denied
+thief: refused   [label: unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023]
+
+# a thief is started with the label
+$ runcon --type=secret_app_search_t ./thief.py
+runcon: ‘./thief.py’: Permission denied
+
+# a thief copies the label onto its own file
+$ chcon --type=secret_app_search_exec_t ./thief.py && ./thief.py
+chcon: failed to change context of './thief.py' to ‘unconfined_u:object_r:secret_app_search_exec_t:s0’: Permission denied
+
+# the thief's script over the listed path, in a private view
+$ unshare --user --map-root-user --mount sh -c "mount --bind /home/you/claim.py /opt/apps/search.py && /opt/apps/search.py x"
+mount: /opt/apps/search.py: bind /home/you/claim.py failed.
+       dmesg(1) may have more information after failed mount system call.
+
+# the thief's python under the listed script, in a private view
+$ unshare --user --map-root-user --mount sh -c "mount --bind /home/you/fake /usr/bin/python3 && /opt/apps/search.py"
+/bin/sh: /usr/bin/python3: Permission denied
+
+# loading code through LD_PRELOAD
+$ LD_PRELOAD=/home/you/none.so /opt/apps/search.py
+ERROR: ld.so: object '/home/you/none.so' from LD_PRELOAD cannot be preloaded (cannot open shared object file): ignored.
+search: GIVEN   [label: unconfined_u:unconfined_r:secret_app_search_t:s0-s0:c0.c1023]
+search reads its password file: made-up-password-51f0
+
+# the thief reads the password file
+$ cat .config/search.password
+cat: .config/search.password: Permission denied
+
+# the thief looks at or replaces it
+$ ls -Z .config/search.password; mv .config/search.password moved && echo moved it
+ls: cannot access '.config/search.password': Permission denied
+mv: cannot stat '.config/search.password': Permission denied
+
+# what was refused
+      4 denied  { entrypoint } for  comm="runcon" path="/home/you/thief.py" dev="vda4" scontext=unconfined_u:unconfined_r:secret_app_search_t:s0-s0:c0.c1023 tcontext=unconfined_u:object_r:user_home_t:s0 tclass=file permissive=0
+      2 denied  { getattr } for  comm="search.py" path="/home/you/evil" dev="vda4" scontext=unconfined_u:unconfined_r:secret_app_search_t:s0-s0:c0.c1023 tcontext=unconfined_u:object_r:user_home_t:s0 tclass=dir permissive=0
+      1 denied  { read } for  comm="search.py" name="fake" dev="vda4" scontext=unconfined_u:unconfined_r:secret_app_search_t:s0-s0:c0.c1023 tcontext=unconfined_u:object_r:user_home_t:s0 tclass=file permissive=0
