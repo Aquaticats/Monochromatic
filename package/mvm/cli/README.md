@@ -100,7 +100,8 @@ and guest agent.
   `pull`,
   `list`,
   `destroy`,
-  `leftovers` and `sizes` are built,
+  `leftovers`,
+  `sizes` and `run-commit` are built,
   and it spends real money:
   see [The AWS backend](#the-aws-backend).
 - **beam**:
@@ -383,9 +384,9 @@ its `create`,
 `pull`,
 `list`,
 `destroy`,
-`leftovers` and `sizes` work,
-and its `run`,
-`run-commit` and clones are not built.
+`leftovers`,
+`sizes` and `run-commit` work,
+and its `run` and clones are not built.
 
 Prices for container offers come from each host's own list:
 Beam's published CPU pricing tiers,
@@ -841,7 +842,8 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 
 The command runs on `beam`,
 `gcloud`,
-`libvirt` and `auto`.
+`libvirt`,
+`aws` and `auto`.
 After a measured run on `run` or `run-commit`,
 `mvm` prints one line on standard error naming the machine kind and size,
 setup and command time,
@@ -877,6 +879,22 @@ names it in the answer.
 When no offer can run the job,
 the refusal names every offer tried or passed over and says that
 `--needs-vm` allows a virtual machine when the job needs one.
+On `aws`,
+each run rents a fresh Ubuntu 24.04 machine,
+checks out the pushed commit,
+runs the command line as root,
+streams its output,
+brings back any `--pull` file,
+ends with the command's exit code and destroys the machine.
+It keeps no template,
+image,
+disk,
+schedule or record of the checkout between runs;
+the standing resources described in [What stands in the account](#what-stands-in-the-account) remain.
+`--location` names the regions searched and without it every enabled region is searched.
+A run needs the AWS CLI sign-in and Amazon's Session Manager plugin that `create` needs.
+It spends real money on the rented machine at its spot or on-demand hourly price,
+and the report gives the cost over setup and command time.
 
 Only a pushed commit can be checked out,
 because the machine fetches it anonymously from the public remote the worktree configures;
@@ -1148,9 +1166,9 @@ A machine is made,
 reached,
 given files,
 listed and destroyed,
-and `sizes` prints which machines a request may get and what each costs an hour.
+`sizes` prints which machines a request may get and what each costs an hour,
+and `run-commit` runs one command line on a fresh machine.
 `run`,
-`run-commit`,
 clones,
 a shell and images other than Ubuntu 24.04 are not built,
 and each is refused with a sentence saying so.
@@ -1215,6 +1233,35 @@ the session opens,
 nothing comes through,
 and `ssh` says that the banner exchange timed out.
 `mvm` says so in one line.
+
+### A run-commit job
+
+`mvm --backend aws run-commit` runs one command line on a fresh Ubuntu 24.04
+Amazon machine.
+It checks out the pushed commit of the current worktree,
+installs the dev tools the run needs,
+runs the command line as root,
+streams the command's own output as it arrives,
+brings back any `--pull` file,
+ends with the command's exit code and destroys the machine.
+It keeps no template,
+image,
+disk,
+schedule or checkout between runs:
+every run rents a fresh machine and ends it.
+The standing resources in [What stands in the account](#what-stands-in-the-account)
+remain.
+`--location` names the regions searched,
+separated by commas;
+without it every enabled region is searched.
+The machine is chosen from the offers `sizes` lists,
+cheapest first,
+spot or on demand by price.
+A run needs the AWS CLI sign-in and the Session Manager plugin that `create`
+needs:
+see [Signing in](#signing-in).
+It spends real money at the rented machine's spot or on-demand hourly price,
+and the report gives the cost over setup and command time.
 
 ### When a machine ends by itself
 
