@@ -4748,6 +4748,24 @@ until the daily run,
 which checks everything.
 `src/ci-push-checks-job-files-as-shared-inputs.unit.test.ts` holds each job's programs to be among its files.
 
+The check catalogue,
+`src/ci-push-checks-catalogue.data.ts`,
+is read by its content,
+because it changes many times a day and every job imports it,
+for the report at its end if for nothing else.
+One thing in it changes what a job runs:
+the tasks its checks name,
+which the package tests job leaves to them.
+So a change of the file tests the packages whose named tasks were added or removed,
+and selects nothing for the closure rule,
+Oxlint package and browser tests checks
+(`src/ci-push-checks-what-a-catalogue-change-reaches.ts`).
+A commit that does not hold the file keeps it a program the jobs run,
+which selects everything.
+`src/ci-push-checks-what-a-catalogue-change-reaches.unit.test.ts` holds every task of a check to be found in the
+file's own source,
+so a task built by a program instead of written would fail the test.
+
 ### What selects a check
 
 A check runs when anything it reads changed in its range.

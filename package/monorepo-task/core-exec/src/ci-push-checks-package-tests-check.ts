@@ -11,12 +11,13 @@ import {
   movesAToolThatRunsTests,
 } from './ci-push-checks-package-tests-lock-changes.ts';
 import {
-  INPUTS_READ_BY_CONTENT,
   PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   PNPM_LOCK_PATH,
+  sharedPatternsOfPackageTests,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
+import { catalogueChangeOfRange, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 import type {
   PackageTestTarget,
   TestablePackages,
@@ -198,22 +199,6 @@ export function readersOf({
 }
 
 /**
- Whether one input the root `BUILD` declares for every test selects every package, rather than being read by its content.
-
- @param input - one declared input
-
- @returns whether the check does not read it by content
-
- @example
- ```ts
- isNotReadByContent('pants.toml'); // true
- ```
- */
-function isNotReadByContent(input: string,): boolean {
-  return !INPUTS_READ_BY_CONTENT.has(input,);
-}
-
-/**
  The packages one range tests: the changed ones, those whose resolved dependencies changed, every package that depends on
  one of those, every package whose test declares it reads a changed path, and the red ones.
 
@@ -265,14 +250,21 @@ export async function selectTestedPackages({
    */
   const paths = [...changed.paths,];
   /**
+   What a change of the check catalogue reaches, when the range changed it and it was read by content.
+   */
+  const catalogue = await catalogueChangeOfRange({
+    changed,
+    headCommit,
+    textAt,
+  },);
+  /**
    The inputs that select every package's tests.
    */
-  const shared = [
-    ...sharedInputPatterns,
-    ...testable.sharedInputs
-      .filter(isNotReadByContent,),
-    ...testable.jobFiles,
-  ];
+  const shared = sharedPatternsOfPackageTests({
+    sharedInputPatterns,
+    testable,
+    catalogueWasRead: catalogue.retasked !== undefined,
+  },);
   if ((changed.start === WHOLE_TREE_START)
     || pathsForSharedInputsOf({
       paths,
@@ -351,6 +343,7 @@ export async function selectTestedPackages({
           tested: testable.tested,
         },),
         ...(rootBuild?.listed ?? []),
+        ...(catalogue.retasked ?? []),
       ].filter(function isTested(folder: string,): boolean {
         return testable.tested
           .has(folder,);
