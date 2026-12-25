@@ -4,7 +4,8 @@
  Marked `.expensive.` so `test:unit` skips it unless run with `--all` or by
  explicit path. It provisions a real, billed instance, so it only runs when the
  five names are in the environment or the repository's encrypted `.env.local.json`;
- otherwise it reports a skip. Run it deliberately, for
+ otherwise it fails and names what is missing (see
+ `../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts`). Run it deliberately, for
  example:
 
  ```sh
@@ -55,15 +56,23 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  credentialStoreFailureText,
   credentialValueOf,
   loadBackendCredentials,
+  NO_CREDENTIAL_STORE_FAILURE,
   NO_CREDENTIAL_VALUE,
   readInstanceAnswer,
   selectBackend,
 } from '../../../dist/final/node/index.mjs';
+import {
+  OVH_KEYS_ABSENT_VARIABLE,
+  howToGoOnWithoutAnAbsentNeed,
+} from '../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts';
 
 //region Names
 
@@ -103,26 +112,53 @@ const ASKED_MEMORY_GIB = 4;
 
 //endregion Names
 
+/**
+ What the live run needs: every one of the five names, from the environment or the encrypted store.
+
+ @returns the lack naming each name not found, or nothing when all are there
+
+ @example
+ ```ts
+ const { lack, } = await probeTheKeys();
+ ```
+ */
+async function probeTheKeys(): Promise<NeedProbe> {
+  await loadBackendCredentials({ kind: 'ovh', },);
+  /**
+   The names neither the environment nor the store holds.
+   */
+  const absent = REQUIRED_NAMES.filter(function isAbsent(name,) {
+    return credentialValueOf({ name, },) === NO_CREDENTIAL_VALUE;
+  },);
+  if (absent.length === 0) {
+    return {};
+  }
+  /**
+   Why the encrypted store could not supply them, when reading it failed.
+   */
+  const failure = credentialStoreFailureText({ kind: 'ovh', },);
+  return {
+    lack: {
+      reason: `${absent.join(', ',)} ${(absent.length === 1) ? 'is' : 'are'} in neither the environment nor the repository's encrypted .env.local.json${
+        (failure === NO_CREDENTIAL_STORE_FAILURE) ? '' : ` (reading that store failed: ${failure})`
+      }`,
+      variable: OVH_KEYS_ABSENT_VARIABLE,
+    },
+  };
+}
+
+/**
+ Whether the run has the keys, asked before the test is named.
+ */
+const KEYS = await probeTheKeys();
+
 await describe({
   name: 'ovh live provisioning (expensive, billed)',
   concurrency: 1,
   children: [
     it({
-      name: 'provisions, execs, transfers, destroys, and leaves no machine behind (or skips without the five names)',
-      fn: async () => {
-        await loadBackendCredentials({ kind: 'ovh', },);
-        /**
-         Whether every name the backend needs is present, so the live flow may run.
-         */
-        const hasNames = REQUIRED_NAMES.every(function isSet(name,) {
-          return credentialValueOf({ name, },) !== NO_CREDENTIAL_VALUE;
-        },);
-        if (!hasNames) {
-          // No keys: report a skip so `--all` runs without them still pass.
-          expect(hasNames,).toBe(false,);
-          return;
-        }
-
+      name: 'provisions, execs, transfers, destroys, and leaves no machine behind',
+      ...testWithItsNeeds({ ...KEYS, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
         const backend = await selectBackend('ovh',);
         const suffix = randomBytes(3,)
           .toString('hex',);
@@ -266,7 +302,7 @@ await describe({
             return listedName === name;
           },);
         expect(remaining,).toEqual([],);
-      },
+      }, },),
       timeout: 900_000,
     },),
   ],

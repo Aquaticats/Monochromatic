@@ -633,17 +633,17 @@ await describe({
           },
         },),
         it({
-          name: 'warns, with the registry error code, when the anonymous token is refused',
+          name: 'fails, with the registry error code, when the anonymous token is refused',
           fn: async function privateImage() {
             await using fixture = await createStepFixture();
             await fixture.answerCurl([
               { urlIncludes: TOKEN_ADDRESS, status: 403, body: '{"errors":[{"code":"DENIED","message":"denied"}]}', },
             ],);
             const run = await runStepProgram({ fixture, program: 'playwright-image-anonymous-pull-check.ts', },);
-            expect(run.status,).toBe(0,);
+            expect(run.status,).toBe(1,);
             expect(run.githubSummary,).toContain('- anonymous pull check: HTTP 403 (DENIED)\n',);
             expect(run.stdout,).toContain(
-              `::warning title=Playwright image is not public::An anonymous request for ${IMAGE}:${TAG} answered HTTP 403 (DENIED), so the package is private or the tag is missing.`,
+              `::error title=Playwright image is not public::An anonymous request for ${IMAGE}:${TAG} answered HTTP 403 (DENIED), so nobody without a login can pull it`,
             );
           },
         },),
@@ -662,7 +662,7 @@ await describe({
               await using fixture = await createStepFixture();
               await fixture.answerCurl([{ urlIncludes: TOKEN_ADDRESS, status: 401, body, },],);
               const run = await runStepProgram({ fixture, program: 'playwright-image-anonymous-pull-check.ts', },);
-              expect(run.status,).toBe(0,);
+              expect(run.status,).toBe(1,);
               expect(run.githubSummary,).toBe(
                 `## Playwright image\n- image: \`${IMAGE}:${TAG}\`\n- anonymous pull check: HTTP 401\n`,
               );
@@ -670,24 +670,27 @@ await describe({
           },);
         },),
         it({
-          name: 'warns with the manifest status when the tag is missing, and never fails the run',
+          name: 'fails with the manifest status when the tag is missing',
           fn: async function missingTag() {
             await using fixture = await createStepFixture();
             await fixture.answerCurl(registry(404,),);
             const run = await runStepProgram({ fixture, program: 'playwright-image-anonymous-pull-check.ts', },);
-            expect(run.status,).toBe(0,);
+            expect(run.status,).toBe(1,);
             expect(run.githubSummary,).toContain('- anonymous pull check: HTTP 404\n',);
-            expect(run.stdout,).toContain('::warning title=Playwright image is not public::An anonymous request for',);
+            expect(run.stdout,).toContain('::error title=Playwright image is not public::An anonymous request for',);
           },
         },),
         it({
-          name: 'reports 000 when nothing answers, and still succeeds',
+          name: 'reports 000 when nothing answers, warns that it cannot tell and succeeds',
           fn: async function nothingAnswers() {
             await using fixture = await createStepFixture();
             await fixture.answerCurl([{ urlIncludes: TOKEN_ADDRESS, status: 0, exit: 28, },],);
             const first = await runStepProgram({ fixture, program: 'playwright-image-anonymous-pull-check.ts', },);
             expect(first.status,).toBe(0,);
             expect(first.githubSummary,).toContain('- anonymous pull check: HTTP 000\n',);
+            expect(first.stdout,).toContain(
+              `::warning title=Cannot tell whether the Playwright image is public::An anonymous request for ${IMAGE}:${TAG} answered HTTP 000,`,
+            );
             await fixture.answerCurl([
               { urlIncludes: TOKEN_ADDRESS, status: 200, body: JSON.stringify({ token: FAKE_BEARER, },), },
               { urlIncludes: MANIFEST_ADDRESS, status: 0, exit: 6, },
@@ -697,15 +700,33 @@ await describe({
             expect(second.githubSummary,).toContain('- anonymous pull check: HTTP 000\n',);
           },
         },),
+        ...[
+          429,
+          503,
+        ].map(function unusableAnswerCase(status: number,) {
+          return it({
+            name: `warns and succeeds when the manifest request answers HTTP ${String(status,)}`,
+            fn: async function unusableAnswer() {
+              await using fixture = await createStepFixture();
+              await fixture.answerCurl(registry(status,),);
+              const run = await runStepProgram({ fixture, program: 'playwright-image-anonymous-pull-check.ts', },);
+              expect(run.status,).toBe(0,);
+              expect(run.stdout,).toContain(
+                `::warning title=Cannot tell whether the Playwright image is public::An anonymous request for ${IMAGE}:${TAG} answered HTTP ${String(status,)},`,
+              );
+            },
+          },);
+        },),
         it({
-          name: 'reads a token answer without a token as the token status alone',
+          name: 'does not claim the image can be pulled when the token answer holds no token',
           fn: async function tokenWithoutToken() {
             await using fixture = await createStepFixture();
             await fixture.answerCurl([{ urlIncludes: TOKEN_ADDRESS, status: 200, body: '{}', },],);
             const run = await runStepProgram({ fixture, program: 'playwright-image-anonymous-pull-check.ts', },);
             expect(run.status,).toBe(0,);
             expect(run.githubSummary,).toContain('- anonymous pull check: HTTP 200\n',);
-            expect(run.stdout,).toBe(`anyone can pull ${IMAGE}:${TAG}\n`,);
+            expect(run.stdout,).not.toContain(`anyone can pull ${IMAGE}:${TAG}`,);
+            expect(run.stdout,).toContain('::warning title=Cannot tell whether the Playwright image is public::',);
           },
         },),
       ],

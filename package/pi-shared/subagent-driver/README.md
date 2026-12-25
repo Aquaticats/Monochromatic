@@ -2748,9 +2748,10 @@ The container lifetime control is `src/an-agent-container-ends-when-its-run-ends
 it starts its own named container through the hand-over,
 ends the unit named to the hand-over,
 and checks that the container is gone;
-it skips with the reason it got on a machine with no answering manager,
+on a machine with no answering manager,
 no account podman,
-or the image the container runs.
+or without the image the container runs,
+it fails as [a test without what it needs](#a-test-without-what-it-needs-fails) does.
 
 The rest of the paragraph below is what stood before that program existed,
 kept for the measurements it names.
@@ -8876,6 +8877,35 @@ and shows that a killed waiter's ticket is cleared so the next waiter takes the 
 one Node process per file,
 and prints one `[PASS]` line for each suite that came back and a `[FAIL]` line for each that did not;
 setting `MONOCHROMATIC_VERBOSE=true` also prints one line per test.
+
+### A test without what it needs fails
+
+Some tests ask this machine's systemd user manager,
+its Podman or its `systemctl` and `systemd-run`.
+Without one of them such a test fails and names what is missing and what was answered.
+It is passed over only when the run states that it knows of that absence,
+by setting the variable of that thing to anything but the empty text,
+and then the harness prints a `[SKIP]` line naming the test,
+the reason and the variable,
+and the suite lists the test on a `[SKIP]` line of its own,
+never on its `[PASS]` line.
+A variable whose thing is there changes nothing:
+the test runs.
+
+- `PI_SUBAGENT_USER_MANAGER_ABSENT_ACKNOWLEDGED`:
+  no systemd user manager answers `systemd-run --user`.
+- `PI_SUBAGENT_PODMAN_ABSENT_ACKNOWLEDGED`:
+  no account `podman` is on the test process's `PATH`,
+  or it does not answer.
+- `PI_SUBAGENT_CONTAINER_IMAGE_ABSENT_ACKNOWLEDGED`:
+  Podman's store lacks the image the container test runs,
+  which no test pulls.
+- `PI_SUBAGENT_SYSTEM_MANAGER_TOOLS_ABSENT_ACKNOWLEDGED`:
+  `/usr/bin` holds no `systemctl` or `systemd-run` to probe.
+
+A job with a user manager and no Podman sets `PI_SUBAGENT_PODMAN_ABSENT_ACKNOWLEDGED=1`.
+A job with Podman and without the image sets `PI_SUBAGENT_CONTAINER_IMAGE_ABSENT_ACKNOWLEDGED=1`.
+The `test.unit` task forwards these variables.
 
 A file that tests what the package exports imports the package entry,
 `../dist/final/node/index.mjs`,

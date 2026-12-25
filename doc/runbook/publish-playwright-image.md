@@ -10,18 +10,84 @@ and builds the file locally only when the pull fails.
 
 ## What this proves
 
-- The workflow builds the image on a GitHub runner and pushes it with its own `GITHUB_TOKEN`.
+- The workflow builds the image on a GitHub runner,
+  starts it,
+  and pushes it with its own `GITHUB_TOKEN` only when the start worked.
 - A person with no GitHub login can pull the tag.
 - A second run of the workflow finds the tag and builds nothing.
 
+## What is checked before the push
+
+The step **Start the image** runs `package/monorepo-task/core-exec/src/playwright-image-start-check.ts`
+on the image the step **Build the image** left.
+It downloads the `playwright-core` release that `pnpm-lock.yaml` resolves,
+checks it against the digest the lock records,
+and starts the image with the bound and security option the browser suites use.
+The container has no network,
+and the image is never pulled.
+Inside it:
+
+- `bun --version` answers the version `playwright.Dockerfile` pins.
+- `npx --version` runs.
+- Chromium,
+  Firefox and WebKit each open a page served inside the container and read what its script wrote.
+
+A published tag is never built again,
+so this is the only place that keeps an image the suites cannot use out of a tag.
+When the step fails,
+nothing is pushed or attested,
+and the run page shows an error titled `The image fails the <name> check` for each thing that is broken.
+An image that does not match the locked Playwright release fails this way,
+with `Executable doesn't exist`:
+bring `playwright.Dockerfile`'s `FROM` line and the lock together,
+which changes the tag.
+A failed download (`curl` or **Unexpected download**) says nothing about the image,
+and a rerun is right.
+
+## Build and check without publishing
+
+Run the workflow with **check-only** ticked,
+from any branch,
+or:
+
+```sh
+# doc/runbook/publish-playwright-image.md, check-only run
+gh workflow run playwright-image.yml --ref "<branch>" --field check-only=true
+```
+
+Such a run builds and starts the image of that ref whether or not its tag exists,
+and pushes,
+attests and asks the registry nothing.
+No check-only run has been dispatched yet.
+
+The same program runs on a developer machine against any local image,
+from the repository root.
+It downloads `playwright-core` from the npm registry with `curl`;
+the container it starts has no network.
+`CONTAINER_LIMIT_DISK_WEIGHT` is left unset there,
+so the container gets the lowest disk weight:
+
+```sh
+# doc/runbook/publish-playwright-image.md, start check of a local image
+scratch="$(mktemp --directory --tmpdir="${HOME}/temp/agent")"
+IMAGE=localhost/monochromatic-playwright TAG=latest RUNNER_TEMP="${scratch}" \
+  node package/monorepo-task/core-exec/src/playwright-image-start-check.ts
+```
+
 ## What the main-only guard stops
 
-The job carries `if: github.ref == 'refs/heads/main'` and the concurrency group is per ref (`playwright-image-<ref>`),
-so a **Run workflow** from another branch or a tag skips the job,
-and such a run does not queue behind or replace a pending run on `main`.
+The job carries `if: github.ref == 'refs/heads/main' || inputs.check-only`,
+so a **Run workflow** from another branch or a tag skips the job unless **check-only** is ticked,
+and a check-only run has no step that pushes.
+The concurrency group is per ref (`playwright-image-<ref>`,
+with `-check-only` after it for a check-only run),
+so neither kind of run queues behind or replaces a pending run that publishes.
 
 What it does not stop:
 
+- A check-only run still gets the token with `packages: write` that the job declares,
+  and runs that ref's `playwright.Dockerfile` and programs on the runner.
+  It adds nothing to what follows.
 - A branch that edits `.github/workflows/playwright-image.yml` and removes the guard.
   GitHub's pages on `workflow_dispatch` say
   "This event will only trigger a workflow run if the workflow file exists on the default branch"
@@ -81,6 +147,7 @@ the image stays published and the run is red.
 A rerun does not repair it:
 the step **Check whether the tag exists** finds the tag,
 and the steps **Build the image**,
+**Start the image**,
 **Push the image** and **Attest provenance** are skipped.
 What the sources say about redoing it:
 the documentation of `actions/attest` (the action `actions/attest-build-provenance` wraps)
@@ -148,9 +215,11 @@ TODO
     and click **Run workflow** again.
 2.  Open that run and wait for the job **Publish the Playwright image** to finish.
     Expected:
-    every step is green,
-    including **Push the image**,
-    and the run page shows the warning **Playwright image is not public**.
+    every step up to **Attest provenance** is green,
+    including **Start the image** and **Push the image**.
+    While the package is private,
+    the last step **Check that anyone can pull it** fails with **Playwright image is not public**,
+    so the run is red.
 3.  Open `https://github.com/orgs/Aquaticats/packages`.
     Expected:
     a package named **monochromatic-playwright** is listed.
@@ -178,7 +247,8 @@ TODO
     the job **Publish the Playwright image** finishes green,
     the step **Compute the tag** prints `tag ` and the 16 hex digits,
     the step **Check whether the tag exists** prints the image and tag followed by `exists (HTTP 200); nothing to build`,
-    and the steps **Build the image** and **Push the image** are skipped.
+    and the steps **Build the image**,
+    **Start the image** and **Push the image** are skipped.
 
 ## What to check
 
@@ -187,7 +257,7 @@ TODO
 
 1.  The step **Check that anyone can pull it** prints `anyone can pull ghcr.io/aquaticats/monochromatic-playwright:`
     followed by the tag,
-    and no warning **Playwright image is not public** is on the run page.
+    and the step is green.
 2.  From a repository checkout,
     with no login to `ghcr.io`:
 

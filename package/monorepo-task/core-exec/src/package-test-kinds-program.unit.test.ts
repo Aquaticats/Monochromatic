@@ -1,0 +1,221 @@
+/**
+ The package test kinds check as the push checks start it: the program on a throwaway checkout, and its source readers on
+ large and broken input.
+
+ @module
+ */
+
+import { spawnSync, } from 'node:child_process';
+import {
+  mkdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
+import { fileURLToPath, } from 'node:url';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  rustFactsOf,
+  typeScriptFactsOf,
+} from '../dist/final/node/package-test-kinds-testing.mjs';
+
+/**
+ The program as the workflow starts it.
+ */
+const PROGRAM = fileURLToPath(new URL('package-test-kinds.ts', import.meta.url,),);
+
+/**
+ A throwaway repository holding the files, the first ones added to its index.
+
+ @param root - an empty folder
+
+ @param added - files to add to the index
+
+ @param untracked - files left untracked
+ */
+async function plantRepository({
+  root,
+  added,
+  untracked = {},
+}: {
+  readonly root: string;
+  readonly added: Readonly<Record<string, string>>;
+  readonly untracked?: Readonly<Record<string, string>>;
+},): Promise<void> {
+  const env = fixtureGitEnvironment();
+  spawnSync(standingGitProgram, ['init', '--quiet', root,], { env, },);
+  for (const [path, text,] of Object.entries({ ...added, ...untracked, },)) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a handful of planted files.
+    await mkdir(dirname(join(root, path,),), { recursive: true, },);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a handful of planted files.
+    await writeFile(join(root, path,), text,);
+  }
+  spawnSync(standingGitProgram, ['-C', root, 'add', '--', ...Object.keys(added,),], { env, },);
+}
+
+/**
+ Starts the program on a checkout.
+
+ @param root - the checkout
+
+ @returns its status and everything it printed
+ */
+function judge(root: string,): {
+  readonly status: string;
+  readonly printed: string;
+} {
+  const result = spawnSync(process.execPath, [PROGRAM, root,], {
+    env: fixtureGitEnvironment(),
+    encoding: 'utf8',
+  },);
+  return {
+    status: String(result.status,),
+    printed: `${result.stdout}${result.stderr}`,
+  };
+}
+
+/**
+ A package whose only test a task discovers.
+ */
+const TESTED_PACKAGE: Readonly<Record<string, string>> = {
+  'package/demo/thing/package.json': '{"name":"a"}',
+  'package/demo/thing/BUILD': 'adhoc_tool(\n    name="test.unit",\n    runnable="//:node",\n    args=["-e", "run(\'root-unit-test-discovery\')"],\n)\n',
+  'package/demo/thing/src/index.ts': 'export const one = 1;\n',
+  'package/demo/thing/src/index.unit.test.ts': 'export {};\n',
+};
+
+/**
+ How many times as much input the larger of two runs reads.
+ */
+const INPUT_GROWTH = 4;
+
+/**
+ How much longer than a linear reader the larger run may take, to allow for the noise of a shared computer. A reader
+ whose time grew with the square of its input would take four times this.
+ */
+const NOISE_ALLOWANCE = 3;
+
+/**
+ The quickest of a few reads, so one pause of the computer does not decide.
+
+ @param read - reads the input once
+
+ @returns milliseconds
+ */
+function quickest(read: () => void,): number {
+  return Math.min(...[1, 2, 3,].map(function timed(): number {
+    const start = performance.now();
+    read();
+    return performance.now() - start;
+  },),);
+}
+
+await describe({
+  name: 'package-test-kinds program',
+  children: [
+    it({
+      name: 'ends with status 0 and says so when every package has its tests',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'package-kinds-clean-', },);
+        await plantRepository({ root: folder.path, added: TESTED_PACKAGE, },);
+        const answer = judge(folder.path,);
+        expect(answer.printed,).toContain('all 1 packages have the tests their kind needs',);
+        expect(answer.status,).toBe('0',);
+      },
+    },),
+    it({
+      name: 'ends with status 1 for a new package not yet added to Git',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'package-kinds-new-', },);
+        await plantRepository({
+          root: folder.path,
+          added: TESTED_PACKAGE,
+          untracked: {
+            'package/demo/new/package.json': '{"name":"b"}',
+            'package/demo/new/src/index.ts': 'export const one = 1;\n',
+          },
+        },);
+        const answer = judge(folder.path,);
+        expect(answer.printed,).toContain('package/demo/new: holds code and no test of its own runs (PKG)',);
+        expect(answer.status,).toBe('1',);
+      },
+    },),
+    it({
+      name: 'judges the working copy when a tracked file is deleted from it',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'package-kinds-deleted-', },);
+        await plantRepository({ root: folder.path, added: TESTED_PACKAGE, },);
+        await rm(join(folder.path, 'package/demo/thing/src/index.unit.test.ts',),);
+        const answer = judge(folder.path,);
+        expect(answer.printed,).toContain('package/demo/thing: holds code and no test of its own runs (PKG)',);
+        expect(answer.status,).toBe('1',);
+      },
+    },),
+    describe({
+      name: 'its source readers, on large and broken input',
+      concurrency: 1,
+      children: [
+        ...[
+          {
+            name: 'TypeScript',
+            read: typeScriptFactsOf,
+            line: `spawn('node', ['a.mjs', \`\${name}.ts\`]); // comment /* and */ join(x, "y")\n`,
+          },
+          {
+            name: 'Rust',
+            read: rustFactsOf,
+            line: '#[path = "a.rs"] mod a; /* /* nested */ */ let s = r#"raw"#; let c = \'x\';\n',
+          },
+        ].map(function grows({ name, read, line, },) {
+          return it({
+            name: `reads ${name} in time that grows with its length`,
+            fn: async () => {
+              const small = line.repeat(5_000,);
+              const large = small.repeat(INPUT_GROWTH,);
+              const smallTime = quickest(() => {
+                read({ sourceText: small, },);
+              },);
+              const largeTime = quickest(() => {
+                read({ sourceText: large, },);
+              },);
+              expect(largeTime,).toBeLessThan(smallTime * INPUT_GROWTH * NOISE_ALLOWANCE,);
+            },
+          },);
+        },),
+        ...[
+          '/*',
+          '"',
+          '\'',
+          '`',
+          'r####"',
+          '#[',
+          'mod a {'.repeat(100_000,),
+          '/*'.repeat(100_000,),
+          '('.repeat(100_000,),
+        ].map(function broken(source, index,) {
+          return it({
+            name: `reads unclosed or deeply nested source to its end, case ${String(index,)}`,
+            fn: async () => {
+              expect(typeScriptFactsOf({ sourceText: source, },).length,).toBe(source.length,);
+              expect(rustFactsOf({ sourceText: source, },).length,).toBe(source.length,);
+            },
+          },);
+        },),
+      ],
+    },),
+  ],
+},);
