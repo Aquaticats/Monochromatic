@@ -114,20 +114,38 @@ function gcloudPriceClause({
    The machine and card clauses together, saying what an hour costs.
    */
   const cardClause = (function graphicsCardPrice(): string {
+    /**
+     Card attached to the machine, when the job needs one.
+     */
     const card = attempt.graphicsCard;
     if (card === undefined)
       return '';
+    /**
+     Hourly price of one card for this option's model.
+     */
     const cardUsd = (model === 'SPOT') ? card.spotUsdPerHour : card.standardUsdPerHour;
+    /**
+     Hourly price of the machine alone for this option's model.
+     */
     const machineUsd = (model === 'SPOT')
       ? attempt.priceRow
         ?.spotUsdPerHour
       : attempt.priceRow
         ?.standardUsdPerHour;
+    /**
+     Word the price list uses for the model.
+     */
     const modelWord = (model === 'SPOT') ? 'spot' : 'standard';
     if (cardUsd === undefined) {
       return ` plus ${String(card.count,)} ${card.type} graphics card${(card.count === 1) ? '' : 's'} whose ${modelWord} price is not in the ${listClause}`;
     }
+    /**
+     Hourly price of all cards attached to the machine.
+     */
     const cardTotal = cardUsd * card.count;
+    /**
+     Sentence adding the machine-and-card total, empty when the machine is unpriced.
+     */
     const totalClause = (machineUsd === undefined)
       ? ''
       : `, ${String(machineUsd + cardTotal,)} USD per hour for the machine and card together`;

@@ -1959,12 +1959,18 @@ async function createInstance({
   const accelerators: StandInAccelerator[] = (function readAccelerator(): StandInAccelerator[] {
     if (acceleratorWord === '')
       return [];
+    /**
+     Accelerator type name the word asks for.
+     */
     const type = acceleratorWord.split(',',)
       .find(function isType(part,) {
         return part.startsWith('type=',);
       },)
       ?.slice('type='.length,)
       ?? '';
+    /**
+     Number of cards the word asks for.
+     */
     const count = Number(acceleratorWord.split(',',)
       .find(function isCount(part,) {
         return part.startsWith('count=',);

@@ -180,7 +180,7 @@ export function refuseANeedTheProviderLacks({
         return text !== '';
       },);
     throw new Error(
-      `nothing was rented: ${reason}; ${(canMeet === undefined) ? 'other providers' : canMeet} have machines that meet it`,
+      `nothing was rented: ${reason}; ${canMeet ?? 'other providers'} have machines that meet it`,
     );
   }
 }

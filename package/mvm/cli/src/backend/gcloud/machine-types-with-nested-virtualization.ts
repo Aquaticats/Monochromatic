@@ -76,16 +76,16 @@ const GRAPHICS_CARDS_PER_MACHINE: number = 1;
 
  @param machineType - machine type name
 
- @returns accelerator type name, or `undefined` when the series cannot take one
+ @returns accelerator type name, or empty text when the series cannot take one
 
  @example
  ```ts
  graphicsCardForMachineType('n1-standard-8'); // 'nvidia-tesla-t4'
- graphicsCardForMachineType('e2-standard-4'); // undefined
+ graphicsCardForMachineType('e2-standard-4'); // ''
  ```
  */
-export function graphicsCardForMachineType(machineType: string,): string | undefined {
-  return GRAPHICS_CARD_BY_SERIES.get(machineType.split('-',)[0] ?? '',);
+export function graphicsCardForMachineType(machineType: string,): string {
+  return GRAPHICS_CARD_BY_SERIES.get(machineType.split('-',)[0] ?? '',) ?? '';
 }
 
 //endregion Series
@@ -120,7 +120,7 @@ export function machineTypesThatMeetTheNeeds({
   readonly types: readonly GcloudMachineType[];
 },): readonly GcloudMachineType[] {
   if (needs.includes('graphics-card',)) {
-    if ((named !== '') && (graphicsCardForMachineType(named,) === undefined)) {
+    if ((named !== '') && (graphicsCardForMachineType(named,) === '')) {
       throw new Error(
         `nothing was rented: the job needs a graphics card, and a Google Cloud machine of the type ${named} cannot attach one; name a type of one of the series ${
           [...GRAPHICS_CARD_BY_SERIES.keys(),].join(', ',)
@@ -140,7 +140,7 @@ export function machineTypesThatMeetTheNeeds({
   return types.filter(function canMeetNeeds(type,) {
     if (needs.includes('kvm',) && (!hasNestedVirtualization(type.name,)))
       return false;
-    if (needs.includes('graphics-card',) && (graphicsCardForMachineType(type.name,) === undefined))
+    if (needs.includes('graphics-card',) && (graphicsCardForMachineType(type.name,) === ''))
       return false;
     return true;
   },);
@@ -189,13 +189,13 @@ export function attemptsThatMeetTheNeeds({
      */
     const card = needs.includes('graphics-card',)
       ? graphicsCardForMachineType(attempt.machineType,)
-      : undefined;
-    if (needs.includes('graphics-card',) && (card === undefined)) {
+      : '';
+    if (needs.includes('graphics-card',) && (card === '')) {
       throw new Error(
         `nothing was rented: the job needs a graphics card, and no Google Cloud machine type that can attach one has ${String(attempt.vcpus,)} vCPUs and ${String(attempt.memoryGiB,)} GiB in the selected zones; ask for less or name other zones`,
       );
     }
-    if (card === undefined) {
+    if (card === '') {
       return {
         ...attempt,
         ...(nested ? { nestedVirtualization: true as const, } : {}),

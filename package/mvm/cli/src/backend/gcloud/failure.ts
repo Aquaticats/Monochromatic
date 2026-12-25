@@ -199,6 +199,11 @@ export const NO_OPTION_QUOTA_REFUSAL: unique symbol = Symbol('NO_OPTION_QUOTA_RE
  @param text - the command's combined words
 
  @returns the quoted metric, or empty text when none was quoted
+
+ @example
+ ```ts
+ quotedQuotaMetricIn("Quota 'C3_CPUS' exceeded"); // 'C3_CPUS'
+ ```
  */
 export function quotedQuotaMetricIn(text: string,): string {
   /**
