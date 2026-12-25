@@ -168,7 +168,8 @@ and not run:
 
 ## Order of the work
 
-1.  `package/desktop-notification/core-rust` learns the channel and the critical urgency.
+1.  Done on 2026-12-24 (`f77b3918164`):
+    `package/desktop-notification/core-rust` knows the channel (`Notice::channel`) and the critical urgency.
 2.  The library for other languages and the TypeScript package that opens it.
 3.  The channel files,
     and the quiet start for crashes,

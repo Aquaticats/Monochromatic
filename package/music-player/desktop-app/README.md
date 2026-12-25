@@ -1473,12 +1473,15 @@ or with nothing when the bar already shows the right thing.
 
 ## Media keys and the system's media controls
 
-On Linux the player shows what its deck shows in the system's media controls
+On Linux and Windows the player shows what its deck shows in the system's media controls
 and answers the media keys and buttons as its own buttons do (D160),
 through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
 and `src/media_controls_feed.rs`.
-Windows has none yet (step 5 of [the plan](../design/plan-the-media-controls-of-the-desktop.md));
-on macOS the same code runs and nothing of it was tried (step 6).
+On Windows the controls start at the first publication that finds the window's handle
+(`src/media_controls_start.rs`),
+and the system knows the player only by its program's file name:
+[the plan](../design/plan-the-media-controls-of-the-desktop.md) says what a name and icon would take.
+On macOS the same code runs and nothing of it was tried (step 6).
 
 ### A trial never takes the person's media keys
 

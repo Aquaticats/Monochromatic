@@ -293,6 +293,7 @@ impl Worker {
                 title: notice.summary.to_string(),
                 body: notice.body.clone(),
                 urgency: Urgency::Normal,
+                channel: None,
                 sound: Sound::Allowed,
                 lifetime: Lifetime::GoesByItself,
                 // `Vec::new()` is an empty list: nothing to press.

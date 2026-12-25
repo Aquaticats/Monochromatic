@@ -62,18 +62,12 @@ With a writer:
   and a check that a crate has one.
 - `fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github`:
   seven of the packages that are red on GitHub.
-- `fix/multi-a-fresh-cost-log-lock-is-never-taken-for-the-old-one`:
-  a fault those tests found,
-  in two sister plugins.
 - `fix/multi-no-task-lists-a-folder-while-it-is-built`:
   five tasks list a package's built files while a step of theirs rebuilds them.
   That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
 - `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`:
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
   and a Gradle cache entry of its own for the Android checks.
-- `feat/crate-release-cli-a-crates-tests-pass-before-it-is-published`:
-  lands after the Rust tests;
-  alphas stay out of it by the owner's rule of 2026-11-11.
 - `feat/monorepo-task-core-exec-push-checks-run-the-browser-tests`:
   no workflow ran `//:test.browser` until 2026-12-24.
 - `test/multi-typescript-functions-over-large-input-have-growth-tests`:
@@ -95,6 +89,14 @@ now being brought up to `main`:
   no credential beside code that does not need it.
   Written by Claude;
   the owner has not been asked about this one.
+
+- `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
+  a crate release takes the tested commit and not whatever `main` holds,
+  so nothing on `main` waits for a release and no release is refused because `main` moved
+  ([why](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)).
+- `feat/monorepo-task-core-exec-every-test-task-is-run-or-says-why-not`:
+  the check for test tasks that no workflow runs,
+  and the first group of them.
 
 Next,
 not begun:
@@ -316,10 +318,16 @@ so each gap is confirmed before a test is written.
 
 Found by a review on 2026-12-24 and confirmed at the source.
 
-- **No crate's tests run before it is published.**
-  An alpha version skips even `cargo check`
-  (`package/crate-release/cli/src/release-steps.ts:350`).
-  In work.
+- **A crate is tested before it is published,
+  and no real release has shown it.**
+  On `main` since 2026-12-24T22:34-05:00;
+  a dry run passed (51714064672).
+  Alphas wait for no tests by the owner's rule of 2026-11-11.
+  Their two jobs,
+  `publish-crate-alpha` and `create-release-alpha`,
+  have never run:
+  the Git wrapper's next alpha is the first,
+  and its session watches them.
 - **The music player cannot be released today**:
   tests of the app fail on Windows and Alpine
   (runs 51679834933,
@@ -389,14 +397,18 @@ and names each one it left out.
   and Gradle then stops the build.
   In work.
 
-- **Six workflows that no longer exist on `main` are still active on GitHub**:
-  `can-a-github-runner-boot-a-virtual-machine.yml`,
-  `hosted-runner-container-gate-trial.yml`,
-  `hosted-runner-specimen.yml`,
-  `pants-ci-probe.yml`,
-  `probe-403-again.yml`,
-  `probe-release-403.yml`.
-  Open.
+- **Many tests and checks run in no workflow**
+  ([the list of 2026-12-24](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).
+  Examples are the script tests of `forbidden-strings/cli`,
+  the Node tests of `ide/app`,
+  every `test.container` task,
+  the `verify.extension` tasks of the Pi plugins
+  and the end-to-end files of `dom/core`.
+  First comes a check that every such task is run by CI or named with the reason why not,
+  with the ones that need only Node;
+  then containers,
+  then fuzzing,
+  benchmarks and mutation runs by schedule.
 - **A closure test names three package folders that are gone**
   (`ci-push-checks-closure-rust.unit.test.ts`,
   lines 383 to 385 and 430).

@@ -1,0 +1,69 @@
+name: create one crate's GitHub release
+description: >
+  The GitHub release of one crate of `cargo-publish.yml`: collect its archives, refuse unless its gates passed, write the
+  checksums file and create the release with every file in one call, because an immutable release cannot be added to
+  afterwards. The workflow's two release jobs run it, the one that waits for the crate's tests and the one of alphas, so
+  both refuse the same things. The step programs run on the runner's own Node and need the checkout the calling job made.
+
+inputs:
+  leg:
+    description: The matrix entry the detect job planned for this release, as JSON.
+    required: true
+  speed-check-result:
+    description: How the speed check job of this run ended, which a release that names one requires to be success.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Download all binary archives
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        pattern: archive.${{ fromJSON(inputs.leg).crate }}.*
+        path: ${{ runner.temp }}/assets
+        merge-multiple: true
+
+    # The crate's publish job uploads this file when it passed, so a release needs it as it would need the job: no
+    # immutable release exists for a version that is not on crates.io, where cargo-binstall reads the manifest.
+    - name: Download the record of this crate's publish job
+      if: ${{ fromJSON(inputs.leg).requiresPublishPass }}
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        pattern: published.${{ fromJSON(inputs.leg).crate }}
+        path: ${{ runner.temp }}/published
+        merge-multiple: true
+
+    # Every release but an alpha's needs its crate's tests, also where it does not wait for the crate's publish job: the
+    # test job's record says nothing of crates.io.
+    - name: Download the record of this crate's tests
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        pattern: tested.${{ fromJSON(inputs.leg).crate }}
+        path: ${{ runner.temp }}/tested-record
+        merge-multiple: true
+
+    - name: Refuse a release whose gates did not pass
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+        SPEED_CHECK_RESULT: ${{ inputs.speed-check-result }}
+        PUBLISHED: ${{ runner.temp }}/published
+        TESTED: ${{ runner.temp }}/tested-record
+      run: node package/monorepo-task/core-exec/src/crate-github-release-step.ts refuse-unready
+
+    - name: Write the checksums file
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+        ASSETS: ${{ runner.temp }}/assets
+      run: node package/monorepo-task/core-exec/src/crate-github-release-step.ts checksums
+
+    - name: Create GitHub release with all archives
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+        ASSETS: ${{ runner.temp }}/assets
+        GH_TOKEN: ${{ github.token }}
+        SHA: ${{ github.sha }}
+        REPO: ${{ github.repository }}
+      run: node package/monorepo-task/core-exec/src/crate-github-release-step.ts create

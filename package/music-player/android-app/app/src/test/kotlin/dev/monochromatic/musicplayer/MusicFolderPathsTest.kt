@@ -192,6 +192,36 @@ class MusicFolderPathsTest {
         assertNull(paths.trackUriOfOpenedPath("not/walked.flac"))
     }
 
+    /** Songs read from packed rows are found both ways, and one a later whole walk lacks is still named. */
+    @Test
+    fun aWholeWalkReplacesTheRowsAndStillNamesWhatLeft() {
+        /** Translation over a provider whose addresses no path gives. */
+        val paths = MusicFolderPaths(opaqueTree(OPAQUE_TREE_ID), OPAQUE_TREE_ID)
+        /** Address of an invented document. */
+        fun address(id: String): String =
+            DocumentsContract.buildDocumentUriUsingTree(opaqueTree(OPAQUE_TREE_ID), id).toString()
+        /** Rows of the songs named. */
+        fun rowsOf(vararg songs: Pair<String, String>): PackedTracks {
+            val built = PackedTracksBuilder()
+            for ((id, path) in songs) {
+                built.add(uri = address(id), displayPath = path, sizeBytes = 1L, modifiedMs = 1L)
+            }
+            return built.snapshot()
+        }
+        paths.rememberRows(rowsOf("one" to "a.flac", "two" to "b.flac"), whole = false)
+        // A walk that was not whole adds to what is held.
+        paths.rememberRows(rowsOf("three" to "c.flac"), whole = false)
+        assertEquals(address("three"), paths.trackUriOfOpenedPath("c.flac"))
+        assertEquals(address("one"), paths.trackUriOfOpenedPath("a.flac"))
+        // A whole walk: a moved document takes its path's place, and a song that left keeps its name.
+        paths.rememberRows(rowsOf("four" to "a.flac"), whole = true)
+        assertEquals(address("four"), paths.trackUriOfOpenedPath("a.flac"))
+        assertEquals("a.flac", paths.openedPathOfTrackUri(address("four")))
+        assertEquals(address("two"), paths.trackUriOfOpenedPath("b.flac"))
+        assertEquals("b.flac", paths.openedPathOfTrackUri(address("two")))
+        assertEquals(address("three"), paths.trackUriOfOpenedPath("c.flac"))
+    }
+
     /** Tracks remembered by two threads at once are all found afterwards. */
     @Test(timeout = CONCURRENCY_TIMEOUT_MILLIS)
     fun rememberingFromTwoThreadsLosesNoTrack() {

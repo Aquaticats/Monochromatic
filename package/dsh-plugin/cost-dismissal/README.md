@@ -59,8 +59,8 @@ so an append cannot land between a trim's look at the path and its rename.
 The lock directory holds an `owner.json` record naming the process that took it,
 and a lock is taken over only when that process is proven gone,
 never on age;
-a removal compares the entry's inode and owner record with the one judged gone
-before discarding it,
+a removal compares the entry's inode,
+modification time and owner record with the one judged gone before discarding it,
 so a live holder's lock is never deleted by a peer.
 The lock code lives in `shadow-log-lock.cjs` and `shadow-log-lock-owner.cjs`.
 
