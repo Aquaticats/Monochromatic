@@ -746,9 +746,6 @@
       "reason": "its cost is the caller's: the speed test of package/advisor/claude-code-mcp runs through it."
     }
   },
-  "package/upstream-fork/p-map": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/upstream-fork/p-memoize": {
     "nothing-takes-time": "each memoized call derives one key, reads one map entry and calls the wrapped function once, so no work of its own grows with the arguments or the cache's size."
   },
