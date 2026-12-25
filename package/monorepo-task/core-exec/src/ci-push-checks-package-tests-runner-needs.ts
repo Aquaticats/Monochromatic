@@ -17,7 +17,7 @@ export type PackageRunnerNeed = {
    */
   readonly folder: string;
   /**
-   One of `user-manager`, `user-namespaces`, `history`, `tool:<name>`, `locked:<id>`, `rust:<component>`,
+   One of `user-manager`, `user-namespaces`, `history`, `tool:<name>`, `rust:<component>`,
    `apt:<package>`, `task:<Pants address>` or `image:<container image>`.
    */
   readonly needs: readonly string[];
@@ -47,10 +47,6 @@ export type LegNeeds = {
    The repository tools to install with the workflow's own action.
    */
   readonly tools: readonly string[];
-  /**
-   The other tools of the tool lock to install with `chromapm`.
-   */
-  readonly lockedTools: readonly string[];
   /**
    The components of the locked Rust toolchain to install, empty when no package needs that toolchain.
    */
@@ -86,10 +82,6 @@ const NAMED_NEEDS = [
   [
     'tool:',
     'tools',
-  ],
-  [
-    'locked:',
-    'lockedTools',
   ],
   [
     'rust:',
@@ -236,7 +228,6 @@ export function legNeedsOf({
    */
   const named: Record<(typeof NAMED_NEEDS)[number][1], string[]> = {
     tools: [],
-    lockedTools: [],
     rustComponents: [],
     aptPackages: [],
   };

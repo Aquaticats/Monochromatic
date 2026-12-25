@@ -3,9 +3,15 @@
  without CSS `random()`, which predate `Array.prototype.toSorted`, so the
  built client bundle must shuffle with a supported array method and not abort
  module evaluation.
+
+ The bundle is read as the tree holds it: `build.js.client` writes it as `index.js`, and the site build renames it to
+ `index.<hash>.js`, which is the file the site publishes.
  */
 
-import { readFile, } from 'node:fs/promises';
+import {
+  readdir,
+  readFile,
+} from 'node:fs/promises';
 import {
   createContext,
   runInContext,
@@ -18,9 +24,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 /**
- Built client bundle that imports the shuffle fallback before its own body.
+ Folder the client bundle, which imports the shuffle fallback before its own body, is built into.
  */
-const CLIENT_BUNDLE = new URL('../../dist/client/index.js', import.meta.url,);
+const CLIENT_FOLDER = new URL('../../dist/client/', import.meta.url,);
 
 /**
  Random ranks returned in call order for one deterministic shuffle.
@@ -54,9 +60,20 @@ const EXPECTED_ORDER: readonly string[] = [
 ];
 
 /**
+ The bundles the folder holds: the one entry, under its plain or its hashed name.
+ */
+const clientBundles = (await readdir(CLIENT_FOLDER,)).filter(function isEntryBundle(name,) {
+  return name.startsWith('index.',) && name.endsWith('.js',);
+},);
+
+// Two would leave it open which one the site publishes, and none means nothing was built.
+if (clientBundles.length !== 1)
+  throw new Error(`dist/client/ must hold exactly one index*.js bundle to test, and holds: ${clientBundles.join(', ',)}`,);
+
+/**
  Built browser bundle text.
  */
-const clientScript = await readFile(CLIENT_BUNDLE, 'utf8',);
+const clientScript = await readFile(new URL(clientBundles.join('',), CLIENT_FOLDER,), 'utf8',);
 
 /**
  Element stand-in offering the children and replaceChildren the fallback uses.
