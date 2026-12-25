@@ -476,6 +476,8 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
         auto_play: true,
         playback_mode: PlaybackMode::InOrder,
     });
+    // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
+    first.heard_until_sound = None;
     let deadline = Instant::now() + PROMPT;
     while !(first.queue.len() == 2
         && first.queue.current_path() == Some(&song_a)
@@ -592,7 +594,7 @@ fn levels_measured_before_the_private_cache_opens_are_written_once_it_opens() {
             reason = "Arc::new stores the callback past the call and the dyn Fn needs a static closure"
         )
     )]
-    let notify: crate::sweep_report::MeasureNotify = Arc::new(move |path: &Path, _stamp, _decision| {
+    let notify: crate::sweep_report::MeasureNotify = Arc::new(move |path: &Path, _stamp: crate::sweep_report::FileStamp, _decision: &truepeak_core::Decision| {
         sink.lock().expect("measured").push(path.to_path_buf());
     });
     first.music_folder_start.measure_notify = Some(notify);
@@ -609,6 +611,8 @@ fn levels_measured_before_the_private_cache_opens_are_written_once_it_opens() {
         auto_play: true,
         playback_mode: PlaybackMode::InOrder,
     });
+    // The test runs no sound loop, so the heard-first guard the opening raised would keep the sweep asleep.
+    first.heard_until_sound = None;
     let deadline = Instant::now() + PROMPT;
     loop {
         drain_reports(&mut first, &first_reports);
