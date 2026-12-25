@@ -339,9 +339,12 @@ await describe({
         // Processors alone ask for 2 GiB of memory for each named processor, so the
         // ask is 8 vCPUs and 16 GiB of memory.
         expect(message,).toContain('nothing region bhs5 on OVHcloud can be made with at least 8 vCPUs and at least 16 GiB of memory',);
-        // The nearest size named with its numbers, the way it is off, and its hour.
-        expect(message,).toContain('the 3 sizes nearest the ask are: d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory',);
-        expect(message,).toContain('4 fewer vCPUs than asked',);
+        // The nearest sizes named with their numbers, the way they stand off
+        // the ask including the memory the named processors imply, and their hour.
+        expect(message,).toContain('the 3 sizes nearest the ask are: b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory',);
+        expect(message,).toContain('4 fewer vCPUs than asked and exactly the 16 GiB of memory asked',);
+        expect(message,).toContain('d2-8 (4 vCPUs, 8000 MiB (7.81 GiB) of memory',);
+        expect(message,).toContain('4 fewer vCPUs than asked and 8 GiB less memory than asked',);
         expect(message,).toContain('CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax',);
         // The GPU size is named as the largest the family rule left out.
         expect(message,).toContain('t1-45',);
