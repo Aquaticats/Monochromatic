@@ -306,6 +306,10 @@ export async function runCampaign(): Promise<void> {
       }
     }
     console.log(`round ${String(round,)} passed (seed ${String(seed,)})`,);
+    if ((roundLimit !== NO_ROUND_LIMIT) && (round >= roundLimit)) {
+      console.log(`Campaign ended after ${String(round,)} ${round === 1 ? 'round' : 'rounds'} passed`,);
+      return;
+    }
   }
   throw new Error('Campaign exhausted Number.MAX_SAFE_INTEGER rounds',);
 }
