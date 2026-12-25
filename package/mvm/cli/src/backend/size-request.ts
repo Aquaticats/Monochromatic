@@ -197,6 +197,70 @@ export const DEFAULT_FLOOR_VCPUS: number = 4;
 export const DEFAULT_FLOOR_MEMORY_GIB: number = 8;
 
 /**
+ The virtual CPUs and memory in gibibytes a container is made with when the
+ caller wrote neither number, and the number for one the caller left out beside
+ the other.
+
+ A container is not a catalogue of sizes but two numbers a host is asked for, so
+ both numbers are its own. Podman and Beam's container sandbox read this one
+ constant, their `sizes` listings read it through them, and the README's words
+ for a create that writes no number state the same two numbers.
+
+ The two numbers are the default floors a create on any backend gets, because a
+ job whose container dies of memory loses all of its work and is run again; a
+ whole `cargo build --release --tests` of this repository's crate reached 7.29
+ GiB of anonymous memory in a guest that finished it, and four jobs took an
+ out-of-memory kill at 7.34 GiB (`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
+ "The workload on record"). At Beam's published rates (read 2026-12-19) a sandbox
+ at these two numbers costs 0.0360 USD per hour on the spot tier a create asks
+ first and 0.2800 USD per hour on the performance tier, where 1 vCPU and 1 GiB
+ cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance.
+
+ @example
+ ```ts
+ DEFAULT_CONTAINER_ALLOCATION; // { memoryGiB: 8, vcpus: 4 }
+ ```
+ */
+export const DEFAULT_CONTAINER_ALLOCATION: {
+  readonly memoryGiB: number;
+  readonly vcpus: number;
+} = {
+  memoryGiB: DEFAULT_FLOOR_MEMORY_GIB,
+  vcpus: DEFAULT_FLOOR_VCPUS,
+};
+
+/**
+ The two numbers a container is made with: each one the caller wrote, and
+ {@link DEFAULT_CONTAINER_ALLOCATION}'s number for one left out or both.
+
+ @param memoryGiB - memory the caller wrote, when any
+
+ @param vcpus - processors the caller wrote, when any
+
+ @returns the memory in gibibytes and the virtual CPUs the container gets
+
+ @example
+ ```ts
+ containerAllocation({ vcpus: 2 }); // { memoryGiB: 8, vcpus: 2 }
+ ```
+ */
+export function containerAllocation({
+  memoryGiB,
+  vcpus,
+}: {
+  readonly memoryGiB?: number;
+  readonly vcpus?: number;
+},): {
+  readonly memoryGiB: number;
+  readonly vcpus: number;
+} {
+  return {
+    memoryGiB: memoryGiB ?? DEFAULT_CONTAINER_ALLOCATION.memoryGiB,
+    vcpus: vcpus ?? DEFAULT_CONTAINER_ALLOCATION.vcpus,
+  };
+}
+
+/**
  Size, in gibibytes, of the disk a Linux machine gets where mvm chooses it: on
  this host and on Google Cloud.
 

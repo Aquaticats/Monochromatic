@@ -45,6 +45,7 @@ import {
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
+import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
 
 /**
  Signals sent one after another, more than a command is run again for.
@@ -505,7 +506,7 @@ await describe({
           text: 'compute instances create',
         },);
         (await creating.nodeChildProcess).kill('SIGTERM',);
-        expect((await creating).stdout,).toContain('failure kind: interrupted',);
+        expect((await finishedInTime({ running: creating, },)).stdout,).toContain('failure kind: interrupted',);
         expect(await disksOf(prepared.state,),).toEqual([],);
       },
     },),

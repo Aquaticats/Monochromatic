@@ -2519,7 +2519,7 @@ adhoc_tool(
     args=["package/mutation-test/cli/src/integration-check.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir="/",
-    runnable_dependencies=["//:mutation-test", "//:podman", "//:rsync"],
+    runnable_dependencies=["//:podman", "//:rsync"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

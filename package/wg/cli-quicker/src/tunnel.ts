@@ -1,6 +1,3 @@
-import { writeFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
-
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { startExemptionsOrAbort, } from './application-exemption.ts';
@@ -11,7 +8,7 @@ import {
   run,
   runAllowingFailure,
 } from './runner.ts';
-import { makeTempDir, } from './tempdir.ts';
+import { applyPeerConfig, } from './send-peer-config-to-wg.ts';
 import { bringUp, } from './tunnel-up.ts';
 import { cleanup, } from './tunnel-cleanup.ts';
 import {
@@ -41,50 +38,6 @@ import {
  Module logger for tunnel orchestration.
  */
 const l = tagged({ tag: 'tunnel', },);
-
-/**
- Pushes the reconstructed config into the interface via `wg addconf`.
- 
- The `AllowedIPs` line travels here verbatim; the `wg` binary parses it in
- constant time regardless of size.
- 
- @param config - Parsed config carrying the reconstructed config text.
- 
- @example
- ```ts
- await applyPeerConfig({ config });
- ```
- */
-async function applyPeerConfig({ config, }: { readonly config: WireguardConfig; },): Promise<void> {
-  /**
-   Self-deleting private temp directory for the `wg addconf` config file.
-   `wg` requires a real config file it can `fopen`; a `/dev/stdin` pipe from a
-   spawned child is not seekable as a config file and fails with `fopen`.
-   */
-  await using dir = await makeTempDir();
-  /**
-   Config file carrying the private key, readable only by root.
-   */
-  const path = join(
-    dir.path,
-    'addconf.conf',
-  );
-  await writeFile(
-    path,
-    config.wgConfig,
-    {
-      mode: 0o600,
-    },
-  );
-  await run({
-    command: 'wg',
-    args: [
-      'addconf',
-      config.interfaceName,
-      path,
-    ],
-  },);
-}
 
 /**
  Assigns each configured address to the interface, then sets MTU and brings it up.

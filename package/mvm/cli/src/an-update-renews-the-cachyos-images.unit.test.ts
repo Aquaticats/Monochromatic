@@ -37,6 +37,7 @@ import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.t
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 //region Disposable home and stand-ins
 
@@ -757,10 +758,12 @@ await describe({
             /**
              Finished command.
              */
-            const done = await spawn(
-              process.execPath,
-              ['--import', stub, CLI_PATH, '--backend', 'libvirt', 'update', '--only-what-changed',],
-            );
+            const done = await finishedInTime({
+              running: spawn(
+                process.execPath,
+                ['--import', stub, CLI_PATH, '--backend', 'libvirt', 'update', '--only-what-changed',],
+              ),
+            },);
             return { output: done.output, status: 0, };
           }
           catch (error) {

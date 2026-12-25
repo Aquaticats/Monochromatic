@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -98,6 +99,15 @@ copyFileSync(
     'template-editor.mjs'
   ),
   builder
+);
+// A copy keeps its source's mode, and a Pants sandbox can hand its inputs over read-only, so the two files the cases
+// rewrite are made writable.
+for (const rewritten of [join(
+  evidence,
+  manifestFile
+), builder]) chmodSync(
+  rewritten,
+  0o644
 );
 // Each named guard can be deleted from the disposable builder; the cases that prove it must then fail this test.
 const guards = {

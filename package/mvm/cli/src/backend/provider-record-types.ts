@@ -41,7 +41,7 @@ export const NO_PROVIDER_RECORD: unique symbol = Symbol('returned when no provid
 //region Types
 
 /**
- Provider a machine was made on.
+ Provider a machine was made on within the local-beam-gcloud chain.
  */
 export type ProviderName =
   | 'beam'
@@ -52,7 +52,14 @@ export type ProviderName =
     | 'podman';
 
 /**
- Every provider a machine record may name, in chain order.
+ Provider a machine record may name, including the rented backends outside the
+ local-beam-gcloud chain.
+ */
+export type RecordProviderName = ProviderName | 'hetzner' | 'ovh';
+
+/**
+ Every provider a machine record may name that belongs to the virtual provider
+ chain, in chain order.
  */
 export const PROVIDER_NAMES: readonly ProviderName[] = [
   'libvirt',
@@ -61,6 +68,15 @@ export const PROVIDER_NAMES: readonly ProviderName[] = [
   'podman',
   'beam-container',
   'gcloud-run',
+];
+
+/**
+ Every provider a machine record may name, in record order.
+ */
+export const RECORD_PROVIDER_NAMES: readonly RecordProviderName[] = [
+  ...PROVIDER_NAMES,
+  'hetzner',
+  'ovh',
 ];
 
 /**
@@ -78,6 +94,25 @@ export const PROVIDER_NAMES: readonly ProviderName[] = [
  */
 export function isProviderName(value: string,): value is ProviderName {
   return PROVIDER_NAMES.some(function same(name,) {
+    return name === value;
+  },);
+}
+
+/**
+ Whether `value` names one of the providers a record may carry.
+
+ @param value - candidate provider word
+
+ @returns whether it is a {@link RecordProviderName}
+
+ @example
+ ```ts
+ isRecordProviderName('hetzner'); // true
+ isRecordProviderName('aws'); // false
+ ```
+ */
+export function isRecordProviderName(value: string,): value is RecordProviderName {
+  return RECORD_PROVIDER_NAMES.some(function same(name,) {
     return name === value;
   },);
 }
@@ -102,7 +137,17 @@ export type ProviderRecord = {
   /**
    Provider holding the machine.
    */
-  readonly provider: ProviderName;
+  readonly provider: RecordProviderName;
+  /**
+   What owned the machine: present only for a machine a run made for itself,
+   which a later command of the same provider ends when its owner is gone.
+   */
+  readonly owner?: 'run';
+  /**
+   Computer the record was written on, so a record of another computer is never
+   acted on here.
+   */
+  readonly computer?: string;
   /**
    Whether a create is in progress, finished, or left a refusal note.
    */
@@ -205,7 +250,8 @@ export type ProviderRecordStore = {
   ownerIsAlive: (record: ProviderRecord,) => Promise<boolean>;
   identity: () => Promise<{
     readonly pid: number;
-    readonly processStart: string
+    readonly processStart: string;
+    readonly computer?: string
   }>;
   pathOf: (name: string,) => string;
 };
@@ -345,7 +391,13 @@ export function isProviderRecord(value: unknown,): value is ProviderRecord {
   if ((typeof value.name) !== 'string') {
     return false;
   }
-  if (((typeof value.provider) !== 'string') || (!isProviderName(value.provider,))) {
+  if (((typeof value.provider) !== 'string') || (!isRecordProviderName(value.provider,))) {
+    return false;
+  }
+  if (('owner' in value) && (value.owner !== 'run')) {
+    return false;
+  }
+  if (('computer' in value) && ((typeof value.computer) !== 'string')) {
     return false;
   }
   if (
@@ -400,6 +452,10 @@ export function recordText(record: ProviderRecord,): string {
     plain.providerName = record.providerName;
   if (record.note !== undefined)
     plain.note = record.note;
+  if (record.owner !== undefined)
+    plain.owner = record.owner;
+  if (record.computer !== undefined)
+    plain.computer = record.computer;
   return `${JSON.stringify(
     plain,
     null,

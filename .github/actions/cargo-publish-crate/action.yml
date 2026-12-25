@@ -133,6 +133,8 @@ runs:
       env:
         LEG: ${{ inputs.leg }}
         CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        # A run of a release branch reads the branch before it uploads.
+        GH_TOKEN: ${{ github.token }}
       run: node package/monorepo-task/core-exec/src/crate-publish-step.ts publish
 
     - name: Record that this crate's publish job passed

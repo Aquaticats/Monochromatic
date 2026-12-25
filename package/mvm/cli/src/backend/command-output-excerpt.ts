@@ -49,11 +49,20 @@ export function excerptOfCommandOutput(text: string,): string {
   /**
    Bytes of the quoted beginning and end together.
    */
-  const quotedBytes = Buffer.byteLength(beginning, 'utf8',) + Buffer.byteLength(end, 'utf8',);
+  const quotedBytes = Buffer.byteLength(
+    beginning,
+    'utf8',
+  ) + Buffer.byteLength(
+    end,
+    'utf8',
+  );
   /**
    Bytes of the whole text.
    */
-  const totalBytes = Buffer.byteLength(text, 'utf8',);
+  const totalBytes = Buffer.byteLength(
+    text,
+    'utf8',
+  );
   return `${
     beginning
   }\n[... ${String(totalBytes - quotedBytes,)} of ${String(totalBytes,)} bytes left out ...]\n${end}`;

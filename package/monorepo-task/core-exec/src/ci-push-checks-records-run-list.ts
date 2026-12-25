@@ -83,9 +83,26 @@ export const RECORDING_CONCLUSIONS: readonly string[] = [
 ];
 
 /**
- The query part every list of this store shares: the push runs of `main`.
+ The event whose runs write a record: a push to `main` for every check, and the daily run for the checks that run at
+ night.
  */
-const PUSH_RUNS_OF_MAIN = '?branch=main&event=push';
+export type RecordingEvent = 'push' | 'schedule';
+
+/**
+ The query part every list of one event's runs of `main` shares.
+
+ @param event - the event
+
+ @returns the query
+
+ @example
+ ```ts
+ runsOfMainQueryOf('push'); // '?branch=main&event=push'
+ ```
+ */
+function runsOfMainQueryOf(event: RecordingEvent,): string {
+  return `?branch=main&event=${event}`;
+}
 
 /**
  The path the workflow's runs are listed at.
@@ -124,6 +141,8 @@ function runListPathOf({
 
  @param note - the note a failed read is recorded in
 
+ @param event - the event whose runs are listed
+
  @returns one page of the runs, newest first
 
  @example
@@ -137,17 +156,19 @@ async function runsConcluded({
   conclusion,
   attempts,
   note,
+  event,
 }: {
   readonly runner: ProgramRunner;
   readonly path: string;
   readonly conclusion: string;
   readonly attempts: number;
   readonly note: ReadNote;
+  readonly event: RecordingEvent;
 },): Promise<readonly WorkflowRun[]> {
   try {
     return runsOf(await readApi({
       runner,
-      path: `${path}${PUSH_RUNS_OF_MAIN}&status=${conclusion}&per_page=${String(RUN_LIST_PAGE_SIZE,)}`,
+      path: `${path}${runsOfMainQueryOf(event,)}&status=${conclusion}&per_page=${String(RUN_LIST_PAGE_SIZE,)}`,
       attempts,
     },),);
   }
@@ -158,7 +179,8 @@ async function runsConcluded({
 }
 
 /**
- The newest finished push runs of `main`, of every conclusion that can hold a record, at most one page of them.
+ The newest finished runs of `main` that one event started, of every conclusion that can hold a record, at most one
+ page of them.
 
  The newest page of the merged lists is exact: a list cut off at its page end still holds a whole page of runs newer
  than its end, so no run of either list is missing among the newest page of both.
@@ -186,12 +208,14 @@ export async function finishedRunsOf({
   workflowFile,
   attempts,
   note,
+  event = 'push',
 }: {
   readonly runner: ProgramRunner;
   readonly repository: string;
   readonly workflowFile: string;
   readonly attempts: number;
   readonly note: ReadNote;
+  readonly event?: RecordingEvent;
 },): Promise<readonly WorkflowRun[]> {
   /**
    The path both lists are read at.
@@ -210,6 +234,7 @@ export async function finishedRunsOf({
       conclusion,
       attempts,
       note,
+      event,
     },);
   },),);
   /**
@@ -274,12 +299,14 @@ export async function runsCountedSince({
   workflowFile,
   since,
   attempts,
+  event = 'push',
 }: {
   readonly runner: ProgramRunner;
   readonly repository: string;
   readonly workflowFile: string;
   readonly since: Date;
   readonly attempts: number;
+  readonly event?: RecordingEvent;
 },): Promise<number> {
   /**
    The answer of a list asked for one run, whose count covers every run it was asked about.
@@ -289,7 +316,7 @@ export async function runsCountedSince({
     path: `${runListPathOf({
       repository,
       workflowFile,
-    },)}${PUSH_RUNS_OF_MAIN}&created=${encodeURIComponent(`>=${since.toISOString()}`,)}&per_page=1`,
+    },)}${runsOfMainQueryOf(event,)}&created=${encodeURIComponent(`>=${since.toISOString()}`,)}&per_page=1`,
     attempts,
   },);
   /**
@@ -342,6 +369,7 @@ export async function countLeftOut({
   listed,
   since,
   note,
+  event = 'push',
 }: {
   readonly runner: ProgramRunner;
   readonly repository: string;
@@ -351,6 +379,7 @@ export async function countLeftOut({
   readonly listed: readonly WorkflowRun[];
   readonly since: Date;
   readonly note: ReadNote;
+  readonly event?: RecordingEvent;
 },): Promise<void> {
   try {
     /**
@@ -362,6 +391,7 @@ export async function countLeftOut({
       workflowFile,
       since,
       attempts,
+      event,
     },);
     /**
      How many of them a finished list held.

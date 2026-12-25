@@ -60,6 +60,60 @@ node package/monorepo-task/pants-build/src/generate.ts --check
 
 The built command is `dist/final/node/generate.mjs` (`pants-build`).
 
+## The sandbox setup
+
+`src/sandbox-setup.ts` is the first program of every sandboxed Pants step.
+It links the dependencies `sandbox-deps.json` lists and then runs the step's command.
+
+A store dependency is linked to the folder the checkout's own pnpm install links,
+so the setup never lists the shared store,
+where one package version can have thousands of folders
+([why](../../../doc/troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
+
+### A package the install does not have
+
+The install has a dependency when it links a folder for it,
+and holds it,
+with everything it depends on,
+as the sandbox's `pnpm-lock.yaml` names it.
+One it does not have is not linked,
+and never replaced by another folder of the store.
+The step goes on,
+after one line on standard error:
+
+```text
+# what a step prints after a merge that brought a package, before its own output
+sandbox setup: not linked, because the install of <checkout> does not have them as pnpm-lock.yaml names them: <name@version, ...>; run pnpm install in <checkout>
+```
+
+A step that loads such a package fails at its import.
+Where a folder above an importer links another version of the name,
+the importer gets a folder of that name that only throws,
+so that the other version is not used in its place.
+A step that succeeds without the package is cached like any other.
+A checkout with no install at all refuses the step.
+
+### Finding the checkout
+
+The sandbox holds no path back to its checkout,
+so the setup asks `/proc` for the working folder of the processes that led to it,
+and takes the first build root among them that is not the sandbox.
+It therefore needs Linux,
+and a step started through `pants` from inside the checkout;
+elsewhere the step is refused with those words.
+No job on a macOS or Windows runner runs a sandboxed step,
+and a test of `core-exec` keeps it so
+([`no-mac-or-windows-job-runs-a-sandboxed-pants-step.unit.test.ts`](../core-exec/src/no-mac-or-windows-job-runs-a-sandboxed-pants-step.unit.test.ts)).
+
+### What a step is cached by
+
+No lockfile entry changes when the folder behind a `link:` override changes,
+so `sandbox_root_inputs` of the root `BUILD` file lists the files of `package/pnpm-override`.
+`src/sandbox-setup.unit.test.ts` fails when a package of the lockfile loads a file those patterns leave out.
+The same test file counts,
+under `strace`,
+what the setup opens over a store with many folders of one package and over a store with one.
+
 ## BUILD task guards
 
 Since 2026-12-19 the committed `BUILD` files are the task source and the task generator retired
@@ -133,6 +187,11 @@ a single-pass filesystem helper
 whose local values are named by their role beside the code,
 and the directives keep the source at the repository's 1000-line ceiling without changing what it does.
 The type check and tests run without those directives.
+
+The sandbox setup and the modules it imports make synchronous file calls
+(`no-restricted-syntax/no-sync` is disabled in them):
+the setup is one pass that has to finish before the step's command starts,
+with nothing to run beside it.
 
 Status:
 unapproved and non-final;
