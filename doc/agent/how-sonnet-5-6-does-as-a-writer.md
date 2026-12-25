@@ -7380,3 +7380,24 @@ which did the same for the container tests.
   which went to a run of its own.
 - **Rounds:**
   one.
+
+### The notification crate in the release pipeline, 2026-12-25
+
+- **Asked:**
+  the crate can have alphas on GitHub,
+  and nothing is published while setting that up.
+- **Time:**
+  94 minutes,
+  ended by itself.
+- **Done:**
+  the crate is in the release registry,
+  with the pins and lock files of every crate that names it.
+- **Found by the writer:**
+  the pipeline makes no GitHub release for a crate that ships no program,
+  so an alpha of this one is its version on `main` and nothing else.
+  It said that first in its report and did not build a new kind of release for it.
+- **Report against diff:**
+  the diff bore it out,
+  and no library crate of the repository has a tag at GitHub.
+- **Rounds:**
+  one.
