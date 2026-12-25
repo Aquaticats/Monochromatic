@@ -5,8 +5,8 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 use git_policy_cli_container_tests::guest_script_detached_log_files::discard_guest_log;
 use git_policy_cli_container_tests::guest_script_detached_log_files::last_line_from_the_guest;
 use git_policy_cli_container_tests::guest_script_detached_log_files::pull_guest_log;
+use git_policy_cli_container_tests::guest_execution_program_runner::GuestHostCommandOutcome;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
-use git_policy_cli_container_tests::guest_script_step_ending::GuestHostCommandAnswer;
 use git_policy_cli_container_tests::guest_script_step_ending::GuestHostCommandRequest;
 use git_policy_cli_container_tests::guest_script_step_ending::GuestQuietCommandRequest;
 use git_policy_cli_container_tests::guest_script_step_ending::GuestStepCommandRequest;
@@ -54,6 +54,7 @@ fn last_line_cases_match_arguments_output_and_status_independence() {
         let answers: &Vec<Value> = input["answers"].as_array().expect("answers list");
         let calls: RefCell<Vec<Vec<String>>> = RefCell::new(Vec::new());
         let answer_index: Cell<usize> = Cell::new(0);
+        let mut now = || return 0;
         let outcome: Result<String, GuestScriptRefusal> = last_line_from_the_guest(
             &chosen,
             file.as_str(),
@@ -64,11 +65,15 @@ fn last_line_cases_match_arguments_output_and_status_independence() {
                 let at: usize = answer_index.get();
                 let answer: &Value = answers.get(at).expect("scripted answer exists");
                 answer_index.set(at + 1);
-                return Ok(GuestHostCommandAnswer {
+                return Ok(GuestHostCommandOutcome {
                     status: crate::support::integer(answer, "status") as i32,
                     stdout: answer["stdout"].as_str().unwrap_or("").to_owned(),
+                    stderr: String::new(),
+                    timed_out: false,
+                    problem: None,
                 });
             },
+            &mut now,
         );
         crate::support::assert_string_result_normalized(outcome, &expected["outcome"], case_dir);
         let recorded = calls.into_inner();

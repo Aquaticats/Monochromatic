@@ -28,6 +28,8 @@ use crate::guest_script_detached_log_files::{
 };
 /// Import the guest driver refusal type the completion step answers on failure.
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the wall clock the last-line reader stamps a missing-machine answer with.
+use crate::remote_branch_options::system_now_milliseconds;
 /// Import the three request records the runner handle's methods pass through to the runner.
 use crate::guest_script_step_ending::{
     GuestHostCommandRequest,
@@ -146,14 +148,13 @@ pub fn complete_detached_with_runner<Runner: ProgramRunner>(
         // ```ts
         // return await lastLineFromTheGuest({ chosen: callChosen, file, backend });
         // ```
+        let mut now = system_now_milliseconds;
         return last_line_from_the_guest(
             call_chosen,
             file,
             backend_words,
-            |request: &GuestHostCommandRequest| {
-                let outcome = handle.run_host(request)?;
-                return Ok(outcome.as_host_answer());
-            },
+            |request: &GuestHostCommandRequest| return handle.run_host(request),
+            &mut now,
         );
     };
     let pull = |call_chosen: &GuestChosen, file: &str, pull_log: &str| {

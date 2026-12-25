@@ -84,18 +84,25 @@ use crate::check_guest_start_probe_scripts_timings::timings_boot_first_script;
 /// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-program-runner';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
-/// What:
-///  `status_of` asks one host command for its exit status only and drops its output.
-///  Its sibling `answer_of_host_command` in the same module keeps what the query printed.
+/// Import the host answer reader and the missing-machine check the reboot wait shares.
 /// Why:
-///  the poll below only needs to know whether `true` in the guest exited zero,
+///  the poll needs both streams to tell a gone machine from a guest that has not answered yet,
 ///  and the reboot command's status is the only thing the arm reads from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { statusOf } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-step-commands';
+/// import { answerOfHostCommand } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-step-commands';
+/// import { askMachineTwice, machineGoneSentence } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-machine-gone';
 /// ```
-use git_policy_cli_container_tests::guest_execution_step_commands::status_of;
+use git_policy_cli_container_tests::guest_execution_step_commands::answer_of_host_command;
+use git_policy_cli_container_tests::guest_script_machine_gone::{
+    MachineAnswer,
+    ask_machine_twice,
+    guest_host_no_machine_words,
+    machine_gone_sentence,
+};
+/// Import the wall clock the missing-machine sentence stamps the first missing look with.
+use git_policy_cli_container_tests::remote_branch_options::system_now_milliseconds;
 /// What:
 ///  `GuestChosen` is the host-side identity of one guest run:
 ///  the guest name it drives and the folder its host logs land in.
@@ -184,12 +191,32 @@ pub fn wait_for_the_guest_to_answer<Runner: ProgramRunner, Wait: FnMut(i64)>(
     wait: &mut Wait,
 ) -> Result<bool, GuestScriptRefusal> {
     let mut remaining: usize = attempts_left;
+    let mut now = system_now_milliseconds;
     while remaining > 0 {
         let request: GuestHostCommandRequest =
             host_exec_request(target, chosen, &["true"], REBOOT_POLL_TIMEOUT_MILLISECONDS);
-        let status: i32 = status_of(runner, &request)?;
-        if status == 0 {
-            return Ok(true);
+        let look = ask_machine_twice(
+            || return answer_of_host_command(runner, &request),
+            &mut now,
+            guest_host_no_machine_words,
+        )?;
+        match look {
+            MachineAnswer::Answered(outcome) => {
+                if outcome.status == 0 {
+                    return Ok(true);
+                }
+            }
+            MachineAnswer::Gone {
+                since_unix_milliseconds,
+                mvm_words,
+            } => {
+                return Err(GuestScriptRefusal::guest_driver(machine_gone_sentence(
+                    chosen.name.as_str(),
+                    "reboot readiness check",
+                    since_unix_milliseconds,
+                    mvm_words.as_str(),
+                )));
+            }
         }
         wait(REBOOT_POLL_PAUSE_MILLISECONDS);
         remaining -= 1;
@@ -211,7 +238,8 @@ pub fn timings_boot_first_with_waits<Runner: ProgramRunner, Wait: FnMut(i64)>(
         &["systemctl reboot"],
         REBOOT_TIMEOUT_MILLISECONDS,
     );
-    let _reboot_status: i32 = status_of(runner, &reboot_request)?;
+    let reboot_outcome = answer_of_host_command(runner, &reboot_request)?;
+    let _reboot_status: i32 = reboot_outcome.status;
     let ready: bool = wait_for_the_guest_to_answer(runner, target, chosen, REBOOT_POLLS, wait)?;
     if !ready {
         return Err(GuestScriptRefusal::plain(format!(

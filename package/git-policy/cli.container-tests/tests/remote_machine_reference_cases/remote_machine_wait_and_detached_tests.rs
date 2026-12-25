@@ -72,6 +72,7 @@ fn follow_wait_uses_the_interval_between_pages() {
         waits.push(milliseconds);
     };
     let status = follow_guest_log_with(
+        "mvm-zh-r1",
         "log.txt",
         5_000,
         &mut write,
@@ -105,6 +106,7 @@ fn follow_wait_refuses_after_the_deadline_passes() {
         clock.set(clock.get() + milliseconds);
     };
     let error = follow_guest_log_with(
+        "mvm-zh-r1",
         "log.txt",
         FOLLOW_INTERVAL_MS,
         &mut write,
@@ -137,6 +139,7 @@ fn follow_by_the_clock(answer: &dyn Fn(i64) -> PageRead) -> (Result<i32, String>
         clock.set(clock.get() + milliseconds);
     };
     let result = follow_guest_log_with(
+        "mvm-zh-r1",
         "log.txt",
         UNREADABLE_LOG_BOUND_MS * 10,
         &mut write,
@@ -149,23 +152,46 @@ fn follow_by_the_clock(answer: &dyn Fn(i64) -> PageRead) -> (Result<i32, String>
     return (result, clock.get());
 }
 
-/// A read `mvm` could not make.
+/// A read whose connection dropped.
 fn failed_read() -> PageRead {
     return PageRead {
         text: String::new(),
-        failure: Some(String::from("no Google Cloud machine is named mvm-zh-r1")),
+        failure: Some(String::from("ssh: connect to host 10.0.0.1 port 22: Connection reset")),
+        missing_machine_words: None,
+    };
+}
+
+/// A read whose `mvm` says the machine is gone.
+fn missing_machine_read() -> PageRead {
+    let words: String = String::from("mvm: no Google Cloud machine is named mvm-zh-r1 in the selected zones (us-central1-a)");
+    return PageRead {
+        text: String::new(),
+        failure: Some(words.clone()),
+        missing_machine_words: Some(words),
     };
 }
 
 #[test]
 fn follow_gives_up_a_machine_no_read_reaches() {
     let (result, ended_at) = follow_by_the_clock(&|_at| return failed_read());
-    let said: String = result.expect_err("a machine that is gone ends the call");
+    let said: String = result.expect_err("a machine no read reaches ends the call");
     assert_eq!(ended_at, UNREADABLE_LOG_BOUND_MS);
     assert!(
-        said.contains("no Google Cloud machine is named mvm-zh-r1"),
+        said.contains("no read of it got through"),
         "{said}"
     );
+}
+
+#[test]
+fn follow_ends_at_the_second_missing_machine_look_with_one_sentence() {
+    let (result, ended_at) = follow_by_the_clock(&|_at| return missing_machine_read());
+    let said: String = result.expect_err("a machine mvm says is gone ends the call");
+    assert_eq!(ended_at, 0, "the wait does not reach its unreadable bound");
+    assert!(said.contains("mvm-zh-r1"), "{said}");
+    assert!(said.contains("log.txt"), "{said}");
+    assert!(said.contains("since 1970-01-01 00:00:00 UTC"), "{said}");
+    assert!(said.contains("provider probably took the machine back"), "{said}");
+    assert!(said.contains("starting the run again is the way on"), "{said}");
 }
 
 #[test]

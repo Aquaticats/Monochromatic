@@ -24,9 +24,15 @@ use crate::guest_script_host_paths::basename_posix;
 use crate::guest_script_host_paths::join_posix;
 /// Import the guest driver refusal type returned when a guest log call fails.
 use crate::guest_script_refusal::GuestScriptRefusal;
-/// Import the older host command answer the last-line reader hands back,
-/// carrying only status and standard output.
-use crate::guest_script_step_ending::GuestHostCommandAnswer;
+/// Import the full host command outcome so the last-line reader can tell a missing machine from an empty log.
+use crate::guest_execution_program_runner::GuestHostCommandOutcome;
+/// Import the two-look check and sentence for a machine `mvm` says no longer stands.
+use crate::guest_script_machine_gone::{
+    MachineAnswer,
+    ask_machine_twice,
+    guest_host_no_machine_words,
+    machine_gone_sentence,
+};
 /// Import the host command request record the last-line reader runs through the runner.
 use crate::guest_script_step_ending::GuestHostCommandRequest;
 /// Import the quiet command request record the push and discard steps run through the runner.
@@ -188,17 +194,33 @@ pub fn last_line_from_the_guest<RunGate>(
     file: &str,
     backend: &GuestScriptBackendWords,
     mut run_gate: RunGate,
+    now: &mut dyn FnMut() -> i64,
 ) -> Result<String, GuestScriptRefusal>
 where
-    RunGate: FnMut(&GuestHostCommandRequest) -> Result<GuestHostCommandAnswer, GuestScriptRefusal>,
+    RunGate: FnMut(&GuestHostCommandRequest) -> Result<GuestHostCommandOutcome, GuestScriptRefusal>,
 {
     let request: GuestHostCommandRequest = GuestHostCommandRequest {
         program: String::from("mvm"),
         args: last_line_argument_words(backend, chosen.name.as_str(), file),
         timeout_milliseconds: HOST_COMMAND_TIMEOUT_MS,
     };
-    let answer: GuestHostCommandAnswer = run_gate(&request)?;
-    return Ok(answer.stdout);
+    let answer: MachineAnswer<GuestHostCommandOutcome> = ask_machine_twice(
+        || return run_gate(&request),
+        now,
+        guest_host_no_machine_words,
+    )?;
+    return match answer {
+        MachineAnswer::Answered(outcome) => Ok(outcome.stdout),
+        MachineAnswer::Gone {
+            since_unix_milliseconds,
+            mvm_words,
+        } => Err(GuestScriptRefusal::guest_driver(machine_gone_sentence(
+            chosen.name.as_str(),
+            file,
+            since_unix_milliseconds,
+            mvm_words.as_str(),
+        ))),
+    };
 }
 
 /// Pull one guest log into the run's own log folder and read it back.

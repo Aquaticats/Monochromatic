@@ -12,6 +12,13 @@ use crate::guest_script_script_text::{
     done_status_of,
     ended_line_holds,
 };
+/// Import the two-look missing-machine check and the sentence a wait ends with.
+use crate::guest_script_machine_gone::{
+    MachineAnswer,
+    ask_machine_twice,
+    machine_command_no_machine_words,
+    machine_gone_sentence,
+};
 /// Import the rented machine refusal type the follower answers when a log cannot be read.
 use crate::remote_machine_error::RentedMachineError;
 /// Import the helper that reads the last line of a page's text.
@@ -65,6 +72,8 @@ pub struct PageRead {
     pub text: String,
     /// What the command that read it said when it failed.
     pub failure: Option<String>,
+    /// What `mvm` wrote when it said no machine of that name stands.
+    pub missing_machine_words: Option<String>,
 }
 
 /// Builds a page that was read,
@@ -75,6 +84,7 @@ impl PageRead {
         return Self {
             text,
             failure: None,
+            missing_machine_words: None,
         };
     }
 }
@@ -154,6 +164,7 @@ pub fn log_page_of(chunk: &str) -> LogPage {
 /// Follow one log with injected page reader,
 /// clock and wait.
 pub fn follow_guest_log_with(
+    machine_name: &str,
     log: &str,
     finish_timeout_milliseconds: i64,
     write: &mut dyn FnMut(&str),
@@ -181,7 +192,25 @@ pub fn follow_guest_log_with(
                 "{log}: the action wrote no status line inside the bound this call gave it, so this call stopped following it and the machine keeps it; read {log} in the machine's shared folder, or delete the machine"
             )));
         }
-        let read: PageRead = read_page(from_line);
+        let look: MachineAnswer<PageRead> = ask_machine_twice(
+            || return Ok(read_page(from_line)),
+            now,
+            |page: &PageRead| return page.missing_machine_words.clone(),
+        )?;
+        let read: PageRead = match look {
+            MachineAnswer::Answered(page) => page,
+            MachineAnswer::Gone {
+                since_unix_milliseconds,
+                mvm_words,
+            } => {
+                return Err(RentedMachineError::new(machine_gone_sentence(
+                    machine_name,
+                    log,
+                    since_unix_milliseconds,
+                    mvm_words.as_str(),
+                )));
+            }
+        };
         if let Some(failure) = &read.failure {
             let since: i64 = *failing_since.get_or_insert_with(&mut *now);
             if now().saturating_sub(since) >= UNREADABLE_LOG_BOUND_MS {
@@ -250,6 +279,8 @@ pub fn follow_guest_log<R: RemoteMachineProgramRunner>(
         args.push(String::from("--"));
         args.push(tail_line_of(log_path.as_str(), from_line));
         let outcome = runner.run_command("mvm", args.as_slice(), HOST_COMMAND_TIMEOUT_MS);
+        let missing_machine_words: Option<String> =
+            machine_command_no_machine_words(&outcome);
         let failure: Option<String> = if outcome.timed_out {
             Some(String::from("mvm did not answer in time"))
         } else if outcome.status == 0 {
@@ -260,6 +291,7 @@ pub fn follow_guest_log<R: RemoteMachineProgramRunner>(
         return PageRead {
             text: outcome.stdout,
             failure,
+            missing_machine_words,
         };
     };
     let mut now = || -> i64 {
@@ -274,6 +306,7 @@ pub fn follow_guest_log<R: RemoteMachineProgramRunner>(
         ));
     };
     return follow_guest_log_with(
+        chosen.name.as_str(),
         log,
         finish_timeout_milliseconds,
         write,
