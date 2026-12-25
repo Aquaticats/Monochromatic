@@ -1749,6 +1749,49 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android keyring notices only when true, 2026-12-24
+
+- **Asked:**
+  three notices,
+  each to be shown false first and then mended.
+- **Time:**
+  about 29 minutes,
+  152 tool calls,
+  a history of 186,000 tokens.
+- **Done:**
+  two mended,
+  the third shown to be impossible on Android and left alone.
+  Four of 34 tests seen failing without the mends.
+- **Report against diff:**
+  it names the calls in `PlaybackService` that no test drives,
+  and a case it only read.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Found songs show while a folder is slow, 2026-12-24
+
+- **Asked:**
+  songs already found must not wait for the next folder.
+- **Time:**
+  about 53 minutes,
+  271 tool calls,
+  a history of 238,000 tokens.
+- **Done:**
+  it found a second cause the brief had wrong:
+  the window lists only when the songs have doubled.
+  It counted the lists it causes,
+  187 without its bound where 12 were allowed.
+- **Report against diff:**
+  it corrects the brief,
+  says the test named there passed in its own run,
+  and names the one start where a silent folder still shows nothing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### A plan for media keys on three systems, 2026-12-24
 
 - **Asked:**
