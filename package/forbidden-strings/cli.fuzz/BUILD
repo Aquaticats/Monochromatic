@@ -2191,9 +2191,8 @@ adhoc_tool(
     name="smoke",
     runnable="//:node",
     args=[
-        "--input-type=module-typescript",
-        "-e",
-        "\nconst { execFileSync } = await import('node:child_process')\nconst { mkdirSync } = await import('node:fs')\nconst targets = execFileSync('cargo', ['fuzz', 'list', '--fuzz-dir', '.'], { encoding: 'utf8' }).split('\\n').map((line) => line.trim()).filter(Boolean)\nfor (const target of targets) {\n  console.log(`--- ${target} ---`)\n  // Dual corpus: gitignored scratch first (libFuzzer writes new discoveries\n  // only to the first dir), committed seed/<target> second (read-only in\n  // practice). Explicit corpus positionals replace cargo-fuzz's default\n  // corpus/<target>, and cargo-fuzz only auto-creates the default, so both\n  // dirs are created here before the run.\n  mkdirSync(`corpus/${target}`, { recursive: true })\n  mkdirSync(`seed/${target}`, { recursive: true })\n  execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', `corpus/${target}`, `seed/${target}`, '--', '-max_total_time=30', '-rss_limit_mb=2048', '-dict=dictionary/forbidden-strings.dict'], { stdio: 'inherit' })\n}",
+        "bin/fuzz-run.ts",
+        "smoke",
     ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
@@ -2408,7 +2407,7 @@ adhoc_tool(
 # Workspace: run tasks execute in the checkout and are never cached
 run_shell_command(
     name="run",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoidGFyZ2V0IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6dHJ1ZX0seyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwgIi0taW5wdXQtdHlwZT1tb2R1bGUtdHlwZXNjcmlwdCIsICItZSIsICJcblxuY29uc3QgeyBleGVjRmlsZVN5bmMgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpjaGlsZF9wcm9jZXNzJylcbmNvbnN0IHsgbWtkaXJTeW5jIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6ZnMnKVxuY29uc3QgZm9yd2FyZGVkV29yZHMgPSBKU09OLnBhcnNlKHByb2Nlc3MuZW52LnVzYWdlX2FyZ3NfanNvbiA/PyBwcm9jZXNzLmVudi51c2FnZV9hcmdzX2pzb24gPz8gJ1tdJylcbmNvbnN0IHRhcmdldCA9IHByb2Nlc3MuZW52LnVzYWdlX3RhcmdldCA/PyBmb3J3YXJkZWRXb3Jkcy5hdCgwKSA/PyAnJ1xuLy8gQSBoZWxwIHJlcXVlc3QgYXJyaXZlcyBhcyB0aGUgZmlyc3QgZm9yd2FyZGVkIHdvcmQgaW5zdGVhZCBvZiBhIHRhcmdldCBuYW1lLlxuLy8gUHJpbnQgdGhpcyB0YXNrJ3MgdXNhZ2UgYW5kIG1ha2Ugbm8gY29ycHVzIG9yIHNlZWQgdGFyZ2V0IGZvciBpdC5cbmlmIChwcm9jZXNzLmVudi51c2FnZV90YXJnZXQgPT09IHVuZGVmaW5lZCAmJiB0YXJnZXQuc3RhcnRzV2l0aCgnLScpKSB7XG4gIGNvbnNvbGUuZXJyb3IoJ3J1bjogJyArIHRhcmdldCArICcgd2FzIGZvcndhcmRlZCBhcyB0aGUgZnV6eiB0YXJnZXQsIHdoaWNoIHRha2VzIGEgdGFyZ2V0IG5hbWU7IHByaW50aW5nIHRoaXMgdGFzayBoZWxwJylcbiAgY29uc29sZS5lcnJvcigndXNhZ2U6IHJ1biA8dGFyZ2V0PiBbbGliRnV6emVyIGZsYWdzXSBbaW5wdXRzXScpXG4gIHByb2Nlc3MuZXhpdCgwKVxufVxuY29uc3QgZXh0cmFzID0gcHJvY2Vzcy5lbnYudXNhZ2VfdGFyZ2V0ID09PSB1bmRlZmluZWQgPyBmb3J3YXJkZWRXb3Jkcy5zbGljZSgxKSA6IGZvcndhcmRlZFdvcmRzXG5jb25zdCBmbGFncyA9IGV4dHJhcy5maWx0ZXIoKHBhcnQpID0+IHBhcnQuc3RhcnRzV2l0aCgnLScpKVxuY29uc3QgcmVwbGF5cyA9IGV4dHJhcy5maWx0ZXIoKHBhcnQpID0+ICFwYXJ0LnN0YXJ0c1dpdGgoJy0nKSlcbmNvbnN0IGNvcnB1c0RpcnMgPSBbYGNvcnB1cy8ke3RhcmdldH1gLCBgc2VlZC8ke3RhcmdldH1gXVxuaWYgKHJlcGxheXMubGVuZ3RoID09PSAwKSB7XG4gIGZvciAoY29uc3QgZGlyIG9mIGNvcnB1c0RpcnMpIHtcbiAgICBta2RpclN5bmMoZGlyLCB7IHJlY3Vyc2l2ZTogdHJ1ZSB9KVxuICB9XG59XG5jb25zdCBpbnB1dHMgPSByZXBsYXlzLmxlbmd0aCA9PT0gMCA/IGNvcnB1c0RpcnMgOiByZXBsYXlzXG5leGVjRmlsZVN5bmMoJ2NhcmdvJywgWydmdXp6JywgJ3J1bicsICctLWZ1enotZGlyJywgJy4nLCB0YXJnZXQsICctLXNhbml0aXplcicsICdhZGRyZXNzJywgJy0tdGFyZ2V0JywgJ3g4Nl82NC11bmtub3duLWxpbnV4LWdudScsIC4uLmlucHV0cywgJy0tJywgJy1kaWN0PWRpY3Rpb25hcnkvZm9yYmlkZGVuLXN0cmluZ3MuZGljdCcsIC4uLmZsYWdzXSwgeyBzdGRpbzogJ2luaGVyaXQnIH0pIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoidGFyZ2V0IiwidmFyaWFkaWMiOmZhbHNlLCJyZXF1aXJlZCI6dHJ1ZX0seyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XX0= WyJub2RlIiwiYmluL2Z1enotcnVuLnRzIiwicnVuIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
