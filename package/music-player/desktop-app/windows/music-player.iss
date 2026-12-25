@@ -1,12 +1,16 @@
 ; Music Player setup for the current Windows account (D174).
-; The name, version, mutex name and audio extensions are guarded by tests in
-; src/identity_tests.rs and src/playback_tests.rs.
+; The name, mutex name and audio extensions are guarded by tests in
+; src/identity_tests.rs and src/playback_tests.rs; the package build step
+; passes the version with /DAppVersion=<version>.
 
 #define AppName "Music Player"
-#define AppVersion "0.1.21"
 #define AppMutexName "Monochromatic.MusicPlayer.Running"
 #define AppExeName "music-player.exe"
 #define AppPublisher "Monochromatic"
+
+#ifndef AppVersion
+  #error AppVersion is not defined. Call ISCC.exe with /DAppVersion=<version> (the package build step passes it).
+#endif
 
 #ifndef SourceExe
   #define SourceExe "..\target\release\music-player.exe"
@@ -44,7 +48,7 @@ SolidCompression=yes
 ArchitecturesAllowed=arm64
 ArchitecturesInstallIn64BitMode=arm64
 #else
-ArchitecturesAllowed=x64compatible and not arm64
+ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #endif
 

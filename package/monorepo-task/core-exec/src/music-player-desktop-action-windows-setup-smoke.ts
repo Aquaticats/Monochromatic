@@ -8,20 +8,19 @@
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
-  access,
   mkdir,
   mkdtemp,
   readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { constants as fileConstants, } from 'node:fs';
 import { setTimeout as waitForMilliseconds, } from 'node:timers/promises';
 import {
   join,
   resolve,
 } from 'node:path';
 
+import { pathExists, } from './chromapm-lock-fetch.ts';
 import {
   failWith,
   requiredEnvironment,
@@ -91,50 +90,14 @@ const PLAYER_LAUNCH_WAIT_SECONDS = 5;
 const UNINSTALL_WAIT_ATTEMPTS = 30;
 
 /**
+ Milliseconds in one second.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  Milliseconds between uninstaller checks.
  */
-const UNINSTALL_POLL_MILLISECONDS = 1_000;
-
-/**
- Whether a path exists.
-
- @param path - Path to test
-
- @returns True when the path exists
-
- @example
- ```ts
- const there = await pathExists('dist/a.exe');
- ```
- */
-async function pathExists(path: string,): Promise<boolean> {
-  try {
-    await access(
-      path,
-      fileConstants.F_OK,
-    );
-    return true;
-  }
-  catch (error) {
-    if (Error.isError(error,) && ('code' in error)
-      && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'))) {
-      return false;
-    }
-    throw error;
-  }
-}
-
-/**
- Waits one uninstaller poll interval.
-
- @example
- ```ts
- await waitOneSecond();
- ```
- */
-async function waitOneSecond(): Promise<void> {
-  await waitForMilliseconds(UNINSTALL_POLL_MILLISECONDS,);
-}
+const UNINSTALL_POLL_MILLISECONDS = MILLISECONDS_PER_SECOND;
 
 /**
  Waits until the uninstaller has removed the program folder, or the poll limit passes.
@@ -155,7 +118,7 @@ async function waitForTheUninstallerToRemove(installDirectory: string,): Promise
     if (!(await pathExists(installDirectory,))) {
       return;
     }
-    await waitOneSecond();
+    await waitForMilliseconds(UNINSTALL_POLL_MILLISECONDS,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
   failWith({
@@ -422,11 +385,7 @@ export async function smokeTestWindowsSetup(
     launched,
     'close',
   );
-  await runProgramOrEnd({
-    file: 'sleep',
-    args: [String(PLAYER_LAUNCH_WAIT_SECONDS,),],
-    cwd: process.cwd(),
-  },);
+  await waitForMilliseconds(PLAYER_LAUNCH_WAIT_SECONDS * MILLISECONDS_PER_SECOND,);
   if ((launched.exitCode !== null) || (launched.signalCode !== null)) {
     failWith({
       message: `::error::The installed player exited within ${String(PLAYER_LAUNCH_WAIT_SECONDS,)} seconds of starting on ${musicFolder}.`,
@@ -442,11 +401,7 @@ export async function smokeTestWindowsSetup(
     cwd: process.cwd(),
     discardStderr: true,
   },);
-  await runProgramOrEnd({
-    file: 'sleep',
-    args: ['1',],
-    cwd: process.cwd(),
-  },);
+  await waitForMilliseconds(MILLISECONDS_PER_SECOND,);
   if (launched.exitCode === null) {
     launched.kill('SIGKILL',);
   }

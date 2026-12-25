@@ -142,10 +142,10 @@ fn windows_setup_define(script: &str, name: &str) -> Option<String> {
 
 // What:     `#[test]` marks a function the test runner calls.
 // Why:      The Windows setup script cannot import Rust constants, so this guard fails when the
-//           name, version or mutex name in the script differs from the program's own values.
+//           name or mutex name in the script differs from the program's own values.
 // In TS you'd write (pseudocode): test('the Windows setup script matches the player', () => { ... });
 #[test]
-fn windows_setup_script_matches_the_players_name_version_and_mutex() {
+fn windows_setup_script_matches_the_players_name_and_mutex() {
     // What:     `include_str!("../windows/music-player.iss")` inlines the setup script at compile time.
     // Why:      The test reads the committed script beside the player.
     let script = include_str!("../windows/music-player.iss");
@@ -155,13 +155,6 @@ fn windows_setup_script_matches_the_players_name_version_and_mutex() {
         windows_setup_define(script, "AppName").as_deref(),
         Some(APP_NAME),
         "windows/music-player.iss AppName must equal APP_NAME"
-    );
-    // What:     `assert_eq!` compares the script's AppVersion with Cargo's package version.
-    // Why:      The version has one source, `Cargo.toml`, and the installer must carry it.
-    assert_eq!(
-        windows_setup_define(script, "AppVersion").as_deref(),
-        Some(env!("CARGO_PKG_VERSION")),
-        "windows/music-player.iss AppVersion must equal the Cargo package version"
     );
     // What:     `assert_eq!` compares the script's AppMutexName with `WINDOWS_SETUP_MUTEX`.
     // Why:      Setup and removal look for the exact name the running player holds.

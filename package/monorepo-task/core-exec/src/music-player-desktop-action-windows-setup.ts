@@ -5,14 +5,11 @@
  */
 
 import {
-  access,
-} from 'node:fs/promises';
-import { constants as fileConstants, } from 'node:fs';
-import {
   join,
   resolve,
 } from 'node:path';
 
+import { pathExists, } from './chromapm-lock-fetch.ts';
 import {
   failWith,
   requiredEnvironment,
@@ -30,35 +27,6 @@ const INNO_SETUP_FOLDER = 'Inno Setup 6';
  Inno Setup compiler file name inside its folder.
  */
 const INNO_SETUP_COMPILER = 'ISCC.exe';
-
-/**
- Whether a path exists.
-
- @param path - Path to test
-
- @returns True when the path exists
-
- @example
- ```ts
- const there = await pathExists('dist/a.exe');
- ```
- */
-async function pathExists(path: string,): Promise<boolean> {
-  try {
-    await access(
-      path,
-      fileConstants.F_OK,
-    );
-    return true;
-  }
-  catch (error) {
-    if (Error.isError(error,) && ('code' in error)
-      && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'))) {
-      return false;
-    }
-    throw error;
-  }
-}
 
 /**
  Finds the Inno Setup compiler installed on the runner, without pinning a release: the GitHub Windows images carry
@@ -131,13 +99,15 @@ async function findInnoSetupCompiler(): Promise<string> {
 
  @param outputBaseFilename - Setup file name without `.exe`
 
+ @param version - Product version the setup records
+
  @param target - Rust target triple the plain program was built for
 
  @returns The `/D` arguments passed to ISCC
 
  @example
  ```ts
- const args = innoSetupArguments({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', target: 'x86_64-pc-windows-msvc' });
+ const args = innoSetupArguments({ sourceExe: 'dist/a.exe', outputDir: 'dist', outputBaseFilename: 'setup', version: '1.2.3', target: 'x86_64-pc-windows-msvc' });
  ```
  */
 function innoSetupArguments(
@@ -145,21 +115,24 @@ function innoSetupArguments(
     sourceExe,
     outputDir,
     outputBaseFilename,
+    version,
     target,
   }: {
     readonly sourceExe: string;
     readonly outputDir: string;
     readonly outputBaseFilename: string;
+    readonly version: string;
     readonly target: string;
   },
 ): readonly string[] {
   /**
-   The path values the script reads from the command line.
+   The path and version values the script reads from the command line.
    */
   const argumentsList = [
     `/DSourceExe=${resolve(sourceExe,)}`,
     `/DOutputDir=${resolve(outputDir,)}`,
     `/DOutputBaseFilename=${outputBaseFilename}`,
+    `/DAppVersion=${version}`,
   ];
   if (target === 'aarch64-pc-windows-msvc') {
     return [
@@ -235,6 +208,7 @@ export async function buildAndSmokeTestWindowsSetup(
       sourceExe: plainExecutable,
       outputDir: 'dist',
       outputBaseFilename: setupBaseName,
+      version,
       target,
     }),
     script,

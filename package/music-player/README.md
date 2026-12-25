@@ -948,7 +948,7 @@ The same page provides [checksums](#verify-a-download) and license notices.
   The setup adds Music Player to the Start menu,
   Open with and Default apps for your account and is removed under Installed apps;
   your settings and cache stay.
-  The plain programs are below it.
+  The plain programs are named in [Windows](#windows).
 - Windows plain program:
   `music-player-<version>-windows-x64.exe` and `music-player-<version>-windows-arm64.exe`.
   `music-player-<version>-windows-x64-gnu.exe` is the same source for x64 built with MinGW-w64 and GNU ld,
@@ -997,7 +997,7 @@ While Music Player runs,
 setup and removal ask you to close it first.
 The setup stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
 a shortcut and registry entries under your account;
-the plain programs below store none of that.
+the plain programs named in this section store none of that.
 
 Or download the plain `.exe` that matches your processor and run it.
 On an x64 processor,

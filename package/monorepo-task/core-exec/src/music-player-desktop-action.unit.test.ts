@@ -625,6 +625,7 @@ process.exit(fs.existsSync(process.env.FAKE_REGISTRY_MARKER) ? 0 : 1);
         expect(iscc,).toHaveLength(1,);
         const isccArgs = iscc[0] as readonly string[];
         expect(isccArgs.some((word) => word === '/DOutputBaseFilename=music-player-1.2.3-windows-x64-setup',),).toBe(true,);
+        expect(isccArgs.some((word) => word === '/DAppVersion=1.2.3',),).toBe(true,);
         expect(isccArgs.some((word) => word.endsWith('package/music-player/desktop-app/windows/music-player.iss',),),).toBe(true,);
         expect(isccArgs.includes('/DArm64Build=1',),).toBe(false,);
         expect(
