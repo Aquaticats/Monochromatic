@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T15:28-05:00.
+as of 2026-12-25T15:41-05:00.
 
 With a writer:
 
@@ -57,16 +57,28 @@ With a writer:
   a writer clears what Oxlint finds in the four packages
   and why it hung on `test-support`.
 - `test/multi-the-time-of-each-small-library-grows-with-its-work`:
-  growth tests for eight small libraries and three mends;
-  they went over their bound when they ran beside each other;
-  a writer makes them hold on GitHub with the check that measures a second time.
-- speed tests for fifteen more commands in TypeScript and six more packages in Rust,
-  three writers.
+  growth tests for eight small libraries.
+  They found that the shared `kv-store` got slower the fuller it was
+  (twice the entries took nearly four times as long),
+  which is mended,
+  and that nested phrases of `i18n-compose` take the square of their depth,
+  which stays a known red.
+  Lands when its last run on GitHub is green.
+- speed tests,
+  one writer for each group:
+  seven more commands in TypeScript,
+  six more packages in Rust,
+  six more small libraries,
+  five commands and watchers,
+  eight shims and shared helpers,
+  and the first web page,
+  which is the model for six others.
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for twenty Pi plugins,
   each held to 2 to 11.5 times an empty plugin with the time of the host's own modules taken off;
   `openai-fast` and `guardrail` are the slowest.
-  Lands when its last run on GitHub is green.
+  All its tests are green on GitHub;
+  it lands when two findings of style are gone.
 - `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`:
   the smoke run of the scanner deleted files of its corpus that Pants lists;
   it works on a copy now,
@@ -307,18 +319,24 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **98 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **91 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
-  another package's test covers it (54),
-  or nothing in it takes time (29).
+  another package's test covers it (58),
+  or nothing in it takes time (34).
   Which package needs which test is in [the audit](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md).
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **`music-player/desktop-e2e`,
+  `music-player/readme-gallery` and `windows-desktop-video` load the modules of every subcommand at each start**
+  (15 to 23 times an empty Node program,
+  by their tests of 2026-12-25).
+  The first two are with the music player's session;
+  the third gets faster when `mvm` loads only the backend a command uses.
 - **Two commands start slowly for a known reason**,
   found by the start-time tests of 2026-12-25:
   `dependency-catalog/cli-cube` bundles its page's program with Rolldown on every run
