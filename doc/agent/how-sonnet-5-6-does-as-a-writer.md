@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The folder pane composes only the names near the screen, 2026-12-25
+
+- **Asked:**
+  to make the folder pane of the Android app hold only the names near the screen,
+  which the plan said it did not.
+- **Time:**
+  two hours and 25 minutes,
+  two hours of it beside other runs,
+  ended by itself.
+- **Done:**
+  found that main had the mend for a day already and that the plan was out of date,
+  changed no code of the app,
+  measured old and new against each other with heap,
+  time and 300 pictures,
+  and left a test that fails on the old pane.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  nothing to send back.
+  The brief was wrong:
+  it took the plan for the code,
+  and the first look at the code was left to the run.
+- **Rounds:**
+  one.
+
 ### The desktop player's media controls looked at in a Windows guest, 2026-12-25
 
 - **Asked:**
@@ -6959,5 +6984,48 @@ which did the same for the container tests.
   so the watcher sends it a request it cannot read.
   If another program needs the same,
   the package should offer that call.
+- **Rounds:**
+  one.
+
+### The file sync off `notify-send`, 2026-12-25
+
+- **Asked:**
+  `package/garage-file-sync/linux-client` posts its failure and its recovery through the notification package,
+  each on a channel of its own.
+- **Time:**
+  59 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It saw that the units run from the main checkout,
+  so that a library built before the change would refuse every notice,
+  and said so at the top of its report.
+- **Report against diff:**
+  the diff bore it out.
+- **What the session did after it:**
+  `main` had got a new layout of the `BUILD` files meanwhile,
+  so the session merged `main` and put the seven list edits into the new layout with a script
+  that compares every target.
+- **Rounds:**
+  one.
+
+### `file-enforcer` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice that a hand edit was put back goes through the notification crate,
+  in the engine and in its command.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  A notification that was not shown is now a warning with the file and the reason.
+- **Report against diff:**
+  the diff bore it out.
+- **Found by the writer:**
+  the brief said that the program logs a failed `notify-send`,
+  and it had logged nothing.
 - **Rounds:**
   one.

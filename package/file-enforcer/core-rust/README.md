@@ -381,11 +381,21 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   and no longer holds the state this watch last wrote there,
   and then writes.
   After it reverts such a hand edit on Linux,
-  one bounded `notify-send --app-name=file-enforcer "file-enforcer: write protected"`
-  tells the desktop which file was put back,
+  a notification titled `file-enforcer: write protected` tells the desktop which file was put back,
   at normal urgency,
-  so the desktop takes it away by itself;
-  a missing or refusing notification service is ignored and never fails the watch run.
+  so the desktop takes it away by itself.
+  It is posted with [`monochromatic-desktop-notification`](../../desktop-notification/core-rust/README.md)
+  on the channel `monochromatic-generated-file-put-back`,
+  which System Settings lists as "Generated file put back",
+  so a person can set it apart from other notifications;
+  it pops up,
+  and Plasma keeps it in its history.
+  One that could not be shown is reported as a `notification-not-shown` warning naming the file and the reason,
+  and never fails the watch run.
+  That crate is not on crates.io,
+  so while this crate names it,
+  alphas go to GitHub releases only
+  ([the owner's answer](../../../doc/decision/plain-notify-send-is-deprecated-everywhere.md)).
   Read access events are ignored,
   because the run reads files;
   a close after writing settles a whole source,
