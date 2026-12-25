@@ -453,38 +453,42 @@ impl Poster {
         // ```ts
         // const buttons = onPress && notice.buttons.length ? makeButtons(onPress) : undefined;
         // ```
-        let buttons = shown.on_press.as_ref().filter(|_| return !notice.buttons.is_empty()).map(|on_press| {
-            // What:
-            //     A second handle to the same function.
-            // Why:
-            //     The closure below keeps it after this call.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const call = onPress;
-            // ```
-            let call = Arc::clone(on_press);
-            return Buttons {
-                offered: notice.buttons.clone(),
-                after_press: notice.after_press,
-                reports_dismissal: false,
+        let buttons = shown
+            .on_press
+            .as_ref()
+            .filter(|_| return !notice.buttons.is_empty())
+            .map(|on_press| {
                 // What:
-                //     `Arc::new` shares the new closure; `move` gives it `call` to keep. `if let Heard::Button(key)` runs
-                //     for a button only.
+                //     A second handle to the same function.
                 // Why:
-                //     Only presses reach the app.
+                //     The closure below keeps it after this call.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // hearer: (heard) => { if (heard.kind === 'button') call(heard.key); },
+                // const call = onPress;
                 // ```
-                hearer: Arc::new(move |heard| {
-                    if let Heard::Button(key) = heard {
-                        call(&key);
-                    }
-                }),
-            };
-        });
+                let call = Arc::clone(on_press);
+                return Buttons {
+                    offered: notice.buttons.clone(),
+                    after_press: notice.after_press,
+                    reports_dismissal: false,
+                    // What:
+                    //     `Arc::new` shares the new closure; `move` gives it `call` to keep. `if let Heard::Button(key)` runs
+                    //     for a button only.
+                    // Why:
+                    //     Only presses reach the app.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // hearer: (heard) => { if (heard.kind === 'button') call(heard.key); },
+                    // ```
+                    hearer: Arc::new(move |heard| {
+                        if let Heard::Button(key) = heard {
+                            call(&key);
+                        }
+                    }),
+                };
+            });
         return board.put(request, buttons);
     }
 

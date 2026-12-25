@@ -299,7 +299,11 @@ fn an_unregistered_app_has_no_service() {
     // ```ts
     // value.kind === 'x'
     // ```
-    assert!(matches!(answered, Err(NotificationError::NoService(_))), "{:?}", answered.err());
+    assert!(
+        matches!(answered, Err(NotificationError::NoService(_))),
+        "{:?}",
+        answered.err()
+    );
     // What:
     //     `.expect("words")` takes the success value out, and ends the test with those words on a failure.
     // Why:
@@ -324,14 +328,22 @@ fn post_replace_and_withdraw_keep_one_toast_and_then_none() {
     assert_eq!(poster.permission(), Permission::Allowed);
     let id = who.windows_app_user_model_id.as_str();
     assert_eq!(tags(id).len(), 1);
-    poster.replace(&mut shown, &quiet("second", "body")).expect("replaces");
+    poster
+        .replace(&mut shown, &quiet("second", "body"))
+        .expect("replaces");
     assert_eq!(tags(id).len(), 1);
     poster.withdraw(&shown).expect("withdraws");
     assert_eq!(tags(id), Vec::<String>::new());
-    poster.withdraw(&shown).expect("withdrawing twice is nothing");
+    poster
+        .withdraw(&shown)
+        .expect("withdrawing twice is nothing");
     unregister(&who).expect("unregisters");
     let after = poster.post(&quiet("third", "body"), None);
-    assert!(matches!(after, Err(NotificationError::NoService(_))), "{:?}", after.err());
+    assert!(
+        matches!(after, Err(NotificationError::NoService(_))),
+        "{:?}",
+        after.err()
+    );
 }
 
 #[test]

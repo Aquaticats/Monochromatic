@@ -192,19 +192,33 @@ fn replace_keeps_the_identifier_and_withdraw_removes_it() {
     // const poster = Poster.onBoard(connectTo(board));
     // ```
     let mut poster = Poster::on_board(connect_to(&board));
-    let mut shown = poster.post(&notice(Urgency::Normal), None).expect("the notification is posted");
-    let other = poster.post(&notice(Urgency::Low), None).expect("the notification is posted");
+    let mut shown = poster
+        .post(&notice(Urgency::Normal), None)
+        .expect("the notification is posted");
+    let other = poster
+        .post(&notice(Urgency::Low), None)
+        .expect("the notification is posted");
     // `&mut` lends for changing, `&` for reading.
-    poster.replace(&mut shown, &notice(Urgency::Normal)).expect("the notification is replaced");
-    poster.withdraw(&shown).expect("the notification is withdrawn");
+    poster
+        .replace(&mut shown, &notice(Urgency::Normal))
+        .expect("the notification is replaced");
+    poster
+        .withdraw(&shown)
+        .expect("the notification is withdrawn");
     let calls = center.taken();
     let requests = added(&calls);
     assert_eq!(requests[0].identifier, requests[2].identifier);
     // `assert_ne!` fails the test when the two are equal.
     assert_ne!(requests[0].identifier, requests[1].identifier);
     assert_ne!(shown.id(), other.id());
-    assert_eq!((requests[0].arrival, requests[1].arrival), (Arrival::Shown, Arrival::Quiet));
-    assert_eq!(calls.last(), Some(&Call::Remove(requests[0].identifier.clone())));
+    assert_eq!(
+        (requests[0].arrival, requests[1].arrival),
+        (Arrival::Shown, Arrival::Quiet)
+    );
+    assert_eq!(
+        calls.last(),
+        Some(&Call::Remove(requests[0].identifier.clone()))
+    );
     // With nobody to hear them, no buttons are offered.
     assert_eq!(requests[0].category, None);
 }
@@ -234,17 +248,26 @@ fn a_press_reaches_the_callback_with_the_buttons_key() {
         // ```ts
         // onPress((key) => into.push(key))
         // ```
-        .post(&notice(Urgency::Normal), Some(on_press(move |key| return into.lock().expect("not poisoned").push(key.to_string()))))
+        .post(
+            &notice(Urgency::Normal),
+            Some(on_press(move |key| {
+                return into.lock().expect("not poisoned").push(key.to_string());
+            })),
+        )
         .expect("the notification is posted");
     let identifier = added(&center.taken())[0].identifier.clone();
     board.heard(&identifier, Heard::Button("open".to_string()));
-    assert_eq!(*keys.lock().expect("not poisoned"), vec!["open".to_string()]);
+    assert_eq!(
+        *keys.lock().expect("not poisoned"),
+        vec!["open".to_string()]
+    );
 }
 
 #[test]
 fn without_the_permission_nothing_is_shown_and_nothing_is_asked() {
     // A loop over pairs, taken apart into two names.
-    for (permission, not_asked_yet) in [(Permission::NotAsked, true), (Permission::Refused, false)] {
+    for (permission, not_asked_yet) in [(Permission::NotAsked, true), (Permission::Refused, false)]
+    {
         let (center, board) = RecordingCenter::with(permission);
         let mut poster = Poster::on_board(connect_to(&board));
         // What:
@@ -283,5 +306,8 @@ fn outside_an_app_bundle_there_is_no_service_and_nothing_ends_the_program() {
     let mut poster = Poster::session(identity);
     assert_eq!(poster.permission(), Permission::NothingToAsk);
     let outcome = poster.post(&notice(Urgency::Normal), None).err();
-    assert!(matches!(outcome, Some(NotificationError::NoService(_))), "{outcome:?}");
+    assert!(
+        matches!(outcome, Some(NotificationError::NoService(_))),
+        "{outcome:?}"
+    );
 }

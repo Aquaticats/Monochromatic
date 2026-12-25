@@ -18,11 +18,11 @@ use std::sync::{
 /// Imports the duration type of the service's reply delay.
 use std::time::Duration;
 
-/// Imports the stream extension that reads messages one at a time.
-use futures_util::StreamExt;
 /// Imports the private bus that the service is served on,
 /// and offers it beside the service.
 pub use crate::linux::private_bus::PrivateBus;
+/// Imports the stream extension that reads messages one at a time.
+use futures_util::StreamExt;
 /// Imports the connection,
 /// message stream and variant types of the D-Bus client.
 use zbus::{

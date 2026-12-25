@@ -26,6 +26,8 @@ use zbus::{
     Variant,
 };
 
+/// Imports the sorting of a bus error into the reason a caller can act on.
+use crate::linux::bus_errors::explain;
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
 use crate::linux::dbus_step_bound::step;
 /// Imports the service's names,
@@ -38,14 +40,13 @@ use crate::linux::freedesktop::{
     NOTIFICATIONS_PATH,
     owner_of,
 };
-/// Imports the sorting of a bus error into the reason a caller can act on.
-use crate::linux::bus_errors::explain;
-/// Imports the reason a notification could not be had.
-use crate::what_every_system_shares::notification_error::NotificationError;
-/// Imports the one warning of a poster.
-use crate::what_every_system_shares::one_warning::OneWarning;
-/// Imports what a press calls.
-use crate::what_every_system_shares::press::OnPress;
+/// Imports the thread that reads the signals of a subscription.
+use crate::linux::signal_listener::{
+    spawn_listener_on_stream,
+    subscriber_stream,
+};
+/// Imports what hears a click on a notification itself.
+use crate::what_every_system_shares::body_clicks;
 /// Imports what the app says of itself and of one notification.
 use crate::what_every_system_shares::notice::{
     AfterPress,
@@ -56,13 +57,12 @@ use crate::what_every_system_shares::notice::{
     Sound,
     Urgency,
 };
-/// Imports what hears a click on a notification itself.
-use crate::what_every_system_shares::body_clicks;
-/// Imports the thread that reads the signals of a subscription.
-use crate::linux::signal_listener::{
-    spawn_listener_on_stream,
-    subscriber_stream,
-};
+/// Imports the reason a notification could not be had.
+use crate::what_every_system_shares::notification_error::NotificationError;
+/// Imports the one warning of a poster.
+use crate::what_every_system_shares::one_warning::OneWarning;
+/// Imports what a press calls.
+use crate::what_every_system_shares::press::OnPress;
 
 /// The action the specification calls when a notification itself is clicked;
 /// no server draws a button for it.
@@ -176,7 +176,10 @@ impl Poster {
     /// which is what an app passes outside its tests.
     pub fn session(identity: AppIdentity) -> Poster {
         // `Box::new` puts the function on the heap so it fits the `Connect` type.
-        return Poster::on_bus(identity, Box::new(crate::linux::dbus_step_bound::connect_session));
+        return Poster::on_bus(
+            identity,
+            Box::new(crate::linux::dbus_step_bound::connect_session),
+        );
     }
 
     /// Whether the person lets the app notify them:
@@ -361,17 +364,30 @@ impl Poster {
             let number = Arc::clone(&shown.id);
             // Without a callback no button was offered, so none is one of ours.
             let keys: Vec<String> = match call {
-                Some(_) => notice.buttons.iter().map(|button| return button.key.clone()).collect(),
+                Some(_) => notice
+                    .buttons
+                    .iter()
+                    .map(|button| return button.key.clone())
+                    .collect(),
                 None => Vec::new(),
             };
             // `move |signal|` is a closure that takes what it uses with it.
             let started = spawn_listener_on_stream(stream, Backend::Notification, move |signal| {
-                return heard(signal, &owner, number.load(Ordering::SeqCst), &keys, call.as_ref(), stays);
+                return heard(
+                    signal,
+                    &owner,
+                    number.load(Ordering::SeqCst),
+                    &keys,
+                    call.as_ref(),
+                    stays,
+                );
             });
             match started {
                 Ok(handle) => shown.listener = Some(handle),
                 // `Err` is the failure case: the notification is up and its buttons go unheard.
-                Err(error) => tracing::debug!(%error, "the notification's button listener could not start"),
+                Err(error) => {
+                    tracing::debug!(%error, "the notification's button listener could not start")
+                }
             }
         }
         return Ok(());
@@ -445,7 +461,10 @@ fn hints<'a>(
     };
     let mut made: HashMap<&'static str, Variant<'a>> = HashMap::from([
         ("urgency", Variant::U8(urgency)),
-        ("desktop-entry", Variant::from(identity.desktop_entry.as_str())),
+        (
+            "desktop-entry",
+            Variant::from(identity.desktop_entry.as_str()),
+        ),
     ]);
     if notice.sound == Sound::Silent {
         made.insert("suppress-sound", Variant::Bool(true));
