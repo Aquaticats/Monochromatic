@@ -54,7 +54,7 @@ write our own."
   It is installed on the Mac already.
 - If a trial shows that UTM cannot do the job,
   what UTM itself is built from comes next.
-  At about 03:01 the owner added:
+  At about 03:00 the owner added:
   "Prefer what UTM uses before writing our own,
   even if UTM can't."
 - A program of our own comes last,
