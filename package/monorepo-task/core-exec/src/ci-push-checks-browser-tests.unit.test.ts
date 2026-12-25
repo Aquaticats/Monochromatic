@@ -1,6 +1,6 @@
 /**
- Cases for the browser tests check: what each suite loads, which suites a push selects, how a run is judged from what
- Playwright printed, and what the job builds and runs for a package.
+ Cases for the browser tests check: which files it runs and how, what each suite loads, which suites a push selects, how
+ a run is judged from what Playwright printed, and what the job builds and runs for a package.
 
  @module
  */
@@ -18,7 +18,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  BROWSER_PROJECTS,
+  BROWSER_TEST_KIND,
   BROWSER_TESTS_CHECK_ID,
   BROWSER_TESTS_SHARD_TARGET_MILLISECONDS,
   browserRunRedReasonOf,
@@ -31,8 +31,12 @@ import {
   browserTestWordsOf,
   decideBrowserTestsCheck,
   DEFAULT_BROWSER_SUITE_MILLISECONDS,
+  END_TO_END_TEST_KIND,
   harnessRoutesOf,
+  packageInputsOf,
   pageFoldersOf,
+  PLAYWRIGHT_TEST_KINDS,
+  playwrightTestRunsOf,
   testBrowserSuites,
 } from '../dist/final/node/ci-push-checks-browser-tests-testing.mjs';
 import {
@@ -76,6 +80,41 @@ function textOf(path: string,): string {
     ),
     'utf8',
   );
+}
+
+/**
+ The script a root task runs, decoded from the command its `BUILD` target carries.
+
+ @param task - the task reference, as `//:name`
+
+ @returns the script
+
+ @example
+ ```ts
+ rootTaskScriptOf({ task: '//:test.e2e' });
+ ```
+ */
+function rootTaskScriptOf({ task, }: { readonly task: string; },): string {
+  /**
+   The root `BUILD` file from the target's name on.
+   */
+  const fromTarget = textOf('BUILD',).slice(textOf('BUILD',).indexOf(`name="${task.slice('//:'.length,)}"`,),);
+  /**
+   The words of the target's command: the program that forwards arguments, then its argument spec and the words it runs,
+   both in base64.
+   */
+  const command = (fromTarget.split('command="',)[1]?.split('"',)[0] ?? '').split(' ',);
+  /**
+   Where the forwarding program stands among them.
+   */
+  const forwarderAt = command.findIndex(function isForwarder(word: string,): boolean {
+    return word.endsWith('run-task-with-forwarded-arguments.ts',);
+  },);
+  /**
+   The words the program runs, the script last.
+   */
+  const words: unknown = JSON.parse(atob(command[forwarderAt + 2] ?? '',),);
+  return String((words as readonly unknown[]).at(-1,),);
 }
 
 //endregion The checkout
@@ -123,7 +162,7 @@ function targetText({
 
 /**
  Test files of made-up packages: one that opens the harness page, one that names a route, one that loads its own built
- page, and one whose package builds a bundle after another package's build.
+ page, one whose package builds a bundle after another package's build, and one that holds end-to-end tests alone.
  */
 const TEST_TEXTS: ReadonlyMap<string, string> = new Map([
   [
@@ -141,6 +180,10 @@ const TEST_TEXTS: ReadonlyMap<string, string> = new Map([
   [
     'package/a/bundled/src/x.browser.test.ts',
     'await page.goto(PAGE_URL,);',
+  ],
+  [
+    'package/a/ends/src/x.e2e.test.ts',
+    'await page.goto(HARNESS_FILE_URL,);',
   ],
 ],);
 
@@ -166,6 +209,13 @@ const BUILD_FILES: ReadonlyMap<string, string> = new Map([
     },) + targetText({
       name: 'sources.build',
       dependencies: ['//package/a/inner:build',],
+    },),
+  ],
+  [
+    'package/a/ends',
+    targetText({
+      name: 'build',
+      dependencies: [],
     },),
   ],
   [
@@ -286,6 +336,59 @@ async function decisionFor({
   },);
 }
 
+/**
+ A stand-in for Git over one committed tree: it lists the tree and answers a batch read of its files, and answers
+ everything else as Git does a read that finds nothing.
+
+ @param files - each file's text, by its path
+
+ @returns the runner
+
+ @example
+ ```ts
+ committedTreeRunnerOf({ files: new Map([['package/a/x/BUILD', '']]) });
+ ```
+ */
+function committedTreeRunnerOf({ files, }: { readonly files: ReadonlyMap<string, string>; },) {
+  return async function answer({
+    args,
+    input = '',
+  }: {
+    readonly args: readonly string[];
+    readonly input?: string;
+  },) {
+    if (args[0] === 'ls-tree') return {
+      code: 0,
+      stdout: [...files.keys(),].map(function record(path: string,): string {
+        return `${path}\0`;
+      },)
+        .join('',),
+      stderr: '',
+    };
+    if (args[0] === 'cat-file') return {
+      code: 0,
+      stdout: input.split('\n',)
+        .filter(function isName(name: string,): boolean {
+          return name !== '';
+        },)
+        .map(function blobOf(name: string,): string {
+          /**
+           The file's text, for a name of the form `<commit>:<path>`.
+           */
+          const text = files.get(name.slice(name.indexOf(':',) + 1,),);
+          return text === undefined ? `${name} missing\n` : `${HEAD} blob ${String(text.length,)}\n${text}\n`;
+        },)
+        .join('',),
+      stderr: '',
+    };
+    return {
+      code: 1,
+      stdout: '',
+      stderr: '',
+    };
+  };
+}
+
 //endregion A made-up repository
 
 //region A real run's output
@@ -389,15 +492,17 @@ function passingOutputOf({
 
  @example
  ```ts
- reasonOf({ output: passingOutputOf({ projects: BROWSER_PROJECTS }) });
+ reasonOf({ output: passingOutputOf({ projects: BROWSER_TEST_KIND.projects }) });
  ```
  */
 function reasonOf({
   output,
   status = 0,
+  projects = BROWSER_TEST_KIND.projects,
 }: {
   readonly output: string;
   readonly status?: number;
+  readonly projects?: readonly string[];
 },): string {
   return browserRunRedReasonOf({
     run: {
@@ -406,6 +511,7 @@ function reasonOf({
     },
     report: browserRunReportOf({ output, },),
     files: [CAPTURED_FILE,],
+    projects,
   },);
 }
 
@@ -494,8 +600,14 @@ async function shardRunOf({
         output: '',
       };
     },
-    runTests: async function tests({ files, }: { readonly files: readonly string[]; },): Promise<PackageTestRun> {
-      done.push(`test ${files.join(' ',)}`,);
+    runTests: async function tests({
+      kind,
+      files,
+    }: {
+      readonly kind: { readonly task: string; readonly projects: readonly string[]; };
+      readonly files: readonly string[];
+    },): Promise<PackageTestRun> {
+      done.push(`${kind.task} ${files.join(' ',)}`,);
       return files.includes(failing,)
         ? {
           status: 1,
@@ -504,7 +616,7 @@ async function shardRunOf({
         : {
           status: 0,
           output: passingOutputOf({
-            projects: BROWSER_PROJECTS,
+            projects: kind.projects,
             file: files[0] ?? '',
           },),
         };
@@ -570,12 +682,13 @@ await describe({
           },
         },),
         it({
-          name: 'holds every package with a browser test file, with what its build and bundle targets run first and what its tsconfig names',
+          name: 'holds every package with a test file of either kind, with what its build and bundle targets run first and what its tsconfig names',
           fn: async () => {
             expect([...SUITES.tested
               .keys(),],).toEqual([
                 'package/a/built',
                 'package/a/bundled',
+                'package/a/ends',
                 'package/a/opens',
                 'package/a/routed',
               ],);
@@ -612,6 +725,53 @@ await describe({
           },
         },),
         it({
+          name: 'reads this checkout: a package that holds end-to-end tests alone is a suite, with its files found by their names',
+          fn: async () => {
+            /**
+             The DOM package's suite as the job reads it.
+             */
+            const suite = await browserSuiteOf({
+              folder: 'package/dom/core',
+              cwd: REPOSITORY_ROOT,
+            },);
+            expect(suite.files,).toContain('package/dom/core/src/prompt.e2e.test.ts',);
+            expect(suite.files
+              .every(function isEndToEnd(file: string,): boolean {
+                return file.endsWith(END_TO_END_TEST_KIND.suffix,);
+              },),).toBe(true,);
+            expect(suite.pageFolders,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'finds in the commit under test the suite of a package that holds end-to-end tests alone, which the plan selects from',
+          fn: async () => {
+            /**
+             What the plan reads of a commit that holds the made-up package with end-to-end tests alone.
+             */
+            const inputs = await packageInputsOf({
+              commit: HEAD,
+              runner: committedTreeRunnerOf({ files: new Map([
+                [
+                  'package/a/ends/BUILD',
+                  targetText({
+                    name: 'build',
+                    dependencies: [],
+                  },),
+                ],
+                [
+                  'package/a/ends/src/x.e2e.test.ts',
+                  'await page.goto(HARNESS_FILE_URL,);',
+                ],
+              ],), },),
+              namedChecks: '',
+              manifests: [],
+            },);
+            expect([...inputs.browserSuites
+              .tested
+              .keys(),],).toEqual(['package/a/ends',],);
+          },
+        },),
+        it({
           name: 'agrees with the list the npm publish builds before the browser tests of a package',
           fn: async () => {
             expect(pageFoldersOf({
@@ -624,25 +784,49 @@ await describe({
           },
         },),
         it({
-          name: 'names the browsers the root configuration runs',
+          name: 'names for each kind of file the suffix and the browsers its configuration runs, and the root task that runs it',
+          fn: async () => {
+            for (const kind of PLAYWRIGHT_TEST_KINDS) {
+              /**
+               The configuration's own text.
+               */
+              const config = textOf(kind.config,);
+              expect(config,).toContain(`suffix: '${kind.suffix}'`,);
+              /**
+               The names of its projects.
+               */
+              const names = config.slice(config.indexOf('projects:',),)
+                .split('\n',)
+                .filter(function namesOne(line: string,): boolean {
+                  return line.trim()
+                    .startsWith("name: '",);
+                },)
+                .map(function nameOf(line: string,): string {
+                  return line.split("'",)[1] ?? '';
+                },);
+              expect(names,).toEqual([...kind.projects,],);
+              expect(rootTaskScriptOf({ task: kind.task, },),).toContain(`runPlaywright('${kind.config}')`,);
+            }
+          },
+        },),
+        it({
+          name: 'splits the files of a suite by their names into one run a kind, and leaves out a kind it holds no file of',
           fn: async () => {
             /**
-             The configuration's own text.
+             The runs of a suite that holds one file of each kind, named in the other order.
              */
-            const config = textOf('playwright.browser.config.ts',);
-            /**
-             The names of its projects.
-             */
-            const names = config.slice(config.indexOf('projects:',),)
-              .split('\n',)
-              .filter(function namesOne(line: string,): boolean {
-                return line.trim()
-                  .startsWith("name: '",);
-              },)
-              .map(function nameOf(line: string,): string {
-                return line.split("'",)[1] ?? '';
-              },);
-            expect(names,).toEqual([...BROWSER_PROJECTS,],);
+            const both = playwrightTestRunsOf({ files: [
+              'package/a/x/src/y.e2e.test.ts',
+              'package/a/x/src/y.browser.test.ts',
+            ], },);
+            expect(both.map(function filesOf(run: { readonly files: readonly string[]; },): readonly string[] {
+              return run.files;
+            },),).toEqual([
+              ['package/a/x/src/y.browser.test.ts',],
+              ['package/a/x/src/y.e2e.test.ts',],
+            ],);
+            expect(playwrightTestRunsOf({ files: ['package/a/x/src/y.e2e.test.ts',], },),).toHaveLength(1,);
+            expect(playwrightTestRunsOf({ files: [], },),).toEqual([],);
           },
         },),
       ],
@@ -677,6 +861,7 @@ await describe({
               'playwright/harness-routes.json',
               'playwright.Dockerfile',
               'playwright.browser.config.ts',
+              'playwright.e2e.config.ts',
               'package/monorepo-task/core-exec/src/ci-push-checks-browser-tests-run.ts',
               'package/container-limit/core/src/index.ts',
               'package/test-harness/core-matrix/src/pnpm-store-mount.ts',
@@ -823,13 +1008,13 @@ await describe({
              What the captured run says.
              */
             const report = browserRunReportOf({ output: CAPTURED_OUTPUT, },);
-            expect([...report.projects,].toSorted(),).toEqual([...BROWSER_PROJECTS,].toSorted(),);
+            expect([...report.projects,].toSorted(),).toEqual([...BROWSER_TEST_KIND.projects,].toSorted(),);
             expect([...report.files,],).toEqual([CAPTURED_FILE,],);
             expect(report.passed,).toBe(report.projects
               .size
               * report.failed
                 .length,);
-            expect(report.failed,).toHaveLength(BROWSER_PROJECTS.length,);
+            expect(report.failed,).toHaveLength(BROWSER_TEST_KIND.projects.length,);
             expect(report.failed[1],).toBe(
               `[firefox] › ${CAPTURED_FILE}:57:3 › temporary capture group (scratch) › TEMPORARY fails to capture the output (1 of 1)`,
             );
@@ -838,7 +1023,7 @@ await describe({
         it({
           name: 'passes a run whose files ran in every browser with a test passed and none failed',
           fn: async () => {
-            expect(reasonOf({ output: passingOutputOf({ projects: BROWSER_PROJECTS, },), },),).toBe('',);
+            expect(reasonOf({ output: passingOutputOf({ projects: BROWSER_TEST_KIND.projects, },), },),).toBe('',);
           },
         },),
         it({
@@ -847,7 +1032,7 @@ await describe({
             expect(reasonOf({
               output: CAPTURED_OUTPUT,
               status: 1,
-            },),).toBe(`${String(BROWSER_PROJECTS.length,)} browser test(s) failed`,);
+            },),).toBe(`${String(BROWSER_TEST_KIND.projects.length,)} browser test(s) failed`,);
             expect(reasonOf({
               output: 'Error: Cannot find module\n',
               status: 1,
@@ -866,14 +1051,14 @@ await describe({
             /**
              A run whose tests were all skipped.
              */
-            const skipped = passingOutputOf({ projects: BROWSER_PROJECTS, },)
+            const skipped = passingOutputOf({ projects: BROWSER_TEST_KIND.projects, },)
               .replaceAll(
               '✓',
               '-',
               )
               .replace(
-              `${String(BROWSER_PROJECTS.length,)} passed (3.0s)`,
-              `${String(BROWSER_PROJECTS.length,)} skipped`,
+              `${String(BROWSER_TEST_KIND.projects.length,)} passed (3.0s)`,
+              `${String(BROWSER_TEST_KIND.projects.length,)} skipped`,
               );
             expect(reasonOf({ output: skipped, },),).toBe('its browser test run passed no test',);
           },
@@ -923,9 +1108,9 @@ await describe({
               'build package/a/page-part',
               'build package/a/library',
               'build package/a/built',
-              'test package/a/built/src/page.browser.test.ts',
+              '//:test.browser package/a/built/src/page.browser.test.ts',
               'task //package/a/bundled:bundle:page',
-              'test package/a/bundled/src/x.browser.test.ts',
+              '//:test.browser package/a/bundled/src/x.browser.test.ts',
             ],);
             expect(outcomes.map(function verdictOf(outcome,): string {
               return outcome.verdict;
@@ -953,7 +1138,7 @@ await describe({
             expect(done,).toEqual([
               'build package/a/library',
               'build package/a/built',
-              'test package/a/built/src/page.browser.test.ts',
+              '//:test.browser package/a/built/src/page.browser.test.ts',
             ],);
           },
         },),
@@ -1012,14 +1197,14 @@ await describe({
             expect(done,).toEqual([
               'build package/a/library',
               'build package/a/opens',
-              'test package/a/opens/src/page.browser.test.ts',
+              '//:test.browser package/a/opens/src/page.browser.test.ts',
             ],);
             expect(outcomes[0]?.redTasks,).toEqual(['//package/a/library:build',],);
             expect(outcomes[1]?.verdict,).toBe('passed',);
           },
         },),
         it({
-          name: 'is red for a selected package that holds no browser test file',
+          name: 'is red for a selected package that holds no test file of either kind',
           fn: async () => {
             /**
              The run of a package with no browser test.
@@ -1034,13 +1219,103 @@ await describe({
               failing: '',
             },);
             expect(outcomes[0]?.verdict,).toBe('failed',);
-            expect(outcomes[0]?.reason,).toContain('holds no .browser.test.ts file',);
+            expect(outcomes[0]?.reason,).toContain('holds no *.browser.test.ts or *.e2e.test.ts file',);
+          },
+        },),
+        it({
+          name: 'judges an end-to-end run by the two browsers of its configuration, which would not do for a browser run',
+          fn: async () => {
+            /**
+             What a passing run of one file in the end-to-end browsers prints.
+             */
+            const output = passingOutputOf({ projects: END_TO_END_TEST_KIND.projects, },);
+            expect(reasonOf({
+              output,
+              projects: END_TO_END_TEST_KIND.projects,
+            },),).toBe('',);
+            expect(reasonOf({ output, },),).toBe('its browser test run listed no test in webkit',);
+          },
+        },),
+        it({
+          name: 'runs the browser files and the end-to-end files of one package each through their own task, after one build',
+          fn: async () => {
+            /**
+             The package's browser test file.
+             */
+            const browserFile = 'package/a/built/src/page.browser.test.ts';
+            /**
+             The package's end-to-end test file.
+             */
+            const endFile = 'package/a/built/src/page.e2e.test.ts';
+            /**
+             The run of a suite that holds both and passes.
+             */
+            const {
+              done,
+              outcomes,
+            } = await shardRunOf({
+              suites: {
+                'package/a/built': {
+                  files: [
+                    browserFile,
+                    endFile,
+                  ],
+                  pageFolders: [],
+                },
+              },
+              failing: '',
+            },);
+            expect(done,).toEqual([
+              'build package/a/library',
+              'build package/a/built',
+              `//:test.browser ${browserFile}`,
+              `//:test.e2e ${endFile}`,
+            ],);
+            expect(outcomes[0]?.verdict,).toBe('passed',);
+          },
+        },),
+        it({
+          name: 'names the task of the run that failed, and runs the other kind\'s files all the same',
+          fn: async () => {
+            /**
+             The end-to-end file that fails.
+             */
+            const endFile = 'package/a/opens/src/page.e2e.test.ts';
+            /**
+             The package's browser test file, which passes.
+             */
+            const browserFile = 'package/a/opens/src/page.browser.test.ts';
+            /**
+             The run of the suite.
+             */
+            const {
+              done,
+              outcomes,
+            } = await shardRunOf({
+              suites: {
+                'package/a/opens': {
+                  files: [
+                    browserFile,
+                    endFile,
+                  ],
+                  pageFolders: [],
+                },
+              },
+              failing: endFile,
+            },);
+            expect(done.slice(-2,),).toEqual([
+              `//:test.browser ${browserFile}`,
+              `//:test.e2e ${endFile}`,
+            ],);
+            expect(outcomes[0]?.verdict,).toBe('failed',);
+            expect(outcomes[0]?.redTasks,).toEqual([`//:test.e2e -- ${endFile}`,],);
           },
         },),
         it({
           name: 'writes the task line that runs some files with what Playwright is told first',
           fn: async () => {
             expect(browserTestWordsOf({
+              task: BROWSER_TEST_KIND.task,
               files: ['package/a/x/src/y.browser.test.ts',],
               flags: ['--retries=0',],
             },),).toEqual([

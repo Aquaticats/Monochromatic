@@ -2810,21 +2810,28 @@ unapproved and non-final,
 written by Claude on 2026-12-24,
 no review by another vendor has read it.
 
-`browser-tests` runs the `*.browser.test.ts` files of every package a push can have changed,
-in Chromium,
-Firefox and WebKit,
+`browser-tests` runs the browser and end-to-end test files of every package a push can have changed,
 in its own job,
 `browser-tests`,
 which needs only `quick`.
 It is a job of its own because it pulls the Playwright image,
 which the unit tests must not wait for.
-No list names the packages:
-a package is one with tracked browser test files.
+A file's name says what it is
+(`src/ci-push-checks-browser-tests-kinds.ts`):
+
+- `*.browser.test.ts` runs by `//:test.browser` (`playwright.browser.config.ts`),
+  in Chromium,
+  Firefox and WebKit;
+- `*.e2e.test.ts` runs by `//:test.e2e` (`playwright.e2e.config.ts`),
+  in Chromium and Firefox.
+
+No list names the packages or the files:
+a package is one with a tracked test file of either name.
 
 #### What a push selects
 
 The selection is the one the package tests check uses,
-over the packages with browser tests:
+over the packages with browser or end-to-end tests:
 
 - A package whose files changed,
   or that depends on a changed package,
@@ -2839,8 +2846,9 @@ over the packages with browser tests:
   the job's programs under `package/monorepo-task/`,
   `playwright.Dockerfile`,
   `playwright.browser.config.ts`,
+  `playwright.e2e.config.ts`,
   `playwright/`,
-  and the two files the root task `//:test.browser` loads to start its container,
+  and the two files the root tasks `//:test.browser` and `//:test.e2e` load to start their container,
   `package/container-limit/core/src/` and `package/test-harness/core-matrix/src/pnpm-store-mount.ts`.
 
 #### What is built
@@ -2859,20 +2867,26 @@ What the harness server gives a suite's pages is read from `playwright/harness-r
 the table of URL prefixes to built folders that `playwright/serve.ts` reads too.
 A suite whose test opens `/` gets the packages `playwright/test-harness.html` imports,
 and a suite whose test names a prefix of the table gets that package.
-Only the browser test files are read for this,
+Only the test files themselves are read for this,
 not the files they import.
+An end-to-end file opens its page from disk,
+so it gets what its own package's build writes
+(`package/dom/core`'s `build` target makes the neutral bundle its page loads).
 
 #### What runs and what passes
 
 One package after another,
-`pants --no-pantsd run //:test.browser -- --reporter=list --retries=0 <files>`,
+and for each kind of file it holds
+`pants --no-pantsd run <task> -- --reporter=list --retries=0 <files>`,
+with that kind's task,
 so a test that fails once is red and no second attempt hides it.
 The job sets `CONTAINER_LIMIT_DISK_WEIGHT=off`,
 because a hosted runner refuses a container with a disk weight.
 
-A package passes when the task ends with status 0,
-every one of its files has a test the reporter listed,
-each of the three browsers has one,
+A package passes when each of its runs passes:
+the task ends with status 0,
+every one of the run's files has a test the reporter listed,
+each browser of that kind has one,
 at least one test passed and none failed.
 The reporter's line shapes are Playwright's own
 (`src/ci-push-checks-browser-tests-report.ts`);
@@ -2888,7 +2902,7 @@ and the job's last step prints the command that runs its files again.
 As the package tests check's:
 `state=0` or `state=<count>:<folder>,...`,
 with `part=<index>/<total>` when the matrix has more than one leg.
-A selected package that holds no browser test file any more is red,
+A selected package that holds no test file of either kind any more is red,
 and stays red until it holds one again or leaves the tree.
 
 #### Naming packages in a manual run
@@ -2919,10 +2933,7 @@ One passing run of each suite does not show that none is flaky.
 
 #### What it does not run
 
-`//:test.e2e` is tagged manual and no job runs it.
-Its suites under `package/dom/core` need only that package's `build.js.browser` and open files,
-and passed in the same image on a developer machine on 2026-12-24;
-its other suites sit in `package-paused/`,
+End-to-end suites under `package-paused/`,
 which the Playwright configurations leave out.
 
 ### The Rust lint check
