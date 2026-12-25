@@ -54,6 +54,27 @@ const TRACK_MENU_ACTIONS: [TrackMenuAction; 6] = [
     TrackMenuAction::MoveToTrash,
 ];
 
+/// What:
+///      `TRACK_MENU_ACTIONS_FOR_LENT_SONG` lists the four actions offered for a song the document portal lent.
+/// Why:
+///      Nothing is written beside a lent song and its host folder cannot be shown,
+///      so Move to trash and
+///      Show in file manager are not offered;
+///      Play,
+///      Start shuffle from here,
+///      File details and Copy filename stay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const actionsForLentSong = ["play", "shuffleFromHere", "details", "copyFilename"];
+/// ```
+const TRACK_MENU_ACTIONS_FOR_LENT_SONG: [TrackMenuAction; 4] = [
+    TrackMenuAction::Play,
+    TrackMenuAction::ShuffleFromHere,
+    TrackMenuAction::Details,
+    TrackMenuAction::CopyFilename,
+];
+
 /// Methods of `TrackMenuAction`.
 impl TrackMenuAction {
     /// What:
@@ -101,6 +122,37 @@ impl TrackMenuAction {
 /// ```
 pub fn track_menu_actions_for() -> &'static [TrackMenuAction] {
     return &TRACK_MENU_ACTIONS;
+}
+
+/// What:
+///      `pub fn track_menu_actions_for_lent_song` returns the ordered menu for a song the document portal lent.
+/// Why:
+///      A lent song has no host folder the file manager could show and nothing may be written beside it (D171).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function trackMenuActionsForLentSong(): readonly TrackMenuAction[] { return actionsForLentSong; }
+/// ```
+pub fn track_menu_actions_for_lent_song() -> &'static [TrackMenuAction] {
+    return &TRACK_MENU_ACTIONS_FOR_LENT_SONG;
+}
+
+/// What:
+///      `track_menu_actions_offering` returns the menu for a track,
+///      leaving the destructive trash entry out where Undo could not restore the song.
+/// Why:
+///      D171 offers the trash only where the song's folder may be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trackMenuActionsOffering = (offerTrash: boolean): readonly TrackMenuAction[] =>
+///   offerTrash ? allActions : allActions.filter((a) => a !== "moveToTrash");
+/// ```
+pub fn track_menu_actions_offering(offer_trash: bool) -> &'static [TrackMenuAction] {
+    if offer_trash {
+        return &TRACK_MENU_ACTIONS;
+    }
+    return &TRACK_MENU_ACTIONS[..TRACK_MENU_ACTIONS.len() - 1];
 }
 
 /// What:
