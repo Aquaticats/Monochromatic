@@ -2691,10 +2691,9 @@ class PlaybackService : MediaSessionService() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (controller.visit) { SessionStore.saveSettings(controller.currentSession()); return; }
+        // if (savedSettingsOfVisit(controller)) return;
         // ```
-        if (controller.visit != null) {
-            SessionStore.saveSettings(this, controller.currentSession())
+        if (savedSettingsOfVisit(this, controller)) {
             return
         }
         if (!sessionRestored) return

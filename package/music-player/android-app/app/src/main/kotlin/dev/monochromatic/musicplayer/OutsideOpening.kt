@@ -98,6 +98,23 @@ internal const val OPENED_SONGS_NAME: String = "Opened songs"
 data class OutsideVisit(val name: String, val lent: Boolean)
 
 /**
+ * What:     While a visit is showing, stores the volume and playback mode and says it did; otherwise stores nothing and says so. `Boolean` is true or false.
+ * Why:      A visit must leave the saved track, position and folder place as they were, so the usual save must not run (decision D171).
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function savedSettingsOfVisit(context, controller): boolean
+ * ```
+ */
+internal fun savedSettingsOfVisit(context: Context, controller: PlayerController): Boolean {
+    if (controller.visit == null) {
+        return false
+    }
+    SessionStore.saveSettings(context, controller.currentSession())
+    return true
+}
+
+/**
  * What:     One opening of handed songs. The two functions it takes are `() -> Unit`, a callback without arguments, and `(Int) -> Unit`. `private val` keeps a constructor argument as a private field.
  * Why:      The service owns the saved place and the running loads; this class owns the order of the steps, so that order is tested without a service.
  *
