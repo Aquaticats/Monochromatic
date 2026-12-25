@@ -1046,9 +1046,9 @@ run the real Git unchanged.
   `add`,
   `remove`,
   `prune` and the rest) prints anything about it there,
-  and every other command says nothing:
-  the first may say that the service was asked,
-  and the next says once how a settle ended.
+  and every other command says nothing.
+  A `git worktree` command may say that the service was asked,
+  and says once how a settle ended.
   An add the service cannot settle stays,
   and each later `git worktree` command names it in one short line:
   the slot,
