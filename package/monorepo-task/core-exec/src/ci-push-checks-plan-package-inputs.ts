@@ -16,6 +16,7 @@ import {
 } from './ci-push-checks-package-tests-targets.ts';
 import { folderOfPath, } from './ci-push-checks-paths.ts';
 import { listedFoldersOf, } from './ci-push-checks-per-package-shards.ts';
+import { PACKAGE_TSCONFIG_NAME, } from './ci-push-checks-package-type-checks.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import type {
   ProgramRunner,
@@ -28,23 +29,25 @@ import type {
 const BUILD_FILE_NAME = 'BUILD';
 
 /**
- Whether one tracked path is a package's own `BUILD` file, which is where its tasks are declared.
+ Whether one tracked path is a package's own `BUILD` file, which declares its tasks, or its own `tsconfig.json`, which
+ says what its type check reads.
 
  @param path - repository-relative path
 
- @returns whether it is `package/<category>/<name>/BUILD`
+ @returns whether it is one of the two files of a `package/<category>/<name>` folder
 
  @example
  ```ts
- isPackageBuildFile('package/logger/core/BUILD'); // true
+ isPackageTaskFile('package/logger/core/BUILD'); // true
  ```
  */
-function isPackageBuildFile(path: string,): boolean {
+function isPackageTaskFile(path: string,): boolean {
   /**
    The package folder the path sits in.
    */
   const folder = folderOfPath(path,);
-  return folder.present && (path === `${folder.value}/${BUILD_FILE_NAME}`);
+  return folder.present
+    && ((path === `${folder.value}/${BUILD_FILE_NAME}`) || (path === `${folder.value}/${PACKAGE_TSCONFIG_NAME}`));
 }
 
 /**
@@ -64,11 +67,23 @@ function tasksOfCheck(check: PushCheck,): readonly string[] {
 }
 
 /**
- The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, and the Android
- app's host checks, whose list is its own.
+ The TypeScript type checks a job of the workflow runs among its own steps' `TASKS`, which the catalogue does not name:
+ the logger fuzz check and the toml-edit fuzz check.
+ */
+const TYPE_CHECKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
+  '//package/logger/core.fuzz:lint:types',
+  '//package/toml-edit/core:lint:types',
+  '//package/toml-edit/core.conformance:lint:types',
+  '//package/toml-edit/core.fuzz:lint:types',
+];
+
+/**
+ The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the type checks
+ other checks' steps run, and the Android app's host checks, whose list is its own.
  */
 export const OTHER_CHECKS_TASKS: readonly string[] = [
   ...CHECK_CATALOGUE.flatMap(tasksOfCheck,),
+  ...TYPE_CHECKS_RUN_AMONG_OTHER_STEPS,
   ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
     return hostCheck.task;
   },),
@@ -77,8 +92,8 @@ export const OTHER_CHECKS_TASKS: readonly string[] = [
 /**
  What one run's package-by-package checks read beside its manifests.
 
- Every package's `BUILD` file is read out of the commit under test, which is how the package tests check finds what it can
- test without a list naming packages.
+ Every package's `BUILD` file and `tsconfig.json` are read out of the commit under test, which is how the package tests
+ check finds what it can check without a list naming packages.
 
  @param commit - the commit under test
 
@@ -110,18 +125,34 @@ export async function packageInputsOf({
    Every package's `BUILD` file, by its folder.
    */
   const buildFiles = new Map<string, string>();
-  for (const build of await packageFilesOf({
+  /**
+   Every package's `tsconfig.json`, by its folder.
+   */
+  const tsconfigTexts = new Map<string, string>();
+  for (const read of await packageFilesOf({
     commit,
     runner,
-    isWanted: isPackageBuildFile,
+    isWanted: isPackageTaskFile,
   },)) {
-    buildFiles.set(
-      build.path
+    /**
+     Where the file's name begins.
+     */
+    const nameAt = read.path
+      .lastIndexOf('/',);
+    /**
+     The map the file's text belongs in.
+     */
+    const texts = read.path
+      .endsWith(`/${BUILD_FILE_NAME}`,)
+      ? buildFiles
+      : tsconfigTexts;
+    texts.set(
+      read.path
         .slice(
         0,
-        -(BUILD_FILE_NAME.length + 1),
+        nameAt,
         ),
-      build.text,
+      read.text,
     );
   }
   /**
@@ -135,6 +166,7 @@ export async function packageInputsOf({
   return {
     testablePackages: testedPackagesOf({
       buildFiles,
+      tsconfigTexts,
       rootBuildText: rootBuild.present ? rootBuild.value : '',
       otherChecksTasks: OTHER_CHECKS_TASKS,
       exemptions: PACKAGE_TEST_EXEMPTIONS,

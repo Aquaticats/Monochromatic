@@ -2,7 +2,7 @@
 
 /**
  The step of the package tests check of `.github/workflows/push-checks.yml`: the packages the plan selected, this matrix
- leg's part of them built and tested.
+ leg's part of them built, type checked and tested.
 
  The work is `ci-push-checks-package-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
  `SHARD` and the time the leg may keep starting packages, `START_LIMIT_MINUTES`, which the workflow gives the step as
@@ -21,6 +21,7 @@ import {
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
 import { encodePackageRecordState, } from './ci-push-checks-per-package-record-state.ts';
+import { commandLineOfTask, } from './ci-push-checks-task-list-logic.ts';
 import {
   parsePackageShard,
   shardTokenOf,
@@ -104,11 +105,11 @@ async function runPackageTestsStep(): Promise<void> {
   // was lost on the way. Passing it would record that nothing is red.
   if (folders.length === 0) {
     failWith({
-      message: '::error::PACKAGES names no package for this shard, so nothing would be tested; the plan step writes the list',
+      message: '::error::PACKAGES names no package for this shard, so nothing would be checked; the plan step writes the list',
       status: 1,
     },);
   }
-  say(`Testing ${String(folders.length,)} package(s): ${folders.join(' ',)}`,);
+  say(`Type checking and testing ${String(folders.length,)} package(s): ${folders.join(' ',)}`,);
   /**
    What became of each.
    */
@@ -137,6 +138,19 @@ async function runPackageTestsStep(): Promise<void> {
     await appendToRunnerFile({
       variable: 'GITHUB_OUTPUT',
       text: `record-state=${encodePackageRecordState(red,)}${partToken === '' ? '' : ` ${partToken}`}\n`,
+    },);
+    /**
+     The commands that run again what failed, which the job's last step prints beside the check's name.
+     */
+    const again = outcomes.flatMap(function tasksOfOutcome(outcome: PackageTestOutcome,): readonly string[] {
+      return outcome.redTasks;
+    },)
+      .map(function commandOfTask(task: string,): string {
+        return commandLineOfTask({ words: [task,], },);
+      },);
+    if (again.length > 0) await appendToRunnerFile({
+      variable: 'GITHUB_OUTPUT',
+      text: `repeat=${JSON.stringify([...new Set(again,),],)}\n`,
     },);
     // The job's last step prints these beside the check's name, one command for each red package.
     await appendToRunnerFile({
