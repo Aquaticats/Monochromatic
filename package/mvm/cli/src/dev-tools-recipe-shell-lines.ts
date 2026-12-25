@@ -41,6 +41,8 @@ import {
   opensshBuildLinesOf,
   quotedWord,
   rustLinesOf,
+  systemGitCleanupLinesOf,
+  systemGitPathLinesOf,
 } from './dev-tools-recipe-tool-lines.ts';
 import {
   guestAccountLinesOf,
@@ -206,6 +208,7 @@ export function devToolsRecipeTemplateOf({
     `mkdir --parents ${DEV_TOOLS_ROOT}`,
     'rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm /opt/mvm-dev-tools/pants /opt/mvm-dev-tools/linter /opt/mvm-dev-tools/podman /opt/mvm-dev-tools/git /opt/mvm-dev-tools/git-lfs /opt/mvm-dev-tools/openssh /opt/mvm-dev-tools/rustup /opt/mvm-dev-tools/rustup-cargo /opt/mvm-dev-tools/cargo-nextest /opt/mvm-dev-tools/cargo-shadow /opt/mvm-dev-tools/cargo-shadow-bin /opt/mvm-dev-tools/bin',
     'rm --force /opt/mvm-dev-tools/manifest /etc/profile.d/mvm-dev-tools-cargo-shadow.sh /usr/local/sbin/cargo /usr/local/bin/cargo-shadow',
+    ...systemGitCleanupLinesOf(system,),
     ...devToolsPackageInstallLinesOf(system,),
     `echo ${quotedWord(`mvm dev tools: installing node ${pins.node
       .release}`,)}`,
@@ -267,6 +270,7 @@ export function devToolsRecipeTemplateOf({
     `printf '%s\\n' '#!/bin/sh' 'export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}' 'exec ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup "$@"' > ${DEV_TOOLS_BIN_DIR}/rustup`,
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
     ...linksLinesOf(pins,),
+    ...systemGitPathLinesOf(system,),
     ...guestAccountLinesOf(),
     `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     ...devToolsPackageCleanLinesOf(system,),
