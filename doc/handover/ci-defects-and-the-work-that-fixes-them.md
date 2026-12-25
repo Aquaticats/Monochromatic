@@ -60,8 +60,6 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
   the Rust crates,
   all three on top of the TypeScript branch,
   so they land after it.
-- `feat/monorepo-task-core-exec-a-package-without-its-tests-fails`:
-  a check that fails for a package without the tests its kind needs.
 - `test/multi-two-window-programs-are-started-by-a-test`:
   the terminal and the file manager.
   No job runs their `test.wayland` tasks yet.
@@ -83,17 +81,23 @@ Briefed and waiting for one of the sixteen places for writers:
 - `feat/ssg-aquati.cat-is-tested-before-it-is-published`.
 - `feat/monorepo-task-core-exec-npm-packages-are-tested-before-they-are-published`,
   which also takes the inline scripts of `cache-prune.yml` and `kotlin-linter-publish.yml`.
+- `test/multi-every-command-is-started-by-a-test`.
+- `test/multi-three-web-packages-are-tested-in-a-browser`.
 
 Being investigated:
-how the packages get speed tests,
-and what fills the Gradle cache of the Android tests.
+what fills the Gradle cache of the Android tests,
+and why CodeQL loses its machine on the Rust crates.
 
 Next,
 not begun:
 tests before a crate is published
 (after `cargo-publish.yml` has landed),
-and a job that runs the `test.wayland` tasks
-(after the Rust tests have landed).
+a job that runs the `test.wayland` tasks
+(after the Rust tests have landed),
+and the Flatpak in the music player's release files
+(after `music-player-release.yml` has landed;
+[what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
+section "What a release entry for this Flatpak needs").
 
 GitHub's machines are what the work waits for most:
 one run at a time for each writer,
@@ -164,8 +168,6 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
 - **Twelve tasks are named by hand** in `ci-push-checks-catalogue.data.ts`,
   which is why coverage did not grow with the repository.
   In work.
-- **Nothing fails when a new package has no checks.**
-  In work.
 
 ## Packages without the right kinds of tests
 
@@ -181,8 +183,25 @@ so each gap is confirmed before a test is written.
   three Rust commands,
   five Node commands and the structured-clone shim are tested on `main`.
   The terminal and the file manager are in work.
-  The review of missing tests says which others are real gaps.
+  `package-test-kinds.ts` in the push checks now fails a package that lacks a test its kind needs.
+  The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap":
+  eleven commands and three web packages are briefed,
+  and nobody has `monochromatic-file-manager-qt`
+  and the two commands of `package/pi-shared/subagent-driver` yet.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
+  [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
+  28 have nothing to time,
+  89 are libraries whose time is their caller's,
+  and 132 need one.
+  In this order:
+  hooks and programs that run at every prompt,
+  key or agent call;
+  a count of files opened and programs started for the wrappers in front of every command;
+  a Rust crate that holds the way `async-prompt` compares two programs in turns;
+  functions over large input,
+  with `expectLinearTimeGrowth`,
+  which nothing uses yet;
+  the first picture of a window.
   Open.
 - **Four packages that read text have no growth or fuzz test**:
   `css/cli`,
@@ -209,9 +228,9 @@ so each gap is confirmed before a test is written.
   In work.
 - **CodeQL reads no Rust**,
   though the repository holds 71 crates.
-  The first trial (run 51677196341) lost its runner after 15 minutes,
-  while the crates were still being read;
-  a second attempt runs.
+  Two attempts (run 51677196341) lost their runner at the same place,
+  while the crates were still being read.
+  Under investigation.
 
 ## Workflows that break the repository's own rules
 
@@ -305,6 +324,13 @@ Not a defect:
 and names each one it left out.
 
 ## Tools that say yes without looking
+
+- **768 test files print nothing when they pass.**
+  Their top suite has an empty name,
+  as the README of `package/test-harness/core` advises,
+  so a pass looks like a run that never started.
+  Rule `TRV` in `AGENTS.md` asks for the names of the tests in the output.
+  The owner is asked.
 
 - **`pants export-codegen` on a `run_shell_command` target does nothing and exits 0.**
   `//package/monorepo-task/core-exec:lint.oxlint` is one:

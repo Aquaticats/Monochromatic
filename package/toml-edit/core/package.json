@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/toml-edit-core",
   "description": "Comment-preserving TOML edit utility built on toml-eslint-parser. Free-function API over an immutable TomlEditState; splice and canonical fidelity modes.",
   "type": "module",
-  "version": "0.0.77",
+  "version": "0.0.78",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
