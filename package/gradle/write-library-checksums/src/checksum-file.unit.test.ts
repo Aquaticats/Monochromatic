@@ -14,10 +14,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { spawnSync, } from 'node:child_process';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
   changedContent,
+  CHECKSUM_FILE,
   checksumsIn,
   EMPTY_CHECKSUM_FILE,
 } from './checksum-file.ts';
@@ -135,6 +137,51 @@ await describe({
           },
         },),
       ],
+    },),
+    describe({
+      name: 'the committed files',
+      children: CHECKSUMMED_BUILDS.map(function committedFor(build,) {
+        return it({
+          name: `has one for ${build.name} that records checksums and that the daily update owns`,
+          fn: async () => {
+            /**
+             The top of the checkout, from this file.
+             */
+            const repository = join(
+              import.meta.dirname,
+              '..',
+              '..',
+              '..',
+              '..',
+            );
+            /**
+             The build's file, from the top.
+             */
+            const path = join(
+              build.folder,
+              CHECKSUM_FILE,
+            );
+            expect(checksumsIn(await readFile(
+              join(
+                repository,
+                path,
+              ),
+              'utf8',
+            ),).size,).toBeGreaterThan(0,);
+            expect(await readFile(
+              join(
+                repository,
+                'package',
+                'monorepo-task',
+                'core-exec',
+                'src',
+                'daily-update-plan-paths.ts',
+              ),
+              'utf8',
+            ),).toContain(`'${path}'`,);
+          },
+        },);
+      },),
     },),
     describe({
       name: 'the declarations of each build',
