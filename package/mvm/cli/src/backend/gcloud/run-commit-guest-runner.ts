@@ -1,14 +1,15 @@
 /**
  The guest-side detached runner of a streamed Google Cloud command.
 
- One shell script runs over SSH. The first time it runs, it starts the caller's
- command line in a session of its own, detached from the SSH connection, with
- standard input at its end and its standard output, standard error and exit
- status kept in files of a run folder inside the guest. The same script then
- reads those files from two byte offsets, framing every chunk as one line
- `MVM1 OUT <base64>` or `MVM1 ERR <base64>` on its standard output, and ends
- with `MVM1 END <exit status>` once the status file exists and both files were
- read to their ends.
+ One shell script runs over SSH. It first sends one `MVM1 READY` line so the
+ caller knows the guest runner answered even while the command prints nothing,
+then starts the caller's command line in a session of its own, detached from
+ the SSH connection, with standard input at its end and its standard output,
+ standard error and exit status kept in files of a run folder inside the guest.
+ The script reads those files from two byte offsets, framing every chunk as one
+ line `MVM1 OUT <base64>` or `MVM1 ERR <base64>` on its standard output, and
+ ends with `MVM1 END <exit status>` once the status file exists and both files
+ were read to their ends.
 
  A connection that drops leaves the command running in the guest. The caller
  sends the same script again with the offsets it has committed, and nothing is
@@ -18,7 +19,9 @@
 
  The run folder is made by the first invocation that takes its `flock` lock; the
  lock stays held by the detached command while it runs, so a reconnection never
- starts the command a second time.
+ starts the command a second time. If the shell around the command dies, or a
+ machine restart leaves a process number or read bytes but no running lock, the
+ reader ends with status 137 instead of starting the command again.
 
  @module
  */
@@ -40,6 +43,12 @@ export const DETACHED_RUNNER_MARKER = 'mvm-detached-runner';
  Bytes one framed chunk carries before base64 encoding.
  */
 export const DETACHED_CHUNK_BYTES = 262_144;
+
+/**
+ Exit status saying the command's shell around it was killed, or that a
+ restarted machine lost it: the shell convention 128 plus `SIGKILL` (9).
+ */
+export const DETACHED_COMMAND_KILLED_EXIT_STATUS = 137;
 
 //endregion Constants
 
@@ -65,15 +74,33 @@ export function detachedRunnerScript(): string {
     'out_offset=$3',
     'err_offset=$4',
     'dir=${TMPDIR:-/tmp}/mvm-run-$run_id',
-    'mkdir -p "$dir" || exit 1',
+    'dir_existed=1',
+    'if [ ! -d "$dir" ]; then dir_existed=0; fi',
+    'if [ "$dir_existed" -eq 0 ]; then',
+    '  if [ "$out_offset" -gt 0 ] || [ "$err_offset" -gt 0 ]; then',
+    `    printf '%s END %s\\n' '${DETACHED_RECORD_PREFIX}' '${String(DETACHED_COMMAND_KILLED_EXIT_STATUS,)}'`,
+    '    exit 0',
+    '  fi',
+    '  mkdir -p "$dir" || exit 1',
+    'fi',
     'exec 9>"$dir/running.lock" || exit 1',
     'if flock -n 9 2>/dev/null; then',
-    '  if [ ! -f "$dir/status" ]; then',
+    '  if [ -f "$dir/status" ]; then',
+    '    :',
+    '  elif [ -f "$dir/pid" ]; then',
+    `    printf '%s\\n' '${String(DETACHED_COMMAND_KILLED_EXIT_STATUS,)}' > "$dir/status.tmp.$$" 2>/dev/null`,
+    '    mv "$dir/status.tmp.$$" "$dir/status" 2>/dev/null',
+    '  elif [ "$out_offset" -gt 0 ] || [ "$err_offset" -gt 0 ]; then',
+    `    printf '%s\\n' '${String(DETACHED_COMMAND_KILLED_EXIT_STATUS,)}' > "$dir/status.tmp.$$" 2>/dev/null`,
+    '    mv "$dir/status.tmp.$$" "$dir/status" 2>/dev/null',
+    '  else',
     `    setsid sh -c 'trap "" HUP; echo $$ > "$5"; sh -c "$1" </dev/null >"$2" 2>"$3"; st=$?; printf "%s\\n" "$st" > "$4.tmp"; mv "$4.tmp" "$4"' mvm-detached-command "$guest_command" "$dir/stdout" "$dir/stderr" "$dir/status" "$dir/pid" </dev/null >/dev/null 2>&1 &`,
     '  fi',
     'fi',
+    `printf '%s READY\\n' '${DETACHED_RECORD_PREFIX}'`,
     'oo=$out_offset',
     'eo=$err_offset',
+    'pause=1',
     'while :; do',
     '  moved=0',
     '  if [ -f "$dir/stdout" ]; then',
@@ -113,7 +140,23 @@ export function detachedRunnerScript(): string {
     '    fi',
     '    continue',
     '  fi',
-    '  if [ "$moved" -eq 0 ]; then sleep 0.1; fi',
+    '  if [ "$moved" -eq 0 ]; then',
+    '    if [ -f "$dir/pid" ]; then',
+    '      p=$(cat "$dir/pid" 2>/dev/null | tr -d " \\r\\n")',
+    '      if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then',
+    '        if [ ! -f "$dir/status" ]; then',
+    `          printf '%s\\n' '${String(DETACHED_COMMAND_KILLED_EXIT_STATUS,)}' > "$dir/status.tmp.$$" 2>/dev/null`,
+    '          mv "$dir/status.tmp.$$" "$dir/status" 2>/dev/null',
+    '        fi',
+    '        continue',
+    '      fi',
+    '    fi',
+    '    case $pause in 1) sleep 0.1 ;; 2) sleep 0.2 ;; 4) sleep 0.4 ;; 8) sleep 0.8 ;; *) sleep 1 ;; esac',
+    '    if [ "$pause" -lt 10 ]; then pause=$((pause * 2)); fi',
+    '    if [ "$pause" -gt 10 ]; then pause=10; fi',
+    '  else',
+    '    pause=1',
+    '  fi',
     'done',
     '',
   ].join('\n',);
@@ -134,7 +177,8 @@ export type DetachedRecord =
     | {
       readonly kind: 'end'
       readonly status: number
-    };
+    }
+    | { readonly kind: 'ready'; };
 
 /**
  Reads one complete protocol line into its record, or answers `undefined` for
@@ -177,6 +221,8 @@ export function detachedRecordOfLine(line: string,): DetachedRecord | undefined 
    Payload after the stream word.
    */
   const payload = (space === (-1)) ? '' : rest.slice(space + 1,);
+  if (word === 'READY')
+    return { kind: 'ready', };
   if (word === 'END') {
     /**
      Status the command ended with.

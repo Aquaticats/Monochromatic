@@ -14,6 +14,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import {
+  RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+  RUN_COMMIT_NO_RECORD_EXIT_STATUS,
+} from './connection-gave-up.ts';
 import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from './machine-gone.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
@@ -331,13 +335,16 @@ async function runOnChosenPort({
     ],
   },);
   /**
-   Whether the machine was already gone, so nothing is left to pull or save.
+   Whether the command did not finish cleanly because its machine or its
+   connection was lost, so nothing is left to pull or save.
    */
-  const machineWasGone = commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
+  const commandWasLost = (commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS)
+    || (commandExitCode === RUN_COMMIT_NO_RECORD_EXIT_STATUS)
+    || (commandExitCode === RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS);
   /**
    Result files that could not be copied out of the machine.
    */
-  const failures = machineWasGone
+  const failures = commandWasLost
     ? []
     : await bringBackRunCommitResults({
       machineName,
@@ -353,7 +360,7 @@ async function runOnChosenPort({
    A run whose guest ended before its command started keeps no template.
    */
   if ((!interrupted.flag)
-    && (!machineWasGone)
+    && (!commandWasLost)
     && (commandExitCode !== RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS)) {
     try {
       /**

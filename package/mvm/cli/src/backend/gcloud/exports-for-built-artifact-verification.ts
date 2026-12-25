@@ -168,11 +168,20 @@ export {
   RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,
 } from '../run-commit/command-not-started.ts';
 export {
+  RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+  RUN_COMMIT_NO_RECORD_EXIT_STATUS,
+  connectionLostSentence,
+  noRecordSentence,
+} from '../run-commit/connection-gave-up.ts';
+export {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   runCommitMachineGoneSentence,
 } from '../run-commit/machine-gone.ts';
 export {
+  GCLOUD_STREAM_GIVE_UP_ENV,
+  lastStderrLines,
   streamDetachedGcloudCommand,
+  streamGiveUpMs,
   streamSshKeepAliveOptions,
 } from './run-commit-detached-stream.ts';
 export {
@@ -180,6 +189,7 @@ export {
 } from './run-commit-stream.ts';
 export {
   DETACHED_CHUNK_BYTES,
+  DETACHED_COMMAND_KILLED_EXIT_STATUS,
   DETACHED_RECORD_PREFIX,
   DETACHED_RUNNER_MARKER,
   detachedRecordOfLine,

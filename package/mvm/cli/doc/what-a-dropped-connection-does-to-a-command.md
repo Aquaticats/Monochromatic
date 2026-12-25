@@ -108,24 +108,55 @@ The same two options sit in `gcloudOpenSshOptionTokens`
 so every OpenSSH call of this backend
 carries them.
 
-## The status for a gone machine
+## The statuses of a lost or killed run
 
 `RUN_COMMIT_MACHINE_GONE_EXIT_STATUS` is `121`:
+the listing no longer names the machine.
+`RUN_COMMIT_NO_RECORD_EXIT_STATUS` is `122`:
+no connection carried a record for the bounded retry window,
+so the guest
+runner never answered and the command probably did not start.
+`RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS` is `123`:
+the guest runner had answered and the command had started,
+then no
+connection carried a record for the bounded retry window,
+so the command may
+still be running in the guest.
+`DETACHED_COMMAND_KILLED_EXIT_STATUS` is `137`:
+the shell around the command died,
+or a machine restart left its process
+number or already-read bytes behind without a running lock;
+the reader never
+starts such a command again.
+
 `0` is success,
 `1` is mvm's own failure,
-`3` is a machine that may still
-stand,
+`3` is a machine that may still stand,
 `75` is a busy checkout,
 `125` is a command that never started,
-and
-`130` or `143` are interrupted runs.
+and `130` or `143` are interrupted runs.
 A command can itself choose 121,
-as it can choose 125,
-because a Unix process
-has only 256 statuses;
-the sentence on standard error names the machine and
-says it is gone,
-so the two readings are told apart by the words.
+122,
+123,
+125 or 137,
+because a Unix process has only 256 statuses;
+the sentence on standard error names the machine and what happened,
+so the readings are told apart by the words.
+
+The bounded retry window is two minutes (`STREAM_GIVE_UP_MS`,
+matching the
+measured SSH readiness bound of 120 seconds in `run-commit-ssh-ready.ts`),
+overridable for tests through `MVM_GCLOUD_STREAM_GIVE_UP_MS`.
+The pause between connection attempts starts at 250 ms and doubles up to 5 s.
+The caller sees one line when the connection breaks off and one when it
+stands again,
+and the final give-up line carries SSH's last lines.
+The guest runner sends `MVM1 READY` first,
+even while the command prints
+nothing,
+so an answered connection is distinct from one that never came up;
+the reader's pause grows from 0.1 s to 1 s while no byte arrives and falls
+back at the first byte.
 
 ## What the tests hold
 
@@ -137,10 +168,12 @@ so no claim about the
 real programs rests on them).
 It covers a break in the middle of a line and of a UTF-8 character,
 two
-breaks,
+breaks with one break-off and one stood-again line,
 a gone machine,
+a connection that never carries a record and one lost after records,
+the shell around the command dying,
+a process number or gone run folder after a restart,
 a 50 MB output,
 a silent command,
-and command statuses
-0,
+and command statuses 0,
 1 and 255.

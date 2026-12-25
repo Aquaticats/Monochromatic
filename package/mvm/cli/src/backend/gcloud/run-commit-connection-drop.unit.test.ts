@@ -10,8 +10,10 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
+import { spawn, spawnSync, } from 'node:child_process';
+import { existsSync, } from 'node:fs';
 import {
+  mkdir,
   mkdtemp,
   readFile,
   writeFile,
@@ -29,7 +31,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  DETACHED_COMMAND_KILLED_EXIT_STATUS,
+  RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  RUN_COMMIT_NO_RECORD_EXIT_STATUS,
+  detachedRunnerScript,
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
@@ -75,9 +81,11 @@ const CHILD = join(
 
  */
 async function streamCase({
+  extraEnv = {},
   runtime,
   world = {},
 }: {
+  readonly extraEnv?: Readonly<Record<string, string>>;
   readonly runtime?: string;
   readonly world?: GcloudWorld;
 } = {},) {
@@ -128,6 +136,7 @@ async function streamCase({
     ],),
     MVM_GCLOUD_ZONES: ZONE,
     XDG_RUNTIME_DIR: folder,
+    ...extraEnv,
   };
   /**
    Tunnel process numbers the stand-in recorded, oldest first.
@@ -179,7 +188,7 @@ async function streamCase({
    *
    * @returns the collected output and exit status
    */
-  async function run(words: readonly string[],) {
+  async function run(words: readonly string[], options: { readonly onStdout?: (text: string,) => void; } = {},) {
     /**
      Child process of the streamer.
      */
@@ -216,6 +225,8 @@ async function streamCase({
       'data',
       function collect(chunk: Buffer,) {
         out.push(chunk,);
+        options.onStdout?.(Buffer.concat(out,)
+          .toString('utf8',),);
       },
     );
     child.stderr.on(
@@ -328,6 +339,8 @@ await describe({
         expect(result.stdoutBytes,).toEqual(Buffer.from('before-e2:€ after\n', 'utf8',),);
         expect(result.exitCode,).toBe(0,);
         expect((await box.tunnels()).length,).toBe(2,);
+        expect(result.stderr.split('broke off').length - 1,).toBe(1,);
+        expect(result.stderr.split('stands again').length - 1,).toBe(1,);
       },
     },),
     it({
@@ -353,6 +366,8 @@ await describe({
         expect(result.stdout,).toBe('one\ntwo\nthree\n',);
         expect(result.exitCode,).toBe(0,);
         expect((await box.tunnels()).length,).toBe(3,);
+        expect(result.stderr.split('broke off').length - 1,).toBe(1,);
+        expect(result.stderr.split('stands again').length - 1,).toBe(1,);
         /**
          * Lines in the command's own counter file.
          */
@@ -437,5 +452,172 @@ await describe({
         expect((await box.tunnels()).length,).toBe(3,);
       },
     },),
+    it({
+      name: 'gives up after the bounded time with SSH words and the no-record status when no attempt ever carries a record',
+      fn: async () => {
+        await using box = await streamCase({
+          extraEnv: {
+            MVM_GCLOUD_SSH_COMMAND: JSON.stringify([
+              '/bin/sh',
+              '-c',
+              'printf "Permission denied (publickey).\\n" >&2; exit 255',
+            ],),
+            MVM_GCLOUD_STREAM_GIVE_UP_MS: '900',
+          },
+        },);
+        const started = Date.now();
+        const result = await box.run(['true',],);
+        expect(result.exitCode,).toBe(RUN_COMMIT_NO_RECORD_EXIT_STATUS,);
+        expect(result.stderr,).toContain('Permission denied (publickey).',);
+        expect(result.stderr,).toContain('no connection to mvm-dev',);
+        expect(result.stderr,).toContain('probably did not start',);
+        expect(result.stderr.split('broke off').length - 1,).toBe(1,);
+        expect(result.stderr,).not.toContain('stands again',);
+        expect(Date.now() - started,).toBeGreaterThanOrEqual(890,);
+      },
+    },),
+    it({
+      name: 'keeps the connection-lost status and says the command may still run in the guest when records had arrived before',
+      fn: async () => {
+        await using box = await streamCase();
+        const standIn = join(
+          import.meta.dirname,
+          'fixture.openssh-stand-in.ts',
+        );
+        const counter = join(
+          box.sandbox.home,
+          'ssh-once-used',
+        );
+        const wrapper = join(
+          box.sandbox.home,
+          'ssh-once.mjs',
+        );
+        await writeFile(
+          wrapper,
+          `import { existsSync, writeFileSync } from 'node:fs'\nimport { spawnSync } from 'node:child_process'\nif (!existsSync(${JSON.stringify(counter,)})) {\n  writeFileSync(${JSON.stringify(counter,)}, 'x')\n  const r = spawnSync(process.execPath, [${JSON.stringify(standIn,)}, 'ssh', ...process.argv.slice(2)], { stdio: 'inherit' })\n  process.exit(r.status ?? 255)\n}\nprocess.stderr.write('Connection timed out\\n')\nprocess.exit(255)\n`,
+          { mode: 0o755, },
+        );
+        box.env.MVM_GCLOUD_SSH_COMMAND = JSON.stringify([
+          process.execPath,
+          wrapper,
+        ],);
+        box.env.MVM_GCLOUD_STREAM_GIVE_UP_MS = '900';
+        const running = box.run([
+          'sh',
+          '-c',
+          'sleep 20',
+        ],);
+        expect(await box.until(async () => (await box.tunnels()).length === 1,),).toBe(true,);
+        await delay(300,);
+        await box.breakNewestTunnel();
+        const result = await running;
+        expect(result.exitCode,).toBe(RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,);
+        expect(result.stderr,).toContain('Connection timed out',);
+        expect(result.stderr,).toContain('may still be running in the guest',);
+        expect(result.stderr.split('broke off').length - 1,).toBe(1,);
+        expect(result.stderr,).not.toContain('stands again',);
+      },
+    },),
+    it({
+      name: 'ends with the killed status when the shell around the command dies',
+      fn: async () => {
+        await using box = await streamCase();
+        const result = await box.run([
+          'sh',
+          '-c',
+          'p=$$; kill -9 "$(ps -o ppid= -p $p)"',
+        ],);
+        expect(result.exitCode,).toBe(DETACHED_COMMAND_KILLED_EXIT_STATUS,);
+      },
+    }),
+    it({
+      name: 'never starts the command again when a process number stands and no lock is held',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const tmp = join(
+          sandbox.state,
+          'runner-tmp',
+        );
+        const runFolder = join(
+          tmp,
+          'mvm-run-restartpid',
+        );
+        const marker = join(
+          sandbox.state,
+          'started-marker',
+        );
+        await mkdir(
+          runFolder,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            runFolder,
+            'pid',
+          ),
+          '999999\n',
+        );
+        const result = spawnSync(
+          '/bin/sh',
+          [
+            '-c',
+            detachedRunnerScript(),
+            'mvm-detached',
+            'restartpid',
+            `touch '${marker}'`,
+            '0',
+            '0',
+          ],
+          {
+            encoding: 'utf8',
+            env: {
+              PATH: '/usr/bin:/bin',
+              TMPDIR: tmp,
+            },
+          },
+        );
+        expect(result.stdout,).toContain(`MVM1 END ${String(DETACHED_COMMAND_KILLED_EXIT_STATUS,)}`,);
+        expect(existsSync(marker,),).toBe(false,);
+      },
+    }),
+    it({
+      name: 'never starts the command again when the run folder is gone after a restart but offsets are above zero',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const tmp = join(
+          sandbox.state,
+          'runner-tmp-gone',
+        );
+        const marker = join(
+          sandbox.state,
+          'started-marker-gone',
+        );
+        await mkdir(
+          tmp,
+          { recursive: true, },
+        );
+        const result = spawnSync(
+          '/bin/sh',
+          [
+            '-c',
+            detachedRunnerScript(),
+            'mvm-detached',
+            'gonefolder',
+            `touch '${marker}'`,
+            '5',
+            '0',
+          ],
+          {
+            encoding: 'utf8',
+            env: {
+              PATH: '/usr/bin:/bin',
+              TMPDIR: tmp,
+            },
+          },
+        );
+        expect(result.stdout,).toContain(`MVM1 END ${String(DETACHED_COMMAND_KILLED_EXIT_STATUS,)}`,);
+        expect(existsSync(marker,),).toBe(false,);
+      },
+    }),
   ],
 },);

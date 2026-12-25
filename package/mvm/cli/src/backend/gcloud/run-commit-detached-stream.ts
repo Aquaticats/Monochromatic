@@ -8,7 +8,9 @@
  and connects again from the last committed offsets when an attempt ends
  without the command's `END` record. Before a reconnect it looks the machine up;
  a machine that is gone ends the run with
- `RUN_COMMIT_MACHINE_GONE_EXIT_STATUS` and a sentence naming it.
+ `RUN_COMMIT_MACHINE_GONE_EXIT_STATUS` and a sentence naming it. A connection
+ that carries no record for a bounded time gives up with SSH's last words and
+ `RUN_COMMIT_NO_RECORD_EXIT_STATUS` or `RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS`.
 
  @module
  */
@@ -20,6 +22,12 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import {
+  RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+  RUN_COMMIT_NO_RECORD_EXIT_STATUS,
+  connectionLostSentence,
+  noRecordSentence,
+} from '../run-commit/connection-gave-up.ts';
 import {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   runCommitMachineGoneSentence,
@@ -44,6 +52,7 @@ import {
   directWay,
   NO_DIRECT_WAY,
 } from './kept-ssh-connection-way.ts';
+import { maskGcloudText, } from './masking.ts';
 import { GCLOUD_EXEC_TIMEOUT_MS, } from './ssh.ts';
 import { projectIdMaskingWriter, } from './project-id-masking-writer.ts';
 import {
@@ -59,9 +68,53 @@ import {
 //region Constants
 
 /**
- Milliseconds between two connection attempts after one broke off.
+ Milliseconds between the first two connection attempts after one broke off;
+ each later pause doubles up to {@link RECONNECT_MAX_DELAY_MS}.
  */
 const RECONNECT_DELAY_MS = 250;
+
+/**
+ Longest pause between two connection attempts.
+ */
+const RECONNECT_MAX_DELAY_MS = 5_000;
+
+/**
+ Environment variable overriding the bounded time without a record before the
+ stream gives up, in milliseconds, for tests; invalid or non-positive values
+ keep the default.
+ */
+export const GCLOUD_STREAM_GIVE_UP_ENV = 'MVM_GCLOUD_STREAM_GIVE_UP_MS';
+
+/**
+ Bounded time without a record before the stream gives up, in milliseconds.
+
+ Two minutes matches the measured SSH readiness bound of 120 seconds
+ (31.335 s first answer times 3.8, `run-commit-ssh-ready.ts`): once the machine
+ answers readiness, a stream attempt that carries no record for that long is
+ not waited on for ever.
+ */
+const STREAM_GIVE_UP_MS = 120_000;
+
+/**
+ Reads the bounded time without a record from {@link GCLOUD_STREAM_GIVE_UP_ENV}
+ or the default.
+
+ @returns milliseconds
+
+ @example
+ ```ts
+ streamGiveUpMs(); // 120_000 without the variable
+ ```
+ */
+export function streamGiveUpMs(): number {
+  /**
+   Milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(process.env[GCLOUD_STREAM_GIVE_UP_ENV] ?? '',),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : STREAM_GIVE_UP_MS;
+}
 
 /**
  Seconds between OpenSSH's own signs of life, which keep a silent streamed
@@ -140,11 +193,42 @@ function environmentForConnection(): NodeJS.ProcessEnv {
 }
 
 /**
+ Keeps the last lines of one attempt's standard error, bounded in lines and
+ characters, for a final give-up message.
+
+ @param text - standard error read so far
+
+ @returns its last non-empty lines
+
+ @example
+ ```ts
+ lastStderrLines('a\nb\n'); // 'a\nb'
+ ```
+ */
+export function lastStderrLines(text: string,): string {
+  /**
+   Non-empty trimmed lines.
+   */
+  const lines = text.split('\n',)
+    .map(function trimmed(line,) {
+      return line.trimEnd();
+    },)
+    .filter(function present(line,) {
+      return line.trim() !== '';
+    },);
+  return lines.slice(-8,)
+    .join('\n',)
+    .slice(-2_000,);
+}
+
+/**
  One connection attempt's answer.
  */
 type AttemptAnswer = {
   readonly sawEnd: boolean;
+  readonly sawRecord: boolean;
   readonly status: number;
+  readonly stderrTail: string;
 };
 
 /**
@@ -273,9 +357,18 @@ async function runAttempt({
    */
   let pending = '';
   /**
-   Whether the END record arrived, and the command status it carried.
+   Whether any record arrived, whether END arrived, and the command status it
+   carried.
    */
-  const seen: { end: boolean; status: number; } = { end: false, status: 0, };
+  const seen: { end: boolean; record: boolean; status: number; } = {
+    end: false,
+    record: false,
+    status: 0,
+  };
+  /**
+   Standard error of the child, kept bounded for the final give-up message.
+   */
+  let stderrText = '';
   /**
    Writes complete lines through the protocol parser.
    *
@@ -307,6 +400,7 @@ async function runAttempt({
       const record = detachedRecordOfLine(line,);
       if (record === undefined)
         continue;
+      seen.record = true;
       onRecord(record,);
       if (record.kind === 'end') {
         seen.end = true;
@@ -318,7 +412,12 @@ async function runAttempt({
     'data',
     readChunk,
   );
-  child.stderr.resume();
+  child.stderr.on(
+    'data',
+    function keepStderr(chunk: Buffer,) {
+      stderrText = (stderrText + chunk.toString('utf8',)).slice(-8_000,);
+    },
+  );
   /**
    Handler that kills the attempt when the caller is interrupted.
    */
@@ -338,7 +437,8 @@ async function runAttempt({
   const status = await new Promise<number>(function waitForExit(resolve,) {
     child.once(
       'error',
-      function failed() {
+      function failed(error: unknown,) {
+        stderrText += `\n${String(error,)}`;
         resolve(255,);
       },
     );
@@ -356,7 +456,9 @@ async function runAttempt({
   // A line without its newline at the end of a dead connection is discarded: its bytes are read again.
   return {
     sawEnd: seen.end,
+    sawRecord: seen.record,
     status: seen.end ? seen.status : status,
+    stderrTail: lastStderrLines(stderrText,),
   };
 }
 
@@ -376,8 +478,8 @@ async function runAttempt({
 
  @param words - guest command words, already wrapped in the disk-weight scope
 
- @returns the guest command's exit status, or
- {@link RUN_COMMIT_MACHINE_GONE_EXIT_STATUS} when the machine is gone
+ @returns the guest command's exit status, or a status of this stream when the
+ machine is gone or the connection gave up
 
  @example
  ```ts
@@ -428,9 +530,37 @@ export async function streamDetachedGcloudCommand({
   const stderrMasker = projectIdMaskingWriter(target.project
     .id,);
   /**
+   Full name the provider knows the machine by.
+   */
+  const fullName = `${VM_PREFIX}${name}`;
+  /**
+   Bounded time without a record before this call gives up.
+   */
+  const giveUpMs = streamGiveUpMs();
+  /**
    When this streaming call started, against the exec bound.
    */
   const startedAt = Date.now();
+  /**
+   When the last record of any attempt arrived, or when this call started.
+   */
+  let lastRecordAt = startedAt;
+  /**
+   Whether any attempt carried a record at all.
+   */
+  let sawAnyRecord = false;
+  /**
+   Last non-empty standard error lines SSH wrote.
+   */
+  let lastSshWords = '';
+  /**
+   Whether the one break-off line and the one stood-again line were written.
+   */
+  const told = { brokeOff: false, stoodAgain: false, };
+  /**
+   Pause before the next attempt, growing after each failed attempt.
+   */
+  let reconnectDelayMs = RECONNECT_DELAY_MS;
   /**
    Last connection attempt's answer.
    */
@@ -453,7 +583,7 @@ export async function streamDetachedGcloudCommand({
           break;
         if (String(error,).includes('no Google Cloud machine is named',)) {
           process.stderr.write(`${runCommitMachineGoneSentence({
-            fullName: `${VM_PREFIX}${name}`,
+            fullName,
             provider: 'gcloud',
           })}\n`,);
           stdoutMasker.end(process.stdout,);
@@ -469,7 +599,19 @@ export async function streamDetachedGcloudCommand({
       name,
       offsets,
       onRecord(record,) {
-        if ((record === undefined) || (record.kind === 'end'))
+        if (record === undefined)
+          return;
+        lastRecordAt = Date.now();
+        sawAnyRecord = true;
+        reconnectDelayMs = RECONNECT_DELAY_MS;
+        if (record.kind === 'ready') {
+          if (told.brokeOff && (!told.stoodAgain)) {
+            process.stderr.write(`mvm: connection to ${fullName} stands again\n`,);
+            told.stoodAgain = true;
+          }
+          return;
+        }
+        if (record.kind === 'end')
           return;
         if (record.kind === 'output') {
           stdoutMasker.write(
@@ -491,10 +633,52 @@ export async function streamDetachedGcloudCommand({
     },);
     if ((answer.sawEnd) || (signal?.aborted === true))
       break;
+    if (answer.stderrTail !== '')
+      lastSshWords = answer.stderrTail;
+    /**
+     Milliseconds since a record last reached this call (or since it started).
+     */
+    const withoutRecordMs = Date.now() - lastRecordAt;
+    if (withoutRecordMs >= giveUpMs) {
+      /**
+       SSH's last words, masked for the project id.
+       */
+      const maskedWords = (lastSshWords === '')
+        ? ''
+        : maskGcloudText({
+          project: target.project
+            .id,
+          text: lastSshWords,
+        },);
+      if (!sawAnyRecord) {
+        process.stderr.write(`${noRecordSentence({
+          fullName,
+          giveUpMs,
+          sshWords: maskedWords,
+        })}\n`,);
+        stdoutMasker.end(process.stdout,);
+        stderrMasker.end(process.stderr,);
+        return RUN_COMMIT_NO_RECORD_EXIT_STATUS;
+      }
+      process.stderr.write(`${connectionLostSentence({
+        fullName,
+        giveUpMs,
+        sshWords: maskedWords,
+      })}\n`,);
+      stdoutMasker.end(process.stdout,);
+      stderrMasker.end(process.stderr,);
+      return RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS;
+    }
+    if (!told.brokeOff) {
+      process.stderr.write(`mvm: connection to ${fullName} broke off; reconnecting\n`,);
+      told.brokeOff = true;
+      told.stoodAgain = false;
+    }
     if ((Date.now() - startedAt) >= GCLOUD_EXEC_TIMEOUT_MS)
-      throw new Error(`the command on ${VM_PREFIX}${name} did not finish within ${String(GCLOUD_EXEC_TIMEOUT_MS,)}ms`,);
-    // oxlint-disable-next-line no-await-in-loop -- deliberate pause before reconnecting
-    await wait(RECONNECT_DELAY_MS,);
+      throw new Error(`the command on ${fullName} did not finish within ${String(GCLOUD_EXEC_TIMEOUT_MS,)}ms`,);
+    // oxlint-disable-next-line no-await-in-loop -- deliberate growing pause before reconnecting
+    await wait(reconnectDelayMs,);
+    reconnectDelayMs = Math.min(reconnectDelayMs * 2, RECONNECT_MAX_DELAY_MS,);
   }
   stdoutMasker.end(process.stdout,);
   stderrMasker.end(process.stderr,);
