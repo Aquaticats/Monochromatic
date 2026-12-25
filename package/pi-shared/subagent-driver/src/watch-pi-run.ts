@@ -47,6 +47,7 @@ import type { WatchRequest, } from './watch-request.ts';
 import { whatASettledRunEndsWith, } from './what-a-settled-run-ends-with.ts';
 import { mayEndIdle, } from './when-a-run-may-end.ts';
 import { startLastStretchWatch, } from './last-stretch-of-a-run.ts';
+import { takeTheReportAtTheTurnCap, } from './report-at-the-turn-cap.ts';
 
 /**
  Claims one inbox entry by renaming it, so that a producer publishing a newer message under the same name cannot be deleted or
@@ -349,6 +350,11 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
       wallDeadline: watch.deadline,
     },);
     if (progress !== 'still-running') {
+      if (progress === 'turn-cap') {
+        // The cap reached ends the run after the driver does for the report what the wall clock's reserve does: cut any open
+        // call, ask for the report, and take one answer. The summary then carries the report and still ends `turn-cap`.
+        await takeTheReportAtTheTurnCap({ watch, },);
+      }
       // A run the wall clock ended while it waited for work it left running did not end with nothing to do, and its summary
       // must not read as one that did.
       if ((progress === 'wall-clock') && (waited.work !== undefined)) {

@@ -13,7 +13,7 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
-import { LAST_RESORT_MS, } from './fixture.test-limits.ts';
+import { LAST_RESORT_MS, } from './fixture.test-limits-values.ts';
 
 /**
  File in a stand-in's state folder whose presence releases every hold.

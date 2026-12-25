@@ -285,7 +285,7 @@ process.stderr.write('pants: unsupported fixture goal ' + String(goal) + '\\n');
 /**
  The stand-in environment launcher: runs the program after `exec --` with the fixture's own environment.
  */
-export const FAKE_LAUNCHER: string = `const { spawnSync } = require('node:child_process');
+export const FAKE_LAUNCHER: string = `import { spawnSync } from 'node:child_process';
 const args = process.argv.slice(2);
 if (args[0] !== 'exec' || args[1] !== '--' || args.length < 3) {
   process.stderr.write('launcher: usage: launcher exec -- <program> [arguments...]\\n');

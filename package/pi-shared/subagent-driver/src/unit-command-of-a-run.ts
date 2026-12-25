@@ -474,6 +474,16 @@ export type UnitCommandRequest = {
   readonly idleSeconds: number;
 
   /**
+   Seconds before the wall clock ends that the driver's last-stretch steering message goes, when the caller named one.
+   */
+  readonly lastStretchSeconds?: number;
+
+  /**
+   Seconds before the wall clock ends that the driver keeps for the report, when the caller named one.
+   */
+  readonly reportReserveSeconds?: number;
+
+  /**
    How many model turns the run may start.
    */
   readonly turnCap: number;
@@ -566,6 +576,8 @@ export function unitCommandOf(request: UnitCommandRequest,): {
           noEnforceTaskTimeLimit: isAboveTheTaskTimeLimit(request.wallSeconds,)
             && (request.noEnforceTaskTimeLimit ?? true),
           idleSeconds: request.idleSeconds,
+          ...((request.lastStretchSeconds === undefined) ? {} : { lastStretchSeconds: request.lastStretchSeconds, }),
+          ...((request.reportReserveSeconds === undefined) ? {} : { reportReserveSeconds: request.reportReserveSeconds, }),
           turnCap: request.turnCap,
           ...((request.session === undefined) ? {} : { session: request.session, }),
         },
