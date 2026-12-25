@@ -2663,11 +2663,17 @@ the repository's history,
 a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
-a Pants task run first
-or a container image pulled first.
+a Pants task run first,
+a container image pulled first
+or Git LFS files fetched first.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
-and the test loop runs the tasks and pulls the images,
-so a task that fails or a pull a registry refuses is that package's red alone.
+and the test loop runs the tasks,
+pulls the images and fetches the files,
+so a task that fails,
+a pull a registry refuses or a fetch that fails is that package's red alone.
+The checkout holds a Git LFS file only as its pointer,
+so a package whose tests read one names the pattern that fetches it,
+or makes what it reads itself.
 
 A package whose tests fail without what they need is given it,
 and no variable that says an absence is known is set for what a hosted runner can have.
