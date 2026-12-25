@@ -206,12 +206,7 @@ impl Thumbnails {
             return;
         }
         let mut pending = self.inner.pending.borrow_mut();
-        register_waiter(
-            &mut pending,
-            &self.inner.request_tx,
-            path,
-            picture.clone(),
-        );
+        register_waiter(&mut pending, &self.inner.request_tx, path, picture.clone());
     }
 
     /// What:

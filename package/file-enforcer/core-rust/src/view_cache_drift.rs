@@ -10,10 +10,10 @@
 //! function observeForDrift(view, rel): Observed; function driftActualBytes(view, rel): Uint8Array | undefined
 //! ```
 
-/// Imports `Diagnostic` from `crate::diagnostic`.
-use crate::diagnostic::Diagnostic;
 /// Imports `has_conflict_markers` from `crate::conflict_markers`.
 use crate::conflict_markers::has_conflict_markers;
+/// Imports `Diagnostic` from `crate::diagnostic`.
+use crate::diagnostic::Diagnostic;
 /// Imports `RealState`,
 /// `read_real_at_most` from `crate::real_fs`.
 use crate::real_fs::{
@@ -24,16 +24,16 @@ use crate::real_fs::{
 use crate::real_fs_stamp::read_real_at_most_stamped;
 /// Imports `View` from `crate::view`.
 use crate::view::View;
+/// Imports `entry_complete` from `crate::view_cache`.
+use crate::view_cache::{
+    entry_complete,
+    stamp_dependency,
+};
 /// Imports `Observed`,
 /// `observed_of` from `crate::view_types`.
 use crate::view_types::{
     Observed,
     observed_of,
-};
-/// Imports `entry_complete` from `crate::view_cache`.
-use crate::view_cache::{
-    entry_complete,
-    stamp_dependency,
 };
 /// Imports `CachedFile`,
 /// `DependencyStamp`,
@@ -54,7 +54,6 @@ use crate::watch_cache::{
 /// // method group on View
 /// ```
 impl View {
-
     /// What:
     ///  Observe a path for drift comparison without cloning a cached file's bytes.
     /// Why:
