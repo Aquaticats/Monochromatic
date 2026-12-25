@@ -51,6 +51,8 @@ const key = name === 'gh' ? name + '.' + args[0] + '-' + String(args[1]).replace
 fs.appendFileSync(path.join(fixtureRoot, 'calls.jsonl'), JSON.stringify({ program: name, args, cwd: process.cwd() }) + '\\n');
 const out = path.join(home, key + '.out');
 if (fs.existsSync(out)) process.stdout.write(fs.readFileSync(out, 'utf8'));
+const err = path.join(home, key + '.err');
+if (fs.existsSync(err)) process.stderr.write(fs.readFileSync(err, 'utf8'));
 const status = path.join(home, key + '.status');
 process.exitCode = fs.existsSync(status) ? Number(fs.readFileSync(status, 'utf8')) : 0;
 `;
@@ -74,13 +76,15 @@ export type StubFixture = AsyncDisposable & {
    */
   readonly directory: string;
   /**
-   Set what a stub prints (`<key>.out`) or the status it exits with (`<key>.status`); the key of `gh` is
+   Set what a stub prints (`<key>.out`, and `<key>.err` on standard error) or the status it exits with
+   (`<key>.status`); the key of `gh` is
    `gh.<command>-<subcommand>` with each `/` of the subcommand written `_`, so an endpoint is a file name, the key of
    `git` is `git.<command>`, the key of the others is their name.
    */
   readonly script: (input: {
     readonly key: string;
     readonly stdout?: string;
+    readonly stderr?: string;
     readonly status?: number
   }) => Promise<void>;
   /**
@@ -218,6 +222,7 @@ export async function createStubFixture(): Promise<StubFixture> {
     script: async function script({
       key,
       stdout,
+      stderr,
       status,
     }): Promise<void> {
       if (stdout !== undefined)
@@ -227,6 +232,14 @@ export async function createStubFixture(): Promise<StubFixture> {
             `${key}.out`
           ),
           stdout
+        );
+      if (stderr !== undefined)
+        await writeFile(
+          join(
+            stubDirectory,
+            `${key}.err`
+          ),
+          stderr
         );
       if (status !== undefined)
         await writeFile(

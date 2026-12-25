@@ -31,6 +31,7 @@ import {
   type Lookup,
   missingValue,
 } from './lookup.ts';
+import { readBranchCommit, } from './release-refs.ts';
 import { spawnProgram, } from './run-program.ts';
 
 /**
@@ -383,6 +384,38 @@ export function createDetectionEffects({
         crate,
         version,
       },);
+    },
+    releaseTagExists: async function releaseTagExistsOfRoot({ tag, }: { readonly tag: string; },): Promise<boolean> {
+      /**
+       Whether the tag exists, or why that cannot be told.
+       */
+      const exists = await releaseTagExists({
+        root,
+        repository: environment(repositoryVariable,),
+        tag,
+      },);
+      if (!exists.found)
+        throw new CrateReleaseError(exists.reason,);
+      return exists.value;
+    },
+    releaseBranchExists: async function releaseBranchExistsOfRoot({ branch, }: { readonly branch: string; },): Promise<boolean> {
+      /**
+       Where the branch is, when it exists.
+       */
+      const head = await readBranchCommit({
+        access: {
+          root,
+          repo: environment(repositoryVariable,),
+          run: async function run(call,) {
+            return await spawnProgram({
+              ...call,
+              capture: true,
+            },);
+          },
+        },
+        branch,
+      },);
+      return head.found;
     },
   };
 }

@@ -54,6 +54,7 @@ import {
   type Lookup,
   missingValue,
 } from './lookup.ts';
+import ghAnswers from './fixture/gh-answers-about-release-branches.json' with { type: 'json' };
 import { findRepositoryRoot } from './repository-root.ts';
 import { createStubFixture } from './stub-tools-fixture.ts';
 
@@ -222,11 +223,15 @@ function fakeEffects({
   workingTree = new Map<string, string>(),
   atCommits = new Map<string, Map<string, string>>(),
   listedVersions = new Set<string>(),
+  releaseTags = new Set<string>(),
+  releaseBranches = new Set<string>(),
   unreadableCommit,
 }: {
   readonly workingTree?: ReadonlyMap<string, string>;
   readonly atCommits?: ReadonlyMap<string, ReadonlyMap<string, string>>;
   readonly listedVersions?: ReadonlySet<string>;
+  readonly releaseTags?: ReadonlySet<string>;
+  readonly releaseBranches?: ReadonlySet<string>;
   readonly unreadableCommit?: string;
 } = {}): DetectionEffects & RecordedEffects {
   /**
@@ -274,6 +279,12 @@ function fakeEffects({
       ]);
       return listedVersions.has(`${name}@${version}`);
     },
+    releaseTagExists: async function releaseTagExists({ tag }) {
+      return releaseTags.has(tag);
+    },
+    releaseBranchExists: async function releaseBranchExists({ branch }) {
+      return releaseBranches.has(branch);
+    },
   };
 }
 
@@ -288,7 +299,246 @@ function pushInputs(): DetectionInputs {
   };
 }
 
+/**
+ A crate whose release is made again on a tag that exists, which GitHub refuses: a push that followed its release has to
+ leave it alone.
+ */
+const rebuildingCrate = 'monochromatic-git-policy-cli';
+
+/**
+ A library, which has no release and no tag.
+ */
+const libraryCrate = 'monochromatic-xml-edit';
+
+/**
+ Effects of a push whose manifest of one crate went from `beforeVersion` to a version, as the push of a merged release
+ does.
+
+ @param name - crate that was bumped
+
+ @param version - version it was bumped to
+
+ @param world - what crates.io, the tags and the release branches hold
+
+ @returns the effects
+ */
+function bumpedByPush({
+  name,
+  version,
+  listedVersions = [],
+  releaseTags = [],
+  releaseBranches = [],
+}: {
+  readonly name: string;
+  readonly version: string;
+  readonly listedVersions?: readonly string[];
+  readonly releaseTags?: readonly string[];
+  readonly releaseBranches?: readonly string[];
+}): DetectionEffects & RecordedEffects {
+  return fakeEffects({
+    workingTree: new Map([
+      ...[...registry.values()].map(function unchanged(entry): [string, string] {
+        return [
+          manifestOf(entry),
+          manifestText(beforeVersion),
+        ];
+      }),
+      [
+        manifestOfCrate(name),
+        manifestText(version),
+      ],
+    ]),
+    atCommits: new Map([[
+      beforeSha,
+      new Map([...registry.values()].map(function held(entry): [string, string] {
+        return [
+          manifestOf(entry),
+          manifestText(beforeVersion),
+        ];
+      })),
+    ]]),
+    listedVersions: new Set(listedVersions.map(function ofCrate(held) {
+      return `${name}@${held}`;
+    })),
+    releaseTags: new Set(releaseTags),
+    releaseBranches: new Set(releaseBranches),
+  });
+}
+
+/**
+ Detect and plan a run.
+
+ @param inputs - the event
+
+ @param effects - the readers
+
+ @returns the detection and the jobs planned from it
+ */
+async function planned({
+  inputs,
+  effects,
+}: {
+  readonly inputs: DetectionInputs;
+  readonly effects: DetectionEffects;
+}) {
+  const detection = await detectPublishState({
+    registry,
+    inputs,
+    effects,
+  });
+  const plan = await planPublish({
+    registry,
+    detection,
+    dryRun: false,
+    tagExists: async (tag) => foundValue(await effects.releaseTagExists({ tag })),
+  });
+  return {
+    detection,
+    plan,
+    jobs: [
+      ...plan.tests,
+      ...plan.publishStages.flat(),
+      ...plan.alphaPublishes,
+      ...plan.builds,
+      ...plan.releases,
+      ...plan.alphaReleases,
+    ],
+  };
+}
+
 //endregion Fixtures
+
+//region The push that follows a release
+
+await describe({
+  name: 'the publish run and the push of the merged bump, in their order',
+  children: [
+    it({
+      name: 'plans the publish run of a release branch like any other: the version is only in its own commit',
+      fn: async () => {
+        const { jobs } = await planned({
+          inputs: {
+            eventName: dispatchEventName,
+            beforeSha: '',
+            selectedCrate: rebuildingCrate,
+          },
+          effects: bumpedByPush({
+            name: rebuildingCrate,
+            version: plainVersion,
+            releaseBranches: [`release/${rebuildingCrate}-${plainVersion}`],
+          }),
+        });
+        expect(jobs.length).toBeGreaterThan(0);
+      },
+    }),
+    it({
+      name: 'plans nothing at all for the push once the publish has ended: the index lists the version and its tag exists',
+      fn: async () => {
+        const { detection, jobs } = await planned({
+          inputs: pushInputs(),
+          effects: bumpedByPush({
+            name: rebuildingCrate,
+            version: plainVersion,
+            listedVersions: [plainVersion],
+            releaseTags: [`${rebuildingCrate}-v${plainVersion}`],
+          }),
+        });
+        expect(jobs).toEqual([]);
+        expect(detection.failedCrates).toEqual([]);
+        expect(detection.crates.get(rebuildingCrate)?.note).toContain('released already');
+      },
+    }),
+    it({
+      name: 'plans nothing for the push of a released alpha, and asks the index nothing about it',
+      fn: async () => {
+        const effects = bumpedByPush({
+          name: rebuildingCrate,
+          version: alphaVersion,
+          releaseTags: [`${rebuildingCrate}-v${alphaVersion}`],
+        });
+        const { jobs } = await planned({
+          inputs: pushInputs(),
+          effects,
+        });
+        expect(jobs).toEqual([]);
+        expect(effects.questions).toEqual([]);
+      },
+    }),
+    it({
+      name: 'plans nothing for the push of a released library, which has no tag',
+      fn: async () => {
+        const { jobs } = await planned({
+          inputs: pushInputs(),
+          effects: bumpedByPush({
+            name: libraryCrate,
+            version: plainVersion,
+            listedVersions: [plainVersion],
+          }),
+        });
+        expect(jobs).toEqual([]);
+      },
+    }),
+    ...([
+      ['before the publish has ended', {}],
+      ['after a publish that uploaded and made no release', { listedVersions: [plainVersion] }],
+    ] as const).map(function mergedTooEarly([when, world]) {
+      return it({
+        name: `publishes nothing and fails the crate for a push that merged the bump ${when}, while the release branch holds it`,
+        fn: async () => {
+          const branch = `release/${rebuildingCrate}-${plainVersion}`;
+          const { detection, jobs } = await planned({
+            inputs: pushInputs(),
+            effects: bumpedByPush({
+              ...world,
+              name: rebuildingCrate,
+              version: plainVersion,
+              releaseBranches: [branch],
+            }),
+          });
+          expect(jobs).toEqual([]);
+          expect(detection.failedCrates).toEqual([rebuildingCrate]);
+          expect(detection.crates.get(rebuildingCrate)?.error).toContain(branch);
+        },
+      });
+    }),
+    it({
+      name: 'publishes a pushed version the index lists that has no tag and no release branch, as after a hand publish',
+      fn: async () => {
+        const { jobs } = await planned({
+          inputs: pushInputs(),
+          effects: bumpedByPush({
+            name: rebuildingCrate,
+            version: plainVersion,
+            listedVersions: [plainVersion],
+          }),
+        });
+        expect(jobs.length).toBeGreaterThan(0);
+      },
+    }),
+    it({
+      name: 'fails the crate alone when its release tag cannot be looked up',
+      fn: async () => {
+        const effects = bumpedByPush({
+          name: rebuildingCrate,
+          version: plainVersion,
+        });
+        const { detection, jobs } = await planned({
+          inputs: pushInputs(),
+          effects: {
+            ...effects,
+            releaseTagExists: async function unreadable() {
+              throw new CrateReleaseError('gh: API rate limit exceeded (HTTP 403)');
+            },
+          },
+        });
+        expect(detection.failedCrates).toEqual([rebuildingCrate]);
+        expect(jobs).toEqual([]);
+      },
+    }),
+  ],
+},);
+
+//endregion The push that follows a release
 
 //region The names the workflow and the program share
 
@@ -378,6 +628,7 @@ await describe({
         const state = await detectCrateState({
           crate,
           manifest: manifestOfCrate(crate),
+          hasGithubRelease: true,
           inputs: {
             eventName: dispatchEventName,
             beforeSha: '',
@@ -455,6 +706,7 @@ await describe({
           const state = await detectCrateState({
             crate,
             manifest: manifestOfCrate(crate),
+            hasGithubRelease: true,
             inputs: {
               eventName: dispatchEventName,
               beforeSha: '',
@@ -509,6 +761,7 @@ await describe({
         const state = await detectCrateState({
           crate,
           manifest: manifestOfCrate(crate),
+          hasGithubRelease: true,
           inputs: pushInputs(),
           effects,
         });
@@ -611,6 +864,7 @@ await describe({
         const state = await detectCrateState({
           crate,
           manifest: manifestOfCrate(crate),
+          hasGithubRelease: true,
           inputs: pushInputs(),
           effects,
         });
@@ -627,6 +881,7 @@ await describe({
         const state = await detectCrateState({
           crate,
           manifest: manifestOfCrate(crate),
+          hasGithubRelease: true,
           inputs: pushInputs(),
           effects: fakeEffects({
             workingTree: new Map([
@@ -667,6 +922,7 @@ await describe({
         const state = await detectCrateState({
           crate,
           manifest: manifestOfCrate(crate),
+          hasGithubRelease: true,
           inputs: {
             eventName: pushEventName,
             beforeSha: '0'.repeat(maximumShaLength),
@@ -714,6 +970,7 @@ await describe({
           await detectCrateState({
             crate: scannedCrate,
             manifest: manifestOfCrate(scannedCrate),
+            hasGithubRelease: true,
             inputs: pushInputs(),
             effects,
           });
@@ -758,6 +1015,7 @@ await describe({
         const state = await detectCrateState({
           crate,
           manifest: manifestOfCrate(crate),
+          hasGithubRelease: true,
           inputs: pushInputs(),
           effects,
         });
@@ -796,6 +1054,7 @@ await describe({
         const state = await detectCrateState({
           crate,
           manifest: manifestOfCrate(crate),
+          hasGithubRelease: true,
           inputs: pushInputs(),
           effects,
         });
@@ -836,6 +1095,7 @@ await describe({
         const state = await detectCrateState({
           crate: scannedCrate,
           manifest: manifestOfCrate(scannedCrate),
+          hasGithubRelease: true,
           inputs: pushInputs(),
           effects,
         });
@@ -878,6 +1138,7 @@ await describe({
         const state = await detectCrateState({
           crate,
           manifest: manifestOfCrate(crate),
+          hasGithubRelease: true,
           inputs: pushInputs(),
           effects: {
             ...effects,
@@ -959,6 +1220,7 @@ await describe({
         const state = await detectCrateState({
           crate,
           manifest: manifestOfCrate(crate),
+          hasGithubRelease: true,
           inputs: {
             eventName: dispatchEventName,
             beforeSha: '',
@@ -1307,6 +1569,22 @@ async function prepareFixture(fixture: Awaited<ReturnType<typeof createStubFixtu
       status: 0,
     });
   }
+  // A push asks GitHub for the release tag and the release branch of each bumped version. The stub answers both as GitHub
+  // answers for a reference that does not exist, so no version of the fixture is released already or held by a branch.
+  if (options.eventName === pushEventName)
+    await Promise.all([...options.versions].flatMap(function absentReferences([name, version]) {
+      return [
+        `gh.api-repos_o_r_git_ref_tags_${name}-v${version}`,
+        `gh.api-repos_o_r_git_ref_heads_release_${name}-${version}`,
+      ].map(async function scriptAbsent(key) {
+        await fixture.script({
+          key,
+          stdout: JSON.stringify(ghAnswers.refNotFound),
+          stderr: ghAnswers.refNotFoundErrorText,
+          status: 1,
+        });
+      });
+    }));
   /**
    The first version any crate of the fixture holds, which the index answer names.
    */

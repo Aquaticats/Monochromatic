@@ -9,6 +9,7 @@ import {
   cratesThatStayIdleForAnIndexedVersion,
   dispatchEventName,
   pushEventName,
+  releasedAlreadyNotice,
 } from './constants.ts';
 import { goesToCratesIo } from './crates-io-version-label.ts';
 import { CrateReleaseError } from './error.ts';
@@ -18,6 +19,8 @@ import {
   missingValue,
 } from './lookup.ts';
 import { readPackageVersion } from './package-version.ts';
+import { releaseTag } from './publish-legs.ts';
+import { releaseBranchName } from './release-branch-names.ts';
 import {
   hasPrePushHead,
   manifestOf,
@@ -138,6 +141,15 @@ export type DetectionEffects = {
     readonly crate: string;
     readonly version: string;
   }) => Promise<boolean>;
+  /**
+   Ask GitHub whether a release tag exists. A lookup that cannot be made throws, because a push that guessed could make
+   a release from another source than the version's.
+   */
+  readonly releaseTagExists: (input: { readonly tag: string }) => Promise<boolean>;
+  /**
+   Ask GitHub whether a release branch exists. A lookup that cannot be made throws.
+   */
+  readonly releaseBranchExists: (input: { readonly branch: string }) => Promise<boolean>;
 };
 
 //endregion What the decision reads
@@ -148,8 +160,8 @@ export type DetectionEffects = {
  Decide the state of every crate of the registry, keeping one crate's failure from ending another crate's chain.
 
  A manual dispatch publishes the crate it names whatever changed. A push publishes a crate whose manifest version the
- push changed, and asks the crates.io index before publishing a version that goes there, because crates.io accepts a
- version once: a version the index already lists publishes nothing, so the build, publish and release jobs stay idle.
+ push changed, unless the version is released already or a release branch holds it: a release publishes from its own
+ branch and merges its version bump afterwards, so the push that carries the merge has nothing to publish.
 
  @param registry - the registry the publish workflow's dispatch choices and push paths already match
 
@@ -204,6 +216,9 @@ export async function detectPublishState({
       const state = await detectCrateState({
         crate,
         manifest: manifestOf(entry),
+        hasGithubRelease: entry.publishSettings
+          .githubRelease
+          !== undefined,
         inputs,
         effects,
       });
@@ -228,25 +243,29 @@ export async function detectPublishState({
 
  @param manifest - repository-relative path of the crate manifest
 
+ @param hasGithubRelease - whether a release of the crate makes a GitHub release, whose tag says a version is out
+
  @param inputs - the event, its pre-push head and the crate a dispatch names
 
- @param effects - the readers and the index query
+ @param effects - the readers, the index query and the lookups
 
  @returns the crate's state, or the reason it could not be computed
 
  @example
  ```ts
- await detectCrateState({ crate: 'forbidden-strings', manifest, inputs, effects });
+ await detectCrateState({ crate: 'forbidden-strings', manifest, hasGithubRelease: true, inputs, effects });
  ```
  */
 export async function detectCrateState({
   crate,
   manifest,
+  hasGithubRelease,
   inputs,
   effects,
 }: {
   readonly crate: string;
   readonly manifest: string;
+  readonly hasGithubRelease: boolean;
   readonly inputs: DetectionInputs;
   readonly effects: DetectionEffects;
 }): Promise<CratePublishState> {
@@ -278,15 +297,24 @@ export async function detectCrateState({
     effects,
   });
   /**
-   What this run should do about the crate, which the index can already have settled.
+   What this run should do about the crate, which a release can already have settled.
    */
-  const decision = await decidePublish({
-    crate,
-    beforeVersion,
-    after: after.value,
-    inputs,
-    effects,
-  });
+  let decision: PublishDecision;
+  try {
+    decision = await decidePublish({
+      crate,
+      beforeVersion,
+      after: after.value,
+      hasGithubRelease,
+      inputs,
+      effects,
+    });
+  }
+  catch (error) {
+    if (!(error instanceof CrateReleaseError))
+      throw error;
+    return failedState(error.message);
+  }
   return {
     shouldPublish: decision.publish,
     version: after.value,
@@ -389,8 +417,7 @@ type PublishDecision = {
  Decide whether this run publishes a crate.
 
  A manual dispatch publishes the crate it names, whatever version its manifest holds. A push publishes a crate whose
- manifest version it changed, and asks the crates.io index first when the version goes there, because crates.io
- accepts a version once.
+ manifest version it changed, when nothing says the version is published by other means (`publishesOnPush`).
 
  @param crate - crate name, which is also its name on crates.io
 
@@ -398,27 +425,33 @@ type PublishDecision = {
 
  @param after - version the working tree holds
 
+ @param hasGithubRelease - whether a release of the crate makes a GitHub release
+
  @param inputs - the event and the crate a dispatch names
 
- @param effects - the index query
+ @param effects - the index query and the lookups
 
  @returns whether to publish, with the notice to log
 
+ @throws CrateReleaseError when a release branch holds the version unreleased, or a lookup cannot be made
+
  @example
  ```ts
- await decidePublish({ crate, beforeVersion: '', after: '0.2.7', inputs, effects });
+ await decidePublish({ crate, beforeVersion: '', after: '0.2.7', hasGithubRelease: true, inputs, effects });
  ```
  */
 async function decidePublish({
   crate,
   beforeVersion,
   after,
+  hasGithubRelease,
   inputs,
   effects,
 }: {
   readonly crate: string;
   readonly beforeVersion: string;
   readonly after: string;
+  readonly hasGithubRelease: boolean;
   readonly inputs: DetectionInputs;
   readonly effects: DetectionEffects;
 }): Promise<PublishDecision> {
@@ -429,42 +462,120 @@ async function decidePublish({
   return await publishesOnPush({
     crate,
     after,
+    hasGithubRelease,
     effects,
   });
 }
 
 /**
- Whether a push publishes a version, asking the crates.io index when the version goes there and the crate is one whose
- whole chain stays idle for a version crates.io already lists.
+ Whether everything a publish of a version would make exists: the version on crates.io where it goes there, and the tag
+ of its GitHub release where the crate has one.
 
- Every other crate publishes, so its build and release jobs run even for a version the index lists: that is how a first
- version is finished after the hand publish the runbook records.
+ @param crate - crate name
+
+ @param version - version
+
+ @param hasGithubRelease - whether a release of the crate makes a GitHub release
+
+ @param effects - the index query and the tag lookup
+
+ @returns true when the version is released
+
+ @example
+ ```ts
+ await isReleased({ crate: 'a', version: '1.0.0', hasGithubRelease: true, effects });
+ ```
+ */
+async function isReleased({
+  crate,
+  version,
+  hasGithubRelease,
+  effects,
+}: {
+  readonly crate: string;
+  readonly version: string;
+  readonly hasGithubRelease: boolean;
+  readonly effects: DetectionEffects;
+}): Promise<boolean> {
+  if (hasGithubRelease) {
+    if (!(await effects.releaseTagExists({
+      tag: releaseTag({
+        crate,
+        version,
+      }),
+    })))
+      return false;
+    return (!goesToCratesIo(version)) || (await effects.indexListsVersion({
+      crate,
+      version,
+    }));
+  }
+  return goesToCratesIo(version) && (await effects.indexListsVersion({
+    crate,
+    version,
+  }));
+}
+
+/**
+ Whether a push publishes a version whose bump it carries.
+
+ A release publishes from its own branch and merges the bump afterwards, so a push that carries a released version
+ publishes nothing: a release here cannot be made twice. A version that a release branch still holds unreleased was
+ merged before its release ended, and a push that published it would build the default branch's tree, which is not the
+ commit that was named; the crate fails instead. The crate whose chain stays idle for a version crates.io lists does so
+ as before. Every other crate publishes, which is how a first version is finished after the hand publish the runbook
+ records.
 
  @param crate - crate name, which is also its name on crates.io
 
  @param after - version the working tree holds
 
- @param effects - the readers and the index query
+ @param hasGithubRelease - whether a release of the crate makes a GitHub release
 
- @returns whether the push publishes the version, and the notice to log when the index already lists it
+ @param effects - the index query and the lookups
+
+ @returns whether the push publishes the version, and the notice to log when it does not
+
+ @throws CrateReleaseError when a release branch holds the version unreleased, or a lookup cannot be made
 
  @example
  ```ts
- await publishesOnPush({ crate: 'forbidden-strings', after: '0.4.2', effects });
+ await publishesOnPush({ crate: 'forbidden-strings', after: '0.4.2', hasGithubRelease: true, effects });
  ```
  */
 async function publishesOnPush({
   crate,
   after,
+  hasGithubRelease,
   effects,
 }: {
   readonly crate: string;
   readonly after: string;
+  readonly hasGithubRelease: boolean;
   readonly effects: DetectionEffects;
 }): Promise<PublishDecision> {
-  if (!cratesThatStayIdleForAnIndexedVersion.has(crate))
-    return { publish: true };
-  if (!goesToCratesIo(after))
+  if (await isReleased({
+    crate,
+    version: after,
+    hasGithubRelease,
+    effects,
+  }))
+    return {
+      publish: false,
+      note: `${crate} ${after} ${releasedAlreadyNotice}`,
+    };
+  /**
+   The branch a release of this version publishes from.
+   */
+  const branch = releaseBranchName({
+    crate,
+    version: after,
+  });
+  if (await effects.releaseBranchExists({ branch }))
+    throw new CrateReleaseError(
+      `${branch} holds ${crate} ${after}, which is not released, so this push publishes nothing of it: its release publishes it from that branch. Finish that release by running its failed publish jobs again, or delete the branch to let a push publish what the default branch holds.`,
+    );
+  if ((!cratesThatStayIdleForAnIndexedVersion.has(crate)) || (!goesToCratesIo(after)))
     return { publish: true };
   /**
    Whether the index already lists this version, which nothing could publish a second time.

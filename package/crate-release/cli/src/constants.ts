@@ -451,6 +451,11 @@ export const cratesThatStayIdleForAnIndexedVersion: ReadonlySet<string> = new Se
 export const alreadyOnCratesIoNotice = 'is already on crates.io; nothing to publish.';
 
 /**
+ Message the detect program logs for a pushed version whose release is complete, which says why nothing publishes.
+ */
+export const releasedAlreadyNotice = 'is released already, so this push publishes nothing of it.';
+
+/**
  Message the detect program logs for a crate whose state it could not compute.
  */
 export const detectionFailedAnnotation = 'detection failed';
