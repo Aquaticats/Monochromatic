@@ -269,6 +269,9 @@ const HOLDING_LINK: &str = "https://holds-the-keyboard.example.test/";
 /// type PickerSession = { holder?: ChildProcess; kwin: HiddenKwin; noSystemData: string };
 /// ```
 pub struct PickerSession {
+    /// The test's name,
+    /// which names the folder a failed test's logs are kept in.
+    name: String,
     /// The window that holds the keyboard.
     holder: Option<Child>,
     /// The hidden KWin with its folders and bus.
@@ -309,7 +312,9 @@ impl PickerSession {
         add_firefox(&home);
         let no_system_data = kwin.test_folder().join("no-system-data");
         // `Self { ... }` builds the record; `None` is "no holding window yet".
+        // `name.to_owned()` copies the lent text into text the record owns.
         return Self {
+            name: name.to_owned(),
             holder: None,
             kwin,
             no_system_data,
@@ -340,6 +345,53 @@ impl PickerSession {
             .env("XDG_DATA_DIRS", &self.no_system_data)
             .env("WAYLAND_DEBUG", "1");
         return command;
+    }
+
+    /// What:
+    ///     Copies the session's logs into a folder under the build folder,
+    ///     which outlives the session's own folders.
+    ///     `&self` lends the record to read.
+    /// Why:
+    ///     A failed test's folders are removed with it,
+    ///     and the logs say what happened.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// keepTheLogs(): void
+    /// ```
+    fn keep_the_logs(&self) {
+        // What:     `PathBuf::from(...).join(...)` builds a path and `create_dir_all` makes the folder.
+        //           `let _ =` drops the answers: keeping evidence must not end a failing test a second time.
+        // Why:      One folder for each test.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const kept = join(TMP, `evidence-of-${name}`); mkdirSync(kept, { recursive: true });
+        // ```
+        let kept = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("evidence-of-{}", self.name));
+        let _ = std::fs::create_dir_all(&kept);
+        let folder = self.kwin.test_folder();
+        // What:     `[...]` is a list of the logs' paths; `for log in ...` walks it. `log.file_name()` is the
+        //           last part of a path, and `std::fs::copy` copies a file.
+        // Why:      Each log tells one side of what happened.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const log of logs) tryCopy(log, join(kept, basename(log)));
+        // ```
+        for log in [
+            folder.join("kwin.log"),
+            folder.join("holding-window.log"),
+            folder.join("client.errors"),
+            folder.join("traced-server.log"),
+            self.server_log(),
+        ] {
+            if let Some(name) = log.file_name() {
+                let _ = std::fs::copy(&log, kept.join(name));
+            }
+        }
+        // `eprintln!` writes a line to the error output; `.display()` is a path in printable form.
+        eprintln!("the session's logs are kept in {}", kept.display());
     }
 
     /// Where the client puts the log of a server it starts.
@@ -503,8 +555,11 @@ impl Drop for PickerSession {
             let _ = holder.kill();
             let _ = holder.wait();
         }
-        // While a failed assertion unwinds, a second one would end the whole test program; only ask then.
-        if !std::thread::panicking() {
+        // `std::thread::panicking()` is true while a failed assertion unwinds the test.  A second failure then
+        // would end the whole test program, so the server is only asked to leave when the test did not fail.
+        if std::thread::panicking() {
+            self.keep_the_logs();
+        } else {
             self.end_the_server();
         }
     }
