@@ -304,6 +304,29 @@ export function zoneOfRecord({
 }
 
 /**
+ Reads one RFC 3339 timestamp field from a record as milliseconds since the Unix
+ epoch, or undefined when the field is absent or not a readable timestamp.
+
+ @param value - field value as parsed from the command's JSON
+
+ @returns milliseconds since the Unix epoch, or undefined
+
+ @example
+ ```ts
+ timestampMsOf('2026-12-25T00:04:41.000-08:00'); // 1798176281000
+ ```
+ */
+function timestampMsOf(value: unknown,): { readonly ms?: number } {
+  if ((typeof value) !== 'string')
+    return {};
+  /**
+   Parsed milliseconds for the text, or NaN when unreadable.
+   */
+  const parsed = Date.parse(value,);
+  return Number.isFinite(parsed,) ? { ms: parsed, } : {};
+}
+
+/**
  Reads one Compute Engine disk record into the disk facts mvm uses.
 
  @param value - one record parsed from the command's JSON
@@ -352,8 +375,18 @@ export function diskOfRecord({
   if (zoneName === '') {
     throw new Error(`the gcloud command for ${what} answered a record with an empty zone`,);
   }
+  /**
+   Time the disk was created, when its record carried a readable timestamp.
+   */
+  const { ms: createdAtMs, } = timestampMsOf(value.creationTimestamp,);
+  /**
+   Time the disk was last detached, when its record carried a readable timestamp.
+   */
+  const { ms: lastDetachedAtMs, } = timestampMsOf(value.lastDetachTimestamp,);
   return {
+    ...((createdAtMs === undefined) ? {} : { createdAtMs, }),
     labels: labelsOf(value.labels,),
+    ...((lastDetachedAtMs === undefined) ? {} : { lastDetachedAtMs, }),
     name,
     region: regionOfZone(zoneName,),
     status: ((typeof status) === 'string') ? status : '',
