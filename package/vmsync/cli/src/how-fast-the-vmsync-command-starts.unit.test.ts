@@ -49,7 +49,7 @@ const VM_CPUS = 4;
 /**
  Disk size in bytes of the invented VM: two GiB.
  */
-const VM_DISK_SIZE_BYTES = 2 * 1024 * 1024 * 1024;
+const VM_DISK_SIZE_BYTES = 2 * 1_024 ** 3;
 
 /**
  Config the fixture writes for its one managed VM.
@@ -81,9 +81,10 @@ const FIXTURE_CONFIG = `${JSON.stringify(
 /**
  Most processor time the command may take, as a multiple of an empty Node program, timed in turns.
 
- Placeholder until measured on a rented machine; set from five measured runs.
+ One and a half times the highest measured ratio, rounded up to a half.
+ Measured 2026-12-25 on a rented Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1), five runs of five turns each: 5.11 to 5.16.
  */
-const MOST_TIMES_EMPTY_NODE = 1000;
+const MOST_TIMES_EMPTY_NODE = 8;
 
 await describe({
   name: 'how fast the vmsync command starts',
