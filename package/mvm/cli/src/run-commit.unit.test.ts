@@ -3133,7 +3133,7 @@ await describe({
           },
         },),
         it({
-          name: 'removes an expired kept disk of the run's own template before creating a fresh one',
+          name: 'removes an expired kept disk of the worktree template before creating a fresh one',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);
