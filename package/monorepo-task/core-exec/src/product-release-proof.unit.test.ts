@@ -798,6 +798,13 @@ function jobsOfWorkflow(text: string,): readonly ReleaseJob[] {
       return line.startsWith('    needs: [',);
     },)
       ?? '';
+    /**
+     The jobs the list names.
+     */
+    const listed = needs.slice(
+      '    needs: ['.length,
+      -1,
+    );
     return {
       name: (below[start] ?? '').slice(
         2,
@@ -806,11 +813,7 @@ function jobsOfWorkflow(text: string,): readonly ReleaseJob[] {
       publishes: own.some(function makes(line: string,): boolean {
         return line.includes('actions/attest-build-provenance',) || line.includes('create-github-pre-release.ts',);
       },),
-      waits: needs
-        .slice(
-          '    needs: ['.length,
-          -1,
-        )
+      waits: listed
         .split(', ',)
         .includes('proof',),
     };
@@ -1297,8 +1300,12 @@ await describe({
             };
             const first = await recordOfLeg({ redPackages: [], shard: { index: 1, total: 2, }, looked: ['package/a/core-rust',], },);
             const second = await recordOfLeg({ redPackages: ['package/b/core-rust',], shard: { index: 2, total: 2, }, looked: ['package/b/core-rust',], },);
-            expect(recordEntriesInJobsOf({ jobs: [[first, second,],], checks: CHECK_CATALOGUE, },)
-              .get('rust-tests',),).toEqual({
+            /**
+             What the two records say together.
+             */
+            const joined = recordEntriesInJobsOf({ jobs: [[first, second,],], checks: CHECK_CATALOGUE, },)
+              .get('rust-tests',);
+            expect(joined,).toEqual({
               state: 'state=1:package/b/core-rust',
               looked: ['package/a/core-rust', 'package/b/core-rust',],
             },);

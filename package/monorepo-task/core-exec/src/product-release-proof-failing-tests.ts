@@ -48,14 +48,17 @@ function withoutTimeStamp(line: string,): string {
    Where the first word ends.
    */
   const space = line.indexOf(' ',);
-  return (space > 0) && line
-    .slice(
-      0,
+  /**
+   The first word, empty when the line is one word.
+   */
+  const word = line.slice(
+    0,
+    Math.max(
       space,
-    )
-    .endsWith('Z',)
-    ? line.slice(space + 1,)
-    : line;
+      0,
+    ),
+  );
+  return word.endsWith('Z',) ? line.slice(space + 1,) : line;
 }
 
 /**
