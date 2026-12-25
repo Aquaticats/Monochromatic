@@ -201,6 +201,7 @@ export async function runRunCommitGuestPhases({
     signal,
   },);
   if (ran.kind === 'connection-lost') {
+    lost.happened = true;
     rl.error(`the connection to the machine was lost (${ran.detail}), so no template is saved from this run`,);
   }
   if (lost.happened || interrupted.flag) {

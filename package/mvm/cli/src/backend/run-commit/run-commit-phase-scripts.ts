@@ -77,7 +77,7 @@ export function runCommitEnvironmentLinesOf(
     'export CARGO_HOME=/root/.cargo',
     `export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}`,
     `export PATH=/usr/local/bin:/opt/mvm-dev-tools/bin:/root/.local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
-    `export GIT_CONFIG_GLOBAL=${phaseQuotedWord(gitConfigPath,)}`,
+    'export GIT_CONFIG_GLOBAL=/dev/null',
     'export GIT_CONFIG_NOSYSTEM=1',
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_LFS_SKIP_SMUDGE=1',
