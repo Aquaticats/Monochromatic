@@ -39,6 +39,7 @@ import {
 
 import {
   ContainerRouteFailureError,
+  LXO_THRESHOLD_PERCENT,
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
   defaultRunCommitPorts,
@@ -221,27 +222,32 @@ function standIns(): Readonly<Record<StandInKind, StandIn>> {
 //region World
 
 /**
- A machine reading at 61 percent memory, above the `LXO` threshold.
+ A share above the `LXO` threshold, in percent.
+ */
+const OVER_PERCENT = LXO_THRESHOLD_PERCENT + 1;
+
+/**
+ A machine whose memory is above the `LXO` threshold.
  */
 const OVER_THRESHOLD: LocalResourceProbe = {
   atOrAboveThreshold: true,
   readings: [{
     atOrAboveThreshold: true,
-    fraction: 0.61,
+    fraction: OVER_PERCENT / 100,
     resource: 'memory',
     source: '/fixture/meminfo',
     status: 'measured',
     total: 100,
-    used: 61,
+    used: OVER_PERCENT,
   },],
   thresholdResource: {
     atOrAboveThreshold: true,
-    fraction: 0.61,
+    fraction: OVER_PERCENT / 100,
     resource: 'memory',
     source: '/fixture/meminfo',
     status: 'measured',
     total: 100,
-    used: 61,
+    used: OVER_PERCENT,
   },
 };
 
@@ -965,7 +971,7 @@ await describe({
       },
     },),
     it({
-      name: 'names the Cloud Run reason, the local pass-over and the command refusal when no container offer can run',
+      name: 'names the Cloud Run reason, this workstation's refusal and the command refusal when no container offer can run',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const fixture = await gitFixture({ sandbox, },);

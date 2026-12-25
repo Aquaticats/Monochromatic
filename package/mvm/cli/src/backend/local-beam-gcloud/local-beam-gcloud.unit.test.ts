@@ -38,6 +38,8 @@ import {
   NO_PROVIDER_RECORD,
   notifyOwnerAllFull,
   isSharedSizeRefusal,
+  LXO_JOB_THRESHOLD_PERCENT,
+  LXO_THRESHOLD_PERCENT,
   ownerNotificationArguments,
   OWNER_NOTIFICATION_TITLE,
   printListing,
@@ -290,7 +292,12 @@ function admittedProbe(): LocalResourceProbe {
 }
 
 /**
- The probe answer of a machine whose CPU is at 61 percent.
+ A share above the `LXO` threshold, in percent.
+ */
+const OVER_PERCENT = LXO_THRESHOLD_PERCENT + 1;
+
+/**
+ The probe answer of a machine whose CPU is above the threshold.
 
  @returns a probe over the threshold
 
@@ -301,16 +308,16 @@ function admittedProbe(): LocalResourceProbe {
  */
 function thresholdProbe(): LocalResourceProbe {
   /**
-   The CPU reading at 61%.
+   The CPU reading above the threshold.
    */
   const reading = {
     atOrAboveThreshold: true,
-    fraction: 0.61,
+    fraction: OVER_PERCENT / 100,
     resource: 'cpu',
     source: '/fixture/stat',
     status: 'measured' as const,
     total: 100,
-    used: 61,
+    used: OVER_PERCENT,
   };
   return {
     atOrAboveThreshold: true,
@@ -977,24 +984,22 @@ await describe({
       },
     ]).map(function localOnlyCase(testCase,) {
       return it({
-        name: `refuses ${testCase.label} at the threshold, naming the resource and fraction, without asking a cloud`,
+        name: `runs ${testCase.label} here at the threshold, because no other place can take it`,
         fn: async () => {
           await using world = await buildWorld({ probe: thresholdProbe(), },);
           /**
-           What the create refused with.
+           What the create answered.
            */
-          const said = await thrownBy(() => world.backend.create(testCase.args,),);
-          expect(said,).toContain('cpu',);
-          expect(said,).toContain('0.61',);
-          expect(world.local.calls.create.length,).toBe(0,);
+          const made = await world.backend.create(testCase.args,);
+          expect(made.provider,).toBe('libvirt',);
+          expect(world.local.calls.create.length,).toBe(1,);
           expect(world.beam.calls.create.length,).toBe(0,);
           expect(world.gcloud.calls.create.length,).toBe(0,);
-          expect(await world.records.read('dev-01',),).toBe(NO_PROVIDER_RECORD,);
         },
       },);
     },),
     it({
-      name: 'refuses a local custom template at the threshold without asking a cloud',
+      name: 'runs a local custom template here at the threshold without asking a cloud',
       fn: async () => {
         await using world = await buildWorld({
           isLocalCustomTemplate: async function custom(image,) {
@@ -1003,14 +1008,13 @@ await describe({
           probe: thresholdProbe(),
         },);
         /**
-         What the create refused with.
+         What the create answered.
          */
-        const said = await thrownBy(() => world.backend.create({
+        const made = await world.backend.create({
           image: 'my-custom',
           name: 'dev-01',
-        },),);
-        expect(said,).toContain('local custom template',);
-        expect(said,).toContain('cpu',);
+        },);
+        expect(made.provider,).toBe('libvirt',);
         expect(world.beam.calls.create.length,).toBe(0,);
         expect(world.gcloud.calls.create.length,).toBe(0,);
       },
@@ -1078,6 +1082,141 @@ await describe({
 },);
 
 //endregion Local step and LXO
+
+//region The job line and no other place
+
+/**
+ Kibibytes per gibibyte, the step between `/proc/meminfo`'s unit and a job's.
+ */
+const KIBIBYTES_PER_GIBIBYTE = 1_048_576;
+
+/**
+ An idle computer with one processor and one gibibyte for each percent, so that
+ a job's numbers are their own percentages.
+
+ @returns a probe below every line for what is in use
+
+ @example
+ ```ts
+ const probe = idleProbe();
+ ```
+ */
+function idleProbe(): LocalResourceProbe {
+  return {
+    atOrAboveThreshold: false,
+    readings: [
+      {
+        atOrAboveThreshold: false,
+        processors: 100,
+        resource: 'cpu',
+        source: '/fixture/stat',
+        status: 'measured',
+        total: 100,
+        used: 0,
+      },
+      {
+        atOrAboveThreshold: false,
+        resource: 'memory',
+        source: '/fixture/meminfo',
+        status: 'measured',
+        total: 100 * KIBIBYTES_PER_GIBIBYTE,
+        used: 0,
+      },
+    ],
+  };
+}
+
+await describe({
+  name: 'the LXO line for what a job asks, and a job no other place takes',
+  concurrency: 1,
+  children: [
+    ...([
+      {
+        args: { vcpus: LXO_JOB_THRESHOLD_PERCENT, },
+        label: 'processors on the line',
+        provider: 'libvirt',
+      },
+      {
+        args: { vcpus: LXO_JOB_THRESHOLD_PERCENT + 1, },
+        label: 'processors past the line',
+        provider: 'beam',
+      },
+      {
+        args: { memoryGiB: LXO_JOB_THRESHOLD_PERCENT, },
+        label: 'memory on the line',
+        provider: 'libvirt',
+      },
+      {
+        args: { memoryGiB: LXO_JOB_THRESHOLD_PERCENT + 1, },
+        label: 'memory past the line',
+        provider: 'beam',
+      },
+    ]).map(function jobCase({ args, label, provider, },): ReturnType<typeof it> {
+      return it({
+        name: `makes a guest asking for ${label} on ${provider}`,
+        fn: async () => {
+          await using world = await buildWorld({ probe: idleProbe(), },);
+          /**
+           What the create answered.
+           */
+          const made = await world.backend.create({ ...args, name: 'dev-01', needs: ['own-kernel'], },);
+          expect(made.provider,).toBe(provider,);
+        },
+      },);
+    },),
+    it({
+      name: 'runs a job past the line here when every cloud offer is full, having waited for none',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({ kind: 'capacity', message: 'full', },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({ kind: 'capacity', message: 'full', },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({
+          name: 'dev-01',
+          needs: ['own-kernel'],
+          quotaWaitSeconds: 600,
+        },);
+        expect(made.provider,).toBe('libvirt',);
+        expect(world.beam.calls.create.length,).toBeGreaterThan(0,);
+        for (const call of [...world.beam.calls.create, ...world.gcloud.calls.create,])
+          expect(call.quotaWaitSeconds,).toBe(0,);
+        expect(world.notifications.length,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'runs it here when a cloud refuses for a reason that is not room',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({ kind: 'malformed-config', message: 'no token', },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
+        expect(made.provider,).toBe('libvirt',);
+      },
+    },),
+    it({
+      name: 'names every cloud refusal and this workstation when the last try here fails too',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({ kind: 'capacity', message: 'beam is full', },);
+        world.gcloud.scenario.createError = new GcloudCreateFailureError({ kind: 'capacity', message: 'gcloud is full', },);
+        world.local.scenario.createError = new Error('VM dev-01 already exists: its folder holds a machine',);
+        /**
+         What the create refused with.
+         */
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },),);
+        expect(said,).toContain('beam is full',);
+        expect(said,).toContain('then this workstation',);
+        expect(said,).toContain('already exists',);
+      },
+    },),
+  ],
+},);
+
+//endregion The job line and no other place
 
 //region Beam refusals and overflow
 
@@ -1308,7 +1447,7 @@ await describe({
          */
         const body = allProvidersFullBody({
           name: 'dev-01',
-          refusals: ['local: cpu 61%', 'Beam: no capacity', 'Google Cloud: no zone capacity',],
+          refusals: [`local: cpu ${String(OVER_PERCENT,)}%`, 'Beam: no capacity', 'Google Cloud: no zone capacity',],
         },);
         /**
          Arguments handed to notify-send.
@@ -1363,7 +1502,7 @@ await describe({
          */
         const sentOutcome = await notifyOwnerAllFull({
           name: 'dev-01',
-          refusals: ['local: cpu 61%',],
+          refusals: [`local: cpu ${String(OVER_PERCENT,)}%`,],
         },);
         expect(sentOutcome.sent,).toBe(true,);
         /**
@@ -1401,7 +1540,7 @@ await describe({
          */
         const missingOutcome = await notifyOwnerAllFull({
           name: 'dev-01',
-          refusals: ['local: cpu 61%',],
+          refusals: [`local: cpu ${String(OVER_PERCENT,)}%`,],
         },);
         expect(missingOutcome.sent,).toBe(false,);
         expect(missingOutcome.failure,).not.toBe('',);

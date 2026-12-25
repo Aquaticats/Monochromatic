@@ -189,6 +189,20 @@ async function askOffers({
       },);
       if ((reach === 'none') && (!attempt.port
         .isRecoverableCreateFailure(error,))) {
+        /**
+         This workstation, when it stands last for its load: it has not been asked
+         yet, and takes what no other place takes.
+         */
+        const here = WORKSTATION_PROVIDERS.has(attempt.provider,)
+          ? []
+          : rest.filter(function onThisWorkstation(other,) {
+            return WORKSTATION_PROVIDERS.has(other.provider,);
+          },);
+        if (here.length > 0) {
+          report(`the ${attempt.provider} create did not take ${fullName}: ${reason}; no dearer machine is asked`,);
+          state.queue = here;
+          continue;
+        }
         return {
           ended: true,
           kinds,
