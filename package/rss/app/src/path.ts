@@ -1,12 +1,12 @@
 import { join, } from 'node:path';
 
 /**
- Absolute path to the directory storing ignore JSONL files.
- Used by server routes and ignore content reading to persist and filter "ignored" items.
- Taken from `RSS_IGNORE_PATH` when set and non-empty, otherwise resolved relative to
- the source directory (one level up to package root, then into `ignore/`).
+ Resolves the directory storing ignore JSONL files: `RSS_IGNORE_PATH` when set and non-empty, otherwise the
+ package's `ignore/` folder beside the source directory.
+
+ @returns absolute path to the ignore directory
  */
-export const IGNORE_PATH: string = (() => {
+function resolveIgnorePath(): string {
   /**
    Ignore directory override read from the environment, absent or empty when unset.
    */
@@ -19,4 +19,10 @@ export const IGNORE_PATH: string = (() => {
     '..',
     'ignore',
   );
-})();
+}
+
+/**
+ Absolute path to the directory storing ignore JSONL files.
+ Used by server routes and ignore content reading to persist and filter "ignored" items.
+ */
+export const IGNORE_PATH: string = resolveIgnorePath();

@@ -158,6 +158,11 @@ const NODE_USE_ENV_PROXY_VARIABLE = 'NODE_USE_ENV_PROXY';
 const HOST_VARIABLE = 'HOST';
 
 /**
+ HTTP status of a successful response.
+ */
+const HTTP_OK = 200;
+
+/**
  Most the page's processor time may be of an empty page's, as a multiple.
 
  Placeholder until measured on a rented Google Cloud machine with five runs of the test; replaced by one and a half
@@ -219,21 +224,34 @@ function feedDocument(): string {
 }
 
 /**
- Starts a loopback server on a free port, answering every request with the stand-in feed or as its proxy.
+ Closes one HTTP server and every connection still open to it.
 
- @returns the running server and its port
+ @param server - server to close
  */
-async function startFeedServer(): Promise<{
-  readonly server: Server;
-  readonly proxyUrl: string;
-}> {
+async function closeServerAndConnections(server: Server,): Promise<void> {
+  const closed = once(
+    server,
+    'close',
+  );
+  server.close();
+  server.closeAllConnections();
+  await closed;
+}
+
+/**
+ Starts a loopback server on a free port, answering every request with the stand-in feed or as its proxy, and closes
+ itself when its scope ends.
+
+ @returns the running server's proxy address and the scope that closes it
+ */
+async function startFeedServer(): Promise<AsyncDisposable & { readonly proxyUrl: string; }> {
   const server = createServer(function answerWithFeed(request, response,) {
     request.resume();
-    response.writeHead(200, { 'content-type': 'application/rss+xml', },);
+    response.writeHead(HTTP_OK, { 'content-type': 'application/rss+xml', },);
     response.end(feedDocument(),);
   },);
   // A proxy client may ask for a tunnel first; the tunnel ends in this same server.
-  server.on('connect', (_request, socket,) => {
+  server.on('connect', function establishTunnel(_request, socket,) {
     socket.write('HTTP/1.1 200 Connection Established\r\n\r\n',);
     server.emit('connection', socket,);
   },);
@@ -249,26 +267,11 @@ async function startFeedServer(): Promise<{
   if ((address === null) || ((typeof address) === 'string'))
     throw new Error('the stand-in feed server did not report a TCP address on loopback',);
   return {
-    server,
     proxyUrl: `http://${LOOPBACK_HOST}:${String(address.port,)}`,
+    async [Symbol.asyncDispose](): Promise<void> {
+      await closeServerAndConnections(server,);
+    },
   };
-}
-
-/**
- Closes one HTTP server and every connection still open to it.
-
- @param server - server to close
-
- @returns when the server has closed
- */
-async function closeServerAndConnections(server: Server,): Promise<void> {
-  const closed = once(
-    server,
-    'close',
-  );
-  server.close();
-  server.closeAllConnections();
-  await closed;
 }
 
 /**
@@ -299,33 +302,118 @@ async function freeLoopbackPort(): Promise<number> {
 //region Server fixture
 
 /**
- One running rss server, its stand-in feed and the folder holding its disposable data.
+ Options for starting one disposable rss server process.
  */
-type RunningRssServer = {
-  /**
-   Address of the reader page, on loopback.
-   */
-  readonly pageUrl: string;
-  /**
-   File the server appends dismissed-story records to.
-   */
-  readonly ignoreFile: string;
-  /**
-   Scope that stops the server and its stand-in feed and removes its data.
-   */
-  readonly stopped: AsyncDisposable;
+type RssServerProcessOptions = {
+  readonly cwd: string;
+  readonly homeDirectory: string;
+  readonly ignoreDirectory: string;
+  readonly opmlFile: string;
+  readonly port: number;
+  readonly proxyUrl: string;
 };
 
 /**
- Starts the package's own rss server on a free loopback port with a throwaway home, disposable data and made-up feed.
+ Starts the package's own rss server process and waits for its loopback address; the scope stops the process.
 
- @returns running server and the scope that stops it
+ @param cwd - working folder of the server process
+
+ @param homeDirectory - throwaway home directory of the server
+
+ @param ignoreDirectory - disposable directory for dismissed-story JSONL files
+
+ @param opmlFile - made-up OPML source file of the server
+
+ @param port - free loopback port the server listens on
+
+ @param proxyUrl - loopback stand-in feed proxy the server fetches feeds through
+
+ @returns the page address and the scope that stops the server
+
+ @throws when the server prints a non-loopback address or its output ends first
  */
-async function startRssServer(): Promise<RunningRssServer> {
-  /**
-   Disposable folder holding the server's home, data and opml file.
-   */
-  const workFolder = await usingTempDirectory({ prefix: 'rss-page-speed-test-', },);
+async function startRssServerProcess({
+  cwd,
+  homeDirectory,
+  ignoreDirectory,
+  opmlFile,
+  port,
+  proxyUrl,
+}: RssServerProcessOptions,): Promise<AsyncDisposable & { readonly pageUrl: string; }> {
+  const server = spawn(
+    process.execPath,
+    [join(
+      RSS_APP_DIR,
+      'src',
+      'index.ts',
+    ),],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        HOME: homeDirectory,
+        [HOST_VARIABLE]: LOOPBACK_HOST,
+        [RSS_PORT_VARIABLE]: String(port,),
+        [IGNORE_PATH_VARIABLE]: ignoreDirectory,
+        [OPMLS_VARIABLE]: `file://${opmlFile}`,
+        [NODE_USE_ENV_PROXY_VARIABLE]: '1',
+        HTTP_PROXY: proxyUrl,
+        http_proxy: proxyUrl,
+        NO_PROXY: '',
+        no_proxy: '',
+      },
+      stdio: ['ignore', 'pipe', 'pipe',],
+      timeout: SERVER_LIFETIME_MS,
+    },
+  );
+  const errorOutput: string[] = [];
+  server.stderr.on('data', function collectError(chunk: Buffer,) {
+    errorOutput.push(String(chunk,),);
+  },);
+  const exited = once(
+    server,
+    'exit',
+  );
+  try {
+    const printed = await addressPrintedAfter({
+      output: server.stdout,
+      words: 'Listening on: ',
+    },);
+    if (printed.hostname !== LOOPBACK_HOST)
+      throw new Error(`the rss server printed a non-loopback address: ${printed.href}`,);
+    return {
+      pageUrl: printed.href,
+      async [Symbol.asyncDispose](): Promise<void> {
+        server.kill('SIGKILL',);
+        await exited;
+      },
+    };
+  }
+  catch (error) {
+    server.kill('SIGKILL',);
+    await exited;
+    throw new Error(
+      `${String(error,)}; rss server standard error:\n${errorOutput.join('',)}`,
+      { cause: error, },
+    );
+  }
+}
+
+/**
+ Runs one callback against a running rss server with its throwaway home, disposable data folder, made-up OPML and
+ stand-in feed, and stops and removes everything when the callback settles.
+
+ @param useServer - callback receiving the page address and the server's ignore file
+ */
+async function withRssServer(
+  useServer: (
+    server: {
+      readonly pageUrl: string;
+      readonly ignoreFile: string;
+    },
+  ) => Promise<void>,
+): Promise<void> {
+  await using workFolder = await usingTempDirectory({ prefix: 'rss-page-speed-test-', },);
   const homeDirectory = join(
     workFolder.path,
     'home',
@@ -342,120 +430,37 @@ async function startRssServer(): Promise<RunningRssServer> {
     dataDirectory,
     'feeds.opml',
   );
-  try {
-    await mkdir(
-      homeDirectory,
-      { recursive: true, },
-    );
-    await mkdir(
-      ignoreDirectory,
-      { recursive: true, },
-    );
-    await writeFile(
-      opmlFile,
-      '<?xml version="1.0" encoding="UTF-8"?><opml version="2.0"><head><title>Stand-in</title></head><body>'
-        + `<outline text="${FEED_TITLE}" type="rss" xmlUrl="${FEED_URL}"/></body></opml>`,
-      'utf8',
-    );
-  }
-  catch (error) {
-    await workFolder[Symbol.asyncDispose]();
-    throw error;
-  }
-  let feedServer: Server;
-  let proxyUrl: string;
-  try {
-    const startedFeed = await startFeedServer();
-    feedServer = startedFeed.server;
-    proxyUrl = startedFeed.proxyUrl;
-  }
-  catch (error) {
-    await workFolder[Symbol.asyncDispose]();
-    throw error;
-  }
-  let port: number;
-  try {
-    port = await freeLoopbackPort();
-  }
-  catch (error) {
-    await closeServerAndConnections(feedServer,);
-    await workFolder[Symbol.asyncDispose]();
-    throw error;
-  }
-  let server: ReturnType<typeof spawn>;
-  try {
-    server = spawn(
-      process.execPath,
-      [join(
-        RSS_APP_DIR,
-        'src',
-        'index.ts',
-      ),],
-      {
-        cwd: workFolder.path,
-        env: {
-          ...process.env,
-          HOME: homeDirectory,
-          [HOST_VARIABLE]: LOOPBACK_HOST,
-          [RSS_PORT_VARIABLE]: String(port,),
-          [IGNORE_PATH_VARIABLE]: ignoreDirectory,
-          [OPMLS_VARIABLE]: `file://${opmlFile}`,
-          [NODE_USE_ENV_PROXY_VARIABLE]: '1',
-          HTTP_PROXY: proxyUrl,
-          http_proxy: proxyUrl,
-          NO_PROXY: '',
-          no_proxy: '',
-        },
-        stdio: ['ignore', 'pipe', 'pipe',],
-        timeout: SERVER_LIFETIME_MS,
-      },
-    );
-  }
-  catch (error) {
-    await closeServerAndConnections(feedServer,);
-    await workFolder[Symbol.asyncDispose]();
-    throw error;
-  }
-  const errorOutput: string[] = [];
-  server.stderr.on('data', function collectError(chunk: Buffer,) {
-    errorOutput.push(String(chunk,),);
-  },);
-  const exited = once(
-    server,
-    'exit',
+  await mkdir(
+    homeDirectory,
+    { recursive: true, },
   );
-  const stopped: AsyncDisposable = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      server.kill('SIGKILL',);
-      await exited;
-      await closeServerAndConnections(feedServer,);
-      await workFolder[Symbol.asyncDispose]();
-    },
-  };
-  let printed: URL;
-  try {
-    printed = await addressPrintedAfter({
-      output: server.stdout,
-      words: 'Listening on: ',
-    },);
-    if (printed.hostname !== LOOPBACK_HOST)
-      throw new Error(`the rss server printed a non-loopback address: ${printed.href}`,);
-  }
-  catch (error) {
-    await stopped[Symbol.asyncDispose]();
-    throw new Error(
-      `${String(error,)}; rss server standard error:\n${errorOutput.join('',)}`,
-      { cause: error, },
-    );
-  }
-  return {
-    pageUrl: printed.href,
+  await mkdir(
+    ignoreDirectory,
+    { recursive: true, },
+  );
+  await writeFile(
+    opmlFile,
+    '<?xml version="1.0" encoding="UTF-8"?><opml version="2.0"><head><title>Stand-in</title></head><body>'
+      + `<outline text="${FEED_TITLE}" type="rss" xmlUrl="${FEED_URL}"/></body></opml>`,
+    'utf8',
+  );
+  await using feedServer = await startFeedServer();
+  const port = await freeLoopbackPort();
+  await using rssServer = await startRssServerProcess({
+    cwd: workFolder.path,
+    homeDirectory,
+    ignoreDirectory,
+    opmlFile,
+    port,
+    proxyUrl: feedServer.proxyUrl,
+  },);
+  await useServer({
+    pageUrl: rssServer.pageUrl,
     ignoreFile: join(
       ignoreDirectory,
       'api.jsonl',
     ),
-    stopped,
-  };
+  },);
 }
 
 //endregion Server fixture
@@ -554,22 +559,18 @@ async function answerFirstUse(page: Page, ignoreFile: string,): Promise<void> {
 test('answers its first input within a bounded multiple of an empty page', async ({ browserName, },) => {
   test.skip(browserName !== 'chromium', 'the processor-time metric comes from Chromium CDP Performance.getMetrics',);
   test.setTimeout(TEST_TIMEOUT_MS,);
-  const running = await startRssServer();
-  try {
+  await withRssServer(async function timeRssPage(server,) {
     await expectBuiltPageWithinTimesOfAnEmptyOne({
       what: 'the rss page answering its first input',
       browserType: chromium,
-      pageUrl: running.pageUrl,
+      pageUrl: server.pageUrl,
       answerFirstUse: async function answerOnPage(page,) {
         await answerFirstUse(
           page,
-          running.ignoreFile,
+          server.ignoreFile,
         );
       },
       mostTimes: MOST_TIMES,
     },);
-  }
-  finally {
-    await running.stopped[Symbol.asyncDispose]();
-  }
+  },);
 },);

@@ -193,20 +193,6 @@ type SearchAnswer = {
 //region Server fixture
 
 /**
- One running Done server with its disposable database.
- */
-type RunningDoneServer = {
-  /**
-   Address of the search page, on loopback.
-   */
-  readonly pageUrl: string;
-  /**
-   Scope that stops the server and removes its data.
-   */
-  readonly stopped: AsyncDisposable;
-};
-
-/**
  Adds the made-up tasks through the server's own create endpoint.
 
  @param baseUrl - address of the running server
@@ -236,74 +222,51 @@ async function seedMadeUpTasks(baseUrl: string,): Promise<void> {
 }
 
 /**
- Starts the package's own Done server on a free loopback port with a throwaway home, disposable database and made-up
- tasks.
-
- @returns running server and the scope that stops it
+ Options for starting one disposable Done server process.
  */
-async function startDoneServer(): Promise<RunningDoneServer> {
-  /**
-   Disposable folder holding the server's home and database.
-   */
-  const workFolder = await usingTempDirectory({ prefix: 'done-page-speed-test-', },);
-  /**
-   Throwaway home directory of the server.
-   */
-  const homeDirectory = join(
-    workFolder.path,
-    'home',
-  );
-  /**
-   Disposable data directory holding the database file.
-   */
-  const dataDirectory = join(
-    workFolder.path,
-    'data',
-  );
-  try {
-    await mkdir(
-      homeDirectory,
-      { recursive: true, },
-    );
-    await mkdir(
-      dataDirectory,
-      { recursive: true, },
-    );
-  }
-  catch (error) {
-    await workFolder[Symbol.asyncDispose]();
-    throw error;
-  }
-  const databaseFile = join(
-    dataDirectory,
-    'done.db',
-  );
-  let server: ReturnType<typeof spawn>;
-  try {
-    server = spawn(
-      process.execPath,
-      [
-        'src/server.ts',
-        `--port=${String(ANY_FREE_PORT,)}`,
-        `--db=${databaseFile}`,
-      ],
-      {
-        cwd: DONE_APP_DIR,
-        env: {
-          ...process.env,
-          HOME: homeDirectory,
-          [HOST_VARIABLE]: LOOPBACK_HOST,
-          [COMPLETIONS_URL_VARIABLE]: UNREACHABLE_COMPLETIONS_URL,
-        },
-        stdio: ['ignore', 'pipe', 'pipe',],
-        timeout: SERVER_LIFETIME_MS,
+type DoneServerProcessOptions = {
+  readonly cwd: string;
+  readonly homeDirectory: string;
+  readonly databaseFile: string;
+};
+
+/**
+ Starts the package's own Done server process and waits for its loopback address; the scope stops the process.
+
+ @param cwd - working folder of the server process
+
+ @param homeDirectory - throwaway home directory of the server
+
+ @param databaseFile - disposable SQLite database file of the server
+
+ @returns the server's origin and the scope that stops it
+
+ @throws when the server prints a non-loopback address or its output ends first
+ */
+async function startDoneServerProcess({
+  cwd,
+  homeDirectory,
+  databaseFile,
+}: DoneServerProcessOptions,): Promise<AsyncDisposable & { readonly baseUrl: string; }> {
+  const server = spawn(
+    process.execPath,
+    [
+      'src/server.ts',
+      `--port=${String(ANY_FREE_PORT,)}`,
+      `--db=${databaseFile}`,
+    ],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        HOME: homeDirectory,
+        [HOST_VARIABLE]: LOOPBACK_HOST,
+        [COMPLETIONS_URL_VARIABLE]: UNREACHABLE_COMPLETIONS_URL,
       },
-    );
-  }
-  catch (error) {
-    await workFolder[Symbol.asyncDispose]();
-    throw error;
-  }
+      stdio: ['ignore', 'pipe', 'pipe',],
+      timeout: SERVER_LIFETIME_MS,
+    },
+  );
   const errorOutput: string[] = [];
   server.stderr.on('data', function collectError(chunk: Buffer,) {
     errorOutput.push(String(chunk,),);
@@ -312,13 +275,6 @@ async function startDoneServer(): Promise<RunningDoneServer> {
     server,
     'exit',
   );
-  const stopped: AsyncDisposable = {
-    async [Symbol.asyncDispose](): Promise<void> {
-      server.kill('SIGKILL',);
-      await exited;
-      await workFolder[Symbol.asyncDispose]();
-    },
-  };
   try {
     const printed = await addressPrintedAfter({
       output: server.stdout,
@@ -326,20 +282,65 @@ async function startDoneServer(): Promise<RunningDoneServer> {
     },);
     if (printed.hostname !== LOOPBACK_HOST)
       throw new Error(`the Done server printed a non-loopback address: ${printed.href}`,);
-    const baseUrl = printed.origin;
-    await seedMadeUpTasks(baseUrl,);
     return {
-      pageUrl: `${baseUrl}${SEARCH_PATH}`,
-      stopped,
+      baseUrl: printed.origin,
+      async [Symbol.asyncDispose](): Promise<void> {
+        server.kill('SIGKILL',);
+        await exited;
+      },
     };
   }
   catch (error) {
-    await stopped[Symbol.asyncDispose]();
+    server.kill('SIGKILL',);
+    await exited;
     throw new Error(
       `${String(error,)}; Done server standard error:\n${errorOutput.join('',)}`,
       { cause: error, },
     );
   }
+}
+
+/**
+ Runs one callback against a running Done server with its throwaway home, disposable database and made-up tasks, and
+ stops the server and removes its data when the callback settles.
+
+ @param useServer - callback receiving the search page address
+ */
+async function withDoneServer(
+  useServer: (
+    server: {
+      readonly pageUrl: string;
+    },
+  ) => Promise<void>,
+): Promise<void> {
+  await using workFolder = await usingTempDirectory({ prefix: 'done-page-speed-test-', },);
+  const homeDirectory = join(
+    workFolder.path,
+    'home',
+  );
+  const dataDirectory = join(
+    workFolder.path,
+    'data',
+  );
+  await mkdir(
+    homeDirectory,
+    { recursive: true, },
+  );
+  await mkdir(
+    dataDirectory,
+    { recursive: true, },
+  );
+  const databaseFile = join(
+    dataDirectory,
+    'done.db',
+  );
+  await using server = await startDoneServerProcess({
+    cwd: DONE_APP_DIR,
+    homeDirectory,
+    databaseFile,
+  },);
+  await seedMadeUpTasks(server.baseUrl,);
+  await useServer({ pageUrl: `${server.baseUrl}${SEARCH_PATH}`, },);
 }
 
 //endregion Server fixture
@@ -398,17 +399,13 @@ async function answerFirstUse(page: Page,): Promise<void> {
 test('answers its first input within a bounded multiple of an empty page', async ({ browserName, },) => {
   test.skip(browserName !== 'chromium', 'the processor-time metric comes from Chromium CDP Performance.getMetrics',);
   test.setTimeout(TEST_TIMEOUT_MS,);
-  const running = await startDoneServer();
-  try {
+  await withDoneServer(async function timeDonePage(server,) {
     await expectBuiltPageWithinTimesOfAnEmptyOne({
       what: 'the done page answering its first input',
       browserType: chromium,
-      pageUrl: running.pageUrl,
+      pageUrl: server.pageUrl,
       answerFirstUse,
       mostTimes: MOST_TIMES,
     },);
-  }
-  finally {
-    await running.stopped[Symbol.asyncDispose]();
-  }
+  },);
 },);
