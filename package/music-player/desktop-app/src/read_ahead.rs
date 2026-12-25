@@ -223,6 +223,16 @@ fn fresh(
     if held.is_spent() {
         return false;
     }
+    // What: treat a held file as no longer fresh once a quit was asked for.
+    // Why: the metadata question below is a drive read, and no new read starts after the quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (SweepGate.shared().isQuitting()) return false;
+    // ```
+    if crate::sweep_gate::SweepGate::shared().is_quitting() {
+        return false;
+    }
     // `let ... else` leaves early when the pattern does not fit.
     let Some(stamp) = held.stamp() else {
         return true;
@@ -361,15 +371,12 @@ impl ReadAhead {
     ) -> HeldFile {
         // On repeat the track that follows is the one that plays: it is held once.
         // A second copy would read the drive again, take memory beside the first and be listed in its place.
+        // What is held next stays: it is the track that a press on Next reaches while this one repeats.
         if let Some(playing) = self.playing.as_ref()
             && playing.path == path
             && fresh(&playing.file, path)
         {
-            let file = playing.file.clone();
-            if let Some(old) = self.next.take() {
-                old.file.allow(room_bytes(), false);
-            }
-            return file;
+            return playing.file.clone();
         }
         // `match` with `if` takes the branch only when the extra test holds too.
         match self.next.as_ref() {
@@ -497,7 +504,7 @@ struct SlowDrive;
 
 /// Reading it.
 #[cfg(test)]
-impl monochromatic_file_read_ahead::Drive for crate::files_on_the_drive::Counted<SlowDrive> {
+impl monochromatic_file_read_ahead::Drive for SlowDrive {
     /// A file far larger than is ever read in a test.
     fn stamp(&mut self) -> std::io::Result<Stamp> {
         return Ok(Stamp { size: u64::from(u32::MAX), modified_nanos: 0 });

@@ -446,3 +446,50 @@ fn nothing_more_is_asked_for_while_something_is_to_be_heard_and_the_sweep_goes_o
     until("the sweep goes on", || return rig.peaks(1) == files);
     assert_eq!(rig.memory.asked().len(), files.len() * PIECES);
 }
+
+/// What:
+///     A quit in the middle of a long song asks for no further piece of it,
+///     nor starts the next song.
+/// Why:
+///     a read already in the kernel finishes,
+///     while every read after the quit must never start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// memory.hang(0);
+/// rig.sweep(1, [0, 1]);
+/// await firstRead();
+/// const asked = memory.asked();
+/// SweepGate.shared().close();
+/// memory.release(0);
+/// await sweepEnded();
+/// expect(memory.asked()).toEqual(asked);
+/// ```
+#[test]
+fn a_quit_in_the_middle_of_a_long_song_starts_no_more_reads() {
+    let rig = Rig::new(1, PATIENCE);
+    rig.memory.hang(0);
+    rig.sweep(1, &[0, 1]);
+    until("the long song's first piece is in the kernel", || return !rig.memory.asked().is_empty());
+    // What: copy the file numbers asked for so far before raising the quit sign.
+    // Why: any number added afterwards is a read that started after the quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const askedBeforeQuit = memory.asked();
+    // ```
+    let asked_before_quit: Vec<usize> = rig.memory.asked();
+    // What: `close` raises the shared quit sign, the one a production quit raises.
+    // Why: every measuring read checks it before starting the next piece or track.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // SweepGate.shared().close();
+    // ```
+    crate::sweep_gate::SweepGate::shared().close();
+    rig.memory.release(0);
+    until("the sweep ends after the quit", || return rig.ended(1, 2));
+    assert_eq!(rig.memory.asked(), asked_before_quit, "a read started after the quit");
+    thread::sleep(PAST_A_PROGRESS_INTERVAL);
+    assert_eq!(rig.memory.asked(), asked_before_quit, "a late worker started a read after the quit");
+}

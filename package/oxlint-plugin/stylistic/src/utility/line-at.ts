@@ -1,11 +1,13 @@
+import { lineIndexOf, } from './indent-routes.ts';
+
 /**
  Parameters for {@link lineAt}.
  */
 export type LineAtParams = {
   /**
-   Full file source text.
+   Ascending offset where each source line begins.
    */
-  readonly sourceText: string;
+  readonly lineStarts: readonly number[];
   /**
    Byte offset into source text.
    */
@@ -15,28 +17,22 @@ export type LineAtParams = {
 /**
  Resolves the 1-indexed line number for a byte offset.
  
- Counts newline characters from the start of the source text up to
- the given offset.
+ Binary-searches the file's recorded line starts, so every statement and
+ declarator pair resolves in logarithmic time instead of rescanning the source.
  
  @returns 1-indexed line number
  
  @example
  ```ts
- lineAt({ sourceText: 'abc\ndef', offset: 4 }) // → 2
+ lineAt({ lineStarts: [0, 4], offset: 4 }) // → 2
  ```
  */
 export function lineAt({
-  sourceText,
+  lineStarts,
   offset,
 }: LineAtParams,): number {
-  /**
-   Accumulator initialised to 1 because callers expect 1-indexed line numbers.
-   */
-  let line = 1;
-  for (let loopIndex = 0; loopIndex < offset; loopIndex++) {
-    if (sourceText[loopIndex]
-      === '\n')
-      line++;
-  }
-  return line;
+  return lineIndexOf({
+    lineStarts,
+    offset,
+  },) + 1;
 }

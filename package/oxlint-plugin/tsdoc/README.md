@@ -190,6 +190,8 @@ Files matching these extensions are skipped by all rules:
    comment lookup,
    TSDoc block parsing,
    and parse-result assembly
+- `tsdoc-fallback-comments.ts`:
+   end-line index of TSDoc comments found across export boundaries
 - `tsdoc-blocks.ts`:
    in-house scanner producing parsed `@param`,
   `@mutates`,

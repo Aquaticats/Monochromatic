@@ -571,8 +571,9 @@ use `mvm --backend beam exec` for a command.
    or `MVM_GCLOUD_DATA_DIR` naming a folder `ssh-keygen` may write to
 - An existing `gcloud` login and configured project,
    or `MVM_GCLOUD_PROJECT` naming the project id;
-   mvm runs the command and
-   never reads `gcloud`'s configuration file or handles its credential
+   mvm reads the project from `gcloud`'s active configuration and its
+   access token from `gcloud`'s own token database,
+   as the section below says
 - Cross-platform:
    no local hypervisor required
 
@@ -895,6 +896,10 @@ then on the cheapest offer:
 a virtual machine,
 or Beam's container sandbox from Beam's default Ubuntu image,
 neither of which keeps a new template of such a job.
+A command that needs the repository's build tools gets no Beam container,
+because its Ubuntu 22.04 is too old for the pinned `cargo`
+([what was seen](doc/what-a-beam-container-run-commit-starts-from.md#a-build-that-needs-the-pinned-tools));
+Beam's virtual machine costs the same.
 Google Cloud Run jobs have no run-commit port because a job has no standing
 filesystem between executions and refuses file push and pull,
 so the chain logs that reason and passes Cloud Run offers over.
@@ -1455,34 +1460,45 @@ separated by commas.
 
 Asked at every listing:
 
-- the enabled regions;
-- in each region,
-  the account's vCPU limit for the Standard families,
+- the enabled regions,
+  which also tells whether a sign-in still stands.
+
+Kept in one file per profile under `~/.local/share/mvm/aws`,
+readable and writable by its owner alone (mode `0600`),
+named by the digest of `MVM_AWS_PROFILE` so no account number,
+ARN,
+sign-in address or profile name reaches its name or content,
+and read anew after its age or after a refusal contradicts it
+(a copy that cannot be read anew stays in use unless the sign-in ended):
+
+- every instance type there is,
+  for a day,
+  from one question to `us-east-1` with `--include-unsupported-in-region`;
+- the on-demand price of Linux on shared hardware in each region,
+  for a day,
+  from the Price List Query API;
+- the spot price history of each region,
+  for five minutes,
+  since Amazon's Spot pricing page says its prices are updated every five
+  minutes;
+- the account's vCPU limit for the Standard families in each region,
   spot and on-demand,
+  for a quarter hour,
   each by its quota code from Service Quotas
   (the default of a quota when the applied value is not available);
   `mvm` holds no number of its own and asks for no raise,
-  and where both are zero it asks nothing more there;
-- in each region,
-  the spot price history from this moment on,
-  for the types the spot limit there allows,
-  where each type takes its latest price in its cheapest zone.
+  and where both are zero it asks nothing more there.
 
-Kept for a day beside the other price lists,
-and read anew after it
-(a copy that cannot be read anew stays in use):
-
-- every instance type there is,
-  as `aws-ec2-instance-types.json`,
-  from one question to `us-east-1` with `--include-unsupported-in-region`;
-- the on-demand price of Linux on shared hardware in each region,
-  as `aws-ec2-on-demand-<region>.json`,
-  from the Price List Query API.
+A refusal of Amazon's drops the kept answer it contradicts:
+a type gone drops the instance types,
+a limit of the account drops that region's quotas,
+and a spot price above what was asked drops that region's spot prices.
 
 A region offers a type when it names a price for it.
 Where a region's price list cannot be read,
 only the types with a spot price are listed there on demand,
 and a line says so.
+Every price line says the day it was read and how old it is.
 
 ### How long a listing takes
 
@@ -1492,8 +1508,9 @@ the first listing of a day starts `aws` 70 times
 (the regions,
 the instance types,
 and in each region two quotas,
-the spot prices and the price list)
-and a later one 52 times,
+the spot prices and the price list),
+and a later listing while the kept answers stand starts it once,
+for the regions,
 plus one for each quota whose default has to be asked.
 No more run at once than the computer has processors.
 
@@ -1501,7 +1518,8 @@ Measured against Amazon on 2026-12-25,
 one run each,
 from one computer with a load average between 65 and 95:
 41 s for a first listing of a day
-and 57 s for a later one.
+and 57 s for a later one
+before the answers were kept.
 The time there is mostly `aws` starting,
 three starts one after another,
 so it follows how busy the computer is;
@@ -1563,18 +1581,34 @@ kept open for a short while,
 so only the first of a row of calls asks Google Cloud where the machine stands
 ([what a call to a Google Cloud machine travels](doc/what-a-call-to-a-google-cloud-machine-travels.md)).
 
-`mvm --backend gcloud` drives the `gcloud` command,
-never a Compute Engine client library:
-the command owns the account credential in `gcloud`'s own configuration,
-which mvm never reads,
-and every diagnostic masks the project id to its first two letters and an ellipsis,
-as `bl...`.
-The command is chosen with `MVM_GCLOUD_COMMAND` in the same JSON-array form as
-`MVM_BEAM_COMMAND`,
-and defaults to `gcloud`.
-
+`mvm --backend gcloud` asks Compute Engine over HTTPS (`compute.googleapis.com`)
+for everything it only reads (instances,
+disks,
+zones,
+machine types,
+images and
+one machine,
+disk or region by name),
+and drives the `gcloud` command for
+writes,
+SSH,
+file transfer and tunnels;
+anything a read cannot answer this way falls back to `gcloud` with one line
+saying why,
+and `MVM_GCLOUD_COMMAND` names a stand-in command that every read goes through
+as before.
 The project is `MVM_GCLOUD_PROJECT` when set,
-otherwise the configured `gcloud` project read with `gcloud config get-value project`.
+otherwise the `core/project` of `gcloud`'s active configuration file,
+never starting `gcloud` for it;
+the access token is the active account's token in `gcloud`'s own
+`access_tokens.db` when it is valid for a few minutes more,
+otherwise mvm starts `gcloud auth print-access-token` once,
+which renews that database,
+and mvm stores no token of its own.
+Every diagnostic masks the project id to its first two letters and an ellipsis,
+as `bl...`,
+and no token,
+account or project id stands in a log line or error.
 There is no default region:
 every zone `gcloud compute zones list` answers is searched in its own order,
 and `--location` or `MVM_GCLOUD_ZONES` replaces that list with comma-separated or

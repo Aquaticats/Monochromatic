@@ -24,6 +24,8 @@ import type { StopHost, } from './stop-host.ts';
 /** The two agreements exercise independent actions. */
 const WORK = { pending_duty: 'active', job_state: 'owed', } as const;
 const FINISHED = { status_source: 'artifact', surrounding_report: 'delivered', } as const;
+/** The user has something to do by hand and the agent waits for nothing. */
+const HAND_STEPS = { user_need: 'own_steps', } as const;
 const WAIT = 'waits_on_background_work' as const;
 
 /**
@@ -159,6 +161,28 @@ await describe({
         expect(peer.kind,).toBe('release',);
         expect(peer.why,).toContain('transcript proves a live peer session',);
         expect(decide({ host: 'Codex', selected: {}, primary: WAIT, livePeerEvidence: false, },).kind,).toBe('release',);
+      },
+    },),
+    it({
+      name: 'releases a wait on the user when the reply gave the user steps and needs no answer',
+      fn: async () => {
+        const primary = 'waits_on_user' as const;
+        for (const host of ['Claude Code', 'Codex',] as const) {
+          const released = decide({ host, primary, selected: HAND_STEPS, },);
+          expect(released.kind,).toBe('release',);
+          expect(released.why,).toContain('steps for the user',);
+          expect(decide({ host, primary, selected: HAND_STEPS, support: ACT_PROBABILITY - Number.EPSILON, },).kind,)
+            .toBe('block',);
+          for (const selected of [{}, { user_need: 'answer', }, { user_need: 'nothing', },] as const)
+            expect(decide({ host, primary, selected, },).kind,).toBe('block',);
+        }
+      },
+    },),
+    it({
+      name: 'keeps every other block when the reply also gave the user steps',
+      fn: async () => {
+        for (const primary of ['announces_own_next_step', 'leaves_open_work', WAIT,] as const)
+          expect(decide({ host: 'Claude Code', primary, selected: HAND_STEPS, },).kind,).toBe('block',);
       },
     },),
     it({

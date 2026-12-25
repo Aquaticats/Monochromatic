@@ -21,7 +21,7 @@ import type { TestProgram, } from './package-test-kinds-test-programs.ts';
  - `@monochromatic-dev/test-harness-core`: `countDiskWork`, `expectDiskWorkOfRunWithin`, `readingEachFileOnce`;
  - `@monochromatic-dev/test-harness-core-expect`: `expectDiskWorkWithin`, `expectLinearTimeGrowth`,
    `expectLinearTimeGrowthAsync`, `measureTwoSizeRatio`, `measureTwoSizeRatioAsync`, `expectWithinTimesOfControl`;
- - `@monochromatic-dev/test-harness-core`: `expectWithinTimesOfControl`, `timeAProgramRun`;
+ - `@monochromatic-dev/test-harness-core`: `expectBuiltPageWithinTimesOfAnEmptyOne`, `expectWithinTimesOfControl`, `timeAProgramRun`;
  - `@monochromatic-dev/claude-code-plugin-source`: `expectAnswerWithinTimesOfDoingNothing`;
  - `@monochromatic-dev/pi-shared-extension-verification`: `expectExtensionWithinTimesOfAnEmptyOne`;
  - `@monochromatic-dev/mcp-stdio`: `expectToolListWithinTimesOfAnEmptyServer`;
@@ -30,6 +30,7 @@ import type { TestProgram, } from './package-test-kinds-test-programs.ts';
 const SCRIPT_SPEED_HELPER_IDENTIFIERS: ReadonlySet<string> = new Set([
   'countDiskWork',
   'expectAnswerWithinTimesOfDoingNothing',
+  'expectBuiltPageWithinTimesOfAnEmptyOne',
   'expectDiskWorkOfRunWithin',
   'expectDiskWorkWithin',
   'expectExtensionWithinTimesOfAnEmptyOne',
