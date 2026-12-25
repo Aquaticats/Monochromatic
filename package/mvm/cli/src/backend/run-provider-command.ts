@@ -38,6 +38,10 @@ export type ProviderCommandAnswer = {
    Whether this call's deadline or abort signal ended the command.
    */
   readonly timedOut: boolean;
+  /**
+   Name of the signal that ended the command, when one did.
+   */
+  readonly signalName?: string;
 };
 
 /**
@@ -76,10 +80,15 @@ function failureAnswer({
     },);
   }
   if (error instanceof SubprocessError) {
+    /**
+     Signal that ended the command, or empty text when none did.
+     */
+    const signalName = ((typeof error.signalName) === 'string') ? error.signalName : '';
     return {
       stderr: error.stderr,
       stdout: error.stdout,
       ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
+      ...((signalName === '') ? {} : { signalName, }),
       timedOut: error.isCanceled,
     };
   }
