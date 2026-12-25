@@ -366,6 +366,14 @@ and rent again when work is ready:
 idle time is billed,
 and a spot machine's reclaim risk rises with time.
 
+CPF:
+Rent the size at which the whole job costs least:
+price times time,
+setup included;
+at equal cost the faster.
+A compile that fills 16 processors gets 16,
+a job that mostly waits the smallest.
+
 BG1:
 Conserve every resource,
 free ones too:
