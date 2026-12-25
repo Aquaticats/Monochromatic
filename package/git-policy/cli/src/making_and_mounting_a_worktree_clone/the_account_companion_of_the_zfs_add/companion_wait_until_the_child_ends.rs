@@ -21,7 +21,6 @@
 //! clearInterval(notice);
 //! ```
 
-use super::companion_parent_run::FORK_RETRY_PAUSE;
 use super::companion_process_calls::{
     Exit,
     pause,
@@ -34,6 +33,12 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// How long the parent pauses before it looks again where the kernel will not wake it:
+/// no pid descriptor could be had,
+/// or the `poll` on it was refused.
+/// The same pause a refused `fork` of this check takes.
+const LOOK_AGAIN_PAUSE: Duration = Duration::from_millis(50);
 
 /// What:
 ///  When a wait that goes on says so,
@@ -101,10 +106,10 @@ pub(super) fn wait_until_the_child_ends(
         match &descriptor {
             Some(handle) => {
                 if ready_within(handle, until_the_line).is_err() {
-                    pause(FORK_RETRY_PAUSE);
+                    pause(LOOK_AGAIN_PAUSE);
                 }
             }
-            None => pause(until_the_line.min(FORK_RETRY_PAUSE)),
+            None => pause(until_the_line.min(LOOK_AGAIN_PAUSE)),
         }
     }
 }

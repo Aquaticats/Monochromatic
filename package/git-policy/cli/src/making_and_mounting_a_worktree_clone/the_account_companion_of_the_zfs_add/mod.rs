@@ -80,11 +80,6 @@
 //! - `companion_child.rs`:
 //!   the child's sequence and its records.
 //!
-//! - `companion_wait_until_the_child_ends.rs`:
-//!   the parent's wait,
-//!   which has no deadline,
-//!   and when it says that it is still waiting.
-//!
 //! - `companion_settings.rs`:
 //!   the three settings the skip line prints.
 //!
@@ -96,6 +91,11 @@
 //!   the fork,
 //!   the pid descriptor,
 //!   the kill and the ending a wait answers.
+//!
+//! - `companion_wait_until_the_child_ends.rs`:
+//!   the parent's wait,
+//!   which has no deadline,
+//!   and when it says that it is still waiting.
 //!
 //! - `companion_parent_verdict.rs`:
 //!   what one ended run means for the add.
