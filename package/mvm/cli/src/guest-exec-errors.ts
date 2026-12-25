@@ -7,6 +7,8 @@
 
 import { NamedError, } from '@monochromatic-dev/named-error-core/ts';
 
+import { excerptOfCommandOutput, } from './backend/command-output-excerpt.ts';
+
 /* oxlint-disable unicorn/custom-error-definition -- Every class here takes its name from `NamedError`, which derives it from the concrete class, so no literal is left to check; `doc/troubleshooting/oxlint-custom-error-name.md` records why the rule cannot be satisfied here. */
 
 //region Discarded results
@@ -36,32 +38,19 @@ export type DiscardedGuestResult = {
 };
 
 /**
- Longest part of a discarded output stream quoted in an error message.
- */
-const EXCERPT_CHARACTERS = 2_000;
-
-/**
- Shortens captured output for an error message.
+ Shortens captured output for an error message, keeping its beginning and end.
 
  @param text - Captured output
 
- @returns `text`, or its first {@link EXCERPT_CHARACTERS} characters with a note that more followed
+ @returns `text`, or its two ends with the number of characters left out
 
  @example
  ```ts
- excerpt('short'); // => 'short'
+ excerptOfCommandOutput('short'); // => 'short'
  ```
  */
 function excerpt(text: string,): string {
-  if (text.length <= EXCERPT_CHARACTERS) {
-    return text;
-  }
-  return `${
-    text.slice(
-      0,
-      EXCERPT_CHARACTERS,
-    )
-  }... (${String(text.length - EXCERPT_CHARACTERS,)} more characters)`;
+  return excerptOfCommandOutput(text,);
 }
 
 /**
