@@ -52,7 +52,7 @@ use std::sync::Arc;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReadonlyArray } from 'typescript';
+/// type ModelRc<Row> = { readonly rows: readonly Row[] };
 /// ```
 use slint::ModelRc;
 /// Slint's own text type.
