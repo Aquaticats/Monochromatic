@@ -852,34 +852,34 @@ fn a_source_change_during_a_reading_reads_the_list_again() {
         .to_owned();
     let root = home.join(".mozilla/firefox");
     let profiles_ini = root.join("profiles.ini");
-    let personal_compatibility = root.join("personal/compatibility.ini");
-    let compatibility_text = std::fs::read_to_string(&personal_compatibility).expect("read compatibility.ini");
+    let database_path = root.join("Profile Groups/fixture.sqlite");
+    let database_bytes = std::fs::read(&database_path).expect("read the fixture profile database");
     show_and_close(&mut server, "https://example.test/during-reading-start", "Firefox · Personal", &[]);
     let before = reads_again(&server);
     let late = root.join("late");
     std::fs::create_dir_all(&late).expect("make the new profile folder");
-    std::fs::remove_file(&personal_compatibility).expect("remove personal's compatibility file");
+    std::fs::remove_file(&database_path).expect("remove the fixture profile database");
     // What:     `Command::new("mkfifo")` runs the system program that makes a named pipe at the path.
-    // Why:      Reading the pipe blocks until the test writes into it, which holds the reading open.
+    // Why:      Copying the profile database blocks until the test writes into the pipe, which holds the reading open.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // execFileSync('mkfifo', [personalCompatibility]);
+    // execFileSync('mkfifo', [databasePath]);
     // ```
     let made = std::process::Command::new("mkfifo")
-        .arg(&personal_compatibility)
+        .arg(&database_path)
         .status()
         .expect("run mkfifo");
-    assert!(made.success(), "mkfifo failed for {}", personal_compatibility.display());
+    assert!(made.success(), "mkfifo failed for {}", database_path.display());
     std::fs::write(
         &profiles_ini,
         "[Profile0]\nName=Late\nIsRelative=1\nPath=late\n\
-         [Profile1]\nName=Personal\nIsRelative=1\nPath=personal\n",
+         [Profile1]\nName=Personal\nIsRelative=1\nPath=personal\nStoreID=fixture\n",
     )
-    .expect("list the new profile before personal");
-    // The reading opens the new profile's folder watch first, then waits on personal's named pipe.
-    let mut first_writer = open_writer_when_a_reading_waits(&personal_compatibility);
-    // The new profile's compatibility file appears while the reading still waits on personal's pipe.
+    .expect("list the new profile before the profile whose group database is read later");
+    // The reading opens the new profile's folder watch first, then waits on the profile database pipe.
+    let mut first_writer = open_writer_when_a_reading_waits(&database_path);
+    // The new profile's compatibility file appears while the reading still waits on the database pipe.
     std::fs::write(
         late.join("compatibility.ini"),
         format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
@@ -887,19 +887,19 @@ fn a_source_change_during_a_reading_reads_the_list_again() {
     .expect("write the new profile's compatibility file");
     // Wait past the half-second quiet time while the reading still waits on the pipe.
     std::thread::sleep(Duration::from_millis(2000));
-    // Let the reading go on by writing personal's source into the pipe and closing it.
+    // Let the reading go on by writing the database into the pipe and closing it.
     first_writer
-        .write_all(compatibility_text.as_bytes())
-        .expect("write the source into the named pipe");
+        .write_all(&database_bytes)
+        .expect("write the database into the named pipe");
     drop(first_writer);
     wait_for_a_reading(&mut server, before);
     let after_first = reads_again(&server);
     assert!(after_first > before, "the held reading did not finish:\n{}", server.server_log());
-    // The second reading reads personal's source again, so serve that named pipe once more.
-    let mut second_writer = open_writer_when_a_reading_waits(&personal_compatibility);
+    // The second reading reads the profile database again, so serve that named pipe once more.
+    let mut second_writer = open_writer_when_a_reading_waits(&database_path);
     second_writer
-        .write_all(compatibility_text.as_bytes())
-        .expect("write the source into the named pipe for the second reading");
+        .write_all(&database_bytes)
+        .expect("write the database into the named pipe for the second reading");
     drop(second_writer);
     wait_for_a_reading(&mut server, after_first);
     let after_second = reads_again(&server);

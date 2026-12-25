@@ -447,16 +447,16 @@ impl BrowserList {
                 followable,
             };
         };
-        // What:     `watch_as_read` watches one root and answers the handle to tell each folder before reading it.
-        // Why:      The watcher reads no folder itself; the reading below tells each folder it opens.
+        // What:     `watch_as_read_only_named_folders` watches one root and answers the handle to tell each folder before reading it,
+        //           without watching any folder that appears later by itself.
+        // Why:      The watcher reads no folder itself and must not watch a folder someone makes in the home folder;
+        //           the reading below tells each folder it opens.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const known = watcher.watchAsRead(homeDir());
+        // const known = watcher.watchAsReadOnlyNamedFolders(homeDir());
         // ```
-        let known: KnownFolders = watcher.watch_as_read(&gio::glib::home_dir());
-        // `BTreeSet::new()` is an empty set of paths already told to the watcher.
-        let mut already_told: BTreeSet<PathBuf> = BTreeSet::new();
+        let known: KnownFolders = watcher.watch_as_read_only_named_folders(&gio::glib::home_dir());
         // Start GIO's monitor before the first reading so a change during it is not lost.
         let gio_change_sender = change_sender.clone();
         if let Err(reason) = start_gio_monitor(gio_change_sender) {
@@ -494,13 +494,13 @@ impl BrowserList {
         // In TS you'd write (pseudocode):
         // ```ts
         // const initial = findChoicesWithBrowsers(initialBrowsers, (folder, role) => {
-        //   if (!followFolder(known, told, followed, folder, role)) failed = folder;
+        //   if (!followFolder(known, followed, folder, role)) failed = folder;
         // });
         // ```
         let initial = browser_discovery::find_choices_with_browsers(
             initial_browsers.clone(),
             &mut |folder: &Path, role: browser_discovery::SourceFolder| {
-                if !follow_folder(&known, &mut already_told, &mut initial_followed, folder, role)
+                if !follow_folder(&known, &mut initial_followed, folder, role)
                     && failed.is_none()
                 {
                     failed = Some(folder.to_path_buf());
@@ -563,7 +563,6 @@ impl BrowserList {
                 read_again_on_changes(
                     watcher,
                     known,
-                    already_told,
                     change_receiver,
                     current_for_thread,
                     followable_for_thread,
@@ -623,13 +622,12 @@ impl BrowserList {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function readAgainOnChanges(
-///   watcher, known, told, changes, current, followable, logged, followed, browsers,
+///   watcher, known, changes, current, followable, logged, followed, browsers,
 /// ): void;
 /// ```
 fn read_again_on_changes(
     _watcher: FolderWatcher,
     known: KnownFolders,
-    mut already_told: BTreeSet<PathBuf>,
     changes: mpsc::Receiver<ChangeToRead>,
     current: Arc<RwLock<Arc<Vec<Choice>>>>,
     followable: Arc<AtomicBool>,
@@ -669,7 +667,6 @@ fn read_again_on_changes(
                 let folder_browsers = registered_applications::web_browsers();
                 if !read_the_list(
                     &known,
-                    &mut already_told,
                     &followed,
                     folder_browsers.clone(),
                     &current,
@@ -699,7 +696,6 @@ fn read_again_on_changes(
                 }
                 if !read_the_list(
                     &known,
-                    &mut already_told,
                     &followed,
                     gio_browsers.clone(),
                     &current,
@@ -727,12 +723,11 @@ fn read_again_on_changes(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function readTheList(
-///   known, told, followed, browsers, current, followable, logged, lines,
+///   known, followed, browsers, current, followable, logged, lines,
 /// ): boolean;
 /// ```
 fn read_the_list(
     known: &KnownFolders,
-    already_told: &mut BTreeSet<PathBuf>,
     followed: &Arc<RwLock<Followed>>,
     browsers: BTreeMap<String, registered_applications::RegisteredApplication>,
     current: &Arc<RwLock<Arc<Vec<Choice>>>>,
@@ -741,6 +736,17 @@ fn read_the_list(
     lines: &mut LinesAboutChanges,
 ) -> bool {
     let began = Instant::now();
+    // What:     `followed_state` holds the write lock on the followed folders for the whole reading.
+    // Why:      A change made while this reading runs waits at that lock and is then judged against this reading's folders,
+    //           not the folders of the reading before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const followedState = followed.write();
+    // ```
+    let mut followed_state = followed
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut fresh_followed = Followed::default();
     let mut failed: Option<PathBuf> = None;
     // What:     Read the whole list, telling the watcher of any new folder and its role before reading it.
@@ -749,13 +755,13 @@ fn read_the_list(
     // In TS you'd write (pseudocode):
     // ```ts
     // const fresh = findChoicesWithBrowsers(browsers, (folder, role) => {
-    //   if (!followFolder(known, told, freshFollowed, folder, role)) failed = folder;
+    //   if (!followFolder(known, freshFollowed, folder, role)) failed = folder;
     // });
     // ```
     let fresh = browser_discovery::find_choices_with_browsers(
         browsers,
         &mut |folder: &Path, role: browser_discovery::SourceFolder| {
-            if !follow_folder(known, already_told, &mut fresh_followed, folder, role)
+            if !follow_folder(known, &mut fresh_followed, folder, role)
                 && failed.is_none()
             {
                 failed = Some(folder.to_path_buf());
@@ -771,9 +777,9 @@ fn read_the_list(
         log_cannot_follow(logged_fallback, &folder.display().to_string());
         return false;
     }
-    *followed
-        .write()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = fresh_followed;
+    *followed_state = fresh_followed;
+    // `drop(followed_state)` lets the watcher callback read the folders this reading found.
+    drop(followed_state);
     let elapsed: Duration = began.elapsed();
     let rows = fresh.len();
     // What:     Replace the shared list under the write lock.
@@ -959,11 +965,10 @@ fn log_cannot_follow(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function followFolder(known: KnownFolders, told: Set<string>, folder: string): boolean;
+/// function followFolder(known: KnownFolders, followed: Followed, folder: string): boolean;
 /// ```
 fn follow_folder(
     known: &KnownFolders,
-    already_told: &mut BTreeSet<PathBuf>,
     followed: &mut Followed,
     folder: &Path,
     role: browser_discovery::SourceFolder,
@@ -993,13 +998,14 @@ fn follow_folder(
     // followed.record(folder, role, target === folder);
     // ```
     followed.record(folder, role, target == folder);
-    if already_told.contains(target) {
-        return !known.was_refused();
-    }
+    // What:     Ask the watcher about `target` on every reading, whether it is still watched or needs its watch again.
+    // Why:      A folder swapped out and back loses its watch, and only the watcher knows which watches stand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const watched = known.aboutToList(target);
+    // ```
     let watched = known.about_to_list(target);
-    if watched {
-        already_told.insert(target.to_path_buf());
-    }
     return watched && !known.was_refused();
 }
 

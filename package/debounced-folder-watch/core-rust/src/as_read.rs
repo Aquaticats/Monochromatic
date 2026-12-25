@@ -334,6 +334,16 @@ impl Watched {
         watcher: &mut RecommendedWatcher,
         path: PathBuf,
     ) -> bool {
+        // What:     `matches!` asks which variant `self.appeared` holds; `OnlyWhenNamed` leaves with no watch.
+        // Why:      A folder made in the home folder, such as a `git clone`, must add no watch when only named folders are followed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.appeared === 'onlyWhenNamed') return false;
+        // ```
+        if matches!(self.appeared, AppearedFolders::OnlyWhenNamed) {
+            return false;
+        }
         // `symlink_metadata` does not follow a link, as the walk does not.
         if self.covers(&path) {
             return false;
