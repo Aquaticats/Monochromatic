@@ -170,6 +170,20 @@ impl Controller {
         } else {
             None
         };
+        // A place known only by hash comes back after the walk when no sealed name is preferred over it.
+        if selected.is_none() {
+            let place: crate::controller_music_folder::SessionPlace =
+                crate::controller_music_folder::SessionPlace::load();
+            if !place.holds_sealed_track
+                && let Some(last) = place.last_place.as_ref()
+            {
+                self.music_folder_start.place_awaiting_the_walk = Some((
+                    crate::controller_music_folder::AwaitedTrack::Hash(last.track.clone()),
+                    last.position_secs,
+                    false,
+                ));
+            }
+        }
         let (events_tx, events_rx) = std::sync::mpsc::channel::<RestoreEvent>();
         let wake = std::thread::current();
         self.peaks.begin_listing();

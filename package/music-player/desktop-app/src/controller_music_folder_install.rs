@@ -102,28 +102,13 @@ impl Controller {
             if !session_is_newer {
                 return in_folder;
             }
-            if let Some(saved) = place.saved_track(root) {
-                return (Some(saved), place.position_secs);
-            }
             if place.holds_sealed_track {
                 return (None, place.position_secs);
             }
             return in_folder;
         }
         if place.written_at_nanos.is_some() {
-            let saved_matches: bool = answer.saved_folder_is_opened
-                && match (place.saved_track(root), selected.as_ref()) {
-                    (Some(saved), Some(chosen)) => {
-                        let chosen_abs: PathBuf = if chosen.is_relative() {
-                            root.join(chosen)
-                        } else {
-                            chosen.clone()
-                        };
-                        saved == chosen_abs
-                    }
-                    (_, None) => true,
-                    _ => false,
-                };
+            let saved_matches: bool = answer.saved_folder_is_opened && selected.is_none();
             if !saved_matches {
                 return (selected, 0.0);
             }
@@ -282,7 +267,7 @@ impl Controller {
             Some(state) if !place.visited_since => state.written_at_nanos,
             _ => 0,
         };
-        let with_a_name: u64 = if place.selected.is_some() || place.holds_sealed_track {
+        let with_a_name: u64 = if place.holds_sealed_track {
             place.written_at_nanos.unwrap_or(0)
         } else {
             0

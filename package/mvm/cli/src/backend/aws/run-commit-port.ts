@@ -1,0 +1,154 @@
+/**
+ The AWS port of the provider-neutral `run-commit` core: a fresh machine made
+ through the same create `mvm --backend aws create` uses, a root command
+ streamed over Session Manager, a file pull that reads as root, and a destroy
+ that leaves no machine, launch template, schedule or kept template.
+
+ No template is kept between runs, as `keepingNoNewTemplate` says of a port
+ that keeps nothing: the machine starts fresh each time, and no image or disk
+ is made.
+
+ @module
+ */
+
+import { VM_PREFIX, } from '../../config.ts';
+import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
+import type {
+  RunCommitAttempt,
+  RunCommitPort,
+} from '../run-commit/port.ts';
+import {
+  guestCommandOutcomeOf,
+  type GuestCommandOutcome,
+} from '../run-commit/connection-lost.ts';
+import type { CreatedMachine, } from '../types.ts';
+import { awsCreate, } from './create.ts';
+import { awsDestroy, } from './destroy.ts';
+import { validateAwsName, } from './machine-name.ts';
+import {
+  isRecoverableAwsRunCommitFailure,
+} from './run-commit-failure.ts';
+import { pullFileFromAwsMachine, } from './run-commit-pull.ts';
+import { streamAwsCommand, } from './run-commit-stream.ts';
+
+//region Port
+
+/**
+ Builds one AWS `run-commit` port.
+
+ @returns the port
+
+ @example
+ ```ts
+ const port = createAwsRunCommitPort();
+ ```
+ */
+export function createAwsRunCommitPort(): RunCommitPort {
+  return {
+    kind: 'aws',
+    async createMachine(request,): Promise<CreatedMachine> {
+      return await awsCreate({
+        ...((request.location === undefined) ? {} : { location: request.location, }),
+        ...((request.memoryGiB === undefined) ? {} : { memoryGiB: request.memoryGiB, }),
+        name: request.name,
+        ...((request.needs === undefined) ? {} : { needs: request.needs, }),
+        ...((request.vcpus === undefined) ? {} : { vcpus: request.vcpus, }),
+      },);
+    },
+    createTemplate(): Promise<void> {
+      // The machine starts fresh each run: AWS keeps no template between runs.
+      return Promise.resolve();
+    },
+    async destroyMachine({ name, },): Promise<void> {
+      await awsDestroy({ word: name, },);
+    },
+    fullNameOf(name: string,): string {
+      return `${VM_PREFIX}${name}`;
+    },
+    isRecoverableCreateFailure(error: unknown,): boolean {
+      return isRecoverableAwsRunCommitFailure(error,);
+    },
+    listTemplates(): Promise<readonly string[]> {
+      // The machine starts fresh each run: no template stands to list.
+      return Promise.resolve([],);
+    },
+    mayStillStandSentence(name: string,): string {
+      return machineMayStillStandSentence({
+        kind: 'aws',
+        name,
+      },);
+    },
+    async pullFile({
+      guestPath,
+      name,
+    },): Promise<Buffer> {
+      return await pullFileFromAwsMachine({
+        guestPath,
+        name,
+      },);
+    },
+    recordsOwnMachine: true,
+    removeTemplate(): Promise<void> {
+      // The machine starts fresh each run: AWS keeps no template between runs.
+      return Promise.resolve();
+    },
+    async streamCommand({
+      name,
+      signal,
+      words,
+    },): Promise<number> {
+      return await streamAwsCommand({
+        name,
+        ...((signal === undefined) ? {} : { signal, }),
+        words,
+      },);
+    },
+    async streamCommandOutcome({
+      name,
+      signal,
+      words,
+    },): Promise<GuestCommandOutcome> {
+      /**
+       Exit status the streamed command reported.
+       */
+      const code = await streamAwsCommand({
+        name,
+        ...((signal === undefined) ? {} : { signal, }),
+        words,
+      },);
+      return guestCommandOutcomeOf({
+        code,
+        detail: `aws ssh exited ${String(code,)}`,
+      },);
+    },
+    templateBeforeCommand: true,
+    validateName(name: string,): void {
+      validateAwsName(name,);
+    },
+  };
+}
+
+/**
+ One ordered AWS attempt of the core for a direct `--backend aws` run, with the
+ caller's floors, needs and regions.
+
+ @param create - create arguments from the run-commit command
+
+ @returns the single AWS attempt
+
+ @example
+ ```ts
+ const attempt = awsRunCommitAttempt({ vcpus: 4 });
+ ```
+ */
+export function awsRunCommitAttempt(
+  create: RunCommitAttempt['create'] = {},
+): RunCommitAttempt {
+  return {
+    create,
+    port: createAwsRunCommitPort(),
+    provider: 'aws',
+  };
+}
+
+//endregion Port
