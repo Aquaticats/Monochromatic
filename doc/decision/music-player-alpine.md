@@ -307,7 +307,13 @@ restored with `actions/cache/restore` and saved with `actions/cache/save`
   so the entry stays above the 650 MB guide in `doc/decision/ci-caching.md`;
   the pair costs about 1.9 GB of the repository cap,
   which that document's budget now lists.
-- The local equivalent is `mise run //package/music-player/desktop-app:test:alpine`.
+- The local equivalent is `pants --no-pantsd export-codegen //package/music-player/desktop-app:test.alpine`.
+  It mounts the repository's whole `package/` folder read-only at `/package`,
+  as the release's Alpine jobs do,
+  and builds from `/package/music-player/desktop-app`.
+  (Until commit `a7d650b6c1f`,
+  2026-12-19,
+  it was the `mise` task `test:alpine`.)
 
 Measured on branch pushes of 2026-10-15 (the repository cap is 10 GB):
 

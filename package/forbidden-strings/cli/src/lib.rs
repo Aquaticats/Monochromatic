@@ -24,8 +24,6 @@ mod frx_load;
 /// Registers the `frx_scan` child module:
 ///  the forbidden-regex line scan.
 mod frx_scan;
-/// Registers the streaming file read and scan that keeps one large file from staying whole in memory.
-mod streaming_file_scan;
 /// Registers the working-tree discovery the walk's tracked-file union reads through.
 mod git_working_tree;
 /// Registers the `rules` child module.
@@ -45,6 +43,8 @@ mod rule;
 mod scan_finding;
 /// Registers the rules compilation and file listing that run side by side at startup.
 mod startup_work;
+/// Registers the streaming file read and scan that keeps one large file from staying whole in memory.
+mod streaming_file_scan;
 /// Registers the `walk` child module.
 mod walk;
 /// Public findings contain only source locations and non-secret rule identities.

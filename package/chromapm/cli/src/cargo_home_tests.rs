@@ -37,10 +37,7 @@ fn falls_back_to_home_dot_cargo() {
     let root = scratch();
     let home = root.path().join("home");
     let home_text = home.to_string_lossy().into_owned();
-    assert_eq!(
-        cargo_home(None, Some(home_text)),
-        Some(home.join(".cargo"))
-    );
+    assert_eq!(cargo_home(None, Some(home_text)), Some(home.join(".cargo")));
 }
 
 /// An empty `CARGO_HOME` counts as unset.

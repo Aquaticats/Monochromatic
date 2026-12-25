@@ -190,7 +190,9 @@ type WeakWindowSlot = std::rc::Weak<WindowSlot<ActivationWindow>>;
 ///  build a window and controller and connect the close signal that clears the slot.
 /// Why:
 ///  a named function with its inputs as parameters avoids a capturing closure.
-fn build_activation_window((activated, close_slot): (Application, WeakWindowSlot)) -> ActivationWindow {
+fn build_activation_window(
+    (activated, close_slot): (Application, WeakWindowSlot)
+) -> ActivationWindow {
     let (window, controller) = window::build_window(&activated);
     window.connect_close_request(move |_| {
         if let Some(slot) = close_slot.upgrade() {
