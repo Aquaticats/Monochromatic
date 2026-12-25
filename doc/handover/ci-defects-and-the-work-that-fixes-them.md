@@ -44,10 +44,6 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 Open branches,
 each with one writer and its own worktree under `.claude/worktrees/ci-*`:
 
-- `fix/ci-every-workflow-follows-the-repository-rules`:
-  the small workflows,
-  zizmor in the push checks,
-  this page.
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`:
   `test.unit` of every TypeScript package.
 - `refactor/music-player-release-steps-are-tested-programs`:
@@ -112,16 +108,25 @@ and none for a commit that is no longer the head.
 
 ## Main is red and does not say why
 
-- **No finished run on `main` shows these repairs yet**,
-  all of 2026-12-24:
+- **One check was red in the newest finished run on `main`** (51690219096,
+  2026-12-24T18:58-05:00):
   the container start sites test,
-  the clean-up of the `cargo-shadow` suite,
-  the Android device tests,
-  and jobs that turn red and name the check that failed.
-- **`unit-pi-shared-subagent-driver` is red on `main`**
-  since its tests fail when a user manager,
-  Podman or a container image is absent instead of passing.
-  The TypeScript branch gives the runner what they need.
+  repaired after that commit.
+  The other 34 passed,
+  the `cargo-shadow` suite and the Android app among them.
+  Run 51699631507 holds that repair and is red for another reason:
+  287 link-style errors in one new research page,
+  repaired in `git log -- doc/research/prior-art-for-a-local-secret-store-2026-12-24.md`.
+  The first run that holds both repairs has not finished.
+- **Every push run on `main` checks the whole tree**,
+  more than an hour each,
+  because no check finds the record of its last pass
+  (run 51690219096:
+  "19 run(s) read,
+  0 of 39 checks hold a record").
+  The search reads twenty runs,
+  and 57 runs that were replaced before they started lay between the last two finished ones.
+  In work.
 - **Four of 38 finished push runs passed** in that window (360 more were replaced while waiting,
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
@@ -145,8 +150,8 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
 - **The Android app's device tests did not compile**
   (`PeakSweepWorkerTest.kt:271`),
   which its new job in the push checks found on its first run.
-  Fixed on `main` (`ef12cd658fc`);
-  waiting for a run that shows the job green.
+  Fixed;
+  the job is green in run 51690219096.
 - **That job downloads what only the tests need on every run.**
   Saved with the rest,
   the Gradle cache entry is about 1.2 GB,
@@ -220,9 +225,11 @@ so each gap is confirmed before a test is written.
   because that job pushes.
   Not a defect;
   28 others were repaired on 2026-12-24.
-- **No workflow runs zizmor**,
-  though it is in the lock file.
-  In work.
+- **zizmor sees no program a step starts**,
+  so a write to `GITHUB_PATH` or a download inside one is not among its findings.
+  Its check runs in the push checks since 2026-12-24 and finds nothing in `.github/`.
+  Not a defect of ours;
+  those programs have tests.
 - **CodeQL reads no Rust**,
   though the repository holds 71 crates.
   Two attempts (run 51677196341) lost their runner at the same place,
