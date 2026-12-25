@@ -578,51 +578,46 @@ impl PostedToast {
         // ```ts
         // (input) => ...
         // ```
-        toast.Activated(&TypedEventHandler::<ToastNotification, IInspectable>::new(
-            move |_, args| {
-                // `.as_ref()` looks at the maybe-missing object; `.cast` asks it for the press's face.
-                let arguments = args
-                    .as_ref()
-                    // What:
-                    //     `.and_then(f)` goes on with a second step that can itself fail, only when the first succeeded.
-                    // Why:
-                    //     Each step may come up empty.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // await first().then(second)
-                    // ```
-                    .and_then(|object| return object.cast::<ToastActivatedEventArgs>().ok())
-                    .and_then(|activated| return activated.Arguments().ok())
-                    // What:
-                    //     `.map(f)` changes the value inside a `Result` or `Option` and leaves failure or nothing as it is; `.map_err(f)` changes only the failure.
-                    // Why:
-                    //     The arguments become an ordinary text.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // value === undefined ? undefined : f(value)
-                    // ```
-                    .map(|words| return words.to_string_lossy())
-                    // What:
-                    //     `.unwrap_or(x)` takes the value out of an `Option`, or `x` when there is none.
-                    // Why:
-                    //     A press without arguments counts as none.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // value ?? x
-                    // ```
-                    .unwrap_or_default();
-                pressed.pressed(arguments);
-                return Ok(());
-            },
-        ))?;
+        toast.Activated(&TypedEventHandler::<ToastNotification, IInspectable>::new(move |_, args| {
+            // `.as_ref()` looks at the maybe-missing object; `.cast` asks it for the press's face.
+            let arguments = args
+                .as_ref()
+                // What:
+                //     `.and_then(f)` goes on with a second step that can itself fail, only when the first succeeded.
+                // Why:
+                //     Each step may come up empty.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // await first().then(second)
+                // ```
+                .and_then(|object| return object.cast::<ToastActivatedEventArgs>().ok())
+                .and_then(|activated| return activated.Arguments().ok())
+                // What:
+                //     `.map(f)` changes the value inside a `Result` or `Option` and leaves failure or nothing as it is; `.map_err(f)` changes only the failure.
+                // Why:
+                //     The arguments become an ordinary text.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // value === undefined ? undefined : f(value)
+                // ```
+                .map(|words| return words.to_string_lossy())
+                // What:
+                //     `.unwrap_or(x)` takes the value out of an `Option`, or `x` when there is none.
+                // Why:
+                //     A press without arguments counts as none.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // value ?? x
+                // ```
+                .unwrap_or_default();
+            pressed.pressed(arguments);
+            return Ok(());
+        }))?;
         let dismissed = Arc::clone(self);
-        toast.Dismissed(&TypedEventHandler::<
-            ToastNotification,
-            ToastDismissedEventArgs,
-        >::new(move |_, args| {
+        toast.Dismissed(&TypedEventHandler::<ToastNotification, ToastDismissedEventArgs>::new(move |_, args| {
             let reason = args.as_ref().and_then(|event| return event.Reason().ok());
             // What:
             //     `Option<T>` is a value of type `T` or nothing; `Some(...)` is the case with a value.
@@ -648,24 +643,20 @@ impl PostedToast {
         // const copy = structuredClone(value);
         // ```
         let tag = self.tag.clone();
-        toast.Failed(
-            &TypedEventHandler::<ToastNotification, ToastFailedEventArgs>::new(move |_, args| {
-                let code = args
-                    .as_ref()
-                    .and_then(|event| return event.ErrorCode().ok());
-                // What:
-                //     `tracing::debug!` writes a log line with named values; `%value` writes it as readable text and `?value` in its debugging form.
-                // Why:
-                //     A toast Windows could not show leaves a line in the log.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // logger.debug({ value });
-                // ```
-                tracing::debug!(tag = %tag, ?code, "Windows could not show a toast");
-                return Ok(());
-            }),
-        )?;
+        toast.Failed(&TypedEventHandler::<ToastNotification, ToastFailedEventArgs>::new(move |_, args| {
+            let code = args.as_ref().and_then(|event| return event.ErrorCode().ok());
+            // What:
+            //     `tracing::debug!` writes a log line with named values; `%value` writes it as readable text and `?value` in its debugging form.
+            // Why:
+            //     A toast Windows could not show leaves a line in the log.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // logger.debug({ value });
+            // ```
+            tracing::debug!(tag = %tag, ?code, "Windows could not show a toast");
+            return Ok(());
+        }))?;
         return Ok(());
     }
 

@@ -15,6 +15,8 @@ use zbus::Connection;
 
 /// Imports the sorting of a bus error into the reason a caller can act on.
 use crate::linux::bus_errors::explain;
+/// Imports the reason a notification could not be had.
+use crate::what_every_system_shares::notification_error::NotificationError;
 /// Imports the service names,
 /// the signals and the question whether a service is there.
 use crate::linux::freedesktop::{
@@ -25,10 +27,6 @@ use crate::linux::freedesktop::{
     KUISERVER,
     has_owner,
 };
-/// Imports the poster that says why a job failed.
-use crate::linux::poster::Poster;
-/// Imports the action a click on a notification is called.
-use crate::linux::presses_on_a_notification::ACTION_OF_THE_BODY;
 /// Imports the two bus objects and the keys of the Pause button.
 use crate::linux::progress_messages::{
     ACTION_PAUSE,
@@ -36,8 +34,23 @@ use crate::linux::progress_messages::{
     FdoNotification,
     JobView,
 };
+/// Imports the app's words,
+/// what is shown,
+/// how it ends and what the person did.
+use crate::what_every_system_shares::progress_view::{
+    ProgressAction,
+    ProgressEnd,
+    ProgressLook,
+    ProgressView,
+};
 /// Imports the thread that reads the signals.
 use crate::linux::signal_listener::spawn_listener;
+/// Imports the poster that says why a job failed,
+/// and the action a click on a notification is called.
+use crate::linux::poster::{
+    ACTION_OF_THE_BODY,
+    Poster,
+};
 /// Imports what hears a click on a notification itself.
 use crate::what_every_system_shares::body_clicks;
 /// Imports the words of one notification.
@@ -47,17 +60,6 @@ use crate::what_every_system_shares::notice::{
     Notice,
     Sound,
     Urgency,
-};
-/// Imports the reason a notification could not be had.
-use crate::what_every_system_shares::notification_error::NotificationError;
-/// Imports the app's words,
-/// what is shown,
-/// how it ends and what the person did.
-use crate::what_every_system_shares::progress_view::{
-    ProgressAction,
-    ProgressEnd,
-    ProgressLook,
-    ProgressView,
 };
 
 /// Something a listener heard about an indicator.
@@ -313,6 +315,7 @@ impl ProgressNotification {
                 title: self.look.title.clone(),
                 body: message.to_string(),
                 urgency: Urgency::Normal,
+                channel: None,
                 sound: Sound::Allowed,
                 lifetime: Lifetime::GoesByItself,
                 buttons: Vec::new(),
@@ -350,11 +353,7 @@ impl ProgressNotification {
                 path,
             } => {
                 // `.is_some_and(...)` is "there is one, and it passes this test".
-                if !self
-                    .job
-                    .as_ref()
-                    .is_some_and(|job| return job.owns(sender, path))
-                {
+                if !self.job.as_ref().is_some_and(|job| return job.owns(sender, path)) {
                     tracing::debug!(sender = %sender, path = %path, "job signal ignored: not our job");
                     return None;
                 }
@@ -370,11 +369,7 @@ impl ProgressNotification {
                 key,
             } => {
                 // `*id` reads the number behind the reference.
-                if !self
-                    .notification
-                    .as_ref()
-                    .is_some_and(|open| return open.owns(sender, *id))
-                {
+                if !self.notification.as_ref().is_some_and(|open| return open.owns(sender, *id)) {
                     tracing::debug!(id, "action ignored: not our notification");
                     return None;
                 }
@@ -397,16 +392,9 @@ impl ProgressNotification {
                 id,
                 reason,
             } => {
-                let ours = self
-                    .notification
-                    .as_ref()
-                    .is_some_and(|open| return open.owns(sender, *id));
+                let ours = self.notification.as_ref().is_some_and(|open| return open.owns(sender, *id));
                 if !ours || (*reason != CLOSED_BY_USER && *reason != CLOSED_BY_EXPIRY) {
-                    tracing::debug!(
-                        id,
-                        reason,
-                        "close signal ignored: not ours or not a user action"
-                    );
+                    tracing::debug!(id, reason, "close signal ignored: not ours or not a user action");
                     return None;
                 }
                 // An update that was under way at the dismissal may have shown the notification again, under the same

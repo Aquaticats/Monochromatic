@@ -5,7 +5,6 @@
 
 use zbus::Variant;
 
-use super::*;
 use crate::linux::freedesktop::{
     Backend,
     BusSignal,
@@ -13,9 +12,8 @@ use crate::linux::freedesktop::{
     NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_PATH,
 };
-use crate::linux::progress_messages::*;
-use crate::linux::signal_listener::spawn_listener;
 use crate::what_every_system_shares::notice::AppIdentity;
+use crate::linux::progress_messages::*;
 use crate::what_every_system_shares::progress_view::{
     PauseWords,
     ProgressAction,
@@ -23,6 +21,8 @@ use crate::what_every_system_shares::progress_view::{
     ProgressLook,
     ProgressView,
 };
+use crate::linux::signal_listener::spawn_listener;
+use super::*;
 
 /// An invented title.
 const TITLE: &str = "Copying files";
@@ -287,12 +287,8 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
         }),
         move |signal| return sender.send(signal).is_ok(),
     );
-    shown
-        .open(&view(10, "1 of 10", false))
-        .expect("the notification opens");
-    shown
-        .update(&view(20, "2 of 10", false))
-        .expect("it is replaced");
+    shown.open(&view(10, "1 of 10", false)).expect("the notification opens");
+    shown.update(&view(20, "2 of 10", false)).expect("it is replaced");
     crate::linux::dbus_step_bound::step(service.emit_signal(
         None::<&str>,
         NOTIFICATIONS_PATH,
@@ -302,16 +298,10 @@ fn the_indicator_falls_back_to_a_notification_reads_its_own_button_and_closes() 
         &(2_u32, ACTION_PAUSE),
     ))
     .expect("the press is sent");
-    let signal = receiver
-        .recv_timeout(METHOD_TIMEOUT)
-        .expect("the press is forwarded");
+    let signal = receiver.recv_timeout(METHOD_TIMEOUT).expect("the press is forwarded");
     assert_eq!(shown.read(&signal), Some(ProgressAction::PauseAsked));
     shown.close(&ProgressEnd::Finished).expect("it closes");
-    assert_eq!(
-        shown.read(&signal),
-        None,
-        "a press after the close is not ours"
-    );
+    assert_eq!(shown.read(&signal), None, "a press after the close is not ours");
     assert_eq!(calls.lock().expect("not poisoned").len(), 2);
     assert_eq!(*closed.lock().expect("not poisoned"), vec![2]);
 }
@@ -343,13 +333,9 @@ fn a_dismissal_an_update_overtook_is_read_and_the_new_notification_is_taken_away
     let bus = PrivateBus::start();
     let (service, _calls, closed) = bus.serve_recording_closes(Default::default(), &["actions"]);
     let (mut shown, receiver) = indicator_on(&bus);
-    shown
-        .open(&view(10, "1 of 10", false))
-        .expect("the notification opens");
+    shown.open(&view(10, "1 of 10", false)).expect("the notification opens");
     // The recording service answers the replacement with the second id, as for a notification that was gone.
-    shown
-        .update(&view(20, "2 of 10", false))
-        .expect("it is replaced");
+    shown.update(&view(20, "2 of 10", false)).expect("it is replaced");
     crate::linux::dbus_step_bound::step(service.emit_signal(
         None::<&str>,
         NOTIFICATIONS_PATH,
@@ -358,15 +344,9 @@ fn a_dismissal_an_update_overtook_is_read_and_the_new_notification_is_taken_away
         &(1_u32, CLOSED_BY_USER),
     ))
     .expect("the dismissal is sent");
-    let signal = receiver
-        .recv_timeout(METHOD_TIMEOUT)
-        .expect("the dismissal is forwarded");
+    let signal = receiver.recv_timeout(METHOD_TIMEOUT).expect("the dismissal is forwarded");
     assert_eq!(shown.read(&signal), Some(ProgressAction::Dismissed));
-    assert_eq!(
-        *closed.lock().expect("not poisoned"),
-        vec![2],
-        "the new notification is taken away"
-    );
+    assert_eq!(*closed.lock().expect("not poisoned"), vec![2], "the new notification is taken away");
 }
 
 /// A server that keeps the id shows the dismissed notification again with the update that overtook the dismissal,
@@ -376,9 +356,7 @@ fn a_dismissal_takes_away_what_an_update_may_have_shown_again() {
     let bus = PrivateBus::start();
     let (service, _calls, closed) = bus.serve_recording_closes(Default::default(), &["actions"]);
     let (mut shown, receiver) = indicator_on(&bus);
-    shown
-        .open(&view(10, "1 of 10", false))
-        .expect("the notification opens");
+    shown.open(&view(10, "1 of 10", false)).expect("the notification opens");
     crate::linux::dbus_step_bound::step(service.emit_signal(
         None::<&str>,
         NOTIFICATIONS_PATH,
@@ -387,9 +365,7 @@ fn a_dismissal_takes_away_what_an_update_may_have_shown_again() {
         &(1_u32, CLOSED_BY_USER),
     ))
     .expect("the dismissal is sent");
-    let signal = receiver
-        .recv_timeout(METHOD_TIMEOUT)
-        .expect("the dismissal is forwarded");
+    let signal = receiver.recv_timeout(METHOD_TIMEOUT).expect("the dismissal is forwarded");
     assert_eq!(shown.read(&signal), Some(ProgressAction::Dismissed));
     assert_eq!(*closed.lock().expect("not poisoned"), vec![1]);
 }
@@ -410,7 +386,5 @@ fn a_bus_with_no_notification_service_fails_the_open_and_is_not_tried_again() {
     );
     assert!(shown.open(&view(1, "1 of 10", false)).is_err());
     shown.forget();
-    shown
-        .update(&view(2, "2 of 10", false))
-        .expect("with nothing up an update does nothing");
+    shown.update(&view(2, "2 of 10", false)).expect("with nothing up an update does nothing");
 }

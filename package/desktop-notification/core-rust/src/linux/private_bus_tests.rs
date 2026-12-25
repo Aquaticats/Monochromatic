@@ -14,9 +14,7 @@ fn the_socket_path_stays_short_under_a_runtime_folder_of_the_largest_account_num
         .strip_prefix("unix:path=")
         .and_then(|rest| return rest.split(',').next())
         .expect("the address names the socket's path");
-    let name = Path::new(socket)
-        .file_name()
-        .expect("the socket has a name");
+    let name = Path::new(socket).file_name().expect("the socket has a name");
     let longest = socket_folder(
         Path::new(&format!("/run/user/{}", u32::MAX)),
         u32::MAX,
@@ -36,11 +34,7 @@ fn the_socket_path_stays_short_under_a_runtime_folder_of_the_largest_account_num
 fn a_start_that_fails_says_what_the_daemon_said() {
     let runtime = std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set");
     // An invented folder name long enough on its own to pass the limit.
-    let long = Path::new(&runtime).join(format!(
-        "too-long-{}-{}",
-        std::process::id(),
-        "x".repeat(SOCKET_PATH_LIMIT)
-    ));
+    let long = Path::new(&runtime).join(format!("too-long-{}-{}", std::process::id(), "x".repeat(SOCKET_PATH_LIMIT)));
     // Removed when the test unwinds, so no folder is left behind.
     let _left = Removed(long.clone());
     drop(PrivateBus::start_in(&long));

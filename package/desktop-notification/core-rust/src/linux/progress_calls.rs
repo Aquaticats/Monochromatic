@@ -40,10 +40,12 @@ use crate::linux::freedesktop::{
 };
 /// Imports the action a click on a notification is called,
 /// and its words.
-use crate::linux::presses_on_a_notification::{
+use crate::linux::poster::{
     ACTION_OF_THE_BODY,
     WORDS_FOR_THE_BODY,
 };
+/// Imports the question whether an app listens for that click.
+use crate::what_every_system_shares::body_clicks;
 /// Imports the two bus objects and the builders of what is sent to them.
 use crate::linux::progress_messages::{
     CAPABILITY_SUSPENDABLE,
@@ -55,8 +57,6 @@ use crate::linux::progress_messages::{
     notification_hints,
     terminate_arguments,
 };
-/// Imports the question whether an app listens for that click.
-use crate::what_every_system_shares::body_clicks;
 /// Imports the app's words,
 /// the view that is shown and the way a job ends.
 use crate::what_every_system_shares::progress_view::{

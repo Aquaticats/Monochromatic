@@ -17,21 +17,6 @@
 //! `poster`,
 //! `progress`.
 
-/// One toast:
-/// shown,
-/// shown again,
-/// updated,
-/// removed.
-mod posted_toast;
-/// Post,
-/// replace and withdraw.
-mod poster;
-/// The progress of a running job.
-mod progress;
-/// The app's registration and its undoing.
-mod registration;
-/// What a failed call of Windows means to the caller.
-mod toast_errors;
 /// What:
 ///     The XML of a toast and what its presses say.
 ///     `mod name;` takes in the file `name.rs` as a part of this folder;
@@ -45,7 +30,39 @@ mod toast_errors;
 /// import './name';
 /// ```
 mod toast_xml;
+/// What a failed call of Windows means to the caller.
+mod toast_errors;
+/// The app's registration and its undoing.
+mod registration;
+/// One toast:
+/// shown,
+/// shown again,
+/// updated,
+/// removed.
+mod posted_toast;
+/// Post,
+/// replace and withdraw.
+mod poster;
+/// The progress of a running job.
+mod progress;
 
+/// What:
+///     Offers the registration,
+///     which Windows alone needs.
+///     `pub use` passes a name on,
+///     so callers reach it from here and not from the file that declares it.
+/// Why:
+///     Windows alone needs a registration,
+///     so it is offered under `windows::`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { name } from './file';
+/// ```
+pub use registration::{
+    register,
+    unregister,
+};
 /// What:
 ///     Offers what every system has.
 ///     `pub use` passes a name on,
@@ -65,23 +82,6 @@ pub use poster::{
 pub use progress::{
     ProgressNotification,
     ProgressSignal,
-};
-/// What:
-///     Offers the registration,
-///     which Windows alone needs.
-///     `pub use` passes a name on,
-///     so callers reach it from here and not from the file that declares it.
-/// Why:
-///     Windows alone needs a registration,
-///     so it is offered under `windows::`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { name } from './file';
-/// ```
-pub use registration::{
-    register,
-    unregister,
 };
 
 /// What:

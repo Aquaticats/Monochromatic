@@ -6,8 +6,6 @@
 //! Every call here blocks its thread for a bounded time at most,
 //! so an app calls it from a thread of its own (`notifier_thread.rs`).
 
-/// Imports the map type that carries notification hints.
-use std::collections::HashMap;
 /// Imports the shared pointer through which a listener thread holds the callback and the id.
 use std::sync::Arc;
 /// Imports the number that the app's thread writes and a listener thread reads.
@@ -18,41 +16,35 @@ use std::sync::atomic::{
 /// Imports the handle of a button listener's thread.
 use std::thread::JoinHandle;
 
-/// Imports the connection,
-/// the proxy and the variant types of the D-Bus client.
+/// Imports the connection
+/// and the proxy types of the D-Bus client.
 use zbus::{
     Connection,
     Proxy,
-    Variant,
 };
 
-/// Imports the sorting of a bus error into the reason a caller can act on.
-use crate::linux::bus_errors::explain;
+/// Imports the hints that go with a `Notify` call.
+use crate::linux::hints_of_a_notify_call::hints;
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
 use crate::linux::dbus_step_bound::step;
 /// Imports the service's names,
 /// its signals and the lookup of who owns it.
 use crate::linux::freedesktop::{
     Backend,
+    BusSignal,
     NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_NAME,
     NOTIFICATIONS_PATH,
     owner_of,
 };
-/// Imports the action of a click on a notification itself,
-/// and what a signal means for the app.
-use crate::linux::presses_on_a_notification::{
-    ACTION_OF_THE_BODY,
-    WORDS_FOR_THE_BODY,
-    heard,
-};
-/// Imports the thread that reads the signals of a subscription.
-use crate::linux::signal_listener::{
-    spawn_listener_on_stream,
-    subscriber_stream,
-};
-/// Imports what hears a click on a notification itself.
-use crate::what_every_system_shares::body_clicks;
+/// Imports the sorting of a bus error into the reason a caller can act on.
+use crate::linux::bus_errors::explain;
+/// Imports the reason a notification could not be had.
+use crate::what_every_system_shares::notification_error::NotificationError;
+/// Imports the one warning of a poster.
+use crate::what_every_system_shares::one_warning::OneWarning;
+/// Imports what a press calls.
+use crate::what_every_system_shares::press::OnPress;
 /// Imports what the app says of itself and of one notification.
 use crate::what_every_system_shares::notice::{
     AfterPress,
@@ -60,15 +52,22 @@ use crate::what_every_system_shares::notice::{
     Lifetime,
     Notice,
     Permission,
-    Sound,
-    Urgency,
 };
-/// Imports the reason a notification could not be had.
-use crate::what_every_system_shares::notification_error::NotificationError;
-/// Imports the one warning of a poster.
-use crate::what_every_system_shares::one_warning::OneWarning;
-/// Imports what a press calls.
-use crate::what_every_system_shares::press::OnPress;
+/// Imports what hears a click on a notification itself.
+use crate::what_every_system_shares::body_clicks;
+/// Imports the thread that reads the signals of a subscription.
+use crate::linux::signal_listener::{
+    spawn_listener_on_stream,
+    subscriber_stream,
+};
+
+/// The action the specification calls when a notification itself is clicked;
+/// no server draws a button for it.
+pub(crate) const ACTION_OF_THE_BODY: &str = "default";
+
+/// Its words,
+/// for a server that lists it in a menu all the same.
+pub(crate) const WORDS_FOR_THE_BODY: &str = "Open";
 
 /// The expiry that means "never" in the specification;
 /// `i32` is the signed type the call takes.
@@ -174,10 +173,7 @@ impl Poster {
     /// which is what an app passes outside its tests.
     pub fn session(identity: AppIdentity) -> Poster {
         // `Box::new` puts the function on the heap so it fits the `Connect` type.
-        return Poster::on_bus(
-            identity,
-            Box::new(crate::linux::dbus_step_bound::connect_session),
-        );
+        return Poster::on_bus(identity, Box::new(crate::linux::dbus_step_bound::connect_session));
     }
 
     /// Whether the person lets the app notify them:
@@ -362,30 +358,17 @@ impl Poster {
             let number = Arc::clone(&shown.id);
             // Without a callback no button was offered, so none is one of ours.
             let keys: Vec<String> = match call {
-                Some(_) => notice
-                    .buttons
-                    .iter()
-                    .map(|button| return button.key.clone())
-                    .collect(),
+                Some(_) => notice.buttons.iter().map(|button| return button.key.clone()).collect(),
                 None => Vec::new(),
             };
             // `move |signal|` is a closure that takes what it uses with it.
             let started = spawn_listener_on_stream(stream, Backend::Notification, move |signal| {
-                return heard(
-                    signal,
-                    &owner,
-                    number.load(Ordering::SeqCst),
-                    &keys,
-                    call.as_ref(),
-                    stays,
-                );
+                return heard(signal, &owner, number.load(Ordering::SeqCst), &keys, call.as_ref(), stays);
             });
             match started {
                 Ok(handle) => shown.listener = Some(handle),
                 // `Err` is the failure case: the notification is up and its buttons go unheard.
-                Err(error) => {
-                    tracing::debug!(%error, "the notification's button listener could not start")
-                }
+                Err(error) => tracing::debug!(%error, "the notification's button listener could not start"),
             }
         }
         return Ok(());
@@ -445,40 +428,58 @@ fn subscribe(connection: &Connection) -> Option<(zbus::MessageStream, String)> {
     }
 }
 
-/// The hints of one `Notify` call.
-/// `<'a>` says the map borrows from `identity` and lives no longer than it.
-fn hints<'a>(
-    identity: &'a AppIdentity,
-    notice: &Notice,
-    actions: bool,
-) -> HashMap<&'static str, Variant<'a>> {
-    // `match` picks the byte the specification gives each level; `u8` because a wider number is refused.
-    let urgency: u8 = match notice.urgency {
-        Urgency::Low => 0,
-        Urgency::Normal => 1,
-    };
-    let mut made: HashMap<&'static str, Variant<'a>> = HashMap::from([
-        ("urgency", Variant::U8(urgency)),
-        (
-            "desktop-entry",
-            Variant::from(identity.desktop_entry.as_str()),
-        ),
-    ]);
-    if notice.sound == Sound::Silent {
-        made.insert("suppress-sound", Variant::Bool(true));
-    }
-    if notice.after_press == AfterPress::Stays && actions {
-        // A resident notification stays after its button was pressed.
-        made.insert("resident", Variant::Bool(true));
-    }
-    return made;
-}
-
 /// The `expire_timeout` of a lifetime.
 fn expiry(lifetime: Lifetime) -> i32 {
     return match lifetime {
         Lifetime::UntilWithdrawn => EXPIRY_NEVER,
         Lifetime::GoesByItself => EXPIRY_SERVER_DEFAULT,
+    };
+}
+
+/// Look at one signal and return whether to keep listening.
+/// Only a button of this notification,
+/// from the service itself,
+/// calls the app.
+/// `&[String]` is a borrowed list.
+fn heard(
+    signal: BusSignal,
+    owner: &str,
+    notification_id: u32,
+    keys: &[String],
+    on_press: Option<&OnPress>,
+    stays: bool,
+) -> bool {
+    return match signal {
+        // `{ sender, id, key }` takes the named fields out of the signal.
+        BusSignal::ActionInvoked {
+            sender,
+            id,
+            key,
+        } => {
+            if sender != owner || id != notification_id {
+                tracing::debug!(id, "action ignored: not our notification");
+                return true;
+            }
+            if key == ACTION_OF_THE_BODY {
+                body_clicks::clicked();
+                return stays;
+            }
+            let Some(call) = on_press.filter(|_| return keys.contains(&key)) else {
+                tracing::debug!(id, "action ignored: not a button of our notification");
+                return true;
+            };
+            tracing::info!(id, "a notification's button was pressed");
+            call(&key);
+            stays
+        }
+        BusSignal::NotificationClosed {
+            sender,
+            id,
+            ..
+        // `..` ignores the other fields.
+        } => !(sender == owner && id == notification_id),
+        // `_` is every other signal.
+        _ => true,
     };
 }
 

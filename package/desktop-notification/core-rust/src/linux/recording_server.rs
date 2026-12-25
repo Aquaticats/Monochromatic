@@ -18,11 +18,11 @@ use std::sync::{
 /// Imports the duration type of the service's reply delay.
 use std::time::Duration;
 
+/// Imports the stream extension that reads messages one at a time.
+use futures_util::StreamExt;
 /// Imports the private bus that the service is served on,
 /// and offers it beside the service.
 pub use crate::linux::private_bus::PrivateBus;
-/// Imports the stream extension that reads messages one at a time.
-use futures_util::StreamExt;
 /// Imports the connection,
 /// message stream and variant types of the D-Bus client.
 use zbus::{
@@ -59,6 +59,10 @@ pub struct Call {
     /// The desktop entry hint,
     /// when the call carried one.
     pub desktop_entry: Option<String>,
+    /// The `x-kde-appname` hint,
+    /// which names the notification's channel,
+    /// when the call carried one.
+    pub channel: Option<String>,
     /// Milliseconds until the notification expires,
     /// or the server default.
     pub expire_timeout: i32,
@@ -96,6 +100,9 @@ fn record(body: NotifyBody) -> Call {
     let desktop_entry = hints
         .get("desktop-entry")
         .and_then(|value| return String::try_from(value.clone()).ok());
+    let channel = hints
+        .get("x-kde-appname")
+        .and_then(|value| return String::try_from(value.clone()).ok());
     return Call {
         app_name,
         replaces_id,
@@ -106,6 +113,7 @@ fn record(body: NotifyBody) -> Call {
         hint_names,
         urgency,
         desktop_entry,
+        channel,
         expire_timeout,
     };
 }

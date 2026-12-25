@@ -655,11 +655,7 @@ impl ProgressNotification {
         // ```ts
         // if (this.up?.identifier !== signal.identifier) return undefined;
         // ```
-        if !self
-            .up
-            .as_ref()
-            .is_some_and(|indicator| return indicator.identifier == signal.identifier)
-        {
+        if !self.up.as_ref().is_some_and(|indicator| return indicator.identifier == signal.identifier) {
             tracing::debug!("answer ignored: not the indicator that is up");
             return None;
         }

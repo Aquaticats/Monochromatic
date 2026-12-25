@@ -227,6 +227,9 @@ class PlayerController(private val engine: AudioEngine) {
     /** Tab-order page of each load-order index, which turns "which page holds this track" into one read. */
     private var pageLookup: IntArray = IntArray(0)
 
+    /** How many lists were installed; see [PlayerUiState.installedList]. */
+    private var installedLists: Int = 0
+
     /** Stable identity of the page currently displayed by the UI. */
     private var selectedPageIdentity: String? = null
 
@@ -1187,6 +1190,7 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Adopts the URIs, queue, pages and page lookup of [built]. */
     private fun installParts(built: BuiltLibrary) {
+        installedLists += 1
         libraryUnavailable = false
         // The list's columns are what is known of each song's file; the playing song keeps its facts if it leaves.
         HeldTrackFacts.hold(this, (built.uris as? PackedUris)?.packed, playing = loadedUri)
@@ -3668,6 +3672,7 @@ class PlayerController(private val engine: AudioEngine) {
         /** Tab-order index of the page that holds the current track, or null when no track is current. */
         val playingPage: Int? = shown?.let { index -> pageOfLibraryIndex(index) }
         uiState = PlayerUiState(
+            installedList = installedLists,
             // What:     `pageLabels = pages.map { it.label }` passes the page-tab labels by
             //           name; `pages.map { it.label }` maps each `Page` to its `label`
             //           (implicit `it`).

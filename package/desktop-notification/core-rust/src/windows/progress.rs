@@ -611,8 +611,7 @@ impl ProgressNotification {
         };
         let (value, status) = bar(view);
         if open.paused != view.paused {
-            open.toast
-                .change(xml_of(&self.look, view.paused), Some((value, status)));
+            open.toast.change(xml_of(&self.look, view.paused), Some((value, status)));
             open.toast.show(true).map_err(explain)?;
             open.paused = view.paused;
             return Ok(());
@@ -680,6 +679,7 @@ impl ProgressNotification {
                 title: self.look.title.clone(),
                 body: message.clone(),
                 urgency: Urgency::Normal,
+                channel: None,
                 sound: Sound::Allowed,
                 lifetime: Lifetime::UntilWithdrawn,
                 buttons: Vec::new(),

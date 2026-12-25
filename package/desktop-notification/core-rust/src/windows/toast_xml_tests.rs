@@ -143,6 +143,7 @@ fn notice(
         title: title.to_string(),
         body: body.to_string(),
         urgency: Urgency::Normal,
+        channel: None,
         sound: Sound::Allowed,
         lifetime: Lifetime::GoesByItself,
         // What:
@@ -240,10 +241,7 @@ fn a_cut_keeps_whole_characters_and_is_marked() {
     // ```ts
     // expect(a).toEqual(b);
     // ```
-    assert!(
-        xml.contains("<text>ééé…</text><text>👍👍👍…</text>"),
-        "{xml}"
-    );
+    assert!(xml.contains("<text>ééé…</text><text>👍👍👍…</text>"), "{xml}");
     let whole = notice_xml(&long, false, Some(longest_text(&long)));
     assert!(!whole.contains('…'), "{whole}");
 }

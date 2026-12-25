@@ -361,9 +361,7 @@ pub fn may_show(id: &str) -> Result<(), NotificationError> {
     // `match` with `x if ...` picks the case by comparing; `_` is every other value.
     let why = match setting {
         value if value == NotificationSetting::Enabled => return Ok(()),
-        value if value == NotificationSetting::DisabledForApplication => {
-            "switched off for this app"
-        }
+        value if value == NotificationSetting::DisabledForApplication => "switched off for this app",
         value if value == NotificationSetting::DisabledForUser => "switched off for this person",
         value if value == NotificationSetting::DisabledByGroupPolicy => "switched off by policy",
         _ => "switched off by the app's manifest or another rule",
@@ -599,6 +597,9 @@ impl Poster {
         may_show(id)?;
         let stays = notice.after_press == AfterPress::Stays;
         // Low urgency waits in the notification center without a banner.
+        // `Critical` is posted as `Normal` is, with its banner: Windows' `urgent` scenario is left unused,
+        // because it breaks through only as the person's settings for the app allow.
+        // `notice.channel` is not read: channels are Linux only.
         let quietly = notice.urgency == Urgency::Low;
         // `None`: the texts are whole on the first try.
         let mut limit: Option<usize> = None;
@@ -623,11 +624,7 @@ impl Poster {
             // ```ts
             // list.map(f)
             // ```
-            let keys: Vec<String> = notice
-                .buttons
-                .iter()
-                .map(|button| return button.key.clone())
-                .collect();
+            let keys: Vec<String> = notice.buttons.iter().map(|button| return button.key.clone()).collect();
             let toast = PostedToast::new(
                 id,
                 tag.to_string(),

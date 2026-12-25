@@ -100,6 +100,9 @@ now being brought up to `main`:
   a crate release takes the tested commit and not whatever `main` holds,
   so nothing on `main` waits for a release and no release is refused because `main` moved
   ([why](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)).
+- `feat/monorepo-task-core-exec-every-test-task-is-run-or-says-why-not`:
+  the check for test tasks that no workflow runs,
+  and the first group of them.
 
 Next,
 not begun:
@@ -394,14 +397,18 @@ and names each one it left out.
   and Gradle then stops the build.
   In work.
 
-- **Six workflows that no longer exist on `main` are still active on GitHub**:
-  `can-a-github-runner-boot-a-virtual-machine.yml`,
-  `hosted-runner-container-gate-trial.yml`,
-  `hosted-runner-specimen.yml`,
-  `pants-ci-probe.yml`,
-  `probe-403-again.yml`,
-  `probe-release-403.yml`.
-  Open.
+- **Many tests and checks run in no workflow**
+  ([the list of 2026-12-24](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).
+  Examples are the script tests of `forbidden-strings/cli`,
+  the Node tests of `ide/app`,
+  every `test.container` task,
+  the `verify.extension` tasks of the Pi plugins
+  and the end-to-end files of `dom/core`.
+  First comes a check that every such task is run by CI or named with the reason why not,
+  with the ones that need only Node;
+  then containers,
+  then fuzzing,
+  benchmarks and mutation runs by schedule.
 - **A closure test names three package folders that are gone**
   (`ci-push-checks-closure-rust.unit.test.ts`,
   lines 383 to 385 and 430).

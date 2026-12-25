@@ -192,11 +192,7 @@ fn shortened(
 /// the first limit a refused toast is cut from.
 pub fn longest_text(notice: &Notice) -> usize {
     // `.count()` counts characters; `.max` picks the larger number.
-    return notice
-        .title
-        .chars()
-        .count()
-        .max(notice.body.chars().count());
+    return notice.title.chars().count().max(notice.body.chars().count());
 }
 
 /// What:
@@ -310,11 +306,7 @@ pub fn notice_xml(
         encode(&shortened(&notice.title, limit)),
     );
     if !notice.body.is_empty() {
-        let _ = write!(
-            xml,
-            "<text>{}</text>",
-            encode(&shortened(&notice.body, limit))
-        );
+        let _ = write!(xml, "<text>{}</text>", encode(&shortened(&notice.body, limit)));
     }
     xml.push_str("</binding></visual>");
     if notice.sound == Sound::Silent {
@@ -342,10 +334,7 @@ pub fn notice_xml(
             // ```ts
             // (input) => ...
             // ```
-            notice
-                .buttons
-                .iter()
-                .map(|button| return (button.key.as_str(), button.label.as_str())),
+            notice.buttons.iter().map(|button| return (button.key.as_str(), button.label.as_str())),
         );
     }
     xml.push_str("</toast>");

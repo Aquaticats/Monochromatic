@@ -58,13 +58,9 @@ impl std::fmt::Display for NotificationError {
         return match self {
             NotificationError::NoService(words) => write!(out, "no notification service: {words}"),
             NotificationError::Refused(words) => write!(out, "notifications are refused: {words}"),
-            NotificationError::NotAskedYet => {
-                write!(out, "the permission to notify was not asked for yet")
-            }
+            NotificationError::NotAskedYet => write!(out, "the permission to notify was not asked for yet"),
             NotificationError::NoAnswer(words) => write!(out, "no answer in time: {words}"),
-            NotificationError::NotBuilt => {
-                write!(out, "notifications are not built for this system yet")
-            }
+            NotificationError::NotBuilt => write!(out, "notifications are not built for this system yet"),
             NotificationError::Other(words) => write!(out, "{words}"),
         };
     }

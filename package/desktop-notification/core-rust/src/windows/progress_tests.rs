@@ -174,15 +174,7 @@ fn up(serial: u32) -> ProgressNotification {
     // T | undefined
     // ```
     progress.up = Some(Indicator {
-        toast: PostedToast::new(
-            "id",
-            "tag".to_string(),
-            "group",
-            true,
-            String::new(),
-            None,
-            |_| {},
-        ),
+        toast: PostedToast::new("id", "tag".to_string(), "group", true, String::new(), None, |_| {}),
         serial,
         paused: false,
     });
@@ -222,14 +214,8 @@ fn the_buttons_are_read_and_the_body_is_not() {
     // ```ts
     // expect(a).toEqual(b);
     // ```
-    assert_eq!(
-        progress.read(&signal(2, "button:pause")),
-        Some(ProgressAction::PauseAsked)
-    );
-    assert_eq!(
-        progress.read(&signal(2, "button:resume")),
-        Some(ProgressAction::ResumeAsked)
-    );
+    assert_eq!(progress.read(&signal(2, "button:pause")), Some(ProgressAction::PauseAsked));
+    assert_eq!(progress.read(&signal(2, "button:resume")), Some(ProgressAction::ResumeAsked));
     assert_eq!(progress.read(&signal(2, "body")), None);
 }
 

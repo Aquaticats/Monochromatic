@@ -175,19 +175,11 @@ fn view(
 fn one_quiet_notification_is_replaced_and_withdrawn() {
     let (center, board) = RecordingCenter::with(Permission::Allowed);
     let (mut progress, _signals) = indicator(&board);
-    progress
-        .open(&view("1 of 3", false))
-        .expect("the indicator opens");
+    progress.open(&view("1 of 3", false)).expect("the indicator opens");
     // The same words again: nothing is delivered.
-    progress
-        .update(&view("1 of 3", false))
-        .expect("the indicator is updated");
-    progress
-        .update(&view("2 of 3", false))
-        .expect("the indicator is updated");
-    progress
-        .close(&ProgressEnd::Finished)
-        .expect("the indicator closes");
+    progress.update(&view("1 of 3", false)).expect("the indicator is updated");
+    progress.update(&view("2 of 3", false)).expect("the indicator is updated");
+    progress.close(&ProgressEnd::Finished).expect("the indicator closes");
     let calls = center.taken();
     // What:
     //     `Vec<&Request>` is a list of borrowed requests; `.filter_map(f)` keeps what `f` answers `Some` for;
@@ -218,32 +210,18 @@ fn one_quiet_notification_is_replaced_and_withdrawn() {
     // ```ts
     // expect(adds.map((r) => r.body)).toEqual([...]);
     // ```
-    assert_eq!(
-        adds.iter()
-            .map(|request| return request.body.as_str())
-            .collect::<Vec<_>>(),
-        vec!["1 of 3", "2 of 3"]
-    );
+    assert_eq!(adds.iter().map(|request| return request.body.as_str()).collect::<Vec<_>>(), vec!["1 of 3", "2 of 3"]);
     // `assert!` fails unless true; `.all(f)` is `every`.
-    assert!(
-        adds.iter()
-            .all(|request| return request.arrival == Arrival::Quiet
-                && request.sound == Sound::Silent)
-    );
+    assert!(adds.iter().all(|request| return request.arrival == Arrival::Quiet && request.sound == Sound::Silent));
     assert_eq!(adds[0].identifier, adds[1].identifier);
-    assert_eq!(
-        calls.last(),
-        Some(&Call::Remove(adds[0].identifier.clone()))
-    );
+    assert_eq!(calls.last(), Some(&Call::Remove(adds[0].identifier.clone())));
 }
 
 #[test]
 fn pause_then_resume_then_dismissal_are_read() {
     let (center, board) = RecordingCenter::with(Permission::Allowed);
     let (mut progress, signals) = indicator(&board);
-    progress
-        .open(&view("1 of 3", false))
-        .expect("the indicator opens");
+    progress.open(&view("1 of 3", false)).expect("the indicator opens");
     let identifier = progress.up.as_ref().unwrap().identifier.clone();
     // What:
     //     A closure kept in a variable; `&mut` lends the indicator for changing; `.pop()` takes the last signal.
@@ -259,14 +237,9 @@ fn pause_then_resume_then_dismissal_are_read() {
         let signal = signals.lock().expect("not poisoned").pop().unwrap();
         return open.read(&signal);
     };
-    assert_eq!(
-        read(&mut progress, Heard::Button(PAUSE.to_string())),
-        Some(ProgressAction::PauseAsked)
-    );
+    assert_eq!(read(&mut progress, Heard::Button(PAUSE.to_string())), Some(ProgressAction::PauseAsked));
     center.taken();
-    progress
-        .update(&view("1 of 3", true))
-        .expect("the indicator is updated");
+    progress.update(&view("1 of 3", true)).expect("the indicator is updated");
     let calls = center.taken();
     // What:
     //     Takes the first call out if it is a registration, else runs the `else`; `panic!` fails the test.
@@ -280,41 +253,24 @@ fn pause_then_resume_then_dismissal_are_read() {
     let Some(Call::Categories(registered)) = calls.first() else {
         panic!("unexpected calls: {calls:?}");
     };
-    assert!(
-        registered
-            .iter()
-            .any(|category| return category.buttons[0].label == "Resume")
-    );
-    assert_eq!(
-        read(&mut progress, Heard::Button(RESUME.to_string())),
-        Some(ProgressAction::ResumeAsked)
-    );
+    assert!(registered.iter().any(|category| return category.buttons[0].label == "Resume"));
+    assert_eq!(read(&mut progress, Heard::Button(RESUME.to_string())), Some(ProgressAction::ResumeAsked));
     board.heard(&identifier, Heard::Dismissed);
     // An update arrives between the dismissal and its reading, and delivers it again.
-    progress
-        .update(&view("2 of 3", true))
-        .expect("the indicator is updated");
+    progress.update(&view("2 of 3", true)).expect("the indicator is updated");
     let signal = signals.lock().expect("not poisoned").pop().unwrap();
     center.taken();
     assert_eq!(progress.read(&signal), Some(ProgressAction::Dismissed));
     assert_eq!(center.taken(), vec![Call::Remove(identifier.clone())]);
-    progress
-        .update(&view("3 of 3", false))
-        .expect("the indicator is updated");
-    assert!(
-        center.taken().is_empty(),
-        "a dismissed indicator stays gone"
-    );
+    progress.update(&view("3 of 3", false)).expect("the indicator is updated");
+    assert!(center.taken().is_empty(), "a dismissed indicator stays gone");
 }
 
 #[test]
 fn without_the_permission_no_indicator_opens() {
     let (center, board) = RecordingCenter::with(Permission::NotAsked);
     let (mut progress, _signals) = indicator(&board);
-    assert_eq!(
-        progress.open(&view("1 of 3", false)),
-        Err(NotificationError::NotAskedYet)
-    );
+    assert_eq!(progress.open(&view("1 of 3", false)), Err(NotificationError::NotAskedYet));
     assert_eq!(center.taken(), vec![Call::Permission]);
 }
 
@@ -322,9 +278,7 @@ fn without_the_permission_no_indicator_opens() {
 fn a_signal_of_another_notification_is_not_read() {
     let (_center, board) = RecordingCenter::with(Permission::Allowed);
     let (mut progress, _signals) = indicator(&board);
-    progress
-        .open(&view("1 of 3", false))
-        .expect("the indicator opens");
+    progress.open(&view("1 of 3", false)).expect("the indicator opens");
     let other = ProgressSignal {
         identifier: "another".to_string(),
         heard: Heard::Button(PAUSE.to_string()),
@@ -336,14 +290,10 @@ fn a_signal_of_another_notification_is_not_read() {
 fn a_failed_job_withdraws_the_progress_and_tells_why_on_its_own() {
     let (center, board) = RecordingCenter::with(Permission::Allowed);
     let (mut progress, _signals) = indicator(&board);
-    progress
-        .open(&view("1 of 3", false))
-        .expect("the indicator opens");
+    progress.open(&view("1 of 3", false)).expect("the indicator opens");
     let identifier = progress.up.as_ref().unwrap().identifier.clone();
     center.taken();
-    progress
-        .close(&ProgressEnd::Failed("The disk is full".to_string()))
-        .expect("the indicator closes");
+    progress.close(&ProgressEnd::Failed("The disk is full".to_string())).expect("the indicator closes");
     let calls = center.taken();
     // What:
     //     Takes a list of exactly these three apart and names what they carry.
@@ -360,14 +310,8 @@ fn a_failed_job_withdraws_the_progress_and_tells_why_on_its_own() {
     // `*` reads the text behind the borrowed `removed`.
     assert_eq!(*removed, identifier);
     assert_ne!(told.identifier, identifier);
-    assert_eq!(
-        (told.title.as_str(), told.body.as_str()),
-        ("Copying files", "The disk is full")
-    );
-    assert_eq!(
-        (told.arrival, told.sound, told.category.as_ref()),
-        (Arrival::Shown, Sound::Allowed, None)
-    );
+    assert_eq!((told.title.as_str(), told.body.as_str()), ("Copying files", "The disk is full"));
+    assert_eq!((told.arrival, told.sound, told.category.as_ref()), (Arrival::Shown, Sound::Allowed, None));
 }
 
 #[test]

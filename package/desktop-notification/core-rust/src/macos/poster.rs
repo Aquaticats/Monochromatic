@@ -428,8 +428,11 @@ impl Poster {
             // Low urgency waits in the list; `Lifetime` has no counterpart, the person's alert style rules.
             // What:
             //     `match` is a value here: one arm for each case of the urgency.
+            //     `|` between two cases gives both the same arm.
             // Why:
             //     Low urgency waits in the list.
+            //     Critical arrives as normal does: the levels above that need a capability or an entitlement
+            //     of the app's signing.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -437,7 +440,7 @@ impl Poster {
             // ```
             arrival: match notice.urgency {
                 Urgency::Low => Arrival::Quiet,
-                Urgency::Normal => Arrival::Shown,
+                Urgency::Normal | Urgency::Critical => Arrival::Shown,
             },
             sound: notice.sound,
             category: None,
@@ -453,42 +456,38 @@ impl Poster {
         // ```ts
         // const buttons = onPress && notice.buttons.length ? makeButtons(onPress) : undefined;
         // ```
-        let buttons = shown
-            .on_press
-            .as_ref()
-            .filter(|_| return !notice.buttons.is_empty())
-            .map(|on_press| {
+        let buttons = shown.on_press.as_ref().filter(|_| return !notice.buttons.is_empty()).map(|on_press| {
+            // What:
+            //     A second handle to the same function.
+            // Why:
+            //     The closure below keeps it after this call.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const call = onPress;
+            // ```
+            let call = Arc::clone(on_press);
+            return Buttons {
+                offered: notice.buttons.clone(),
+                after_press: notice.after_press,
+                reports_dismissal: false,
                 // What:
-                //     A second handle to the same function.
+                //     `Arc::new` shares the new closure; `move` gives it `call` to keep. `if let Heard::Button(key)` runs
+                //     for a button only.
                 // Why:
-                //     The closure below keeps it after this call.
+                //     Only presses reach the app.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const call = onPress;
+                // hearer: (heard) => { if (heard.kind === 'button') call(heard.key); },
                 // ```
-                let call = Arc::clone(on_press);
-                return Buttons {
-                    offered: notice.buttons.clone(),
-                    after_press: notice.after_press,
-                    reports_dismissal: false,
-                    // What:
-                    //     `Arc::new` shares the new closure; `move` gives it `call` to keep. `if let Heard::Button(key)` runs
-                    //     for a button only.
-                    // Why:
-                    //     Only presses reach the app.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // hearer: (heard) => { if (heard.kind === 'button') call(heard.key); },
-                    // ```
-                    hearer: Arc::new(move |heard| {
-                        if let Heard::Button(key) = heard {
-                            call(&key);
-                        }
-                    }),
-                };
-            });
+                hearer: Arc::new(move |heard| {
+                    if let Heard::Button(key) = heard {
+                        call(&key);
+                    }
+                }),
+            };
+        });
         return board.put(request, buttons);
     }
 

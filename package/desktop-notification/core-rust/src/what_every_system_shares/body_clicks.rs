@@ -15,8 +15,7 @@
 /// ```ts
 /// let hearer: (() => void) | undefined;
 /// ```
-static HEARER: std::sync::OnceLock<Box<dyn Fn() + Send + Sync + 'static>> =
-    std::sync::OnceLock::new();
+static HEARER: std::sync::OnceLock<Box<dyn Fn() + Send + Sync + 'static>> = std::sync::OnceLock::new();
 
 /// Say what a click on the body of any of this app's notifications calls;
 /// a click never presses a button.

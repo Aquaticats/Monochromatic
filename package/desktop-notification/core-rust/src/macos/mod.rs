@@ -11,9 +11,6 @@
 //! `progress`,
 //! and for the tests `recording_center`.
 
-/// What is up,
-/// what is offered and what a press does.
-mod board;
 /// What:
 ///     `mod center;` declares that the file `center.rs` is part of this folder's code;
 ///     a `mod` is a namespace.
@@ -27,15 +24,18 @@ mod board;
 /// import * as center from './center';
 /// ```
 mod center;
+/// What is up,
+/// what is offered and what a press does.
+mod board;
+/// The real center and the delegate that hears presses.
+mod system_center;
+/// The one board of this process.
+mod shared_board;
 /// Post,
 /// replace and withdraw.
 mod poster;
 /// The progress of a running job.
 mod progress;
-/// The one board of this process.
-mod shared_board;
-/// The real center and the delegate that hears presses.
-mod system_center;
 
 /// Offers `Poster`.
 /// What:
