@@ -2,10 +2,11 @@
  The plan's decision for the Rust lint check: which crates a push or a request can have changed, so their Clippy and
  rustfmt targets run again, and which of them are still red.
 
- A crate is selected by a change to its own sources, manifest, lock, `BUILD` file or lint settings, and by a change to
- the sources or manifest of a crate it depends on. A change to the settings every crate reads, to the toolchain the lock
- pins or to the job's own programs selects every crate. The closure rule check beside it selects in the same way and
- walks the same graph (`ci-push-checks-rust-crates.ts`).
+ A crate is selected by a change to its own sources, manifest, lock, `BUILD` file or lint settings, by a change to the
+ sources or manifest of a crate it depends on, and by a change to its entry that leaves code for another system unlinted
+ in the excuse list. A change to the settings every crate reads, to the toolchain the lock pins or to the job's own
+ programs selects every crate. The closure rule check beside it selects in the same way and walks the same graph
+ (`ci-push-checks-rust-crates.ts`).
 
  This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
 
@@ -29,6 +30,11 @@ import {
 } from './ci-push-checks-rust-crates.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import { toolRowsOf, } from './ci-push-checks-package-tests-shared-inputs.ts';
+import {
+  EXCUSE_LIST,
+  excuseListOf,
+} from './package-test-kinds-excuses.ts';
+import { OTHER_SYSTEMS, } from './rust-code-for-other-systems.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -172,7 +178,82 @@ export type ToolLockReader = (request: {
 },) => Promise<string>;
 
 /**
- The crates one range lints: those its paths reach and the red ones, or every crate.
+ Each crate's entries that leave code for another system unlinted, as one text a crate.
+
+ @param text - the excuse list, or an empty string for a commit without one
+
+ @returns the entries by crate folder
+
+ @throws SyntaxError when the text is not JSON
+
+ @example
+ ```ts
+ clippyExcusesByFolder('{"package/a/b":{"rust-macos-clippy":"why"}}');
+ ```
+ */
+function clippyExcusesByFolder(text: string,): ReadonlyMap<string, string> {
+  /**
+   The entries read so far.
+   */
+  const entries = new Map<string, string>();
+  if (text === '') return entries;
+  for (const excuse of excuseListOf({ text, },)
+    .excuses) {
+    if (!OTHER_SYSTEMS.some(function isKind(system,): boolean {
+      return system.excuseKind === excuse.kind;
+    },)) continue;
+    entries.set(
+      excuse.folder,
+      `${entries.get(excuse.folder,) ?? ''}${excuse.kind}: ${excuse.why}\n`,
+    );
+  }
+  return entries;
+}
+
+/**
+ The crate folders whose entries for another system's Clippy differ between the excuse list at two commits, which lints
+ them again: an entry that is gone leaves code to lint that was never linted.
+
+ @param before - the list at the start of the range
+
+ @param after - the list at its end
+
+ @returns the folders
+
+ @throws SyntaxError when a text is not JSON
+
+ @example
+ ```ts
+ foldersWithChangedClippyExcuses({ before: '{}', after: '{"package/a/b":{"rust-macos-clippy":"why"}}' });
+ // ['package/a/b']
+ ```
+ */
+function foldersWithChangedClippyExcuses({
+  before,
+  after,
+}: {
+  readonly before: string;
+  readonly after: string;
+},): readonly string[] {
+  /**
+   The entries at the start.
+   */
+  const old = clippyExcusesByFolder(before,);
+  /**
+   The entries at the end.
+   */
+  const current = clippyExcusesByFolder(after,);
+  return [...new Set([
+    ...old.keys(),
+    ...current.keys(),
+  ],),].filter(function differs(folder,): boolean {
+    return old.get(folder,) !== current.get(folder,);
+  },);
+}
+
+/**
+ The crates one range lints: those its paths reach, the red ones and those whose entry for another system's Clippy
+ changed, or every crate.
 
  @param changed - the check's range, or `start: whole-tree` for every crate
 
@@ -256,13 +337,37 @@ export async function selectRustLintCrates({
       };
     }
   }
+  /**
+   The excuse list at each end of a range that changed it.
+   */
+  const lists = paths.includes(EXCUSE_LIST,)
+    ? await Promise.all([
+      changed.start,
+      headCommit,
+    ].map(async function listAt(commit,): Promise<string> {
+      return await textAt({
+        commit,
+        path: EXCUSE_LIST,
+      },);
+    },),)
+    : [];
+  /**
+   The crates whose entry for another system's Clippy changed.
+   */
+  const reExcused = foldersWithChangedClippyExcuses({
+    before: lists[0] ?? '',
+    after: lists[1] ?? '',
+  },);
   return {
     all: false,
     packages: reachedCratesOf({
       changed,
       graph,
       cargoFolders,
-      redPackages,
+      redPackages: [
+        ...redPackages,
+        ...reExcused,
+      ],
       isOwnCrate: isRustLintCrateFolder,
       reachOf: rustLintReachOf,
     },),

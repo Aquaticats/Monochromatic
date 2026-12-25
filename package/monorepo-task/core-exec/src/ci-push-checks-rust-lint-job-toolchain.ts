@@ -5,7 +5,8 @@
  Rust lint job.
 
  Pants runs each task without `RUSTUP_TOOLCHAIN`, so the locked toolchain becomes rustup's default, and the compiler
- targets the leg's Clippy commands name (`--target`) are added to it.
+ targets the leg's Clippy commands name (`--target`) are added to it, with those the job runs Clippy for itself because
+ a crate has code Linux does not compile.
 
  @example
  ```bash
@@ -19,6 +20,7 @@ import {
   cargoHomeOf,
 } from './ci-push-checks-fetch-locked-crates.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
+import { otherSystemLintsOfCrate, } from './ci-push-checks-rust-lint-job-other-systems.ts';
 import { crateBuildText, } from './ci-push-checks-rust-lint-job-run.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import { rustLintShardFoldersOf, } from './ci-push-checks-rust-lint-shards.ts';
@@ -48,18 +50,37 @@ await runStep(async function readyRustLintToolchain(): Promise<void> {
       ?? '', },),
   },);
   /**
-   The compiler targets their Clippy commands name.
+   The compiler targets their Clippy commands name, and those of the runs for another system.
    */
   const compilerTargets = [
     ...new Set((await Promise.all(folders.map(async function targetsOfCrate(folder: string,) {
-      return crateLintTargetsOf({
+      /**
+       The crate's lint targets.
+       */
+      const targets = crateLintTargetsOf({
         folder,
         buildText: await crateBuildText({
           folder,
           cwd,
         },),
-      },)
-        .compilerTargets;
+      },);
+      /**
+       What the job does about the code Linux does not compile.
+       */
+      const otherSystems = await otherSystemLintsOfCrate({
+        folder,
+        cwd,
+        targets,
+      },);
+      return [
+        ...targets.compilerTargets,
+        ...otherSystems.filter(function isRun(lint,): boolean {
+          return lint.kind === 'run';
+        },)
+          .map(function tripleOf(lint,): string {
+            return lint.system.triple;
+          },),
+      ];
     },),))
       .flat(),),
   ];

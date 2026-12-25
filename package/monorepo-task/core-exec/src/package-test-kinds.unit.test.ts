@@ -712,6 +712,61 @@ await describe({
 
     //endregion Format checks of crates
 
+    //region Another system's Clippy
+
+    describe({
+      name: 'an entry that leaves a crate\'s code for another system unlinted',
+      children: [
+        ...[
+          {
+            name: 'stands while the crate has code for that system and no Clippy target of its own for it',
+            source: '#[cfg(target_os = "macos")]\nfn a() {}\n',
+            targets: [],
+            kind: 'rust-macos-clippy',
+            refused: false,
+          },
+          {
+            name: 'is refused once the crate has no such code',
+            source: '#[cfg(unix)]\nfn a() {}\n',
+            targets: [],
+            kind: 'rust-macos-clippy',
+            refused: true,
+          },
+          {
+            name: 'is refused when the crate has code for the other system only',
+            source: '#[cfg(target_os = "macos")]\nfn a() {}\n',
+            targets: [],
+            kind: 'rust-windows-clippy',
+            refused: true,
+          },
+          {
+            name: 'is refused once the crate declares its own Clippy target for that system',
+            source: '#[cfg(windows)]\nfn a() {}\n',
+            targets: [{ name: 'lint.clippy.windows', runnable: 'cargo', args: ['clippy', '--target', 'x86_64-pc-windows-gnu',], },],
+            kind: 'rust-windows-clippy',
+            refused: true,
+          },
+        ].map(function staleCase({ name, source, targets, kind, refused, },) {
+          return it({
+            name,
+            fn: async () => {
+              const planted = {
+                ...inPackage({
+                  'Cargo.toml': '[package]\nname = "a"\n',
+                  BUILD: buildFileOf([FORMAT_CHECK, ...targets,],),
+                  'src/lib.rs': source,
+                },),
+                ...excusing({ [FOLDER]: { 'own-tests': 'a planted crate', [kind]: 'a planted reason', }, },),
+              };
+              expect(await refusedIn(planted,),).toEqual(refused ? [`stale ${FOLDER} ${kind}`,] : [],);
+            },
+          },);
+        },),
+      ],
+    },),
+
+    //endregion Another system's Clippy
+
     //region Excuses
 
     describe({

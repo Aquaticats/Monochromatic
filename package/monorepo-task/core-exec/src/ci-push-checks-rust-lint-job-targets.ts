@@ -196,6 +196,10 @@ export type CrateLintTargets = {
    The compiler targets the Clippy commands name, which the toolchain must hold.
    */
   readonly compilerTargets: readonly string[];
+  /**
+   The cargo arguments of the Clippy commands, which a run for another system is made from.
+   */
+  readonly clippyCommands: readonly (readonly string[])[];
 };
 
 /**
@@ -254,7 +258,18 @@ export function crateLintTargetsOf({
    Every Clippy target of the crate.
    */
   const clippyTargets = clippyTargetsOf({ targets, },);
+  /**
+   The Clippy commands those targets run.
+   */
+  const clippyCommands = clippyTargets.flatMap(function commandsOfName(name: string,): readonly (readonly string[])[] {
+    return cargoCommandsOf({
+      targets,
+      name,
+    },)
+      .filter(isClippyCommand,);
+  },);
   return {
+    clippyCommands,
     clippyTasks: clippyTargets.map(function taskOfName(name: string,): string {
       return taskOfTarget({
         folder,
@@ -267,15 +282,7 @@ export function crateLintTargetsOf({
         name: FORMAT_CHECK_TARGET,
       },)
       : '',
-    compilerTargets: [
-      ...new Set(clippyTargets.flatMap(function targetsOfName(name: string,): readonly string[] {
-        return cargoCommandsOf({
-          targets,
-          name,
-        },)
-          .flatMap(namedCompilerTargetsOf,);
-      },),),
-    ],
+    compilerTargets: [...new Set(clippyCommands.flatMap(namedCompilerTargetsOf,),),],
   };
 }
 

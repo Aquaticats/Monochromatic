@@ -36,6 +36,7 @@ import {
   rustLintShardCountOf,
   rustLintShardFoldersOf,
   summaryLinesOfLint,
+  type OtherSystemLint,
   type RustJobPrerequisite,
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 import { ANDROID_APP_TASKS, } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
@@ -298,6 +299,8 @@ async function standInRun({
   fetchStatus = 0,
   deadline = Number.POSITIVE_INFINITY,
   prerequisites = {},
+  otherSystems = new Map(),
+  cargoAnswers = new Map(),
 }: {
   readonly folders: readonly string[];
   readonly buildTexts: ReadonlyMap<string, string>;
@@ -305,6 +308,8 @@ async function standInRun({
   readonly fetchStatus?: number;
   readonly deadline?: number;
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
+  readonly otherSystems?: ReadonlyMap<string, readonly OtherSystemLint[]>;
+  readonly cargoAnswers?: ReadonlyMap<string, { readonly status: number; readonly output: string; }>;
 },) {
   /**
    The tasks run, in order.
@@ -318,6 +323,14 @@ async function standInRun({
    The error lines printed.
    */
   const errors: string[] = [];
+  /**
+   The cargo runs, each as its crate and arguments.
+   */
+  const cargoRuns: string[] = [];
+  /**
+   The other lines printed.
+   */
+  const printed: string[] = [];
   /**
    What became of each crate.
    */
@@ -335,6 +348,22 @@ async function standInRun({
       return fetchStatus;
     },
     prerequisites,
+    otherSystemLints: async function otherSystemLints({ folder, }: { readonly folder: string; },) {
+      return otherSystems.get(folder,) ?? [];
+    },
+    runCargo: async function runCargo({
+      folder,
+      args,
+    }: {
+      readonly folder: string;
+      readonly args: readonly string[];
+    },) {
+      cargoRuns.push(`${folder}: ${args.join(' ',)}`,);
+      return cargoAnswers.get(folder,) ?? {
+        status: 0,
+        output: '',
+      };
+    },
     runTask: async function runTask({
       task,
       limitMilliseconds,
@@ -349,7 +378,9 @@ async function standInRun({
         output: '',
       };
     },
-    print: function silent(): void {},
+    print: function collectLine(line: string,): void {
+      printed.push(line,);
+    },
     printError: function collect(line: string,): void {
       errors.push(line,);
     },
@@ -359,6 +390,8 @@ async function standInRun({
     tasks,
     limits,
     errors,
+    cargoRuns,
+    printed,
   };
 }
 
@@ -574,6 +607,17 @@ await describe({
               ],
               formatTask: '//package/a/core:format:rust:check',
               compilerTargets: ['x86_64-pc-windows-gnu',],
+              clippyCommands: [
+                [
+                  'clippy',
+                  '--all-targets',
+                ],
+                [
+                  'clippy',
+                  '--target',
+                  'x86_64-pc-windows-gnu',
+                ],
+              ],
             },);
           },
         },),

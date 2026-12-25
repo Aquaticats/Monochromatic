@@ -1,6 +1,7 @@
 /**
  The Rust lint check of `.github/workflows/push-checks.yml`: each crate of a shard has its locked dependencies fetched,
- then its rustfmt check and its Clippy targets run once, each through Pants.
+ then its rustfmt check and its Clippy targets run once, each through Pants. A crate with code that Linux does not
+ compile then has its own Clippy commands run once more for each such system (`ci-push-checks-rust-lint-job-other-systems.ts`).
 
  A crate with a finding, a target that does not run or no Clippy target at all is red: it is named in an error
  annotation and in the run's last lines, and carried in the state token the record step takes, so the next push lints it
@@ -22,8 +23,18 @@ import {
   findingsOfOutput,
   problemOfRun,
 } from './ci-push-checks-rust-lint-job-findings.ts';
-import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
-import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
+import {
+  otherSystemLintsOfCrate,
+  type OtherSystemLint,
+} from './ci-push-checks-rust-lint-job-other-systems.ts';
+import {
+  crateLintTargetsOf,
+  type CrateLintTargets,
+} from './ci-push-checks-rust-lint-job-targets.ts';
+import {
+  CARGO_PROGRAM,
+  fetchLockedPackage,
+} from './cargo-fetch-locked-package.ts';
 import {
   RUST_JOB_PREREQUISITES,
   type RustJobPrerequisite,
@@ -52,6 +63,11 @@ const REPEATED_FINDING_LIMIT = 3;
  */
 const MILLISECONDS_PER_SECOND = 1_000;
 
+/**
+ What Cargo prints when a dependency's build script did not end well, which is how a dependency that compiles C fails for
+ a system the machine has no C compiler for.
+ */
+const BUILD_SCRIPT_FAILED = 'failed to run custom build command';
 
 
 //endregion Constants
@@ -78,6 +94,10 @@ export type CrateLintOutcome = {
    The tasks that did not pass, which a person runs again to see them.
    */
   readonly failedTasks: readonly string[];
+  /**
+   The command lines of the runs for another system that did not pass.
+   */
+  readonly failedCommands: readonly string[];
   /**
    How many findings its targets printed.
    */
@@ -116,6 +136,25 @@ export type CrateBuildReader = (request: {
   readonly folder: string;
   readonly cwd: string;
 },) => Promise<string>;
+
+/**
+ What the job does about each system one crate has its own code for.
+ */
+export type CrateOtherSystemReader = (request: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly targets: CrateLintTargets;
+},) => Promise<readonly OtherSystemLint[]>;
+
+/**
+ Runs cargo in one crate's folder.
+ */
+export type CrateCargoRunner = (request: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly args: readonly string[];
+  readonly limitMilliseconds?: number;
+},) => Promise<PackageTestRun>;
 
 //endregion What a run answers
 
@@ -232,6 +271,14 @@ type ShardTools = {
    */
   readonly runTask: CrateTaskRunner;
   /**
+   Reads what a crate needs for its code that Linux does not compile.
+   */
+  readonly otherSystemLints: CrateOtherSystemReader;
+  /**
+   Runs cargo in a crate.
+   */
+  readonly runCargo: CrateCargoRunner;
+  /**
    Where the step's lines go.
    */
   readonly print: (line: string,) => void;
@@ -284,6 +331,10 @@ async function outcomeOf({
    The tasks that did not pass.
    */
   const failedTasks: string[] = [];
+  /**
+   The command lines of the runs for another system that did not pass.
+   */
+  const failedCommands: string[] = [];
   if (targets.clippyTasks
     .length
     === 0) {
@@ -303,6 +354,7 @@ async function outcomeOf({
       verdict: 'failed',
       problems,
       failedTasks,
+      failedCommands,
       findingCount: 0,
       findings: [],
     };
@@ -340,11 +392,67 @@ async function outcomeOf({
     findings.push(...findingsOfOutput({ output: run.output, },),);
   }
   /* oxlint-enable eslint/no-await-in-loop */
+  /**
+   What the job does about the crate's code that Linux does not compile.
+   */
+  const otherSystems = await tools.otherSystemLints({
+    folder,
+    cwd: tools.cwd,
+    targets,
+  },);
+  /* oxlint-disable eslint/no-await-in-loop -- the runs of a crate share its build folder, so they run in order. */
+  for (const lint of otherSystems) {
+    /**
+     The code that shows the crate has some for the system.
+     */
+    const shown = `code that ${lint.system.triple} compiles and Linux does not (${lint.place.path}:${String(lint.place.line,)} ${lint.place.predicate})`;
+    if (lint.kind === 'declared') {
+      tools.print(`${folder} has ${shown}, which its own Clippy target lints`,);
+      continue;
+    }
+    if (lint.kind === 'excused') {
+      tools.print(`${folder} has ${shown}, which is not linted: ${lint.why} (${lint.system.excuseKind} in unit_test_exempt_packages.json)`,);
+      continue;
+    }
+    for (const args of lint.commands) {
+      /**
+       The command as a person runs it again.
+       */
+      const command = `cd -- ${folder} && cargo ${args.join(' ',)}`;
+      tools.print(`Running ${command}, for ${shown}`,);
+      /**
+       What the run left.
+       */
+      const run = await tools.runCargo({
+        folder,
+        cwd: tools.cwd,
+        args,
+        ...(needed === undefined ? {} : { limitMilliseconds: needed.limitMilliseconds, }),
+      },);
+      /**
+       Why the run is red, or nothing.
+       */
+      const problem = problemOfRun({ run, },);
+      if (problem === '') continue;
+      /**
+       What to add when a dependency's build script stopped the run.
+       */
+      const hint = run.output
+        .includes(BUILD_SCRIPT_FAILED,)
+        ? `; a dependency's build script could not run for ${lint.system.triple}, as one that compiles C cannot without that system's compiler`
+        : '';
+      problems.push(`cargo ${args.join(' ',)} ${problem}${hint}`,);
+      failedCommands.push(command,);
+      findings.push(...findingsOfOutput({ output: run.output, },),);
+    }
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
   return {
     folder,
     verdict: problems.length === 0 ? 'passed' : 'failed',
     problems,
     failedTasks,
+    failedCommands,
     findingCount: findings.length,
     findings: findings.slice(
       0,
@@ -385,6 +493,46 @@ async function runPantsTask({
 }
 
 /**
+ Runs cargo in one crate's folder under the package tests check's bound on time and on the length of a printed line.
+
+ @param folder - the crate folder
+
+ @param cwd - the checkout root
+
+ @param args - cargo's arguments
+
+ @param limitMilliseconds - how long it may take
+
+ @returns cargo's status and output
+
+ @example
+ ```ts
+ await runCrateCargo({ folder: 'package/a/b', cwd: process.cwd(), args: ['clippy'] });
+ ```
+ */
+async function runCrateCargo({
+  folder,
+  cwd,
+  args,
+  limitMilliseconds,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly args: readonly string[];
+  readonly limitMilliseconds?: number;
+},): Promise<PackageTestRun> {
+  return await runStreamed({
+    file: CARGO_PROGRAM,
+    args,
+    cwd: join(
+      cwd,
+      folder,
+    ),
+    ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
+  },);
+}
+
+/**
  Lints each crate of one shard, one after another.
 
  @param folders - the shard's crate folders, in the order they run
@@ -400,6 +548,10 @@ async function runPantsTask({
  @param fetch - fetches a crate's dependencies
 
  @param runTask - runs one task through Pants
+
+ @param otherSystemLints - reads what a crate needs for its code that Linux does not compile
+
+ @param runCargo - runs cargo in a crate
 
  @param prerequisites - what a crate needs before its targets
 
@@ -422,6 +574,8 @@ export async function lintCrates({
   buildTextOf = crateBuildText,
   fetch = fetchCrate,
   runTask = runPantsTask,
+  otherSystemLints = otherSystemLintsOfCrate,
+  runCargo = runCrateCargo,
   prerequisites = RUST_JOB_PREREQUISITES,
   print = say,
   printError = sayOnStandardError,
@@ -433,6 +587,8 @@ export async function lintCrates({
   readonly buildTextOf?: CrateBuildReader;
   readonly fetch?: CrateFetcher;
   readonly runTask?: CrateTaskRunner;
+  readonly otherSystemLints?: CrateOtherSystemReader;
+  readonly runCargo?: CrateCargoRunner;
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
@@ -445,6 +601,8 @@ export async function lintCrates({
     buildTextOf,
     fetch,
     runTask,
+    otherSystemLints,
+    runCargo,
     prerequisites,
     print,
   };
@@ -465,6 +623,7 @@ export async function lintCrates({
         verdict: 'not-looked-at',
         problems: [reason,],
         failedTasks: [],
+        failedCommands: [],
         findingCount: 0,
         findings: [],
         milliseconds: 0,
