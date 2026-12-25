@@ -307,7 +307,12 @@ impl Controller {
         if let Some(row) = landing {
             self.folder_questions.pressed_in_walked_rows = true;
             let root: Option<PathBuf> = self.source_root.clone();
-            self.make_the_list_of_the_press(row, root);
+            // The visit's song landing keeps what was held: Next, Previous and the end are the same press's.
+            let held: Held = match self.folder_questions.press_list.take() {
+                Some(before) => before.held,
+                None => Held::default(),
+            };
+            self.make_the_list_of_the_press_holding(row, root, held);
         }
         if walk_waits {
             self.owe_the_list_the_walked_rows();

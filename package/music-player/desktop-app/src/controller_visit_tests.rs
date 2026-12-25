@@ -416,6 +416,9 @@ fn several_songs_open_their_common_folder_with_the_first_selected() {
     rig.turn_until("the first song was not selected", |controller| {
         return controller.queue.current_path() == Some(&first);
     });
+    rig.turn_until("the folder's list did not arrive", |controller| {
+        return controller.queue.len() == 3;
+    });
     assert_eq!(rig.controller.source_root, Some(rig.tree.path("music")));
     assert_eq!(rig.controller.queue.len(), 3);
 }

@@ -243,6 +243,23 @@ impl Controller {
 
     /// Make the list of the rows shown so far on a thread of its own.
     pub(crate) fn make_the_list_of_the_press(&mut self, row: usize, root: Option<PathBuf>) {
+        // A second press keeps what the window said about its page; the moves made before it are passed by.
+        // What:     `Held { moves: .., ended: .., ..before.held }` builds a record taking the fields not named from `before.held`.
+        // Why:      The page and the rows in view still hold for the new press.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = before ? { ...before.held, moves: [], ended: false } : emptyHeld();
+        // ```
+        let held: Held = match self.folder_questions.press_list.take() {
+            Some(before) => Held { moves: Vec::new(), ended: false, ..before.held },
+            None => Held::default(),
+        };
+        self.make_the_list_of_the_press_holding(row, root, held);
+    }
+
+    /// Make the list of the rows shown so far for a press whose held commands go on waiting.
+    pub(crate) fn make_the_list_of_the_press_holding(&mut self, row: usize, root: Option<PathBuf>, held: Held) {
         // Copies a pointer for each batch.
         let rows = self.folder_questions.rows.clone();
         // What:     `mpsc::channel` makes a sending end and a receiving end; `::<PreparedList>` names what travels through.
@@ -277,18 +294,6 @@ impl Controller {
                 controller_thread.unpark();
             }
         });
-        // A second press keeps what the window said about its page; the moves made before it are passed by.
-        // What:     `Held { moves: .., ended: .., ..before.held }` builds a record taking the fields not named from `before.held`.
-        // Why:      The page and the rows in view still hold for the new press.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const held = before ? { ...before.held, moves: [], ended: false } : emptyHeld();
-        // ```
-        let held: Held = match self.folder_questions.press_list.take() {
-            Some(before) => Held { moves: Vec::new(), ended: false, ..before.held },
-            None => Held::default(),
-        };
         self.folder_questions.press_list = Some(ListOfThePress {
             row: Some(row),
             root,
