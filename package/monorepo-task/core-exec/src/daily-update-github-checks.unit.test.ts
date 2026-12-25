@@ -23,6 +23,7 @@ import {
   type GhResult,
   GITHUB_CHECK_IDS,
   type GithubCheckId,
+  isAncestorCommit,
   KEPT_LINE_CHARACTERS,
   KEPT_LOG_LINES,
   LISTED_LANDED_COMMITS,
@@ -30,6 +31,7 @@ import {
   renderIssue,
   rerunCommand,
   runUpdateWithChecks,
+  RUNS_READ_LIMIT,
   type Waiting,
   WHERE_CHECKS_RUN,
 } from '../dist/final/node/testing.mjs';
@@ -234,7 +236,65 @@ function createdBodies(calls: readonly GhRequest[],): readonly string[] {
     },);
 }
 
+/**
+ A long list of pushes that all hold the update's commit, so that asking about them at once would show.
+ */
+const MANY_HOLDING_RUNS: readonly FixtureRun[] = [
+  ...Array.from({ length: RUNS_READ_LIMIT, }, () => BROKEN_RUN,),
+  BASELINE,
+];
+
+/**
+ How many of the calls read the jobs of one run.
+
+ @param calls - the `gh api` calls
+
+ @returns the count
+ */
+function jobReads(calls: readonly GhRequest[],): number {
+  return calls.filter(function readsJobs(call,) {
+    /**
+     The API path asked for.
+     */
+    const path = call.args.at(-1,) ?? '';
+    return path.includes('/actions/runs/',) && path.includes('/jobs',);
+  },)
+    .length;
+}
+
 //endregion The nights
+
+await describe({
+  name: isAncestorCommit.name,
+  children: [
+    it({
+      name: 'reads a status of 0 as yes and of 1 as no',
+      fn: async () => {
+        /**
+         The question, asked of a stand-in that only exits.
+         */
+        const question = { repository: '.', ancestor: 'a', descendant: 'b', };
+        expect(await isAncestorCommit({ ...question, program: 'true', },),).toBe(true,);
+        expect(await isAncestorCommit({ ...question, program: 'false', },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'throws when git exits otherwise or does not start, which says nothing about the commit',
+      fn: async () => {
+        /**
+         Node refuses the arguments of `git` with a status of its own; the other program is not there.
+         */
+        const programs = [process.execPath, './no-such-git',];
+        /**
+         What each question came to.
+         */
+        const answers = await Promise.allSettled(programs.map(program =>
+          isAncestorCommit({ repository: '.', ancestor: 'a', descendant: 'b', program, })),);
+        expect(answers.map(answer => answer.status),).toEqual(['rejected', 'rejected',],);
+      },
+    },),
+  ],
+},);
 
 await describe({
   name: 'the daily update reads GitHub\'s checks',
@@ -348,6 +408,69 @@ await describe({
         expect(result.checks.unsettled,).toEqual([...GITHUB_CHECK_IDS,],);
         expect(world.notifications[0]?.body,).toContain('GitHub has no full result yet',);
         expect(world.checkState,).toEqual(WAITING,);
+      },
+    },),
+    it({
+      name: 'asks git about one push at a time for each waiting commit',
+      fn: async () => {
+        const { effects, checkEffects, } = fixture({
+          tracked: {},
+          earlierCommits: [UPDATED,],
+          runs: MANY_HOLDING_RUNS,
+          checkState: WAITING,
+        },);
+        /**
+         How many questions are open now, and the most that ever were.
+         */
+        const asking = { now: 0, most: 0, };
+        await runUpdateWithChecks({
+          effects,
+          checkEffects: {
+            ...checkEffects,
+            isAncestor: async request => {
+              asking.now += 1;
+              asking.most = Math.max(asking.most, asking.now,);
+              const answer = await checkEffects.isAncestor(request,);
+              asking.now -= 1;
+              return answer;
+            },
+          },
+          groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+        },);
+        expect(asking.most,).toBeLessThanOrEqual(GITHUB_CHECK_IDS.length,);
+      },
+    },),
+    it({
+      name: 'keeps the commit waiting when git cannot answer, rather than reading that as no',
+      fn: async () => {
+        const { effects, checkEffects, world, } = fixture({
+          tracked: {},
+          earlierCommits: [UPDATED,],
+          runs: [BROKEN_RUN, BASELINE,],
+          checkState: WAITING,
+        },);
+        await runUpdateWithChecks({
+          effects,
+          checkEffects: {
+            ...checkEffects,
+            isAncestor: () => Promise.reject(new Error('fork: resource temporarily unavailable',),),
+          },
+          groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+        },);
+        expect(createdBodies(world.ghCalls,),).toEqual([],);
+        expect(world.checkState,).toEqual(WAITING,);
+        expect(world.notifications[0]?.body,).toContain('could not be judged',);
+      },
+    },),
+    it({
+      name: 'reads no more runs from before the update than the push checks read when none holds a record',
+      fn: async () => {
+        /**
+         More pushes from before the update than are read, none with a record.
+         */
+        const without = Array.from({ length: RUNS_READ_LIMIT * 2, }, () => ({ commit: BEFORE, records: [], }),);
+        const { world, } = await night({ runs: [BROKEN_RUN, ...without,], },);
+        expect(jobReads(world.apiCalls,),).toBe(RUNS_READ_LIMIT + 1,);
       },
     },),
     it({

@@ -8,6 +8,7 @@
  @module
  */
 
+import { RUNS_READ_LIMIT, } from './ci-push-checks-records.ts';
 import type { Waiting, } from './daily-update-check-state.ts';
 import {
   type CheckRecord,
@@ -63,7 +64,8 @@ export type Judged = {
 export type RecordsOfRun = (run: PushCheckRun,) => Promise<ReadonlyMap<GithubCheckId, CheckRecord>>;
 
 /**
- The newest push before the update that holds a record of the check.
+ The newest push before the update that holds a record of the check, looked for in as many runs as the push checks' own
+ plan reads records of.
 
  @param checkEffects - the outside world of the report
 
@@ -75,7 +77,7 @@ export type RecordsOfRun = (run: PushCheckRun,) => Promise<ReadonlyMap<GithubChe
 
  @param recordsOf - reads one run's records
 
- @returns the run and what it names red, or an empty list when no listed run is of the history before the update
+ @returns the run and what it names red, or an empty list when none of those runs holds a record
 
  @example
  ```ts
@@ -98,6 +100,10 @@ async function baselineOf({
   readonly commit: string;
   readonly red: readonly string[];
 }[]> {
+  /**
+   How many runs of the history before the update held no record.
+   */
+  let without = 0;
   for (const run of runs) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- the runs are asked newest first and the first one answers, so asking them at once would read jobs the answer never needs.
     if (!(await checkEffects.isAncestor({
@@ -116,12 +122,19 @@ async function baselineOf({
         red: record.red,
       },];
     }
+    without += 1;
+    if (without === RUNS_READ_LIMIT) break;
   }
   return [];
 }
 
 /**
- The listed push runs whose commit holds a commit, oldest first.
+ The listed push runs whose commit holds a commit, newest first.
+
+ The push runs of `main` are of its successive heads, so newest first every run that holds the commit comes before the
+ first one that does not, and the walk stops there. Git is asked about one run at a time: hundreds of `git` processes at
+ once fail to start on a loaded computer, and a commit they could not ask about is not a commit a run lacks. A newest run
+ whose commit this checkout has not fetched is passed over.
 
  @param checkEffects - the outside world of the report
 
@@ -146,21 +159,20 @@ async function runsHolding({
   readonly runs: readonly PushCheckRun[];
 },): Promise<readonly PushCheckRun[]> {
   /**
-   Whether each run's commit holds the commit.
+   The runs that hold the commit.
    */
-  const holds = await Promise.all(runs.map(async function holdsIt(run: PushCheckRun,): Promise<boolean> {
-    return await checkEffects.isAncestor({
+  const holding: PushCheckRun[] = [];
+  for (const run of runs) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- one `git` process at a time, and the answer says whether to go on.
+    if (await checkEffects.isAncestor({
       ancestor: commit,
       descendant: run.headSha,
-    },);
-  },),);
-  return runs.filter(function held(
-    _run: PushCheckRun,
-    at: number,
-  ): boolean {
-    return holds[at] === true;
-  },)
-    .toReversed();
+    },))
+      holding.push(run,);
+    else if (holding.length > 0)
+      break;
+  }
+  return holding;
 }
 
 /**
@@ -226,12 +238,20 @@ async function judgeOverRuns({
    The packages that turned red.
    */
   const broken: Broken[] = [];
-  /* oxlint-disable eslint/no-await-in-loop -- each push decides what is asked of the next one. */
-  for (const run of await runsHolding({
+  /**
+   The pushes that hold the update's commits, newest first.
+   */
+  const holding = await runsHolding({
     checkEffects,
     commit: commits.at(-1,) ?? before,
     runs,
-  },)) {
+  },);
+  /**
+   The oldest of them, after which the list holds the pushes from before the update.
+   */
+  const oldest = holding.at(-1,);
+  /* oxlint-disable eslint/no-await-in-loop -- each push decides what is asked of the next one. */
+  for (const run of holding.toReversed()) {
     /**
      What this push's job says of the check, absent when it holds no result of its own.
      */
@@ -245,7 +265,7 @@ async function judgeOverRuns({
         checkEffects,
         check,
         before,
-        runs,
+        runs: runs.slice(runs.indexOf(oldest ?? run,) + 1,),
         recordsOf,
       },);
       if (baseline === undefined) {
@@ -376,7 +396,7 @@ export async function judgeWaiting({
     },);
   }
   catch (error) {
-    problems.push(`GitHub's ${waiting.check} results could not be read, so they are read by the next run: ${String(error,)}`,);
+    problems.push(`GitHub's ${waiting.check} results could not be judged, so the next run reads them again: ${String(error,)}`,);
     return {
       waiting,
       broken: [],

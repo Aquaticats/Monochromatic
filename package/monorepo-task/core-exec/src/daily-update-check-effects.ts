@@ -255,6 +255,16 @@ export async function fileAtCommit({
 }
 
 /**
+ The status `git merge-base --is-ancestor` exits with for a commit that is not in the history.
+ */
+const GIT_NOT_AN_ANCESTOR_STATUS = 1;
+
+/**
+ The status `git` exits with for a commit the repository does not hold.
+ */
+const GIT_FATAL_STATUS = 128;
+
+/**
  Whether one commit is in the history of another, or is that commit.
 
  @param repository - absolute repository path
@@ -263,7 +273,12 @@ export async function fileAtCommit({
 
  @param descendant - the commit whose history is asked
 
+ @param program - the `git` to ask; a test names a stand-in
+
  @returns true when it is; false when it is not, or the repository holds no such commit
+
+ @throws Error when `git` did not answer the question: it could not start, was ended by a signal or exited otherwise,
+ none of which says the commit is not in the history
 
  @example
  ```ts
@@ -274,14 +289,16 @@ export async function isAncestorCommit({
   repository,
   ancestor,
   descendant,
+  program = 'git',
 }: {
   readonly repository: string;
   readonly ancestor: string;
   readonly descendant: string;
+  readonly program?: string;
 },): Promise<boolean> {
   try {
     await spawn(
-      'git',
+      program,
       [
         '-C',
         repository,
@@ -295,9 +312,13 @@ export async function isAncestorCommit({
   }
   catch (error) {
     // Git answers "no" with status 1 and an unknown commit with 128; neither is a commit this history holds.
-    process.stderr
-      .write(`daily-update: ${ancestor} is not in the history of ${descendant}: ${String(error,)}\n`,);
-    return false;
+    if (Error.isError(error,) && ('exitCode' in error)
+      && ((error.exitCode === GIT_NOT_AN_ANCESTOR_STATUS) || (error.exitCode === GIT_FATAL_STATUS))) {
+      process.stderr
+        .write(`daily-update: ${ancestor} is not in the history of ${descendant}: ${String(error,)}\n`,);
+      return false;
+    }
+    throw error;
   }
 }
 

@@ -145,7 +145,12 @@ export async function issuesFor({
       importer: '.',
     },),
   };
-  return await Promise.all(broken.map(async function issueFor(one: Broken,): Promise<RenderedIssue> {
+  /**
+   The issues, one package at a time, so that a night that broke a hundred packages does not start hundreds of `git`
+   processes at once, whose failures would read as locks that did not move.
+   */
+  const issues: RenderedIssue[] = [];
+  for (const one of broken) {
     /**
      The moves that bear on every package of the check.
      */
@@ -157,7 +162,8 @@ export async function issuesFor({
         .length
         > 0;
     },);
-    return renderIssue({
+    /* oxlint-disable eslint/no-await-in-loop -- one package's reads at a time. */
+    issues.push(renderIssue({
       check: one.check,
       package: one.package,
       passedCommit: one.passedCommit,
@@ -177,6 +183,8 @@ export async function issuesFor({
         commits,
         shared,
       },),
-    },);
-  },),);
+    },),);
+    /* oxlint-enable eslint/no-await-in-loop */
+  }
+  return issues;
 }

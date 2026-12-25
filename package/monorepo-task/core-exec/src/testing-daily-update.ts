@@ -140,6 +140,7 @@ export {
   reportGithubChecks,
   WHERE_CHECKS_RUN,
 } from './daily-update-github-report.ts';
+export { RUNS_READ_LIMIT, } from './ci-push-checks-records.ts';
 export {
   runUpdateWithChecks,
   type UpdateWithChecksResult,
