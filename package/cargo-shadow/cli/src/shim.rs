@@ -38,19 +38,6 @@ use std::fs;
 /// Imports `Write`,
 /// the trait that adds `write_all` to standard error.
 use std::io::Write;
-
-/// What:
-/// `use std::os::unix::process::ExitStatusExt;` imports a trait that adds `.signal()` to a process's exit status.
-/// Why:
-/// A child killed by a signal has no exit code,
-/// and the shadow reports it the way a shell does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Node reports `result.signal` directly.
-/// ```
-use std::os::unix::process::ExitStatusExt;
-
 /// What:
 /// `use std::os::unix::process::CommandExt;` imports a trait that adds `.exec()` to a command:
 /// replace this process with the program instead of starting it as a child.
@@ -64,27 +51,51 @@ use std::os::unix::process::ExitStatusExt;
 /// ```
 use std::os::unix::process::CommandExt;
 
-/// Imports the borrowed and owned path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// What:
+/// `use std::path::PathBuf;` imports the owned path type (its sibling `Path` borrows one).
+/// Why:
+/// The shim keeps the real cargo path,
+/// skipped candidate paths and its runtime directory as owned values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // TS paths are strings.
+/// ```
+use std::path::PathBuf;
 
-/// Imports `Command` (build and start a program) and `ExitStatus` (how a finished program ended).
-use std::process::{
-    Command,
-    ExitStatus,
-};
+/// What:
+/// `use std::process::Command;` imports the builder that starts or replaces this process with a program.
+/// Why:
+/// The exec branch builds the vetted cargo command,
+/// adds the guard,
+/// build folder and start marker,
+/// and replaces this process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::Command;
 
-/// Imports the fixed values.
+/// What:
+/// `use crate::constants::{INSTALL_FAILED_EXIT_CODE, NOT_FOUND_EXIT_CODE, SHADOWED_NAME, WARNING_LEAD};` imports the exit codes,
+/// shadowed name and warning lead.
+/// Why:
+/// The shadow returns the two statuses on its own failures,
+/// looks up and names `SHADOWED_NAME`,
+/// and prefixes its warning with `WARNING_LEAD`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { INSTALL_FAILED_EXIT_CODE, NOT_FOUND_EXIT_CODE, SHADOWED_NAME, WARNING_LEAD } from 'crate/constants';
+/// ```
 use crate::constants::{
-    EXEC_FAILED_EXIT_CODE,
     INSTALL_FAILED_EXIT_CODE,
     NOT_FOUND_EXIT_CODE,
     SHADOWED_NAME,
-    SIGNAL_EXIT_CODE_OFFSET,
     WARNING_LEAD,
 };
+
 /// Imports the loop guard.
 use crate::guard::{
     GUARD_VARIABLE,
@@ -180,86 +191,6 @@ use crate::verb::{
     runs_without_added_lock,
     treatment_of,
 };
-
-/// What:
-/// `pub fn exit_code_of(status: ExitStatus) -> i32` turns a finished child's status into the number the shadow exits with.
-/// Why:
-/// A normal exit passes its code through;
-/// death by signal becomes `128 + signal`,
-/// the shell convention.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function exitCodeOf(result: SpawnSyncReturns): number { return result.status ?? 128 + os.constants.signals[result.signal]; }
-/// ```
-pub fn exit_code_of(status: ExitStatus) -> i32 {
-    // `status.code()` is `Some(code)` for a normal exit and `None` after a signal.
-    if let Some(code) = status.code() {
-        return code;
-    }
-    if let Some(signal) = status.signal() {
-        return SIGNAL_EXIT_CODE_OFFSET + signal;
-    }
-    return EXEC_FAILED_EXIT_CODE;
-}
-
-/// What:
-/// `pub fn run_program(program: &Path, arguments: &[OsString]) -> std::io::Result<i32>` returns `Ok(code)` when the
-/// program ran to the end and `Err(error)` when it could not be started.
-/// Why:
-/// The caller reports a start failure with the right exit code,
-/// and the two shapes a start fails in have to survive that answer:
-/// a check's refusal rides inside the `std::io::Error` as its own type
-/// (`crate::shadow_identity::VetRefusal`),
-/// so the caller prints the check's words and its repair for that state,
-/// while the kernel's own answer keeps its family for the sentence chosen by it.
-/// A sentence turned into an `std::io::Error` as text was printed as the kernel's refusal,
-/// and named the program twice
-/// (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.37-and-alpha.38-of-2026-12-07.md`,
-/// L-1).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function runProgram(program: string, args: string[]): number  // throws when the spawn fails
-/// ```
-pub fn run_program(
-    program: &Path,
-    arguments: &[OsString],
-    guard_value: Option<&str>,
-) -> std::io::Result<i32> {
-    // What: `Command::new(program).args(arguments)` builds the command; the guard, when there is one, is added to its
-    //       environment only (this process's own environment is untouched). `.status()` starts it with the standard
-    //       streams inherited from this process and waits for it; `?` leaves the function with the `Err` when the start
-    //       failed.
-    // Why: The check's refusal is wrapped with `Error::other`, which keeps the value itself inside the error, so the
-    //      caller can ask the error what it carries rather than read its text back.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const vetted = vet(program, SHADOWED_NAME);  // throws VetRefusal
-    // ```
-    let vetted: crate::shadow_identity::Vetted =
-        crate::shadow_identity::vet(program, std::ffi::OsStr::new(SHADOWED_NAME))
-            .map_err(std::io::Error::other)?;
-    let mut command: Command = vetted.command();
-    command.args(arguments);
-    if let Some(value) = guard_value {
-        command.env(GUARD_VARIABLE, value);
-    }
-    // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
-    crate::lean_keyed_folder::apply_keyed_build_dir(
-        &mut command,
-        arguments,
-        &env::current_dir().unwrap_or_default(),
-    );
-    crate::shadow_identity::mark_start(
-        &mut command,
-        crate::shadow_identity::StartMode::Spawn,
-        SHADOWED_NAME,
-    );
-    let status: ExitStatus = command.status()?;
-    return Ok(exit_code_of(status));
-}
 
 /// What:
 /// `pub fn run_shim(arguments: Vec<OsString>) -> i32` takes the arguments cargo was started with (an owned list) and
@@ -580,47 +511,13 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
 }
 
 /// What:
-/// `pub(crate) fn rerun_command(arguments: &[OsString]) -> String` is the command line the user ran,
-/// for errors that say "run it again".
-/// Why:
-/// Round 6 (5c N5):
-/// arguments keep their boundaries,
-/// so the text can be copied into a shell.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function rerunCommand(args: string[]): string
-/// ```
-pub(crate) fn rerun_command(arguments: &[std::ffi::OsString]) -> String {
-    // POSIX shell quoting: a word of plain characters stays as it is; anything else is single-quoted, with each single quote
-    // written as close-quote, escaped quote, open-quote. Bytes that are not text are shown as the replacement character.
-    let mut words: Vec<String> = Vec::new();
-    for argument in arguments {
-        words.push(shell_word(argument.as_os_str()));
-    }
-    return format!("cargo {}", words.join(" "));
-}
+/// Starting the real program as a child and mapping its exit status,
+/// split out of this module and re-exported so callers keep their paths.
+pub use crate::shim_running_the_program::{
+    exit_code_of,
+    run_program,
+};
 
-/// What:
-/// `fn shell_word(argument: &std::ffi::OsStr) -> String` writes one argument as a POSIX shell word:
-/// a word of plain characters stays as it is,
-/// anything else is single-quoted.
-/// Why:
-/// A function replaces the closure that `rerun` mapped over the arguments.
-fn shell_word(argument: &std::ffi::OsStr) -> String {
-    let text: String = argument.to_string_lossy().to_string();
-    let plain: bool = !text.is_empty() && text.chars().all(is_plain_shell_character);
-    return if plain {
-        text
-    } else {
-        format!("'{}'", text.replace('\'', "'\\''"))
-    };
-}
-
-/// What:
-/// `fn is_plain_shell_character(character: char) -> bool` says whether a character needs no quoting in a shell word.
-/// Why:
-/// `chars().all` takes it by path instead of a closure.
-fn is_plain_shell_character(character: char) -> bool {
-    return character.is_ascii_alphanumeric() || "_@%+=:,./-".contains(character);
-}
+/// The command line the user ran,
+/// split out of this module and re-exported so callers keep their paths.
+pub(crate) use crate::shim_rerun_command::rerun_command;
