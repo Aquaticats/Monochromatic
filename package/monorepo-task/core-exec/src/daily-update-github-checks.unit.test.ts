@@ -150,12 +150,14 @@ async function night({
     'c0',
     new Map([[`${BROKEN}/Cargo.lock`, cargoLock('5.19.0',),],],),
     );
+  // Built once, because two of its commands carry the instant the plan was built.
+  const groups = dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },);
   const result = await runUpdateWithChecks({
     effects,
     checkEffects,
-    groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+    groups,
   },);
-  return { result, world, };
+  return { groups, result, world, };
 }
 
 /**
@@ -217,10 +219,9 @@ await describe({
     it({
       name: 'runs no command that builds or tests a package: every command is one of the update\'s own steps',
       fn: async () => {
-        const { world, } = await night({
+        const { groups, world, } = await night({
           runs: [{ commit: UPDATED, records: records({ rust: TWO_RED_CRATES, },), },],
         },);
-        const groups = dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },);
         const planned = new Set(groups.flatMap(group => group.steps
           .flatMap(step => step.commands
             .map(command => command.label)),),);
@@ -228,6 +229,7 @@ await describe({
         const unplanned = world.ran.filter(label => (!planned.has(label,))
           && (!label.includes(FETCH_RUST_DEPENDENCIES_PROGRAM,)));
         expect(unplanned,).toEqual([],);
+        expect(world.ran.filter(label => label.includes(':lint',) || label.includes(':test',)),).toEqual([],);
       },
     },),
     it({
