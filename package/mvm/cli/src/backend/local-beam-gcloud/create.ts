@@ -45,6 +45,10 @@ import {
   type OfferFailureKind,
 } from './create-failure-kinds.ts';
 import { stepsOnThisWorkstation, } from './create-this-workstation.ts';
+import {
+  askOrder,
+  type WorkstationStanding,
+} from './creation-order.ts';
 import { cloudOffersInTurn, } from './gather-offers.ts';
 import {
   imageExclusions,
@@ -201,6 +205,19 @@ export async function createOverChain({
   if (local.kind === 'made')
     return workstation.madeHere(local.made,);
   /**
+   Where this workstation stands for the rest of the asks: last when only its
+   load passed it over, never when it cannot be asked again.
+   */
+  const standing: WorkstationStanding = local.passedOverForLoad ? 'last' : 'never';
+  /**
+   Places this job is still asked of, in the order the chain asks them.
+   */
+  const order = askOrder({ standing, },);
+  /**
+   Whether this workstation is the last place asked.
+   */
+  const workstationLast = order.at(-1,) === 'this-workstation';
+  /**
    Fallback notes of the price lists the offers were read from.
    */
   const notes: string[] = [];
@@ -247,7 +264,7 @@ export async function createOverChain({
      */
     const attempt = await tryProvider({
       // A job this workstation was passed over for still has it to fall back on, so no place is waited for.
-      args: local.passedOverForLoad
+      args: workstationLast
         ? {
           ...offer.args,
           quotaWaitSeconds: 0,
@@ -331,7 +348,7 @@ export async function createOverChain({
       kinds.gcloud
         .push(failureKind,);
     if (!movesToNextOffer(failureKind,)) {
-      if (local.passedOverForLoad) {
+      if (workstationLast) {
         rl.info(`${offer.description} was refused (${failureKind}): ${reason}; no dearer machine is asked`,);
         break;
       }
@@ -347,7 +364,7 @@ export async function createOverChain({
    What the local step came to in the end: a machine passed over only for its
    load takes the job now that no other place did.
    */
-  const last = local.passedOverForLoad ? await workstation.afterEveryOtherPlace() : local;
+  const last = workstationLast ? await workstation.afterEveryOtherPlace() : local;
   if (last.kind === 'made')
     return workstation.madeHere(last.made,);
   /**

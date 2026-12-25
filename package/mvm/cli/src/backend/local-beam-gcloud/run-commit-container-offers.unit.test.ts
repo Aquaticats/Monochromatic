@@ -80,6 +80,7 @@ import {
   it,
   LAST_RESORT_MS,
 } from '../../fixture.test-limits.ts';
+import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 //region Stand-ins
 
@@ -731,6 +732,10 @@ function startChild({
       ],
     },
   );
+  /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
   const stdout: Buffer[] = [];
   const stderr: Buffer[] = [];
   child.stdout?.on('data', (chunk: Buffer,) => {
@@ -742,6 +747,7 @@ function startChild({
   const closed = once(child, 'close',);
   const ended = (async function waitForClose() {
     const result: readonly unknown[] = await closed;
+    bound.throwIfEnded();
     return {
       ...(((typeof result[0]) === 'number') ? { code: result[0], } : {}),
       ...(((typeof result[1]) === 'string')

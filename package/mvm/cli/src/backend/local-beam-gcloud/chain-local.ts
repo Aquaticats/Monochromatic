@@ -13,7 +13,10 @@ import {
 } from '../../config.ts';
 import type { NetworkMode, } from '../../network-mode.ts';
 import { pathExists, } from '../../path-exists.ts';
-import { IMAGES, } from '../../registry.ts';
+import {
+  IMAGES,
+  WINDOWS_PLAIN_IMAGES,
+} from '../../registry.ts';
 import type { ScreenMode, } from '../../screen-mode.ts';
 import { beamBackend, } from '../beam/index.ts';
 import { beamContainerBackend, } from '../beam-container/index.ts';
@@ -74,8 +77,30 @@ import type { VirtualCreateRequest, } from './create-offers.ts';
 //region Local-only requests
 
 /**
+ Whether an image name is one of this machine's Windows images, which install
+ from a Windows evaluation ISO kept here.
+
+ @param image - image the caller named
+
+ @returns whether the image's family is Windows
+
+ @example
+ ```ts
+ isWindowsImage('windows'); // true
+ isWindowsImage('ubuntu'); // false
+ ```
+ */
+function isWindowsImage(image: string,): boolean {
+  /**
+   The image's own specification, from either Windows table.
+   */
+  const spec = IMAGES[image] ?? WINDOWS_PLAIN_IMAGES[image];
+  return spec?.osFamily === 'windows';
+}
+
+/**
  Whether one create request can run only on this machine: ReactOS, a video card,
- no network device, or a local custom template.
+ no network device, a Windows image, or a local custom template.
 
  @param image - image the caller named
 
@@ -105,6 +130,8 @@ export async function localOnlyReason({
 },): Promise<string> {
   if (image === 'reactos')
     return 'the ReactOS image is installed only on this machine';
+  if ((image !== undefined) && isWindowsImage(image,))
+    return `the ${image} image is installed only on this machine`;
   if (screen === 'on')
     return '--screen on gives a local guest a video card no cloud machine has';
   if (network === 'none')

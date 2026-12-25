@@ -28,6 +28,7 @@ use git_policy_cli_mutation::planted_evidence_record::{
 };
 use git_policy_cli_mutation::planted_evidence_record_write::{
     SYNC_DEADLINE_MILLISECONDS,
+    run_default_sync,
     sync_command_for,
     write_file_atomically_with_sync,
     write_planted_controls_record,
@@ -383,6 +384,22 @@ const SYNC_PROBE_MARKER: &str = "GIT MUTATION SYNC PROBE RAN";
 /// Exact nextest name of the child probe in this test binary.
 const SYNC_CHILD_TEST: &str = "planted_evidence_record_cases::record_production_sync_child_probe";
 
+/// Bound the stalled scenario hands the production sync.
+///
+/// What:
+///  `u64` milliseconds,
+///  the type the production bound has.
+/// Why:
+///  The stand-in sync never ends by itself,
+///  so the test takes exactly as long as the bound,
+///  and the minute the production writer allows would be waited out in every run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STALLED_SYNC_BOUND_MILLISECONDS: number = 200;
+/// ```
+const STALLED_SYNC_BOUND_MILLISECONDS: u64 = 200;
+
 /// Build the prior record a failed sync must leave untouched.
 ///
 /// What:
@@ -515,8 +532,23 @@ fn record_production_sync_child_probe() {
         "missing" | "status1" | "stalled" => {
             let target: PathBuf = evidence.join(PLANTED_CONTROLS_RECORD_NAME);
             let target_text: String = target.to_string_lossy().into_owned();
-            let error = write_planted_controls_record(evidence.as_path(), &record)
-                .expect_err("the production sync refusal fails the write");
+            let error: PlantedEvidenceError = if scenario == "stalled" {
+                write_file_atomically_with_sync(
+                    target.as_path(),
+                    "{}\n",
+                    &mut |temporary: &Path, given: u64| {
+                        assert_eq!(
+                            given, SYNC_DEADLINE_MILLISECONDS,
+                            "the writer hands the sync the bound it documents"
+                        );
+                        return run_default_sync(temporary, STALLED_SYNC_BOUND_MILLISECONDS);
+                    },
+                )
+                .expect_err("the stalled production sync fails the write")
+            } else {
+                write_planted_controls_record(evidence.as_path(), &record)
+                    .expect_err("the production sync refusal fails the write")
+            };
             assert_eq!(error.name(), "NativeVerificationError");
             let message: &str = error.message();
             assert!(
@@ -538,7 +570,7 @@ fn record_production_sync_child_probe() {
                 ),
                 "stalled" => {
                     let deadline: String =
-                        format!("still running after {SYNC_DEADLINE_MILLISECONDS} ms");
+                        format!("still running after {STALLED_SYNC_BOUND_MILLISECONDS} ms");
                     assert!(
                         message.contains(deadline.as_str()),
                         "stalled sync error names its deadline in {message}"

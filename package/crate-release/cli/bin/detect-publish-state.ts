@@ -58,7 +58,7 @@ import {
   type Lookup,
   missingValue,
 } from '../src/lookup.ts';
-import { verifyPublishCommitIfRequested } from '../src/publish-commit-guard-step.ts';
+import { verifyReleaseRunFromEnvironment } from '../src/release-run-guard-step.ts';
 import {
   planPublish,
   type PublishPlan,
@@ -236,7 +236,7 @@ async function execute(): Promise<number> {
     beforeSha: environment(beforeShaVariable),
     selectedCrate: environment(inputCrateVariable),
   };
-  await verifyPublishCommitIfRequested({
+  await verifyReleaseRunFromEnvironment({
     root,
     registry: registry.value,
     crate: inputs.selectedCrate,

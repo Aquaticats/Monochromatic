@@ -2175,6 +2175,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-matrix": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-matrix"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
