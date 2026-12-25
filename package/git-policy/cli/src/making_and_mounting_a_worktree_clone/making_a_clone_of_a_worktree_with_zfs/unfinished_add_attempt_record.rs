@@ -47,18 +47,22 @@ use super::add_capture_store::{
 /// import { fillTreeName } from './add_fill_tree_store';
 /// ```
 use super::add_fill_tree_store::fill_tree_name;
-/// Import the question whether a dataset is mounted at a folder.
+/// Import the reading of the mount table.
 /// What:
-///  `the_mount_at` reads the mount table.
+///  `parse_mount_table` turns the text of `MOUNTINFO_PATH` into one `MountFacts` per mount.
 /// Why:
 ///  A reboot or a mount changes what a try would find,
-///  and asking reads no folder of the clone.
+///  and the table is read without opening any folder of the clone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { theMountAt } from './add_mount';
+/// import { MOUNTINFO_PATH, parseMountTable, type MountFacts } from './mounted_disks_and_their_options';
 /// ```
-use super::add_mount::the_mount_at;
+use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
+    MOUNTINFO_PATH,
+    MountFacts,
+    parse_mount_table,
+};
 /// Import the add's binding record.
 /// What:
 ///  `BindingRecord` is what the add wrote down about its clone.
@@ -413,20 +417,22 @@ pub(crate) fn what_the_records_say(
             Err(_missing) => said.push_str(" none"),
         }
     }
-    // What: `Some(..)` around the path means the record names one.
-    // Why:  Without a path there is nothing to be mounted.
+    // What: `std::fs::read` reads the kernel's mount table as bytes; `unwrap_or_default` answers no bytes where it cannot.
+    // Why:  The table answers whether the clone is mounted without opening its folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const mounted = path !== undefined && theMountAt(path, clone) !== undefined;
+    // const table = parseMountTable(readFileSync('/proc/self/mountinfo'));
     // ```
-    let mounted: bool = match record.slot_path() {
-        Some(path) => matches!(
-            the_mount_at(path.as_path(), record.clone_dataset.as_str()),
-            Ok(Some(_))
-        ),
-        None => false,
-    };
+    let table: Vec<MountFacts> =
+        parse_mount_table(std::fs::read(MOUNTINFO_PATH).unwrap_or_default().as_slice());
+    let slot_path: PathBuf = record.slot_path().unwrap_or_default();
+    let mut mounted: bool = false;
+    for found in &table {
+        if found.mount_point == slot_path && found.source == record.clone_dataset {
+            mounted = true;
+        }
+    }
     said.push_str(format!(" mounted={mounted}").as_str());
     return bytes_as_hexadecimal(sha256(said.as_bytes()).as_slice());
 }
