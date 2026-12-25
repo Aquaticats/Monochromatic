@@ -252,9 +252,16 @@ and about two thirds of a second lie between its announcement and that.
   where the memory limit for track levels leaves room
   ([`read_ahead.rs`](rust/src/read_ahead.rs)).
   The playing track has the room first,
-  the next track takes what it leaves and is let go first when memory is short,
+  the next track's file is opened only once the playing one is whole in memory,
+  so a card holds no second open file while the first is read;
+  the next track takes the room the playing one leaves and is refused when memory is short,
   and a track being measured shares what remains;
   a track of a cloud app's folder is thereby downloaded one song early.
+  When a card leaves,
+  an unfinished next track is let go and its file closed,
+  a descriptor still being opened is closed when it comes,
+  and none is opened on that volume until it is back,
+  while a next track whole in memory holds no file and stays.
 - **What is heard:**
   a track that is whole in memory goes on to its end.
   Any other pauses at the last sound heard and keeps its place,
