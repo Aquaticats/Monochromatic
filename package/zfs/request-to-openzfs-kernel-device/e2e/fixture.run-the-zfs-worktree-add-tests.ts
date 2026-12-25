@@ -115,6 +115,7 @@ export const asRoot = [
   'untouched_clone::held_copy::a_working_folder_that_leaves_costs_the_add_only_its_time',
   'untouched_clone::held_copy::an_open_file_that_closes_costs_the_add_only_its_time',
   'untouched_clone::held_copy::a_private_mount_that_goes_costs_the_add_only_its_time',
+  'untouched_clone::held_copy::a_private_mount_that_goes_before_the_settle_costs_the_add_only_its_time',
   'untouched_clone::held_copy::a_following_namespace_that_leaves_costs_the_add_only_its_time',
   'untouched_clone::held_copy::a_detached_mount_that_goes_costs_the_add_only_its_time',
   'untouched_clone::held_copy::a_working_folder_that_stays_is_named_and_the_worktree_is_finished',

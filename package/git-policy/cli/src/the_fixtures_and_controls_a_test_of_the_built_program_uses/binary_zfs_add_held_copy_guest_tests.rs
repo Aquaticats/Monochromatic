@@ -3,7 +3,8 @@
 //! and one that stays costs it the wait and leaves a finished worktree made from the held copy,
 //! with the holder named in one line.
 //! Each holder takes the copy at the last step before the add's first unmount of it,
-//! so it holds at the moment the copy is thrown away.
+//! so it holds at the moment the copy is thrown away,
+//! and one takes it before the settle reads anything.
 
 use super::*;
 
@@ -135,24 +136,37 @@ struct Ended {
     holder: u32,
 }
 
+/// When a holder takes the first copy.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Taking {
+    /// Before the add settles the refused attempt,
+    /// so the settle meets it at its first question.
+    BeforeTheSettle,
+    /// Between the read of the mounted copy and its unmount.
+    BeforeTheThrowAway,
+}
+
 /// Start an add that has to start again,
-/// hold its first copy at the moment it is thrown away,
+/// hold its first copy at the moment asked for,
 /// drive the add to its end and end the holder.
 fn an_add_whose_first_copy_is_held(
     fixture: &Fixture,
     name: &str,
     holding: Holding,
     seconds: &str,
+    taking: Taking,
 ) -> Ended {
     fixture.prepare_the_real_handler();
     let (child, release) = start_a_held_add(fixture, name, BEFORE_THE_THROW_AWAY);
-    let at_proof: String = commit_at_the_capture_hold(fixture, &child, release.as_path());
-    std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
-    let mut seen: String = fixture.serve_the_real_handler_until_the_next_hold(
-        &child,
-        release.as_path(),
-        at_proof.as_str(),
-    );
+    let mut seen: String = commit_at_the_capture_hold(fixture, &child, release.as_path());
+    if taking == Taking::BeforeTheThrowAway {
+        std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
+        seen = fixture.serve_the_real_handler_until_the_next_hold(
+            &child,
+            release.as_path(),
+            seen.as_str(),
+        );
+    }
     let slot: PathBuf = fixture.slot(name);
     assert!(
         fixture.mounted_at(slot.as_path()),
@@ -202,6 +216,7 @@ fn assert_a_finished_worktree(
 fn a_passing_holder_costs_only_its_time(
     name: &str,
     holding: Holding,
+    taking: Taking,
 ) {
     if !guest() {
         return;
@@ -209,7 +224,8 @@ fn a_passing_holder_costs_only_its_time(
     let fixture: Fixture = Fixture::prepare();
     let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     let _restore = fixture.shared_restore(Some(name));
-    let ended: Ended = an_add_whose_first_copy_is_held(&fixture, name, holding, PASSING);
+    let ended: Ended =
+        an_add_whose_first_copy_is_held(&fixture, name, holding, PASSING, taking);
     let said: &str = ended.said.as_str();
     assert!(ended.succeeded, "the add failed: {said}");
     assert!(said.contains(WAITING_WORDS), "the add waited: {said}");
@@ -236,7 +252,13 @@ fn a_holder_that_stays_is_named_and_the_worktree_is_finished(
     let fixture: Fixture = Fixture::prepare();
     let _times_off: AccessTimesOff = AccessTimesOff::of(&fixture);
     let _restore = fixture.shared_restore(Some(name));
-    let ended: Ended = an_add_whose_first_copy_is_held(&fixture, name, holding, STAYING);
+    let ended: Ended = an_add_whose_first_copy_is_held(
+        &fixture,
+        name,
+        holding,
+        STAYING,
+        Taking::BeforeTheThrowAway,
+    );
     let said: &str = ended.said.as_str();
     assert!(ended.succeeded, "the add failed: {said}");
     assert!(said.contains(WAITING_WORDS), "{said}");
@@ -259,27 +281,56 @@ fn a_holder_that_stays_is_named_and_the_worktree_is_finished(
 
 #[test]
 fn a_working_folder_that_leaves_costs_the_add_only_its_time() {
-    a_passing_holder_costs_only_its_time("held-folder-passing", Holding::ItsWorkingFolder);
+    a_passing_holder_costs_only_its_time(
+        "held-folder-passing",
+        Holding::ItsWorkingFolder,
+        Taking::BeforeTheThrowAway,
+    );
 }
 
 #[test]
 fn an_open_file_that_closes_costs_the_add_only_its_time() {
-    a_passing_holder_costs_only_its_time("held-file-passing", Holding::AnOpenFile);
+    a_passing_holder_costs_only_its_time(
+        "held-file-passing",
+        Holding::AnOpenFile,
+        Taking::BeforeTheThrowAway,
+    );
 }
 
 #[test]
 fn a_private_mount_that_goes_costs_the_add_only_its_time() {
-    a_passing_holder_costs_only_its_time("held-private-passing", Holding::APrivateMount);
+    a_passing_holder_costs_only_its_time(
+        "held-private-passing",
+        Holding::APrivateMount,
+        Taking::BeforeTheThrowAway,
+    );
+}
+
+#[test]
+fn a_private_mount_that_goes_before_the_settle_costs_the_add_only_its_time() {
+    a_passing_holder_costs_only_its_time(
+        "held-early-passing",
+        Holding::APrivateMount,
+        Taking::BeforeTheSettle,
+    );
 }
 
 #[test]
 fn a_following_namespace_that_leaves_costs_the_add_only_its_time() {
-    a_passing_holder_costs_only_its_time("held-following-passing", Holding::AFollowingNamespace);
+    a_passing_holder_costs_only_its_time(
+        "held-following-passing",
+        Holding::AFollowingNamespace,
+        Taking::BeforeTheThrowAway,
+    );
 }
 
 #[test]
 fn a_detached_mount_that_goes_costs_the_add_only_its_time() {
-    a_passing_holder_costs_only_its_time("held-detached-passing", Holding::ADetachedMount);
+    a_passing_holder_costs_only_its_time(
+        "held-detached-passing",
+        Holding::ADetachedMount,
+        Taking::BeforeTheThrowAway,
+    );
 }
 
 #[test]
