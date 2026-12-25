@@ -1912,7 +1912,8 @@ no reviewer from another vendor has read it.
   No annotation is read and no job is treated as replaced.
 - the whole workflow takes one running run and one waiting run per event and ref,
   under `cancel-in-progress: false`:
-  the group is `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`,
+  the group names the workflow,
+  the event and the ref,
   and no job carries a concurrency group.
   A newer push replaces only the waiting run before any of its jobs start,
   and the running run finishes every job it selected.
@@ -1920,6 +1921,14 @@ no reviewer from another vendor has read it.
   no carry and no check run,
   so its commit shows no status from this workflow;
   the next run that starts plans every check at its carried pass over the range that includes the overtaken changes.
+- A run started by hand has a group of its own since 2026-12-25,
+  so several on one branch work at the same time:
+  each was asked for its own checks,
+  and no newer one covers them.
+  Before,
+  the second waited for the first,
+  43 minutes behind a fuzz run on that day,
+  and a third cancelled the second.
 - every step is one command,
   because a new workflow file gets the repository shell rules' default budget:
   two code lines and no pipe,
@@ -2860,6 +2869,13 @@ The package is then built by its own `build` target when it declares one,
 as its `buildAndTest` target does,
 because a test that runs the built program imports nothing a scan of imports can see;
 its `build.js` runs first when its `build` target does not run it.
+Where the package's `test.unit` target runs that build itself,
+as most do since 2026-12-25,
+the check leaves the build to it and runs the type check after the tests,
+which may read what was built.
+Building such a package twice took 2.9 s of each,
+19% of the time the check spent on 82 packages (run 51833298502).
+A build that fails is then named by the test task's lines.
 A package that is only type checked here is built only as far as its own imports need.
 `ci-push-checks-tested-package-runner-needs.data.ts` names the packages built otherwise,
 each with its reason.

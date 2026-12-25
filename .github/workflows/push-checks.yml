@@ -57,8 +57,10 @@ permissions:
 # of doc/planning/push-runs-on-main-finish.md): a newer push replaces only the waiting run before any of its jobs start,
 # and the running run finishes every job it selected. A replaced waiting commit gets no check run or status from this
 # workflow; the next run that starts covers its range. No job carries a concurrency group of its own.
+# A run started by hand has a group of its own: it was asked for its own checks, so no newer one covers it, and one that
+# waited for another on its branch was replaced without a word.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: false
 
 jobs:
