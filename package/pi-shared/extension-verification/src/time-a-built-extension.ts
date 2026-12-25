@@ -4,6 +4,8 @@
 
  Pi loads an extension once, when a session starts, and then calls its handlers for as long as the session lasts,
  so both are measured in one run of a Node of its own: the load from the built file, then the calls.
+ The control loads the host modules the built file imports before it loads its empty extension, so the host load sits
+ on both sides of the comparison and only the extension's own work is held to the bound.
 
  Import it by its own subpath, `@monochromatic-dev/pi-shared-extension-verification/ts/time-a-built-extension.ts`:
  the package entry does not export it, since it takes the whole test harness with it.
@@ -24,6 +26,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { timeAProgramRun, } from '@monochromatic-dev/test-harness-core/ts/time-a-program-run.ts';
+import { readFile, } from 'node:fs/promises';
+import { fileURLToPath, } from 'node:url';
 
 /**
  What Node runs: load the extension, hand it a Pi that records its handlers, and call one of them.
@@ -32,9 +36,11 @@ import { timeAProgramRun, } from '@monochromatic-dev/test-harness-core/ts/time-a
  and both sides of a comparison start alike. The fake Pi answers every member the plugins call, the network is refused
  so no speed test opens a connection, and a plugin's own standard output goes to standard error so its lines cannot
  end the wait before the calls finish.
+ The host modules named on the command line are loaded before the extension, so the control pays what the host
+ already has loaded when Pi starts a plugin.
  */
 const LOAD_AND_CALL = [
-  'const [url, eventName, eventJson, calls] = process.argv.slice(1);',
+  'const [url, hostParentUrl, hostModulesJson, eventName, eventJson, calls] = process.argv.slice(1);',
   '// No speed test opens a connection: a plugin that reads live data falls back, as it does with no network.',
   'globalThis.fetch = async function refusedByTheSpeedTest() {',
   '  throw new TypeError(\'network is disabled in the extension speed test\');',
@@ -86,6 +92,8 @@ const LOAD_AND_CALL = [
   'process.stdout.write = function toStandardError(chunk, encoding, callback) {',
   '  return process.stderr.write(chunk, encoding, callback);',
   '};',
+  'for (const specifier of JSON.parse(hostModulesJson))',
+  '  await import(import.meta.resolve(specifier, hostParentUrl));',
   'const extension = await import(url);',
   'await extension.default(api);',
   'if (Number(calls) > 0 && (eventName === \'\' || !handlers.has(eventName)))',
@@ -102,6 +110,82 @@ const LOAD_AND_CALL = [
  An extension that registers nothing, as a URL, so that the control loads no file of its own.
  */
 const EXTENSION_THAT_REGISTERS_NOTHING = 'data:text/javascript,export default function nothing() {}';
+
+//region Host modules a plugin imports
+
+/**
+ Modules Pi provides to extensions from its own loaded copies.
+
+ This is the set `dist/core/extensions/virtual-modules.js` of installed `@earendil-works/pi-coding-agent` 1.11.0
+ answers, and the unbundled loader aliases the same names to Pi's own files.
+ A plugin's import of one of them costs nothing of the plugin's time inside Pi, because the host has already loaded it.
+ */
+const HOST_MODULE_SPECIFIERS: ReadonlySet<string> = new Set([
+  '@earendil-works/pi-coding-agent',
+  '@earendil-works/pi-agent-core',
+  '@earendil-works/pi-tui',
+  '@earendil-works/pi-ai',
+  '@earendil-works/pi-ai/compat',
+  '@earendil-works/pi-ai/models',
+  '@earendil-works/pi-ai/oauth',
+  '@earendil-works/pi-ai/providers/all',
+  '@mariozechner/pi-coding-agent',
+  '@mariozechner/pi-agent-core',
+  '@mariozechner/pi-tui',
+  '@mariozechner/pi-ai',
+  '@mariozechner/pi-ai/compat',
+  '@mariozechner/pi-ai/models',
+  '@mariozechner/pi-ai/oauth',
+  '@mariozechner/pi-ai/providers/all',
+  'typebox',
+  'typebox/compile',
+  'typebox/value',
+  '@sinclair/typebox',
+  '@sinclair/typebox/compile',
+  '@sinclair/typebox/value',
+]);
+
+/**
+ Reads the host modules a built extension imports.
+
+ The built file is read rather than a list the plugin states, so a plugin that starts or stops importing a host module
+ keeps its control in step without an edit. Imports are found by their `from` and `import` clauses; a module name of
+ the host list is kept once, sorted, and every other import is ignored.
+
+ @param builtExtensionUrl - URL of the built file Pi loads
+
+ @returns host module specifiers the file imports
+
+ @example
+ ```ts
+ const modules = await hostModulesImportedBy(builtExtensionUrl);
+ ```
+ */
+async function hostModulesImportedBy(builtExtensionUrl: string,): Promise<string[]> {
+  /**
+   Text of the built file.
+   */
+  const source = await readFile(fileURLToPath(builtExtensionUrl,), 'utf8',);
+  /**
+   Host modules the file imports, each once.
+   */
+  const modules = new Set<string>();
+  /**
+   Import and re-export clauses with their quoted specifier.
+   */
+  const importClause = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)["']([^"']+)["']/g;
+  for (const match of source.matchAll(importClause,)) {
+    /**
+     Specifier the clause names.
+     */
+    const specifier = match[1];
+    if ((specifier !== undefined) && HOST_MODULE_SPECIFIERS.has(specifier,))
+      modules.add(specifier,);
+  }
+  return [...modules,].sort();
+}
+
+//endregion Host modules a plugin imports
 
 /**
  Thrown where the processor time of a run cannot be read, which is any system without
@@ -121,7 +205,8 @@ export class NoProcessorTimeError extends Error {
 
 /**
  Loads a built extension in a Node of its own, calls one of its handlers, and fails when that takes more of the
- processor than the bound's multiple of what Node takes to load an extension that registers nothing.
+ processor than the bound's multiple of what Node takes to load an extension that registers nothing and the host
+ modules the built file imports.
 
  @param builtExtensionUrl - URL of the built file Pi loads
 
@@ -174,26 +259,34 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
   if ((calls > 0) && ((eventName === undefined) || (event === undefined)))
     throw new Error('a timed run with calls above zero must name the event and its payload',);
   /**
+   Host modules the built file imports, which the control loads as well.
+   */
+  const hostModules = await hostModulesImportedBy(builtExtensionUrl,);
+  /**
    Milliseconds of one run.
 
    @param url - extension to load
 
    @param times - calls of its handler
 
+   @param hostModulesToLoad - host modules to load before the extension
+
    @returns processor time from the start of Node to the end of the calls
 
    @example
    ```ts
-   await millisecondsOfLoading({ url: builtExtensionUrl, times: calls, });
+   await millisecondsOfLoading({ url: builtExtensionUrl, times: calls, hostModulesToLoad: [] });
    ```
    */
   async function millisecondsOfLoading(
     {
       url,
       times,
+      hostModulesToLoad,
     }: {
       readonly url: string;
       readonly times: number;
+      readonly hostModulesToLoad: readonly string[];
     },
   ): Promise<number> {
     /**
@@ -202,10 +295,13 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
     const run = await timeAProgramRun({
       command: process.execPath,
       args: [
+        '--experimental-import-meta-resolve',
         '--input-type=module',
         '--eval',
         LOAD_AND_CALL,
         url,
+        builtExtensionUrl,
+        JSON.stringify(hostModulesToLoad,),
         eventName ?? '',
         JSON.stringify(event ?? {},),
         String(times,),
@@ -236,12 +332,14 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
       return await millisecondsOfLoading({
         url: builtExtensionUrl,
         times: calls,
+        hostModulesToLoad: [],
       },);
     },
     control: async function loadNothing(): Promise<number> {
       return await millisecondsOfLoading({
         url: EXTENSION_THAT_REGISTERS_NOTHING,
         times: 0,
+        hostModulesToLoad: hostModules,
       },);
     },
   },);
