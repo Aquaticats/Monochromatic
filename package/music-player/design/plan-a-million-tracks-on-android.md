@@ -477,6 +477,9 @@ except making rows.
       with `moreFollows` saying whether another comes.
     - A kept list read while no list is installed puts its levels into the columns of its own rows,
       not into a map by address.
+    - A kept list that names just the installed songs with their sizes and times builds no list of its own:
+      the installed list is the answer,
+      and rows nothing was read of take the file's sizes and times where they stand.
     - A run no listing has named keeps its levels and lengths,
       not its paths and facts.
     - The first walk over a list shown from the held list fills that list's rows,
@@ -502,15 +505,20 @@ except making rows.
     - At rest,
       everything read: 100.
     - Highest with one list installed:
-      while the last run of the kept list arrives,
-      when the owner's rows of the kept list stand beside the installed rows
-      (`PEAK_CEILING`).
+      106,
+      a measuring begun.
     - A second list of other songs beside the first:
       183,
       and 187 once it is installed.
       A change of folder needs the same.
-    - A list that changed makes the sweep build a second one for as long as it compares,
+    - A list that changed makes the sweep,
+      or the reading of the kept list,
+      build a second one,
       about 90 more.
+
+    At 100,000 songs `FolderStartHeapTest` counts 185 while the media index is listed beside a kept list
+    that was read first,
+    the one order of a start that holds two lists.
 
     Not counted:
     the app's own heap without a library,
@@ -733,7 +741,7 @@ so each figure is above what a phone would reach.
 - After 12 and 13,
   as `MillionSongsHeapTest` counts on the JVM:
   about 100 bytes a song at rest
-  and under 215 at the most with one list,
+  about 185 where two lists stand for a moment,
   so a million songs fit,
   the folder pane aside.
 
