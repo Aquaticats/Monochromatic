@@ -69,7 +69,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam and Google Cloud;
-  AWS is being built.
+  Amazon is asked by name (`--backend aws`).
+  Beam refuses every machine since 2026-12-25 at about 11:11 because the account has no credits left.
   The dev-tools images are on `main` ([the plan][dev-tools-plan]).
   Google Cloud holds its first image since 2026-12-23;
   no Beam template has reached 24 hours yet.
@@ -108,35 +109,25 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 Task numbers are the session's task list.
 The **release branch** is `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`:
 everything the next wrapper release carries joins it first.
-The items hold the state of 2026-12-25 10:25.
+The items hold the state of 2026-12-25 13:20.
 
 ### Git wrapper and its gate
 
 - **Release and install `0.6.1-alpha.145`** (task 198).
-  Joined into the release branch:
-  tasks 133,
-  135,
-  146,
-  147,
-  155,
-  156,
-  157,
-  158,
-  163,
-  168,
-  176,
-  186,
-  188 and 95.
-  The whole suite over them runs since 10:20;
-  its predecessor had 15,437 green and 48 red,
-  42 of those red on every bare rented machine
-  and six mended since.
-  Still to join:
-  tasks 179,
-  189 and 205,
-  and five refusals of forbidden-strings.
-  Then the gate,
-  the ZFS guest suite,
+  Everything planned for it is joined into the release branch,
+  whose whole suite is green apart from the tests that are red on every bare rented machine.
+  Three reviewers read it (`keep/review-145/` of the session's scratch folder),
+  and the release waits for what they found:
+  a clone set aside by a stopped add could be destroyed by the removal its own message prints,
+  and a repeated add never ended
+  (run `a-set-aside-clone-is-nobodys-to-destroy` on `fix/git-policy-cli-a-push-asks-only-for-its-own-large-files`);
+  the service's look through such a clone held up its other work
+  (run `a-long-look-holds-up-no-other-work`);
+  and five smaller ones about saved merges and kept worktrees,
+  mended on `fix/git-policy-cli-a-merge-leaves-no-markers-in-files-nobody-edited`.
+  Then join the three,
+  run the whole suite,
+  the gate (its image build may use 14 GiB now) and the ZFS guest suite side by side,
   `//package/git-policy/cli:native.release` with `--commit`,
   and install for the account and root.
 - **Mend what the reviews of alpha.143 found** (task 134).
@@ -174,17 +165,14 @@ The items hold the state of 2026-12-25 10:25.
 - **Say that a push runs when another waits for it** (task 95).
   Joined into the release branch.
   Done when it was seen in real use after the release.
-- **Compare a landed worktree where its work went on to** (task 96) on
-  `fix/git-policy-cli-a-landed-worktree-is-compared-where-its-work-went-on-to`.
 - **Let a saved merge land on a moved branch** (task 133,
   issue 7290).
   Joined into the release branch;
   two of its three red proofs stand and the third runs again with a repaired test.
   Close the issue after real use of the release.
 - **Keep a large merge from losing to small commits** (task 179).
-  Branch `fix/git-policy-cli-a-merge-leaves-no-markers-in-files-nobody-edited`;
-  run `a-commit-writes-no-file-compiled-and-green` since 09:46.
-  Then read and join the release branch.
+  Joined into the release branch;
+  done with the release.
 - **Stop a cut-off add from slowing every command** (task 135,
   issue 7291).
   Joined into the release branch;
@@ -203,16 +191,12 @@ The items hold the state of 2026-12-25 10:25.
   done with the release.
 - **Let a push look only at its own large files** (task 189,
   issue 7321).
-  Branch `fix/git-policy-cli-a-push-asks-only-for-its-own-large-files`;
+  Joined into the release branch.
   24 of 925 real pushes since alpha.144 ran out of the three seconds and paid up to 135 s.
-  Run `a-push-scan-proven-on-its-last-commit` since 10:06.
-  Then read,
-  join the release branch
-  and correct issue 7321 with the numbers of the release's push log.
+  After the release,
+  correct issue 7321 with the numbers of its push log.
 - **Let a fetched commit hold no landed worktree** (task 205).
-  Run `a-fetched-commit-filter-and-proof` since 09:53 on
-  `fix/git-policy-cli-a-fetched-commit-holds-no-landed-worktree`.
-  Then read and join the release branch.
+  Joined into the release branch.
   After the release,
   the worktree of `test/pi-shared-subagent-driver-the-tests-pass-on-a-github-runner` goes.
 - **Sweep the lock records with one service only** (task 159).
@@ -220,16 +204,9 @@ The items hold the state of 2026-12-25 10:25.
   for the release after 144.
   It did NOT explain the reads of issue 7307 (19,000 read calls/s on `git-policy-work`);
   Pi run `what-the-commit-service-reads-while-nobody-commits` looks for that.
-- **Keep state of one run out of the kept run-commit template** (task 191).
-  Open design;
-  three real cases on 2026-12-25:
-  the checkout handed to `ubuntu`,
-  `/usr/bin/git` changed for good,
-  `/tmp/c.log` of root in the way of a run as `ubuntu`.
-  Build output must stay;
-  system changes and `/tmp` must not.
-  Smallest step to weigh first:
-  a run gets an empty `/tmp` of its own.
+- **Fit the fuzz smoke check into 16 GiB** (task 227).
+  The fuzz build compiles the wrapper and its container tests side by side and needs more;
+  the job on GitHub has 16.
 - **Take the next zone when one has no disk room** (task 175,
   issue 7312).
   On `main`;
@@ -413,17 +390,30 @@ The items hold the state of 2026-12-25 10:25.
 
 ### `mvm`
 
-- **Keep fewer kept disks at Google and end overdue ones** (task 177).
-  Branch `fix/mvm-cli-kept-disks-at-google-go-when-their-day-is-over`;
-  run `google-kept-disks-on-top-of-main` since 10:13.
-  Then read and land.
-- **Run a commit on a machine at Amazon** (task 207).
-  Run `a-commit-at-amazon-on-top-of-main` since 10:10 on `feat/mvm-cli-a-commit-runs-on-a-machine-at-amazon`.
-  Then read,
-  land and one real run,
-  which needs `session-manager-plugin` from task 183.
-  Afterwards the kept template image,
-  then Amazon in `auto`.
+- **Make the whole test suite green for an ordinary user** (task 226) on
+  `perf/mvm-cli-a-command-starts-in-a-fraction-of-the-time`,
+  which also holds tasks 220 (a `gcloud` call without an answer ends no healthy machine) and 225 (pull tests).
+  It mends the bake of a stored image at Google,
+  which waited three minutes for a status and then failed,
+  so it has to be on `main` before the daily update of 00:37.
+  Run `the-whole-mvm-suite-green-again-linter-and-four-files` since 13:17.
+- **Start a first job at Google from the day's image** (task 221) on
+  `feat/mvm-cli-the-memory-of-a-rented-machine-follows-its-processors`.
+  Lands only if a first run is faster with it.
+- **Fit the processors to each job** (task 181) on
+  `feat/mvm-cli-a-job-without-a-size-takes-the-one-that-cost-least`:
+  a job without a size takes the one that cost least in its own records.
+  Its tests run.
+- **Shorten the checkout on a rented machine** (task 228).
+  464 to 1,296 s were measured on 2026-12-25.
+  Idea:
+  the day's image carries the repository's objects.
+- **Rent at Amazon through `auto` too** (task 207) on `feat/mvm-cli-a-commit-runs-on-a-machine-at-amazon`.
+  `mvm --backend aws run-commit` is on `main` and ran for real.
+  Its tests run;
+  then read and land.
+  Afterwards a kept template there:
+  without one a run's setup took 378 s.
   The [AWS design and what the account reported][aws-plan] stands in the plan.
 - **Offer Android emulators on a rented graphics card** (task 169).
   On `main` since 2026-12-25 10:02,

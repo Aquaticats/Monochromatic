@@ -144,11 +144,11 @@ class LockedCacheLoadTest {
 
     /** A store with no sealed selection resolves at once without asking the cache. */
     @Test
-    fun aPlainSessionNeedsNoCacheOpening() {
+    fun aSessionWithoutASealedSelectionNeedsNoCacheOpening() {
         /** Number of cache open calls the case made. */
         var openCalls: Int = 0
-        /** Read with a legacy selection and no sealed bytes. */
-        val read = StoredSessionRead(session = Session(selected = savedUri), sealedSelection = null)
+        /** Read with no selection and no sealed bytes. */
+        val read = StoredSessionRead(session = Session(selected = null), sealedSelection = null)
         /** Result of the library load's selection resolution. */
         val resolved = runBlocking {
             sessionForLoad(
@@ -163,7 +163,7 @@ class LockedCacheLoadTest {
                 },
             )
         }
-        assertEquals(savedUri, resolved.session.selected)
+        assertNull(resolved.session.selected)
         assertEquals(0, openCalls)
         assertTrue(!resolved.selectionLocked)
     }
@@ -189,32 +189,6 @@ class LockedCacheLoadTest {
         SessionStore.save(context, Session(selected = null), keepLockedSelection = false)
         SessionStore.awaitPendingSaves()
         assertNull("a resolved empty selection clears the stored sealed bytes", preferences.getString(KEY_SELECTED_SEALED, null))
-    }
-
-    /** Saving while a legacy plain stored selection waits keeps its URI, name and saved second. */
-    @Test
-    fun aSaveWhileAPlainStoredSelectionWaitsKeepsItStored() {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putString("selected", savedUri)
-            .putString("selected_display", savedDisplay)
-            .putLong("position_bits", 7.25.toRawBits())
-            .commit()
-        SessionStore.save(
-            context,
-            Session(selected = null, positionSecs = 0.0),
-            keepLockedSelection = true,
-        )
-        SessionStore.awaitPendingSaves()
-        /** Preferences after the save that kept the waiting plain selection. */
-        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        assertEquals(savedUri, preferences.getString("selected", null))
-        assertEquals(savedDisplay, preferences.getString("selected_display", null))
-        assertEquals(
-            "the stored plain selection's saved second stays when the library names nothing yet",
-            7.25,
-            Double.fromBits(preferences.getLong("position_bits", 0L)),
-            0.0,
-        )
     }
 
     /** A walk that found no saved track keeps the stored selection and position through the saves it triggers. */

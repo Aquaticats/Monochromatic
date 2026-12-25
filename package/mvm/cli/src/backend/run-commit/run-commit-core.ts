@@ -25,6 +25,7 @@ import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
+  setupScriptForPortOf,
   type RunCommitArguments,
   type RunCommitAttemptsInput,
 } from './run-commit-plan.ts';
@@ -201,11 +202,13 @@ export async function runCommitWithPorts({
     templateName: plan.templateName,
   },);
   /**
+   Chosen provider port.
+   */
+  const { port, } = chosen.attempt;
+  /**
    Full name the chosen provider knows the machine by.
    */
-  const fullName = chosen.attempt
-    .port
-    .fullNameOf(plan.machineName,);
+  const fullName = port.fullNameOf(plan.machineName,);
   /**
    Line naming the offer the answer prints, and provider that ran the machine.
    */
@@ -227,7 +230,10 @@ export async function runCommitWithPorts({
     script: (args.quietReport === true)
       ? plan.script
       : runCommitGuestScript({ script: plan.script, },),
-    setupScript: plan.setupScript,
+    setupScript: setupScriptForPortOf({
+      plan,
+      port,
+    },),
     templateName: plan.templateName,
   },);
 }

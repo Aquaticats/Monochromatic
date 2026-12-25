@@ -8,7 +8,7 @@
 //! Why:
 //!  A save must publish either the whole new session or the previous one,
 //!  never a half-written file,
-//!  and this machinery has nothing to do with the record's shape or its migration,
+//!  and this machinery has nothing to do with the record's shape or what it holds,
 //!  so it gets a file of its own.
 //!
 //! In TS you'd write (pseudocode):
