@@ -10,22 +10,46 @@
 //! cut after its last `/`;
 //! a caller that takes paths spelled in more than one way spells them one way before it asks.
 
+//! Its files in dependency order:
+//! `places_by_hash`,
+//! `folders`.
+
 /// The table that finds a place by its key's hash.
 mod places_by_hash;
+/// The folders' parts of the paths,
+/// each kept once.
+mod folders;
 
-/// Import the table that finds a place by its key's hash.
+/// Import the table that finds a place by its key's hash and the trait that lends a place's hash.
 /// What:
 ///     `PlacesByHash` holds places only,
-///     no keys.
+///     no keys;
+///     `HashOfPlace` is what a key owner implements to give the hash of the key at a place.
 /// Why:
-///     Paths and folders are kept once,
-///     here.
+///     Paths are kept once,
+///     here,
+///     and the table asks this list for old places' hashes when it grows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlacesByHash } from "./places_by_hash";
+/// import { HashOfPlace, PlacesByHash } from "./places_by_hash";
 /// ```
-use self::places_by_hash::PlacesByHash;
+use self::places_by_hash::{
+    HashOfPlace,
+    PlacesByHash,
+};
+/// Import the folders' parts of the paths,
+/// each kept once.
+/// What:
+///     `Folders` adds a folder's part and finds a known one by its bytes.
+/// Why:
+///     Files of one folder share that folder's bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Folders } from "./folders";
+/// ```
+use self::folders::Folders;
 /// Import the standard library's randomly seeded hasher factory.
 /// What:
 ///     `RandomState` makes hashers seeded differently in each process,
@@ -49,7 +73,10 @@ use std::collections::hash_map::RandomState;
 /// ```ts
 /// // Built into Map, so there is nothing to import.
 /// ```
-use std::hash::{BuildHasher, Hasher};
+use std::hash::{
+    BuildHasher,
+    Hasher,
+};
 
 /// How many values one chunk of the list holds.
 /// The list grows by a chunk,
@@ -58,6 +85,21 @@ const CHUNK: usize = 4096;
 
 /// Where a run of bytes starts in a block and how long it is,
 /// both as 32-bit numbers.
+/// What:
+///     `struct Span` holds `start`,
+/// the first byte,
+///     and `length`,
+/// the count of bytes;
+///     `u32` is a 32-bit unsigned number,
+///     and its sibling `usize` is eight bytes here.
+/// Why:
+///     A span takes the same eight bytes in every list that keeps one,
+///     and `narrow` checks the bounds once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Span = { start: number; length: number };
+/// ```
 #[derive(Clone, Copy)]
 struct Span {
     /// First byte.
@@ -137,14 +179,18 @@ impl Names {
         &mut self,
         name: &[u8],
     ) -> Span {
-        // What:     `is_none_or(..)` is true without a last block, or when the test holds for it.
-        // Why:      A name that does not fit starts the next block.
+        // What:     `match self.blocks.last()` takes the last block, or nothing when there is none.
+        // Why:      A name that does not fit the last block starts the next one.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!last || last.length + name.length > NAME_BLOCK) blocks.push([]);
+        // const tooLong = !last || last.length + name.length > NAME_BLOCK;
         // ```
-        if self.blocks.last().is_none_or(|block| return block.len() + name.len() > NAME_BLOCK) {
+        let too_long: bool = match self.blocks.last() {
+            Some(block) => block.len() + name.len() > NAME_BLOCK,
+            None => true,
+        };
+        if too_long {
             // The first block grows as it fills, so a short list takes little; the next ones are made whole.
             let room: usize = if self.blocks.is_empty() { 0 } else { NAME_BLOCK };
             self.blocks.push(Vec::with_capacity(room));
@@ -171,18 +217,26 @@ impl Names {
 /// Cuts a path after its last `/` into the folder's part and the file's part,
 /// which joined are the path again.
 fn cut(path: &[u8]) -> (&[u8], &[u8]) {
-    // What:     `iter().rposition(..)` gives the place of the last byte the closure accepts, or nothing.
-    //           `|byte| ...` is an arrow function, and `b'/'` is the byte value of the slash.
-    // Why:      Files of one folder share everything up to here.
+    // What:     `path.iter().rev().enumerate()` walks the bytes from the end,
+    //           giving each byte and how far it lies from the end;
+    //           `b'/'` is the byte value of the slash.
+    // Why:      Files of one folder share everything up to the last `/`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const at = path.lastIndexOf(0x2f) + 1; return [path.subarray(0, at), path.subarray(at)];
+    // let at = 0;
+    // for (let back = 0; back < path.length; back += 1) {
+    //   if (path[path.length - 1 - back] === 0x2f) { at = path.length - back; break; }
+    // }
+    // return [path.subarray(0, at), path.subarray(at)];
     // ```
-    let at: usize = match path.iter().rposition(|byte| return *byte == b'/') {
-        Some(slash) => slash + 1,
-        None => 0,
-    };
+    let mut at: usize = 0;
+    for (back, byte) in path.iter().rev().enumerate() {
+        if *byte == b'/' {
+            at = path.len() - back;
+            break;
+        }
+    }
     return path.split_at(at);
 }
 
@@ -233,65 +287,58 @@ struct Slot<V> {
     name: Span,
 }
 
-/// The folders' parts of the paths,
-/// each kept once.
-#[derive(Clone, Default)]
-struct Folders {
-    /// All folder parts,
-    /// one after another.
-    bytes: Vec<u8>,
-    /// Where each folder part lies.
-    spans: Vec<Span>,
-    /// Finds a folder's place by its bytes.
-    by_hash: PlacesByHash,
+/// What:
+///     `struct HashOfValues<'a, V>` lends the fields that hold each path of a map,
+///     so the table can hash the key at a place while it grows or closes a hole.
+///     `'a` is how long it lends those fields,
+///     and `<V>` is the map's value type,
+///     like `<V>` in TS;
+///     its sibling is a closure over the same fields.
+/// Why:
+///     The table keeps places only and asks for the hash of each old place it moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class HashOfValues<V> { constructor(private seeds: RandomState, private chunks: Slot<V>[][], private folders: Folders, private names: Names) {} }
+/// ```
+struct HashOfValues<'a, V> {
+    /// Seeds of the two tables' hashes.
+    seeds: &'a RandomState,
+    /// The values,
+    /// in chunks of `CHUNK`.
+    chunks: &'a [Vec<Slot<V>>],
+    /// The folders' parts.
+    folders: &'a Folders,
+    /// The files' parts.
+    names: &'a Names,
 }
 
-/// The folder operations.
-impl Folders {
-    /// The bytes of the folder at a place.
-    fn part(
+/// What:
+///     `impl HashOfPlace for HashOfValues<'_, V>` hashes the path at one place.
+/// Why:
+///     Growing the table and closing a hole need the hash of the key at every old place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // implements HashOfPlace
+/// ```
+impl<V> HashOfPlace for HashOfValues<'_, V> {
+    /// What:
+    ///     `hash_of_place` hashes the folder and name bytes of the slot at `at`.
+    /// Why:
+    ///     A stored slot keeps its folder's place and its name's span,
+    ///     not the path's bytes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hashOfPlace(at: number): bigint
+    /// ```
+    fn hash_of_place(
         &self,
-        place: u32,
-    ) -> &[u8] {
-        return bytes_of(&self.bytes, self.spans[place as usize]);
-    }
-
-    /// The place of a folder's part,
-    /// added when it is new.
-    fn place_of(
-        &mut self,
-        seeds: &RandomState,
-        folder: &[u8],
-    ) -> u32 {
-        // Files come folder by folder, so the folder added last is most often the one.
-        // `is_some_and(..)` is true when there is a last folder and it has these bytes.
-        if self.spans.last().is_some_and(|span| return bytes_of(&self.bytes, *span) == folder) {
-            return narrow(self.spans.len() - 1);
-        }
-        let hash: u64 = seeds.hash_one(folder);
-        // What:     `if let Some(x) = ...` runs the block only when the table found one.
-        // Why:      A known folder is not added again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (found !== undefined) return found;
-        // ```
-        if let Some(found) = self.by_hash.find(hash, |place| return self.part(place) == folder) {
-            return found;
-        }
-        let place: u32 = narrow(self.spans.len());
-        let span: Span = added(&mut self.bytes, folder);
-        self.spans.push(span);
-        // What:     `let Folders { .. } = self;` names the fields apart.
-        // Why:      The table is changed while the callback reads the other two, which Rust allows only field by field.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const { bytes, spans, byHash } = this;
-        // ```
-        let Folders { bytes, spans, by_hash } = self;
-        by_hash.insert(place, hash, |moved| return seeds.hash_one(bytes_of(bytes, spans[moved as usize])));
-        return place;
+        at: u32,
+    ) -> u64 {
+        let slot: &Slot<V> = &self.chunks[at as usize / CHUNK][at as usize % CHUNK];
+        return hash_of_parts(self.seeds, self.folders.part(slot.folder), self.names.bytes(slot.name));
     }
 }
 
@@ -489,18 +536,26 @@ impl<V: Copy> ValuesByPath<V> {
         name: &[u8],
         hash: u64,
     ) -> Option<usize> {
-        let found: Option<u32> = self.by_path.find(hash, |place| {
-            let slot: &Slot<V> = self.slot(place as usize);
-            return self.names.bytes(slot.name) == name && self.folders.part(slot.folder) == folder;
-        });
-        // What:     `?` returns "nothing" early when `found` is `None`.
-        // Why:      An unknown path has no place.
+        // What:     `for place in ...` visits each place the table's walk over this hash gives.
+        // Why:      Only the caller knows the key at a place, so it compares here.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (found === undefined) return undefined;
+        // for (const place of byPath.walk(hash)) {
+        //   const slot = this.slot(place);
+        //   if (names.bytes(slot.name) === name && folders.part(slot.folder) === folder) return place;
+        // }
+        // return undefined;
         // ```
-        return Some(found? as usize);
+        for place in self.by_path.walk(hash) {
+            let slot: &Slot<V> = self.slot(place as usize);
+            if self.names.bytes(slot.name) == name && self.folders.part(slot.folder) == folder {
+                // `Some(...)` is the found place.
+                return Some(place as usize);
+            }
+        }
+        // Nothing holds the key.
+        return None;
     }
 
     /// Writes the path at a place into a buffer the caller reuses.
@@ -569,17 +624,16 @@ impl<V: Copy> ValuesByPath<V> {
         self.chunks[self.count / CHUNK].push(Slot { value, folder: folder_place, name: name_span });
         self.count += 1;
         // What:     Name the fields apart, as in `Folders::place_of`.
-        // Why:      The table changes while the callback reads the slots and names.
+        // Why:      The table is changed while `keys` lends the slots and names, which Rust allows only field by field.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // byPath.insert(place, hash, moved => hashAt(moved));
+        // const { seeds, chunks, folders, names, byPath } = this;
+        // byPath.insert(place, hash, new HashOfValues(seeds, chunks, folders, names));
         // ```
         let ValuesByPath { seeds, chunks, folders, names, by_path, .. } = self;
-        by_path.insert(place, hash, |moved| {
-            let slot: &Slot<V> = &chunks[moved as usize / CHUNK][moved as usize % CHUNK];
-            return hash_of_parts(seeds, folders.part(slot.folder), names.bytes(slot.name));
-        });
+        let keys: HashOfValues<'_, V> = HashOfValues { seeds, chunks, folders, names };
+        by_path.insert(place, hash, &keys);
         return false;
     }
 
@@ -604,13 +658,19 @@ impl<V: Copy> ValuesByPath<V> {
         let (folder, name) = cut(path);
         let hash: u64 = hash_of_parts(&self.seeds, folder, name);
         let ValuesByPath { seeds, chunks, folders, names, by_path, .. } = self;
-        let hash_at = |at: u32| {
-            let slot: &Slot<V> = &chunks[at as usize / CHUNK][at as usize % CHUNK];
-            return hash_of_parts(seeds, folders.part(slot.folder), names.bytes(slot.name));
-        };
-        by_path.remove(narrow(place), hash, hash_at);
+        // What:     `HashOfValues { .. }` lends the fields that hold each path;
+        //           `&keys` lends it to the table for the whole removal.
+        // Why:      The table asks the owner for the hash of every place it moves.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const keys = new HashOfValues(seeds, chunks, folders, names);
+        // byPath.remove(place, hash, keys);
+        // ```
+        let keys: HashOfValues<'_, V> = HashOfValues { seeds, chunks, folders, names };
+        by_path.remove(narrow(place), hash, &keys);
         if place != last {
-            let moved_hash: u64 = hash_at(narrow(last));
+            let moved_hash: u64 = keys.hash_of_place(narrow(last));
             by_path.rename(narrow(last), narrow(place), moved_hash);
             chunks[place / CHUNK][place % CHUNK] = chunks[last / CHUNK][last % CHUNK];
         }

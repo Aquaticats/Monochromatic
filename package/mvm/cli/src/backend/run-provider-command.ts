@@ -116,6 +116,8 @@ function failureAnswer({
 
  @param forwardStdin - whether the command reads this process's standard input
 
+ @param input - text handed to the command's standard input, which then reads nothing of this process
+
  @param remedy - how to make a missing executable available
 
  @param signal - abort signal that stops the command
@@ -136,6 +138,7 @@ export async function runProviderCommand({
   detached = false,
   env,
   forwardStdin = false,
+  input,
   remedy,
   signal,
 }: {
@@ -148,6 +151,7 @@ export async function runProviderCommand({
   readonly detached?: boolean;
   readonly env?: Readonly<Record<string, string>>;
   readonly forwardStdin?: boolean;
+  readonly input?: string;
   readonly remedy: string;
   readonly signal?: AbortSignal;
 },): Promise<ProviderCommandAnswer> {
@@ -177,7 +181,10 @@ export async function runProviderCommand({
         ...args,
       ],
       {
-        stdin: forwardStdin ? 'inherit' : 'ignore',
+        // nano-spawn refuses `stdin` beside `input`: both would describe the same stream.
+        ...((input === undefined)
+          ? { stdin: forwardStdin ? 'inherit' as const : 'ignore' as const, }
+          : { input, }),
         detached,
         ...(env === undefined ? {} : { env, }),
         ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),

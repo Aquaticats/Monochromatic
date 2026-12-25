@@ -64,6 +64,7 @@ pub use self::manager_homes::{
     physical_pnpm_home,
     pnpm_home_dir,
     uv_tool_bin_dir,
+    uv_tool_dir,
 };
 /// Re-exports the host's platform id,
 /// its OS family and the OS filter's verdict.

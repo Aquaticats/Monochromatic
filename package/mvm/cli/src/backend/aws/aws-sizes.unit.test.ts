@@ -268,7 +268,7 @@ await describe({
         const unknown = await made.mvm(['sizes', '--location', 'mars-1',],);
         expect(unknown.exitCode,).toBe(1,);
         expect(said(unknown.stderr,),).toEqual([
-          'mvm: no AWS region enabled for this account is named "mars-1"; the enabled ones are eu-west-1, us-east-1',
+          'mvm: no AWS region enabled for this account is named "mars-1"; the enabled ones are eu-west-1, us-east-1; name one of those with --location',
         ],);
       },
     },),
@@ -292,7 +292,7 @@ await describe({
         const result = await made.mvm(['sizes', '--memory', '4096',],);
         expect(result.exitCode,).toBe(1,);
         expect(said(result.stderr,),).toEqual([
-          'mvm: nothing a request may get at AWS in eu-west-1, us-east-1 meets at least 4096 GiB of memory on X86_64; name a type outright with --server-type or MVM_AWS_INSTANCE_TYPE',
+          'mvm: nothing a request may get at AWS in eu-west-1, us-east-1 meets at least 4096 GiB of memory on X86_64; name a type outright with --server-type or MVM_AWS_INSTANCE_TYPE; lower the floors or ask another region with --location',
         ],);
       },
     },),
@@ -590,7 +590,7 @@ await describe({
         const result = await made.mvm(['sizes', '--vcpus', '8',],);
         expect(result.exitCode,).toBe(1,);
         expect(said(result.stderr,),).toEqual([
-          'mvm: nothing at AWS can be made with at least 8 vCPUs: Amazon\'s limit for Standard instance types is 5 vCPUs for spot and 5 for on-demand in us-east-1; the largest size that fits is m7i.xlarge spot in us-east-1 (4 vCPUs, 16 GiB)',
+          'mvm: nothing at AWS can be made with at least 8 vCPUs: Amazon\'s limit for Standard instance types is 5 vCPUs for spot and 5 for on-demand in us-east-1; the largest size that fits is m7i.xlarge spot in us-east-1 (4 vCPUs, 16 GiB); name a smaller size with --server-type or lower the floors',
         ],);
       },
     },),
@@ -648,7 +648,7 @@ await describe({
         const result = await made.mvm(['sizes',],);
         expect(result.exitCode,).toBe(1,);
         expect(said(result.stderr,),).toEqual([
-          'mvm: nothing may be rented at AWS in ap-south-1: Amazon\'s limit for Standard instance types is 0 vCPUs for spot and 0 for on-demand in ap-south-1',
+          'mvm: nothing may be rented at AWS in ap-south-1: Amazon\'s limit for Standard instance types is 0 vCPUs for spot and 0 for on-demand in ap-south-1; ask Amazon for a larger limit for this account or ask another region with --location',
         ],);
       },
     },),
@@ -886,16 +886,8 @@ await describe({
     //region Not built
 
     ...[
-      { args: ['create', 'x',], command: 'create', },
       { args: ['create', 'x', '--from', 'y',], command: 'create --from', },
-      { args: ['destroy', 'x',], command: 'destroy', },
-      { args: ['destroy', '--all',], command: 'destroy --all', },
-      { args: ['list',], command: 'list', },
-      { args: ['leftovers',], command: 'leftovers', },
-      { args: ['exec', 'x', 'true',], command: 'exec', },
       { args: ['run', '--', 'true',], command: 'run', },
-      { args: ['push', 'x', 'PUSHED', '/tmp/there',], command: 'push', },
-      { args: ['pull', 'x', '/tmp/there', 'PULLED',], command: 'pull', },
       { args: ['shell', 'x',], command: 'shell', },
       { args: ['update',], command: 'update', },
       { args: ['run-commit', '--', 'true',], command: 'run-commit', },
@@ -911,16 +903,10 @@ await describe({
         name: `refuses ${command} as not built, asking Amazon nothing`,
         fn: async () => {
           await using made = await awsCase(WORLD,);
-          const pushed = join(made.sandbox.home, 'pushed',);
-          await writeFile(pushed, 'x',);
-          const result = await made.mvm(args.map(function fill(word,) {
-            if (word === 'PUSHED')
-              return pushed;
-            return (word === 'PULLED') ? join(made.sandbox.home, 'pulled',) : word;
-          },),);
+          const result = await made.mvm(args,);
           expect(result.exitCode,).toBe(1,);
           expect(said(result.stderr,),).toEqual([
-            `mvm: mvm ${command} is not built yet for the aws backend: so far only \`mvm --backend aws sizes\` works there`,
+            `mvm: mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers and sizes work there`,
           ],);
           expect(result.stdout,).toBe('',);
           expect(await made.calls(),).toEqual([],);
@@ -945,7 +931,7 @@ await describe({
          The refusal as a message quotes it.
          */
         const quoted = maskAwsText(longRefusal,);
-        expect(quoted,).toContain('characters left out',);
+        expect(quoted,).toContain('bytes left out',);
         expect(quoted,).toContain('end of refusal',);
         expect(quoted,).not.toContain(ACCOUNT,);
         expect(quoted,).not.toContain('arn:',);

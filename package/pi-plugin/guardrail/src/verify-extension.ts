@@ -9,7 +9,7 @@
  the verification puts back.
 
  The thinking level is not one of them. The built extension registers its
- `tool_call` handler without reading `getThinkingLevel`, so no value the host
+ handlers without reading `getThinkingLevel`, so no value the host
  reports can change what this verification sees, and it states the shared default
  `'off'`.
 
@@ -33,6 +33,8 @@ const BUILT_EXTENSION_URL = new URL(
  */
 const EXPECTED_REGISTRATIONS = [
   'event:tool_call',
+  // Puts the note before heavy work at the end of a result.
+  'event:tool_result',
 ] as const;
 
 //endregion Constants

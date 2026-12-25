@@ -7,6 +7,11 @@
  takes even when every stand-in is made slow (see
  `fixture.stand-in-pause.ts`): the slowest cases took some minutes that way.
 
+ The unit test runner also ends a whole file that runs long, sooner than
+ {@link HANG_LIMIT_MS} (`run-one-test-file-under-a-limit.ts` in
+ `package/monorepo-task/core-exec`), which names how to lengthen that for a run
+ made slow on purpose.
+
  @module
  */
 
@@ -23,6 +28,13 @@ export const LAST_RESORT_MS = 300_000;
  so a wait that gives up reports before its case is ended.
  */
 export const HANG_LIMIT_MS: number = LAST_RESORT_MS * 2;
+
+/**
+ Longest a process ended with the one it belongs to may take to disappear: far
+ above the one look of the supervisor that ends it, and still short enough for a
+ broken case to report.
+ */
+export const PLUGIN_END_MS = 10_000;
 
 /**
  `--quota-wait-seconds` of a case in which the wait for room must never be what
