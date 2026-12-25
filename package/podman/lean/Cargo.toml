@@ -41,6 +41,8 @@ path = "src/main.rs"
 # What this program and `cargo-shadow` both need: the deadline, the free room and its bound, the process table, time stamps
 # and the rule for a wall clock set forward.
 monochromatic-old-leftover-removal = { path = "../../old-leftover-removal/core-rust", version = "=0.1.0-alpha.1" }
+# Installs the hourly timer without ever reloading the user manager, the steps `cargo-shadow` takes too.
+monochromatic-installing-a-user-unit = { path = "../../installing-a-user-unit/core-rust", version = "=0.1.0-alpha.1" }
 # Starts `podman` with its output kept in files, waits for it within a bound, and tries again a start the kernel refused.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 # The command line: its options, `--help`, `--version` and the refusal of a mistyped word.

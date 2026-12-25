@@ -2359,6 +2359,8 @@ so Japanese and other scripts still fall back to a system font.
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.
+The four sizes a person can change are in `ui/text_size.slint`.
+No other file types a font size in (D161).
 The template editor's template field,
 help signature and field insert column take the window's own font,
 Inter Variable,

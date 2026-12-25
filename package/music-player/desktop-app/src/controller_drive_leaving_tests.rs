@@ -505,7 +505,7 @@ impl Walking {
         let folder: PathBuf = root.to_path_buf();
         let _detached = std::thread::spawn(move || {
             let mut ahead = crate::folders_read_ahead::FoldersReadAhead::new(how, &folder);
-            if ahead.get(&folder).is_some() {
+            if matches!(ahead.get(&folder, None), crate::folders_read_ahead::Waited::Answered(_)) {
                 let _ = walked_in.send(());
             }
         });

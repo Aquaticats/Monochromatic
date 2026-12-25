@@ -3007,6 +3007,37 @@ the owner answered a request for such a switch (2026-11-10) with "No switch,
 A person who wants a command to skip the wrapper's policies runs `/usr/bin/git` itself,
 which is the same way out that the paragraph above describes.
 
+## Records of the processes it started
+
+The wrapper keeps one small file per command in `<common git dir>/cli-git-lock-holders/`,
+naming the Git processes that command started,
+so that a later command can prove that the holder of a lock file has ended and remove the lock.
+A command reads only a few of them.
+The commit service sweeps the whole folder once a day,
+while no person waits,
+and removes each record whose processes have ended.
+
+A record that names another machine stays,
+because nothing on this computer shows that its program has ended:
+it may run in a virtual machine that shares the folder,
+or on a computer that mounts it.
+When this computer is set up again it gets a new machine ID,
+and the records of before stay for that reason.
+The service's log then says how many records each boot keeps.
+If that boot is over,
+write its ID on a line of its own into the file the log names:
+
+```sh
+# <common git dir>/cli-git-lock-holder-boots-that-are-over, with the boot ID from the service's log
+printf '%s\n' '<boot ID>' >> .git/cli-git-lock-holder-boots-that-are-over
+```
+
+Write a boot only when every program of that boot has ended,
+on whatever computer it was:
+a lock of a program still running there could be removed.
+The next sweep starts within a minute of the line being written,
+where a commit service runs.
+
 ## Checking status in the background
 
 For a shell prompt,

@@ -19,20 +19,24 @@ import type { RecordTable, } from './ci-push-checks-records.ts';
 
  @param note - the note a failed read is recorded in
 
+ @param addedSince - ids of checks a run read before any failed read left out of its record steps
+
  @returns each check's state and the detail line
 
  @example
  ```ts
- tableOf({ stateOf, checks, note });
+ tableOf({ stateOf, checks, note, addedSince: new Set() });
  ```
  */
 export function tableOf({
   stateOf,
   checks,
   note,
+  addedSince,
 }: {
   readonly stateOf: ReadonlyMap<string, RecordState>;
   readonly checks: readonly PushCheck[];
+  readonly addedSince: ReadonlySet<string>;
   readonly note: {
     failure: string;
     runsRead: number;
@@ -45,7 +49,12 @@ export function tableOf({
    */
   const settled = stateOf;
   /**
-   Each check's state, in the order the checks are listed, with a check no successful read covered taking the failure.
+   Each check's state, in the order the checks are listed, with a check a failed read could have answered taking the
+   failure.
+
+   A failed read could not answer for two kinds of check, which stay absent. Only a push to `main` writes a record and a
+   push starts no macOS or Windows job, so no run this store reads holds a pass for one. And a check that a newer run
+   left out of its record steps was added after every run that could not be read.
    */
   const states: RecordState[] = checks.map(function stateOfCheck(check: PushCheck,): RecordState {
     /**
@@ -53,7 +62,11 @@ export function tableOf({
      */
     const found = settled.get(check.id,);
     if (found !== undefined) return found;
-    return note.failure === ''
+    /**
+     Whether a run that could not be read may hold a pass for this check.
+     */
+    const mayBeHeld = (check.platform === 'linux') && (!addedSince.has(check.id,));
+    return (note.failure === '') || (!mayBeHeld)
       ? { kind: 'absent', }
       : {
         kind: 'unreadable',
