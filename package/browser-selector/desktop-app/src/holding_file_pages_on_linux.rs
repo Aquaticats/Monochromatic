@@ -375,6 +375,19 @@ impl HelperState {
         &mut self,
         range: &FileRangeToHold,
     ) -> FileRangeAnswer {
+        // What:     This temporary red-run line makes the helper hold nothing, for the red evidence without
+        //           the helpers; it is restored by the next commit.
+        // Why:      The test must fail with hundreds of major faults when no helper holds file pages.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { heldBytes: 0, outcome: 'not-held-file-changed', reason: 'red run without the helpers holding file pages' };
+        // ```
+        return FileRangeAnswer {
+            held_bytes: 0,
+            outcome: HoldingOutcome::NotHeldFileChanged,
+            reason: String::from("red run without the helpers holding file pages"),
+        };
         // What:     `OsString::from_vec(range.path.clone())` turns the path's bytes into operating system
         //           text; `.into()` makes a `PathBuf`; `.clone()` copies the bytes out of the borrowed range.
         // Why:      Opening a file takes a path.
