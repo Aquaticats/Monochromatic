@@ -1,0 +1,94 @@
+/**
+ Stand-in child for the cases of a full provider: the built virtual provider with
+ its own Beam and Google Cloud `run-commit` ports, whose `beam` and `gcloud`
+ commands are the stand-ins, so no case reaches a real provider.
+
+ This workstation is left out with a toolchain answer, the price lists are the
+ fixture ones and the Google Cloud offers are the case's own. A case starts it as
+ `node <this file> <json>` in its fixture checkout, the json holding the offers
+ and the words `run-commit` was given.
+
+ This file is a fixture, not a test.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+import {
+  createLocalBeamGcloudBackend,
+  type GcloudPricedOffer,
+} from '../../../dist/final/node/index.mjs';
+import {
+  fixtureBeamPriceListRead,
+  fixtureCloudRunPriceListRead,
+  fixtureGcloudPriceListRead,
+} from '../price-lists/fixture.price-lists.ts';
+
+/**
+ What a case hands this child.
+ */
+export type FullProviderCase = {
+  /**
+   Google Cloud offers the run is offered; a text makes the listing fail with it.
+   */
+  readonly gcloudOffers: readonly GcloudPricedOffer[] | string;
+  /**
+   Longest quota wait the command was given, absent when it was given none.
+   */
+  readonly quotaWaitSeconds?: number;
+};
+
+/**
+ The case named on the command line.
+ */
+const given = JSON.parse(process.argv[2] ?? '{}',) as FullProviderCase;
+
+/**
+ The virtual provider under test.
+ */
+const backend = createLocalBeamGcloudBackend({
+  listGcloudOffers: function offersOfTheCase() {
+    if ((typeof given.gcloudOffers) === 'string')
+      return Promise.reject(new Error(given.gcloudOffers,),);
+    return Promise.resolve(given.gcloudOffers,);
+  },
+  readBeamPriceList: function beamPrices() {
+    return Promise.resolve(fixtureBeamPriceListRead(),);
+  },
+  readCloudRunPriceList: function cloudRunPrices() {
+    return Promise.resolve(fixtureCloudRunPriceListRead(),);
+  },
+  readGcloudPriceList: function gcloudPrices() {
+    return Promise.resolve(fixtureGcloudPriceListRead(),);
+  },
+  toolchain: function noLocalMachine() {
+    return Promise.resolve({
+      kvm: false,
+      platform: 'linux',
+      qemuImg: false,
+      reason: 'virsh is not installed here',
+      usable: false,
+      virsh: false,
+    },);
+  },
+},);
+
+try {
+  /**
+   What the run answered.
+   */
+  const outcome = await backend.runCommit?.({
+    needs: ['nested-podman',],
+    prefix: 'lk',
+    ...(given.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: given.quotaWaitSeconds, }),
+    vcpus: 8,
+    words: ['true',],
+  },);
+  process.exitCode = outcome?.exitCode ?? 1;
+}
+catch (error: unknown) {
+  process.stderr
+    .write(`\nrefused: ${caughtValueText(error,)}\n`,);
+  process.exitCode = 1;
+}

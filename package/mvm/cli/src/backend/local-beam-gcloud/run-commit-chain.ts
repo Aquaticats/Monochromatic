@@ -123,6 +123,8 @@ function runCommitPortAbsenceReason(provider: ProviderName,): string {
 
  @param args - parsed run-commit arguments
 
+ @param noteLocalHadNoRoom - records that this workstation could not take the job
+
  @param notePassover - records one offer that cannot run the job, with why
 
  @param rl - logger
@@ -135,6 +137,7 @@ async function buildRunCommitAttempts({
   kind,
   machineName,
   needs,
+  noteLocalHadNoRoom,
   notePassover,
   rl,
 }: {
@@ -143,6 +146,7 @@ async function buildRunCommitAttempts({
   readonly kind: MachineKind;
   readonly machineName: string;
   readonly needs: readonly VirtualMachineNeed[];
+  readonly noteLocalHadNoRoom: () => void;
   readonly notePassover: (reason: string,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
 },): Promise<readonly RunCommitAttempt[]> {
@@ -206,6 +210,7 @@ async function buildRunCommitAttempts({
     if (!toolchain.usable) {
       rl.info(`not trying this workstation for a ${kind} run-commit: ${toolchain.reason}`,);
       notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${toolchain.reason}`,);
+      noteLocalHadNoRoom();
       return 'no';
     }
     /**
@@ -226,6 +231,7 @@ async function buildRunCommitAttempts({
         : thresholdRefusalReason(reading,);
       rl.info(`not trying this workstation for a ${kind} run-commit: ${reason}`,);
       notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${reason}`,);
+      noteLocalHadNoRoom();
       return 'threshold';
     }
     return 'yes';
@@ -425,6 +431,10 @@ export async function runCommitOverChain({
        */
       const passovers: string[] = [];
       /**
+       Whether this workstation could not take the job.
+       */
+      const workstation = { hadNoRoom: false, };
+      /**
        Every offer this job may run on, in price order.
        */
       const attempts = await buildRunCommitAttempts({
@@ -433,6 +443,9 @@ export async function runCommitOverChain({
         kind,
         machineName: plan.machineName,
         needs,
+        noteLocalHadNoRoom: function noteNoRoom(): void {
+          workstation.hadNoRoom = true;
+        },
         notePassover: function notePassoverTwice(reason: string,): void {
           passovers.push(reason,);
           notePassover(reason,);
@@ -445,6 +458,8 @@ export async function runCommitOverChain({
       return [
         await attemptWithRoom({
           attempts,
+          ctx,
+          localHadNoRoom: workstation.hadNoRoom,
           machineName: plan.machineName,
           passovers,
           ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),

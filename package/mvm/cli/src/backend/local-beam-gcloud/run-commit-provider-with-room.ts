@@ -24,12 +24,27 @@ import {
 } from '../gcloud/failure.ts';
 import { gcloudQuotaRetryIntervalMs, } from '../gcloud/quota-wait.ts';
 import { kindOfGcloudRunCommitFailure, } from '../gcloud/run-commit-failure.ts';
+import { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
 import { kindOfContainerRouteFailure, } from '../route-failure.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import { runCommitExhaustedMessage, } from '../run-commit/run-commit-refusal-message.ts';
 import type { CreatedMachine, } from '../types.ts';
+import type { VirtualContext, } from './chain-types.ts';
+import {
+  allProvidersFull,
+  tellOwnerAllFull,
+} from './create-all-full.ts';
+import type { OfferFailureKind, } from './create-failure-kinds.ts';
 
 //region Quota refusals
+
+/**
+ Offers of this workstation, which has no quota to wait for.
+ */
+const WORKSTATION_PROVIDERS: ReadonlySet<string> = new Set([
+  'libvirt',
+  'podman',
+],);
 
 /**
  How far one create refusal says a provider's quota reaches: not a quota at all,
@@ -128,6 +143,41 @@ function drawsOnSameFamilyQuota({
 
 //endregion Quota refusals
 
+/**
+ Reads the kind of one refused create as the all-full question asks it.
+
+ @param error - what the provider's create threw
+
+ @param provider - provider that threw it
+
+ @returns the failure kind
+
+ @example
+ ```ts
+ failureKindOf({ error: new Error('no answer'), provider: 'gcloud' }); // 'outage'
+ ```
+ */
+function failureKindOf({
+  error,
+  provider,
+}: {
+  readonly error: unknown;
+  readonly provider: string;
+},): OfferFailureKind {
+  if (provider === 'beam')
+    return kindOfBeamCreateFailure(error,);
+  if (provider === 'gcloud') {
+    /**
+     Kind the Google Cloud run-commit create gave its failure.
+     */
+    const kind = kindOfGcloudRunCommitFailure(error,);
+    return ((kind === 'capacity') || (kind === 'quota')) ? kind : 'outage';
+  }
+  if (WORKSTATION_PROVIDERS.has(provider,))
+    return isLocalCapacityFailure(error,) ? 'capacity' : 'outage';
+  return kindOfContainerRouteFailure(error,);
+}
+
 //region One pass
 
 /**
@@ -150,6 +200,13 @@ type OfferPass = {
    Providers that refused for a quota.
    */
   readonly quotaRefused: ReadonlySet<string>;
+  /**
+   What kind each refusal was, by the provider that refused.
+   */
+  readonly kinds: readonly {
+    readonly kind: OfferFailureKind;
+    readonly provider: string;
+  }[];
   /**
    What the last refused create threw.
    */
@@ -200,6 +257,13 @@ async function askOffers({
    */
   const quotaRefused = new Set<string>();
   /**
+   Kind of each refusal, by provider.
+   */
+  const kinds: {
+    readonly kind: OfferFailureKind;
+    readonly provider: string;
+  }[] = [];
+  /**
    Offers still to ask, and what the last refusal threw.
    */
   const state: {
@@ -249,6 +313,7 @@ async function askOffers({
           created,
           templatePresent,
         },
+        kinds,
         quotaRefused,
         refusals,
       };
@@ -260,6 +325,13 @@ async function askOffers({
       const reason = caughtValueText(error,);
       refusals.push(`${attempt.provider}: ${reason}`,);
       state.lastError = error;
+      kinds.push({
+        kind: failureKindOf({
+          error,
+          provider: attempt.provider,
+        },),
+        provider: attempt.provider,
+      },);
       /**
        How far the refusing quota reaches.
        */
@@ -271,6 +343,7 @@ async function askOffers({
         .isRecoverableCreateFailure(error,))) {
         return {
           ended: true,
+          kinds,
           lastError: error,
           quotaRefused,
           refusals,
@@ -307,6 +380,7 @@ async function askOffers({
   }
   return {
     ended: false,
+    kinds,
     lastError: state.lastError,
     quotaRefused,
     refusals,
@@ -318,20 +392,17 @@ async function askOffers({
 //region Waiting for room
 
 /**
- Offers of this workstation, which has no quota to wait for.
- */
-const WORKSTATION_PROVIDERS: ReadonlySet<string> = new Set([
-  'libvirt',
-  'podman',
-],);
-
-/**
  Makes the machine on the first offer that has room. When a pass over the offers
  makes none and a provider refused for its quota, the cloud offers are asked
  again until one makes it or the caller's deadline passes.
 
  Each provider is asked with a quota wait of zero, so none waits by itself while
- another has room.
+ another has room. The first pass that finds this workstation, Beam and Google
+ Cloud all full tells the owner, once for the run.
+
+ @param ctx - virtual context, which tells the owner and keeps the records
+
+ @param localHadNoRoom - whether this workstation was passed over before any create
 
  @param attempts - offers in the order they are first asked, at least one
 
@@ -356,6 +427,8 @@ const WORKSTATION_PROVIDERS: ReadonlySet<string> = new Set([
  */
 export async function attemptWithRoom({
   attempts,
+  ctx,
+  localHadNoRoom,
   machineName,
   passovers,
   quotaWaitSeconds,
@@ -363,6 +436,8 @@ export async function attemptWithRoom({
   templateName,
 }: {
   readonly attempts: readonly RunCommitAttempt[];
+  readonly ctx: VirtualContext;
+  readonly localHadNoRoom: boolean;
   readonly machineName: string;
   readonly passovers: readonly string[];
   readonly quotaWaitSeconds?: number;
@@ -387,7 +462,11 @@ export async function attemptWithRoom({
   const state: {
     offers: readonly RunCommitAttempt[];
     waitingSince?: number;
-  } = { offers: unwaiting, };
+    ownerTold: boolean;
+  } = {
+    offers: unwaiting,
+    ownerTold: false,
+  };
   for (;;) {
     /**
      Whether this pass asks again after a wait, when its refusals are not news.
@@ -426,9 +505,43 @@ export async function attemptWithRoom({
       };
     }
     /**
-     Full name of the machine on the first offer's provider.
+     Full name every cloud provider knows the machine by.
      */
     const fullName = `mvm-${machineName}`;
+    if ((!state.ownerTold) && allProvidersFull({
+      beamKinds: pass.kinds
+        .filter(function onBeam({ provider, },) {
+          return (provider === 'beam') || (provider === 'beam-container');
+        },)
+        .map(function kindOf({ kind, },) {
+          return kind;
+        },),
+      gcloudKinds: pass.kinds
+        .filter(function onGoogle({ provider, },) {
+          return provider === 'gcloud';
+        },)
+        .map(function kindOf({ kind, },) {
+          return kind;
+        },),
+      localCapacityRefusal: localHadNoRoom || pass.kinds
+        .some(function fullHere({
+          kind,
+          provider,
+        },) {
+          return WORKSTATION_PROVIDERS.has(provider,) && (kind === 'capacity');
+        },),
+    },)) {
+      state.ownerTold = true;
+      // oxlint-disable-next-line no-await-in-loop -- told once, before the wait begins
+      await tellOwnerAllFull({
+        ctx,
+        name: machineName,
+        refusals: [
+          ...passovers,
+          ...pass.refusals,
+        ],
+      },);
+    }
     /**
      Whether the deadline the caller gave has passed.
      */
@@ -474,6 +587,10 @@ export async function attemptWithRoom({
         `waiting for room for ${fullName}: ${full.join(' and ',)} refused for a full quota; asking every cloud offer again until one has room or ${until}`,
       );
     }
+    // The record kept for the owner holds the name a next create claims.
+    // oxlint-disable-next-line no-await-in-loop -- cleared before the next pass claims the name again
+    await ctx.records
+      .remove(machineName,);
     state.offers = unwaiting.filter(function inACloud(attempt,) {
       return !WORKSTATION_PROVIDERS.has(attempt.provider,);
     },);
