@@ -21,7 +21,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { spawn, } from 'node:child_process';
+import {
+  type ChildProcess,
+  spawn,
+} from 'node:child_process';
 import { once, } from 'node:events';
 import { existsSync, } from 'node:fs';
 import {
@@ -133,7 +136,7 @@ async function installHome(home: string,): Promise<void> {
 type StopResult = {
   readonly answer: string;
   readonly errors: string;
-  readonly status: number | null;
+  readonly status: ChildProcess['exitCode'];
   readonly milliseconds: number;
 };
 
@@ -334,7 +337,12 @@ await describe({
         expect(channel,).toContain('Comment=The stop check has no key for its model\n',);
         expect(channel,).toContain('Action=Popup\n',);
         // The quiet start is a switch in this file, so a channel that pops up leaves it unwritten.
-        expect(existsSync(join(home, 'config', 'plasmanotifyrc',),),).toBe(false,);
+        const quietSwitch = join(
+          home,
+          'config',
+          'plasmanotifyrc',
+        );
+        expect(existsSync(quietSwitch,),).toBe(false,);
       },
     },),
     it({
