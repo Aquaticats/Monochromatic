@@ -151,7 +151,9 @@ impl Recording {
         let bytes = std::fs::read(&self.file).expect("the recording");
         assert!(!bytes.is_empty(), "the recording holds samples, silent or not");
         return bytes
-            .chunks_exact(8)
+            .as_chunks::<8>()
+            .0
+            .iter()
             .filter(|frame| return frame.iter().any(|byte| return *byte != 0))
             .count();
     }
