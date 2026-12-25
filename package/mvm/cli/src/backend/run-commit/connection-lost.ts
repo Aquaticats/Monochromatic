@@ -17,6 +17,10 @@ export type GuestCommandOutcome =
     readonly code: number;
   }
     | {
+      /**
+       Status the run ends with, when the transport names one of its own for this loss.
+       */
+      readonly code?: number;
       readonly kind: 'connection-lost';
       readonly detail: string;
     };

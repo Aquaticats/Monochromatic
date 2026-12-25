@@ -1,6 +1,8 @@
 /**
  A manual run that names packages: each named check that decides package by package looks at the named packages it can check
- and at no other, and the run records nothing. It is how a mend is proven without checking every package.
+ and at no other, and a named check that cannot be narrowed to packages runs whole. It is how a mend is proven without
+ checking every package, and how a product release has its suites run at a commit
+ (`product-release-proof-start.ts`).
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
 
@@ -112,8 +114,8 @@ export function nameablePackagesOf({
 
  @param nameable - the folders each package-by-package check can check
 
- @throws {@link SelectionError} when no check is named, a named check does not look at packages one by one, or no named
-   check can check a named folder
+ @throws {@link SelectionError} when no check is named, none of the named checks looks at packages one by one, or no
+   named check can check a named folder
 
  @example
  ```ts
@@ -137,10 +139,10 @@ export function requireNameablePackages({
   if (namedChecks.length === 0) {
     throw new SelectionError(`the manual run names packages and no check; name the checks that should look at them in the checks input, from: ${byPackage}`,);
   }
-  for (const id of namedChecks) {
-    if (!nameable.has(id,)) {
-      throw new SelectionError(`the manual run names packages, and the check ${id} does not look at packages one by one; name only checks from: ${byPackage}`,);
-    }
+  if (!namedChecks.some(function looksByPackage(id: string,): boolean {
+    return nameable.has(id,);
+  },)) {
+    throw new SelectionError(`the manual run names packages, and none of the checks it names (${namedChecks.join(', ',)}) looks at packages one by one; name at least one from: ${byPackage}`,);
   }
   /**
    The named folders that no named check can check.
