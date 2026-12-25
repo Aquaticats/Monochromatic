@@ -249,6 +249,7 @@ jobs:
         # list.
         sparse-checkout: |
           .github/actions/pants-setup
+          package/download-retry/core
           package/monorepo-task/core-exec/src
 
     - name: Set up the pinned Node
@@ -328,6 +329,7 @@ jobs:
           package/config/typescript
           package/const/core
           package/container-limit/core
+          package/download-retry/core
           package/env-local-json/core
           package/fs-path/core
           package/hyperscript/core
@@ -439,6 +441,7 @@ jobs:
           package/config/typescript
           package/const/core
           package/container-limit/core
+          package/download-retry/core
           package/env-local-json/core
           package/fs-path/core
           package/hyperscript/core
@@ -519,6 +522,7 @@ jobs:
           package/config/typescript
           package/const/core
           package/container-limit/core
+          package/download-retry/core
           package/env-local-json/core
           package/fs-path/core
           package/hyperscript/core
