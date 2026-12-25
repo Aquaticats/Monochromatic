@@ -145,6 +145,9 @@ and a folder that does not belong to the administrator.
   `remove` and `rules` ask for the password every time.
   `sudo` normally remembers a confirmation for a while;
   a rule for `secret` turns that off.
+- When another program stops reading what the command writes,
+  as `head` does,
+  the command goes on quietly.
 - `secret install` and `secret uninstall` do everything that needs the administrator.
 - The service's certificate is given to programs through settings in that shell.
   The computer's own list of certificates is not touched.

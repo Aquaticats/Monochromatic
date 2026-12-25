@@ -9,7 +9,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function say(line: string): void;
-export function remark(line: string): void;
+//! export function remark(line: string): void;
 //! ```
 
 /// What:
