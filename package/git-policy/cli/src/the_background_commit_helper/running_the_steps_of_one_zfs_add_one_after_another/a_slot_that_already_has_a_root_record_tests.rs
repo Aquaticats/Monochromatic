@@ -309,7 +309,11 @@ fn a_set_aside_clone_of_the_slot_does_not_keep_ordinary_git_away() {
         Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
     );
     record.clone_dataset = route.clone_dataset();
-    let key = given_up_key(record.clone_guid.expect("a settling record names its clone"));
+    let key = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
     let folder = given_up_folder(route.common_dir.as_path()).join(key.as_str());
     std::fs::create_dir_all(folder.as_path()).expect("the copy's record folder");
     let held = std::fs::File::open(folder.as_path()).expect("the folder opens");
