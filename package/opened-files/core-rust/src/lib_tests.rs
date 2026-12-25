@@ -18,6 +18,6 @@ fn a_start_without_a_bus_goes_on_alone_with_files_or_without_them() {
 #[test]
 fn the_holder_of_these_systems_holds_nothing() {
     let holder = Holder;
-    holder.deliver_to(|_opened| return ());
+    holder.deliver_to(|_opened| {});
     holder.release_name();
 }

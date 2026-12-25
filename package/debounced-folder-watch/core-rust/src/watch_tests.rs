@@ -741,6 +741,68 @@ fn a_folder_that_appears_later_is_watched_with_what_lies_below_it() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// What:
+///     How many inotify watches this test process holds.
+///     `/proc/self/fdinfo/<n>` has one line starting `inotify wd:` for each watch of an inotify file descriptor.
+/// Why:
+///     The test proves that a folder appearing under a named-only watch adds no kernel watch,
+///     which a report alone would not show because an unwatched folder simply stays quiet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function inotifyWatchesOfThisProcess(): number { /* read /proc/self/fdinfo */ }
+/// ```
+#[cfg(target_os = "linux")]
+fn inotify_watches_of_this_process() -> usize {
+    // `0usize` is a whole number starting at zero, the count of watches.
+    let mut total: usize = 0;
+    // `read_dir` lists every open file descriptor of this test process.
+    let entries = std::fs::read_dir("/proc/self/fdinfo").expect("list this process's fdinfo");
+    for entry in entries.flatten() {
+        // `read_to_string` reads one descriptor's info; a descriptor closed between the listing and the read is skipped.
+        let Ok(text) = std::fs::read_to_string(entry.path()) else {
+            continue;
+        };
+        // `.lines()` walks each line and `.starts_with` keeps the ones that name a watch of an inotify descriptor.
+        total += text
+            .lines()
+            .filter(|line| return line.starts_with("inotify wd:"))
+            .count();
+    }
+    return total;
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_folder_appearing_later_adds_no_watch_when_only_named_folders_are_watched() {
+    let (dir, mut watcher, changes) = read_folder_fixture("named_only");
+    // This watch is told of `dir` and `album` only, and leaves every folder that merely appears unwatched.
+    let known = watcher.watch_as_read_only_named_folders(&dir);
+    known.about_to_list(&dir);
+    known.about_to_list(&dir.join("album"));
+    let before = inotify_watches_of_this_process();
+    // One folder with two hundred folders nested below it, as a clone in the home folder makes.
+    let new = dir.join("new music");
+    let mut deepest = new.clone();
+    for number in 0..200 {
+        // `format!` builds each nested folder's name; `.join` appends it.
+        deepest = deepest.join(format!("disc-{number}"));
+    }
+    std::fs::create_dir_all(&deepest).expect("the nested fixture folders should be created");
+    // Wait until the watcher has reported the new top folder, so any watch the old behaviour made stands.
+    assert!(
+        is_told_of(&changes, &new),
+        "the new folder in the watched folder is reported"
+    );
+    let after = inotify_watches_of_this_process();
+    assert_eq!(
+        after, before,
+        "a folder appearing with everything in it adds no watch: {before} before, {after} after"
+    );
+    drop(watcher);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 #[test]
 fn a_renamed_folder_is_told_under_its_new_name_only() {
     let (dir, mut watcher, changes) = read_folder_fixture("renamed");

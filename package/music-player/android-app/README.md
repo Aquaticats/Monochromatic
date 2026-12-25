@@ -619,7 +619,6 @@ Until `PlaybackService` binds,
 the real player layout over an empty `PlayerContentModel`,
 so the first frame has the player's shape instead of a starting gate.
 While the library loads the empty-library notice stays off the player's frame.
-`deleteLegacyAnalysisChannel` runs on the IO dispatcher after `onCreate` instead of before the first frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
 and
@@ -1073,8 +1072,7 @@ the gain is the optional third line of that payload,
 written as raw bits and present only when the gain is known,
 never for a track that played at the ceiling because it was unmeasured.
 `SessionStore.read` and `openSelection*` open the gain with the address,
-so it is there as soon as the address is opened,
-and a session saved by an older version without a gain still opens.
+so it is there as soon as the address is opened.
 A saved gain can be out of date when the file was replaced while the app was not running,
 so a start from the saved session still asks the cache as a start without a gain does;
 a different answer is applied as a late gain through the engine's command queue like any other,

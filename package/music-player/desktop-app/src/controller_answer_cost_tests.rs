@@ -209,7 +209,6 @@ fn a_quit_with_a_held_cache_thread_stores_no_other_tracks_name() {
     let (release, held_at) = hold(&cache);
     let saved = controller.session_over(stored);
     let waited = held_at.elapsed();
-    assert_eq!(saved.selected, None);
     assert_eq!(saved.selected_sealed, None);
     assert!(waited < Duration::from_secs(2), "the quit waited {waited:?}");
     release.send(()).expect("the cache's thread is held");
@@ -227,7 +226,6 @@ fn a_state_stored_while_the_cache_thread_is_held_is_stored_again_with_its_sealed
     controller.store_listening_state_in_session(&state);
     assert!(held_at.elapsed() < Duration::from_secs(2), "the pause waited for the cache's thread");
     let while_held = crate::session::Session::load();
-    assert_eq!(while_held.selected, None, "the plain name is not stored");
     assert_eq!(while_held.selected_sealed, None);
     release.send(()).expect("the cache's thread is held");
     let _ = cache.read_stats();

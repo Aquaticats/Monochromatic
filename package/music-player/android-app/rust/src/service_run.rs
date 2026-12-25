@@ -35,7 +35,7 @@ use crate::service_keystore::{
 };
 /// Import the actor's mutable state.
 use crate::service_actor::ActorState;
-/// Library opening and legacy-file cleanup for the service run.
+/// Library opening for the service run.
 #[path = "service_run_open.rs"]
 mod open;
 /// Selection of the actor's next read,
