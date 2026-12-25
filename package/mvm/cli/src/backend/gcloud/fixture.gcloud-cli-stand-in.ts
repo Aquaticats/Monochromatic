@@ -2606,7 +2606,7 @@ async function computeSsh({
        */
       const chunks: Buffer[] = [];
       for await (const chunk of process.stdin) {
-        chunks.push(Buffer.isBuffer(chunk,) ? chunk : Buffer.from(chunk,),);
+        chunks.push(Buffer.from(chunk as Uint8Array,),);
       }
       await answerStandInGuestCommand({
         command,
@@ -2680,6 +2680,7 @@ async function computeScp({
     if (destination.includes(':',)) {
       await answerStandInGuestPush({
         destination,
+        folder: world.guestFolder,
         source,
       },);
       return;

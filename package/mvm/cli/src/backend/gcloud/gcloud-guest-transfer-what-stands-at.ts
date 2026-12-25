@@ -36,6 +36,11 @@ const LOOK_SCRIPT = '{ namei --long -- "$1"; ls --directory -l -- "$1"; } 2>&1';
  @param project - project id to mask, or empty text
 
  @returns the words, or why the machine could not be asked
+
+ @example
+ ```ts
+ await whatStandsAt({ guestPath: '/tmp/a', name: 'dev', project: '' });
+ ```
  */
 export async function whatStandsAt({
   guestPath,

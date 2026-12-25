@@ -23,6 +23,11 @@ const l = tagged({ tag: 'mvm', },);
  @param project - project id the caller named, or empty text
 
  @returns project id to mask, or empty text when none could be read
+
+ @example
+ ```ts
+ await maskingProject('');
+ ```
  */
 export async function maskingProject(project: string,): Promise<string> {
   if (project !== '')
@@ -54,6 +59,11 @@ export async function maskingProject(project: string,): Promise<string> {
  @param stands - what stands at the path on the machine
 
  @returns the error message
+
+ @example
+ ```ts
+ pullFailureWords({ firstWhy: 'a', guestPath: '/root/a', name: 'dev', secondWhy: 'b', stands: 'c' });
+ ```
  */
 export function pullFailureWords({
   firstWhy,
@@ -94,6 +104,11 @@ export function pullFailureWords({
  @param stands - what stands at the path on the machine
 
  @returns the error message
+
+ @example
+ ```ts
+ pushFailureWords({ firstWhy: 'a', guestPath: '/root/a', hostPath: '/tmp/a', name: 'dev', secondWhy: 'b', stands: 'c' });
+ ```
  */
 export function pushFailureWords({
   firstWhy,

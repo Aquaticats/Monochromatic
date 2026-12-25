@@ -11,6 +11,16 @@ import {
 
 import { gcloudExec, } from './ssh.ts';
 
+/**
+ Bits that name a host file's permission flags.
+ */
+const HOST_PERMISSION_BITS = 0o777;
+
+/**
+ Radix of the octal text `chmod` and `install` read.
+ */
+const OCTAL_RADIX = 8;
+
 //region Guest words: the shell lines the machine runs
 
 /**
@@ -33,7 +43,7 @@ export const PULL_STAGE_SCRIPT: string = [
  */
 export const PUSH_STAGE_SCRIPT: string = [
   'set -eu',
-  'base=${TMPDIR:-${HOME:-/tmp}}',
+  `base=\${TMPDIR:-\${HOME:-/tmp}}`,
   'folder=$(mktemp --directory --tmpdir="$base")',
   'printf \'%s\' "$folder"',
 ].join('\n',);
@@ -52,6 +62,11 @@ export const PUSH_STAGE_SCRIPT: string = [
  @returns the command's standard output
 
  @throws Error with the command's standard error when it exited nonzero
+
+ @example
+ ```ts
+ await outputOf({ name: 'dev', words: ['id', '-u'] });
+ ```
  */
 export async function outputOf({
   input,
@@ -86,6 +101,11 @@ export async function outputOf({
  @param guestPath - absolute path on the machine
 
  @returns whether the login account may read or write it
+
+ @example
+ ```ts
+ loginAccountMayReach('/root/a'); // false
+ ```
  */
 export function loginAccountMayReach(guestPath: string,): boolean {
   return (guestPath !== '/root') && (!guestPath.startsWith('/root/',));
@@ -99,11 +119,16 @@ export function loginAccountMayReach(guestPath: string,): boolean {
  @returns four-digit octal mode
 
  @throws Error when the file cannot be read
+
+ @example
+ ```ts
+ await modeOfHostFile('/tmp/a');
+ ```
  */
 export async function modeOfHostFile(hostPath: string,): Promise<string> {
   /**
    Host file's metadata.
    */
   const { mode, } = await stat(hostPath,);
-  return `0${(mode & 0o777).toString(8)}`;
+  return `0${(mode & HOST_PERMISSION_BITS).toString(OCTAL_RADIX)}`;
 }

@@ -270,15 +270,16 @@ await describe({
       fn: async () => {
         await using preparedCase = await prepared({},);
         /**
-         File the login account may read, hosted in the pretend guest's own
-         temporary folder.
+         File the login account may read, in its own home on the guest.
          */
-        const readable = join(
-          preparedCase.guest.temporary,
-          'readable.bin',
-        );
+        const readable = '/home/ubuntu/readable.bin';
         await writeFile(
-          readable,
+          join(
+            preparedCase.guest.folder,
+            'home',
+            'ubuntu',
+            'readable.bin',
+          ),
           EVERY_BYTE,
         );
         /**
@@ -390,10 +391,7 @@ await describe({
         expect(result.stderr,).toContain('Read by root over SSH',);
         expect(result.stderr,).toContain('What stands at that path on the machine:',);
         expect(result.stderr,).toContain('missing.bin - No such file or directory',);
-        expect(result.stderr,).toContain(PROJECT.slice(
-          0,
-          2,
-        ) + '...',);
+        expect(result.stderr,).toContain(`${PROJECT.slice(0, 2)}...`,);
         expect(result.stderr,).not.toContain(PROJECT,);
         expect(await readdir(preparedCase.guest.temporary,),).toEqual([],);
       },
@@ -473,10 +471,16 @@ await describe({
           EVERY_BYTE,
         );
         /**
-         Guest destination the login account may write.
+         Guest destination the login account may write, in its own home.
          */
-        const guestPath = join(
-          preparedCase.guest.temporary,
+        const guestPath = '/home/ubuntu/public-target.bin';
+        /**
+         That destination on this host.
+         */
+        const onHost = join(
+          preparedCase.guest.folder,
+          'home',
+          'ubuntu',
           'public-target.bin',
         );
         /**
@@ -493,7 +497,7 @@ await describe({
           sandbox: preparedCase.sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect((await readFile(guestPath,)).equals(EVERY_BYTE,),).toBe(true,);
+        expect((await readFile(onHost,)).equals(EVERY_BYTE,),).toBe(true,);
         const calls = await gcloudCalls({ state: preparedCase.state, },);
         const copies = calls.filter(function isScp(call,) {
           return (call[0] === 'compute') && (call[1] === 'scp');
@@ -602,10 +606,7 @@ await describe({
         expect(result.stderr,).toContain('Copied through the login account and installed by root:',);
         expect(result.stderr,).toContain('Written by root over SSH',);
         expect(result.stderr,).toContain('What stands at that path on the machine:',);
-        expect(result.stderr,).toContain(PROJECT.slice(
-          0,
-          2,
-        ) + '...',);
+        expect(result.stderr,).toContain(`${PROJECT.slice(0, 2)}...`,);
         expect(result.stderr,).not.toContain(PROJECT,);
         expect(await readdir(preparedCase.guest.temporary,),).toEqual([],);
       },

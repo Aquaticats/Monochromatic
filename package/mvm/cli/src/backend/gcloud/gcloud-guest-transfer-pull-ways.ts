@@ -34,6 +34,11 @@ const l = tagged({ tag: 'mvm', },);
  @returns file contents
 
  @throws Error when the copy or the fetch fails
+
+ @example
+ ```ts
+ await copyByRootThenScp({ guestPath: '/root/a', name: 'dev' });
+ ```
  */
 export async function copyByRootThenScp({
   guestPath,
@@ -101,6 +106,11 @@ export async function copyByRootThenScp({
  @returns file contents
 
  @throws Error when the file cannot be read
+
+ @example
+ ```ts
+ await readByRootOverSsh({ guestPath: '/root/a', name: 'dev' });
+ ```
  */
 export async function readByRootOverSsh({
   guestPath,

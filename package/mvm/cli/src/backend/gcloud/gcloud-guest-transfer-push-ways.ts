@@ -33,6 +33,16 @@ import { gcloudPush, } from './scp.ts';
 const l = tagged({ tag: 'mvm', },);
 
 /**
+ Bytes one base64 group encodes.
+ */
+const BASE64_BYTES_PER_GROUP = 3;
+
+/**
+ Characters one base64 group writes.
+ */
+const BASE64_CHARACTERS_PER_GROUP = 4;
+
+/**
  The first way of a push: the login account makes a staging folder and `scp`
  puts the file there, then root installs it at the target path and the staging
  folder is removed.
@@ -46,6 +56,11 @@ const l = tagged({ tag: 'mvm', },);
  @returns the guest path the file was written to
 
  @throws Error when the staging copy or the install fails
+
+ @example
+ ```ts
+ await copyByLoginThenRoot({ guestPath: '/root/a', hostPath: '/tmp/a', name: 'dev' });
+ ```
  */
 export async function copyByLoginThenRoot({
   guestPath,
@@ -139,6 +154,11 @@ export async function copyByLoginThenRoot({
  @returns the guest path the file was written to
 
  @throws Error when the file cannot be written or is too large to hold as text
+
+ @example
+ ```ts
+ await writeByRootOverSsh({ guestPath: '/root/a', hostPath: '/tmp/a', name: 'dev' });
+ ```
  */
 export async function writeByRootOverSsh({
   guestPath,
@@ -157,7 +177,7 @@ export async function writeByRootOverSsh({
   /**
    Characters the base64 text needs.
    */
-  const textLength = Math.ceil(size / 3) * 4;
+  const textLength = Math.ceil(size / BASE64_BYTES_PER_GROUP) * BASE64_CHARACTERS_PER_GROUP;
   if (textLength > bufferConstants.MAX_STRING_LENGTH)
     throw new Error(
       `${hostPath} is ${String(size,)} bytes, which becomes ${String(textLength,)} characters of base64 text, above this runtime's ${String(bufferConstants.MAX_STRING_LENGTH,)} character string bound (about 400 MB of file)`,
@@ -182,7 +202,7 @@ export async function writeByRootOverSsh({
       `set -eu
 folder=$(dirname -- "$1")
 tmp=$(mktemp --tmpdir="$folder")
-trap 'rm --force -- "$tmp"' EXIT
+trap 'rm --force -- "$tmp"' EXIT INT TERM HUP
 base64 --decode > "$tmp"
 chmod ${mode} -- "$tmp"
 mv --force -- "$tmp" "$1"
