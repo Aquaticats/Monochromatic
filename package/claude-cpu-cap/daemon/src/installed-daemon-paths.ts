@@ -40,7 +40,7 @@ export const DAEMON_BUNDLE_FILE_NAME = 'cpu-watch.mjs';
  Name of the notification library inside each release directory, beside the bundle that opens it: the name the build of
  `@monochromatic-dev/desktop-notification-core` gives it for this system and processor.
  */
-export const NOTIFICATION_LIBRARY_FILE_NAME = `desktop-notification-${process.platform}-${process.arch}.so`;
+export const NOTIFICATION_LIBRARY_FILE_NAME: string = `desktop-notification-${process.platform}-${process.arch}.so`;
 
 /**
  Program name the installed unit's `ExecStart` and the start check run the bundle with.
