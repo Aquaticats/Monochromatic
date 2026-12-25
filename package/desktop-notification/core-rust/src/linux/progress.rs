@@ -53,6 +53,8 @@ use crate::linux::poster::{
 };
 /// Imports what hears a click on a notification itself.
 use crate::what_every_system_shares::body_clicks;
+/// Imports what is remembered of the server of one connection.
+use crate::linux::what_the_server_can_do::ServerAnswer;
 /// Imports the words of one notification.
 use crate::what_every_system_shares::notice::{
     AfterPress,
@@ -103,6 +105,8 @@ pub struct ProgressNotification {
     /// The open connection,
     /// once the connect succeeded.
     connection: Option<Connection>,
+    /// What the notification server on this connection can do.
+    server: ServerAnswer,
     /// Given to each listener.
     forward: Forward,
     /// The Plasma job,
@@ -148,6 +152,8 @@ impl ProgressNotification {
             look,
             connect: Some(connect),
             connection: None,
+            // `default()` is the value that has not asked the server.
+            server: ServerAnswer::default(),
             // `Arc::new` shares the function between the listeners.
             forward: Arc::new(forward),
             job: None,
@@ -245,7 +251,8 @@ impl ProgressNotification {
             tracing::info!("no job server on the session bus; trying a notification");
         }
         self.ensure_listener(&connection, Backend::Notification)?;
-        let posted = FdoNotification::open(&connection, &self.look, view)?;
+        // `&mut` lends the answer so the call can ask the server and keep what it said.
+        let posted = FdoNotification::open(&connection, &self.look, view, &mut self.server)?;
         self.notification = Some(posted);
         return Ok(());
     }
@@ -264,7 +271,9 @@ impl ProgressNotification {
         }
         // `.as_mut()` borrows the value so it can be changed.
         if let Some(open) = self.notification.as_mut() {
-            return open.update(&self.look, view).map_err(explain);
+            return open
+                .update(&self.look, view, &mut self.server)
+                .map_err(explain);
         }
         tracing::debug!("progress update dropped: no indicator is open");
         return Ok(());
@@ -310,6 +319,8 @@ impl ProgressNotification {
             self.look.identity.clone(),
             Box::new(move || return Ok(connection.clone())),
         );
+        // The same connection, so what was learnt of its server still holds.
+        poster.server = self.server;
         poster.post(
             &Notice {
                 title: self.look.title.clone(),
@@ -323,6 +334,7 @@ impl ProgressNotification {
             },
             None,
         )?;
+        self.server = poster.server;
         return Ok(());
     }
 

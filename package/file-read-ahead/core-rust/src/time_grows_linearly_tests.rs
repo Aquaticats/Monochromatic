@@ -279,7 +279,7 @@ fn fill_without_a_drive(pieces: usize) {
     // for (let index = state.nextToRead(); index !== undefined; index = state.nextToRead()) { ... }
     // ```
     while let Some(index) = state.next_to_read() {
-        state.pieces.insert(index, Vec::new());
+        state.hold(index, Vec::new());
         state.make_room();
     }
     // Every piece is held, so the loop did all of its work.
@@ -291,21 +291,16 @@ fn fill_without_a_drive(pieces: usize) {
 ///     Times that filling at two lengths.
 ///     `|pieces: usize| pieces` makes the input,
 ///     the length itself.
-///     `#[ignore = "..."]` leaves the test out of ordinary runs and says why;
-///     `cargo nextest run --run-ignored only` runs it.
 /// Why:
-///     A long recording has tens of thousands of pieces.
-///     It is **known red** (2026-12-24):
-///     four times the pieces took 16.5 to 19.7 times as long,
-///     because `next_wanted` in `held_pieces.rs` passes over every held piece to find the next missing one.
-///     Keeping the missing pieces in a sorted set of their own would answer at once.
+///     A long recording has tens of thousands of pieces,
+///     and finding the next missing one by looking at each held one made four times the pieces
+///     take 16.5 to 19.7 times as long.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// it('chooses the next piece in time that grows with the file', () => { ... });
 /// ```
 #[test]
-#[ignore = "known red: choosing the next piece grows with the square of the file's length"]
 fn choosing_the_next_piece_over_a_whole_file_is_linear() {
     assert_time_grows_linearly(
         "a file that fits in the room, read far ahead of its reader",

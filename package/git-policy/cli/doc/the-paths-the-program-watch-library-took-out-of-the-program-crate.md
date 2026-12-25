@@ -258,3 +258,27 @@ or of `layout-placement/decided/` that places a file names the one it went to:
   tree,
   users of a file,
   and network connections.
+
+## The start of a background server, moved after the lift, 2026-12-24T22:52:35-05:00
+
+The two files that start the commit service's program apart from the command that needs it moved into the library,
+into a folder of their own,
+`src/starting_a_background_server_apart_from_the_command_that_needs_it/`,
+because the browser picker (issue 6449) is their second user.
+`service_server_start_what_a_start_needs.rs` stayed in the wrapper.
+Each line names a file at the path it stood at under `package/git-policy/cli/src`,
+then at the path it stands at under `package/starting-and-watching-programs/core-rust/src`.
+
+- `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_spawns_a_detached_process.rs`:
+  `src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_as_a_process_of_its_own.rs`
+- `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_spawns_a_detached_process_tests.rs`:
+  `src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_as_a_process_of_its_own_tests.rs`
+- `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_through_the_manager.rs`:
+  `src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager.rs`
+- `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_through_the_manager_tests.rs`:
+  `src/starting_a_background_server_apart_from_the_command_that_needs_it/server_start_through_the_service_manager_tests.rs`
+
+The type `Detached` is now `BackgroundServer`,
+with the manager's client beside the program,
+`spawn` is now `start_as_a_process_of_its_own`,
+and the manager's `start` is now `start_through_the_manager`.

@@ -2,9 +2,10 @@
 //! the gate that decides whether a service manager may be asked at all,
 //! the probe's bound,
 //! the words the scope is asked for,
+//! the manager a caller is handed back,
 //! and the ending of a probe child that cannot be reaped.
 //! Why:
-//!  An enhancement that can fail a commit is not one,
+//!  An enhancement that can fail a command is not one,
 //!  so what is proven here is that a bus of another session,
 //!  a folder this program fell back to,
 //!  a missing program and a manager that does not answer all leave the base's start untouched,
@@ -17,17 +18,59 @@
 
 use super::*;
 /// What:
-///  `PermissionsExt` sets a stand-in's file mode,
-///  and `run_the_body_with_an_environment_of_its_own` runs one control in a child whose `PATH` is the folder the stand-in is in.
+///  `wait_within` waits for a child of this process no longer than a ceiling,
+///  and ends it past that.
 /// Why:
-///  A stand-in that is not executable is not a program,
-///  and this process's own `PATH` is a fact no control of a threaded run may change.
+///  The control that makes a slow ending still has to reap its child.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { chmodSync } from 'node:fs'; import { runTheBodyWithAnEnvironmentOfItsOwn } from '../testing/process_wide_state_child_test_support.js';
+/// import { waitWithin } from '../holding_a_child_waiting_for_it_and_reading_an_open_file_through_it/child_waited_for_within_a_ceiling.js';
+/// ```
+use crate::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+/// What:
+///  `fixture` makes one empty folder of this control's own,
+///  and `remove` takes a fixture away.
+/// Why:
+///  Every control here writes a stand-in into a folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fixture, remove } from './disposable_test_folders.js';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    fixture,
+    remove,
+};
+/// What:
+///  `wait_until` asks a question again and again until it answers yes or the run's own patience is spent.
+/// Why:
+///  A stand-in writes its words in its own time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitUntil } from './the_bounds_a_controls_wait_gives_up_under.js';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
+/// What:
+///  `run_the_body_with_an_environment_of_its_own` runs one control in a child whose variables the control states.
+/// Why:
+///  This process's own `PATH` is a fact no control of a threaded run may change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runTheBodyWithAnEnvironmentOfItsOwn } from './process_wide_state_child_test_support.js';
 /// ```
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+/// What:
+///  `PermissionsExt` sets a stand-in's file mode.
+/// Why:
+///  A stand-in that is not executable is not a program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
 use std::os::unix::fs::PermissionsExt;
 
 /// What:
@@ -42,7 +85,7 @@ use std::os::unix::fs::PermissionsExt;
 /// const folder = fixture('manager-gate'); mkdirSync(folder, { recursive: true });
 /// ```
 fn folder(name: &str) -> PathBuf {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("manager-gate").join(name);
+    let root: PathBuf = fixture("manager-gate").join(name);
     std::fs::create_dir_all(root.as_path()).expect("fixture folder");
     return root;
 }
@@ -66,8 +109,7 @@ const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
 /// Why:
 ///  The words a scope is asked for are the whole of what this file hands the manager.
 ///  It is a stand-in and says so:
-///  no claim about real `systemd-run` rests on it,
-///  which the container run of this round answers with the real program.
+///  no claim about real `systemd-run` rests on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -282,7 +324,7 @@ fn a_manager_is_asked_only_for_this_commands_own_session() {
 /// Why:
 ///  A manager re-reading its units answers after the reload
 ///  (139,770 ms was measured on this machine once),
-///  and a commit may not pay that:
+///  and a command may not pay that:
 ///  the probe is the only wait the enhancement adds,
 ///  and it ends at `PROBE_WAIT`.
 #[test]
@@ -317,50 +359,41 @@ fn a_probe_that_does_not_answer_in_time_is_no_manager() {
         !probe(refused.as_path()),
         "a manager that refuses the probe is not asked again"
     );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    remove(root.as_path());
 }
 
 /// What:
 ///  The start through the manager is one program's words around another's:
-///  `systemd-run --user --scope --quiet -- <program> <the service's own words>`.
+///  `systemd-run --user --scope --quiet -- <program> <the server's own words>`.
 /// Why:
 ///  `--scope` is what makes the run a cgroup of its own in the caller's environment,
 ///  which is the one thing the base cannot give;
-///  and the service's words after `--` are exactly the base's,
-///  so the service a manager starts is the service the base starts.
+///  and the words after `--` are exactly the plain start's,
+///  so the server a manager starts is the server the base starts.
 #[test]
 fn the_start_through_the_manager_wraps_the_bases_own_words() {
     let root: PathBuf = folder("words");
     std::fs::create_dir_all(root.join("run").as_path()).expect("folder");
     let manager: PathBuf = stand_in(root.join("run").as_path(), 0);
-    let socket: PathBuf = root.join("run/3f9a.sock");
-    // What: the folder the instance's own files sit in.
-    // Why: the start writes its log and its marker there.
+    // What: what a start is handed, with no manager named in it, because the manager's program is handed in beside it.
+    // Why: the control asks the words of `startThroughTheManager(program, server)` and nothing else.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const directory = dirname(socket);
+    // const server: BackgroundServer = { program: '/bin/server', arguments: ['serve', '--name', '3f9a'], log: join(root, 'run/3f9a.log') };
     // ```
-    let directory: PathBuf = root.join("run");
-    // What: what the base's start is handed, with no manager of its own, because the manager's program is handed in here.
-    // Why: the control asks the words of `start(program, server)` and nothing else.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const server: ServerToStart = { address: { path: socket }, directory, runtimeDir: root, instance: '3f9a', gitDir: '/repo/.git', journal: join(root, 'journal'), git: '/usr/bin/git', program: '/bin/git', manager: undefined };
-    // ```
-    let server: ServerToStart = ServerToStart {
-        address: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind::Path(socket),
-        directory,
-        runtime_dir: root.clone(),
-        instance: String::from("3f9a"),
-        git_dir: PathBuf::from("/repo/.git"),
-        journal: root.join("journal"),
-        git: PathBuf::from("/usr/bin/git"),
-        program: PathBuf::from("/bin/git"),
+    let server: BackgroundServer = BackgroundServer {
+        program: PathBuf::from("/bin/server"),
+        arguments: vec![
+            text_argument("serve"),
+            text_argument("--name"),
+            text_argument("3f9a"),
+        ],
+        log: root.join("run/3f9a.log"),
         manager: None,
     };
-    let started: Option<i32> = start(manager.as_path(), &server).expect("the stand-in runs");
+    let started: Option<i32> =
+        start_through_the_manager(manager.as_path(), &server).expect("the stand-in runs");
     assert!(
         started.is_some_and(|process| {
             return process > 0;
@@ -372,29 +405,65 @@ fn the_start_through_the_manager_wraps_the_bases_own_words() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let words = ''; for (const _try of range(200)) { words = readFileSync(join(root, 'run/calls.txt'), 'utf8') ?? ''; if (words !== '') break; sleep(5); }
+    // waitUntil(() => (readFileSync(join(root, 'run/calls.txt'), 'utf8') ?? '').endsWith('\n'));
     // ```
-    let mut words: String = String::new();
-    for _try in 1..200 {
-        words = std::fs::read_to_string(root.join("run/calls.txt")).unwrap_or_default();
-        if !words.is_empty() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    // What: the manager's own words, then the program, then the service's own words after it.
-    // Why: exactly one spelling of each is the claim a person's scope and the base's server are the same service.
-    assert!(
-        words.starts_with(
-            "--user --scope --quiet -- /bin/git monochromatic-git-policy-cli service run --path "
-        ),
-        "{words}"
+    let calls: PathBuf = root.join("run/calls.txt");
+    // The wait's own answer is not read: the words below are the claim, and they print what the wait ended on.
+    let _written: bool = wait_until(&|| {
+        return std::fs::read_to_string(calls.as_path())
+            .is_ok_and(|words| return words.ends_with('\n'));
+    });
+    let words: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
+    // What: the manager's own words, then the program, then the server's own words after it.
+    // Why: exactly one spelling of each is the claim a manager's server and the plain one are the same server.
+    assert_eq!(
+        words,
+        "--user --scope --quiet -- /bin/server serve --name 3f9a\n"
     );
-    assert!(
-        words.contains("--instance 3f9a"),
-        "the service is told which worktree it serves: {words}"
+    remove(root.as_path());
+}
+
+/// What:
+///  A manager is handed back only when the caller named one and it answers the probe.
+/// Why:
+///  That answer is all a caller chooses its route by,
+///  so a caller that named none,
+///  and one whose manager refuses,
+///  must both be left with the plain start.
+#[test]
+fn a_manager_is_handed_back_only_when_one_is_named_and_it_answers() {
+    let root: PathBuf = folder("answers");
+    std::fs::create_dir_all(root.join("answering").as_path()).expect("folder");
+    std::fs::create_dir_all(root.join("refusing").as_path()).expect("folder");
+    let answering: PathBuf = stand_in(root.join("answering").as_path(), 0);
+    let refusing: PathBuf = stand_in(root.join("refusing").as_path(), 1);
+    // What: one server, with the manager each question names.
+    // Why: only the named manager differs between the three questions.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const naming = (manager?: string): BackgroundServer => ({ program: '/bin/server', arguments: [], log, manager });
+    // ```
+    let naming = |manager: Option<PathBuf>| {
+        return BackgroundServer {
+            program: PathBuf::from("/bin/server"),
+            arguments: Vec::new(),
+            log: root.join("server.log"),
+            manager,
+        };
+    };
+    assert_eq!(manager_that_answers(&naming(None)), None, "none is named");
+    assert_eq!(
+        manager_that_answers(&naming(Some(answering.clone()))),
+        Some(answering.as_path()),
+        "the named manager answers the probe"
     );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    assert_eq!(
+        manager_that_answers(&naming(Some(refusing))),
+        None,
+        "a manager that refuses the probe is not one to start through"
+    );
+    remove(root.as_path());
 }
 
 /// What:
@@ -432,10 +501,7 @@ fn a_probe_whose_child_cannot_be_reaped_answers_within_its_bound() {
         std::thread::sleep(Duration::from_secs(2));
         let _killed: std::io::Result<()> = child.kill();
         let _reaped: std::io::Result<std::process::ExitStatus> =
-            monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(
-                child,
-                A_CHILD_ENDS_WITHIN,
-            );
+            wait_within(child, A_CHILD_ENDS_WITHIN);
     };
     let began: Instant = Instant::now();
     let answered: bool = probe_with(program.as_path(), Box::new(ended));
@@ -453,5 +519,5 @@ fn a_probe_whose_child_cannot_be_reaped_answers_within_its_bound() {
     heard
         .recv_timeout(Duration::from_secs(1))
         .expect("the child was ended, off this path");
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    remove(root.as_path());
 }

@@ -24,8 +24,8 @@
 //!  because the sink writes the plain line beside its datagram
 //!  (`journald_native_the_sink.rs`),
 //!  so a person reading it after a stop reads the same lines the journal holds.
-//!  A file the wrapper opens is 0600 and a folder it makes is 0700
-//!  (`service_server_start_spawns_a_detached_process.rs`):
+//!  A log the start creates is 0600 (`server_start_as_a_process_of_its_own.rs` of the program library)
+//!  and a folder the wrapper makes is 0700 (`service_server_start_by_the_wrapper.rs`):
 //!  the server's output can name branches and paths.
 //!
 //! In TS you'd write (pseudocode):
