@@ -480,7 +480,7 @@ await describe({
             expect(secondRecorded.warnings,).toEqual([],);
             expect(secondRecorded.findings,).toEqual([],);
             // The command answers again, and takes longer than the hung passes were given, as a healthy command
-            // can on a busy machine.
+            // can on a busy machine. The pass that reads it therefore keeps the shipped bound.
             await writeFile(markerFile, `after ${String(TEST_KERNEL_BUFFER_DEADLINE_MS * 2,)}\n`, 'utf8',);
             await writeFile(bufferFile, `${CLOCKSOURCE_TIMEOUT_BUFFER_LINE}\n`, 'utf8',);
             /**
@@ -499,7 +499,6 @@ await describe({
               },),
               previous: second,
               at: '2026-11-29T06:02:00-05:00',
-              kernelBufferDeadlineMs: TEST_KERNEL_BUFFER_DEADLINE_MS,
             },);
             expect(thirdRecorded.warnings,).toEqual([],);
             expect(thirdRecorded.findings,).toHaveLength(1,);

@@ -14,6 +14,7 @@ import {
   join,
 } from 'node:path';
 import {
+  COMMAND_DRAIN_AFTER_DEADLINE_MS,
   MAX_COMMAND_OUTPUT_BYTES,
   MAX_SHOWN_LINE_CHARS,
   MILLISECONDS_PER_SECOND,
@@ -146,7 +147,8 @@ export async function commandPath({
  
  @param signal - aborts the command; it is killed when the signal fires
  
- @returns what it printed, and either that it answered or why it did not
+ @returns what it printed, and either that it answered or why it did not. A command that ended with status 0
+ has answered, even when the deadline was reached before its end was read
 
  @example
  ```ts
@@ -230,11 +232,13 @@ export async function runCommand({
     collect,
     );
   /**
-   Whether the answer was already settled, and the deadline timer while it is armed.
+   Whether the answer was already settled, the deadline timer or the drain after it while one is armed, and,
+   once the deadline has passed, what to say of a command that did not answer by it.
    */
   const state: {
     done: boolean;
     timer?: ReturnType<typeof setTimeout>;
+    overdue?: string;
   } = { done: false, };
   // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which AGENTS.md PP1 allows at a callback-API boundary.
   return await new Promise<CommandResult>(
@@ -281,6 +285,7 @@ export async function runCommand({
             0,
             MAX_COMMAND_OUTPUT_BYTES,
             );
+          // An answer that is there counts, however late the deadline found this process looking.
           if (code === 0) {
             finish({
               ok: true,
@@ -290,24 +295,36 @@ export async function runCommand({
           }
           finish({
             ok: false,
-            why: code === null ? 'it was ended by a signal before it exited' : `it exited ${String(code,)}`,
+            why: code === null ? state.overdue ?? 'it was ended by a signal before it exited' : `it exited ${String(code,)}`,
             text,
           },);
         },
       );
       if (deadlineMs !== undefined) {
         state.timer = setTimeout(
-          function timedOut() {
+          function reachDeadline() {
+            /**
+             What to say of a command that had not answered by now.
+             */
+            const overdue = `it did not answer within ${String(deadlineMs / MILLISECONDS_PER_SECOND,)} s; it was ended`;
+            state.overdue = overdue;
+            // A command that has already ended is not touched by this: its answer is on the way, and `close`
+            // hands it over. A busy machine can reach this timer before it has read that end.
             child.kill('SIGKILL',);
-            finish({
-              ok: false,
-              why: `it did not answer within ${String(deadlineMs / MILLISECONDS_PER_SECOND,)} s; it was ended`,
-              text: output.text
-                .slice(
-                0,
-                MAX_COMMAND_OUTPUT_BYTES,
-                ),
-            },);
+            state.timer = setTimeout(
+              function giveUp() {
+                finish({
+                  ok: false,
+                  why: overdue,
+                  text: output.text
+                    .slice(
+                    0,
+                    MAX_COMMAND_OUTPUT_BYTES,
+                    ),
+                },);
+              },
+              COMMAND_DRAIN_AFTER_DEADLINE_MS,
+            );
           },
           deadlineMs,
         );

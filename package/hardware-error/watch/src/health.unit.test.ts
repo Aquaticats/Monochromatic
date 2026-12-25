@@ -977,7 +977,7 @@ await describe({
             expect(recorded.findings,).toHaveLength(1,);
             expect(second.poolHealth?.lastLine,).toBe(HEALTHY_POOL_LINE,);
             // The pool answers again, and takes longer than the hung passes were given, as a healthy command can
-            // on a busy machine.
+            // on a busy machine. The pass that reads it therefore keeps the shipped bound.
             await writeFile(markerFile, `after ${String(TEST_POOL_DEADLINE_MS * 2,)}\n`, 'utf8',);
             await writeFile(poolFile, '  pool: zpcachyos\n state: DEGRADED\n', 'utf8',);
             /**
@@ -991,7 +991,6 @@ await describe({
               },),
               previous: second,
               at: '2026-11-29T06:02:00-05:00',
-              poolDeadlineMs: TEST_POOL_DEADLINE_MS,
             },);
             expect(recorded.warnings,).toHaveLength(1,);
             expect(third.poolHealth?.lastLine,).toContain('pool: zpcachyos',);

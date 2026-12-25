@@ -126,7 +126,7 @@ await describe({
             '--eval',
             LATE_LOOK_CHILD_SOURCE,
             new URL(
-              './commands.ts',
+              'commands.ts',
               import.meta.url,
             ).href,
             join(folder.path, 'command.number',),
