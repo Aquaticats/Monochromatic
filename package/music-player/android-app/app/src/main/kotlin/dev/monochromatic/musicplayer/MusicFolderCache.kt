@@ -524,6 +524,7 @@ class MusicFolderCache(
         trackPaths.readFrom(rows)
     }
 
+    /** Address of the track an opened answer names by [relativePath]; null while no listing has given one. */
     fun trackUriOf(relativePath: String): String? = trackPaths.trackUriOfOpenedPath(relativePath)
 
     /** Returns the path below the opened folder of one track URI, or null when it lies outside; asks no provider. */

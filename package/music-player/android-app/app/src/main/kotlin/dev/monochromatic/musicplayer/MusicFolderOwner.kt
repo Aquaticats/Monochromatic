@@ -95,13 +95,16 @@ internal interface MusicFolderWrites {
     fun worked(folder: String)
 }
 
-/** One open folder: its facade and the list its file answered with. */
 /** The rows of an opening being read run by run, and the runs a path of which has no address yet. */
 private class OpeningRead {
+    /** Tracks of the runs read so far that have an address. */
     val rows: PackedTracksBuilder = PackedTracksBuilder()
+
+    /** Runs kept whole until a listing names their paths. */
     val unnamed: MutableList<MusicFolderAnswer.Opened> = ArrayList()
 }
 
+/** One open folder: its facade and the list its file answered with. */
 private class OpenFolder(
     val folder: String,
     val facade: MusicFolderFacade,
@@ -553,6 +556,7 @@ internal class MusicFolderOwner(
         current.facade.flush()
     }
 
+    /** Forgets the levels the folder's file has just stored, for the folder opened as [ticket]. */
     private fun applyWritten(current: OpenFolder, answer: MusicFolderAnswer.Written, ticket: Int) {
         /** URIs whose levels no longer count. */
         val gone: List<String> = answer.noLongerCounting.mapNotNull(current.facade::trackUriOf)

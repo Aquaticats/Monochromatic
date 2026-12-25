@@ -19,13 +19,16 @@ internal class FactsInRows(private val rows: PackedTracks) : AbstractMap<String,
     // ```ts
     // get made() { return this.#made ??= build(); }
     // ```
+    /** The whole map, made at the first read that needs one. */
     private val made: Map<String, FileFacts> by lazy {
         rows.indices
             .filter { at -> rows.sizeBytesAt(at) != 0L || rows.modifiedMsAt(at) != 0L }
             .associate { at -> rows.pathAt(at) to FileFacts(rows.sizeBytesAt(at), rows.modifiedMsAt(at)) }
     }
 
+    /** Every path with its facts; reading it makes the map. */
     override val entries: Set<Map.Entry<String, FileFacts>> get() = made.entries
 
+    /** Facts of the file at path [key]; null when the rows hold none for it. */
     override fun get(key: String): FileFacts? = made[key]
 }

@@ -19,7 +19,7 @@ internal class PackedFileList(
     /** True when each row carries the size and time the folder's file gave for it, so that no map of them is needed. */
     val factsInRows: Boolean = true,
 ) : AbstractList<Pair<String, String>>() {
-    /** The rows the pairs are read from, in the order of their paths; [readFrom] may put an equal list in their place. */
+    /** The rows the pairs are read from, in path order; [readFrom] may put an equal list in their place. */
     @Volatile
     var tracks: PackedTracks = rows
         private set

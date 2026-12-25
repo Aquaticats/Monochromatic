@@ -75,6 +75,7 @@ internal class MusicFolderCacheFacade(
 
     /** The opening whose rows are being handed out run by run, and the next row; touched only by [nextEvent]. */
     private var opening: MusicFolderEventResult? = null
+    /** Row of [opening] the next run starts at; touched only by [nextEvent]. */
     private var openingFrom: Int = 0
 
     /** Hands the held addresses to the native owner's path translation. */
@@ -116,6 +117,7 @@ internal class MusicFolderCacheFacade(
     /** Address of the track at [path] below the folder. */
     override fun trackUriOf(path: String): String? = cache.trackUriOf(path)
 
+    /** Lets the paths read the installed [rows] in place of their own. */
     override fun appHolds(rows: PackedTracks) {
         cache.appHolds(rows)
     }

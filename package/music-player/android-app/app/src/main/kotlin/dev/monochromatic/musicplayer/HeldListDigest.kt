@@ -13,6 +13,7 @@ import java.security.MessageDigest
 
 /** A SHA-256 over every address and path of [pairs] in their order, read one pair at a time. */
 internal fun digestOf(pairs: List<Pair<String, String>>): String {
+    /** Running hash the pairs are fed into. */
     val digest: MessageDigest = MessageDigest.getInstance("SHA-256")
     for ((uri, path) in pairs) {
         digest.update(uri.toByteArray(Charsets.UTF_8))
