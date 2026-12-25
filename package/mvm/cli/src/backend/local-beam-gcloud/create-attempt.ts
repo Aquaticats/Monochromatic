@@ -88,6 +88,7 @@ export async function tryProvider({
   const creating = await newRecord({
     ctx,
     name,
+    ...((args.forOneCommand === true) ? { owner: 'run' as const, } : {}),
     provider,
     state: 'creating',
   },);

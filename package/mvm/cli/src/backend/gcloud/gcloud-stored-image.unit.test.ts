@@ -82,6 +82,7 @@ import {
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
+import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 //region Fixtures
 
@@ -462,6 +463,8 @@ function runCliInBackground({
       stdio: 'ignore',
     },
   );
+  // Ends the child should it never close.
+  endAtTheLastResort({ child, },);
   return {
     exited: new Promise<void>(function whenExited(resolve,) {
       child.once(

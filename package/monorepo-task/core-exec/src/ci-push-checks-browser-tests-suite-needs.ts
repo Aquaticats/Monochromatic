@@ -331,6 +331,7 @@ function suiteTargetOf({
     folder,
     unitTestTask: '',
     typeCheckTask: '',
+    testTasks: [],
     taskDependencyFolders: orderedFoldersOf([
       ...buildDependencyFoldersOf({
         folder,

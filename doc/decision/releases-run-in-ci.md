@@ -353,13 +353,22 @@ because the repository rule is to use `GITHUB_TOKEN` and the existing secrets on
   and `gh attestation verify --repo` passed it.
   The workflow files of the tagged commit were those of `main`,
   so the run says nothing about a tag where they differ.
-- No dry run can prove the update of `main` under its branch protection,
+- Seen in the first real release that names its commit,
+  `monochromatic-before-enter` 0.1.0-alpha.13 on 2026-12-25
+  (publish run `51778011033`):
+  the build,
+  the GitHub release,
+  and the merge of the signed bump into `main` under its branch protection,
+  while other commits had moved `main`
+  (merge `2e63e997191`).
+  An alpha goes to GitHub alone and is not tested in its publish run,
+  so the steps for crates.io were skipped there.
+- Not seen yet,
+  and no dry run can show it:
   a tag where the workflow files differ from those of `main`
   (the release job tries a branch in its place),
-  or crates.io's trusted publishing from a release branch.
-  The first real releases do.
-  A GitHub-only alpha of a crate is the cheapest first one,
-  because nothing of it goes to crates.io.
+  and crates.io's trusted publishing from a release branch.
+  The first release that is no alpha does.
 - Nothing checks that a named commit holds the source of the release before it,
   so a release of an older commit publishes a higher version with older source.
 - A release branch merged and deleted by hand while its version is only partly released

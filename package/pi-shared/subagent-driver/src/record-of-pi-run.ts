@@ -31,6 +31,7 @@ import {
 } from './observe-pi-events.ts';
 import type { ObservedPiRun, } from './observed-pi-run.ts';
 import { preview, } from './previews-of-pi-messages.ts';
+import { startLastStretchInARecord, } from './last-stretch-record.ts';
 import {
   modelErrorOf,
   piRetryOf,
@@ -254,6 +255,7 @@ export function startRecordOfPiRun({
      Whether Pi took the run's first prompt, which is where work may begin.
      */
     tookPrompt: boolean;
+
   } = {
     retries: 0,
     retriesSinceAnswer: 0,
@@ -269,6 +271,11 @@ export function startRecordOfPiRun({
    When something was last heard or noted.
    */
   const activity: { at: number } = { at: startedAt };
+
+  /**
+   What the record keeps of the run's last stretch.
+   */
+  const lastStretch = startLastStretchInARecord();
 
   /**
    How long the run has lasted, for the records the summary keeps.
@@ -333,6 +340,11 @@ export function startRecordOfPiRun({
       state.callContinuations += 1;
     },
     millisecondsSoFar,
+    noteLastStretchBegan: function noteLastStretchBegan(): void {
+      lastStretch.noteLastStretchBegan(millisecondsSoFar(),);
+    },
+    noteCallsCut: lastStretch.noteCallsCut,
+    reportAfterCallCut: lastStretch.reportAfterCallCut,
     openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {
       return now() - activity.at;
@@ -424,6 +436,7 @@ export function startRecordOfPiRun({
     observe: function observe(observation,): void {
       activity.at = now();
       observed.observe(observation,);
+      lastStretch.observeMessageEnd(observation.event,);
     },
     summarize: function summarize({
       endReason,
@@ -458,6 +471,7 @@ export function startRecordOfPiRun({
           ? {}
           : { endedCommands: state.endedCommands, }),
         ...((endedUnits === undefined) || (endedUnits.length === 0) ? {} : { endedUnits, }),
+        ...lastStretch.summaryFields(),
         ...askToGoOnProblemOf({
           asks: state.asksToGoOn,
           failure: observed.unrecoveredModelError(),
