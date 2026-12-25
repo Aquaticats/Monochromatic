@@ -86,6 +86,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees',
   },
   {
+    folder: 'package/typeface/aquaticat',
+    needs: ['tool:uv',],
+    reason: 'its build target runs uv to build the fonts its tests convert',
+  },
+  {
     folder: 'package/vmsync/cli',
     needs: ['apt:qemu-utils',],
     reason: 'its tests make disk images with qemu-img',
