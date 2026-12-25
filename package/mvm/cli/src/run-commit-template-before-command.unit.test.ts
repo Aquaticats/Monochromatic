@@ -393,6 +393,54 @@ await describe({
       },
     },),
     it({
+      name: 'on Google Cloud passes over a template disk its zone is still deleting and uses the ready one',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture(sandbox,);
+        const templateName = 'wt-race';
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            disks: [
+              {
+                labels: { 'mvm-template': templateName, mvm: 'true', },
+                name: `mvm-${templateName}`,
+                status: 'DELETING',
+                zone: 'northamerica-northeast1-a',
+              },
+              {
+                labels: { 'mvm-template': templateName, mvm: 'true', },
+                name: `mvm-${templateName}`,
+                status: 'READY',
+                zone: 'northamerica-northeast1-b',
+              },
+            ],
+            machineTypes: [
+              { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-a', },
+              { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-b', },
+            ],
+            zones: [
+              { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+              { name: 'northamerica-northeast1-b', region: 'northamerica-northeast1', status: 'UP', },
+            ],
+          },
+        },);
+        const result = await runCli({
+          args: ['run-commit', '--name', templateName, '--', 'true',],
+          backendWords: ['--backend', 'gcloud',],
+          env: cliEnvironment(gcloudEnv({ state, },),),
+          sandbox: { ...sandbox, },
+          cwd: fixture.work,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        const creates = await gcloudCalls({ state, },);
+        const instanceCreate = creates.find(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(instanceCreate?.join(' ',),).toContain('--zone=northamerica-northeast1-b',);
+      },
+    },),
+    it({
       name: 'on Google Cloud replaces a listed template whose disk is gone in one line and makes a new one',
       fn: async () => {
         await using sandbox = await createSandbox({},);

@@ -473,6 +473,11 @@ await describe({
           expect(next.stderr,).toContain(`removing the machine ${String(left,)}`,);
           expect(next.exitCode,).toBe(0,);
           expect(await machineNames(prepared,),).toEqual([],);
+          expect((await gcloudCalls({ state: prepared.state, }))
+            .some(function removesItsDisk(call,) {
+              return (call[0] === 'compute') && (call[1] === 'instances')
+                && (call[2] === 'delete') && call.includes('--delete-disks=all',);
+            },),).toBe(true,);
         },
       },);
     },),
