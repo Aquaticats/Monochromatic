@@ -44,8 +44,10 @@ use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 /// the Android app says the same sentence.
 /// `&str` is a borrowed text,
 /// here one built into the program.
-pub const NOTIFICATION_REASON: &str =
-    "Notifications tell you about measuring and about problems, such as a file that can't be played.";
+pub const NOTIFICATION_REASON: &str = concat!(
+    "Notifications tell you about measuring and about problems, ",
+    "such as a file that can't be played.",
+);
 
 /// How often a question that waits for an answer is read again.
 const WAITING_READ_EVERY: Duration = Duration::from_secs(1);
