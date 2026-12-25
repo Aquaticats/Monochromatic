@@ -4,6 +4,11 @@
  The package test kinds check as a program: judges the checkout it runs in, prints what it refuses, and ends with status 1
  when it refuses anything.
 
+ Beside the kinds of test each package has, it asks whether every test task is run by a job or listed with what keeps it
+ out (`ci-push-checks-test-tasks-run-check.ts`), and, when the range in `SINCE` changed a `BUILD` file or
+ `pants.toml`, whether Pants can read every `BUILD` file (`ci-push-checks-pants-reads-build-files.ts`). Without
+ `SINCE` it asks Pants whatever changed.
+
  It imports `node:` builtins and sibling modules only, so the push-checks quick job runs it before any dependency is
  installed.
 
@@ -12,29 +17,34 @@
 
 import { resolve, } from 'node:path';
 
+import { reportPantsReadsBuildFiles, } from './ci-push-checks-pants-reads-build-files.ts';
+import { reportTestTasks, } from './ci-push-checks-test-tasks-run-check.ts';
 import { checkPackageTestKinds, } from './package-test-kinds-check.ts';
 import { messageOf, } from './package-test-kinds-messages.ts';
-import { checkoutTreeOf, } from './package-test-kinds-tree.ts';
+import {
+  checkoutTreeOf,
+  type CheckoutTree,
+} from './package-test-kinds-tree.ts';
 
 /**
- Judges the repository at a root and reports.
+ Judges the kinds of test each package has and reports.
 
- @param root - the checkout
+ @param tree - the checkout
 
  @returns whether it refused anything
 
- @throws Error when the tree cannot be listed or read
+ @throws Error when a file cannot be read
 
  @example
  ```ts
- await reportPackageTestKinds({ root: process.cwd() });
+ await reportPackageTestKinds({ tree: await checkoutTreeOf({ root: process.cwd() }) });
  ```
  */
-export async function reportPackageTestKinds({ root, }: { readonly root: string; },): Promise<boolean> {
+export async function reportPackageTestKinds({ tree, }: { readonly tree: CheckoutTree; },): Promise<boolean> {
   /**
    What the check found.
    */
-  const result = await checkPackageTestKinds({ tree: await checkoutTreeOf({ root, },), },);
+  const result = await checkPackageTestKinds({ tree, },);
   if (result.findings
     .length
     === 0) {
@@ -51,4 +61,51 @@ export async function reportPackageTestKinds({ root, }: { readonly root: string;
   return true;
 }
 
-if (import.meta.main && (await reportPackageTestKinds({ root: resolve(process.argv[2] ?? '.',), },))) process.exitCode = 1;
+/**
+ Runs every part of the check on the checkout at a root, each whatever the one before answered, so one run names
+ everything.
+
+ @param root - the checkout
+
+ @returns whether any part refused anything
+
+ @throws Error when the tree cannot be listed or read
+
+ @example
+ ```ts
+ await reportEverything({ root: process.cwd() });
+ ```
+ */
+async function reportEverything({ root, }: { readonly root: string; },): Promise<boolean> {
+  /**
+   The files of the checkout.
+   */
+  const tree = await checkoutTreeOf({ root, },);
+  /**
+   Whether Pants cannot read the `BUILD` files, asked of a checkout Pants is set up in. Asked first: its error names the
+   file and the line, which reading a broken file another way would not.
+   */
+  const unreadable = tree.paths
+    .includes('pants.toml',)
+    && (await reportPantsReadsBuildFiles({
+      since: process.env
+        .SINCE
+        ?? '',
+      cwd: root,
+    },));
+  /**
+   Whether a package lacks a kind of test.
+   */
+  const kinds = await reportPackageTestKinds({ tree, },);
+  if (unreadable) {
+    console.error('test tasks: not judged, since a file Pants cannot read may have lost targets',);
+    return true;
+  }
+  /**
+   Whether a test task is run by nobody, or the list says wrong.
+   */
+  const tasks = await reportTestTasks({ tree, },);
+  return kinds || tasks;
+}
+
+if (import.meta.main && (await reportEverything({ root: resolve(process.argv[2] ?? '.',), },))) process.exitCode = 1;

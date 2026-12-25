@@ -27,6 +27,7 @@ import type { BeamPriceListRead, } from '../price-lists/beam-price-list.ts';
 import type { CloudRunPriceListRead, } from '../price-lists/cloudrun-price-list.ts';
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import type { PriceListStatus, } from '../price-lists/price-list-types.ts';
+import { PROVIDER_NAMES, } from '../provider-record-types.ts';
 import { providersWithoutTheNeed, } from '../which-providers-meet-a-need.ts';
 import { beamContainerLocationNotes, } from './beam-container-exclusion-notes.ts';
 import type {
@@ -139,7 +140,10 @@ export function planCloudOffers({
    */
   const exclusions: ImageExclusions = new Map([
     ...imageExclusions,
-    ...providersWithoutTheNeed(args.needs ?? [],),
+    ...providersWithoutTheNeed({
+      needs: args.needs ?? [],
+      providers: PROVIDER_NAMES,
+    },),
   ],);
   /**
    Whether the caller named a place; Beam places everything itself.
