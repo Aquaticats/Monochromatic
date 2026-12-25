@@ -285,10 +285,34 @@ ten-second windows:
    Smallest mend:
    cut the service to one thread above `THERMAL_STATUS_LIGHT`.
 5. **A cloud library downloaded while the app runs.**
-   D165 already accepted this download;
-   a quit can still leave a process stuck in a kernel read of the cloud mount.
-   Smallest mend:
-   stop starting new measuring reads as soon as quit begins.
+   D165 already accepted this download.
+   A quit now raises one shared quit sign as soon as the quit is asked for
+   (`desktop-app/src/engine_quit_from_any_thread.rs::EngineQuit::quit` calls
+   `desktop-app/src/sweep_gate.rs::SweepGate::close`),
+   and every new measuring read checks that sign before it starts:
+   the next piece of a song (`desktop-app/src/measure/reading_turns.rs::Turn::wait_to_read`,
+   `desktop-app/src/measure/paced_reads.rs::PacedFile::read`),
+   the next song (`desktop-app/src/measure.rs::run_worker`,
+   `desktop-app/src/measure/one_track.rs::measure_one`),
+   the next folder of the walk (`desktop-app/src/folders_read_ahead.rs::Shared::is_over`,
+   `desktop-app/src/folder_listing.rs::read_folder_listing_telling`),
+   the next song read ahead (`desktop-app/src/read_ahead.rs::fresh`,
+   `desktop-app/src/files_on_the_drive.rs::Counted`),
+   and the header reads of the list (`desktop-app/src/duration_probe.rs::probe_audio_header`,
+   through `desktop-app/src/files_on_the_drive.rs::refuse_while_the_drive_leaves`).
+   A read already in the kernel cannot be called back;
+   what was measured until then and the place stay as they were,
+   and the quit keeps the waits it already had.
+   Held by tests over the crate's own imitated drives:
+   `measure/drive_in_memory_tests::a_quit_in_the_middle_of_a_long_song_starts_no_more_reads`,
+   `folders_read_ahead_tests::a_quit_while_folders_are_walked_starts_no_next_folder`,
+   `read_ahead_tests::a_quit_starts_no_next_song_read_ahead`,
+   `measure_peek_tests::a_quit_starts_no_header_read_of_the_list`,
+   `files_on_the_drive_tests::a_quit_refuses_every_open_file_read_and_folder_listing`,
+   `controller_quit_tests::a_quit_keeps_the_levels_measured_until_then_and_the_place`,
+   `engine_quit_tests::a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had`
+   and `engine_quit_tests::a_drive_that_hangs_in_one_read_ends_the_process_in_time`.
+   **Written by Claude.**
 
 The desktop's current-track worker at normal priority is off this list:
 the figures ask for no change.

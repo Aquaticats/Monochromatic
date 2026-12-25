@@ -55,7 +55,13 @@ impl PrivateListing {
     /// Say that the listing ended,
     /// which waits for the cache's thread,
     /// and have the locks of `tracks` rebuilt.
+    /// A quit cuts the walk short:
+    /// `tracks` is then no whole list,
+    /// and nothing is said.
     pub(super) fn end(&self, tracks: &[PathBuf]) {
+        if crate::sweep_gate::SweepGate::shared().is_quitting() {
+            return;
+        }
         self.cache.finish_listing();
         self.cache.relock_unit(tracks);
     }

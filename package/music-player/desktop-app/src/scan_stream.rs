@@ -438,6 +438,23 @@ pub(crate) fn scan_streaming_below(
             // A folder that was closed is asked nothing more, and the walk ends where it is.
             let Some(read) = answered else {
                 tracing::info!(tracks = out.len(), "the folder was closed; the walk ends");
+                // What:     Tell the listener of this folder and of every folder still to come that none gave an answer.
+                //           `&frame.subdirs[frame.next_subdir..]` lends the rest of a folder's subfolders,
+                //           from the next one on, without copying them.
+                // Why:      A walk that ends early has not seen their songs.
+                //           Unsaid, whoever compares what was found with the list would take those songs off it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // onBatch.onUnanswered(dir);
+                // for (const frame of stack) for (const unread of frame.subdirs.slice(frame.nextSubdir)) onBatch.onUnanswered(unread);
+                // ```
+                on_batch.on_unanswered(&dir);
+                for frame in &stack {
+                    for unread in &frame.subdirs[frame.next_subdir..] {
+                        on_batch.on_unanswered(unread);
+                    }
+                }
                 break;
             };
             for silent in &read.unanswered {
