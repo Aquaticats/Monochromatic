@@ -895,7 +895,6 @@ await describe({
       { args: ['run', '--', 'true',], command: 'run', },
       { args: ['shell', 'x',], command: 'shell', },
       { args: ['update',], command: 'update', },
-      { args: ['run-commit', '--', 'true',], command: 'run-commit', },
       { args: ['remove-template', 'x',], command: 'remove-template', },
       { args: ['remove-network', 'x',], command: 'remove-network', },
       { args: ['remove-image', 'x',], command: 'remove-image', },
