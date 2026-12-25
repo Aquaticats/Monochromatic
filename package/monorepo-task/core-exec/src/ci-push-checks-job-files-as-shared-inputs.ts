@@ -24,7 +24,8 @@ import {
 export type JobFilesReader = () => Promise<readonly string[]>;
 
 /**
- A check's shared inputs with the task folder replaced by the files its job runs.
+ A check's shared inputs with the task folder replaced by the files of that folder its job runs. What the job imports from
+ elsewhere is judged as before, through the dependency graph.
 
  @param patterns - the check's shared inputs
 
@@ -51,7 +52,9 @@ export function sharedPatternsWithJobFiles({
     ...patterns.filter(function isAnother(pattern: string,): boolean {
       return pattern !== MONOREPO_TASK_FOLDER;
     },),
-    ...jobFiles,
+    ...jobFiles.filter(function isOfTasks(path: string,): boolean {
+      return path.startsWith(MONOREPO_TASK_FOLDER,);
+    },),
   ];
 }
 

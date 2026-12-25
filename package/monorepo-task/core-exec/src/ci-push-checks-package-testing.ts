@@ -101,6 +101,10 @@ export {
 } from './ci-push-checks-package-tests-job-files.ts';
 export { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
 export {
+  jobFilesOfRange,
+  sharedPatternsWithJobFiles,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
+export {
   buildDeclarationsOf,
   folderAddressesIn,
 } from './ci-push-checks-build-file-declarations.ts';
