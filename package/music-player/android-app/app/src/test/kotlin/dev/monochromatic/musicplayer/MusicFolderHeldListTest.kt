@@ -440,6 +440,50 @@ class MusicFolderHeldListTest {
         assertTrue(lists.keeps(OTHER_FOLDER))
     }
 
+    /** A writable folder holds its own facts file, so its kept list is written while the private cache never opens. */
+    @Test(timeout = 10_000L)
+    fun aKeptListIsWrittenAndReadWhileTheFolderHoldsItsLevels() {
+        /** Folder of the app's own storage holding the list. */
+        val directory: File = scratch.newFolder()
+        /** Number of times the sleeping private cache was asked to seal or unseal. */
+        var cacheCalls: Int = 0
+        /** The list class with a private cache that never opened. */
+        val lists = MusicFolderHeldListFiles(
+            directory = directory,
+            seal = { cacheCalls += 1; null },
+            unseal = { cacheCalls += 1; null },
+        )
+        /** Facades the owner opens, in order. */
+        val opened: MutableList<Silent> = mutableListOf()
+        /** What the owner knows about the folder's file. */
+        val known = MusicFolderKnownLevels(later = { action -> action() })
+        /** Owner whose control and held work run on this thread. */
+        val live = MusicFolderOwner(
+            facadeFor = { _ -> Silent().also(opened::add) },
+            gains = object : MusicFolderGains {
+                override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
+
+                override fun forget(uris: List<String>) = Unit
+            },
+            writes = object : MusicFolderWrites {
+                override fun switched(folder: String?) = Unit
+
+                override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
+
+                override fun worked(folder: String) = Unit
+            },
+            control = { task -> task.run() },
+            known = known,
+            heldLists = lists,
+            heldWork = { task -> task.run() },
+        )
+        live.follow { OTHER_FOLDER }
+        live.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
+        opened[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
+        assertEquals(HELD, lists.read(OTHER_FOLDER))
+        assertEquals(0, cacheCalls)
+    }
+
     @Test
     fun theListIsOnTheDiskOnlySealedAndSurvivesTheProcess() {
         val directory: File = scratch.newFolder()
