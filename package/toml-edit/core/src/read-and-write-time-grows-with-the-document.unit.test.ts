@@ -7,22 +7,15 @@
  proportion to the input measures near 2 and work in proportion to its square
  near 4.
 
- Two shapes are known reds: the package takes time with the square of the
- input on them. Their tests assert that the ratio is still above the bound,
- so they fail once the growth is mended, and whoever mends one turns its test
- into an `expectLinearTimeGrowth`.
-
  @module
  */
 
 import {
   describe,
-  expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   expectLinearTimeGrowth,
-  measureTwoSizeRatio,
   type TwoSizeMeasurement,
 } from '@monochromatic-dev/test-harness-core-expect/ts';
 
@@ -31,15 +24,18 @@ import {
   tomlGet,
   tomlSet,
   tomlStringify,
+  type TomlEditState,
 } from '@monochromatic-dev/toml-edit-core';
 
 //region Bound
 
 /**
  Time ratio per doubling that separates the two growths. Ten runs of this file
- on 2026-12-24, on a 30-thread host whose load average was 79 to 92, measured
- parsing at 1.71 to 2.42, setting and writing at 1.94 to 2.19, the known red
- with comments at 3.76 to 4.33 and the known red of one read at 6.00 to 7.27.
+ on 2026-12-24, on a 30-thread host whose load average was 44 to 75, measured
+ parsing at 1.93 to 2.68, parsing with comments above every key at 1.58 to
+ 2.47, with one comment at the top at 1.82 to 2.68, setting and writing at
+ 1.91 to 2.20 and reading one value at 1.68 to 2.27. The same shapes measured
+ 3.29 and more when their code took the square of the input.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
@@ -102,6 +98,38 @@ function flatFile(keys: number,): string {
 }
 
 /**
+ Writes a document with as many root keys, entries of one inline table and
+ elements of one array of tables.
+
+ @param entries - Entries of each kind
+
+ @returns TOML source
+ */
+function everyKindOfEntry(entries: number,): string {
+  /**
+   Entries of the inline table.
+   */
+  const inline = Array.from(
+    { length: entries, },
+    function inlineAt(_unused, index,) {
+      return `k${String(index,)} = ${String(index,)}`;
+    },
+  )
+    .join(', ',);
+  /**
+   Elements of the array of tables, each under its own header.
+   */
+  const elements = Array.from(
+    { length: entries, },
+    function elementAt(_unused, index,) {
+      return `[[item]]\nname = "n${String(index,)}"\n`;
+    },
+  )
+    .join('',);
+  return `${flatFile(entries,)}t = { ${inline} }\n${elements}`;
+}
+
+/**
  Prints what one shape measured, so a passing run shows how far the ratio
  stands from the bound.
 
@@ -129,6 +157,40 @@ function printMeasurement({
 
 //endregion Inputs
 
+/**
+ Times parsing one shape of document at two sizes, fails when the time grows
+ faster than the document, and prints what was measured.
+
+ @param shape - What the document is, for the printed line
+
+ @param grow - Source at a given size
+
+ @param size - Size of the smaller document
+ */
+function expectParseGrowsWithDocument({
+  shape,
+  grow,
+  size,
+}: {
+  readonly shape: string;
+  readonly grow: (size: number,) => string;
+  readonly size: number;
+},): void {
+  /**
+   Timings of the two sizes.
+   */
+  const measurement = expectLinearTimeGrowth({
+    grow,
+    run: (source,) => parseTomlEdit({ source, },),
+    size,
+    maxRatio: MAX_GROWTH_PER_DOUBLING,
+  },);
+  printMeasurement({
+    shape,
+    measurement,
+  },);
+}
+
 await describe({
   name: '',
   concurrency: 1,
@@ -136,19 +198,43 @@ await describe({
     it({
       name: 'parses a configuration file in time that grows with it',
       fn: async () => {
-        /**
-         Keys and table headers without a comment: every key and header walks
-         the block building and the comment lookups with nothing to find.
-         */
-        const measurement = expectLinearTimeGrowth({
-          grow: (keys,) => configurationFile({ keys, },),
-          run: (source,) => parseTomlEdit({ source, },),
-          size: 4_000,
-          maxRatio: MAX_GROWTH_PER_DOUBLING,
-        },);
-        printMeasurement({
+        // Keys and table headers without a comment: every key and header walks
+        // the block building and the comment lookups with nothing to find.
+        expectParseGrowsWithDocument({
           shape: 'parse',
-          measurement,
+          grow: (keys,) => configurationFile({ keys, },),
+          size: 4_000,
+        },);
+      },
+    },),
+
+    it({
+      name: 'parses a file with comments above every key in time that grows with it',
+      fn: async () => {
+        // Many comments and many keys: looking for a key's comments by walking
+        // or copying the whole comment list takes keys times comments.
+        expectParseGrowsWithDocument({
+          shape: 'parse with comments',
+          grow: (keys,) =>
+            configurationFile({
+              keys,
+              commentLines: 16,
+            },),
+          size: 1_000,
+        },);
+      },
+    },),
+
+    it({
+      name: 'parses a file with one comment at its top in time that grows with it',
+      fn: async () => {
+        // The one comment is the nearest one before every key, so each key asks
+        // whether it is attached: reading all the text between them to answer
+        // takes the square of the file.
+        expectParseGrowsWithDocument({
+          shape: 'parse with one comment',
+          grow: (keys,) => `# what this file is for\n\n${flatFile(keys,)}`,
+          size: 4_000,
         },);
       },
     },),
@@ -193,56 +279,43 @@ await describe({
     },),
 
     it({
-      name: 'known red: parsing takes time with the square of the comment lines',
+      name: 'reads one value of a large document in time that grows with it',
       fn: async () => {
         /**
-         Comment lines above every key. `attachedCommentValues` copies the whole
-         comment list, reversed, for each key and header, and
-         `trailingCommentValue` searches it from its start, so the time is keys
-         times comments.
+         Documents already parsed, by size, so only the read is prepared once
+         per size rather than once per round.
          */
-        const measurement = measureTwoSizeRatio({
-          grow: (keys,) =>
-            configurationFile({
-              keys,
-              commentLines: 16,
-            },),
-          run: (source,) => parseTomlEdit({ source, },),
-          size: 500,
-          repeats: 3,
-        },);
-        printMeasurement({
-          shape: 'known red, parse with comments',
-          measurement,
-        },);
-        expect(measurement.ratio,).toBeGreaterThan(MAX_GROWTH_PER_DOUBLING,);
-      },
-    },),
-
-    it({
-      name: 'known red: reading one value takes time with the square of the keys',
-      fn: async () => {
+        const parsed = new Map<number, TomlEditState>();
         /**
-         Many keys in one table. `tomlGet` builds the whole document as a plain
-         object before it reads one value, and `materializeDocument` copies the
-         object built so far to add each key. `appendInstance` copies an array
-         of tables the same way, and inline tables go through the same copy.
+         Timings of the two sizes. A read builds the whole document as a plain
+         object first: the keys, the inline table and the array of tables are
+         each written by their own path, any of which could copy what is built
+         so far to add the next entry.
          */
-        const measurement = measureTwoSizeRatio({
-          grow: (keys,) => parseTomlEdit({ source: flatFile(keys,), },),
+        const measurement = expectLinearTimeGrowth({
+          grow: (entries,) => {
+            /**
+             Document of this size, parsed on the first round that asks.
+             */
+            const edit = parsed.get(entries,) ?? parseTomlEdit({ source: everyKindOfEntry(entries,), },);
+            parsed.set(
+              entries,
+              edit,
+            );
+            return edit;
+          },
           run: (edit,) =>
             tomlGet({
               edit,
               path: ['key0',],
             },),
-          size: 500,
-          repeats: 3,
+          size: 8_000,
+          maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
-          shape: 'known red, get one value',
+          shape: 'get one value',
           measurement,
         },);
-        expect(measurement.ratio,).toBeGreaterThan(MAX_GROWTH_PER_DOUBLING,);
       },
     },),
   ],
