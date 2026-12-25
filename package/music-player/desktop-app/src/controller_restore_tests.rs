@@ -32,21 +32,6 @@ use truepeak_core::{
     KeystoreNoticeDecider,
     KeystoreNoticeEvent,
 };
-/// What:
-///     `use ringbuf::traits::{Consumer, Split};` brings the ring buffer's two traits.
-///     `Split` makes a single ring into a write end and a read end;
-///     `Consumer` is the read end's `try_pop`.
-/// Why:
-///     The new volume test reads back the samples the controller pushed into a ring.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createRing, type Consumer, type Split } from 'ringbuf';
-/// ```
-use ringbuf::traits::{
-    Consumer,
-    Split,
-};
 use std::path::{
     Path,
     PathBuf,
