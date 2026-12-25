@@ -81,6 +81,101 @@ use std::time::{
 /// ```
 use async_prompt::running_a_prompt_worker::painting_the_reserved_rows::BASH_WAIT_CHANNEL_FALLBACK_AFTER;
 
+/// Import the record of turns.
+/// What:
+/// `Turns` lets arms take turns in an order that changes every round,
+/// and keeps each counted turn's times.
+/// It is from the repository's own crate for comparing programs by turns,
+/// `package/speed-comparison-in-turns/core-rust`.
+/// Why:
+/// The shells of this test are its arms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Turns } from '@monochromatic-dev/speed-comparison-in-turns/taking-turns';
+/// ```
+use monochromatic_speed_comparison_in_turns::taking_turns::Turns;
+
+/// Import what takes a turn.
+/// What:
+/// `TakeATurn` is the interface of anything with arms;
+/// `impl` it for a type to let its arms take turns.
+/// Why:
+/// Only this file knows how to take one prompt of one shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TakeATurn } from '@monochromatic-dev/speed-comparison-in-turns/taking-turns';
+/// ```
+use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
+
+/// Import the judge.
+/// What:
+/// `judge` reads from counted turns whether a subject stayed within its bound,
+/// or that the run says nothing because the control differs from itself.
+/// Why:
+/// Both times of every prompt are judged with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { judge } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::judge;
+
+/// Import what a subject is held to.
+/// What:
+/// `Bounds` holds the figure compared,
+/// the bound and how far the control may differ from itself.
+/// Why:
+/// The prompt's limits are its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Bounds } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::Bounds;
+
+/// Import the figure of an arm.
+/// What:
+/// `Figure` says which turn stands for an arm:
+/// the fastest or the middle one.
+/// Why:
+/// The prompt compares middle turns:
+/// one round that something else held up does not move them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Figure } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::Figure;
+
+/// Import the arms of each side.
+/// What:
+/// `WhichArms` lists the arms that run the subject and those that run the control.
+/// Why:
+/// The last release is the control,
+/// and runs twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WhichArms } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::WhichArms;
+
+/// Import the verdicts.
+/// What:
+/// `Verdict` is within the bound,
+/// over it,
+/// or nothing to say.
+/// Why:
+/// The forced slow prompt must come out over its bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Verdict } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::Verdict;
+
 /// Import the screen fixtures.
 /// What:
 /// `ScreenReadingScratch` is one disposable home,
@@ -145,9 +240,8 @@ const PAUSE_BETWEEN_TURNS: Duration = Duration::from_millis(60);
 /// with half the digits,
 /// and the whole-number types).
 /// Why:
-/// In five runs on GitHub's runner on 2026-12-25 (UTC),
-/// two shells with one and the same program differed by up to 6 percent in bash and zsh,
-/// up to 3 percent in fish and up to 9 percent in PowerShell.
+/// Two shells with one and the same program differ by less,
+/// see `MOST_SPREAD_OF_ONE_PROGRAM`.
 /// With one and the same source on both sides (run 51503136076),
 /// the program built in the job took 3 to 8 percent longer in zsh than the downloaded release,
 /// so a few percent there come from this comparison and not from a change.
@@ -159,6 +253,27 @@ const PAUSE_BETWEEN_TURNS: Duration = Duration::from_millis(60);
 /// const SLOWEST_ALLOWED_RATIO = 1.25;
 /// ```
 const SLOWEST_ALLOWED_RATIO: f64 = 1.25;
+
+/// What:
+/// How far two shells with one and the same program may differ before a run says nothing about a build.
+/// Why:
+/// In five runs on GitHub's runner on 2026-12-25 (UTC),
+/// two shells with one and the same program differed by up to 6 percent in bash and zsh,
+/// up to 3 percent in fish and up to 9 percent in PowerShell.
+/// A run where they differ by more than 15 percent was disturbed by something else,
+/// and a difference of the limit's size there could be that and not the build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_SPREAD_OF_ONE_PROGRAM = 1.15;
+/// ```
+const MOST_SPREAD_OF_ONE_PROGRAM: f64 = 1.15;
+
+/// Which of a turn's two times is from Enter until the next prompt waits for typing.
+const UNTIL_PROMPT: usize = 0;
+
+/// Which of a turn's two times is from Enter until every late part is on the screen.
+const UNTIL_LATE_PARTS: usize = 1;
 
 /// What:
 /// One way to run the prompt:
@@ -199,10 +314,10 @@ struct RunningArm {
     session: ScreenSession,
     /// The file the late parts read their round number from.
     round_file: PathBuf,
-    /// The spans from Enter until the next prompt waits for typing.
-    until_prompt: Vec<Duration>,
-    /// The spans from Enter until every late part is on the screen.
-    until_late_parts: Vec<Duration>,
+    /// Turns this shell has taken,
+    /// warm-up ones included,
+    /// which name its round.
+    turns_taken: usize,
     /// The disposable home,
     /// removed when this value is dropped.
     scratch: ScreenReadingScratch,
@@ -381,8 +496,7 @@ fn start(
         label: arm.label,
         session,
         round_file,
-        until_prompt: Vec::new(),
-        until_late_parts: Vec::new(),
+        turns_taken: 0,
         scratch,
     };
 }
@@ -452,72 +566,92 @@ fn time_one_prompt(
 }
 
 /// What:
-/// Runs every arm in turn for all rounds and gives their times.
-/// `arms` is taken whole.
+/// The live shells of one test,
+/// which take turns as its arms.
+/// `ShellOnScreen` is copied;
+/// the list of arms is owned.
 /// Why:
-/// A machine that gets slower for a while slows every arm of that round alike.
-/// The arm that goes first changes with the round,
-/// and every other round goes backwards,
-/// so no arm always follows the same one.
+/// A turn needs the shell's name and the arm's own state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeTurns(shell: ShellOnScreen, arms: Arm[]): RunningArm[]
+/// type ShellArms = { shell: ShellOnScreen; arms: RunningArm[] };
+/// ```
+struct ShellArms {
+    /// The shell every arm runs.
+    shell: ShellOnScreen,
+    /// One live shell for each arm,
+    /// in the order the arms were given.
+    arms: Vec<RunningArm>,
+}
+
+/// What:
+/// `impl TakeATurn for ShellArms` gives the arms the interface the turns are taken through.
+/// Why:
+/// One prompt gives two times.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ShellArms implements TakeATurn { takeATurn(arm: number): number[] }
+/// ```
+impl TakeATurn for ShellArms {
+    fn take_a_turn(
+        &mut self,
+        arm: usize,
+    ) -> Vec<Duration> {
+        // `&mut` borrows the arm to change it: its turn count and its screen.
+        let chosen: &mut RunningArm = &mut self.arms[arm];
+        // `:03` writes three digits, so no round makes the prompt wider than another and wraps its row.
+        let round: String = format!("round{:03}", chosen.turns_taken);
+        chosen.turns_taken += 1;
+        let (until_prompt, until_late_parts) = time_one_prompt(chosen, self.shell, &round);
+        // `vec![...]` is a list written out, in the order of `UNTIL_PROMPT` and `UNTIL_LATE_PARTS`.
+        return vec![until_prompt, until_late_parts];
+    }
+}
+
+/// What:
+/// Runs every arm in turn for all rounds and gives the shells with their times.
+/// `arms` is taken whole;
+/// `(ShellArms, Turns)` is a pair.
+/// Why:
+/// The shells stay open until the test ends,
+/// so that their folders can still be looked at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeTurns(shell: ShellOnScreen, arms: Arm[]): [ShellArms, Turns]
 /// ```
 fn take_turns(
     shell: ShellOnScreen,
     arms: Vec<Arm>,
-) -> Vec<RunningArm> {
-    let mut running: Vec<RunningArm> = arms
-        .into_iter()
-        .map(|arm| return start(arm, shell))
-        .collect();
-    let arm_count: usize = running.len();
-    for round_number in 0..(WARM_UP_ROUNDS + ROUNDS) {
-        // `:03` writes three digits, so no round makes the prompt wider than another and wraps its row.
-        let round: String = format!("round{round_number:03}");
-        for turn in 0..arm_count {
-            // `%` wraps past the last arm back to the first; an odd round counts its turns down.
-            let place: usize = if round_number % 2 == 0 {
-                turn
-            } else {
-                arm_count - 1 - turn
-            };
-            let chosen: &mut RunningArm = &mut running[(round_number + place) % arm_count];
-            let (until_prompt, until_late_parts) = time_one_prompt(chosen, shell, &round);
-            if round_number >= WARM_UP_ROUNDS {
-                chosen.until_prompt.push(until_prompt);
-                chosen.until_late_parts.push(until_late_parts);
-            }
-        }
-    }
-    for arm in &running {
-        report(shell, arm.label, "until the prompt", &arm.until_prompt);
+) -> (ShellArms, Turns) {
+    let mut running: ShellArms = ShellArms {
+        shell,
+        arms: arms
+            .into_iter()
+            .map(|arm| return start(arm, shell))
+            .collect(),
+    };
+    let arm_count: usize = running.arms.len();
+    let mut turns: Turns = Turns::after_warm_up(&mut running, arm_count, WARM_UP_ROUNDS);
+    turns.take_rounds(&mut running, ROUNDS);
+    // `.enumerate()` pairs each arm with its place.
+    for (arm, running_arm) in running.arms.iter().enumerate() {
         report(
             shell,
-            arm.label,
+            running_arm.label,
+            "until the prompt",
+            &turns.of(arm, UNTIL_PROMPT),
+        );
+        report(
+            shell,
+            running_arm.label,
             "until the late parts",
-            &arm.until_late_parts,
+            &turns.of(arm, UNTIL_LATE_PARTS),
         );
     }
-    return running;
-}
-
-/// What:
-/// The middle value of some spans,
-/// in milliseconds.
-/// Why:
-/// One round that something else on the machine held up does not move the middle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function middle(spans: number[]): number { return spans.toSorted((a, b) => a - b)[Math.floor(spans.length / 2)]; }
-/// ```
-fn middle(spans: &[Duration]) -> f64 {
-    // `.to_vec()` copies the borrowed list so sorting leaves the caller's order alone.
-    let mut sorted: Vec<Duration> = spans.to_vec();
-    sorted.sort();
-    return sorted[sorted.len() / 2].as_secs_f64() * 1000.0;
+    return (running, turns);
 }
 
 /// What:
@@ -541,42 +675,15 @@ fn report(
     println!(
         "SPEED {} | {label} | {what} | middle {:.1} ms | {shortest:.1} to {longest:.1} ms",
         shell.name(),
-        middle(spans)
+        Figure::Middle.of(spans)
     );
-}
-
-/// What:
-/// Compares two arms' middle values,
-/// prints the ratio and gives it back.
-/// Why:
-/// A ratio stays the same on a faster or slower machine,
-/// where milliseconds do not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ratio(shell: ShellOnScreen, what: string, slower: [string, number[]], base: [string, number[]]): number
-/// ```
-fn ratio(
-    shell: ShellOnScreen,
-    what: &str,
-    tested: (&str, &[Duration]),
-    base: (&str, &[Duration]),
-) -> f64 {
-    let found: f64 = middle(tested.1) / middle(base.1);
-    println!(
-        "SPEED {} | {} against {} | {what} | ratio {found:.3}",
-        shell.name(),
-        tested.0,
-        base.0
-    );
-    return found;
 }
 
 /// What:
 /// Times `shell` with the build under test and the last release and fails when the build is slower.
 /// Why:
-/// Each program runs in two shells,
-/// so a run also shows how far two equal programs differ.
+/// Each program runs in two shells:
+/// the last release against itself shows whether the run can tell anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -590,7 +697,7 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
             forced_wait_channel: None,
         };
     };
-    let done: Vec<RunningArm> = take_turns(
+    let (running, turns) = take_turns(
         shell,
         vec![
             arm("last-release", last_release()),
@@ -599,9 +706,10 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
             arm("this-build-again", built_program()),
         ],
     );
-    // A slice pattern names the four arms in the order they were given.
-    let [last, build, last_again, build_again] = done.as_slice() else {
-        panic!("four arms were given");
+    // The places of the arms in the list above.
+    let which: WhichArms = WhichArms {
+        subject: vec![1, 3],
+        control: vec![0, 2],
     };
     // What:
     // `.read_dir` lists a folder and `.count()` says how many entries it gave.
@@ -615,9 +723,9 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
     // expect(readdirSync(join(arm.home, 'data/fish/generated_completions'))).toHaveLength(0);
     // ```
     if shell == ShellOnScreen::Fish {
-        for running in &done {
+        for running_arm in &running.arms {
             let written: usize = fs::read_dir(
-                running
+                running_arm
                     .scratch
                     .root()
                     .join("home/data/fish/generated_completions"),
@@ -630,47 +738,46 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
             );
         }
     }
-    // What:
-    // `until_prompt` and `until_late_parts` pick one list of an arm; each entry of the array names what it picks.
-    // Why:
-    // Both times are judged the same way.
-    let until_prompt = |of: &RunningArm| return of.until_prompt.clone();
-    let until_late_parts = |of: &RunningArm| return of.until_late_parts.clone();
-    let measures: [(&str, &dyn Fn(&RunningArm) -> Vec<Duration>); 2] = [
-        ("until the prompt", &until_prompt),
-        ("until the late parts", &until_late_parts),
-    ];
-    for (what, spans_of) in measures {
-        // The two ratios of equal programs are the spread this run has by itself.
-        for (first, second) in [(last, last_again), (build, build_again)] {
-            let _spread: f64 = ratio(
-                shell,
-                what,
-                (second.label, &spans_of(second)),
-                (first.label, &spans_of(first)),
-            );
-        }
-        // `.concat()` puts the two shells' times of one program into one list.
-        let last_spans: Vec<Duration> = [spans_of(last), spans_of(last_again)].concat();
-        let build_spans: Vec<Duration> = [spans_of(build), spans_of(build_again)].concat();
+    for (what, measure) in [
+        ("until the prompt", UNTIL_PROMPT),
+        ("until the late parts", UNTIL_LATE_PARTS),
+    ] {
+        // Two shells with this build, for the log: only the last release against itself decides what a run says.
+        println!(
+            "SPEED {} | this-build-again against this-build | {what} | ratio {:.3}",
+            shell.name(),
+            Figure::Middle.of(&turns.of(3, measure)) / Figure::Middle.of(&turns.of(1, measure))
+        );
+        // What:     `.all(...)` is true when every item passes the check; `*arm` and `*span` read the values behind
+        //           the borrows.
+        // Why:      A part that never showed counts as the limit, which no comparison may forgive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(subjectArms.every((arm) => turns.of(arm, measure).every((span) => span < LATE_PARTS_LIMIT))).toBe(true);
+        // ```
         assert!(
-            build_spans
+            which.subject.iter().all(|arm| return turns
+                .of(*arm, measure)
                 .iter()
-                .all(|span| return *span < LATE_PARTS_LIMIT),
+                .all(|span| return *span < LATE_PARTS_LIMIT)),
             "{} {what}: a late part of this build never showed",
             shell.name()
         );
-        let found: f64 = ratio(
-            shell,
-            what,
-            ("both this-build", &build_spans),
-            ("both last-release", &last_spans),
-        );
-        assert!(
-            found <= SLOWEST_ALLOWED_RATIO,
-            "{} {what}: this build takes {found:.2} times as long as the last release, and {SLOWEST_ALLOWED_RATIO} is allowed",
+        judge(
+            &turns,
+            measure,
+            &which,
+            Bounds {
+                figure: Figure::Middle,
+                most_times: SLOWEST_ALLOWED_RATIO,
+                most_control_spread: MOST_SPREAD_OF_ONE_PROGRAM,
+            },
+        )
+        .expect_within(&format!(
+            "SPEED {} | this build against the last release | {what}",
             shell.name()
-        );
+        ));
     }
 }
 
@@ -719,11 +826,16 @@ fn powershell_is_as_fast_as_the_last_release() {
 #[ignore = "timing: async-prompt-speed.yml runs it on GitHub's runners"]
 fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
     let shell: ShellOnScreen = ShellOnScreen::Bash;
-    let done: Vec<RunningArm> = take_turns(
+    let (_running, turns) = take_turns(
         shell,
         vec![
             Arm {
                 label: "do_select",
+                program: built_program(),
+                forced_wait_channel: Some("do_select"),
+            },
+            Arm {
+                label: "do_select-again",
                 program: built_program(),
                 forced_wait_channel: Some("do_select"),
             },
@@ -744,32 +856,47 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
             },
         ],
     );
-    let [known, other_name, this_kernel, nothing_known] = done.as_slice() else {
-        panic!("four arms were given");
+    // The known name runs twice, so that it runs against itself.
+    let known: Vec<usize> = vec![0, 1];
+    let bounds: Bounds = Bounds {
+        figure: Figure::Middle,
+        most_times: SLOWEST_ALLOWED_RATIO,
+        most_control_spread: MOST_SPREAD_OF_ONE_PROGRAM,
     };
-    let what: &str = "until the late parts";
-    for arm in [other_name, this_kernel] {
-        let found: f64 = ratio(
-            shell,
-            what,
-            (arm.label, &arm.until_late_parts),
-            (known.label, &known.until_late_parts),
-        );
-        assert!(
-            found <= SLOWEST_ALLOWED_RATIO,
-            "{}: late parts take {found:.2} times as long as under the known name, and {SLOWEST_ALLOWED_RATIO} is allowed",
-            arm.label
-        );
+    for (label, subject) in [
+        ("poll_schedule_timeout.constprop.0", 2),
+        ("what-this-kernel-says", 3),
+    ] {
+        judge(
+            &turns,
+            UNTIL_LATE_PARTS,
+            &WhichArms {
+                subject: vec![subject],
+                // `.clone()` copies the list, so it can be used again for the next one.
+                control: known.clone(),
+            },
+            bounds,
+        )
+        .expect_within(&format!(
+            "SPEED bash | {label} against do_select | until the late parts"
+        ));
     }
-    let slow: f64 = ratio(
-        shell,
-        what,
-        (nothing_known.label, &nothing_known.until_late_parts),
-        (known.label, &known.until_late_parts),
+    let slow = judge(
+        &turns,
+        UNTIL_LATE_PARTS,
+        &WhichArms {
+            subject: vec![4],
+            control: known,
+        },
+        bounds,
     );
-    assert!(
-        slow > SLOWEST_ALLOWED_RATIO,
-        "the forced wait must show as slow, or this test cannot see a slow prompt: {slow:.2}"
+    let slow_line: String =
+        slow.line("SPEED bash | nothing-known against do_select | until the late parts");
+    println!("{slow_line}");
+    assert_eq!(
+        slow.verdict,
+        Verdict::Over,
+        "the forced wait must show as slow, or this test cannot see a slow prompt: {slow_line}"
     );
     // What:
     // `.as_secs_f64() * 1000.0` turns the program's own wait into milliseconds, which are added to the time without one.
@@ -780,10 +907,10 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
     // ```ts
     // const longest = (knownMiddle + FALLBACK_MS) * SLOWEST_ALLOWED_RATIO;
     // ```
-    let longest: f64 = (middle(&known.until_late_parts)
+    let longest: f64 = (slow.control_milliseconds
         + BASH_WAIT_CHANNEL_FALLBACK_AFTER.as_secs_f64() * 1000.0)
         * SLOWEST_ALLOWED_RATIO;
-    let waited: f64 = middle(&nothing_known.until_late_parts);
+    let waited: f64 = slow.subject_milliseconds;
     assert!(
         waited <= longest,
         "without a known name the late parts took {waited:.0} ms, and one wait for the whole prompt allows {longest:.0} ms"
