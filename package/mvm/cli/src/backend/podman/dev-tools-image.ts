@@ -344,7 +344,8 @@ export async function ensurePodmanDevToolsImage({
    only when the cache lacks them.
    */
   const compiled = await ensureDevToolsCompiledPrograms({
-    programs: devToolsCompiledProgramInputsOf(pins,),
+    namedBy: recipe.digest,
+    programs: devToolsCompiledProgramInputsOf(pins, system,),
   },);
   /**
    Recipe the image holds, installing the finished archives.

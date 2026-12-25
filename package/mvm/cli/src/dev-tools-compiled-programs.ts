@@ -1,22 +1,18 @@
 /**
- The programs the dev-tools recipe used to compile inside every bake (Git and
- OpenSSH), built once on a rented machine and kept under the key of their
- source release and archive digest.
+ Checking and keeping the finished archives of the two programs the dev-tools
+ recipe compiles (Git and OpenSSH).
 
- A local bake copies the cached archive into its image or seed ISO, so it never
- starts a compiler on this computer. When no archive stands, the default builder
- rents a Beam machine, then a Google Cloud machine, runs the build there, pulls
- the finished archive back and checks its sha256 before publishing it. A failed
- build leaves the cache and any standing image untouched.
+ A cache hit verifies the recorded sha256 before use. A miss calls the builder
+ (a rented machine by default) and stores the archive and its sha256 under the
+ key of its base and source. A failed build leaves the cache, and any standing
+ image, untouched.
 
  @module
  */
 
-import { createHash, } from 'node:crypto';
 import {
-  copyFile,
   mkdir,
-  mkdtemp,
+  readdir,
   readFile,
   rename,
   rm,
@@ -26,63 +22,41 @@ import { join, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import nanoSpawn from 'nano-spawn';
 
-import { CACHE_DIR, } from './config.ts';
+import { builderOfEnvironment, } from './dev-tools-compiled-program-build.ts';
+import {
+  COMPILED_PROGRAMS,
+  compiledProgramFolderOf,
+  compiledProgramKey,
+  compiledProgramsRoot,
+  devToolsCompiledBaseOf,
+  type CompiledProgramBuilder,
+  type CompiledProgramName,
+  type CompiledProgramRecipeEntry,
+  type DevToolsCompiledProgram,
+  type DevToolsCompiledProgramInput,
+} from './dev-tools-compiled-program-key.ts';
 import { fileDigest, } from './verify-image-download.ts';
 
+export {
+  COMPILED_PROGRAM_BUILDER_ENV,
+  COMPILED_PROGRAM_BUILD_VERSION,
+  COMPILED_PROGRAM_DELIVERY_FILES,
+  COMPILED_PROGRAM_GUEST_DIR,
+  COMPILED_PROGRAMS,
+  compiledProgramFolderOf,
+  compiledProgramKey,
+  compiledProgramsRoot,
+  devToolsCompiledBaseOf,
+  type CompiledProgramBuilder,
+  type CompiledProgramName,
+  type CompiledProgramRecipeEntry,
+  type DevToolsCompiledProgram,
+  type DevToolsCompiledProgramInput,
+} from './dev-tools-compiled-program-key.ts';
+export { buildOnRentedMachine, remoteBuildScriptOf, } from './dev-tools-compiled-program-build.ts';
+
 //region Constants
-
-/**
- Environment variable naming a JSON array command that builds one compiled
- program, for tests. Its words are followed by the program name, key, release,
- source address, source sha256 and destination path.
- */
-export const COMPILED_PROGRAM_BUILDER_ENV = 'MVM_DEV_TOOLS_COMPILED_BUILDER';
-
-/**
- Version of the remote build recipe, part of each cache key so a changed build
- recipe makes a fresh archive.
- */
-export const COMPILED_PROGRAM_BUILD_VERSION = 1;
-
-/**
- Folder names and guest paths of each program the recipe compiles.
- */
-export const COMPILED_PROGRAMS = {
-  git: {
-    archivePath: '/root/mvm-compiled-git.tar.gz',
-  },
-  openssh: {
-    archivePath: '/root/mvm-compiled-openssh.tar.gz',
-  },
-} as const;
-
-/**
- Folder inside a baked image where the recipe reads the finished archives.
- */
-export const COMPILED_PROGRAM_GUEST_DIR = '/root/mvm-dev-tools-compiled';
-
-/**
- Names of the finished archive and its checksum for one program, on this host,
- inside a Podman build context, and inside a cloud-init seed ISO.
- */
-export const COMPILED_PROGRAM_DELIVERY_FILES = [
-  {
-    archiveName: 'git.tar.gz',
-    checksumName: 'git.tar.gz.sha256',
-    isoArchiveName: 'mvm_git_tar_gz',
-    isoChecksumName: 'mvm_git_sha256',
-    program: 'git',
-  },
-  {
-    archiveName: 'openssh.tar.gz',
-    checksumName: 'openssh.tar.gz.sha256',
-    isoArchiveName: 'mvm_openssh_tar_gz',
-    isoChecksumName: 'mvm_openssh_sha256',
-    program: 'openssh',
-  },
-] as const;
 
 /**
  Logger root for this module.
@@ -91,394 +65,146 @@ const l = tagged({ tag: 'mvm', },);
 
 //endregion Constants
 
-//region Shapes
+//region Checking and keeping one archive
 
 /**
- One program the recipe compiles, with the source its archive is made from.
- */
-export type CompiledProgramName = keyof typeof COMPILED_PROGRAMS;
+ Reads a standing archive when its bytes match the recorded sha256.
 
-/**
- What one compiled program is built from.
- */
-export type DevToolsCompiledProgramInput = {
-  /**
-   Program name.
-   */
-  readonly name: CompiledProgramName;
-  /**
-   Release word the recipe pins.
-   */
-  readonly release: string;
-  /**
-   Address of the source archive.
-   */
-  readonly url: string;
-  /**
-   Sha256 of the source archive.
-   */
-  readonly sha256: string;
-};
+ @param archivePath - absolute archive path
 
-/**
- One finished compiled program kept in the cache.
+ @param checksumPath - path holding the recorded sha256
+
+ @returns the matching sha256, or undefined when absent, unreadable or different
+
+ @example
+ ```ts
+ const sha256 = await matchingArchiveDigest({ archivePath, checksumPath });
+ ```
  */
-export type DevToolsCompiledProgram = {
-  /**
-   Program name.
-   */
-  readonly name: CompiledProgramName;
-  /**
-   Cache key the archive is kept under.
-   */
-  readonly key: string;
-  /**
-   Release word the recipe pins.
-   */
-  readonly release: string;
-  /**
-   Absolute path of the finished archive on this computer.
-   */
+async function matchingArchiveDigest({
+  archivePath,
+  checksumPath,
+}: {
   readonly archivePath: string;
-  /**
-   Sha256 of the finished archive.
-   */
-  readonly sha256: string;
-  /**
-   Guest path the recipe reads the archive from.
-   */
-  readonly guestPath: string;
-};
-
-/**
- Builds one program's archive at `destinationPath`, from a rented machine or a
- stand-in in tests.
- */
-export type CompiledProgramBuilder = (input: {
-  readonly destinationPath: string;
-  readonly key: string;
-  readonly program: DevToolsCompiledProgramInput;
-},) => Promise<void>;
-
-/**
- What the recipe needs to install one program from a finished archive.
- */
-export type CompiledProgramRecipeEntry = {
-  /**
-   Sha256 of the finished archive.
-   */
-  readonly sha256: string;
-};
-
-//endregion Shapes
-
-//region Keys and cache paths
-
-/**
- Key one compiled program's archive is kept under, made from the program name,
- release, source archive address and digest and the remote build version.
-
- @param program - source the archive is made from
-
- @returns cache key
-
- @example
- ```ts
- compiledProgramKey({ name: 'git', release: '2.56.1', url: 'https://example/git.tar.xz', sha256: 'aa' });
- ```
- */
-export function compiledProgramKey(program: DevToolsCompiledProgramInput,): string {
-  /**
-   Digest of every input the archive is made from.
-   */
-  const sourceDigest = createHash('sha256',)
-    .update(JSON.stringify({
-      buildVersion: COMPILED_PROGRAM_BUILD_VERSION,
-      name: program.name,
-      release: program.release,
-      sha256: program.sha256,
-      url: program.url,
-    },),)
-    .digest('hex',);
-  return `${program.name}-${program.release}-${sourceDigest}`;
+  readonly checksumPath: string;
+},): Promise<string | undefined> {
+  try {
+    /**
+     Recorded checksum, trimmed.
+     */
+    const recorded = (await readFile(
+      checksumPath,
+      'utf8',
+    )).trim();
+    /**
+     Actual checksum of the cached bytes.
+     */
+    const actual = await fileDigest({
+      algorithm: 'sha256',
+      path: archivePath,
+    },);
+    return ((recorded !== '') && (recorded === actual)) ? actual : undefined;
+  }
+  catch (error: unknown) {
+    // A cache entry that is absent or unreadable is a miss, not a failure.
+    tagged({
+      tag: matchingArchiveDigest.name,
+      l,
+    },)
+      .debug(`no readable compiled archive stands at ${archivePath}: ${caughtValueText(error,)}`,);
+    return undefined;
+  }
 }
 
 /**
- Overrides the cache folder for tests without taking the module's constants.
+ Builds one archive at a temporary path, checks its digest and publishes it
+ with its sha256 file.
 
- @returns root folder compiled archives live under
+ @param builder - archive builder
 
- @example
- ```ts
- compiledProgramsRoot();
- ```
- */
-function compiledProgramsRoot(): string {
-  return process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR ?? CACHE_DIR;
-}
+ @param archivePath - final archive path
 
-/**
- Folder holding one compiled program's archive and its recorded sha256.
+ @param checksumPath - final checksum path
 
  @param key - cache key
 
- @param baseDir - root folder all compiled archives live under
-
- @returns absolute folder path
-
- @example
- ```ts
- compiledProgramFolderOf({ baseDir: '/cache', key: 'git-2.56.1-abc' });
- ```
- */
-export function compiledProgramFolderOf({
-  baseDir = compiledProgramsRoot(),
-  key,
-}: {
-  readonly baseDir?: string;
-  readonly key: string;
-},): string {
-  return join(
-    baseDir,
-    'compiled-programs',
-    key,
-  );
-}
-
-//endregion Keys and cache paths
-
-//region Remote builder
-
-/**
- Shell lines that download, compile and archive one program inside a rented
- machine.
- */
-function remoteBuildScriptOf(program: DevToolsCompiledProgramInput,): string {
-  /**
-   Download path of the source archive.
-   */
-  const sourcePath = '/root/mvm-compiled-source';
-  if (program.name === 'git') {
-    return [
-      'set -eu',
-      'export DEBIAN_FRONTEND=noninteractive',
-      'apt-get --option Acquire::Retries=2 update -qq',
-      'apt-get --option Acquire::Retries=2 --yes --no-install-recommends install build-essential ca-certificates curl xz-utils >/dev/null',
-      'mkdir --parents /root/mvm-compiled',
-      `curl --fail --location --retry 2 --max-time 600 --output ${sourcePath} ${program.url}`,
-      `printf '%s  %s\\n' ${program.sha256} ${sourcePath} | sha256sum --check --strict -`,
-      'tar --extract --xz --file /root/mvm-compiled-source --directory /root',
-      'rm --force /root/mvm-compiled-source',
-      `cd /root/git-${program.release}`,
-      `make --jobs="$(nproc)" prefix=/opt/mvm-dev-tools/git NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1 all`,
-      `make --jobs="$(nproc)" prefix=/opt/mvm-dev-tools/git NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1 install`,
-      `tar --create --gzip --file ${COMPILED_PROGRAMS.git.archivePath} --directory /opt/mvm-dev-tools git`,
-      '',
-    ].join('\n',);
-  }
-  /**
-   Privilege separation directory inside the OpenSSH prefix.
-   */
-  const privsep = '/opt/mvm-dev-tools/openssh/var/empty';
-  return [
-    'set -eu',
-    'export DEBIAN_FRONTEND=noninteractive',
-    'apt-get --option Acquire::Retries=2 update -qq',
-    'apt-get --option Acquire::Retries=2 --yes --no-install-recommends install build-essential ca-certificates curl libssl-dev zlib1g-dev >/dev/null',
-    'mkdir --parents /root/mvm-compiled',
-    `curl --fail --location --retry 2 --max-time 600 --output ${sourcePath} ${program.url}`,
-    `printf '%s  %s\\n' ${program.sha256} ${sourcePath} | sha256sum --check --strict -`,
-    'tar --extract --gzip --file /root/mvm-compiled-source --directory /root',
-    'rm --force /root/mvm-compiled-source',
-    `cd /root/openssh-${program.release}`,
-    `./configure --prefix=/opt/mvm-dev-tools/openssh --with-privsep-path=${privsep} --with-ssl-dir=/usr --with-zlib=/usr --without-pam --without-xauth`,
-    'make --jobs="$(nproc)"',
-    'make install-nokeys',
-    `install --directory --mode=0755 ${privsep}`,
-    `tar --create --gzip --file ${COMPILED_PROGRAMS.openssh.archivePath} --directory /opt/mvm-dev-tools openssh`,
-    '',
-  ].join('\n',);
-}
-
-/**
- Builds one program on a rented machine: Beam first, Google Cloud when Beam
- refuses, pulling the finished archive into `destinationPath`.
-
- @param destinationPath - path the finished archive is written to
-
- @param key - cache key of the program
-
  @param program - source the archive is made from
 
- @throws Error when both backends refuse or the pulled archive is missing
+ @returns sha256 of the published archive
+
+ @throws Error when the builder fails or the finished archive cannot be read
 
  @example
  ```ts
- await buildOnRentedMachine({ destinationPath: '/cache/git.tar.gz', key, program });
+ await publishBuiltArchive({ builder, archivePath, checksumPath, key, program });
  ```
  */
-async function buildOnRentedMachine({
-  destinationPath,
+async function publishBuiltArchive({
+  archivePath,
+  builder,
+  checksumPath,
   key,
   program,
 }: {
-  readonly destinationPath: string;
+  readonly archivePath: string;
+  readonly builder: CompiledProgramBuilder;
+  readonly checksumPath: string;
   readonly key: string;
   readonly program: DevToolsCompiledProgramInput;
-},): Promise<void> {
+},): Promise<string> {
   /**
-   Logger scoped to this remote build.
+   Temporary path the builder writes the finished archive to.
    */
-  const rl = tagged({
-    tag: buildOnRentedMachine.name,
-    l,
-  },);
-  /**
-   Guest path of the finished archive.
-   */
-  const guestPath = COMPILED_PROGRAMS[program.name].archivePath;
-  /**
-   Failures the backends gave, in the order tried.
-   */
-  const failures: string[] = [];
-  for (const backend of ['beam', 'gcloud',] as const) {
-    /**
-     Temporary folder `--pull` writes the archive into.
-     */
-    const pullFolder = await mkdtemp(join(compiledProgramsRoot(), 'compiled-program-pull-'),);
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- Beam is tried first, then Google Cloud when Beam refuses
-      await nanoSpawn(
-        'mvm',
-        [
-          '--backend',
-          backend,
-          'run-commit',
-          '--prefix',
-          'im',
-          '--quota-wait-seconds',
-          '0',
-          '--vcpus',
-          '4',
-          '--pull',
-          guestPath,
-          '--',
-          'sh',
-          '-c',
-          `echo ${Buffer.from(remoteBuildScriptOf(program,), 'utf8',).toString('base64',)} | base64 --decode | sh`,
-        ],
-        {
-          cwd: pullFolder,
-          stdio: 'inherit',
-        },
-      );
-      // oxlint-disable-next-line no-await-in-loop -- the archive is pulled from the backend before the next attempt
-      await copyFile(
-        join(
-          pullFolder,
-          guestPath.slice(guestPath.lastIndexOf('/',) + 1,),
-        ),
-        destinationPath,
-      );
-      // oxlint-disable-next-line no-await-in-loop -- the temporary pull folder is removed before answering
-      await rm(
-        pullFolder,
-        {
-          force: true,
-          recursive: true,
-        },
-      );
-      return;
-    }
-    catch (error: unknown) {
-      // oxlint-disable-next-line no-await-in-loop -- one failed backend's folder is removed before the next attempt
-      await rm(
-        pullFolder,
-        {
-          force: true,
-          recursive: true,
-        },
-      );
-      /**
-       This backend's failure in words.
-       */
-      const reason = caughtValueText(error,);
-      rl.debug(`the ${backend} build of ${program.name} ${program.release} (${key}) failed: ${reason}`,);
-      failures.push(`${backend}: ${reason}`,);
-    }
-  }
-  throw new Error(
-    `no rented machine built ${program.name} ${program.release} (${key}), so the renewal waits for the next night and the image from before stays in use; ${failures.join('; ',)}`,
-  );
-}
-
-/**
- Builds one archive through the test stand-in named in the environment, when
- one stands, or on a rented machine otherwise.
- */
-function builderOfEnvironment(): CompiledProgramBuilder {
-  /**
-   Stand-in command words from the environment, empty when unset.
-   */
-  const configured = process.env[COMPILED_PROGRAM_BUILDER_ENV] ?? '';
-  if (configured !== '') {
-    /**
-     Parsed command words.
-     */
-    const words = JSON.parse(configured,) as readonly string[];
-    return async function runStandIn({
-      destinationPath,
-      key,
-      program,
-    },): Promise<void> {
-      await nanoSpawn(
-        words[0] ?? '',
-        [
-          ...words.slice(1,),
-          program.name,
-          key,
-          program.release,
-          program.url,
-          program.sha256,
-          destinationPath,
-        ],
-      );
-    };
-  }
-  return async function runRemote({
-    destinationPath,
-    key,
-    program,
-  },): Promise<void> {
-    await buildOnRentedMachine({
-      destinationPath,
+  const temporaryPath = `${archivePath}.build-${String(process.pid,)}`;
+  try {
+    await builder({
+      destinationPath: temporaryPath,
       key,
       program,
     },);
-  };
+    /**
+     Sha256 of the finished archive.
+     */
+    const sha256 = await fileDigest({
+      algorithm: 'sha256',
+      path: temporaryPath,
+    },);
+    await rename(
+      temporaryPath,
+      archivePath,
+    );
+    await writeFile(
+      checksumPath,
+      `${sha256}\n`,
+    );
+    return sha256;
+  }
+  catch (error: unknown) {
+    await rm(
+      temporaryPath,
+      { force: true, },
+    );
+    throw error;
+  }
 }
-
-//endregion Remote builder
-
-//region Ensuring archives
 
 /**
  Ensures one compiled program's finished archive stands in the cache, verified
  against its recorded sha256, building it on a rented machine only when absent.
 
- @param input - program source
-
  @param builder - archive builder, the environment stand-in or a rented machine when absent
 
  @param cacheDir - root folder archives live under
 
+ @param program - source and base the archive is made from
+
  @returns the cached archive and its checksum
 
- @throws Error when the archive cannot be built or its checksum does not match
+ @throws Error when the archive cannot be built
 
  @example
  ```ts
- const git = await ensureCompiledProgram({ program: { name: 'git', release, sha256, url } });
+ const git = await ensureCompiledProgram({ program: { base: 'ubuntu-24.04', name: 'git', release, sha256, url } });
  ```
  */
 export async function ensureCompiledProgram({
@@ -498,7 +224,7 @@ export async function ensureCompiledProgram({
     l,
   },);
   /**
-   Cache key of this program source.
+   Cache key of this program source and base.
    */
   const key = compiledProgramKey(program,);
   /**
@@ -526,90 +252,57 @@ export async function ensureCompiledProgram({
    Guest path the recipe reads the archive from.
    */
   const guestPath = COMPILED_PROGRAMS[program.name].archivePath;
-  try {
-    /**
-     Recorded checksum, trimmed.
-     */
-    const recorded = (await readFile(
-      checksumPath,
-      'utf8',
-    )).trim();
-    /**
-     Actual checksum of the cached bytes.
-     */
-    const actual = await fileDigest({
-      algorithm: 'sha256',
-      path: archivePath,
-    },);
-    if ((recorded !== '') && (recorded === actual)) {
-      rl.debug(`using cached compiled ${program.name} ${program.release} under ${key}`,);
-      return {
-        archivePath,
-        guestPath,
-        key,
-        name: program.name,
-        release: program.release,
-        sha256: actual,
-      };
-    }
-    rl.info(`the cached compiled ${program.name} ${program.release} does not match its checksum, so it is built again`,);
-  }
-  catch (error: unknown) {
-    rl.debug(`no cached compiled ${program.name} ${program.release} stands under ${key}: ${caughtValueText(error,)}`,);
+  /**
+   Digest of a valid standing archive, if one is there.
+   */
+  const existing = await matchingArchiveDigest({
+    archivePath,
+    checksumPath,
+  },);
+  if (existing !== undefined) {
+    rl.debug(`using cached compiled ${program.name} ${program.release} under ${key}`,);
+    return {
+      archivePath,
+      base: program.base,
+      guestPath,
+      key,
+      name: program.name,
+      release: program.release,
+      sha256: existing,
+    };
   }
   await mkdir(
     folder,
     { recursive: true, },
   );
   /**
-   Temporary path the builder writes the finished archive to.
+   Sha256 of the archive this call published.
    */
-  const temporaryPath = `${archivePath}.build-${String(process.pid,)}`;
-  try {
-    await builder({
-      destinationPath: temporaryPath,
-      key,
-      program,
-    },);
-    /**
-     Sha256 of the finished archive.
-     */
-    const sha256 = await fileDigest({
-      algorithm: 'sha256',
-      path: temporaryPath,
-    },);
-    await rename(
-      temporaryPath,
-      archivePath,
-    );
-    await writeFile(
-      checksumPath,
-      `${sha256}\n`,
-    );
-    rl.info(`kept the compiled ${program.name} ${program.release} under ${key}`,);
-    return {
-      archivePath,
-      guestPath,
-      key,
-      name: program.name,
-      release: program.release,
-      sha256,
-    };
-  }
-  catch (error: unknown) {
-    await rm(
-      temporaryPath,
-      { force: true, },
-    );
-    throw error;
-  }
+  const sha256 = await publishBuiltArchive({
+    archivePath,
+    builder,
+    checksumPath,
+    key,
+    program,
+  },);
+  rl.info(`kept the compiled ${program.name} ${program.release} under ${key}`,);
+  return {
+    archivePath,
+    base: program.base,
+    guestPath,
+    key,
+    name: program.name,
+    release: program.release,
+    sha256,
+  };
 }
 
 /**
  Ensures every compiled program the recipe needs stands in the cache, in the
- order the recipe installs them.
+ order the recipe installs them, and drops older keys of the same program and
+ base once their newer key stands.
 
- @param programs - sources of the programs
+ @param programs - sources and bases of the programs
 
  @param builder - archive builder, the default when absent
 
@@ -627,54 +320,175 @@ export async function ensureCompiledProgram({
 export async function ensureDevToolsCompiledPrograms({
   builder,
   cacheDir,
+  namedBy,
   programs,
 }: {
   readonly builder?: CompiledProgramBuilder;
   readonly cacheDir?: string;
+  readonly namedBy?: string;
   readonly programs: readonly DevToolsCompiledProgramInput[];
 },): Promise<ReadonlyMap<CompiledProgramName, DevToolsCompiledProgram>> {
+  /**
+   Folder holding every compiled key.
+   */
+  const root = join(
+    cacheDir ?? compiledProgramsRoot(),
+    'compiled-programs',
+  );
   /**
    Archives collected so far.
    */
   const ensured = new Map<CompiledProgramName, DevToolsCompiledProgram>();
   for (const program of programs) {
+    /**
+     Archive of one program.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one archive at a time keeps the build order and cache writes simple
+    const kept = await ensureCompiledProgram({
+      ...(builder === undefined ? {} : { builder, }),
+      ...(cacheDir === undefined ? {} : { cacheDir, }),
+      program,
+    },);
     ensured.set(
       program.name,
-      await ensureCompiledProgram({
-        ...(builder === undefined ? {} : { builder, }),
-        ...(cacheDir === undefined ? {} : { cacheDir, }),
-        program,
-      },),
+      kept,
     );
+    if (namedBy !== undefined) {
+      // oxlint-disable-next-line no-await-in-loop -- one marker beside each archive
+      await writeFile(
+        join(
+          compiledProgramFolderOf({
+            baseDir: cacheDir ?? compiledProgramsRoot(),
+            key: kept.key,
+          },),
+          `used-by-${namedBy}`,
+        ),
+        '',
+      );
+    }
+    // oxlint-disable-next-line no-await-in-loop -- one program's older keys are pruned as it is ensured
+    await pruneOlderKeysOf({
+      base: program.base,
+      name: program.name,
+      newestKey: kept.key,
+      root,
+    },);
   }
   return ensured;
 }
 
 /**
- The two programs the recipe compiles, with their pinned sources.
+ Removes older cache keys of one program and base that no image recipe names.
+
+ @param base - target base of the program
+
+ @param name - program name
+
+ @param newestKey - key that just stood
+
+ @param root - folder holding every compiled key
+
+ @returns nothing
+
+ @example
+ ```ts
+ await pruneOlderKeysOf({ base: 'ubuntu-24.04', name: 'git', newestKey, root });
+ ```
+ */
+async function pruneOlderKeysOf({
+  base,
+  name,
+  newestKey,
+  root,
+}: {
+  readonly base: string;
+  readonly name: CompiledProgramName;
+  readonly newestKey: string;
+  readonly root: string;
+},): Promise<void> {
+  /**
+   Prefix every key of this program and base carries.
+   */
+  const prefix = `${name}-${base}-`;
+  /**
+   Cache folders that may belong to this program and base.
+   */
+  const entries = await readdir(
+    root,
+    { withFileTypes: true, },
+  ).catch(function noCacheYet(): [] {
+    return [];
+  },);
+  for (const entry of entries) {
+    if ((!entry.isDirectory()) || (entry.name === newestKey) || (!entry.name.startsWith(prefix,)))
+      continue;
+    /**
+     Folder of one older key.
+     */
+    const folder = join(
+      root,
+      entry.name,
+    );
+    /**
+     Markers naming image recipes that used this key, if any.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one older key folder is checked at a time
+    const markers = (await readdir(folder,)).filter(function isMarker(file,) {
+      return file.startsWith('used-by-',);
+    },);
+    if (markers.length > 0)
+      continue;
+    // oxlint-disable-next-line no-await-in-loop -- one older key folder is removed at a time
+    await rm(
+      folder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+  }
+}
+
+//endregion Checking and keeping one archive
+
+//region Program sources and recipe entries
+
+/**
+ The two programs the recipe compiles, with their pinned sources and target
+ base.
 
  @param pins - recipe pins
+
+ @param system - dev-tools system whose base the archives are for
 
  @returns Git and OpenSSH sources
 
  @example
  ```ts
- devToolsCompiledProgramInputsOf(pins);
+ devToolsCompiledProgramInputsOf(pins, 'ubuntu');
  ```
  */
-export function devToolsCompiledProgramInputsOf(pins: {
-  readonly git: { readonly release: string; readonly sha256: string; readonly url: string };
-  readonly openssh: { readonly release: string; readonly sha256: string; readonly url: string };
-},): readonly DevToolsCompiledProgramInput[] {
+export function devToolsCompiledProgramInputsOf(
+  pins: {
+    readonly git: { readonly release: string; readonly sha256: string; readonly url: string };
+    readonly openssh: { readonly release: string; readonly sha256: string; readonly url: string };
+  },
+  system: 'cachyos' | 'ubuntu' = 'ubuntu',
+): readonly DevToolsCompiledProgramInput[] {
+  /**
+   Base bound into both keys.
+   */
+  const base = devToolsCompiledBaseOf(system,);
   return [
     {
+      base,
       name: 'git',
       release: pins.git.release,
       sha256: pins.git.sha256,
       url: pins.git.url,
     },
     {
+      base,
       name: 'openssh',
       release: pins.openssh.release,
       sha256: pins.openssh.sha256,
@@ -708,22 +522,4 @@ export function compiledProgramRecipeEntriesOf(
   return entries;
 }
 
-/**
- Overrides the cache folder for a test or bake through the environment, so a
- test's stand-in builder never sees the real cache folder.
-
- @param cacheDir - folder to use
-
- @returns nothing
-
- @example
- ```ts
- // in a test setup
- process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = join(home, 'compiled');
- ```
- */
-export function compiledProgramsCacheDir(): string {
-  return compiledProgramsRoot();
-}
-
-//endregion Ensuring archives
+//endregion Program sources and recipe entries

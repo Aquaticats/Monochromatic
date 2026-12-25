@@ -157,6 +157,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     }
     else {
       ({
+        recipe: baseRecipe,
         root: lockRoot,
         spec: effectiveSpec,
       } = choice);
@@ -172,7 +173,8 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
        Finished archives of the compiled programs, built on a rented machine only when absent.
        */
       const compiled = await ensureDevToolsCompiledPrograms({
-        programs: devToolsCompiledProgramInputsOf(pins,),
+        namedBy: baseRecipe.digest,
+        programs: devToolsCompiledProgramInputsOf(pins, system,),
       },);
       /**
        Recipe installing those archives.
@@ -185,7 +187,6 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
       /**
        Bytes of each finished archive and checksum delivered through the seed ISO.
        */
-      compiledDelivery = [];
       for (const file of COMPILED_PROGRAM_DELIVERY_FILES) {
         /**
          One finished program archive of this bake.
