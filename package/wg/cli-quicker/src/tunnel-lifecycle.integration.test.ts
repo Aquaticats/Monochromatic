@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, } from 'node:child_process';
-import { existsSync, } from 'node:fs';
+import { existsSync, readFileSync, } from 'node:fs';
 import {
   mkdtemp,
   rm,
@@ -151,21 +151,44 @@ await using scratch = {
 /**
  What the scenario printed on its last line.
  */
-const stdout = execFileSync(
-  'unshare',
-  [
-    '--user',
-    '--net',
-    '--map-root-user',
-    process.execPath,
-    new URL('tunnel-lifecycle.scenario.ts', import.meta.url,).pathname,
-    directory,
-  ],
-  {
-    timeout: SCENARIO_BOUND_MILLISECONDS,
-    encoding: 'utf8',
-  },
-);
+let stdout: string;
+try {
+  stdout = execFileSync(
+    'unshare',
+    [
+      '--user',
+      '--net',
+      '--map-root-user',
+      process.execPath,
+      new URL('tunnel-lifecycle.scenario.ts', import.meta.url,).pathname,
+      directory,
+    ],
+    {
+      timeout: SCENARIO_BOUND_MILLISECONDS,
+      encoding: 'utf8',
+    },
+  );
+}
+catch (error: unknown) {
+  let details = '';
+  try {
+    const kernel = execFileSync('sudo', ['--non-interactive', 'dmesg',], { encoding: 'utf8', timeout: 15_000, },);
+    details += kernel.split('\n',).filter((line,) => line.includes('apparmor') || line.includes('wg')).slice(-80,).join('\n',);
+  }
+  catch (readError: unknown) {
+    details += 'dmesg failed: ' + String(readError,);
+  }
+  try {
+    details += '\n--- /etc/apparmor.d/wg ---\n' + readFileSync('/etc/apparmor.d/wg', 'utf8',);
+  }
+  catch (readError: unknown) {
+    details += '\nprofile unavailable: ' + String(readError,);
+  }
+  const failure = error as { stdout?: unknown; stderr?: unknown; };
+  details += '\n--- scenario stdout ---\n' + String(failure.stdout ?? '',) + '\n--- scenario stderr ---\n' + String(failure.stderr ?? '',);
+  process.stderr.write(details + '\n',);
+  throw error;
+}
 /**
  The observations, parsed from the scenario's verdict line.
  */
