@@ -3136,7 +3136,7 @@ await describe({
           },
         },),
         it({
-          name: 'removes an expired kept disk of the worktree template before creating a fresh one',
+          name: 'keeps an expired kept disk of the worktree template while this run holds the lock for it',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);
@@ -3167,12 +3167,11 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.stderr,).toContain(`removing the expired kept run-commit template disk mvm-${templateName} in northamerica-northeast1-a`);
+            expect(result.stderr,).not.toContain(`removing the expired kept run-commit template disk mvm-${templateName}`);
             const world = await readGcloudWorld({ state, },);
             expect(world.disks ?? [],).toHaveLength(1,);
-            expect(world.disks?.[0]?.creationTimestamp,).not.toBe(oldTime,);
-            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
-              .toEqual([['compute', 'disks', 'delete', `mvm-${templateName}`, '--zone=northamerica-northeast1-a', '--quiet', '--format=json',],],);
+            expect(world.disks?.[0]?.name,).toBe(`mvm-${templateName}`);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),).toEqual([],);
           },
         },),
         it({
