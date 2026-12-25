@@ -15,6 +15,22 @@ import { CREATE_TIMEOUT_MS as PODMAN_CREATE_TIMEOUT_MS, } from './podman/create.
 import type { RecordProviderName, } from './provider-records.ts';
 
 /**
+ Create bound of each provider that keeps run-owned records, in milliseconds.
+ */
+const CREATE_TIME_LIMIT_MS: Readonly<Record<RecordProviderName, number>> = {
+  beam: BEAM_CREATE_TIMEOUT_MS,
+  'beam-container': BEAM_CONTAINER_CREATE_TIMEOUT_MS,
+  gcloud: GCLOUD_CREATE_TIMEOUT_MS,
+  'gcloud-run': GCLOUD_CREATE_TIMEOUT_MS,
+  hetzner: HETZNER_CREATE_TIMEOUT_MS,
+  // libvirt's create has no bound of its own; keep its record for the same
+  // five-minute grace the cloud creates use.
+  libvirt: GCLOUD_CREATE_TIMEOUT_MS,
+  ovh: OVH_CREATE_TIMEOUT_MS,
+  podman: PODMAN_CREATE_TIMEOUT_MS,
+};
+
+/**
  Longest the provider's own create path lets a create run, in milliseconds.
 
  @param provider - provider that made the machine
@@ -27,23 +43,5 @@ import type { RecordProviderName, } from './provider-records.ts';
  ```
  */
 export function createTimeLimitMsOf(provider: RecordProviderName,): number {
-  switch (provider) {
-    case 'beam':
-      return BEAM_CREATE_TIMEOUT_MS;
-    case 'beam-container':
-      return BEAM_CONTAINER_CREATE_TIMEOUT_MS;
-    case 'gcloud':
-    case 'gcloud-run':
-      return GCLOUD_CREATE_TIMEOUT_MS;
-    case 'hetzner':
-      return HETZNER_CREATE_TIMEOUT_MS;
-    case 'ovh':
-      return OVH_CREATE_TIMEOUT_MS;
-    case 'podman':
-      return PODMAN_CREATE_TIMEOUT_MS;
-    case 'libvirt':
-      // libvirt's create has no bound of its own; keep its record for the same
-      // five-minute grace the cloud creates use.
-      return GCLOUD_CREATE_TIMEOUT_MS;
-  }
+  return CREATE_TIME_LIMIT_MS[provider];
 }

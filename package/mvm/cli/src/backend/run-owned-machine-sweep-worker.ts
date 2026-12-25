@@ -10,6 +10,7 @@ import { join, } from 'node:path';
 import {
   acquireRunCommitLock,
   RunCommitMachineBusyError,
+  type RunCommitMachineLock,
 } from './run-commit/run-commit-lock.ts';
 import {
   createProviderRecordStore,
@@ -56,21 +57,39 @@ export async function runOwnedMachineSweepWorker({
     RUN_SWEEP_LOCK_DIRECTORY_NAME,
   );
   /**
-   The provider's sweep lock, held for the whole of this worker's work.
+   The provider's sweep lock, held for the whole of this worker's work, absent
+   when another worker of the same provider already holds it.
    */
-  let lock;
-  try {
-    lock = await acquireRunCommitLock({
-      lockDirectory,
-      name: runSweepLockName(kind,),
-    },);
-  }
-  catch (error: unknown) {
-    if (error instanceof RunCommitMachineBusyError)
-      return;
-    throw error;
-  }
-  await using _held = lock;
+  const acquired = await (async function acquiredLock(): Promise<
+    | {
+      readonly held: false;
+    }
+      | {
+        readonly held: true;
+        readonly lock: RunCommitMachineLock;
+      }
+    > {
+    try {
+      return {
+        held: true,
+        lock: await acquireRunCommitLock({
+          lockDirectory,
+          name: runSweepLockName(kind,),
+        },),
+      };
+    }
+    catch (error: unknown) {
+      if (error instanceof RunCommitMachineBusyError)
+        return { held: false, };
+      throw error;
+    }
+  })();
+  if (!acquired.held)
+    return;
+  /**
+   The held lock, disposed when this worker finishes.
+   */
+  await using _held = acquired.lock;
   /**
    Backend of this provider, loaded with the stored credentials of this home.
    */

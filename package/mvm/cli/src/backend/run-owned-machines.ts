@@ -54,6 +54,16 @@ import type { RunCommitPort, } from './run-commit/port.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
+/**
+ Writes one line to standard error, never to standard output a caller may read.
+
+ @param text - text to write
+ */
+function writeToStderr(text: string,): void {
+  process.stderr
+    .write(text,);
+}
+
 //region The run-owned record
 
 /**
@@ -158,6 +168,11 @@ const RUN_SWEEP_MESSAGE_DIRECTORY_NAME = 'run-sweep-messages';
  @param kind - backend kind the worker sweeps
 
  @returns lock name
+
+ @example
+ ```ts
+ const lock = runSweepLockName('beam');
+ ```
  */
 export function runSweepLockName(kind: BackendKind,): string {
   return `sweep-${kind}`;
@@ -166,7 +181,11 @@ export function runSweepLockName(kind: BackendKind,): string {
 /**
  Records that name a run-owned machine of one provider on this computer.
 
- @param input - record store, backend kind and computer mark
+ @param computer - mark of this computer
+
+ @param kind - backend kind the command named
+
+ @param records - record store
 
  @returns matching records
  */
@@ -227,9 +246,7 @@ export async function sweepEndedRunMachines({
     await printBackgroundMessages({
       dir: messagesDir,
       key: kind,
-      write: function toStderr(text: string,): void {
-        process.stderr.write(text,);
-      },
+      write: writeToStderr,
     },);
   }
   catch (error: unknown) {
@@ -269,6 +286,9 @@ export async function sweepEndedRunMachines({
     records.dir,
     RUN_SWEEP_LOCK_DIRECTORY_NAME,
   );
+  /**
+   Whether another sweep worker of this provider holds its lock now.
+   */
   const running = await (async function sweepWorkerRunning(): Promise<boolean> {
     try {
       /**
@@ -292,7 +312,7 @@ export async function sweepEndedRunMachines({
   /**
    Entry script of this running command, which the detached worker runs again.
    */
-  const entry = process.argv[1];
+  const [, entry,] = process.argv;
   if (entry === undefined)
     return;
   startDetachedProcess({
@@ -379,14 +399,36 @@ export async function workOnEndedRunMachines({
   if (!state.hasEndedOwner)
     return;
   /**
-   Machines the provider lists now.
+   Machines the provider lists now, or the failure to read its listing.
    */
-  let machines: Awaited<ReturnType<Backend['list']>>;
-  try {
-    machines = await backend.list();
-  }
-  catch (error: unknown) {
-    const text = `could not read the ${kind} listing to find machines a run left: ${caughtValueText(error,)}; their records are kept for the next command`;
+  const listing = await (async function listOrFailure(): Promise<
+    | {
+      readonly ok: true;
+      readonly machines: Awaited<ReturnType<Backend['list']>>;
+    }
+      | {
+        readonly ok: false;
+        readonly error: unknown;
+      }
+    > {
+    try {
+      return {
+        machines: await backend.list(),
+        ok: true,
+      };
+    }
+    catch (error: unknown) {
+      return {
+        error,
+        ok: false,
+      };
+    }
+  })();
+  if (!listing.ok) {
+    /**
+     Line telling a later command the listing failed and the records stayed.
+     */
+    const text = `could not read the ${kind} listing to find machines a run left: ${caughtValueText(listing.error,)}; their records are kept for the next command`;
     rl.info(text,);
     try {
       await writeBackgroundMessage({
@@ -400,6 +442,10 @@ export async function workOnEndedRunMachines({
     }
     return;
   }
+  /**
+   Machines the provider lists now.
+   */
+  const { machines, } = listing;
   for (const record of onThisComputer) {
     // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
     if (await records.ownerIsAlive(record,))

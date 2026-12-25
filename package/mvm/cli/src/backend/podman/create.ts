@@ -23,7 +23,10 @@ import {
   validatePodmanName,
 } from './config.ts';
 import { podmanImageNamed, } from './image-of-a-name.ts';
-import { podmanOutputExcerpt, runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 

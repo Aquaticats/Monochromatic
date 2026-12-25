@@ -397,11 +397,13 @@ function isCutOffMachineName(name: string,): boolean {
    Number of hexadecimal digits after the head.
    */
   const hexDigits = 8;
-  if ((!name.startsWith(head,)) || (name.length !== head.length + hexDigits))
+  if ((!name.startsWith(head,)) || (name.length !== (head.length + hexDigits)))
     return false;
-  return [...name.slice(head.length,),].every(function isHexDigit(char,) {
-    return '0123456789abcdef'.includes(char,);
-  },);
+  for (const char of name.slice(head.length,)) {
+    if (!'0123456789abcdef'.includes(char,))
+      return false;
+  }
+  return true;
 }
 
 /**

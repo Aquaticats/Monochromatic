@@ -150,7 +150,7 @@ export async function cloneOverChain({
   /**
    Provider the source record names.
    */
-  const sourceProvider = source.record.provider;
+  const { provider: sourceProvider, } = source.record;
   if (!isProviderName(sourceProvider,))
     throw new Error(
       `the provider record of ${VM_PREFIX}${args.source} names ${sourceProvider}, which the local-beam-gcloud provider does not reach; use \`mvm --backend ${sourceProvider} clone\``,

@@ -182,11 +182,14 @@ async function dispatch(): Promise<void> {
    credentials are read.
    */
   const backend = await selectBackendWithStoredCredentials(kind,);
-  await sweepEndedRunMachines({ kind, },)
-    .catch(function reportSweepFailure(error: unknown,): void {
-      process.stderr.write(`mvm: could not sweep the machines runs left: ${caughtValueText(error,)}
+  try {
+    await sweepEndedRunMachines({ kind, },);
+  }
+  catch (error: unknown) {
+    process.stderr
+      .write(`mvm: could not sweep the machines runs left: ${caughtValueText(error,)}
 `,);
-    },);
+  }
 
   if (args.cmd
     === 'create') {
