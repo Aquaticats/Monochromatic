@@ -51,6 +51,9 @@ export async function awsRemoveStoredImage({
    */
   const regions = await readRegions();
   for (const region of regions) {
+    /**
+     Images the region's listing holds.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one region at a time, stopping at the region that holds the image
     const images = await listAwsStoredImages(region,);
     /**

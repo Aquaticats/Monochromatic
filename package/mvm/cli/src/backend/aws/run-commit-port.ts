@@ -32,7 +32,7 @@ import {
 } from './run-commit-failure.ts';
 import { pullFileFromAwsMachine, } from './run-commit-pull.ts';
 import { streamAwsCommand, } from './run-commit-stream.ts';
-import { startAwsDevToolsImageBake, } from './stored-image-bake-worker.ts';
+import { startAwsDevToolsImageBake, } from './start-stored-image-bake.ts';
 
 /**
  Logger root for mvm after removing the package log shim.

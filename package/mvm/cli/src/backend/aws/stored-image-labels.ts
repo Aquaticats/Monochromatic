@@ -9,6 +9,8 @@
  @module
  */
 
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+
 import type { StoredCloudImage, } from '../stored-cloud-images/index.ts';
 
 //region Constants
@@ -170,6 +172,12 @@ export function awsStoredImageNameOf({
  @returns the instance name under mvm's prefix
 
  @throws Error when the resulting name exceeds Amazon's limit
+
+ @example
+ ```ts
+ awsBakeMachineNameOf({ digest: '0123456789abcdef0123456789abcdef', nowMs: 1_767_000_000_000 });
+ // 'bake-01234567-1767000000000'
+ ```
  */
 export function awsBakeMachineNameOf({
   digest,
@@ -208,33 +216,58 @@ export function awsImageTagsOf(raw: unknown,): ReadonlyMap<string, string> {
   if (!Array.isArray(raw,))
     return tags;
   for (const entry of raw) {
-    if ((typeof entry) !== 'object') continue;
-    if (entry === null) continue;
+    if (!isRecord(entry,)) continue;
     /**
-     The entry as a record of two fields.
+     Key of this tag entry.
      */
-    const tag = entry as {
-      readonly Key?: unknown;
-      readonly Value?: unknown
-    };
-    if (((typeof tag.Key) === 'string') && ((typeof tag.Value) === 'string'))
+    const key = entry.Key;
+    /**
+     Value of this tag entry.
+     */
+    const value = entry.Value;
+    if (((typeof key) === 'string') && ((typeof value) === 'string'))
       tags.set(
-        tag.Key,
-        tag.Value,
+        key,
+        value,
       );
   }
   return tags;
 }
 
 /**
- The stored-image facts an image's tags name, or absent when the image does not
- carry mvm's tag.
+ Sentinel for tags of an image that does not carry mvm's tag.
+ */
+export const AWS_IMAGE_NOT_MVMS: unique symbol = Symbol('returned when an AWS image does not carry mvm\'s tag');
+
+/**
+ Whether tag text is a run of decimal digits holding a number.
+
+ @param text - made-at tag text
+
+ @returns whether it is one or more ASCII digits
+ */
+function isDecimalDigits(text: string,): boolean {
+  if (text === '') return false;
+  return text.split('',)
+    .every(function isDigit(character,) {
+      return (character >= '0') && (character <= '9');
+    },);
+}
+
+/**
+ The stored-image facts an image's tags name, or {@link AWS_IMAGE_NOT_MVMS}
+ when the image does not carry mvm's tag.
 
  @param name - provider image name
 
  @param tags - image tags
 
- @returns the stored-image facts, or absent for another account's image
+ @returns the stored-image facts, or {@link AWS_IMAGE_NOT_MVMS} for another account's image
+
+ @example
+ ```ts
+ const facts = awsStoredImageOfTags({ name: 'mvm-devtools-20261223t120000z-0123456789ab', tags: awsImageTagsOf([{ Key: 'mvm', Value: 'true' }]) });
+ ```
  */
 export function awsStoredImageOfTags({
   name,
@@ -242,9 +275,9 @@ export function awsStoredImageOfTags({
 }: {
   readonly name: string;
   readonly tags: ReadonlyMap<string, string>;
-},): StoredCloudImage | undefined {
+},): StoredCloudImage | typeof AWS_IMAGE_NOT_MVMS {
   if (tags.get(AWS_MVM_IMAGE_TAG_KEY,) !== 'true')
-    return undefined;
+    return AWS_IMAGE_NOT_MVMS;
   /**
    Made-at tag text, empty when absent.
    */
@@ -252,7 +285,7 @@ export function awsStoredImageOfTags({
   /**
    Time the image was made, or NaN when the tag names none.
    */
-  const madeAtMs = (/^\d+$/.test(raw,)) ? Math.trunc(Number(raw,),) : Number.NaN;
+  const madeAtMs = (isDecimalDigits(raw,)) ? Math.trunc(Number(raw,),) : Number.NaN;
   return {
     digest: tags.get(AWS_STORED_IMAGE_DIGEST_TAG,) ?? '',
     madeAtMs,

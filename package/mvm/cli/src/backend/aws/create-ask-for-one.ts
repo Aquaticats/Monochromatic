@@ -12,28 +12,16 @@ import {
   nextFleetTurn,
   offersAfterRefusal,
 } from './create-offers.ts';
-import {
-  AwsCallError,
-  AwsSignInError,
-} from './failure.ts';
-import {
-  createFleetOfOne,
-  createLaunchTemplate,
-} from './fleet-request.ts';
+import { askAmazonForFleetTurn, } from './create-fleet-turn.ts';
 import {
   writeAwsRecord,
   type AwsMachineRecord,
 } from './kept-on-this-computer.ts';
 import type { AwsFleetOutcome, } from './machine-answers.ts';
 import { awsRetryMs, } from './machine-settings.ts';
-import { awsUserData, } from './machine-end.ts';
-import {
-  awsMachinesIn,
-  awsMachinesOfRequest,
-} from './machines-found.ts';
+import { awsMachinesOfRequest, } from './machines-found.ts';
 import { maskAwsText, } from './masking.ts';
 import {
-  amazonCodeOf,
   AwsCreateFailureError,
   refusalKindOfCode,
   type AwsRefusalKind,
@@ -43,16 +31,8 @@ import {
   ensureAwsRoles,
   type AwsRoles,
 } from './aws-machine-roles.ts';
-import { awsBootImageForRegion, } from './stored-image-choice.ts';
-import {
-  ensureAwsSecurityGroup,
-  newestUbuntuImage,
-} from './standing-in-region.ts';
-import {
-  mayStand,
-  ROLE_KNOWN_DEADLINE_MS,
-  endStrays,
-} from './create-ending-what-was-made.ts';
+import { ROLE_KNOWN_DEADLINE_MS, } from './create-ending-what-was-made.ts';
+import { prepareAskForOneRegion, } from './prepare-ask-for-one-region.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -221,71 +201,21 @@ export async function askForOne({
      */
     const { region, } = turn;
     if (!templates.has(region,)) {
-      /**
-       What the region has to have, asked at once.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one region at a time, in the order of price
-      const needed = await Promise.all([
-        awsMachinesIn({
-          name,
-          region,
-        },),
-        ensureAwsSecurityGroup(region,),
-        (storedDevToolsImage)
-          ? awsBootImageForRegion({
-            nowMs: Date.now(),
-            region,
-            rl: l,
-          },)
-          : undefined,
-        roles,
-      ],);
-      /**
-       The region's machines of the name, security group and image choice.
-       */
-      const [
-        namesakes,
-        securityGroupId,
-        storedChoice,
-      ] = needed;
-      /**
-       Image the machine boots.
-       */
-      const imageId = ((storedChoice?.imageId) === undefined)
-        ? await newestUbuntuImage(region,)
-        : storedChoice.imageId;
-      if (storedChoice !== undefined) {
-        l.info(storedChoice.note,);
-        onStoredImageChoice?.({
-          region,
-          used: storedChoice.imageId !== undefined,
-        },);
-      }
-      if (namesakes.length > 0) {
-        throw new AwsCreateFailureError({
-          kind: 'name-taken',
-          message: `a machine named ${name} already stands in ${region}: end it with mvm --backend aws destroy ${name}`,
-        },);
-      }
-      templates.set(
+      // oxlint-disable-next-line no-await-in-loop -- the template of the region about to be asked
+      await prepareAskForOneRegion({
+        afterSeconds,
+        endsAt,
+        kvm,
+        l,
+        name,
+        ...((onStoredImageChoice === undefined) ? {} : { onStoredImageChoice, }),
+        publicKey,
         region,
-        // oxlint-disable-next-line no-await-in-loop -- the template of the region about to be asked
-        await createLaunchTemplate({
-          endsAt,
-          imageId,
-          name,
-          nestedVirtualization: kvm,
-          region,
-          requestWord,
-          securityGroupId,
-          userData: awsUserData({
-            afterSeconds,
-            endsAt,
-            openKvm: kvm,
-            publicKey,
-          },),
-        },),
-      );
+        requestWord,
+        roles,
+        storedDevToolsImage,
+        templates,
+      },);
     }
     progress.record = {
       ...progress.record,
@@ -301,59 +231,19 @@ export async function askForOne({
      What one fleet request answered.
      */
     // oxlint-disable-next-line no-await-in-loop -- one request at a time
-    const answer = await (async function askOnce(): Promise<TurnAnswer> {
-      try {
-        return await createFleetOfOne({
-          instanceTypes: turn.offers
-            .map(function typeOf(offer,) {
-              return offer.name;
-            },),
-          market: turn.market,
-          region,
-          templateId: templates.get(region,) ?? '',
-        },);
-      }
-      catch (error: unknown) {
-        if (error instanceof AwsCallError) {
-          /**
-           Amazon's code, when it refused.
-           */
-          const code = amazonCodeOf(error.message,);
-          if (code !== '') {
-            return {
-              instanceId: '',
-              instanceType: '',
-              refusals: [{
-                code,
-                message: error.message,
-              },],
-            };
-          }
-        }
-        if (error instanceof AwsSignInError) {
-          progress.mayStand = false;
-          throw error;
-        }
-        // Nothing says whether Amazon made the machine, so it is looked for.
-        progress.mayStand = !(await endStrays({
-          name,
-          region,
-          requestWord,
-        },));
-        if (progress.mayStand) {
-          throw new AwsCreateFailureError({
-            cause: error,
-            kind: 'outage',
-            message: mayStand({
-              endsAt,
-              name,
-              why: error,
-            },),
-          },);
-        }
-        throw error;
-      }
-    })();
+    const answer = await askAmazonForFleetTurn({
+      endsAt,
+      instanceTypes: turn.offers
+        .map(function typeOf(offer,) {
+          return offer.name;
+        },),
+      market: turn.market,
+      name,
+      progress,
+      region,
+      requestWord,
+      templateId: templates.get(region,) ?? '',
+    },);
     if (answer.instanceId !== '') {
       /**
        The offer Amazon made.

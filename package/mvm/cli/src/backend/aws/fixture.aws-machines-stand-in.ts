@@ -813,6 +813,11 @@ export type StandInImage = {
  @param stateDirectory - case's state
 
  @param image - image record
+
+ @example
+ ```ts
+ await putStandInAwsImage({ image: { imageId: 'ami-fresh', name: 'mvm-devtools-fresh', snapshotIds: ['snap-fresh'], state: 'available', tags: [] }, region: 'us-east-1', stateDirectory: state });
+ ```
  */
 export async function putStandInAwsImage({
   image,
@@ -833,14 +838,14 @@ export async function putStandInAwsImage({
     value: {
       BlockDeviceMappings: image.snapshotIds
         .map(function mapping(snapshotId,) {
-        return {
-          DeviceName: '/dev/sda1',
-          Ebs: {
-            SnapshotId: snapshotId,
-            VolumeSize: 50,
-          },
-        };
-      },),
+          return {
+            DeviceName: '/dev/sda1',
+            Ebs: {
+              SnapshotId: snapshotId,
+              VolumeSize: 50,
+            },
+          };
+        },),
       CreationDate: '2026-12-25T12:00:00.000Z',
       ImageId: image.imageId,
       Name: image.name,
@@ -850,34 +855,48 @@ export async function putStandInAwsImage({
   },);
   await Promise.all(image.snapshotIds
     .map(function snapshot(snapshotId,) {
-    return keep({
-      path: join(
-        stateDirectory,
-        'snapshots',
-        region,
-        snapshotId,
-      ),
-      value: {
-        SnapshotId: snapshotId,
-        Tags: image.tags,
-      },
-    },);
-  },),);
+      return keep({
+        path: join(
+          stateDirectory,
+          'snapshots',
+          region,
+          snapshotId,
+        ),
+        value: {
+          SnapshotId: snapshotId,
+          Tags: image.tags,
+        },
+      },);
+    },),);
+}
+
+/**
+ The text one field of an AWS-shaped record holds, empty when it is not text.
+
+ @param value - field value
+
+ @returns the text, or empty text
+ */
+function textFieldOf(value: unknown,): string {
+  return ((typeof value) === 'string') ? value : '';
 }
 
 /**
  Every image record the stand-in holds in a region.
 
- @param region - region asked
-
  @param stateDirectory - case's state
+
+ @param region - region asked
 
  @returns the AWS-shaped records
  */
-async function standInImagesIn(
-  region: string,
-  stateDirectory: string,
-): Promise<readonly Record<string, unknown>[]> {
+async function standInImagesIn({
+  region,
+  stateDirectory,
+}: {
+  readonly region: string;
+  readonly stateDirectory: string;
+},): Promise<readonly Record<string, unknown>[]> {
   /**
    Folder of the region's images.
    */
@@ -928,7 +947,7 @@ function imagePasses({
    */
   const accepted = values.split(',',);
   if (name === 'state')
-    return accepted.includes(String(record.State ?? '',),);
+    return accepted.includes(textFieldOf(record.State,),);
   if (name === 'name')
     return accepted.some(function pattern(p,) {
       /**
@@ -938,11 +957,11 @@ function imagePasses({
         0,
         -1
       ) : p;
-      return String(record.Name ?? '',)
+      return textFieldOf(record.Name,)
         .startsWith(stem,);
     },);
   if (name === 'image-id')
-    return accepted.includes(String(record.ImageId ?? '',),);
+    return accepted.includes(textFieldOf(record.ImageId,),);
   if (name.startsWith('tag:')) {
     /**
      Tag key asked about.
@@ -950,8 +969,8 @@ function imagePasses({
     const key = name.slice('tag:'.length,);
     return tagsFrom(record.Tags,)
       .some(function carries(tag,) {
-      return (tag.Key === key) && accepted.includes(tag.Value,);
-    },);
+        return (tag.Key === key) && accepted.includes(tag.Value,);
+      },);
   }
   return false;
 }
@@ -1117,11 +1136,11 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
       /**
        Records asked for by id.
        */
-      const found = (await standInImagesIn(
+      const found = (await standInImagesIn({
         region,
         stateDirectory,
-      )).filter(function byId(record,) {
-        return imageIds.includes(String(record.ImageId ?? '',),);
+      },)).filter(function byId(record: Readonly<Record<string, unknown>>,) {
+        return imageIds.includes(textFieldOf(record.ImageId,),);
       },);
       if (found.length === 0) {
         return refusal({
@@ -1138,10 +1157,10 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
       /**
        Images of the region that pass every filter.
        */
-      const listed = (await standInImagesIn(
+      const listed = (await standInImagesIn({
         region,
         stateDirectory,
-      )).filter(function wanted(record,) {
+      },)).filter(function wanted(record,) {
         return filters.every(function passed(filter,) {
           return imagePasses({
             filter,

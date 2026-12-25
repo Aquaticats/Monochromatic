@@ -11,11 +11,7 @@
  @module
  */
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
-
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-
-import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
 
 import {
   type StoredCloudImage,
@@ -24,6 +20,7 @@ import {
 import { AwsCallError, } from './failure.ts';
 import { isRefusedWith, } from './aws-call-refusals.ts';
 import {
+  AWS_IMAGE_NOT_MVMS,
   awsImageTagsOf,
   awsStoredImageOfTags,
 } from './stored-image-labels.ts';
@@ -31,7 +28,6 @@ import {
   at,
   listAt,
 } from './records.ts';
-import { awsRetryMs, } from './machine-settings.ts';
 import {
   runAws,
   tellAws,
@@ -40,19 +36,18 @@ import {
 //region Constants
 
 /**
- Longest an image wait lets Amazon build an AMI and its snapshot: Google Cloud
- made a dev-tools image in about two minutes on 2026-12-23, and Amazon's copy of
- a 50 GiB disk may take longer, so fifteen minutes is a last resort.
+ Sentinel for an `ec2 describe-images` record that names no mvm dev-tools
+ image.
  */
-export const AWS_IMAGE_AVAILABLE_TIMEOUT_MS: number = 15 * MS_PER_MINUTE;
+export const NOT_AN_AWS_STORED_IMAGE: unique symbol = Symbol('returned when an ec2 describe-images record names no mvm dev-tools image');
 
 /**
- Delay between two looks at an image being built, in milliseconds, when
- `MVM_AWS_RETRY_MS` names none.
+ Sentinel for an image id Amazon holds no image of.
  */
-const IMAGE_POLL_MS = 10_000;
+export const NO_AWS_STORED_IMAGE: unique symbol = Symbol('returned when Amazon holds no image of the id');
 
 //endregion Constants
+
 
 //region Shapes
 
@@ -86,6 +81,17 @@ export type AwsStoredImagesState = {
 };
 
 //endregion Shapes
+
+/**
+ Whether a stored image the lifetime rules return carries Amazon's image id.
+
+ @param value - one image the lifetime rules returned
+
+ @returns whether it is an AWS stored image
+ */
+function isAwsStoredImage(value: StoredCloudImage,): value is AwsStoredImage {
+  return ('imageId' in value) && ((typeof value.imageId) === 'string');
+}
 
 //region Reading records
 
@@ -141,21 +147,25 @@ function diskSizeOf(value: unknown,): { readonly diskSizeGb?: number } {
   /**
    Sum of every EBS volume size in the mappings.
    */
-  let total = 0;
-  for (const mapping of mappings) {
-    /**
-     Volume size of this mapping.
-     */
-    const size = at({
-      path: [
-        'Ebs',
-        'VolumeSize',
-      ],
-      value: mapping,
-    },);
-    if ((typeof size) === 'number')
-      total += size;
-  }
+  const total = mappings.reduce(
+    function sum(
+      accumulated: number,
+      mapping: unknown,
+    ): number {
+      /**
+       Volume size of this mapping.
+       */
+      const size = at({
+        path: [
+          'Ebs',
+          'VolumeSize',
+        ],
+        value: mapping,
+      },);
+      return ((typeof size) === 'number') ? accumulated + size : accumulated;
+    },
+    0,
+  );
   return (total > 0) ? { diskSizeGb: total, } : {};
 }
 
@@ -164,14 +174,15 @@ function diskSizeOf(value: unknown,): { readonly diskSizeGb?: number } {
 
  @param value - one record parsed from the command's JSON
 
- @returns the stored image, or absent for an image without mvm's tag
+ @returns the stored image, or {@link NOT_AN_AWS_STORED_IMAGE} for an image
+ without mvm's tag
 
  @example
  ```ts
  awsStoredImageOfRecord(record);
  ```
  */
-export function awsStoredImageOfRecord(value: unknown,): AwsStoredImage | undefined {
+export function awsStoredImageOfRecord(value: unknown,): AwsStoredImage | typeof NOT_AN_AWS_STORED_IMAGE {
   /**
    Amazon's id, name and state of the image.
    */
@@ -187,19 +198,18 @@ export function awsStoredImageOfRecord(value: unknown,): AwsStoredImage | undefi
     value,
   },),);
   /**
-   Name the image carries.
+   Name field of the record.
    */
-  const name = ((typeof at({
+  const rawName = at({
     path: ['Name',],
     value,
-  },)) === 'string')
-    ? at({
-      path: ['Name',],
-      value,
-    },) as string
-    : '';
-  if ((typeof imageId) !== 'string') return undefined;
-  if (name === '') return undefined;
+  },);
+  /**
+   Name the image carries.
+   */
+  const name = ((typeof rawName) === 'string') ? rawName : '';
+  if ((typeof imageId) !== 'string') return NOT_AN_AWS_STORED_IMAGE;
+  if (name === '') return NOT_AN_AWS_STORED_IMAGE;
   /**
    Whether Amazon reports the image ready.
    */
@@ -214,8 +224,8 @@ export function awsStoredImageOfRecord(value: unknown,): AwsStoredImage | undefi
     name,
     tags,
   },);
-  if (facts === undefined)
-    return undefined;
+  if (facts === AWS_IMAGE_NOT_MVMS)
+    return NOT_AN_AWS_STORED_IMAGE;
   return {
     ...facts,
     ...diskSizeOf(value,),
@@ -240,6 +250,11 @@ export function awsStoredImageOfRecord(value: unknown,): AwsStoredImage | undefi
  @returns mvm's stored images
 
  @throws {@link AwsCallError} when Amazon refuses or answers no list
+
+ @example
+ ```ts
+ const images = await listAwsStoredImages('us-east-1');
+ ```
  */
 export async function listAwsStoredImages(region: string,): Promise<readonly AwsStoredImage[]> {
   /**
@@ -267,7 +282,7 @@ export async function listAwsStoredImages(region: string,): Promise<readonly Aws
        Stored image of this record, when it is mvm's.
        */
       const image = awsStoredImageOfRecord(record,);
-      return (image === undefined) ? [] : [image,];
+      return (image === NOT_AN_AWS_STORED_IMAGE) ? [] : [image,];
     },);
 }
 
@@ -278,7 +293,14 @@ export async function listAwsStoredImages(region: string,): Promise<readonly Aws
 
  @param imageId - Amazon id of the AMI
 
- @returns the stored image, absent when Amazon no longer holds it
+ @param signal - abort signal that stops the call
+
+ @returns the stored image, or {@link NO_AWS_STORED_IMAGE} when Amazon no longer holds it
+
+ @example
+ ```ts
+ const image = await describeAwsStoredImage({ imageId: 'ami-0123456789abcdef0', region: 'us-east-1' });
+ ```
  */
 export async function describeAwsStoredImage({
   imageId,
@@ -288,7 +310,7 @@ export async function describeAwsStoredImage({
   readonly imageId: string;
   readonly region: string;
   readonly signal?: AbortSignal;
-},): Promise<AwsStoredImage | undefined> {
+},): Promise<AwsStoredImage | typeof NO_AWS_STORED_IMAGE> {
   try {
     /**
      What `ec2 describe-images` answered.
@@ -311,14 +333,19 @@ export async function describeAwsStoredImage({
       value: answer,
       what: 'ec2 describe-images',
     },);
-    return (record === undefined) ? undefined : awsStoredImageOfRecord(record,);
+    if (record === undefined) return NO_AWS_STORED_IMAGE;
+    /**
+     Stored image of the record, when it is mvm's.
+     */
+    const image = awsStoredImageOfRecord(record,);
+    return (image === NOT_AN_AWS_STORED_IMAGE) ? NO_AWS_STORED_IMAGE : image;
   }
   catch (error: unknown) {
     if (isRefusedWith({
       code: 'InvalidAMIID.NotFound',
       error,
     },))
-      return undefined;
+      return NO_AWS_STORED_IMAGE;
     throw error;
   }
 }
@@ -332,6 +359,11 @@ export async function describeAwsStoredImage({
  @param region - region the image stands in
 
  @throws {@link AwsCallError} when Amazon refuses for another reason
+
+ @example
+ ```ts
+ await deleteAwsStoredImage({ image, region: 'us-east-1' });
+ ```
  */
 export async function deleteAwsStoredImage({
   image,
@@ -394,6 +426,11 @@ export async function deleteAwsStoredImage({
  @returns fresh images, the usable one, and what the sweep removed or failed to remove
 
  @throws Error when the image listing itself cannot be read
+
+ @example
+ ```ts
+ const state = await readAwsStoredImagesAt({ nowMs: Date.now(), region: 'us-east-1', rl });
+ ```
  */
 export async function readAwsStoredImagesAt({
   nowMs,
@@ -422,16 +459,12 @@ export async function readAwsStoredImagesAt({
    Fresh images kept as AWS records.
    */
   const fresh = atTime.fresh
-    .flatMap(function asAws(image,) {
-    return (image as AwsStoredImage).imageId === undefined ? [] : [image as AwsStoredImage,];
-  },);
+    .filter(isAwsStoredImage,);
   /**
    Expired images kept as AWS records.
    */
   const expired = atTime.expired
-    .flatMap(function asAws(image,) {
-    return (image as AwsStoredImage).imageId === undefined ? [] : [image as AwsStoredImage,];
-  },);
+    .filter(isAwsStoredImage,);
   /**
    Names of expired images removed.
    */
@@ -479,150 +512,3 @@ export async function readAwsStoredImagesAt({
 }
 
 //endregion Listing and removal
-
-//region Baking
-
-/**
- What one created image came to.
- */
-export type AwsCreatedImage = {
-  readonly imageName: string;
-  readonly imageId: string;
-  readonly snapshotIds: readonly string[];
-};
-
-/**
- Makes an image from one machine's disk, tagged with mvm's tags on both the AMI
- and its snapshot, and waits until Amazon reports the AMI available.
-
- @param digest - recipe digest put in the tag
-
- @param imageName - AMI name
-
- @param instanceId - source machine
-
- @param madeAtMs - time recorded in the tag
-
- @param region - region the machine stands in
-
- @param rl - logger
-
- @param signal - abort signal that stops the wait
-
- @param tags - tags applied to image and snapshot
-
- @returns the image id and snapshot ids
-
- @throws Error when Amazon refuses or does not report the image available before the deadline
- */
-export async function createAwsStoredImage({
-  digest,
-  imageName,
-  instanceId,
-  onCreated,
-  region,
-  rl,
-  signal,
-  tags,
-}: {
-  readonly digest: string;
-  readonly imageName: string;
-  readonly instanceId: string;
-  readonly onCreated?: (imageId: string,) => void;
-  readonly region: string;
-  readonly rl: {
-    readonly info: (message: string,) => void;
-    readonly debug?: (message: string,) => void
-  };
-  readonly signal?: AbortSignal;
-  readonly tags: readonly {
-    readonly Key: string;
-    readonly Value: string
-  }[];
-},): Promise<AwsCreatedImage> {
-  rl.info(`making the AWS dev-tools image ${imageName} from machine ${instanceId} in ${region}`,);
-  /**
-   What `ec2 create-image` answered.
-   */
-  const answer = await runAws({
-    args: [
-      'ec2',
-      'create-image',
-      '--instance-id',
-      instanceId,
-      '--name',
-      imageName,
-      '--description',
-      `mvm dev-tools image with recipe digest ${digest}`,
-      '--no-reboot',
-      '--tag-specifications',
-      JSON.stringify([
-        {
-          ResourceType: 'image',
-          Tags: tags,
-        },
-        {
-          ResourceType: 'snapshot',
-          Tags: tags,
-        },
-      ],),
-    ],
-    region,
-    ...((signal === undefined) ? {} : { signal, }),
-  },);
-  /**
-   Amazon's id of the new AMI.
-   */
-  const imageId = at({
-    path: ['ImageId',],
-    value: answer,
-  },);
-  if ((typeof imageId) !== 'string')
-    throw new AwsCallError('aws ec2 create-image answered no ImageId',);
-  onCreated?.(imageId,);
-  /**
-   When waiting for the image gives up.
-   */
-  const deadline = Date.now() + AWS_IMAGE_AVAILABLE_TIMEOUT_MS;
-  /**
-   Whether the bake has been interrupted.
-
-   @returns whether it has
-   */
-  function isAborted(): boolean {
-    return signal?.aborted === true;
-  }
-  for (;;) {
-    if (isAborted()) {
-      throw new Error(`the AWS dev-tools image bake was interrupted while waiting for ${imageId}`,);
-    }
-    // oxlint-disable-next-line no-await-in-loop -- one look at the image at a time
-    const found = await describeAwsStoredImage({
-      imageId,
-      region,
-      ...((signal === undefined) ? {} : { signal, }),
-    },);
-    if (isAborted()) {
-      throw new Error(`the AWS dev-tools image bake was interrupted while waiting for ${imageId}`,);
-    }
-    if ((found !== undefined) && Number.isFinite(found.madeAtMs,)) {
-      rl.info(`made the AWS dev-tools image ${imageName} (${imageId})`,);
-      return {
-        imageId,
-        imageName,
-        snapshotIds: found.snapshotIds,
-      };
-    }
-    if (Date.now() >= deadline) {
-      throw new Error(
-        `the AWS image ${imageId} was not available within ${String(AWS_IMAGE_AVAILABLE_TIMEOUT_MS,)}ms; remove it with mvm --backend aws remove-image ${imageName}`,
-      );
-    }
-    // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between image looks
-    await wait(((process.env
-      .MVM_AWS_RETRY_MS
-      ?? '') === '') ? IMAGE_POLL_MS : awsRetryMs(),);
-  }
-}
-
-//endregion Baking
