@@ -288,7 +288,7 @@ impl Card {
             // ```
             let ahead = seen.asked[seen.served..]
                 .iter()
-                .filter(|measuring| return **measuring)
+                .filter(|asked_measuring| return **asked_measuring)
                 .count();
             seen.ahead.push(ahead);
         }
