@@ -34,11 +34,11 @@ const LICENSE_FILE = 'LICENSE';
 /**
  The files `pnpm pack` puts in a tarball whatever the manifest's `files` says.
  */
-const FILES_EVERY_TARBALL_MAY_HOLD: readonly string[] = [
+const FILES_EVERY_TARBALL_MAY_HOLD: ReadonlySet<string> = new Set([
   MANIFEST_FILE,
   LICENSE_FILE,
   'README.md',
-];
+],);
 
 //region Reading folders
 
@@ -395,7 +395,7 @@ export async function sourceDifferences(
    */
   const packedFiles = await filesUnder({ folder: unpacked, },);
   if (packedFiles.every(function isAlwaysThere(file: string,): boolean {
-    return FILES_EVERY_TARBALL_MAY_HOLD.includes(file,);
+    return FILES_EVERY_TARBALL_MAY_HOLD.has(file,);
   },))
     throw new Error('The tarball holds no file of the package beside its manifest, license and README, so nothing here can show that the tests ran against what is published.',);
   /**
