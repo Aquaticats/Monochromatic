@@ -43,60 +43,41 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T07:36-05:00.
-as of 2026-12-25T08:33-05:00.
-as of 2026-12-25T10:30-05:00.
+as of 2026-12-25T11:26-05:00.
 
 With a writer:
 
-- `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
-  the releases of the IDE and the music player.
-  Built;
-  a second look found four cases in which an older pass beat a newer red
-  (2026-12-25).
-  They are mended;
-  its last run is on GitHub.
-  When no run on `main` proves the commit,
-  the release starts the push checks for it itself,
-  because of 120 player commits a run on `main` would have proven 13.
-- the seventh bundle,
-  on `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
-  the last two commands no test started,
-  every public package in the list of `npm-publish.yml`,
-  the last shell steps over the limit,
-  and the disk counts of `backup-path/cli` and `fy/cli`.
-- `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
-  four container tests of the scanner build on an image that only one computer has.
-- `perf/environment-launcher-starts-from-one-bundled-file`:
-  a start of `launcher` opens 74 source files of ours,
-  and took 126 to 138 ms where its bundle took 46 and an empty Node 25
-  (measured in turns on 2026-12-25).
-- `test/multi-how-fast-a-window-shows-its-first-picture`.
-- `test/fs-id-cli-counts-the-disk-work-of-a-question`,
-  then the same for `terminal-exec/cli`,
-  `dependency-catalog/cli-tighten` and `file-enforcer/cli`.
-- `ci/multi-apt-asks-only-ubuntus-own-lists`:
-  (measured in turns on 2026-12-25);
-  with the disk count of `terminal-exec/cli`.
-- the tenth bundle,
-  on `test/wg-cli-allowedips-counts-the-disk-work-of-a-start`:
-  the speed tests of the windows take their turns through `package/speed-comparison-in-turns/core-rust`,
-  and the disk counts of `wg/cli-allowedips` and `page-weight/cli`.
-- a growth test for `forbidden-strings/cli`,
-  which waits for the growth check to measure again before it fails;
-  speed tests for the Pi plugins and for four lint plugins;
-  and the fuzz runs no job starts,
+- `build/multi-a-test-task-builds-what-its-tests-read`:
+  112 of 140 packages whose unit tests read their own built files do not build them first,
+  so outside CI a test can judge an older build and be green or red for it.
+- `refactor/cargo-shadow-cli-two-files-under-the-length-limit`
+  and `refactor/file-enforcer-core-rust-the-shell-path-kind-under-the-length-limit`.
+- `fix/test-harness-core-expect-the-growth-check-measures-again-before-it-fails`:
+  the TypeScript sibling of the Rust growth check.
+- speed tests for the DSH plugins,
+  four lint plugins,
+  the forked libraries and thirteen small ones;
+  those of the Pi plugins are written,
+  and their comparison is being made to leave out the time Pi itself takes to load.
+- `perf/monorepo-task-core-exec-the-two-slowest-test-files-no-longer-hold-up-the-suite`:
+  one file takes 218 of the 250 seconds of the suite of `core-exec`.
+- `perf/monorepo-task-core-exec-the-tests-fetch-the-history-of-main-alone`:
+  its job fetches 3,351 branches first,
+  in a step of 76 to 110 s.
+- `fix/multi-the-last-three-downloads-try-again-after-a-lost-connection`.
+- the fuzz runs no job starts,
   every night
-  (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`).
+  (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`):
+  the check stands and was shown green and red;
+  the whole set is being measured.
 - `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
-  eight tests of `cargo-shadow/cli` run nowhere in CI.
-  One lacked the `io` controller,
-  which GitHub's runner does not give its user;
-  it runs and passes since the branch asks for it (run 51799019550).
-  The other seven may not move a process into their scope there;
-  why,
-  and how they can,
-  is with a second writer.
+  eight tests of `cargo-shadow/cli` run nowhere in CI,
+  and the check that leaves them out is green.
+  They need the `io` controller and a place inside the account's own control groups,
+  which a step of a workflow does not have.
+  The branch starts the suite as a service of the runner's user manager:
+  all 1,745 tests ran and passed (run 51808816372).
+  The code that only printed the diagnosis is being taken out before it lands.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
@@ -132,17 +113,31 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **What is red on `main` on the morning of 2026-12-25**,
-  by runs 51775608627 (06:09) and 51777932276 (06:28):
-  the lock check,
-  for four crates of the secret store whose publisher or repository changed
-  (reviewed;
-  the exceptions wait for the owner)
-  and two versions too young until 16:22 of that day;
-  and the tests of `mvm/cli`,
-  which need nearly all of their 1,200 seconds and are being halved in the session that owns them.
-  Everything else that was red there is mended on `main` since;
-  no run has shown it yet.
+- **What is red on `main`**,
+  by its whole run 51808759454 (started 2026-12-25T10:41-05:00):
+  - the lock check,
+    for four crates of the secret store whose publisher or repository changed
+    (reviewed;
+    the exceptions wait for the owner);
+  - fifteen findings of the repository's linter in Rust files,
+    most of them files over 300 lines of code:
+    those of `cargo-shadow` and `file-enforcer` have a writer here,
+    those of `chromapm` and the Git wrapper are with the session that owns them,
+    those of the music player with its own;
+  - the tests of `mvm/cli`,
+    stopped after 1,200 seconds,
+    the ledger of container starts and two lines of Oxlint,
+    all three with the session that owns `mvm`;
+  - small causes in seven packages,
+    mended on `main` since 2026-12-25T12:01-05:00.
+- **A whole push run of `main` takes 60 minutes**
+  (51794405876 and 51801349578)
+  where the three before took 77 to 80.
+  Pushes that arrive meanwhile wait,
+  and only the newest of them gets a run:
+  193 of the newest 200 runs were replaced that way without starting.
+  Smaller checkouts were measured and dropped
+  ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
 - **A lock file can be written without anyone asking for the age or the publisher of a crate**,
   on this computer:
   an agent's shell finds `/usr/bin/cargo` before our shadow of it,
@@ -312,6 +307,25 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `git-policy-cli` 0.6.1-alpha.143,
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
+- **The music player cannot be released today**:
+  one test of the app fails on macOS
+  (run 51723983874,
+  `folders_read_ahead_tests.rs`),
+  and every other platform passed in that dry run.
+  With the session that owns the app.
+- **The pnpr registry gets every package version after a build alone**
+  (`package/config/pnpr/src/publish-planned-package.ts`).
+  In work.
+- **The two product releases publish only after the push checks passed their suites**
+  ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+  Still open:
+  nobody runs the IDE's tests that need a graphics card or the `gui` feature,
+  or its `bin/` tests,
+  the player's `test.e2e`,
+  `test.release` and Android device tests,
+  or any test on ARM64 Linux with glibc,
+  though both releases ship ARM64 Linux files.
+  No real release has passed the gate yet.
 - **No single dry run of the music player has passed on every platform at one commit.**
   The test that failed on macOS is mended:
   a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);
@@ -327,26 +341,14 @@ Found by a review on 2026-12-24 and confirmed at the source.
   65 of them were the push checks,
   which tested nearly every package,
   and 12 a wait for a machine.
-- **The music player's Linux and Android files ship without their suites**;
-  Windows,
-  macOS and Alpine run theirs.
-  Open.
-- **The IDE is released without its suites.**
-  The owner,
-  on 2026-12-25 at about 04:12,
-  asked whether a release goes out only after its tests have passed on exactly that commit:
-  "Wait for the tests".
-  In work,
-  with the music player's.
-- **The files of a release can be fetched before its tests ended.**
-  The builds upload them as artifacts of the workflow run,
-  the APK signed with the release key among them,
-  and this repository is public.
-  They stay for seven days,
-  also when the release is refused.
-  Nothing is attested,
-  tagged or released from them.
-  Open.
+- **A release of the IDE or the music player publishes only when the push checks passed its commit**,
+  since 2026-12-25T10:37-05:00
+  ([how, and what nobody runs](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+  When no run has tested the commit,
+  the release has it tested.
+  Dry runs of both showed it,
+  one proven and one refused;
+  no real release has.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
@@ -430,7 +432,7 @@ and names each one it left out.
   `crate-release/cli`,
   `test-container/core` and one program of `terminal/app`.
   Every download of `core-exec` tries again since 2026-12-25T10:00-05:00.
-  Open.
+  In work.
 - **Every start of a built command reads its own sources again**,
   to notice that it is stale:
   23 files before `terminal-exec` opens a terminal,

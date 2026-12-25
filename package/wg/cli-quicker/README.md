@@ -1527,6 +1527,9 @@ and a test fails if one appears in either wg package.
    `release-assets.githubusercontent.com`,
    `index.crates.io` and `static.crates.io`.
    A test scans those sources and fails when a host appears there that the list lacks.
+   `s3.amazonaws.com` is named there and stays in the tunnel:
+   anybody's storage is read under that name,
+   so the exemption would reach far beyond updates.
 4. The model provider hosts of Pi:
    Traffic to the hosts in `src/provider-hosts.data.ts` bypasses the tunnel for every program,
    browsers included,

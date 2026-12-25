@@ -79,6 +79,14 @@ impl Scan {
                 waiting.push(answer);
             }
         });
+        // Under Wine, joining the service's threads hangs in WaitForSingleObject once a thread was
+        // parked in std's channel wait; the three tests that finish after the feed thread ends drop
+        // the last handle at exit. Keeping one handle for the test process lets them finish without
+        // that join; Windows and the other systems still join on drop.
+        if crate::wine_for_tests::runs_under_wine() {
+            let running = service().expect("the service is installed");
+            let _kept_alive = Box::leak(Box::new(running));
+        }
         wire_route(&app);
         app.invoke_open_search();
         assert_eq!(app.get_route(), Route::Search.to_int());

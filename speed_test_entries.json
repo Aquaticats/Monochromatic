@@ -263,9 +263,6 @@
   "package/fix-packages-after-copying-a-folder/core-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/forbidden-strings/cli": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
-  },
   "package/forbidden-strings/core": {
     "test-still-to-be-written": "a restricted regular-expression engine over large input; its growth test is still to be written."
   },
