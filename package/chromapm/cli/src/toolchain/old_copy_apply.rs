@@ -24,14 +24,6 @@
 
 /// Imports `Context` from `super::context`.
 use super::context::Context;
-/// Imports the lines and labels an old copy or an older managed copy is reported with.
-use super::words_about_an_old_copy::{
-    failure_label,
-    kept_warning,
-    loser_copy_kept_by_processes,
-    loser_kept_warning,
-    loser_label,
-};
 /// Imports `atomic_symlink` from `super::install_support`.
 use super::install_support::atomic_symlink;
 /// Imports `is_executable` from `super::layout`.
@@ -55,6 +47,14 @@ use super::old_copy_places::links_to_copy;
 use super::old_copy_remove::{
     remove_copy,
     remove_version,
+};
+/// Imports the lines and labels an old copy or an older managed copy is reported with.
+use super::words_about_an_old_copy::{
+    failure_label,
+    kept_warning,
+    loser_copy_kept_by_processes,
+    loser_kept_warning,
+    loser_label,
 };
 
 /// Imports the running processes of this account that execute or map a copy,
@@ -86,7 +86,6 @@ pub struct OldCopyOutcome {
     /// `install` counts these as failures.
     pub failed: Vec<(String, String)>,
 }
-
 
 /// Re-points one link,
 /// recording the line or the failure under `label`.
@@ -185,7 +184,6 @@ fn apply_plan(
         Err(message) => outcome.failed.push((failure_label(plan), message)),
     }
 }
-
 
 /// What:
 /// Applies the plan for the older managed copies of one tool in one root:

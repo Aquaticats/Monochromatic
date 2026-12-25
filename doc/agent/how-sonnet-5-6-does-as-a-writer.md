@@ -1749,6 +1749,70 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The release suite and the smoke test on Alpine, 2026-12-24
+
+- **Asked:**
+  two failures seen only on GitHub.
+- **Time:**
+  about 159 minutes,
+  509 tool calls,
+  a history of 366,000 tokens.
+- **Done:**
+  it asked whether the sound or only its log line was missing,
+  and found the test's first song to have no sound at all.
+  The container tasks mount the whole folder now,
+  so a new crate needs no line.
+- **Report against diff:**
+  it says what a rootful container does not show,
+  and that arm64 was not tried.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  well past the size at which a run is to be handed over.
+
+### The deck as a round button on Android, 2026-12-24
+
+- **Asked:**
+  the desktop's design,
+  and the owner's choices made while it ran.
+- **Time:**
+  about 150 minutes in three runs,
+  a history of up to 284,000 tokens each.
+- **Done:**
+  every rule was seen failing without its code,
+  and nothing of the motion lays the page out again.
+- **Report against diff:**
+  it lists what a tap or a screen reader does not do.
+- **Found by the session:**
+  the opened controls stood as a floating card in the middle of the window,
+  which the owner turned down at first sight:
+  they belong where the deck always stands.
+  The brief of the session had said "at the bottom" and no more.
+- **Rounds:**
+  two hand-overs.
+
+### The media keys on the Mac, 2026-12-24
+
+- **Asked:**
+  the controls to be tried without a key pressed or a panel looked at.
+- **Time:**
+  about 40 minutes,
+  376 tool calls,
+  a history of 314,000 tokens.
+- **Done:**
+  it called the registered commands from inside the player,
+  found that a position that is none ends the program,
+  and mended it with a test seen failing without each part.
+- **Report against diff:**
+  it opens its report with its own breach.
+- **Found by the session:**
+  its trial left a visible window on the owner's screen for minutes,
+  since a signed build ignored what hid it.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### The media keys on Windows, 2026-12-24
 
 - **Asked:**

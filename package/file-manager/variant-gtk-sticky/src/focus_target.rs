@@ -1,15 +1,15 @@
 //! Finding the widget a pane focuses when keyboard navigation lands on it.
 
 /// What:
-///  imports GTK widget-extension traits.
-/// Why:
-///  the search reads children and CSS classes through prelude methods.
-use gtk4::prelude::*;
-/// What:
 ///  imports the base widget type.
 /// Why:
 ///  the focus target is looked up from the pane container widget.
 use gtk4::Widget;
+/// What:
+///  imports GTK widget-extension traits.
+/// Why:
+///  the search reads children and CSS classes through prelude methods.
+use gtk4::prelude::*;
 
 /// What:
 ///  imports the focus-target class name.

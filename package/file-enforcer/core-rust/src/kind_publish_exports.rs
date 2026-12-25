@@ -13,6 +13,8 @@
 //! function publishExportsRule(manifests: string[]): Rule
 //! ```
 
+/// Imports `Diagnostic` from `crate::diagnostic`.
+use crate::diagnostic::Diagnostic;
 /// Imports `Comparable` from `crate::json_compare`.
 use crate::json_compare::Comparable;
 /// Imports `JsonText`,
@@ -29,8 +31,6 @@ use crate::kind_json_keys::{
     MANIFEST_BYTES_MAX,
     not_jsonc,
 };
-/// Imports `Diagnostic` from `crate::diagnostic`.
-use crate::diagnostic::Diagnostic;
 /// Imports `EntryKind` from `crate::real_fs`.
 use crate::real_fs::EntryKind;
 /// Imports `Change`,
@@ -162,7 +162,7 @@ fn root_not_an_object(
 /// function exportsWithoutSource(exports: Record<string, unknown>): Record<string, unknown>
 /// ```
 fn exports_without_source(
-    exports: &serde_json::Map<String, serde_json::Value>,
+    exports: &serde_json::Map<String, serde_json::Value>
 ) -> serde_json::Map<String, serde_json::Value> {
     let mut filtered = serde_json::Map::new();
     for (key, value) in exports {
@@ -191,13 +191,13 @@ fn with_publish_config(
     document: &JsonText,
     wanted: &serde_json::Value,
 ) -> Result<String, Diagnostic> {
-    let Some(publish_node) = document.node(&["publishConfig".to_string(),]) else {
+    let Some(publish_node) = document.node(&["publishConfig".to_string()]) else {
         return Err(Diagnostic::new(
             "manifest-invalid",
             "publishConfig disappeared during planning",
         ));
     };
-    if let Some(existing) = document.node(&["publishConfig".to_string(), "exports".to_string(),]) {
+    if let Some(existing) = document.node(&["publishConfig".to_string(), "exports".to_string()]) {
         if existing.json_value().as_ref() == Some(wanted) {
             return Ok(String::new());
         }
@@ -246,12 +246,13 @@ fn transform(
             root.shape(),
         ));
     }
-    if document.node(&["private".to_string(),])
+    if document
+        .node(&["private".to_string()])
         .is_some_and(|node| return node.comparable() == Comparable::Bool(true))
     {
         return unchanged(text);
     }
-    let Some(exports_node) = document.node(&["exports".to_string(),]) else {
+    let Some(exports_node) = document.node(&["exports".to_string()]) else {
         return unchanged(text);
     };
     let Some(exports_value) = exports_node.json_value() else {
@@ -259,16 +260,19 @@ fn transform(
             "manifest-invalid",
             &format!("{manifest}: exports holds text a JSON value cannot hold"),
         )
-        .with_path(manifest),);
+        .with_path(manifest));
     };
     let Some(exports_object) = exports_value.as_object() else {
         return unchanged(text);
     };
-    if !exports_object.keys().any(|key| return is_source_subpath(key)) {
+    if !exports_object
+        .keys()
+        .any(|key| return is_source_subpath(key))
+    {
         return unchanged(text);
     }
-    let wanted = serde_json::Value::Object(exports_without_source(exports_object,));
-    let Some(publish_node) = document.node(&["publishConfig".to_string(),]) else {
+    let wanted = serde_json::Value::Object(exports_without_source(exports_object));
+    let Some(publish_node) = document.node(&["publishConfig".to_string()]) else {
         // A manifest without publishConfig gains one object member before the exports override.
         let Some(with_config) = document.with_member(&root, "publishConfig", "{}") else {
             return unchanged(text);
@@ -291,14 +295,13 @@ fn transform(
         ));
     }
     let edited = if let Some(existing) =
-        document.node(&["publishConfig".to_string(), "exports".to_string(),])
+        document.node(&["publishConfig".to_string(), "exports".to_string()])
     {
         if existing.json_value().as_ref() == Some(&wanted) {
             return unchanged(text);
         }
         document.replaced_with_json(&existing, &wanted)
-    }
-    else {
+    } else {
         match document.with_member_json(&publish_node, "exports", &wanted) {
             Some(edited) => edited,
             None => return unchanged(text),
