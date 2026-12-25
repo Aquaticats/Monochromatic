@@ -18,6 +18,7 @@ import type {
 } from './document.ts';
 import { renderValueNode, } from './emit-value-node.ts';
 import { encodeKey, } from './keys.ts';
+import { headerKeysOf, } from './path.ts';
 import type { TomlEditState, } from './types.ts';
 
 /**
@@ -334,11 +335,11 @@ function emitTable(
     },)
     .join('',);
   /**
-   Encoded dotted header path.
+   Encoded dotted header path, without the indices of outer array elements.
    */
-  const seg = table.headerSegments
+  const seg = headerKeysOf({ headerSegments: table.headerSegments, },)
     .map(function eachSeg(s,) {
-      return encodeKey({ key: String(s,), },);
+      return encodeKey({ key: s, },);
     },)
     .join('.',);
   /**
