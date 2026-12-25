@@ -163,10 +163,10 @@ pub(crate) async fn settle_all_awaiting(
 }
 
 /// What:
-///  `settle_all_awaiting` with the last try's answer written into a failed relink record.
+///  `settle_all_awaiting` with the last try's answer written into a failed record.
 /// Why:
-///   A relink the handler itself gives up on has an answer no recovery pass will write into its record,
-///  so the settlement that moves it to `failed` writes that answer into the same record.
+///   A record the handler itself gives up on has an answer no recovery pass will write into its record,
+///  so the settlement that moves it to `failed` writes that answer and time into the same record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

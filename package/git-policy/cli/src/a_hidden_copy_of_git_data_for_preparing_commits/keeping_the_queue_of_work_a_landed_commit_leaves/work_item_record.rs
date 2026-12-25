@@ -282,7 +282,7 @@ impl WorkItem {
             fields.insert(String::from("transport"), Value::from(true));
         }
         // What: an answer the last try gave, when there is one to keep in the record.
-        // Why:  a failed relink names why it failed here so the record itself answers after its worktree is gone.
+        // Why:  a failed record names why it failed here so the record itself answers after its worktree is gone.
         // In TS: `if (lastFailure !== undefined) fields.lastFailure = lastFailure;`
         if let Some(reason) = last_failure {
             fields.insert(String::from(LAST_FAILURE_FIELD), Value::from(reason));

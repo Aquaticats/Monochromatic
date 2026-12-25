@@ -3,7 +3,7 @@
 //! move its claim to `done` or to another state,
 //! start the claim's lease again,
 //! how long the oldest pending item has waited,
-//! keep the last try's answer in a failed relink's record,
+//! keep the last try's answer and time in a failed record,
 //! and who a recovery tells about an item it gives up on.
 //! Why:
 //!  A settlement reaches only the claim it was made for,

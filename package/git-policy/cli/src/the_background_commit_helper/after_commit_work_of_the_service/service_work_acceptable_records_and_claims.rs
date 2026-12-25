@@ -23,7 +23,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     Claimed,
     WorkItem,
 };
-/// Import the writer that puts a failed relink's answer into its own record.
+/// Import the writer that puts a failed record's answer and time into its own record.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
     name_the_last_failure,
     name_the_note,
