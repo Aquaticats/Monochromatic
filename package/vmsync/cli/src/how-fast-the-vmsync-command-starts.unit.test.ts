@@ -49,7 +49,7 @@ const VM_CPUS = 4;
 /**
  Disk size in bytes of the invented VM: two GiB.
  */
-const VM_DISK_SIZE_BYTES = 2 * 1_024 ** 3;
+const VM_DISK_SIZE_BYTES = 2 * (1_024 ** 3);
 
 /**
  Config the fixture writes for its one managed VM.
