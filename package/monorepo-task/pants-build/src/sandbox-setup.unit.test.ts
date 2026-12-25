@@ -24,13 +24,17 @@ import {
   countDiskWork,
 } from '@monochromatic-dev/test-harness-core/ts/count-disk-work-of-a-run.ts';
 import {
+  readdir,
+  readFile,
   readlink,
   realpath,
   rm,
+  stat,
 } from 'node:fs/promises';
 import {
   dirname,
   join,
+  matchesGlob,
 } from 'node:path';
 import {
   pathToFileURL,
@@ -233,9 +237,158 @@ async function countedSetup(entries: number,): Promise<{
   };
 }
 
+/**
+ The repository this package is in.
+ */
+const REPOSITORY = join(
+  import.meta.dirname,
+  '../../../..',
+);
+
+/**
+ The files the packages of the lockfile load out of the checkout: what each folder a locked package links into ships,
+ and its manifest.
+
+ @returns the files, from the repository root
+ */
+async function filesLoadedOutOfTheCheckout(): Promise<readonly string[]> {
+  /**
+   The lockfile's lines from its `snapshots` table on.
+   */
+  const lines = (await readFile(
+    join(
+      REPOSITORY,
+      'pnpm-lock.yaml',
+    ),
+    'utf8',
+  ))
+    .split('\nsnapshots:\n',)
+    .at(-1,)
+    ?.split('\n',)
+    ?? [];
+  /**
+   Folders a locked package links into.
+   */
+  const folders = new Set(lines
+    .filter(function isLink(line,): boolean {
+      return line.includes(': link:',);
+    },)
+    .map(function folderOf(line,): string {
+      return line.slice(line.indexOf(': link:',) + ': link:'.length,);
+    },),);
+  /**
+   What each folder ships.
+   */
+  const shipped = await Promise.all([...folders,].map(async function filesOf(folder,): Promise<readonly string[]> {
+    /**
+     The linked package's manifest.
+     */
+    const { files, } = JSON.parse(await readFile(
+      join(
+        REPOSITORY,
+        folder,
+        'package.json',
+      ),
+      'utf8',
+    ),) as { readonly files: readonly string[]; };
+    /**
+     Each shipped entry, a folder as the files under it.
+     */
+    const entries = await Promise.all(files
+      .filter(function isLoaded(entry,): boolean {
+        return entry !== 'LICENSES';
+      },)
+      .map(async function expanded(entry,): Promise<readonly string[]> {
+        /**
+         The entry on disk.
+         */
+        const path = join(
+          REPOSITORY,
+          folder,
+          entry,
+        );
+        return (await stat(path,)).isDirectory()
+          ? (await readdir(path,)).map(function below(name,): string {
+            return join(
+              folder,
+              entry,
+              name,
+            );
+          },)
+          : [join(
+            folder,
+            entry,
+          ),];
+      },),);
+    return [
+      join(
+        folder,
+        'package.json',
+      ),
+      ...entries.flat(),
+    ];
+  },),);
+  return shipped.flat();
+}
+
+/**
+ The patterns the root `BUILD` file lists for one of its `files` targets.
+
+ @param name - target name
+
+ @returns its patterns
+ */
+async function rootPatternsOf(name: string,): Promise<readonly string[]> {
+  /**
+   What follows the target's name, to the end of the target.
+   */
+  const target = (await readFile(
+    join(
+      REPOSITORY,
+      'BUILD',
+    ),
+    'utf8',
+  ))
+    .split(`name="${name}",`,)
+    .at(1,)
+    ?.split('\n)',)
+    .at(0,)
+    ?? '';
+  return target.split('"',)
+    .filter(function isQuoted(_part, at,): boolean {
+      return (at % 2) === 1;
+    },);
+}
+
 await describe({
   name: '',
   children: [
+    describe({
+      name: 'what a sandboxed step is cached by',
+      children: [
+        it({
+          name: 'holds every file the packages of the lockfile load out of the checkout',
+          fn: async () => {
+            /**
+             The files, and the patterns of what every sandboxed step is given.
+             */
+            const [loaded, patterns,] = await Promise.all([
+              filesLoadedOutOfTheCheckout(),
+              rootPatternsOf('sandbox_root_inputs',),
+            ],);
+            expect(loaded.length,).toBeGreaterThan(0,);
+            expect(loaded.filter(function isMissed(path,): boolean {
+              return !patterns.some(function holds(pattern,): boolean {
+                return matchesGlob(
+                  path,
+                  pattern,
+                );
+              },);
+            },),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
     describe({
       name: 'the folder a store dependency is linked to',
       children: [
