@@ -278,7 +278,7 @@ fn doctor_lists_configured_hooks_and_notes_the_retired_key() {
     let outcome = run_commit(
         &fixture,
         repo.as_path(),
-        &["monochromatic-git-policy-cli", "doctor"],
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
     );
     assert_eq!(outcome.code, Some(1), "{}", stderr_of(&outcome));
     assert!(
@@ -310,7 +310,7 @@ fn doctor_names_the_inert_index_lock_and_landing_keys() {
     let outcome = run_commit(
         &fixture,
         repo.as_path(),
-        &["monochromatic-git-policy-cli", "doctor"],
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
     );
     assert_eq!(outcome.code, Some(0), "{}", stderr_of(&outcome));
     let stderr: String = stderr_of(&outcome);

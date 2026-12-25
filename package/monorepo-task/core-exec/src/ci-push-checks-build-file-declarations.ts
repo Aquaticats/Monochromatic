@@ -276,8 +276,8 @@ export type BuildDeclaration = {
    */
   readonly name: string;
   /**
-   Its text without comments, each run of blanks between two pieces as one space, so that two declarations that differ
-   only in their layout or their comments read the same.
+   Its words, marks and strings with one space between every two, without comments and without the comma that may close a
+   list or the call, so that two declarations that differ only in their layout or their comments read the same.
    */
   readonly text: string;
   /**
@@ -361,30 +361,13 @@ function declarationAt({
    */
   const kept = new Map<string, string>();
   /**
-   Where the reader stands, how many levels are open, the argument whose value comes next, and whether blanks or a
-   comment came after the last piece.
+   Where the reader stands, how many levels are open and the argument whose value comes next.
    */
   const walk = {
     at: opened + 1,
     depth: 1,
     argument: '',
-    parted: false,
   };
-  /**
-   Adds one piece, apart from the one before it when something parted them.
-
-   @param piece - the word, mark or string
-
-   @example
-   ```ts
-   add('name');
-   ```
-   */
-  function add(piece: string,): void {
-    if (walk.parted) pieces.push(' ',);
-    pieces.push(piece,);
-    walk.parted = false;
-  }
   while (walk.depth > 0) {
     if (walk.at >= text.length) return NOTHING_FOUND;
     /**
@@ -392,12 +375,10 @@ function declarationAt({
      */
     const character = text.charAt(walk.at,);
     if (BLANKS.includes(character,)) {
-      walk.parted = true;
       walk.at += 1;
       continue;
     }
     if (character === '#') {
-      walk.parted = true;
       walk.at = endOfLine({
         text,
         at: walk.at,
@@ -413,7 +394,7 @@ function declarationAt({
         at: walk.at,
       },);
       if (!read.present) return NOTHING_FOUND;
-      add(text.slice(
+      pieces.push(text.slice(
         walk.at,
         read.value
           .end,
@@ -448,7 +429,7 @@ function declarationAt({
         walk.at,
         end,
       );
-      add(word,);
+      pieces.push(word,);
       walk.argument = (walk.depth === 1) && ((word === 'name') || (word === 'environment')) ? word : '';
       walk.at = end;
       continue;
@@ -456,13 +437,19 @@ function declarationAt({
     if (OPENING.includes(character,)) walk.depth += 1;
     else if (CLOSING.includes(character,)) walk.depth -= 1;
     if (character !== '=') walk.argument = '';
-    add(character,);
+    // A comma before the end of a list, or of the call, says nothing. Before the end of an inner round bracket it makes a
+    // tuple of one, so there it stays.
+    if (((character === ']')
+      || (character === '}')
+      || ((character === ')') && (walk.depth === 0)))
+      && (pieces.at(-1,) === ',')) pieces.pop();
+    pieces.push(character,);
     walk.at += 1;
   }
   /**
    The declaration's text.
    */
-  const own = pieces.join('',);
+  const own = pieces.join(' ',);
   /**
    The environment it names, which `pants.toml` spells as a target of the root.
    */

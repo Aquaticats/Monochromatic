@@ -126,14 +126,6 @@ import androidx.compose.ui.unit.dp
 // ```
 import dev.monochromatic.musicplayer.core.PaneClearance
 
-// What:     `import dev.monochromatic.musicplayer.core.leftPaneClearance` is the rule that answers that distance.
-// Why:      The overlay reads the same rules the panes' rows and the deck read, so they cannot disagree.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { leftPaneClearance } from "dev.monochromatic.musicplayer/core/PaneClearance";
-// ```
-import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.rightPaneClearance
 
 // What:     `internal val FEEDBACK_DECK_GAP: Dp = 16.dp` is the distance between the overlay's bottom edge and the top
@@ -230,8 +222,6 @@ private fun Modifier.liftedAsFarAsTheMessagesFit(lift: Dp, statusBar: WindowInse
  * @param deckHeightDp height of what stands at the bottom of one column, the deck or the round button, or zero
  * @param unfolded whether the window draws the two-pane layout
  * @param creaseWidthPx width of the window's vertical crease in physical pixels, or null when it has none (D110)
- * @param inFoldersPane whether two panes put the messages in the other one, the left, for a sentence that has to
- *     keep clear of something in the middle of the window
  * @param content draws the messages the queue holds
  */
 @Composable
@@ -239,7 +229,6 @@ internal fun BoxScope.feedbackOverlayPlacement(
     deckHeightDp: Dp,
     unfolded: Boolean,
     creaseWidthPx: Float?,
-    inFoldersPane: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // What:     `if (..) a else b` yields one of two modifier chains.
@@ -248,22 +237,18 @@ internal fun BoxScope.feedbackOverlayPlacement(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const style = unfolded ? paneStyle(inFoldersPane) : columnStyle(deckHeight);
+    // const style = unfolded ? rightPaneStyle(crease) : columnStyle(deckHeight);
     // ```
     /** Where the container stands and what it keeps free around the messages. */
     val place: Modifier = if (unfolded) {
         /** Physical pixels per dp. */
         val density: Float = LocalDensity.current.density
-        /** Clearance of the chosen pane on the side of the crease. */
-        val clearance: PaneClearance = if (inFoldersPane) {
-            leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density)
-        } else {
-            rightPaneClearance(creaseWidthPx = creaseWidthPx, density = density)
-        }
+        /** Clearance of the right pane on the side of the crease. */
+        val clearance: PaneClearance = rightPaneClearance(creaseWidthPx = creaseWidthPx, density = density)
         Modifier
             .fillMaxWidth(PANE_SHARE)
             .testTag(FEEDBACK_OVERLAY_TAG)
-            .align(if (inFoldersPane) Alignment.BottomStart else Alignment.BottomEnd)
+            .align(Alignment.BottomEnd)
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
             .padding(
                 start = maxOf(FEEDBACK_EDGE_INSET, clearance.startDp.dp),

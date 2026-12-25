@@ -67,7 +67,7 @@ const l = tagged({ tag: 'mvm', },);
 
  @example
  ```ts
- allProvidersFullBody({ name: 'dev-01', refusals: ['local: 61% CPU'] });
+ allProvidersFullBody({ name: 'dev-01', refusals: ['local: no room'] });
  ```
  */
 export function allProvidersFullBody({

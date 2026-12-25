@@ -403,13 +403,16 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-static-changed-v4`,
+    marker: `${MARKER_MASTHEAD}-static-changed-v5`,
     reads: [
       '**/*.md',
       '**/*.mdx',
       '**/*.rs',
       '**/*.yml',
       '**/*.yaml',
+      '**/monochromatic-lint.config.jsonc',
+      '**/layout-allow-list/*.txt',
+      'chromapm.lock.json',
     ],
     wholeTree: false,
     alwaysRun: true,
@@ -581,6 +584,8 @@ const RUST_LINT_CHECKS: readonly PushCheck[] = [
     reads: [
       'package/',
       'chromapm.lock.json',
+      // An entry that leaves a crate's code for another system unlinted, so removing it lints that crate again.
+      'unit_test_exempt_packages.json',
     ],
     wholeTree: false,
     alwaysRun: false,

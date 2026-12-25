@@ -33,7 +33,6 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::{
-    filesystem_path,
     shown_repository_path,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::{
@@ -55,10 +54,9 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     copy_worker_count,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_left_out_paths::{
-    lies_within_any,
-    names_private_stage,
     nested_under,
     source_exclusions,
+    the_roots_a_copy_walks,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;
@@ -258,21 +256,12 @@ fn stage_into(
 ) -> Result<StagedSnapshot, WorktreeCopyError> {
     let excluded_source_roots: Vec<PathBuf> =
         source_exclusions(source_root, registered_roots, stage_container);
-    let mut candidate_roots: Vec<Vec<u8>> = Vec::new();
-    for repository_path in git_selected {
-        if names_private_stage(repository_path.as_slice())
-            || prune.skips_path(repository_path.as_slice())
-        {
-            continue;
-        }
-        let Ok(source_path) = filesystem_path(source_root, repository_path.as_slice()) else {
-            continue;
-        };
-        if lies_within_any(source_path.as_path(), excluded_source_roots.as_slice()) {
-            continue;
-        }
-        candidate_roots.push(repository_path);
-    }
+    let candidate_roots: Vec<Vec<u8>> = the_roots_a_copy_walks(
+        source_root,
+        git_selected,
+        excluded_source_roots.as_slice(),
+        prune,
+    );
     let started: std::time::Instant = std::time::Instant::now();
     let mut left_out: LeftOut = LeftOut::default();
     let entries: Vec<WorktreeCopyEntry> = collect_pruned_manifest(

@@ -66,6 +66,9 @@
 //! - `service_index_unheld_removal.rs`:
 //!   the removal of an index lock that no process holds and no Git lock PID file stands behind,
 //!   on a proof written to the service journal.
+//! - `removing_a_dead_lock_before_a_command_begins.rs`:
+//!   the one look a forwarded command takes at a lock that stands before it begins,
+//!   with the same removal.
 //! - `attempts_and_waiting_for_the_index_lock.rs`:
 //!   the attempts and the wait of an acquisition of the index lock.
 //! - `service_index_lock_with_a_wait.rs`:
@@ -144,6 +147,9 @@ pub mod removing_a_stale_index_lock;
 /// The removal of an index lock that no process holds and no Git lock PID file stands behind,
 /// on a proof written to the service journal.
 pub mod service_index_unheld_removal;
+
+/// The look a forwarded command takes at a lock that stands before it begins.
+pub mod removing_a_dead_lock_before_a_command_begins;
 
 /// What the file at one slot of the claim chain is,
 /// read without following a link or waiting on a pipe.

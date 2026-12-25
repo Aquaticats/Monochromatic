@@ -41,9 +41,12 @@ import {
 } from '../price-lists/gcloud-price-list.ts';
 import {
   checkLocalToolchain,
+  jobPassingTheLine,
   logLocalResourceReadings,
+  LXO_THRESHOLD_PERCENT,
   probeLocalResources,
   type LocalResourceProbe,
+  type JobAsk,
   type LocalToolchainCheck,
   type ResourceReading,
 } from '../local-resources.ts';
@@ -129,7 +132,40 @@ export { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
  ```
  */
 export function thresholdRefusalReason(reading: ResourceReading,): string {
-  return `${reading.resource} is at ${String(reading.used,)} of ${String(reading.total,)} (${String(reading.fraction ?? 0,)}), at or above the 60% LXO threshold, read from ${reading.source}`;
+  return `${reading.resource} is at ${String(reading.used,)} of ${String(reading.total,)} (${String(reading.fraction ?? 0,)}), at or above the ${String(LXO_THRESHOLD_PERCENT,)}% LXO threshold, read from ${reading.source}`;
+}
+
+/**
+ Why this machine is passed over for one job: a resource in use at or above its
+ line, or a job that would pass the line for what it asks.
+
+ @param ask - processors and memory the job asks for
+
+ @param probe - this machine's readings
+
+ @returns one sentence, or empty text when this machine takes the job
+
+ @example
+ ```ts
+ localRefusalReason({ ask: { memoryMiB: 8_192, processors: 4 }, probe });
+ ```
+ */
+export function localRefusalReason({
+  ask,
+  probe,
+}: {
+  readonly ask: JobAsk;
+  readonly probe: LocalResourceProbe;
+},): string {
+  if (probe.atOrAboveThreshold) {
+    return (probe.thresholdResource === undefined)
+      ? `a local resource is at or above the ${String(LXO_THRESHOLD_PERCENT,)}% LXO threshold`
+      : thresholdRefusalReason(probe.thresholdResource,);
+  }
+  return jobPassingTheLine({
+    ask,
+    readings: probe.readings,
+  },);
 }
 
 //endregion Local failures

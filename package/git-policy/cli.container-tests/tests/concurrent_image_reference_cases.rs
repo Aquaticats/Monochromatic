@@ -11,6 +11,10 @@
 //! // import './e2e-native-container.ts' cases and assert outcomes
 //! ```
 
+/// The recorded crates a replay declares in its made-up repository.
+#[path = "recorded_wrapper_crates/mod.rs"]
+mod recorded_wrapper_crates;
+
 /// One captured case through the real binary.
 #[path = "concurrent_image_support/case_runner.rs"]
 mod case_runner;

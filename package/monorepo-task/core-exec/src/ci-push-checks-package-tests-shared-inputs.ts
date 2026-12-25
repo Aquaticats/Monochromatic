@@ -6,6 +6,9 @@
  @module
  */
 
+import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import { CHECK_CATALOGUE_DATA_PATH, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
+
 /**
  The root `BUILD`, which declares every tool a target runs and the preparation the job runs.
  */
@@ -54,6 +57,46 @@ export const PACKAGE_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
   ROOT_BUILD_PATH,
   SHARED_COMPILER_OPTIONS_FOLDER,
 ];
+
+/**
+ Every input that selects every package's tests for one range: the check's shared paths, the inputs the root `BUILD` gives
+ every test that are not read by their content, and the files the job runs, without the check catalogue when its change
+ was read by content.
+
+ @param sharedInputPatterns - the paths that select every package
+
+ @param testable - what the check can test, with the root's inputs and the job's files
+
+ @param catalogueWasRead - whether the range's change of the check catalogue was read by content
+
+ @returns the path patterns
+
+ @example
+ ```ts
+ sharedPatternsOfPackageTests({ sharedInputPatterns: ['BUILD'], testable, catalogueWasRead: false });
+ ```
+ */
+export function sharedPatternsOfPackageTests({
+  sharedInputPatterns,
+  testable,
+  catalogueWasRead,
+}: {
+  readonly sharedInputPatterns: readonly string[];
+  readonly testable: Pick<TestablePackages, 'sharedInputs' | 'jobFiles'>;
+  readonly catalogueWasRead: boolean;
+},): readonly string[] {
+  return [
+    ...sharedInputPatterns,
+    ...testable.sharedInputs
+      .filter(function isNotReadByContent(input: string,): boolean {
+        return !INPUTS_READ_BY_CONTENT.has(input,);
+      },),
+    ...testable.jobFiles
+      .filter(function isStillShared(path: string,): boolean {
+        return (!catalogueWasRead) || (path !== CHECK_CATALOGUE_DATA_PATH);
+      },),
+  ];
+}
 
 /**
  The entries of the tool lock that run a test, as one text, or nothing when the lock cannot be read.
