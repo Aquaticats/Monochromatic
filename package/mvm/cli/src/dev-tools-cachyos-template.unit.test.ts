@@ -92,6 +92,7 @@ const {
   removeOldFixedImageTemplates,
   resolveRegistryImage,
   startDevToolsTemplateBake,
+  withVirtualizationTools,
 } = mvm;
 
 /**
@@ -413,8 +414,11 @@ await describe({
         /**
          CachyOS recipe the lock names.
          */
-        const recipe = await devToolsRecipeOf({
-          root: lockRoot,
+        const recipe = withVirtualizationTools({
+          recipe: await devToolsRecipeOf({
+            root: lockRoot,
+            system: 'cachyos',
+          },),
           system: 'cachyos',
         },);
         /**

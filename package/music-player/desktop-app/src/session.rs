@@ -241,7 +241,6 @@ impl Session {
                 visited_since_the_place: stored.visited_since_the_place,
                 position_secs: stored.position_secs,
                 position_written_at_nanos: stored.position_written_at_nanos,
-                volume: stored.volume,
                 playback_mode,
                 track_rows_template: stored.track_rows_template,
                 playing_template: stored.playing_template,

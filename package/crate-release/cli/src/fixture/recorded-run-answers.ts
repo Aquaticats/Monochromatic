@@ -65,3 +65,57 @@ export const recordedJobWithoutMachineAnnotations: unknown = jobWithoutMachineAn
  verbatim.
  */
 export const recordedRunStillGoing: unknown = runStillGoing;
+
+/**
+ The answer of `repos/<repository>/actions/runs/<run>` that says what a recorded `gh run view` answer says, under the
+ names GitHub's REST API gives the same things. The names are those of the recording in
+ `gh-api-answers-about-runs.json`.
+
+ @param recorded - a recorded answer of `gh run view`
+
+ @returns the answer as JSON text
+ */
+export function restRunOf(recorded: unknown): string {
+  const {
+    workflowName,
+    createdAt,
+    status,
+    conclusion,
+    attempt,
+  } = recorded as Readonly<Record<string, unknown>>;
+  return JSON.stringify({
+    name: workflowName,
+    created_at: createdAt,
+    status,
+    // GitHub answers null where gh prints an empty text.
+    conclusion: conclusion === '' ? null : conclusion,
+    run_attempt: attempt,
+  });
+}
+
+/**
+ The jobs of a recorded `gh run view` answer as the jobs endpoint of GitHub's REST API lists them.
+
+ @param recorded - a recorded answer of `gh run view`
+
+ @returns the jobs
+ */
+export function restJobsOf(recorded: unknown): readonly unknown[] {
+  const { jobs } = recorded as { readonly jobs?: readonly Readonly<Record<string, unknown>>[] };
+  return (jobs ?? []).map(function restJobOf(job) {
+    const {
+      databaseId,
+      name,
+      status,
+      conclusion,
+      steps,
+    } = job;
+    return {
+      id: databaseId,
+      name,
+      status,
+      conclusion: conclusion === '' ? null : conclusion,
+      steps,
+    };
+  });
+}

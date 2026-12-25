@@ -273,6 +273,7 @@ await describe({
               'async-prompt-speed',
               'create-release',
               'create-release-alpha',
+              'merge-release',
             ]);
           },
         }),
@@ -349,9 +350,12 @@ await describe({
               return job.id;
             })).toEqual(['detection-result']);
             expect(runScripts(reporting[0]?.lines ?? []).flat()).toContain('exit 1');
+            // The merge waits for it, so a run whose detection failed merges nothing; no publishing job waits for it.
             expect(jobs.filter(function waitsForIt(job) {
               return needsOf(job).includes('detection-result');
-            })).toEqual([]);
+            }).map(function idOf(job) {
+              return job.id;
+            })).toEqual(['merge-release']);
           },
         }),
       ],

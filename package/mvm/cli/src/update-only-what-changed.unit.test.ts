@@ -224,6 +224,7 @@ const {
   WINDOWS_PLAIN_IMAGES,
   windowsEvaluationTemplateIsDue,
   writeTemplateBakeRecord,
+  withVirtualizationTools,
 } = mvm;
 
 /**
@@ -867,7 +868,10 @@ await describe({
             /**
              Current dev-tools recipe digest of the copied lock.
              */
-            const { digest, } = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+            const { digest, } = withVirtualizationTools({
+              recipe: await devToolsRecipeOf({ root: LOCK_ROOT, },),
+              system: 'ubuntu',
+            },);
             /**
              Dev-tools template seeded for the current recipe digest.
              */

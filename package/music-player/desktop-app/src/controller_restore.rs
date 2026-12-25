@@ -15,7 +15,7 @@ use std::sync::mpsc::{
     TryRecvError,
 };
 
-/// Imports the saved playback mode restored with volume and position.
+/// Imports the saved playback mode restored with position.
 use crate::command::PlaybackMode;
 /// Imports the engine-to-window message enum these methods emit.
 use crate::command::Update;
@@ -116,19 +116,17 @@ impl Controller {
         root: PathBuf,
         selected: Option<PathBuf>,
         position: f64,
-        volume: f32,
         playback_mode: PlaybackMode,
     ) {
         if self.start_restore_with_cache(
             root.clone(),
             selected.clone(),
             position,
-            volume,
             playback_mode,
         ) {
             return;
         }
-        self.begin_restore_now(root, selected, position, volume, playback_mode);
+        self.begin_restore_now(root, selected, position, playback_mode);
     }
 
     /// Starts the old restore walk and keystore path directly.
@@ -137,13 +135,11 @@ impl Controller {
         root: PathBuf,
         selected: Option<PathBuf>,
         position: f64,
-        volume: f32,
         playback_mode: PlaybackMode,
     ) {
         // This path keeps the levels in the private cache, so the cache must be awake.
         self.peaks.wake_up();
         self.tell_whether_levels_need_the_keyring();
-        self.volume = volume;
         self.restore_run = None;
         // What:     Drop any notice wait kept from an older restore attempt.
         // Why:      A new restore replaces the notice timeline of the previous folder.
@@ -414,7 +410,6 @@ impl Controller {
         self.emit(Update::Library(self.queue.shared_tracks()));
         self.emit(Update::Queue(self.queue.names()));
         self.emit_source_root();
-        self.emit(Update::Volume(self.volume));
         self.emit(Update::PlaybackMode(self.queue.playback_mode()));
         self.playing = false;
         let loaded: bool = self.load_current();

@@ -1189,7 +1189,7 @@ fn main() -> Result<()> {
     // ```
     if !cli.paths.is_empty() {
         // What:     `Session::load()` reads the saved session, defaults if none.
-        // Why:      The saved volume and mode hold for a visit too; a quit saves what the player then has.
+        // Why:      The saved mode holds for a visit too; a quit saves what the player then has.
         //           The `Auto-play on select` setting decides whether the selected song plays.
         //
         // In TS you'd write (pseudocode):
@@ -1201,7 +1201,6 @@ fn main() -> Result<()> {
             paths: cli.paths,
             start_playing: cli.start_playing,
             auto_play: session.auto_play_on_select,
-            volume: session.volume,
             playback_mode: session.playback_mode,
         });
     } else {
@@ -1228,7 +1227,6 @@ fn main() -> Result<()> {
                 root,
                 selected: session.selected,
                 position: session.position_secs,
-                volume: session.volume,
                 playback_mode: session.playback_mode,
             });
         } else {
@@ -1241,7 +1239,6 @@ fn main() -> Result<()> {
             // ```
             engine.send(Command::RestoreDefault {
                 find: music_dir,
-                volume: session.volume,
                 playback_mode: session.playback_mode,
             });
         }

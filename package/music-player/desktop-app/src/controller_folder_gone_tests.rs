@@ -636,7 +636,7 @@ fn a_folder_gone_before_its_library_is_opened_stays_gone() {
         CacheHandle::open_degraded(),
     );
     controller.music_folder_test_paths = Some((own.root.join("app"), own.root.join("home")));
-    controller.start_restore(own.root.join("gone"), None, 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+    controller.start_restore(own.root.join("gone"), None, 0.0, crate::command::PlaybackMode::InOrder);
     // The look answers long before the library worker's answer is heard, as when a drive is slow.
     for _turn in 0..40 {
         controller.poll_folder_presence();

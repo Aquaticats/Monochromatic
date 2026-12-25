@@ -36,14 +36,16 @@ import {
   readGcloudPriceList,
   type GcloudPriceListRead,
 } from '../price-lists/gcloud-price-list.ts';
+import { meetsFloors, } from '../offer-order.ts';
+import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
   bootDiskTypeForMachineType,
   GCLOUD_MACHINE_TYPE_ENV,
-  gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
 } from './config.ts';
 import { keptMachineTypesDir, } from './kept-machine-types-file.ts';
 import { gcloudMachineTypes, } from './kept-machine-types.ts';
+import { machineTypesThatMeetTheNeeds, } from './machine-types-with-nested-virtualization.ts';
 import {
   gcloudPriceListClause,
   gcloudPriceListInfoOf,
@@ -53,7 +55,6 @@ import { resolveGcloudZones, } from './zones.ts';
 import {
   byPinnedPrice,
   candidateOf,
-  meetsFloors,
   namedCandidate,
   NO_CANDIDATE,
   typesByZone,
@@ -145,6 +146,8 @@ function keptTypesLine(readAt: string,): string {
 
  @param memoryGiB - least memory requested, in gibibytes, or omitted
 
+ @param needs - needs the job declares; `kvm` leaves out the types without `/dev/kvm`
+
  @param overrideFlag - option the calling command parses to name a machine type,
  or omitted when it parses none
 
@@ -167,6 +170,7 @@ export async function gcloudSizes({
   image,
   location,
   memoryGiB,
+  needs = [],
   overrideFlag,
   serverType,
   vcpus,
@@ -215,15 +219,19 @@ export async function gcloudSizes({
    */
   const keptLines: string[] = [];
   /**
-   Every machine type offered in those zones, or the named one alone.
+   Every machine type offered in those zones that meets the needs, or the named one alone.
    */
-  const types = await gcloudMachineTypes({
-    onKept: function sayRead(readAt,) {
-      keptLines.push(keptTypesLine(readAt,),);
-    },
-    project,
-    wanted: (named === '') ? [] : [{ name: named, },],
-    zones,
+  const types = machineTypesThatMeetTheNeeds({
+    named,
+    needs,
+    types: await gcloudMachineTypes({
+      onKept: function sayRead(readAt,) {
+        keptLines.push(keptTypesLine(readAt,),);
+      },
+      project,
+      wanted: (named === '') ? [] : [{ name: named, },],
+      zones,
+    },),
   },);
   /**
    Machine types grouped by the zone that offered them.
@@ -275,7 +283,7 @@ export async function gcloudSizes({
   /**
    Architecture the selected image requires.
    */
-  const architecture = gcloudImageArchitectureOf(image,);
+  const architecture = imageArchitectureOf(image,);
   for (const zone of zones) {
     for (const type of grouped.get(zone,) ?? []) {
       if (((type.architecture ?? 'X86_64').toUpperCase() !== architecture)

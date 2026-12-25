@@ -44,6 +44,10 @@ import {
   waitForDependency,
 } from './crate-publish-registry.ts';
 import {
+  requirePublishedFromRunCommit,
+  requireReleaseBranchAtRunCommit,
+} from './crate-release-source-checks.ts';
+import {
   legFlag,
   legList,
   legText,
@@ -295,14 +299,20 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
       leg,
       key: 'version',
     },);
-    // A dispatch also rebuilds the archives of a version already published, and crates.io takes a version once.
+    // A dispatch also rebuilds the archives of a version already published, and crates.io takes a version once. A run
+    // of a release branch passes over it only when what is there came from its own commit.
     if (await apiHoldsVersion({
       crate,
       version,
     },)) {
+      await requirePublishedFromRunCommit({
+        crate,
+        version,
+      },);
       say(`::notice::${crate} ${version} already on crates.io; skipping publish.`,);
       return;
     }
+    await requireReleaseBranchAtRunCommit({ refused: `${crate} ${version} is not uploaded`, },);
     await cargoInCrate({
       before: ['publish',],
       after: ['--no-verify',],
