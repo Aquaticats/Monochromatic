@@ -1341,6 +1341,16 @@ impl Engine {
         &self,
         position_sec: f64,
     ) {
+        // The sought second is noted before the command is queued, so a reader straight after `seek_to` reports it.
+        let clamped = if position_sec > 0.0 {
+            position_sec
+        } else {
+            0.0
+        };
+        self.control
+            .owed_seek_bits
+            .store(clamped.to_bits(), Ordering::Release);
+        self.control.seeks_requested.fetch_add(1, Ordering::AcqRel);
         // What:     `let _ = self.tx.send(Command::Seek(position_sec));`.
         //           `Command::Seek(position_sec)` is a WRAPPER CONSTRUCTOR building the
         //           `Seek` variant around the position. `self.tx.send(...)` returns a
@@ -1352,16 +1362,6 @@ impl Engine {
         // ```ts
         // try { this.tx.send({ kind: "seek", positionSec }); } catch {}
         // ```
-        // The sought second is noted before the command is queued, so a reader straight after `seek_to` reports it.
-        let clamped = if position_sec > 0.0 {
-            position_sec
-        } else {
-            0.0
-        };
-        self.control
-            .owed_seek_bits
-            .store(clamped.to_bits(), Ordering::Release);
-        self.control.seeks_requested.fetch_add(1, Ordering::AcqRel);
         let _ = self.tx.send(Command::Seek(position_sec));
     }
 
