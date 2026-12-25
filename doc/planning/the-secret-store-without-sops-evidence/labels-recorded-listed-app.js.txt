@@ -1,0 +1,5 @@
+#!/usr/local/bin/node
+// A listed app, written in Node.js. It keeps its own app password.
+const { readFileSync } = require('node:fs'), { connect } = require('node:net');
+const ask = password => new Promise((ok, no) => { const s = connect('/run/secret.sock', () => s.write(password + '\n')); s.on('data', d => { const [state, text] = String(d).split('\n'); s.end(); ok(state === 'ok' ? { key: text } : { why: text }); }); s.on('error', no); });
+ask(readFileSync('/home/you/.config/web-search.password', 'utf8').trim()).then(a => console.log(a.key ? 'web-search: 2 results (with the key ending in ' + a.key.slice(-4) + ')' : 'secret: ' + a.why));

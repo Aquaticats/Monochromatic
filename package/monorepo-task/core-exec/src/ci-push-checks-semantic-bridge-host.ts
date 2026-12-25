@@ -43,6 +43,12 @@ const PACKAGE_FOLDER: readonly string[] = [
 ];
 
 /**
+ Preload that fails a test file ending with status 0 without having run a test, as the package's tasks start each.
+ */
+const REFUSE_A_FILE_THAT_RAN_NO_TEST =
+  '--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts';
+
+/**
  The commands of the readonly semantic bridge host evidence, in the order the workflow runs them.
  */
 const COMMANDS: readonly (readonly string[])[] = [
@@ -53,8 +59,14 @@ const COMMANDS: readonly (readonly string[])[] = [
     '--config',
     'rolldown.node.config.ts',
   ],
-  ['src/typescript-sync-adapter.unit.test.ts',],
-  ['src/external-consumer.unit.test.ts',],
+  [
+    REFUSE_A_FILE_THAT_RAN_NO_TEST,
+    'src/typescript-sync-adapter.unit.test.ts',
+  ],
+  [
+    REFUSE_A_FILE_THAT_RAN_NO_TEST,
+    'src/external-consumer.unit.test.ts',
+  ],
 ];
 
 /**

@@ -23,6 +23,10 @@ import type {
 } from '../dist/final/node/index.mjs';
 
 import {
+  LOCK_STALE_MS,
+  withShadowLogLock,
+} from '@monochromatic-dev/claude-code-plugin-source/handler/cost-dismissal/log-lock';
+import {
   describe,
   expect,
   it,
@@ -39,6 +43,7 @@ import {
   rename,
   rmdir,
   stat,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -1794,6 +1799,62 @@ await describe({
             expect((await stat(lockPath,)).isDirectory(),)
               .toBe(true,);
             await rmdir(lockPath,);
+          },
+        },),
+        it({
+          name: 'leaves a log untrimmed while a live Claude Code handler holds the lock, however old its folder is',
+          timeout: 60_000,
+          fn: async () => {
+            /**
+             This case's own folder under the suite's scratch root.
+             */
+            const folder = join(
+              SCRATCH,
+              'a-live-claude-code-holder',
+            );
+            await mkdir(
+              folder,
+              { recursive: true, },
+            );
+            const logPath = join(
+              folder,
+              'shadow.jsonl',
+            );
+            /**
+             Planted records, oldest first.
+             */
+            const planted = await plantLogToBytes({ logPath, bytes: PLANTED_LOG_BYTES, },);
+            const trim = requireTrim(built,);
+
+            const trimResult = await withShadowLogLock({
+              logPath,
+              work: async function trimBesideTheHolder() {
+                // Older than the trim's bound for a folder with no owner record, so only the holder's
+                // record, which the trim has to read, keeps the lock.
+                const longAgo = new Date(Date.now() - (LOCK_STALE_MS * 2),);
+                await utimes(
+                  `${logPath}.lock`,
+                  longAgo,
+                  longAgo,
+                );
+                return await trim({
+                  logPath,
+                  bounds: {
+                    staleMs: LOCK_STALE_MS,
+                    retryBudgetMs: 40,
+                    retryIntervalMs: 5,
+                  },
+                },);
+              },
+            },);
+
+            expect(trimResult.trimmed,)
+              .toBe(false,);
+            expect(await readFile(
+              logPath,
+              'utf8',
+            ),)
+              .toBe(`${planted.join('\n',)}\n`,);
           },
         },),
         it({

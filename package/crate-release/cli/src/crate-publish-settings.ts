@@ -136,6 +136,11 @@ export type PublishSettings = {
    */
   readonly heldWhenADependencyStateFails: boolean;
   /**
+   Why the publish workflow runs no test of this crate before it is uploaded or released, empty for every crate whose
+   tests it runs. Only a crate without a `test` target may say so, and each step that publishes it repeats the reason.
+   */
+  readonly notTestedBecause: string;
+  /**
    The GitHub release, present for a crate that ships a binary.
    */
   readonly githubRelease?: GithubReleaseSettings;
@@ -150,6 +155,7 @@ export const publishSettingKeys: readonly string[] = [
   'lockedPublish',
   'publishWaitsFor',
   'heldWhenADependencyStateFails',
+  'notTestedBecause',
   'githubRelease',
 ];
 
@@ -452,6 +458,10 @@ export function parsePublishSettings({
       ...at,
       key: 'heldWhenADependencyStateFails',
       fallback: false,
+    }),
+    notTestedBecause: line({
+      ...at,
+      key: 'notTestedBecause',
     }),
     ...(written === undefined ? {} : {
       githubRelease: parseGithubRelease({

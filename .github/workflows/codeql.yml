@@ -56,3 +56,60 @@ jobs:
       uses: github/codeql-action/analyze@ff2f1c621b7f889edc0d3c761ac2e6a3f8cdb0dd
       with:
         category: /language:${{ matrix.language }}
+
+  analyze-rust:
+    # The Rust crates are read in two parts, each on its own machine: in one part the extractor filled the machine's memory
+    # and GitHub shut the machine down (doc/audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md).
+    # No part reads package/git-policy: its crate alone does that to a machine, with its test files left out too.
+    name: Analyze (rust, ${{ matrix.part }})
+    # Nightly and by hand. A pull request does not wait an hour for it.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    # The longer part took 59 minutes in run 51705971074 on 2026-12-24, the desktop app 11.
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        # The fixtures of package/mutation-test hold crates that lack modules on purpose.
+        - part: most-crates
+          folders: |
+            paths-ignore:
+              - package/git-policy/**
+              - package/music-player/desktop-app/**
+              - package/mutation-test/cli-cargo-mutants/fixtures/**
+        # slint_generated.rs is what Slint writes from the .slint files.
+        - part: music-player-desktop-app
+          folders: |
+            paths:
+              - package/music-player/desktop-app/**
+            paths-ignore:
+              - package/music-player/desktop-app/src/slint_generated.rs
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        fetch-depth: 1
+
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@ff2f1c621b7f889edc0d3c761ac2e6a3f8cdb0dd
+      with:
+        languages: rust
+        build-mode: none
+        config: |
+          threat-models: local
+          queries:
+            - uses: security-extended
+          ${{ matrix.folders }}
+
+    - name: Analyze
+      uses: github/codeql-action/analyze@ff2f1c621b7f889edc0d3c761ac2e6a3f8cdb0dd
+      with:
+        category: /language:rust/${{ matrix.part }}
