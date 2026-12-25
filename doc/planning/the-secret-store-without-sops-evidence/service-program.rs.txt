@@ -1,0 +1,18 @@
+// Throwaway service version: the key stays with a service; apps talk to it through a socket.
+use std::{env, fs, io::{BufRead, BufReader, Write}, os::{fd::{AsRawFd, FromRawFd}, unix::net::{UnixListener, UnixStream}}};
+unsafe extern "C" { fn seteuid(u: u32) -> i32; fn setegid(g: u32) -> i32; fn getsockopt(fd: i32, level: i32, name: i32, val: *mut i32, len: *mut u32) -> i32; }
+fn handle(s: UnixStream) {
+    let mut c = [0i32; 3]; let mut n = 12u32; unsafe { getsockopt(s.as_raw_fd(), 1, 17, c.as_mut_ptr(), &mut n); }
+    // The one connected is the secret command; the app is the program that started it.
+    // Linux shows a program file only to the same person, so look as that person, then change back.
+    unsafe { setegid(c[2] as u32); seteuid(c[1] as u32); }
+    let stat = fs::read_to_string(format!("/proc/{}/stat", c[0])).unwrap_or_default();
+    let parent = stat.rsplit(") ").next().unwrap_or("").split(' ').nth(1).unwrap_or("").to_string();
+    let exe = fs::read_link(format!("/proc/{parent}/exe")).map(|p| p.to_string_lossy().into_owned()).unwrap_or("a program it cannot see".into());
+    unsafe { seteuid(0); setegid(0); }
+    let mut r = BufReader::new(&s); let (mut pw, mut name) = (String::new(), String::new()); let _ = r.read_line(&mut pw); let _ = r.read_line(&mut name);
+    let key = fs::read_to_string("/var/lib/secret/key").is_ok();
+    let answer = if key && pw.trim() == "pw-search-91c4" && exe == "/usr/local/bin/web-search" && name.trim() == "EXA_API_KEY" { "exa-REAL-7f3a91".to_string() } else { format!("blocked for {exe}") };
+    let _ = writeln!(&s, "{answer}");
+}
+fn main() { if env::args().nth(1).as_deref() == Some("listen") { use std::os::unix::fs::PermissionsExt; let p = "/run/secret-loop.sock"; let l = UnixListener::bind(p).unwrap(); fs::set_permissions(p, fs::Permissions::from_mode(0o666)).unwrap(); for s in l.incoming().flatten() { handle(s) } } else if env::args().nth(1).as_deref() == Some("loop") { let l = unsafe { UnixListener::from_raw_fd(3) }; for s in l.incoming().flatten() { handle(s) } } else { handle(unsafe { UnixStream::from_raw_fd(0) }) } }

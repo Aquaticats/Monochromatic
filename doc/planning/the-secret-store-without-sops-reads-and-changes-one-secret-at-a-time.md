@@ -34,6 +34,10 @@ and the base for everything explored next.
 - "Each app should store its app password yourself",
   given as an impression;
   Claude agrees.
+- "What we are never defending against:
+  Programs reading each other's memory or env vars."
+- It has to work on Alpine,
+  Windows and macOS as well.
 - Working without a system keystore is paramount.
 - Working without a person having to act,
   in normal use,
@@ -196,6 +200,68 @@ A wider search is running.
 - [systemd's credentials](https://systemd.io/CREDENTIALS/) call environment variables "problematic"
   for secrets,
   because child programs inherit them.
+
+### One shape for Alpine, macOS and Windows
+
+Written by Claude on 2026-12-25,
+not decided.
+
+A service that holds the key,
+and that apps reach through a local connection,
+exists on every system asked for.
+A program with an extra group right does not:
+Windows has nothing like it.
+
+- **Tried on Linux**,
+  under systemd and on Alpine without it.
+  The listed app got its secret,
+  also when started with `no_new_privs`,
+  and an unlisted program was refused.
+  The version with the group right worked on Alpine too,
+  but not with `no_new_privs`.
+- **Speed**,
+  the middle of 40 requests:
+  0.9 ms on Alpine for the service and 2.3 ms for the group right,
+  4.0 ms for the service under systemd on the same busy computer.
+  Starting the service anew for each request took 36.9 ms.
+- **macOS**:
+  a program without extra rights saw the path of the program that connected to it.
+  [launchd](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)
+  starts such services.
+  An installed service was not tried,
+  since it needs the administrator.
+- **Windows**,
+  from documentation only:
+  a service can ask [which process is at the other end](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeclientprocessid)
+  of a named pipe,
+  and [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_windows.md)
+  identifies Windows programs by path.
+  Chrome keeps its key with a privileged service there.
+- The service has to look at the asking program as that person,
+  or Linux hides the program's file from it.
+- On Alpine every shell script looks like `/bin/busybox`.
+
+`run0` cannot be the base:
+it belongs to systemd,
+which Alpine,
+macOS and Windows do not have,
+and it asks a person to confirm.
+It can be one way to approve rules,
+beside `sudo`,
+`doas` and the Windows administrator prompt.
+`secret approve` only has to check that it runs as the administrator,
+and should name none of them.
+
+Paths in the rules need one spelling for Windows,
+such as `C:/Users/you/tools/x`,
+since a backslash means something else in a pattern.
+
+### What the owner's limit changes
+
+- Putting a real value in an app's environment has no weak spot left that counts.
+- Claude's argument against `secret` starting an app was that the app's memory can be read.
+  That no longer counts.
+  Starting an app through `secret` leaves no app password in a file for others to copy.
 
 ### What the layout leaves open
 

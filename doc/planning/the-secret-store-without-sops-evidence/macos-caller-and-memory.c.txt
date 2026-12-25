@@ -1,0 +1,16 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <sys/wait.h>
+#include <libproc.h>
+#include <mach/mach.h>
+/* serve: names the program at the other end. ask: connects. hold: keeps a made-up secret. look: tries to read its memory. */
+int main(int c, char **v) { struct sockaddr_un a = { .sun_family = AF_UNIX }; strcpy(a.sun_path, "s.sock");
+  if (!strcmp(v[1], "serve")) { unlink("s.sock"); int s = socket(AF_UNIX, SOCK_STREAM, 0); bind(s, (void *)&a, sizeof a); listen(s, 4); int n = accept(s, 0, 0); pid_t p; socklen_t l = sizeof p; char b[PROC_PIDPATHINFO_MAXSIZE] = ""; getsockopt(n, SOL_LOCAL, LOCAL_PEERPID, &p, &l); proc_pidpath(p, b, sizeof b); printf("service sees: %s\n", strrchr(b, '/') ? strrchr(b, '/') : "nothing"); }
+  else if (!strcmp(v[1], "ask")) { int s = socket(AF_UNIX, SOCK_STREAM, 0); connect(s, (void *)&a, sizeof a); sleep(1); }
+  else if (!strcmp(v[1], "look")) { pid_t p = fork(); if (!p) { execl(v[2], "app", "hold", (char *)0); _exit(1); } sleep(1); mach_port_t t; kern_return_t r = task_for_pid(mach_task_self(), p, &t); printf("reading the memory of an app it started: %s\n", r ? "refused" : "allowed"); kill(p, 9); waitpid(p, 0, 0); }
+  else sleep(3); return 0; }
+#include <signal.h>
