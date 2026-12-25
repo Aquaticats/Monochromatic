@@ -13,17 +13,17 @@
 //! // true means re-extraction is known to equal the normalized rewrite.
 //! ```
 
+/// Count the mapping lines a test build steps over.
+#[cfg(test)]
+use crate::counted_work;
 /// Import exact edits and immutable mapping facts.
 use crate::edits::Edit;
 /// Import the container guard and mapped-line records the proofs read.
 use crate::processors_model::{
     Guard,
-    Mapping,
     MappedLine,
+    Mapping,
 };
-/// Count the mapping lines a test build steps over.
-#[cfg(test)]
-use crate::counted_work;
 
 /// What:
 ///  The text a host edit's normalized replacement splits into between line endings.
@@ -48,7 +48,8 @@ pub(super) fn replacement_lines<'text>(
     if normalized_segments.len() != host_segments.len() {
         return None;
     }
-    if normalized_segments.first().copied().unwrap_or("") != host_segments.first().copied().unwrap_or("")
+    if normalized_segments.first().copied().unwrap_or("")
+        != host_segments.first().copied().unwrap_or("")
     {
         return None;
     }
@@ -228,12 +229,7 @@ pub(crate) fn proven(
             line_layout: Some(ref layout),
             ..
         } => {
-            return crate::processors_line_doc_proof::proven(
-                mapping,
-                normalized,
-                host,
-                layout,
-            );
+            return crate::processors_line_doc_proof::proven(mapping, normalized, host, layout);
         }
         Guard::Docs {
             line_layout: None,

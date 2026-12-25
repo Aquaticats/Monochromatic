@@ -140,6 +140,7 @@ import dev.monochromatic.musicplayer.core.trackActionFailureMessage
 import dev.monochromatic.musicplayer.core.trackLoadFailureMessage
 import dev.monochromatic.musicplayer.core.trackMenuActionsFor
 import dev.monochromatic.musicplayer.core.trashRouteFor
+import dev.monochromatic.musicplayer.core.offeredUndoId
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.TEMPLATE_PREVIEW_ROW_COUNT
@@ -1260,7 +1261,8 @@ fun playerHost(
     var menuAnchor: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
 
     // What:     `fun openMenu(index: Int)` binds the menu to the track at a library index.
-    // Why:      The track is read once here, so a later rescan that moves the index cannot redirect the action.
+    // Why:      The track is read once here, and Play and Shuffle find its row again when chosen (`rowNow`), so a later
+    //           list that moves the index cannot redirect the action.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1636,9 +1638,20 @@ fun playerHost(
         /** Name of the bound track, used in any failure message. */
         val name: String = trackFileNameOf(target.track.displayPath)
         when (action) {
-            TrackMenuAction.PLAY -> controller.playIndex(target.indexInLibrary)
-            TrackMenuAction.SHUFFLE_FROM_HERE ->
-                shuffleFromHere(controller = controller, indexInLibrary = target.indexInLibrary)
+            // What:     `?.let { row -> ... }` runs the block only when there is a row, like `if (row !== null)`.
+            // Why:      a song that left the list while its menu was open is not played, and nothing takes its place.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const row = rowNow(controller, target); if (row !== null) controller.playIndex(row);
+            // ```
+            TrackMenuAction.PLAY -> rowNow(controller = controller, target = target)?.let { row ->
+                controller.playIndex(row)
+            }
+            // As for Play; without the song the playback mode stays as it was too.
+            TrackMenuAction.SHUFFLE_FROM_HERE -> rowNow(controller = controller, target = target)?.let { row ->
+                shuffleFromHere(controller = controller, indexInLibrary = row)
+            }
             TrackMenuAction.DETAILS -> detailsTrack = target.track
             TrackMenuAction.SHOW_IN_FILE_MANAGER ->
                 attempt(name) { showInFileManager(context = context, track = target.track) }
@@ -1770,6 +1783,8 @@ fun playerHost(
         zone = keyZone,
         pickerOpen = pickerOpen,
         numberEditing = route == PlayerRoute.Settings && trackLevelMemoryEditing,
+        // The messages are drawn on the player page only, so the chord is bound there only (D163).
+        undoOffered = route == PlayerRoute.Player && offeredUndoId(feedback.queue.visible()) != null,
     )
 
     // What:     `val keyActions: HostKeyActions` runs each keyboard command through its on-screen control's path.
@@ -2015,6 +2030,18 @@ fun playerHost(
         /** Closes the folder picker, as the Back button does. */
         override fun closePicker() {
             pickerOpen = false
+        }
+
+        // What:     `override fun undoTrash()` presses the message's `Undo` button, if the message is still there.
+        // Why:      The queue is read at the press, so a message that just went leaves nothing to do (D163).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // undoTrash(): void { const id = offeredUndoId(feedback.visible()); if (id) startUndo(id); }
+        // ```
+        /** Does what the message's `Undo` button does. */
+        override fun undoTrash() {
+            offeredUndoId(feedback.queue.visible())?.let { id -> startUndo(id) }
         }
     }
 

@@ -96,6 +96,22 @@
       },
     },
   },
+  // The crate that starts a program in the nested compositor for a test is new and follows both layout rules from
+  // the start, with no allow list (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-nested-wayland-session-starting-a-program-in-a-test",
+    "files": [
+      "package/nested-wayland-session/starting-a-program-in-a-test-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The test-folders library the crate split lifted out of the git wrapper (round 10) carries the same two
   // layout rules with allow lists of its own, at the folder the plan gives every lifted package
   // (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a library has

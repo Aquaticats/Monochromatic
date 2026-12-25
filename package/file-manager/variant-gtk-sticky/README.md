@@ -2,7 +2,7 @@
 
 Sticky-band variant of the GTK file manager (`package/file-manager/app`).
 Same product model,
-reused verbatim from the original crate's public `model`/`fs`/`types` modules,
+reused verbatim from the original crate's public `model`/`fs`/`types`/`window_slot` modules,
 but the original's lane engine (per-lane scroll offsets,
 parent-chain accumulation,
 rail clamping,

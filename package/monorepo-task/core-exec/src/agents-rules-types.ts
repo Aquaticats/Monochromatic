@@ -3,11 +3,6 @@
  */
 
 /**
- Maximum words a tagged rule may hold, inclusive.
- */
-export const RULE_WORDS_LIMIT = 50;
-
-/**
  Maximum Unicode extended grapheme clusters a tagged rule may hold, inclusive.
  */
 export const RULE_GRAPHEMES_LIMIT = 200;
@@ -44,7 +39,6 @@ export type RuleDefinition = {
   readonly file: string;
   readonly line: number;
   readonly code: string;
-  readonly words: number;
   readonly graphemes: number;
 };
 
@@ -54,7 +48,6 @@ export type RuleDefinition = {
 export type RuleViolationKind
   = 'duplicate-code'
     | 'reserved-code'
-    | 'over-word-limit'
     | 'over-grapheme-limit'
     | 'malformed-code';
 

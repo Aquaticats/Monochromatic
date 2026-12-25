@@ -53,11 +53,12 @@ export function doAotReplace(
     );
   }
   /**
-   Header segments as strings so each new instance shares one header spelling.
+   Header every new instance shares. An index in the path stays a number: it
+   selects one element of an outer array of tables, whose other elements keep
+   their own instances, and it is never written into the header text. Copied
+   because the state outlives the caller's array.
    */
-  const header = path.map(function segmentText(segment,): string {
-    return `${segment}`;
-  },);
+  const header: TomlPath = [...path,];
   /**
    One synthetic `[[header]]` block per array element.
    */
@@ -112,7 +113,7 @@ function spliceInstances(
     newTables,
   }: {
     readonly blocks: readonly Block[];
-    readonly header: readonly string[];
+    readonly header: TomlPath;
     readonly newTables: readonly TableNode[];
   },
 ): readonly Block[] {

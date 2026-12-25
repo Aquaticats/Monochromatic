@@ -8,12 +8,12 @@
 //! // Build line starts and sparse Unicode-width adjustments once per source.
 //! ```
 
-/// Import the common diagnostic wire span.
-use crate::diagnostic::Span;
 /// Count the position queries a test build answers,
 /// so a cost control reads work instead of seconds.
 #[cfg(test)]
 use crate::counted_work;
+/// Import the common diagnostic wire span.
+use crate::diagnostic::Span;
 /// Import the parser's CR,
 ///  LF and CRLF boundary iterator instead of inventing another newline grammar.
 use satteri_arena::line_ending_iter;

@@ -16,7 +16,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  type CrateEntry,
   type CrateRegistry,
   loadCrateRegistry,
   registryCrateNames,
@@ -28,12 +27,12 @@ import {
   detectProgramPath,
   dispatchEventName,
   maximumShaLength,
-  publishStateFields,
+  planOutputFields,
+  publishStageCount,
   pushEventName,
 } from './constants.ts';
 import {
   type CratePublishState,
-  declaredOutputNames,
   type DetectionEffects,
   type DetectionInputs,
   detectCrateState,
@@ -41,14 +40,14 @@ import {
   hasPrePushHead,
   indexPathOf,
   manifestOf,
-  outputName,
   type PublishStateDetection,
 } from './detect-publish-state.ts';
 import {
   describeCrateState,
   outputFileText,
-  publishStateOutputs,
+  planOutputs,
 } from './detect-publish-outputs.ts';
+import { planPublish, type PublishLeg, } from './publish-plan.ts';
 import { CrateReleaseError } from './error.ts';
 import {
   foundValue,
@@ -125,6 +124,52 @@ const beforeVersion = '0.2.6';
  for it.
  */
 const beforeSha = '1111111111111111111111111111111111111111';
+
+/**
+ The crate and version of every publish job the outputs name, across the stages.
+
+ @param outputs - the outputs by name
+
+ @returns one entry per publish job, in stage order
+
+ @example
+ ```ts
+ publishLegs({ publish_stage_1: '[]' });
+ ```
+ */
+function publishLegs(outputs: Readonly<Record<string, string>>): readonly { readonly crate: string; readonly version: string; }[] {
+  return Array.from(
+    { length: publishStageCount },
+    function stageLegs(_unused, index) {
+      return JSON.parse(outputs[`${planOutputFields.publishStagePrefix}${String(index + 1)}`] ?? '[]') as readonly PublishLeg[];
+    },
+  )
+    .flat()
+    .map(function factsOf(leg) {
+      return {
+        crate: leg.crate,
+        version: leg.version,
+      };
+    });
+}
+
+/**
+ The crates the outputs give a publish job.
+
+ @param outputs - the outputs by name
+
+ @returns the crate names
+
+ @example
+ ```ts
+ publishingCrates({});
+ ```
+ */
+function publishingCrates(outputs: Readonly<Record<string, string>>): readonly string[] {
+  return publishLegs(outputs).map(function crateOf(leg) {
+    return leg.crate;
+  });
+}
 
 /**
  A manifest as a crate's registry entry leads to it.
@@ -250,82 +295,6 @@ function pushInputs(): DetectionInputs {
 await describe({
   name: '',
   children: [
-    describe({
-      name: 'the output names',
-      children: [
-        it({
-          name: 'writes a crate\'s hyphens as underscores, because an expression reads a hyphen as a subtraction',
-          fn: async () => {
-            expect(outputName({
-              crate: 'forbidden-strings',
-              field: publishStateFields.version
-            })).toBe('forbidden_strings_version');
-          },
-        }),
-        it({
-          name: 'declares three outputs per crate of the registry and the two that report a failure, in registry order',
-          fn: async () => {
-            /**
-             The declared names.
-             */
-            const declared = declaredOutputNames(registry);
-            expect(declared).toHaveLength((registry.size * 4) + 2);
-            expect(declared.slice(
-              0,
-              4
-            )).toEqual([
-              'forbidden_strings_should_publish',
-              'forbidden_strings_version',
-              'forbidden_strings_goes_to_crates_io',
-              'forbidden_strings_detected',
-            ]);
-            expect(declared.slice(-2)).toEqual([
-              detectionOutputFields.failed,
-              detectionOutputFields.errors,
-            ]);
-          },
-        }),
-        it({
-          name: 'refuses a registry in which two crate names would write one output name',
-          fn: async () => {
-            /**
-             A registry whose two crate names differ only in hyphen against underscore.
-             */
-            const colliding: CrateRegistry = new Map([
-              [
-                'a-b',
-                registry.get(crate) as CrateEntry,
-              ],
-              [
-                'a_b',
-                registry.get(crate) as CrateEntry,
-              ],
-            ]);
-            /**
-             What the detection threw.
-             */
-            let caught: unknown;
-            try {
-              await detectPublishState({
-                registry: colliding,
-                inputs: {
-                  eventName: dispatchEventName,
-                  beforeSha: '',
-                  selectedCrate: 'a-b',
-                },
-                effects: fakeEffects(),
-              });
-            }
-            catch (error) {
-              caught = error;
-            }
-            expect(caught).toBeInstanceOf(CrateReleaseError);
-            expect((caught as Error).message).toContain('"a-b"');
-            expect((caught as Error).message).toContain('"a_b"');
-          },
-        }),
-      ],
-    }),
     describe({
       name: 'the crates.io index path of a crate',
       children: ([
@@ -1033,31 +1002,24 @@ await describe({
         /**
          The outputs as the job writes them.
          */
-        const outputs = Object.fromEntries(publishStateOutputs(detection));
+        const outputs = Object.fromEntries(planOutputs({
+          detection,
+          plan: await planPublish({
+            registry,
+            detection,
+            dryRun: false,
+            tagExists: async function absent() {
+              return foundValue(false);
+            },
+          }),
+        }));
         expect(outputs[detectionOutputFields.failed]).toBe('true');
         expect(outputs[detectionOutputFields.errors])
           .toBe(detection.failedCrates.join(detectionErrorSeparator));
-        expect(outputs[outputName({
+        expect(publishLegs(outputs)).toEqual([{
           crate,
-          field: publishStateFields.shouldPublish
-        })]).toBe('true');
-        expect(outputs[outputName({
-          crate,
-          field: publishStateFields.version
-        })]).toBe(plainVersion);
-        expect(outputs[outputName({
-          crate,
-          field: publishStateFields.detected
-        })]).toBe('true');
-        expect(outputs[outputName({
-          crate: 'monochromatic-xml-edit',
-          field: publishStateFields.detected
-        })]).toBe('false');
-        expect(outputs[outputName({
-          crate: 'monochromatic-xml-edit',
-          field: publishStateFields.shouldPublish
-        })]).toBe('false');
-        expect(Object.keys(outputs).toSorted()).toEqual(declaredOutputNames(registry).toSorted());
+          version: plainVersion,
+        }]);
       },
     }),
     it({
@@ -1098,15 +1060,10 @@ await describe({
          */
         let caught: unknown;
         try {
-          outputFileText(publishStateOutputs({
-            crates: new Map([
-              [
-                crate,
-                broken,
-              ],
-            ]),
-            failedCrates: [],
-          }));
+          outputFileText([[
+            'releases',
+            broken.version,
+          ]]);
         }
         catch (error) {
           caught = error;
@@ -1120,6 +1077,23 @@ await describe({
 //endregion One crate's failure
 
 //region The executable the detect job runs
+
+/**
+ The output names the program declares: one per publish stage, then the builds, releases, speed checks and failures.
+ */
+const outputNames: readonly string[] = [
+  ...Array.from(
+    { length: publishStageCount },
+    function stageName(_unused, index) {
+      return `${planOutputFields.publishStagePrefix}${String(index + 1)}`;
+    },
+  ),
+  planOutputFields.builds,
+  planOutputFields.releases,
+  planOutputFields.speedChecks,
+  detectionOutputFields.failed,
+  detectionOutputFields.errors,
+];
 
 /**
  How long one run of the program may take.
@@ -1387,6 +1361,9 @@ async function runProgramIn(fixture: Awaited<ReturnType<typeof createStubFixture
       BEFORE_SHA: options.beforePushSha ?? '',
       INPUT_CRATE: options.selectedCrate ?? '',
       GITHUB_OUTPUT: outputPath,
+      // The stub gh answers a tag lookup with success unless a test scripts it, so the repository only has to be named.
+      GITHUB_REPOSITORY: 'o/r',
+      DRY_RUN: '',
     },
   });
   return {
@@ -1446,16 +1423,11 @@ await describe({
           selectedCrate: crate,
         });
         expect(run.status).toBe(0);
-        expect(Object.keys(run.outputs)
-          .toSorted()).toEqual(declaredOutputNames(registry).toSorted());
-        expect(run.outputs[outputName({
+        expect(Object.keys(run.outputs)).toEqual(outputNames);
+        expect(publishLegs(run.outputs)).toEqual([{
           crate,
-          field: publishStateFields.shouldPublish
-        })]).toBe('true');
-        expect(run.outputs[outputName({
-          crate,
-          field: publishStateFields.version
-        })]).toBe(plainVersion);
+          version: plainVersion,
+        }]);
         expect(run.outputs[detectionOutputFields.failed]).toBe('false');
         expect(run.outputs[detectionOutputFields.errors]).toBe('');
         expect(run.stdout).toContain(`${crate}: before= after=${plainVersion}`);
@@ -1484,10 +1456,7 @@ await describe({
           .toContain('monochromatic-chromapm');
         expect(run.outputs[detectionOutputFields.errors])
           .toContain('monochromatic-xml-edit');
-        expect(run.outputs[outputName({
-          crate,
-          field: publishStateFields.shouldPublish
-        })]).toBe('false');
+        expect(publishingCrates(run.outputs)).toEqual([]);
         expect(run.stderr).toContain('::error::');
       },
     }),
@@ -1506,10 +1475,7 @@ await describe({
         expect(run.status).toBe(0);
         expect(run.programs).toContain('curl');
         expect(run.programs).toContain('git');
-        expect(run.outputs[outputName({
-          crate,
-          field: publishStateFields.shouldPublish
-        })]).toBe('true');
+        expect(publishingCrates(run.outputs)).toContain(crate);
         expect(run.stdout).toContain(`before=${beforeVersion}`);
       },
     }),
@@ -1527,14 +1493,8 @@ await describe({
           listed: true,
         });
         expect(run.status).toBe(0);
-        expect(run.outputs[outputName({
-          crate: scannedCrate,
-          field: publishStateFields.shouldPublish
-        })]).toBe('false');
-        expect(run.outputs[outputName({
-          crate,
-          field: publishStateFields.shouldPublish
-        })]).toBe('true');
+        expect(publishingCrates(run.outputs)).not.toContain(scannedCrate);
+        expect(publishingCrates(run.outputs)).toContain(crate);
         expect(run.stdout).toContain(`::notice::${scannedCrate} ${plainVersion} ${alreadyOnCratesIoNotice}`);
       },
     }),
@@ -1666,10 +1626,7 @@ await describe({
         expect(run.outputs[detectionOutputFields.errors])
           .toBe(registryCrateNames(registry).join(detectionErrorSeparator));
         expect(run.stderr).toContain(beforeSha);
-        expect(run.outputs[outputName({
-          crate,
-          field: publishStateFields.shouldPublish
-        })]).toBe('false');
+        expect(publishingCrates(run.outputs)).toEqual([]);
       },
     }),
     it({

@@ -28,6 +28,10 @@ export type DescribeResult = {
    Suite name, returned so parent suites can log the hierarchy.
    */
   readonly name: string;
+  /**
+   Set when the suite was skipped or every child of it was, so the parent suite does not list it as passed.
+   */
+  readonly isSkipped?: true;
 };
 
 /**
@@ -175,7 +179,10 @@ async function runDescribe(
      */
     const reason = (typeof skip) === 'string' ? `: ${skip}` : '';
     skipLogger.info(`suite${name ? ` "${name}"` : ''}${reason}`,);
-    return { name, };
+    return {
+      name,
+      isSkipped: true,
+    };
   }
 
   /**
@@ -269,13 +276,16 @@ async function runDescribe(
 
   /**
    Runs one pass of the suite: starts all children, collects results, reports.
-   Children emit their own `[PASS]` (at `debug`) and `[FAIL]` (at `error`)
+   Children emit their own `[PASS]` (at `debug`), `[FAIL]` (at `error`) and `[SKIP]` (at `info`)
    records during execution, each carrying the full `[outer] [inner] [child]`
    hierarchy via inherited `childCtx.parentLogger`. After all children
    settle, this function emits suite-level enumeration:
    
    - all-success: one `info` record `[PASS] childA, childB, ... (Nms)` listing
-     fulfilled children plus suite wall-clock duration
+     passed children plus suite wall-clock duration
+   - some skipped: skipped children are left out of `[PASS]` and listed by an `info` record
+     `[SKIP] skipped: childC, ...`
+   - nothing ran because every child was skipped: only `info` record `[SKIP] all skipped: childA, ... (Nms)`
    - mixed-result: one `info` record `[PASS] childA, ...` listing passing
      siblings, followed by `error` record `[FAIL] (Nms)` rollup
    - all-failure: only `error` record `[FAIL] (Nms)` rollup
@@ -291,9 +301,11 @@ async function runDescribe(
    
    @param runLabel - label suffix for repeated runs (empty string for single runs)
    
+   @returns whether every child was skipped, so a parent suite does not count this suite as passed
+   
    @throws Error wrapping child failures when any child rejects
    */
-  async function runOnce(runLabel: string,): Promise<void> {
+  async function runOnce(runLabel: string,): Promise<boolean> {
     /**
      Optional repeat label normalized as message prefix after verdict tag.
      */
@@ -386,30 +398,54 @@ async function runDescribe(
      */
     const errors: unknown[] = [];
     /**
-     Pass-side accumulator collecting fulfilled child names for the visible info line.
+     Pass-side accumulator collecting passed child names for the visible info line.
      */
     const passedNames: string[] = [];
     /**
-     Empty-name suites are invisible wrappers; downgrade success logs to debug.
+     Skipped child names, kept off the pass line so a test that did not run is not read as passed.
+     */
+    const skippedNames: string[] = [];
+    /**
+     Empty-name suites are invisible wrappers; downgrade success and skip summaries to debug.
      */
     const logPass = name === ''
       ? passLogger.debug
       : passLogger.info;
+    /**
+     Same level choice as `logPass`, under the skip tag.
+     */
+    const logSkip = name === ''
+      ? skipLogger.debug
+      : skipLogger.info;
 
     for (const result of settled) {
       if (result.status
-        === 'fulfilled')
-        passedNames.push(result.value
-          .name,);
-      else
+        === 'rejected') {
         errors.push(result.reason,);
+        continue;
+      }
+      /**
+       What the fulfilled child answered, which says whether it ran.
+       */
+      const { value, } = result;
+      if (value.isSkipped === true)
+        skippedNames.push(value.name,);
+      else
+        passedNames.push(value.name,);
     }
 
     /**
-     Suite-level info line listing fulfilled children's names plus
+     Whether children exist and none of them passed or failed.
+     */
+    const isAllSkipped = (skippedNames.length > 0)
+      && (passedNames.length === 0)
+      && (errors.length === 0);
+
+    /**
+     Suite-level info line listing passed children's names plus
      duration. This is the visible-by-default carrier for the
      parent-children mapping now that per-test `[PASS]` is at `debug`:
-     a single info line per parent enumerates which children ran
+     a single info line per parent enumerates which children passed
      under it, in array order. Mixed-result suites still emit a
      names list (without duration) so passing siblings remain
      visible alongside error-level `[FAIL]` rollup.
@@ -433,12 +469,26 @@ async function runDescribe(
       }
     }
 
+    if (isAllSkipped) {
+      logSkip(`all skipped: ${skippedNames.join(', ',)} ${runPrefix}(${formatDuration(durationMs,)})`,);
+      return true;
+    }
+
+    if (skippedNames.length
+      > 0) {
+      logSkip(
+        runPrefix === ''
+          ? `skipped: ${skippedNames.join(', ',)}`
+          : `skipped: ${skippedNames.join(', ',)} ${runPrefix.trim()}`,
+      );
+    }
+
     if (errors.length
       === 0) {
-      if (passedNames.length
+      if (settled.length
         === 0)
         logPass(`${runPrefix}(${formatDuration(durationMs,)})`,);
-      return;
+      return false;
     }
 
     /**
@@ -471,6 +521,11 @@ async function runDescribe(
    */
   const totalRuns = 1 + repeats;
 
+  /**
+   Per run, whether every child was skipped; skips are fixed by options, so runs agree.
+   */
+  const allSkippedRuns: boolean[] = [];
+
   for (let run = 0; run < totalRuns; run += 1) {
     /**
      Per-iteration label inserted into the suite-level summary so repeat runs can be told apart.
@@ -479,9 +534,15 @@ async function runDescribe(
       ? ` [run ${String(run + 1,)}/${String(totalRuns,)}]`
       : '';
     // oxlint-disable-next-line no-await-in-loop -- sequential suite repetitions must run one at a time
-    await runOnce(runLabel,);
+    allSkippedRuns.push(await runOnce(runLabel,),);
   }
 
+  if (allSkippedRuns.at(-1,) === true) {
+    return {
+      name,
+      isSkipped: true,
+    };
+  }
   return { name, };
 }
 

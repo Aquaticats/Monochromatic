@@ -153,9 +153,9 @@ pub fn parse_js_number(text: &str) -> f64 {
     // ```ts
     // const hex = /^0[xX][0-9a-fA-F]+$/.test(trimmed);
     // ```
-    let hex_text: Option<&str> = trimmed
-        .strip_prefix("0x")
-        .or_else(|| { return trimmed.strip_prefix("0X"); });
+    let hex_text: Option<&str> = trimmed.strip_prefix("0x").or_else(|| {
+        return trimmed.strip_prefix("0X");
+    });
     if let Some(digits) = hex_text {
         // What: Parse the unsigned hexadecimal digits as a 128-bit count.
         // Why:  `u128` matches the integer family the reference accepts before checking the range.

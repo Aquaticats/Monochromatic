@@ -196,10 +196,41 @@ impl PrivateBus {
         label: &str,
         spawn_context: &str,
     ) -> Result<Self> {
-        let sequence = PRIVATE_BUS_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).context(
             "XDG_RUNTIME_DIR is not set; the private D-Bus socket needs the per-user runtime directory",
         )?;
+        // What:     `&runtime_directory` lends the path to the function that does the rest.
+        // Why:      A test names a directory of its own there, without changing this process's environment.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return startUnder(runtimeDirectory, label, spawnContext);
+        // ```
+        return Self::start_under(&runtime_directory, label, spawn_context);
+    }
+
+    /// Starts a private `dbus-daemon` under `runtime_directory`,
+    /// the value of `XDG_RUNTIME_DIR`.
+    ///
+    /// What:
+    ///      `fn start_under(runtime_directory: &Path, ...) -> Result<Self>`.
+    ///  `&Path` is a path lent to read,
+    ///  the sibling of the owned `PathBuf`.
+    /// Why:
+    ///       The socket's path starts with this directory,
+    ///  and D-Bus refuses a path that is too long,
+    ///  so the error has to be able to name it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function startUnder(runtimeDirectory: string, label: string, spawnContext: string): PrivateBus
+    /// ```
+    fn start_under(
+        runtime_directory: &Path,
+        label: &str,
+        spawn_context: &str,
+    ) -> Result<Self> {
+        let sequence = PRIVATE_BUS_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let directory = runtime_directory.join(format!(
             "monochromatic-nested-wayland-session-{label}{}-{sequence}",
             std::process::id(),
@@ -298,7 +329,26 @@ impl PrivateBus {
         let address = address_result.context("reading private dbus-daemon address")?;
         bus.address = address.trim().to_owned();
         if bus.address.is_empty() {
-            anyhow::bail!("private dbus-daemon returned an empty address")
+            // What:     `anyhow::bail!` returns at once with an error carrying this text. `{}` takes the next
+            //           argument, `.display()` is a path's printable form and `.as_os_str().len()` its length in
+            //           bytes.
+            // Why:      dbus-daemon says on standard error why it stopped, such as "Socket name too long", and names
+            //           no variable. D-Bus's own limit for that path is shorter than the kernel's and is not
+            //           readable from any type or call, so no longest length is stated.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw new Error(`... ${socketPath} (${Buffer.byteLength(socketPath)} bytes) ... XDG_RUNTIME_DIR=${runtimeDirectory} ...`);
+            // ```
+            anyhow::bail!(
+                "private dbus-daemon printed no address, so it did not start; its own message comes before this one. \
+                 Its socket would be {} ({} bytes), under XDG_RUNTIME_DIR={}. When dbus-daemon says \"Socket name too \
+                 long\", set XDG_RUNTIME_DIR to a shorter directory that only you can open, such as \
+                 /run/user/<your user id>",
+                socket_path.display(),
+                socket_path.as_os_str().len(),
+                runtime_directory.display()
+            )
         }
         return Ok(bus);
     }

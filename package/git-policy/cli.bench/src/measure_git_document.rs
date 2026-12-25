@@ -11,36 +11,6 @@
 //! ```
 
 /// What:
-///  `JsFloat` writes whole numbers without a fractional part.
-/// Why:
-///  scenario report milliseconds serialize as JavaScript numbers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(value)
-/// ```
-use crate::measure_git_json::JsFloat;
-/// What:
-///  `Evidence` is the collected timing records and landing lines.
-/// Why:
-///  the document embeds the evidence object last.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Evidence } from './native-perf-evidence.ts';
-/// ```
-use crate::measure_git_evidence::Evidence;
-/// What:
-///  `MeasureGitError` is the shared failure returned while writing the report.
-/// Why:
-///  file and JSON write failures propagate through the program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // throw error;
-/// ```
-use crate::measure_git_error::MeasureGitError;
-/// What:
 ///  The scenario report records the document embeds.
 /// Why:
 ///  the report list keeps its scenario order and statistics fields.
@@ -85,6 +55,49 @@ use crate::latency_statistics::{
     SampleSummary,
 };
 /// What:
+///  `MeasureGitError` is the shared failure returned while writing the report.
+/// Why:
+///  file and JSON write failures propagate through the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // throw error;
+/// ```
+use crate::measure_git_error::MeasureGitError;
+/// What:
+///  `Evidence` is the collected timing records and landing lines.
+/// Why:
+///  the document embeds the evidence object last.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Evidence } from './native-perf-evidence.ts';
+/// ```
+use crate::measure_git_evidence::Evidence;
+/// What:
+///  `JsFloat` writes whole numbers without a fractional part.
+/// Why:
+///  scenario report milliseconds serialize as JavaScript numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(value)
+/// ```
+use crate::measure_git_json::JsFloat;
+/// What:
+///  `Serialize` is serde's trait:
+///  a type that implements it describes itself as JSON.
+///  Its sibling `Deserialize` rebuilds a value from JSON text.
+/// Why:
+///  the wrapper structs below implement `Serialize`,
+///  so the report bytes come from one writer that keeps declared field order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Serialize { serialize(serializer: Serializer): void }
+/// ```
+use serde::Serialize;
+/// What:
 ///  `Serialize`,
 ///  `Serializer` and `SerializeStruct` write each record in field order.
 ///  Their sibling `SerializeMap` is not used because structs keep declared order.
@@ -100,19 +113,6 @@ use serde::ser::{
     SerializeStruct,
     Serializer,
 };
-/// What:
-///  `Serialize` is serde's trait:
-///  a type that implements it describes itself as JSON.
-///  Its sibling `Deserialize` rebuilds a value from JSON text.
-/// Why:
-///  the wrapper structs below implement `Serialize`,
-///  so the report bytes come from one writer that keeps declared field order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface Serialize { serialize(serializer: Serializer): void }
-/// ```
-use serde::Serialize;
 /// What:
 ///  `Path` names the measured binary path printed in the document.
 /// Why:
@@ -235,7 +235,10 @@ impl Serialize for JsSampleSummary<'_> {
         let mut structure = serializer.serialize_struct("SampleSummary", 3)?;
         structure.serialize_field("median", &JsFloat(self.0.median))?;
         structure.serialize_field("p95", &JsFloat(self.0.p95))?;
-        structure.serialize_field("medianAbsoluteDeviation", &JsFloat(self.0.median_absolute_deviation))?;
+        structure.serialize_field(
+            "medianAbsoluteDeviation",
+            &JsFloat(self.0.median_absolute_deviation),
+        )?;
         // What: Close the summary object.
         // Why:  serde requires the closing end call.
         //
@@ -482,8 +485,14 @@ impl Serialize for JsScenarioReport<'_> {
         structure.serialize_field("kind", &self.0.kind)?;
         structure.serialize_field("direct", &JsSampleSummary(&self.0.direct))?;
         structure.serialize_field("wrapped", &JsSampleSummary(&self.0.wrapped))?;
-        structure.serialize_field("addedMedianMilliseconds", &JsFloat(self.0.added_median_milliseconds))?;
-        structure.serialize_field("addedP95Milliseconds", &JsFloat(self.0.added_p95_milliseconds))?;
+        structure.serialize_field(
+            "addedMedianMilliseconds",
+            &JsFloat(self.0.added_median_milliseconds),
+        )?;
+        structure.serialize_field(
+            "addedP95Milliseconds",
+            &JsFloat(self.0.added_p95_milliseconds),
+        )?;
         structure.serialize_field("pairedDelta", &JsPairedDeltaSummary(&self.0.paired_delta))?;
         structure.serialize_field("pairedRounds", &JsPairedRoundList(&self.0.paired_rounds))?;
         structure.serialize_field("rawDirect", &JsFloatList(&self.0.raw_direct))?;
@@ -632,8 +641,14 @@ impl Serialize for ReportDocument {
         structure.serialize_field("date", &self.date)?;
         structure.serialize_field("binary", &self.binary)?;
         structure.serialize_field("samplesPerScenario", &self.samples_per_scenario)?;
-        structure.serialize_field("forwardedBoundMilliseconds", &self.forwarded_bound_milliseconds)?;
-        structure.serialize_field("commitDeltaBoundMilliseconds", &self.commit_delta_bound_milliseconds)?;
+        structure.serialize_field(
+            "forwardedBoundMilliseconds",
+            &self.forwarded_bound_milliseconds,
+        )?;
+        structure.serialize_field(
+            "commitDeltaBoundMilliseconds",
+            &self.commit_delta_bound_milliseconds,
+        )?;
         structure.serialize_field("commitDeltaNativeFactor", &self.commit_delta_native_factor)?;
         structure.serialize_field("platform", &self.platform)?;
         structure.serialize_field("failures", &self.failures)?;

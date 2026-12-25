@@ -181,10 +181,22 @@ export {
   type ForwardedUsageSpec,
 } from './run-task-with-forwarded-arguments.ts';
 export {
+  commandLineOfTask,
   runTasks as runCheckTasks,
   taskLinesOf,
   wordsOf,
 } from './ci-push-checks-task-list-logic.ts';
+export {
+  annotationLineOf,
+  failedChecksOf,
+  stepResultsOf,
+  type FailedCheck,
+  type StepResult,
+} from './ci-push-checks-job-gate-logic.ts';
+export {
+  repeatCommandsOf,
+  WRITTEN_REPEAT_COMMANDS,
+} from './ci-push-checks-repeat-commands.ts';
 export {
   checkNamed,
   DRIFT_CHECKS,
@@ -259,22 +271,7 @@ export {
   buildsAffectedByChangedPaths,
   trackedManifestsOf,
 } from './ci-push-checks-plugin-bundles-range.ts';
-export {
-  ALLOWED_PULL_REQUEST_WRITE_WORKFLOW,
-  checkWorkflowPermissions,
-  isWorkflowPermissionsPath,
-  readWorkflowTextOf,
-  type WorkflowTextReader,
-  type PermissionsSpec,
-  type WorkflowFileLister,
-  type WorkflowFileReader,
-  type WorkflowPermissionViolation,
-  WORKFLOW_PERMISSIONS_DECISION,
-  workflowPermissionViolationLineOf,
-  workflowPermissionLinesOf,
-  workflowPermissionViolationLinesOf,
-  workflowPermissionViolationsOf,
-} from './ci-push-checks-workflow-permissions.ts';
+export * from './ci-push-checks-workflow-rules-testing.ts';
 export {
   type Absence,
   type Ancestry,

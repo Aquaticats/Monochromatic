@@ -1,0 +1,12 @@
+. /etc/os-release; echo "$PRETTY_NAME; first process would be: $(readlink -f /sbin/init); run0: $(command -v run0 || echo none); sudo: $(command -v sudo || echo none); doas: $(command -v doas || echo none)"
+P=/home/you/.config/secret/protected; H=/home/you/.config/secret; echo 'secret-key:x:990:' >> /etc/group; echo 'you:x:1000:' >> /etc/group; echo 'you:x:1000:1000::/home/you:/bin/sh' >> /etc/passwd
+mkdir -p $P/secrets $P/app-passwords /var/lib/secret; chown 1000:1000 /home/you /home/you/.config $H; echo the-key > $P/key; echo the-key > /var/lib/secret/key; chmod 700 /var/lib/secret; echo exa-REAL-7f3a91 > $P/secrets/EXA_API_KEY; printf pw-search-91c4 | sha256sum | cut -c1-64 > $P/app-passwords/search
+cp /src/rules.jsonc $P/rules.jsonc; cp /src/rules.jsonc $H/rules.jsonc; chown -R 0:990 $P; chmod 750 $P $P/secrets $P/app-passwords; chmod 640 $P/key $P/rules.jsonc $P/secrets/* $P/app-passwords/*; echo check-caller > /srv/variant
+cp /out/secret /usr/local/bin/secret; chown 0:990 /usr/local/bin/secret; chmod 2755 /usr/local/bin/secret; cp /out/serve /usr/local/bin/secret-serve; cp /out/ask /usr/local/bin/secret-ask
+you() { su you -s /bin/sh -c "$1" 2>&1 | head -n 3 | cut -c1-140; }; t() { echo "$1"; echo "   -> $(you "$2")"; }
+echo "== program with the group right"; cp /out/web-search-program /usr/local/bin/web-search
+t "the listed app" web-search; t "reading the key" "cat $P/key"; t "a program that is not listed" "printf pw-search-91c4 | secret get EXA_API_KEY"; t "the listed app, no new rights allowed" "setpriv --nnp web-search; true"; t "40 asks" "web-search 40"
+echo "== service, started without systemd"; cp /out/web-search /usr/local/bin/web-search; /usr/local/bin/secret-serve listen & sleep 0.5
+t "the listed app" web-search; t "a program that is not listed" "printf pw-search-91c4 | secret-ask EXA_API_KEY"; t "the listed app, no new rights allowed" "setpriv --nnp web-search"; t "40 asks" "web-search 40"
+echo "== what a shell script looks like here"; printf '#!/bin/sh\nreadlink /proc/$$/exe\n' > /tmp/s; chmod 755 /tmp/s; t "a script's program file" /tmp/s
+echo "== approving as administrator, with whatever is there"; printf '{ "appPasswords": {} }\n' > $H/rules.jsonc; secret approve | tail -n 1; t "approving as you" "secret approve"

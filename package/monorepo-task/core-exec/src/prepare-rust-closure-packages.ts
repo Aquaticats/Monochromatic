@@ -2,7 +2,7 @@
 
 /**
  Prepares the Rust package folders whose closure check needs more than the Ubuntu packages in
- `rust-closure-ubuntu-packages.ts`, and says so for every other folder it is given.
+ `rust-ubuntu-packages.ts`, and says so for every other folder it is given.
 
  Runs from source with only `node:` modules and sibling modules that do, so the GitHub closure job can call it right
  after checkout without installing workspace dependencies. Each folder's preparation seconds are printed with its

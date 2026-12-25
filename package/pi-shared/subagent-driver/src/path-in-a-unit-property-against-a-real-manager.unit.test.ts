@@ -24,6 +24,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -33,8 +35,7 @@ import {
 } from '../dist/final/node/index.mjs';
 import {
   USER_MANAGER_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 /**
@@ -323,7 +324,7 @@ await describe({
         ...AWKWARD_NAMES.map(function aTestForOneName([caseName, insideName,],) {
           return it({
             name: `starts one capped unit for a checkout path whose writable folder carries a ${caseName}, and the unit writes there and not in the checkout`,
-            ...testWithItsNeeds({ ...MANAGER, fn: async () => {
+            ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
               await using folder = await makeFolder();
               await askOneAwkwardPath({
                 folder: folder.path,
@@ -335,7 +336,7 @@ await describe({
         },),
         it({
           name: 'starts a unit for a checkout whose cache folder a tool makes, which the launcher makes first so the unit can write in it',
-          ...testWithItsNeeds({ ...MANAGER, fn: async () => {
+          ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              The checkout the run works from, which has no cache folder yet.

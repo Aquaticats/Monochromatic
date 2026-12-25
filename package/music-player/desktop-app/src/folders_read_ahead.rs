@@ -16,6 +16,14 @@
 //!     How many are asked at once is found as for measuring (`measure/how_many_readers.rs`):
 //!     a hard disk that gets slower when it jumps is left at one.
 
+/// Import the count of what is open on the drive,
+/// from this crate's `files_on_the_drive.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenOnTheDrive } from './files_on_the_drive.ts';
+/// ```
+use crate::files_on_the_drive::OpenOnTheDrive;
 /// Import the answer of one folder,
 /// from this crate's `folder_listing.rs`.
 use crate::folder_listing::FolderRead;
@@ -157,6 +165,17 @@ use std::time::Duration;
 /// // Built in: performance.now().
 /// ```
 use std::time::Instant;
+
+/// The guard of a question that is out (`folders_read_ahead_left.rs`).
+#[path = "folders_read_ahead_left.rs"]
+mod left;
+/// Import the guard from the file beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LeftUnanswered } from './folders_read_ahead_left';
+/// ```
+use left::LeftUnanswered;
 
 /// Who is asked and how one walk asks (`folders_read_ahead_how.rs`).
 #[path = "folders_read_ahead_how.rs"]
@@ -339,17 +358,28 @@ impl Shared {
     /// ask,
     /// keep the answer.
     fn ask_folders(&self) {
+        // What:     `lock()` gives the guard: the one turn at the questions, until it is dropped.
+        // Why:      The turn is kept from one question to the next while a folder waits.
+        let mut questions = self.lock();
         loop {
-            let mut questions = self.lock();
             if self.is_over(&questions) {
                 return;
             }
             if !self.may_ask(&questions) {
                 // `wait_timeout` unlocks, sleeps until rung or the time passed, and locks again.
-                drop(self.work.wait_timeout(questions, LOOK_FOR_SILENCE).unwrap_or_else(PoisonError::into_inner));
+                // `.0` is the guard again, the first of the pair the wait returns.
+                questions = self.work.wait_timeout(questions, LOOK_FOR_SILENCE).unwrap_or_else(PoisonError::into_inner).0;
                 continue;
             }
+            // The drive of the walk is leaving: nothing of it is opened until it stays or is gone.
+            let Some(open) = OpenOnTheDrive::unless_held_still(&self.opened) else {
+                questions = self.work.wait_timeout(questions, LOOK_WHETHER_CLOSED).unwrap_or_else(PoisonError::into_inner).0;
+                continue;
+            };
             let Some((folder, place)) = take_next(&mut questions) else {
+                // Give the others a turn before looking again.
+                drop(questions);
+                questions = self.lock();
                 continue;
             };
             questions.in_flight.insert(folder.clone(), Instant::now());
@@ -361,15 +391,30 @@ impl Shared {
                 return;
             };
             let read: FolderRead = self.how.drive.ask(asked, &self.opened);
-            if let Some(answered) = leaving.folder.take() {
-                self.keep_answer(answered, place, read);
-            }
+            // What: `drop` ends the count now: the listing is closed.
+            drop(open);
+            // What:     `match` used as a value: both arms give a guard.
+            // Why:      The answer is kept and the next folder taken in one turn.
+            //           Between two turns, others see this asker idle while folders wait,
+            //           and `judge_rate` throws its window away: the count then stays small.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (answered !== undefined) this.keepAnswer(answered, place, read);
+            // ```
+            questions = match leaving.folder.take() {
+                Some(answered) => self.keep_answer(answered, place, read),
+                None => self.lock(),
+            };
         }
     }
 
     /// Keep one answer,
     /// note its subfolders as waiting and judge the rate.
-    fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) {
+    /// The returned guard is the caller's turn,
+    /// still held;
+    /// `'_` says it lives no longer than `self`.
+    fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) -> MutexGuard<'_, Questions> {
         let mut questions = self.lock();
         let allowed: usize = questions.count.allowed();
         let was_full: bool = questions.in_flight.len() >= allowed;
@@ -392,6 +437,8 @@ impl Shared {
         self.judge_rate(&mut questions, was_full);
         self.work.notify_all();
         self.news.notify_all();
+        // The last expression is what the function returns.
+        return questions;
     }
 
     /// Begin a new rate.
@@ -458,27 +505,34 @@ fn take_next(questions: &mut Questions) -> Option<(PathBuf, Vec<u32>)> {
     return Some((folder, place));
 }
 
-/// Held by an asker while its question is out.
-struct LeftUnanswered<'a> {
-    /// The shared states.
-    shared: &'a Shared,
-    /// The folder,
-    /// until the answer is kept.
-    folder: Option<PathBuf>,
-}
-
-/// `Drop` runs when the value goes out of scope,
-/// also while a thread dies.
-impl Drop for LeftUnanswered<'_> {
-    /// Leave the folder to the walk when its asker dies.
-    fn drop(&mut self) {
-        if let Some(folder) = self.folder.take() {
-            let mut questions = self.shared.lock();
-            questions.in_flight.remove(&folder);
-            questions.folders.insert(folder, Folder::Left);
-            self.shared.news.notify_all();
-        }
-    }
+/// What:
+///     `enum Waited` is a value that is exactly one of the named cases,
+///     TS's union of objects told apart by a `kind`.
+///     `Answered(FolderRead)` carries the reading with it;
+///     the other two carry nothing.
+/// Why:
+///     A walk that waits must hear of more than the answer:
+///     that the folder was closed,
+///     and that the songs it holds back have waited long enough.
+///     An `Option`,
+///     which has only "there is one" and "there is none",
+///     cannot say which.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Waited = { kind: 'answered'; read: FolderRead } | { kind: 'closed' } | { kind: 'songsDue' };
+/// ```
+pub(crate) enum Waited {
+    /// What the folder holds.
+    Answered(
+        /// The reading.
+        FolderRead,
+    ),
+    /// The folder was closed;
+    /// nothing more is read for it.
+    Closed,
+    /// The songs the walk holds are to be reported now.
+    SongsDue,
 }
 
 /// The source of one walk's listings.
@@ -516,9 +570,22 @@ impl FoldersReadAhead {
     }
 
     /// What `folder` holds,
-    /// once the drive has said;
-    /// `None` when the folder was closed meanwhile.
-    pub(crate) fn get(&mut self, folder: &Path) -> Option<FolderRead> {
+    /// once the drive has said,
+    /// or `Waited::Closed` when the folder was closed meanwhile.
+    ///
+    /// `held_due_at` is when the songs the walk holds back are to be reported,
+    /// `None` when it holds none.
+    /// `Option<Instant>` is TS's `number | undefined` for a point in time.
+    /// A walk that is still waiting then gets `Waited::SongsDue`,
+    /// reports them and asks for the same folder again.
+    /// No clock of its own is needed for that:
+    /// the wait already ends every `LOOK_WHETHER_CLOSED`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// get(folder: string, heldDueAt: number | undefined): Waited;
+    /// ```
+    pub(crate) fn get(&mut self, folder: &Path, held_due_at: Option<Instant>) -> Waited {
         let shared: &Arc<Shared> = &self.shared;
         let mut questions = shared.lock();
         let heard_of: bool = questions.folders.contains_key(folder);
@@ -530,18 +597,18 @@ impl FoldersReadAhead {
         questions.wanted = Some(folder.to_path_buf());
         loop {
             if shared.is_over(&questions) {
-                return None;
+                return Waited::Closed;
             }
             match questions.folders.insert(folder.to_path_buf(), Folder::Taken) {
                 Some(Folder::Answered(read)) => {
                     // The walk taking an answer is where the askers may have been told of more folders.
                     shared.start_askers(&mut questions);
                     shared.work.notify_all();
-                    return Some(read);
+                    return Waited::Answered(read);
                 }
                 Some(Folder::Left) => {
                     drop(questions);
-                    return Some(shared.how.drive.ask(folder, &shared.opened));
+                    return how::ask_once_it_may(shared, folder, held_due_at);
                 }
                 // Not answered yet: put the state back.
                 Some(state) => {
@@ -550,10 +617,27 @@ impl FoldersReadAhead {
                 None => {}
             }
             shared.start_askers(&mut questions);
+            // What:     `if let Some(at) = held_due_at && ...` runs the block when there is a time,
+            //           named `at` here, and the test after `&&` holds for it.
+            //           `drop(questions)` gives up the lock here and now, not at the end of the block.
+            // Why:      The walk holds songs that have waited long enough,
+            //           and reporting them must not keep the threads that ask from their answers.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (heldDueAt !== undefined && Date.now() >= heldDueAt) return { kind: 'songsDue' };
+            // ```
+            if let Some(at) = held_due_at
+                && Instant::now() >= at
+            {
+                shared.work.notify_one();
+                drop(questions);
+                return Waited::SongsDue;
+            }
             // No thread at all to ask with: the walk asks itself, as before.
             if questions.askers == 0 {
                 drop(questions);
-                return Some(shared.how.drive.ask(folder, &shared.opened));
+                return how::ask_once_it_may(shared, folder, held_due_at);
             }
             shared.work.notify_one();
             // `.0` takes the guard out of what `wait_timeout` answers.

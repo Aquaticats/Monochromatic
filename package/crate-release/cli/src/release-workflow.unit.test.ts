@@ -17,10 +17,7 @@ import {
   lockFileName,
   manifestFileName,
   maximumShaLength,
-  outputNameCrateNameReplacement,
-  outputNameSeparator,
   publishReleaseCommitInput,
-  publishStateFields,
   registryFileName,
   releaseCommitOutput,
   releaseHosts,
@@ -175,34 +172,6 @@ function tableValues({
       values.set(key, raw.slice(1, -1));
   }
   return values;
-}
-
-/**
- Whether a crate's publish jobs package a Windows archive as zip.
-
- @param lines - publish workflow lines
- @param crateName - crate whose jobs to inspect
- @returns true when a job of the crate runs 7z
- */
-function releaseBuildsWindowsZip({
-  lines,
-  crateName,
-}: {
-  readonly lines: readonly string[];
-  readonly crateName: string;
-}): boolean {
-  const shouldPublish = `${crateName.replaceAll('-', outputNameCrateNameReplacement)}${outputNameSeparator}${publishStateFields.shouldPublish}`;
-  return jobBlocks(lines)
-    .filter(function isCrateJob(job) {
-      return job.lines.some(function namesCrate(line) {
-        return line.includes(shouldPublish);
-      });
-    })
-    .some(function packagesZip(job) {
-      return job.lines.some(function uses7z(line) {
-        return line.includes('7z a');
-      });
-    });
 }
 
 /**
@@ -598,6 +567,29 @@ await describe({
       ],
     }),
     describe({
+      name: 'release archives of the registry',
+      children: [
+        it({
+          name: 'build every GNU Linux archive on the named Ubuntu 24.04 runner of its architecture, which sets its glibc floor',
+          fn: async () => {
+            const gnu = [...registry.values()].flatMap(function gnuBuilds(entry) {
+              return (entry.publishSettings.githubRelease?.builds ?? []).filter(function isGnu({ target }) {
+                return target.endsWith('-linux-gnu');
+              });
+            });
+            // The control: the registry has GNU builds, so an empty answer below is not an empty question.
+            expect(gnu.length).toBeGreaterThan(0);
+            expect(gnu.filter(function moved({
+              target,
+              runner,
+            }) {
+              return runner !== (target.startsWith('x86_64') ? 'ubuntu-24.04' : 'ubuntu-24.04-arm');
+            })).toEqual([]);
+          },
+        }),
+      ],
+    }),
+    describe({
       name: 'registry entries against the repository',
       children: registryCrateNames(registry)
         .map(function entryCase(name) {
@@ -698,10 +690,7 @@ await describe({
               it({
                 name: 'the check binaries tell which crates publish GitHub release archives',
                 fn: async () => {
-                  const publishesRelease = publishLines.some(function hasTag(line) {
-                    return line.trim() === `tag="${name}-v\${VERSION}"`;
-                  });
-                  expect(entry.checkBins.length > 0).toBe(publishesRelease);
+                  expect(entry.checkBins.length > 0).toBe(entry.publishSettings.githubRelease !== undefined);
                 },
               }),
               it({
@@ -710,14 +699,13 @@ await describe({
                   if (entry.checkBins.length === 0)
                     return;
                   const lines = (await readRepositoryFile(manifestPath)).split('\n');
-                  expect(publishLines.some(function hasTag(line) {
-                    return line.trim() === `tag="${name}-v\${VERSION}"`;
-                  })).toBe(true);
                   const values = tableValues({ lines, header: '[package.metadata.binstall]' });
                   expect(values.get('pkg-url')).toBe('{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }');
                   expect(values.get('bin-dir')).toBe('{ name }-{ version }-{ target }/{ bin }{ binary-ext }');
                   expect(values.get('pkg-fmt')).toBe('tgz');
-                  if (releaseBuildsWindowsZip({ lines: publishLines, crateName: name })) {
+                  if (entry.publishSettings.githubRelease?.builds.some(function buildsWindows({ target }) {
+                    return target.includes('windows');
+                  }) === true) {
                     for (const target of ['x86_64-pc-windows-msvc', 'aarch64-pc-windows-msvc']) {
                       const override = tableValues({
                         lines,
@@ -879,13 +867,13 @@ await describe({
             expect(releaseLines[stepAt + 1]).toBe(
               `      if: \${{ inputs.crate == 'monochromatic-nested-wayland-session' }}`,
             );
-            // The publish workflow installs these for the same crate, so a release that builds it needs the same set.
-            const published = publishLines.join('\n');
+            // The publish workflow installs the entry's packages for the same crate, so a release that builds it needs
+            // the same set.
+            const libraries = registry.get('monochromatic-nested-wayland-session')?.publishSettings.systemPackages ?? [];
+            expect(libraries.length).toBeGreaterThan(0);
             const installed = releaseLines.slice(stepAt, stepAt + 7).join('\n');
-            for (const library of ['pkg-config', 'libwayland-dev', 'libxkbcommon-dev', 'libdrm-dev', 'libegl-dev', 'libclang-dev']) {
-              expect(published).toContain(library);
+            for (const library of libraries)
               expect(installed).toContain(library);
-            }
           },
         }),
         it({
@@ -990,37 +978,21 @@ await describe({
       name: 'the publish workflow release tags',
       children: [
         it({
-          name: 'name the commit the run was dispatched on in every release job, because that is the commit its archives, crate and attestations come from',
+          name: 'name the commit the run was dispatched on in the release job, because that is the commit its archives, crate and attestations come from',
           fn: async () => {
-            const releaseJobs = jobBlocks(publishLines)
-              .filter(function createsRelease(job) {
-                return job.lines.some(function isReleaseCommand(line) {
+            const creating = jobBlocks(publishLines)
+              .flatMap(function stepsOfJob(job) {
+                return stepBlocks(job.lines);
+              })
+              .filter(function createsRelease(step) {
+                return step.some(function runsCreate(line) {
                   return line.trim()
-                    .startsWith('gh release create ');
+                    .endsWith('crate-github-release-step.ts create');
                 });
               });
-            expect(releaseJobs.length).toBeGreaterThan(0);
-            const wrongTargets: string[] = [];
-            for (const job of releaseJobs) {
-              const creating = stepBlocks(job.lines)
-                .find(function isReleaseStep(step) {
-                  return step.some(function isReleaseCommand(line) {
-                    return line.trim()
-                      .startsWith('gh release create ');
-                  });
-                });
-              const text = (creating ?? []).join('\n');
-              const namesGithubSha = text.includes(`SHA: \${{ github.sha }}`);
-              const targetsSha = text.includes('--target "$SHA"');
-              if (!(namesGithubSha && targetsSha))
-                wrongTargets.push(job.id);
-            }
-            expect(wrongTargets).toEqual([]);
-            const commands = publishLines.filter(function isReleaseCommand(line) {
-              return line.trim()
-                .startsWith('gh release create ');
-            });
-            expect(releaseJobs.length).toBe(commands.length);
+            // The release program passes SHA as the release's target, which its own tests show.
+            expect(creating).toHaveLength(1);
+            expect((creating[0] ?? []).join('\n')).toContain(`SHA: \${{ github.sha }}`);
           },
         }),
         it({

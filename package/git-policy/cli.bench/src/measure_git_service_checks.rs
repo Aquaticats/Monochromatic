@@ -71,11 +71,7 @@ use std::path::{
 /// ```ts
 /// const STATUS_ARGUMENTS = ['monochromatic-git-policy-cli', 'service', 'status'] as const;
 /// ```
-const STATUS_ARGUMENTS: [&str; 3] = [
-    "monochromatic-git-policy-cli",
-    "service",
-    "status",
-];
+const STATUS_ARGUMENTS: [&str; 3] = ["monochromatic-git-policy-cli", "service", "status"];
 
 /// What:
 ///  `SigningKey` holds the paths of the throwaway private key and its allowed-signers file.
@@ -224,7 +220,9 @@ pub async fn assert_service_answers(
         directory: directory.to_path_buf(),
         arguments: STATUS_ARGUMENTS
             .iter()
-            .map(|word| { return String::from(*word); })
+            .map(|word| {
+                return String::from(*word);
+            })
             .collect::<Vec<String>>(),
         trace: None,
     };

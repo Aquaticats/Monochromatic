@@ -45,10 +45,49 @@ use crate::remote_prepare_gate_command::{
 };
 /// Import the folder the machine keeps the repository in.
 use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
+/// Import the bounds of this build's containers and the reader of a kill for memory.
+use crate::remote_ready_program_build_bounds::{
+    build_bounds,
+    memory_kill_sign,
+};
 /// Import the Git question and its answer.
 use crate::rented_commit_git_query::{
     GitQueries,
     GitQueryOutcome,
+};
+/// Import the record that says where the disk weight's support is looked up.
+///
+/// What:
+///     `DiskWeightOptions` carries the environment and control-group folder to read;
+///     its default reads this process's own.
+/// Why:
+///     The build runs on this computer,
+///     so this computer's own kernel says whether the weight can be set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { DiskWeightOptions } from '@monochromatic-dev/container-limit-core/ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
+/// Import the two writers of the limits' Podman words.
+///
+/// What:
+///     `ContainerLimits` is memory,
+///     processors and processes;
+///     `build_limit_arguments` words them for `podman build`,
+///     which takes no process count and no disk weight,
+///     and `run_limit_arguments` for a started container,
+///     which takes all four.
+/// Why:
+///     Every container of the repository is bounded by these words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildLimitArguments, runLimitArguments } from './container-limits.ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
+    build_limit_arguments,
+    run_limit_arguments,
 };
 
 /// The crate that holds the gate's program,
@@ -144,6 +183,16 @@ fn run_of(
     }
     if ran.status != 0 {
         let said: String = format!("{}\n{}", ran.stdout, ran.stderr);
+        // Only the Podman commands run under a memory bound.
+        if program == "podman"
+            && let Some(sign) = memory_kill_sign(ran.status, said.as_str())
+        {
+            return Err(format!(
+                "{what} ended because {sign} (status {}): it met its memory bound of {}, or this computer ran out of memory",
+                ran.status,
+                build_bounds().memory
+            ));
+        }
         return Err(format!(
             "{what} failed with status {}: {}",
             ran.status,
@@ -267,6 +316,14 @@ fn build_words_of(
     output: &Path,
 ) -> Vec<String> {
     let root: std::path::Display<'_> = inputs.root.display();
+    // What: `default()` reads this process's own environment and control groups;
+    //       `&mut` lends the record to be written to (a note when the weight is unsupported).
+    // Why:  the disk weight is left out where this kernel cannot set it.
+    //
+    // In TS you'd write (pseudocode):
+    // const limitWords = runLimitArguments({ limits: buildBounds(), withPidsLimit: true });
+    let limit_words: Vec<String> =
+        run_limit_arguments(&build_bounds(), true, &mut DiskWeightOptions::default());
     return [
         "run",
         "--rm",
@@ -278,6 +335,7 @@ fn build_words_of(
     ]
     .into_iter()
     .map(String::from)
+    .chain(limit_words)
     .chain([
         format!("--timeout={}", BUILD_DEADLINE_MILLISECONDS / 1_000),
         format!("--volume={root}:{RENTED_REPOSITORY_DIR}:ro"),
@@ -335,12 +393,13 @@ fn checked_build_of<G: GitQueries + ?Sized>(
             containerfile.display()
         ));
     }
-    let image_words: Vec<String> = vec![
-        String::from("build"),
+    let mut image_words: Vec<String> = vec![String::from("build")];
+    image_words.extend(build_limit_arguments(&build_bounds()));
+    image_words.extend([
         format!("--tag={BUILD_IMAGE}"),
         format!("--file={}", containerfile.display()),
         image_folder.to_string_lossy().into_owned(),
-    ];
+    ]);
     run_of(commands, "making the build image", "podman", &image_words)?;
     let words: Vec<String> = build_words_of(inputs, &output);
     run_of(commands, "building the program", "podman", &words)?;
@@ -379,3 +438,9 @@ pub fn ready_program_of<G: GitQueries + ?Sized>(
         },
     };
 }
+
+/// The bounds of both containers,
+/// asked of the recorded command lines.
+#[cfg(test)]
+#[path = "remote_ready_program_build_tests.rs"]
+mod tests;
