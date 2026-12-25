@@ -183,7 +183,7 @@ await describe({
           scenario: {
             execContainsReplies: [{
               contains: RUN_COMMIT_SETUP_MARKER,
-              exit_code: 1,
+              exit_code: 125,
               stderr: 'apt failed\n',
               stdout: '',
             },],
@@ -196,7 +196,7 @@ await describe({
           sandbox: { ...sandbox, },
           cwd: fixture.work,
         },);
-        expect(result.exitCode,).toBe(1,);
+        expect(result.exitCode,).toBe(125,);
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.templates ?? {},),).toEqual([],);
         const calls = await beamCalls({ state, },);
@@ -296,7 +296,7 @@ await describe({
             ],
             sshContainsReplies: [{
               contains: RUN_COMMIT_SETUP_MARKER,
-              exit_code: 1,
+              exit_code: 125,
               stderr: 'apt failed\n',
               stdout: '',
             },],
@@ -379,7 +379,7 @@ await describe({
           },
         },);
         const ran = await runCli({
-          args: ['run-commit', '--name', templateName, '--', 'echo', 'lost',],
+          args: ['run-commit', '--name', templateName, '--', 'echo lost',],
           backendWords: ['--backend', 'gcloud',],
           env: cliEnvironment(gcloudEnv({ state, },),),
           sandbox: { ...sandbox, },
