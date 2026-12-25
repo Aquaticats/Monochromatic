@@ -17,6 +17,7 @@ import {
   CLOCKSOURCE_TIMEOUT_REPEATED_BUFFER_LINE,
 } from './fixtures/journal-lines.ts';
 import {
+  KERNEL_BUFFER_COMMAND_DEADLINE_MS,
   MILLISECONDS_PER_SECOND,
 } from './constants.ts';
 import {
@@ -26,6 +27,7 @@ import {
   type Found,
 } from './found.ts';
 import type { JournalReader, } from './journal-reader.ts';
+import { kernelBufferPass, } from './kernel-buffer.ts';
 import type { Notification, } from './notify.ts';
 import {
   counterPass,
@@ -479,7 +481,9 @@ await describe({
             },);
             expect(secondRecorded.warnings,).toEqual([],);
             expect(secondRecorded.findings,).toEqual([],);
-            await writeFile(markerFile, 'answer\n', 'utf8',);
+            // The command answers again, and takes longer than the hung passes were given, as a healthy command
+            // can on a busy machine. The pass that reads it therefore keeps the shipped bound.
+            await writeFile(markerFile, `after ${String(TEST_KERNEL_BUFFER_DEADLINE_MS * 2,)}\n`, 'utf8',);
             await writeFile(bufferFile, `${CLOCKSOURCE_TIMEOUT_BUFFER_LINE}\n`, 'utf8',);
             /**
              A third pass once the buffer command answers, which reads the line the journal never held.
@@ -497,7 +501,6 @@ await describe({
               },),
               previous: second,
               at: '2026-11-29T06:02:00-05:00',
-              kernelBufferDeadlineMs: TEST_KERNEL_BUFFER_DEADLINE_MS,
             },);
             expect(thirdRecorded.warnings,).toEqual([],);
             expect(thirdRecorded.findings,).toHaveLength(1,);
@@ -721,6 +724,38 @@ await describe({
           },
         },),
       ],
+    },),
+  ],
+},);
+
+await describe({
+  name: kernelBufferPass.name,
+  children: [
+    it({
+      name: 'says nothing about a buffer command that the stop of the watch ended, and keeps what it knew',
+      fn: async function stopped() {
+        /**
+         When the buffer was last read, which a read the stop ended leaves standing.
+         */
+        const lastReadAt = '2026-11-29T06:00:00-05:00';
+        const controller = new AbortController();
+        /**
+         The read, whose command is running when the stop comes.
+         */
+        const reading = kernelBufferPass({
+          words: ['/bin/sleep', '30',],
+          previous: { lastReadAt, },
+          at: '2026-11-29T06:01:00-05:00',
+          bootTimeSeconds: 0,
+          signal: controller.signal,
+          deadlineMs: KERNEL_BUFFER_COMMAND_DEADLINE_MS,
+        },);
+        controller.abort();
+        expect(await reading,).toEqual({
+          snapshot: { lastReadAt, },
+          findings: [],
+        },);
+      },
     },),
   ],
 },);
