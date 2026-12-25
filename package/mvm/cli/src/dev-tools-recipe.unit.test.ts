@@ -267,7 +267,7 @@ await describe({
         expect(cachyos.script,).toContain('rm --recursive --force /var/cache/pacman/pkg/*',);
         expect(cachyos.script,).toContain('rm --recursive --force /var/lib/pacman/sync/*',);
         expect(cachyos.script,).not.toContain('--clean',);
-        expect(cachyos.script,).toContain(`'packages=${DEV_TOOLS_CACHYOS_PACKAGES.join(' ',)}'`,);
+        expect(cachyos.script,).toContain(`'packages=${DEV_TOOLS_CACHYOS_PACKAGES.join(' ',)}:`,);
         expect(cachyos.script,).not.toContain('apt-get',);
         expect(cachyos.script,).not.toContain('dpkg-query',);
         expect(cachyos.script,).not.toContain('Ubuntu packages',);
@@ -391,7 +391,8 @@ await describe({
           `git-lfs=${pins.gitLfs.release}`,
           `openssh=${pins.openssh.release}`,
         ]) {
-          expect(cachyos.script,).toContain(`'${line}'`,);
+          // The digest of the install lines follows the release.
+          expect(cachyos.script,).toContain(`'${line}:`,);
         }
       },
     },),
@@ -524,7 +525,7 @@ await describe({
         function gitGuardOf(script: string,): string {
           return script.split('\n',)
             .find(function isGitGuard(line,) {
-              return line.startsWith(`if ! dev_tools_has 'git' '${pins.git.release}:`,);
+              return line.startsWith(`if ! { dev_tools_has 'git' '${pins.git.release}:`,);
             },)
             ?? '';
         }
