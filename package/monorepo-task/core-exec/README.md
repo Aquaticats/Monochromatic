@@ -2468,6 +2468,11 @@ unlike the macOS and Windows host-evidence jobs,
 because these crates are built for Windows and a change to them is what makes Windows relevant.
 The daily run does not start it:
 every change that reaches a crate started it on its own push.
+The push start,
+the daily run leaving it out and the narrowed job inputs are decisions of the round that wrote it,
+not the owner's;
+the owner's "Include other OSes only where relevant."
+was confirmed as a daily-run rule for the other jobs.
 A manual dispatch tests every crate,
 and `checks: windows-firewall-tests` starts it alone.
 

@@ -50,7 +50,7 @@ so the module that provides the `Cert:` drive is missing.
 
 Microsoft documents this as intended,
 with the remedy,
-in [about_PSModulePath, "Starting Windows PowerShell from PowerShell 7"](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath#starting-windows-powershell-from-powershell-7):
+in [about_PSModulePath, "Starting Windows PowerShell from PowerShell 7"](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath#:~:text=This%20modification%20only%20applies%20to%20Windows%20PowerShell%20processes%20that%20PowerShell%207%20starts%20directly):
 remove `PSModulePath` from the environment of the program in between,
 and Windows PowerShell makes its own value when it starts.
 

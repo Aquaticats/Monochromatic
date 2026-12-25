@@ -569,6 +569,10 @@ await describe({
               paths: [PUSH_CHECKS_WORKFLOW_PATH,],
               textAt: otherDiffers,
             },),).toStrictEqual([],);
+            expect(await selectedBy({
+              paths: [PUSH_CHECKS_WORKFLOW_PATH,],
+              textAt: readerWith({ [PUSH_CHECKS_WORKFLOW_PATH]: '', },),
+            },),).toBe('every crate',);
           },
         },),
         it({

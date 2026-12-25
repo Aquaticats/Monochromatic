@@ -278,13 +278,17 @@ export async function jobChangeOf({
       headCommit,
       textAt,
     },);
-    if (jobBlockOf({
+    /**
+     The job's lines at the start of the range, or nothing when they cannot be read, which counts as a change.
+     */
+    const blockBefore = jobBlockOf({
       text: before,
       job: WINDOWS_FIREWALL_JOB_ID,
-    },) !== jobBlockOf({
+    },);
+    if ((blockBefore === '') || (blockBefore !== jobBlockOf({
       text: after,
       job: WINDOWS_FIREWALL_JOB_ID,
-    },)) return present(`${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own steps`,);
+    },))) return present(`${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own steps`,);
   }
   if (paths.includes(TOOL_LOCK_PATH,)) {
     /**
