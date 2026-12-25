@@ -852,8 +852,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   each with its reason,
   because every healthy clone answers both;
   a recorded folder that is gone after a finished removal (`<slot>.retired`)
-  or after a cut-off add (`<slot>.capture`,
-  no clone bound),
+  or after a cut-off add that left no clone bound (`<slot>.capture`),
   where no binding,
   no live claim and no Git registration holds the name;
   records of a cut-off add with no slot folder;
