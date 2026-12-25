@@ -280,6 +280,86 @@ fn names_that_are_not_utf_8_open_like_any_other() {
 }
 
 #[test]
+fn a_lent_song_alone_is_a_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let lent = runtime.join("doc").join("abc123").join("a.flac");
+    assert!(has_lent_song(std::slice::from_ref(&lent), Some(&runtime)));
+}
+
+#[test]
+fn two_lent_songs_are_a_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let first = runtime.join("doc").join("abc123").join("a.flac");
+    let second = runtime.join("doc").join("def456").join("b.flac");
+    assert!(has_lent_song(&[first, second], Some(&runtime)));
+}
+
+#[test]
+fn a_lent_song_beside_one_below_music_is_a_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let lent = runtime.join("doc").join("abc123").join("a.flac");
+    let music = PathBuf::from("/home/person/Music/b.flac");
+    assert!(has_lent_song(&[lent, music], Some(&runtime)));
+}
+
+#[test]
+fn a_folder_below_music_beside_a_lent_song_is_a_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let lent = runtime.join("doc").join("abc123").join("a.flac");
+    let folder = PathBuf::from("/home/person/Music/Album");
+    assert!(has_lent_song(&[folder, lent], Some(&runtime)));
+}
+
+#[test]
+fn a_path_that_only_looks_like_a_lent_song_is_no_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let doc = runtime.join("doc");
+    assert!(!has_lent_song(
+        &[runtime.join("documents").join("a.flac")],
+        Some(&runtime)
+    ));
+    assert!(!has_lent_song(
+        &[runtime.join("doc-other").join("a.flac")],
+        Some(&runtime)
+    ));
+    assert!(!has_lent_song(std::slice::from_ref(&doc), Some(&runtime)));
+    assert!(!has_lent_song(
+        &[PathBuf::from("/home/person/Music/a.flac")],
+        Some(&runtime)
+    ));
+    assert!(!has_lent_song(
+        &[doc.join("abc123").join("a.flac")],
+        None
+    ));
+}
+
+#[test]
+fn a_lent_song_makes_the_opening_a_list_even_beside_a_folder() {
+    let tree = TempTree::new("lent-opening");
+    let runtime = tree.path("runtime");
+    let lent = tree.path("runtime/doc/abc123/a.flac");
+    std::fs::create_dir_all(lent.parent().expect("a folder")).expect("folder");
+    std::fs::write(&lent, b"x").expect("file");
+    let music_folder = tree.path("home/Music/Album");
+    std::fs::create_dir_all(&music_folder).expect("folder");
+    let looked = look_with_runtime_dir(
+        &[music_folder, lent.clone()],
+        &[],
+        &real(),
+        Duration::from_secs(5),
+        Some(&runtime),
+    );
+    assert_eq!(
+        looked,
+        Looked::OpenedSongs {
+            songs: vec![lent.clone()],
+            select: Some(lent),
+        },
+        "the lent song makes the opening a list, never the named folder"
+    );
+}
+
+#[test]
 fn the_mount_points_of_this_computer_are_used() {
     let tree = tree_of("this-computer", &["m/a.flac", "m/b.flac"]);
     let paths = [tree.path("m/a.flac"), tree.path("m/b.flac")];

@@ -178,6 +178,60 @@ pub(crate) fn kind_of(path: &Path) -> Kind {
     return Kind::OtherFile;
 }
 
+/// Whether any named path is a song the document portal lent the player.
+/// What:
+///     `paths: &[PathBuf]` is a borrowed list of named paths and `runtime_dir: Option<&Path>` is
+///     `$XDG_RUNTIME_DIR` when the system names one.
+/// Why:
+///     A lent song lives below the runtime folder's `doc` folder and has no real folder of its own,
+///     so an opening that names one is a list of opened songs,
+/// never a folder (D171).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasLentSong(paths: string[], runtimeDir: string | undefined): boolean {
+///   if (runtimeDir === undefined) return false;
+///   const docFolder = path.join(runtimeDir, 'doc');
+///   return paths.some((one) => one.startsWith(docFolder + path.sep) && one !== docFolder);
+/// }
+/// ```
+pub fn has_lent_song(
+    paths: &[PathBuf],
+    runtime_dir: Option<&Path>,
+) -> bool {
+    // What:     `let Some(..) = .. else` takes the runtime folder out, or returns "no lent song" when absent.
+    // Why:      Without `$XDG_RUNTIME_DIR` there is no document portal mount for a path to lie below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (runtimeDir === undefined) return false;
+    // ```
+    let Some(runtime) = runtime_dir else {
+        return false;
+    };
+    // What:     `runtime.join("doc")` builds the document portal's folder under the runtime folder.
+    // Why:      The portal mounts each lent song below that folder under an id of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const docFolder = path.join(runtimeDir, 'doc');
+    // ```
+    let doc_folder: PathBuf = runtime.join("doc");
+    for path in paths {
+        // What:     `starts_with` compares whole path components; `path.as_path() != doc_folder.as_path()` excludes the folder itself.
+        // Why:      `documents` and `doc-other` are different names, and only a path strictly below `doc` is lent.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (one.startsWith(docFolder) && one !== docFolder) return true;
+        // ```
+        if path.starts_with(&doc_folder) && path.as_path() != doc_folder.as_path() {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// The named paths made absolute,
 /// each once,
 /// in the order they were named.
@@ -329,6 +383,7 @@ fn chosen_from(
     answers: &[(usize, PathBuf, Kind)],
     unanswered: &[(usize, PathBuf)],
     mount_points: &[PathBuf],
+    runtime_dir: Option<&Path>,
 ) -> Looked {
     let mut named: Vec<monochromatic_common_folder::Named> = Vec::new();
     // The songs that answered, with their named places, for a virtual folder.
@@ -384,8 +439,18 @@ fn chosen_from(
     }
     let common: Option<PathBuf> = monochromatic_common_folder::common_folder(&counted, mount_points);
     let named_a_folder: bool = named.iter().any(|entry| return entry.is_folder);
-    if common.is_none() && !only_other_file && !named_a_folder && !songs.is_empty() {
-        // Songs on different drives share no folder, so the list itself is the source.
+    // Every path named, answered or not, so a lent song forces the list whatever else was named.
+    let mut named_paths: Vec<PathBuf> = Vec::with_capacity(answers.len() + unanswered.len());
+    for (_place, path, _kind) in answers {
+        named_paths.push(path.clone());
+    }
+    for (_place, path) in unanswered {
+        named_paths.push(path.clone());
+    }
+    let lent_song_named: bool = has_lent_song(&named_paths, runtime_dir);
+    if (lent_song_named || (common.is_none() && !only_other_file && !named_a_folder)) && !songs.is_empty() {
+        // Songs on different drives or any lent song leave no folder that means them together,
+        // so the list itself is the source.
         // The first song that answered is selected; a silent drive's song keeps its named place.
         let select: PathBuf = songs
             .first()
@@ -442,8 +507,42 @@ pub(crate) fn look_with(
     ask: &Ask,
     wait: Duration,
 ) -> Looked {
+    return look_with_runtime_dir(
+        paths,
+        mount_points,
+        ask,
+        wait,
+        runtime_dir_of_this_process().as_deref(),
+    );
+}
+
+/// Look at the named paths with an explicit runtime folder,
+/// so tests name the document portal's folder without changing the process environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lookWithRuntimeDir(paths: string[], mountPoints: string[], ask: Ask, wait: number, runtimeDir?: string): Looked
+/// ```
+fn look_with_runtime_dir(
+    paths: &[PathBuf],
+    mount_points: &[PathBuf],
+    ask: &Ask,
+    wait: Duration,
+    runtime_dir: Option<&Path>,
+) -> Looked {
     let (answers, unanswered) = ask_each(each_once(paths), mount_points, ask, wait);
-    return chosen_from(&answers, &unanswered, mount_points);
+    return chosen_from(&answers, &unanswered, mount_points, runtime_dir);
+}
+
+/// `$XDG_RUNTIME_DIR` as a path,
+/// or nothing when the environment names none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runtimeDirOfThisProcess = (): string | undefined => process.env.XDG_RUNTIME_DIR;
+/// ```
+fn runtime_dir_of_this_process() -> Option<PathBuf> {
+    return std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
 }
 
 /// Look at the named paths on this computer.
