@@ -104,7 +104,7 @@ await describe({
             },);
             expect(mapped.length,).toBe(items.length,);
           },
-          size: 20_000,
+          size: 80_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
