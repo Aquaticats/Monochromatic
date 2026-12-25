@@ -27,12 +27,42 @@ and the base for everything explored next.
 - A rules file at the user profile location that controls everything,
   for example which app passwords apply to which apps,
   and which app passwords have which privileges.
-- A folder of encrypted app passwords at the user profile location,
-  which the key file decrypts.
+- A folder for app passwords at the user profile location.
+  First drawn as encrypted app passwords that the key file decrypts,
+  then changed:
+  "we only store what's necessary for proving an app password used is in fact an approved and correct app password."
+- "Each app should store its app password yourself",
+  given as an impression;
+  Claude agrees.
+- "What we are never defending against:
+  Programs reading each other's memory or env vars."
+- It has to work on Alpine,
+  Windows and macOS as well.
+- The key is held by "a small service following the Bazel model"
+  (answered 2026-12-24).
+- The rules file is "protected,
+  you confirm,
+  and only the user-level rule file is protected"
+  (answered 2026-12-24).
+  Claude reads this as:
+  a project may have a rules file too,
+  which stays an ordinary file.
+  By the owner's earlier answer such a file may only speak about the secrets beside it,
+  so it can never open a secret of the user level.
+- Asked how apps get their secrets,
+  the owner called the question invalid:
+  "Please prototype and use stuff as a user before throwing questions to me."
+  The example in it,
+  `secret run tofu plan`,
+  also went against the earlier answer that programs are typed as usual.
 - Working without a system keystore is paramount.
 - Working without a person having to act,
   in normal use,
   is paramount too.
+  "'Normal operation' - only counts starting apps,
+  working around,
+  doesn't count seeing/editing/updating individual secret manually as a human."
+  So viewing or changing a secret by hand may ask the owner to confirm.
 - "Not allowlisted = blocked."
 - "And we support regex matching in a lot of places."
 - App passwords are the top level of the rules file,
@@ -88,7 +118,9 @@ keystore or session bus:
 - An app listed in the rules worked,
   because `secret` started it and gave it its app password,
   so the app stored nothing.
-  This corrects Claude's earlier claim that app passwords protect no better than keeping the secret in the app.
+  That protects no better,
+  as the memory trial shows,
+  and the owner called the new password for each start "security theater".
 - An app that is not listed,
   a missing or made-up app password,
   and an app password used for a secret outside its privileges were refused.
@@ -101,11 +133,378 @@ keystore or session bus:
 - A program of the same short name placed first on the search path was refused,
   because the rules are compared with the full path after links are followed.
 - An app listed by two app passwords was given both.
+- A program that started the listed app itself,
+  through `secret run`,
+  read the secret from that app's memory.
+  This computer lets a program read the memory of programs it started
+  (`ptrace_scope` is 1).
+- An app that kept its own app password and started as usual got its secret.
+  A copied app password was refused when an unlisted program used it,
+  because `secret` also checked which program was asking.
+  The first version of that check believed the program's own arguments,
+  and a program that named the listed app there got the secret.
+  Looking at the program file itself stopped it.
+  `secret` has to put its extra group right down for that look,
+  or Linux hides the file from it.
+  For a script it still sees only the interpreter,
+  and has to believe which script is running.
+  Code planted in the listed app through its environment still got the secret.
+- With only a hash of each app password kept,
+  `secret` cannot hand out a stored one,
+  so it made a new random one for each start,
+  kept its hash while the app ran,
+  and removed the hash when the app ended.
+  A leaked app password was refused after that,
+  a hash used as an app password was refused,
+  and another program could not add a hash of its own.
+- A plain fast hash is enough as long as `secret` makes the app passwords itself,
+  long and random.
+  One chosen by a person would need a deliberately slow hash.
 - `~/` worked in a plain path and in a pattern.
   It has to mean the home folder recorded for the account:
   a program that changed `HOME` to point at a folder of its own was refused.
 - A Node.js tool has to be listed by its own file:
   listing `/usr/bin/node` would allow every Node.js program.
+
+### What a review by DeepSeek found
+
+DeepSeek looked for ways to break the layout on 2026-12-24.
+Claude repeated the main ones on the trial program;
+the results are in the evidence folder.
+
+- `secret get ../key` printed the key file when a rule allowed `.*`.
+  Fixed in the trial:
+  a secret's name may hold only letters,
+  digits and underscores.
+- `sudo secret approve` overwrote a system file,
+  because another program had put a link in place of the `protected` folder.
+  The folder sits inside one the owner's programs can write to.
+  Fixed in the trial:
+  the folder is opened once,
+  checked to be the administrator's and not a link,
+  and only used through that opening.
+- A program started with `no_new_privs` cannot use `secret` at all,
+  since Linux then ignores the extra group right.
+  Not fixed:
+  it follows from giving the right to a program instead of to a service.
+- There is no way yet to add,
+  replace or end an app password.
+- A pattern that is meant as a plain path but holds `+` does not match that path.
+  Showing which files each pattern matches when rules are approved would reveal it.
+- Its finding that suggested entries break for brackets did not hold on the trial program.
+  They did break for quotation marks,
+  which is fixed.
+
+### Earlier systems that solve the same parts
+
+Read on 2026-12-24.
+A wider search is running.
+
+- A key that only a helper program can read is an old pattern.
+  [`ssh-keysign`](https://man.openbsd.org/ssh-keysign.8) is set to run as the administrator
+  because the host keys are readable by nobody else,
+  and [`unix_chkpwd`](https://man7.org/linux/man-pages/man8/unix_chkpwd.8.html)
+  is "typically installed setuid root or setgid shadow" to check a password.
+- systemd's [`run0`](https://www.freedesktop.org/software/systemd/man/latest/run0.html) moved away from that pattern.
+  It uses a service instead,
+  in particular for systems "where SetUID/SetGID support is not available",
+  which is what [`no_new_privs`](https://docs.kernel.org/userspace-api/no_new_privs.html) causes.
+- [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_unix.md)
+  identifies a program by its path or by the SHA-256 of its file,
+  as this layout does.
+  It does so from a service,
+  which has to run as the administrator or as the same person to see the program's file.
+- [GitHub's tokens](https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/)
+  carry a prefix and a checksum,
+  so a leaked one can be found by a search.
+  App passwords could do the same.
+- [systemd's credentials](https://systemd.io/CREDENTIALS/) call environment variables "problematic"
+  for secrets,
+  because child programs inherit them.
+
+### One shape for Alpine, macOS and Windows
+
+Written by Claude on 2026-12-24,
+not decided.
+
+A service that holds the key,
+and that apps reach through a local connection,
+exists on every system asked for.
+A program with an extra group right does not:
+Windows has nothing like it.
+
+- **Tried on Linux**,
+  under systemd and on Alpine without it.
+  The listed app got its secret,
+  also when started with `no_new_privs`,
+  and an unlisted program was refused.
+  The version with the group right worked on Alpine too,
+  but not with `no_new_privs`.
+- **Speed**,
+  the middle of 40 requests:
+  0.9 ms on Alpine for the service and 2.3 ms for the group right,
+  4.0 ms for the service under systemd on the same busy computer.
+  Starting the service anew for each request took 36.9 ms.
+- **macOS**:
+  a program without extra rights saw the path of the program that connected to it.
+  [launchd](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)
+  starts such services.
+  An installed service was not tried,
+  since it needs the administrator.
+- **Windows**,
+  from documentation only:
+  a service can ask [which process is at the other end](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeclientprocessid)
+  of a named pipe,
+  and [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_windows.md)
+  identifies Windows programs by path.
+  Chrome keeps its key with a privileged service there.
+- The service has to look at the asking program as that person,
+  or Linux hides the program's file from it.
+- On Alpine every shell script looks like `/bin/busybox`.
+
+`run0` cannot be the base:
+it belongs to systemd,
+which Alpine,
+macOS and Windows do not have,
+and it asks a person to confirm.
+It can be one way to confirm a change made by hand,
+beside `sudo`,
+`doas` and the Windows administrator prompt.
+`secret` only has to check that a change comes from the administrator,
+and should name none of them.
+
+Paths in the rules need one spelling for Windows,
+such as `C:/Users/you/tools/x`,
+since a backslash means something else in a pattern.
+
+### What the owner's limit changes
+
+- Putting a real value in an app's environment has no weak spot left that counts.
+- Claude's argument against `secret` starting an app was that the app's memory can be read.
+  That no longer counts.
+  Starting an app through `secret` leaves no app password in a file for others to copy.
+
+### What the wider search changes
+
+DeepSeek's search is in
+[a research page](../research/prior-art-for-a-local-secret-store-2026-12-24.md).
+The conclusions here are Claude's,
+and not decided.
+
+- **A service,
+  not a program with an extra right.**
+  bubblewrap,
+  which many sandboxes use,
+  [always sets `no_new_privs`](https://github.com/containers/bubblewrap/blob/main/README.md).
+  1Password,
+  the one product found that does this on Linux,
+  macOS and Windows,
+  uses a different check on each.
+- **Never believe what a program says about itself.**
+  SPIRE refused to use a program's command line,
+  because ["it might be used with a false sense of security"](https://github.com/spiffe/spire/issues/5860).
+  A tool that runs inside Node.js or Python can only be told apart by its command line.
+  So such a tool should be started by `secret`,
+  which then knows what it started,
+  and asking with an app password should be for apps that are a program file of their own.
+- **Hold on to the process,
+  not its number.**
+  polkit calls checking by process number alone
+  ["now known broken"](https://polkit.pages.freedesktop.org/polkit/PolkitUnixProcess.html),
+  since numbers are reused.
+  The trial does exactly that.
+- **A path in a folder your programs can write to proves little.**
+  Microsoft says to
+  ["avoid creating path conditions for standard user writable locations, such as a user profile"](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/applocker/working-with-applocker-rules).
+  An entry that begins with `~/` is such a path.
+- **Never fall back to something weaker.**
+  Chrome's protection was bypassed because it
+  ["silently falls back"](https://github.com/advisories/GHSA-763x-q553-5w8v)
+  when its service could not be reached.
+- **Hashes alone are fine for app passwords that `secret` makes itself.**
+  OWASP calls SHA-256
+  ["enough for a high-entropy random key"](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html),
+  with at least 128 bits of randomness.
+- **A pattern also covers what is added later.**
+  Kubernetes warns about this for its wildcards,
+  [including things "created in the future"](https://kubernetes.io/docs/concepts/security/rbac-good-practices/).
+  In sudo and AppArmor a simple wildcard stops at a slash;
+  `.*` does not,
+  so `~/tools/.*` covers every folder under it.
+  `secret check` should list what each pattern covers now.
+
+### One trial of everything together
+
+Built and run by Claude on 2026-12-24,
+in containers with CachyOS and Alpine.
+Nothing here is decided.
+A service holds the key,
+the rules file has the owner's form,
+some tools are started by `secret` and some apps ask for themselves.
+
+What worked on both systems:
+
+- Both ways gave the right secret,
+  also with `no_new_privs`.
+  A started tool kept its arguments and input,
+  and got only the secrets its entry lists.
+- A running app got a replaced secret at its next request,
+  without a restart.
+- Reading a secret by hand was refused without administrator rights and worked with them.
+- An unlisted program,
+  a copied app password,
+  and a program claiming to be `secret` were blocked.
+- With a mistake in the rules,
+  or with the service stopped,
+  nothing was given out,
+  and the message said why.
+- `secret check` listed the files each pattern covers now,
+  and marked those that other programs could replace.
+- The middle of 40 requests took between 2.8 and 5.8 ms over two runs on each system.
+
+What it taught,
+on CachyOS:
+
+- **A path can be faked without administrator rights.**
+  A program can give itself a private view of the disk
+  and put its own file at a listed path there.
+  Checking the path alone gave it the secret.
+  Checking that the running file is the very file at that path stopped it.
+- **A tool started by `secret` can be attacked from below.**
+  In such a private view the listed tool stayed untouched,
+  but the shell that runs it was swapped,
+  and the thief got the secret.
+  It stopped when `secret` refused to start tools for a program with a private view.
+  The cost:
+  `secret run` does not work inside sandboxes that use one.
+  Asking with an app password still did.
+- **`secret` has to be built in one piece.**
+  Built the usual way,
+  another program's code could be loaded into it through the environment,
+  and the service trusts `secret`.
+  Built with everything inside,
+  that code did not load.
+
+What it does not show:
+
+- Encryption was left out,
+  and the service was started by hand.
+- An app that asks can still have code planted in it through its environment,
+  as an earlier trial showed.
+  `secret run` clears the environment first.
+  Claude called it the stronger way for that reason;
+  using it showed that this breaks ordinary settings,
+  and that a listed tool can be made to give its secret away regardless.
+- macOS and Windows were not part of it.
+
+### Using it for everyday tasks
+
+Done by Claude on 2026-12-24 with real `tofu`,
+`hcloud`,
+`gh` and `node`,
+made-up keys,
+and no network.
+Nothing here is decided.
+
+**A list of apps does not protect a secret that a listed tool gives away.**
+An unlisted program was refused when it asked `secret`.
+Then it used the listed tools as anyone would,
+and had every key:
+
+- `gh auth token` prints the token.
+- `hcloud` sends its token to whatever address `HCLOUD_ENDPOINT` names.
+- `tofu` shows a variable that a folder of the thief's own declares as an output.
+
+Clearing the environment stopped only `hcloud`.
+So Claude's earlier statement that only listed apps got secrets
+holds for the small stand-in programs of those trials,
+not for real tools.
+
+**What using real values was like**,
+with a link named after each tool so that it is typed as usual:
+
+- The tools and an own Node.js command worked.
+- With the environment cleared,
+  `hcloud` ignored the address set in the shell and turned to the real service,
+  and `TF_LOG` did nothing.
+  Keeping the person's settings and dropping only those that load code fixed both.
+- A tool called by its full path,
+  or from a task with a `PATH` of its own,
+  got no secret and no message.
+- With the service away,
+  `tofu version` failed although it needs no secret.
+- Own Node.js code that asks with an app password is seen as `node`.
+  Another Node.js program with the copied password got the key.
+- A plugin in a running program saw a replaced secret only when it asked again.
+
+**What using stand-ins was like**,
+with a stand-in in the environment of every program:
+
+- All of those tasks worked as typed,
+  by full path,
+  in a server started by an agent,
+  and in a running program after its secret was replaced.
+- The same thief got only stand-ins.
+  It could still use a service through the go-between.
+- With the go-between away,
+  every secure connection of that shell failed,
+  also to sites without a secret.
+- `tofu` was tried without a provider,
+  since that needs the network.
+
+**The Bazel model removes most of that weak spot.**
+[Bazel](https://bazel.build/run/client-server) starts its server when a client finds none,
+stops it after a time without use,
+and replaces it when the version differs.
+systemd did the same for the go-between:
+it started at the first connection,
+stopped when idle,
+came back as the new version after its file was replaced,
+came back after being killed,
+and served five requests that arrived together while it was stopped.
+In Bazel the client starts the server.
+Here the system has to,
+since a program of the owner's may not read the key.
+Alpine has no systemd,
+but its `inetd` did all of the same there,
+from the package `busybox-extras`.
+macOS and Windows have such starters too,
+by their documentation;
+they were not tried.
+
+**What stand-ins cannot cover.**
+Of the secrets that active code uses,
+read in that code on 2026-12-24,
+nearly all are sent in a header,
+which the go-between replaces.
+IPinfo's token is sent in the web address:
+the first go-between left the stand-in there and the pretend service refused it,
+and it worked once the go-between replaced it there too.
+OVH's application secret signs requests and is never sent,
+and its consumer key is part of what is signed,
+so that program needs the real values.
+Secrets that only paused code or no code uses were judged by their names.
+That is where an app password still has a job.
+
+### There is no approve step
+
+The owner asked on 2026-12-24 what "approving rule changes" meant,
+since the rules have no approval workflow.
+They do not:
+it was one of Claude's three options for how the rules change,
+and Claude had begun to write about it as if it were settled.
+
+What remains is a question,
+not a workflow.
+If any program can write the rules file,
+any program can list itself,
+and "not allowlisted = blocked" stops holding.
+Claude now ranks this first:
+the one rules file is protected like the key,
+and changing it by hand asks the owner to confirm,
+as changing a secret may.
+Without an approve step,
+the system file that `secret approve` could overwrite is no longer at risk from it.
 
 ### What the layout leaves open
 
@@ -115,10 +514,15 @@ the trials are in
 [the evidence folder](the-secret-store-without-sops-evidence/README.md).
 None is decided.
 
-- How an app gets its app password:
-  `secret` starts it and hands it over,
-  recognises it,
-  or the app keeps a copy.
+- Whether only a program with an extra right can read the key,
+  as in the trial,
+  or a small service that runs all the time or starts when asked.
+- How app passwords are added,
+  replaced and ended.
+- How `secret` recognises a tool that runs inside an interpreter such as Node.js,
+  whatever way it was started.
+- How an app password works from a container or another computer,
+  where `secret` cannot see which program is asking.
 - How the rules change:
   edited freely and approved with `sudo`,
   edited only with `sudo`,

@@ -251,7 +251,7 @@ with continuation lines to the next blank line or heading.
 The check reports duplicate codes,
 malformed or misplaced code lines,
 codes the forbidden-strings appendixes reserve or reject,
-and every rule over the 50-word or 200-grapheme-cluster RLM limit.
+and every rule over the 200-grapheme-cluster RLM limit.
 `RLM` counting skips the code prefix,
 line indentation and Markdown link destinations,
 keeps titles and inline code,
@@ -1286,6 +1286,91 @@ unapproved and non-final,
 written on 2026-12-24,
 citing no owner acceptance and no review by another vendor.
 
+## The shared setup action
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+citing no owner acceptance and no review by another vendor.
+
+`.github/actions/pants-setup` runs one program,
+`src/pants-setup.ts`,
+once for each step,
+with the step's word:
+
+- `versions`:
+  the Node and pnpm versions,
+  from the action's inputs or else `chromapm.lock.json`.
+- `node`:
+  Node's archive,
+  checked,
+  unpacked and put on `PATH`.
+- `pnpm`:
+  pnpm,
+  in npm's global folder,
+  with its commands `pnpm`,
+  `pn`,
+  `pnpx` and `pnx`.
+- `pants`:
+  the Pants binary,
+  on Linux and macOS,
+  with the workspace's `node_modules/.bin`.
+- `install` and `install-filtered`:
+  `pnpm install --frozen-lockfile`,
+  of the whole workspace or of the selected part.
+
+### What each download is checked against
+
+Nothing is unpacked,
+run or put on `PATH` before its check passed.
+
+- Node,
+  pnpm and Pants of the pinned versions on Linux and macOS:
+  the address and SHA-256 in `chromapm.lock.json`.
+- Node on Windows,
+  which the lock records no archive for,
+  and a Node version the `node-version` input names beside the pinned one:
+  the `SHASUMS256.txt` of that release.
+  It comes from the server the archive comes from,
+  so it catches a damaged download and not a replaced one.
+- pnpm on Windows,
+  and a version the `pnpm-version` input names beside the pinned one:
+  `npm install --global`,
+  which checks the registry's own integrity value.
+
+The four pnpm commands are one binary that reads the name it was started by:
+`pnpx` and `pnx` run `pnpm dlx`.
+Each name is therefore a hard link to the binary;
+a symbolic link to `pnpm` under another name acts as `pnpm`.
+
+### What the program may import and where it must be checked out
+
+The first two steps run on the Node the runner image carries,
+from source.
+The images of 2026-12-24 carry 22.23.5 to 24.24.0,
+by the `Node` line of each image's page in [actions/runner-images](https://github.com/actions/runner-images),
+all of which strip types.
+The program imports only `node:` modules and files of `src/`.
+
+A job that checks out only part of the repository must therefore include `package/monorepo-task/core-exec/src`.
+`src/every-checkout-before-pants-setup-holds-its-programs.unit.test.ts` holds every workflow to that
+and runs the program from a checkout holding that folder alone.
+On 2026-12-24 no workflow runs that suite,
+so the rule is checked only where somebody runs it.
+
+### What zizmor no longer sees
+
+The writes to `GITHUB_PATH` and the `npm install` happen inside the program,
+where zizmor does not look,
+so a run of zizmor without findings says nothing about them.
+What the program puts into an address,
+a folder name,
+a step output or `PATH` it checks first:
+a Node or Pants version names one release,
+a pnpm version is a version or a tag,
+and a folder is one absolute path on one line.
+`src/pants-setup.unit.test.ts` holds these.
+
 ## Why task-depends over mise native `depends`
 
 Mise's built-in `depends` has three problems that make it unsuitable for
@@ -1550,9 +1635,11 @@ no reviewer from another vendor has read it.
   `catalog-specifiers` when the plan selects it,
   and the container-limit ledger test,
   which reads every tracked file.
-  Its checks never fail the job:
+  No check stops the job early:
   each step carries `continue-on-error`,
-  and each starts on the plan's own answer alone
+  so a failed one leaves the checks and record steps behind it running,
+  and the job's last step turns the job red (see "What a red check shows").
+  Each starts on the plan's own answer alone
   (`!cancelled() && check-<id>-runs == 'true'`),
   never on an earlier setup step's success,
   so a setup step that fails fails only the checks that need it instead of skipping every check behind it.
@@ -1642,14 +1729,13 @@ no reviewer from another vendor has read it.
   the wrapper fuzz sidecar's build folder is cached",
   holds the measurements and the key.
 - `status` needs every other job and runs with `if: always()`.
-  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`
-  and with the quick job's own conclusion,
-  which is the one part of that job no check's outcome carries,
+  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs` and conclusion,
   and gives the one status the finishing run's commit gets.
   A job that concluded anything other than `success` or `skipped`,
   and a planned check whose step did not succeed,
   stay red;
-  no annotation is read and no job is treated as replaced.
+  "What a red check shows" says which check is called failed.
+  No annotation is read and no job is treated as replaced.
 - the whole workflow takes one running run and one waiting run per event and ref,
   under `cancel-in-progress: false`:
   the group is `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`,
@@ -1674,6 +1760,10 @@ no reviewer from another vendor has read it.
   that no job carries a concurrency group,
   the toml-edit fuzz step's own timeout,
   one record step per check guarded by that check's own outcome,
+  the last step of every job with a check,
+  which names what failed,
+  a command that runs each check again,
+  matched against the step that runs it,
   every quick check's own `if`,
   the scanner install's token,
   the toolchain's components,
@@ -1685,6 +1775,56 @@ no reviewer from another vendor has read it.
   on one set of outputs,
   resolving the job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
+
+### What a red check shows
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+no review by another vendor has read it.
+
+A check step carries `continue-on-error`,
+which makes the runner report a failed step,
+and the job around it,
+as a success.
+So every job that runs a check ends with one step,
+`ci-push-checks-job-gate.ts`,
+which runs whatever the steps before it did,
+names each check of the job that did not pass,
+and ends with status 1 when there is one.
+
+- A check of the job counts when the plan selected it or when its step ran,
+  and it did not pass when its outcome is anything but `success`,
+  so a check that a failed setup step left unstarted is named too.
+- The step is given `CHECKS_RUN`,
+  the plan's `checks-run`,
+  and `STEPS`,
+  which is `toJSON(steps)`.
+  It takes no other part of the plan:
+  Windows holds
+  [at most 32,767 characters in one environment variable](https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables),
+  and the whole plan's JSON was already longer than that in a run of 2026-12-24.
+- Each failed check is one error annotation,
+  which the run's summary page lists under the job's name.
+  GitHub annotates
+  [at most ten errors of one step](https://docs.github.com/en/rest/checks/runs#create-a-check-run),
+  so the step's last line names every failed check of the job.
+- An annotation carries the commands that run its check again at the repository root:
+  the commands of the tasks that failed,
+  which a task-list step publishes;
+  the task of a fast-subset check;
+  or the command `src/ci-push-checks-repeat-commands.ts` writes down for the check.
+
+The last job's log starts with the checks that did not pass,
+each with its job.
+A check's own step outcome is its answer there,
+so a check that passed is not called failed because another check turned its job red.
+A check the plan split into shards,
+which it tells by writing `check-<id>-matrix`,
+takes its job's conclusion too,
+because every shard publishes the same output.
+That also names such a check when a shard's job failed outside the check itself.
+A job whose result the workflow did not hand over is never read as a pass.
 
 ### The history the plan deepens
 
@@ -2218,9 +2358,10 @@ unapproved and non-final,
 written by the round of 2026-12-24 for issue 1024,
 no review by another vendor has read it.
 
-`music-player-android-app` is one check in a job of its own,
-`music-player-android-app`,
-which needs only `quick`.
+`music-player-android-app` is one of the two checks of the job `music-player-android-app`,
+which needs only `quick`;
+the other is `linter-kotlin`
+(see "The Kotlin linter's tests").
 It runs every host check of `package/music-player/android-app`,
 each through its own task of that package's `BUILD`:
 
@@ -2297,6 +2438,57 @@ which starts the check whatever changed.
 The narrowing is the decision of the round that wrote it,
 not the owner's.
 `src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
+
+### The Kotlin linter's tests
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+no review by another vendor has read it.
+
+`linter-kotlin` runs `//package/linter/kotlin:test`,
+the tests of `package/linter/kotlin`,
+as a step of the job `music-player-android-app`,
+before the app's checks.
+That job already installs the JDK,
+restores the Gradle cache and builds the linter for the app's detekt check.
+The job starts when the plan selects either check,
+and each check's step runs only when the plan selected that check.
+A run that selects `linter-kotlin` alone still installs the app's whole toolchain.
+
+It is selected by what the tests open,
+much of it outside the linter's package:
+
+- `package/linter/kotlin/`.
+- `.idea/kotlinc.xml`,
+  whose compiler version `IdeKotlinCompilerVersionTest` holds to the linter's.
+- `package/music-player/android-app/BUILD` and every `.kt` file under `package/`,
+  because `KotlinSourceCoverageTest` holds the Kotlin sources of each package that runs detekt
+  against the paths its `BUILD` file gives detekt.
+- What builds or runs the job,
+  as for the Android app check,
+  and the step's own programs.
+
+Only the `BUILD` files of the packages that run detekt are listed,
+because reading every package's `BUILD` file would start the job on most pushes.
+A new package that runs detekt is added to `reads`;
+`src/ci-push-checks-linter-kotlin-selection.unit.test.ts` fails until it is,
+and until then a change to its `BUILD` file alone is caught by the daily run.
+
+The step is green only when the task ended green,
+Gradle printed a test line for every `*Test.kt` file that holds a test,
+and no line says `FAILED`.
+Each failed test is named in an error annotation.
+A download a repository refused is reported as that,
+and not as a failing test.
+
+Measured on GitHub runners on 2026-12-24,
+with the release's Gradle entry restored and no Android check in the run:
+the step took 43 s in run 51689774775 and 63 s in run 51691259732.
+In the first,
+the step downloaded 182 MB that the restored entry does not hold,
+all but at most 2.2 MB of it what the app's detekt task downloads too.
+What the step adds to a run of both checks was not measured.
 
 ### The workflow permission check the lint step runs
 
@@ -2770,8 +2962,10 @@ its outcome was `failure`,
 and the step that enforces the profile printed `The PNPR_CONFIG_DRIFT step failed`,
 while `gh run view --json jobs` reported that same step's conclusion as `success`
 (measured by the coordinating session on 2026-12-06T14:31Z).
-A step that continues on error ends the job green,
-so the jobs API cannot tell a failed check from a passed one.
+The jobs API reports a step that continues on error as a success,
+so a step's conclusion cannot tell a failed check from a passed one.
+The store reads step conclusions alone,
+so a job its last step turned red still gives the records its record steps wrote.
 What the store reads is therefore a step that exists only to write the record:
 it carries no `continue-on-error`,
 and its own `if:` tests the check's outcome
@@ -2797,6 +2991,12 @@ A read that fails is retried three times and told apart from an empty read:
 - With a record read that failed every attempt,
   a quick check reads the whole tree and a heavy check is reported as failed without running (`check-<id>-fail=true`),
   because running blind on billed minutes is the one thing the plan refuses.
+- Only a check that the failed read could have answered counts as unread.
+  A macOS or Windows check never does:
+  no push run starts its job,
+  so no run in the store holds a pass for it.
+  Neither does a check that no record step of a newer run names,
+  because it was added after the run that could not be read.
 - Checks that were already settled by an earlier run keep their record:
   a partial read is still evidence.
 
@@ -3148,6 +3348,8 @@ and the id in the step's name is what tells their records apart:
   the two `env-local-json` jobs.
 - `ci-push-checks-music-player-android-app-v1`:
   `music-player-android-app`.
+- `ci-push-checks-linter-kotlin-v1`:
+  `linter-kotlin`.
 
 ### What selects a check
 
@@ -3178,8 +3380,8 @@ What it reads is the union of three things:
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
-  which `music-player-android-app` alone does
-  (see "The Android app check").
+  which only the two checks of the job `music-player-android-app` do
+  (see "The Android app check" and "The Kotlin linter's tests").
 
 `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
 a pattern written without a wildcard names a tracked file,

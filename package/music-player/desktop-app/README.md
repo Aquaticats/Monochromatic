@@ -2359,6 +2359,8 @@ so Japanese and other scripts still fall back to a system font.
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.
+The four sizes a person can change are in `ui/text_size.slint`.
+No other file types a font size in (D161).
 The template editor's template field,
 help signature and field insert column take the window's own font,
 Inter Variable,
@@ -2532,7 +2534,16 @@ run it only against a server of its own.
 The opened folder can be renamed,
 or its drive detached or unmounted,
 while the player runs.
-Then:
+
+Where the system announces an eject,
+the player closes its files there,
+ends the FFmpeg that decodes a track there,
+reads no further folder of that drive,
+and answers once nothing is open;
+a folder being read counts as open.
+A called-off eject goes on where it stood.
+
+Once the drive or folder is gone:
 
 - the list stays,
    with the lengths and peaks it had,
@@ -3110,9 +3121,10 @@ the device flags from `/sys/dev/block`,
 the btrfs subvolume read-only flag,
 the folder's owner,
 the system's own error message and the class of the write error.
-`/proc/self/mountinfo` octal escapes are decoded,
-the deepest matching mount wins with the later line on top when two mounts stack on one point,
-and a folder that vanished leaves its signs unknown.
+The package `mounted-volumes` reads that table and chooses the mount:
+the one on top where mounts stack,
+also where one mounted over a parent folder hides those below it.
+A folder that vanished leaves its signs unknown.
 - `decide_folder_write_failure(facts)` is the pure decision.
 Every row of the Linux measurement is a test of this function in `src/folder_write_failure_tests.rs`.
 It says only what the signs settle and falls back to `FolderWriteFailureSituation::AnythingElse` with the system's own reason when they do not.

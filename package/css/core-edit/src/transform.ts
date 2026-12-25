@@ -177,8 +177,10 @@ export function transformNodes({
               .push(...trimTrailingWhitespace(last,),);
           }
         }
-        accumulator.out
-          .push(...result,);
+        // One node at a time: the arguments of a spread call are limited by the call stack.
+        for (const replacement of result)
+          accumulator.out
+            .push(replacement,);
         return accumulator;
       }
 
