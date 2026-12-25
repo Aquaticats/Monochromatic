@@ -1,11 +1,9 @@
 //! Window tests of the media controls feed (D160):
 //! what is published is what the deck shows,
-//! and each request does
-//! what the matching button does.
+//! and each request does what the matching button does.
 //! A list stands in for the controls,
 //! so no test reaches a session bus.
-//! Declared from
-//! `src/media_controls_feed.rs`.
+//! Declared from `src/media_controls_feed.rs`.
 
 use std::cell::RefCell;
 use std::path::PathBuf;

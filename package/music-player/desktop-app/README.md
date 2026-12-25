@@ -1477,8 +1477,7 @@ On Linux the player shows what its deck shows in the system's media controls
 and answers the media keys and buttons as its own buttons do (D160),
 through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
 and `src/media_controls_feed.rs`.
-Windows has none yet (step 5 of
-[the plan](../design/plan-the-media-controls-of-the-desktop.md));
+Windows has none yet (step 5 of [the plan](../design/plan-the-media-controls-of-the-desktop.md));
 on macOS the same code runs and nothing of it was tried (step 6).
 
 ### A trial never takes the person's media keys
@@ -1496,8 +1495,7 @@ Each starter:
   `--accent-color`,
   `--launcher-log`,
   `--notifications`,
-  `--a11y`)
-  the compositor passes the person's bus on,
+  `--a11y`) the compositor passes the person's bus on,
   so a session started by hand names one of them.
 - The `mcp` task:
   runs the player under `dbus-run-session`.

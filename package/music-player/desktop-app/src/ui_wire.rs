@@ -456,8 +456,7 @@ pub(crate) fn toggle_play(engine: &dyn Host) {
 /// Why:
 ///     A system's Play button is not a toggle;
 ///     pressed twice before the window heard that the player plays,
-///     a
-///     toggle would pause again.
+///     a toggle would pause again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,24 +1,24 @@
 //! The media controls feed:
 //! what the deck shows goes to the system's media controls and media keys (D160),
-//! and what
-//! those ask is done the way the app's own buttons do it.
-//! The system is talked to by the crate
-//! `monochromatic-media-controls` on a thread of its own;
+//! and what those ask is done the way the app's own buttons do it.
+//! The system is talked to by the crate `monochromatic-media-controls` on a thread of its own;
 //! this file only reads the window and hands over.
 
-/// Import the cell that can be changed through a shared reference.
+/// Import the cell that hands its content out and takes it back.
 /// What:
-///     `RefCell` is a box from the standard library whose content may be changed through a read-only handle.
-///     It checks while the program runs that only one writer exists at a time.
+///     `Cell` is a box from the standard library whose content may be replaced through a read-only handle.
+///     Unlike `RefCell` it never lends the content:
+///     it is moved out whole and put back.
 /// Why:
 ///     The feed is kept in a per-thread variable,
-/// which hands out read-only handles only.
+///     which hands out read-only handles only,
+///     and nothing is lent that a second reader could meet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: every object can be changed, so there is nothing to import.
 /// ```
-use std::cell::RefCell;
+use std::cell::Cell;
 /// Import the shared owner of one value on one thread.
 /// What:
 ///     `Rc` counts its owners and frees the value when the last one goes.
@@ -180,8 +180,7 @@ impl Publisher for MediaControlsThread {
 ///     A record of what the feed holds.
 ///     `slint::Weak` is a handle that does not keep the window alive;
 ///     `Rc<dyn Host>` is a shared handle to anything that is a `Host`;
-///     `Box<dyn Publisher>` is the only owner of
-///     anything that is a `Publisher`;
+///     `Box<dyn Publisher>` is the only owner of anything that is a `Publisher`;
 ///     `Option<NowPlaying>` is "a publication or nothing".
 /// Why:
 ///     A request needs the window and the host,
@@ -220,15 +219,14 @@ struct Feed {
 // let feed: Feed | undefined;
 // ```
 thread_local! {
-    static FEED: RefCell<Option<Feed>> = const { RefCell::new(None) };
+    static FEED: Cell<Option<Feed>> = const { Cell::new(None) };
 }
 
 /// What:
 ///     Make the real controls and start feeding them.
 ///     Call once,
 ///     on the window's thread,
-///     after the buttons are
-///     wired.
+///     after the buttons are wired.
 /// Why:
 ///     From here on the system's panel and media keys reach the player.
 ///
@@ -262,14 +260,14 @@ pub(crate) fn start(
         // `None`: no window handle yet (step 5).
         windows_window_handle: None,
     };
-    // What:     `|request: Request| hear(request)` is an arrow function, called on the crate's thread.
+    // What:     `hear`, named without parentheses, hands the function itself over; the crate calls it on its thread.
     // Why:      Each press is handed to the window's thread.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const controls = MediaControlsThread.spawn(who, (request) => hear(request));
+    // const controls = MediaControlsThread.spawn(who, hear);
     // ```
-    let controls = MediaControlsThread::spawn(who, |request: Request| hear(request));
+    let controls = MediaControlsThread::spawn(who, hear);
     // `Box::new` puts the controls behind a single owning pointer, as `dyn Publisher` needs.
     install(app, host, Box::new(controls));
 }
@@ -324,7 +322,7 @@ pub(crate) fn install(
     // ```ts
     // feed = { window: new WeakRef(app), host, publisher, trackName: '', trackNumber: 0 };
     // ```
-    FEED.replace(Some(Feed {
+    FEED.set(Some(Feed {
         window: app.as_weak(),
         host,
         publisher,
@@ -369,27 +367,26 @@ pub(crate) fn stop() {
 /// function show(app: AppWindow): void
 /// ```
 pub(crate) fn show(app: &AppWindow) {
-    // What:     `with_borrow_mut` lends the variable's content, changeable, to the arrow function.
-    // Why:      The track number and the last publication are updated in place.
+    // What:     `FEED.take()` moves the feed out and leaves `None`; `let Some(mut feed) = ... else { return; }` names
+    //           it, changeable, when there was one, else leaves.
+    // Why:      The track number and the last publication are updated, then the feed is put back.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (!feed) return;
     // ```
-    FEED.with_borrow_mut(|slot| {
-        // What:     `let Some(feed) = slot else { return; }` names the value when there is one, else leaves.
-        // Why:      Without a feed there is nothing to tell.
-        let Some(feed) = slot else {
-            return;
-        };
-        let now_playing: Option<NowPlaying> = what_the_deck_shows(app, feed);
-        if now_playing == feed.told {
-            return;
-        }
+    let Some(mut feed) = FEED.take() else {
+        return;
+    };
+    // `&mut feed` lends it, changeable.
+    let now_playing: Option<NowPlaying> = what_the_deck_shows(app, &mut feed);
+    if now_playing != feed.told {
         // `.clone()` copies the publication: one copy is kept, one is handed over.
         feed.told = now_playing.clone();
         feed.publisher.publish(now_playing);
-    });
+    }
+    // `set` puts the feed back.
+    FEED.set(Some(feed));
 }
 
 /// What:
@@ -416,11 +413,16 @@ fn what_the_deck_shows(
         feed.track_name = track_name.to_string();
         feed.track_number += 1;
     }
-    // What:     `seconds(...)` turns the window's `f32` seconds into a `Duration`; `.filter` keeps it only when it
-    //           is not zero.
+    // `seconds` turns the window's `f32` seconds into a `Duration`.
+    let length: Duration = seconds(app.get_duration());
+    // What:     `None` is the "there is none" case of `Option`.
     // Why:      A length of zero means the length is not known, and then nothing can be sought.
-    let duration: Option<Duration> =
-        Some(seconds(app.get_duration())).filter(|length| return !length.is_zero());
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const duration = length === 0 ? undefined : length;
+    // ```
+    let duration: Option<Duration> = if length.is_zero() { None } else { Some(length) };
     // `Some(...)`: there is a track to show.
     return Some(NowPlaying {
         track_number: feed.track_number,
@@ -460,22 +462,26 @@ fn seconds(value: f32) -> Duration {
 /// function answer(request: Request): void
 /// ```
 pub(crate) fn answer(request: Request) {
-    // What:     `and_then` runs the arrow function only when there is a feed; `upgrade()?` turns the weak handle
-    //           back into the window, or gives up with `None` when the window is gone. The pair is copied out so the
-    //           loan of the feed ends here.
-    // Why:      A press can change the deck, which publishes, which borrows the feed again.
+    // What:     the feed is moved out, the window and the host are copied from it, and it is put back.
+    //           `upgrade()` turns the weak handle into the window, or `None` when the window is gone.
+    // Why:      A press can change the deck, which publishes, which takes the feed again.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const window = feed?.window.deref(); const host = feed?.host;
     // if (!window) return;
     // ```
-    let found: Option<(AppWindow, Rc<dyn Host>)> = FEED.with_borrow(|slot| {
-        return slot
-            .as_ref()
-            .and_then(|feed| return Some((feed.window.upgrade()?, Rc::clone(&feed.host))));
-    });
-    let Some((app, host)) = found else {
+    let Some(feed) = FEED.take() else {
+        tracing::debug!(
+            ?request,
+            "a media control press came after the feed was closed"
+        );
+        return;
+    };
+    let window: Option<AppWindow> = feed.window.upgrade();
+    let host: Rc<dyn Host> = Rc::clone(&feed.host);
+    FEED.set(Some(feed));
+    let Some(app) = window else {
         tracing::debug!(
             ?request,
             "a media control press came with no window to answer it"
@@ -511,6 +517,7 @@ pub(crate) fn answer(request: Request) {
     }
 }
 
+/// Window tests of the feed (`src/media_controls_feed_tests.rs`).
 #[cfg(test)]
 #[path = "media_controls_feed_tests.rs"]
 mod tests;

@@ -322,8 +322,10 @@ A test or tool that starts the real player (`desktop-e2e`,
 a Flatpak trial),
 must point `DBUS_SESSION_BUS_ADDRESS` at a private bus,
 or the run takes the person's media keys.
-`desktop-e2e` passes the variable through today,
-so step 3 checks each such starter.
+Step 3 checked each such starter:
+the nested compositor hands its client a private bus whenever it starts one,
+and only the `mcp` task let the person's bus through
+([how a trial does it](../desktop-app/README.md#a-trial-never-takes-the-persons-media-keys)).
 
 - Every system:
   the publication rules and request mapping,
