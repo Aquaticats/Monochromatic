@@ -107,3 +107,48 @@ export async function declarationsMoved({
     throw error;
   }
 }
+
+/**
+ The builds, out of those asked about, whose checksum file is due to be written again. Only files are read and hashed, so a
+ caller that must compile nothing can ask.
+
+ @param repository - the repository's folder
+
+ @param builds - each build's folder from the repository and its declaring files
+
+ @returns the builds that are due, in the order given
+
+ @example
+ ```ts
+ await movedBuildsOf({ repository: '.', builds: [], },);
+ ```
+ */
+export async function movedBuildsOf<const Build extends {
+  readonly folder: string;
+  readonly declarations: readonly string[];
+},>({
+  repository,
+  builds,
+}: {
+  readonly repository: string;
+  readonly builds: readonly Build[];
+},): Promise<readonly Build[]> {
+  /**
+   Whether each build is due, in the order given.
+   */
+  const due = await Promise.all(builds.map(async function isDue(build: Build,): Promise<boolean> {
+    return await declarationsMoved({
+      build: join(
+        repository,
+        build.folder,
+      ),
+      declarations: build.declarations,
+    },);
+  },),);
+  return builds.filter(function isMoved(
+    _build: Build,
+    at: number,
+  ): boolean {
+    return due[at] === true;
+  },);
+}
