@@ -949,18 +949,19 @@ run the real Git unchanged.
    a form Git rejects keeps Git's own error,
   and a form the wrapper cannot read is made by Git alone with one line on
    standard error saying the worktree received no copy.
-  `git worktree add` in the plain forms (`-b <branch>`,
-  `--detach`,
-  `--quiet`,
-  `--lock`,
-  `--reason`,
-  one path and at most
-   one commit-ish) is served by the first rung of a ladder that applies and otherwise falls to the next;
+  `git worktree add` with one path,
+  at most one commit-ish and any option of Git's own list but `--no-checkout` and `--orphan`,
+  which leave nothing to clone,
+  is served by the first rung of a ladder that applies and otherwise falls to the next;
   when the add succeeds without being a snapshot because of a cause the person can change,
   one line on standard error (unless `--quiet`) and one journal entry say why,
   in plain words,
   and what makes the next add quick (each step leaves a line in the diagnostic log,
   `MONOCHROMATIC_VERBOSE=true`):
+  An add that is not served is plain Git's checkout followed by a copy of the ignored files,
+  build folders included,
+  and unless `--quiet` it first says why,
+  how much will be copied and which form is cloned.
   On a checkout that is the mount of the ZFS dataset named `monochromatic-git-checkout`,
   an add at `.claude/worktrees/<name>` takes a different route before any rung:
   the slot is registered in Git first and locked with one sentence computed from the add's random nonce,
