@@ -123,7 +123,7 @@ await describe({
               /**
                Environment every call of this case gets.
                */
-              const env = {
+              const env: Readonly<Record<string, string>> = {
                 ...awsEnv({ state, },),
                 MVM_AWS_DATA_DIR: data,
               };

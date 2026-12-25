@@ -367,13 +367,13 @@ export async function readKeptOffers(path: string,): Promise<KeptAwsOffers> {
       return {};
     const offers: KeptAwsOffers = {};
     if (file.instanceTypes !== undefined)
-      offers.instanceTypes = file.instanceTypes as KeptAwsOffers['instanceTypes'];
+      offers.instanceTypes = file.instanceTypes as NonNullable<KeptAwsOffers['instanceTypes']>;
     if (file.quotas !== undefined)
-      offers.quotas = file.quotas as KeptAwsOffers['quotas'];
+      offers.quotas = file.quotas as NonNullable<KeptAwsOffers['quotas']>;
     if (file.spotPrices !== undefined)
-      offers.spotPrices = file.spotPrices as KeptAwsOffers['spotPrices'];
+      offers.spotPrices = file.spotPrices as NonNullable<KeptAwsOffers['spotPrices']>;
     if (file.onDemandPrices !== undefined)
-      offers.onDemandPrices = file.onDemandPrices as KeptAwsOffers['onDemandPrices'];
+      offers.onDemandPrices = file.onDemandPrices as NonNullable<KeptAwsOffers['onDemandPrices']>;
     return offers;
   }
   catch (error: unknown) {
