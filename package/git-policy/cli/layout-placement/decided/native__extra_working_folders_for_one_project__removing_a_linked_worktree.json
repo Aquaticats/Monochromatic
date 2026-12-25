@@ -16,5 +16,17 @@
     "folder": "removing_a_linked_worktree",
     "file": "worktree_branch_reflog",
     "why": "The question of which branch was made from which reads it, and a queued removal asks that question, so it stands below the folder that makes worktrees, which already uses this one."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_reasons_to_keep_after_the_look.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_remove_hand_over_reasons_to_keep_after_the_look",
+    "why": "It answers why the service keeps a worktree after its second look and records the processes that keep it, beside the service removal that calls it."
+  },
+  "native/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over_or_destroy_the_subvolume.rs": {
+    "crate": "cli",
+    "folder": "removing_a_linked_worktree",
+    "file": "worktree_remove_hand_over_or_destroy_the_subvolume",
+    "why": "It records and performs one worktree subvolume's destroy, handing it to the service or destroying it here, beside the ordered checks that call it."
   }
 }
