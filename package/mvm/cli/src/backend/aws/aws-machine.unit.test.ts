@@ -188,7 +188,7 @@ async function machineCase(world: AwsWorld,) {
     MVM_AWS_SESSION_PLUGIN: JSON.stringify([
       process.execPath,
       '--eval',
-      '',
+      '0',
     ],),
     MVM_AWS_SSH_COMMAND: sshStandIn('ssh',),
   };
