@@ -127,10 +127,10 @@ jobs:
         echo "EXFAT_MOUNT=$MOUNT" >> "$GITHUB_ENV"
         echo "EXFAT_DEVICE=$DEVICE" >> "$GITHUB_ENV"
         : > "$OUT/case-volume.txt"
-        CASE_DEVICE_OUT="$(hdiutil attach -nomount ram://1048576 2>> "$OUT/case-volume.txt")"
+        CASE_DEVICE_OUT="$(hdiutil attach -nomount ram://2097152 2>> "$OUT/case-volume.txt")"
         CASE_DEVICE="$(printf '%s\n' "$CASE_DEVICE_OUT" | head -n 1 | tr -d '[:space:]')"
         echo "CASE_DEVICE=$CASE_DEVICE" >> "$GITHUB_ENV"
-        if [ -n "$CASE_DEVICE" ] && diskutil eraseDisk "Case-sensitive APFS" CaseVol MBR "$CASE_DEVICE" >> "$OUT/case-volume.txt" 2>&1 && [ -d "/Volumes/CaseVol" ]; then
+        if [ -n "$CASE_DEVICE" ] && diskutil eraseDisk "Case-sensitive APFS" CaseVol GPT "$CASE_DEVICE" >> "$OUT/case-volume.txt" 2>&1 && [ -d "/Volumes/CaseVol" ]; then
           echo "MONOCHROMATIC_DISK_STORED_NAMES_CASE_VOLUME=/Volumes/CaseVol" >> "$GITHUB_ENV"
           echo "case-sensitive volume mounted at /Volumes/CaseVol" >> "$OUT/case-volume.txt"
         else

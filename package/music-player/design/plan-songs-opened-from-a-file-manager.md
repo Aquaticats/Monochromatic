@@ -599,9 +599,12 @@ It is mended on its own (branch `fix/music-player-desktop-app-a-song-opened-in-f
 **Written by Claude**,
 not approved):
 `package/disk-stored-names/core-rust` (`monochromatic-disk-stored-names`) gives each part of a named path the spelling the disk stores.
-On macOS it asks `getattrlist` with `ATTR_CMN_NAME` and `FSOPT_NOFOLLOW` for one part at a time,
-so symbolic links keep the names they were named with,
-and checks a folder listing when the answer spells a letter in another normalization than the set path (as an exFAT volume does);
+On macOS an ASCII part is asked by `getattrlist` with `ATTR_CMN_NAME` and `FSOPT_NOFOLLOW` (its case),
+while a part with any other letter takes its spelling from its folder's listing,
+so symbolic links keep the names they were named with and whatever the volume does the result is what the player's folder walk lists;
+that listing is read once per parent folder and kept as a map from normalized (NFC,
+lower case) key to listed names,
+with an exact name winning and then `getattrlist`'s answer when two entries share a key (a case-sensitive APFS volume).
 on Windows it asks `FindFirstFileW` with the exact name for each part,
 one question per part,
 and a drive or share root stays as it is;
@@ -624,12 +627,14 @@ so the macOS window thread reads no session file there.
 Tests in the crate and in the desktop app cover a song made with one letter and opened with two,
 the other way round,
 another case,
+a song in a subfolder with an umlaut,
 a linked folder that keeps its link name,
+two names differing only in case on a case-sensitive APFS volume,
 a refused drive asked nothing at the second look,
-a hundred songs of one folder asking its parent once,
+a hundred songs of one folder asking its parent once and listing the folder once,
 the crate's tests on Windows,
 and the same on an exFAT RAM disk;
-the trial repeats step e and opens a song from Finder in the folder saved at a restart.
+the trial repeats step e and opens a song from Finder in the folder saved at a restart on APFS and on the exFAT RAM disk.
 The trial workflow was branch-only and is removed in the last commit.
 
 Built document types (**Written by Claude**,
