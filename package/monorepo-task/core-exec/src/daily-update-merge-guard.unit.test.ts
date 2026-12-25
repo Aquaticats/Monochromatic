@@ -447,12 +447,12 @@ await describe({
             const issue = renderIssue({
               check: 'package-tests',
               package: 'package/a/b',
+              passedCommit: 'base0001',
               resultCommit: 'result0001',
               logLines: ['##[error]package/a/b is red: its test task ended with exit status 1',],
               updateCommits: ['update0001',],
-              baselineCommit: 'base0001',
               moves: [],
-              landedCommits: [{
+              otherCommits: [{
                 commit: 'merge0001',
                 subject: 'a merge that landed during the run',
               },],

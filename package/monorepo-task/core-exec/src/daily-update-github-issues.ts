@@ -5,10 +5,9 @@
  */
 
 import { movesFor, } from './daily-update-check-moves.ts';
-import type { AwaitingCommits, } from './daily-update-check-state.ts';
+import type { Waiting, } from './daily-update-check-state.ts';
 import type { Broken, } from './daily-update-github-judgment.ts';
 import { renderIssue, } from './daily-update-issue-text.ts';
-import { historyForReport, } from './daily-update-landed-commits.ts';
 import {
   PNPM_LOCK_FILE,
   pnpmImporterMoves,
@@ -19,49 +18,99 @@ import type {
   MoveSource,
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
-import type { DailyUpdateEffects, } from './daily-update-run-types.ts';
+import type { LandedCommit, } from './daily-update-run-types.ts';
 
 /**
- Writes the issue of each package one check found broken.
-
- @param effects - the outside world of the update
+ The commits between two pushes that the update did not make.
 
  @param checkEffects - the outside world of the report
 
- @param broken - the packages, all of one check
+ @param from - commit of the push that passed
 
- @param awaiting - the update's commits that check had no result of
+ @param to - commit of the push that found red
 
- @param problems - where problems for the owner are collected
+ @param updateCommits - the update's commits
+
+ @returns the other commits and whether they could be read
+
+ @example
+ ```ts
+ await otherCommitsOf({ checkEffects, from: 'a', to: 'b', updateCommits: [], },);
+ ```
+ */
+async function otherCommitsOf({
+  checkEffects,
+  from,
+  to,
+  updateCommits,
+}: {
+  readonly checkEffects: CheckEffects;
+  readonly from: string;
+  readonly to: string;
+  readonly updateCommits: readonly string[];
+},): Promise<{
+  readonly otherCommits: readonly LandedCommit[];
+  readonly historyUnavailable: boolean;
+}> {
+  try {
+    /**
+     Every commit of the range.
+     */
+    const between = await checkEffects.commitsBetween({
+      from,
+      to,
+    },);
+    return {
+      otherCommits: between.filter(function isOther({ commit, },): boolean {
+        return !updateCommits.includes(commit,);
+      },),
+      historyUnavailable: false,
+    };
+  }
+  catch (error) {
+    process.stderr
+      .write(`daily-update: the commits between ${from} and ${to} could not be read: ${String(error,)}\n`,);
+    return {
+      otherCommits: [],
+      historyUnavailable: true,
+    };
+  }
+}
+
+/**
+ Writes the issue of each package one waiting entry found broken.
+
+ @param checkEffects - the outside world of the report
+
+ @param broken - the packages, all of the entry's check
+
+ @param waiting - the entry
 
  @returns the issues
 
  @example
  ```ts
- const issues = await issuesFor({ effects, checkEffects, broken: [], awaiting, problems: [], },);
+ const issues = await issuesFor({ checkEffects, broken: [], waiting, },);
  ```
  */
 export async function issuesFor({
-  effects,
   checkEffects,
   broken,
-  awaiting,
-  problems,
+  waiting,
 }: {
-  readonly effects: DailyUpdateEffects;
   readonly checkEffects: CheckEffects;
   readonly broken: readonly Broken[];
-  readonly awaiting: AwaitingCommits;
-  readonly problems: string[];
+  readonly waiting: Waiting;
 },): Promise<readonly RenderedIssue[]> {
+  if (broken.length === 0) return [];
   /**
    The commits the moves are read between.
    */
   const commits = {
-    before: awaiting.before,
-    after: awaiting.commits
+    before: waiting.before,
+    after: waiting.commits
       .at(-1,)
-      ?? awaiting.before,
+      ?? waiting.before,
   };
   /**
    How the repository's toolchain lock moved; the machine-global toolchain is not on GitHub.
@@ -96,18 +145,6 @@ export async function issuesFor({
       importer: '.',
     },),
   };
-  /**
-   Commits that landed beside the update's, which can be the cause as well.
-   */
-  const {
-    landedCommits,
-    historyUnavailable,
-  } = await historyForReport({
-    effects,
-    problems,
-    startHead: commits.before,
-    updateCommits: awaiting.commits,
-  },);
   return await Promise.all(broken.map(async function issueFor(one: Broken,): Promise<RenderedIssue> {
     /**
      The moves that bear on every package of the check.
@@ -123,12 +160,16 @@ export async function issuesFor({
     return renderIssue({
       check: one.check,
       package: one.package,
+      passedCommit: one.passedCommit,
       resultCommit: one.commit,
       logLines: one.lines,
-      updateCommits: awaiting.commits,
-      baselineCommit: commits.before,
-      landedCommits,
-      historyUnavailable,
+      updateCommits: waiting.commits,
+      ...await otherCommitsOf({
+        checkEffects,
+        from: one.passedCommit,
+        to: one.commit,
+        updateCommits: waiting.commits,
+      },),
       moves: await movesFor({
         checkEffects,
         check: one.check,

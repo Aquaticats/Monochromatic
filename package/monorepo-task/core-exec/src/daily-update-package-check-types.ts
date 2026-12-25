@@ -8,6 +8,7 @@
  */
 
 import type { CheckState, } from './daily-update-check-state.ts';
+import type { LandedCommit, } from './daily-update-run-types.ts';
 
 /**
  The push checks the update reads: each one keeps, in its record step, the packages it found red.
@@ -124,7 +125,14 @@ export type CheckEffects = {
     readonly descendant: string
   },) => Promise<boolean>;
   /**
-   What the update recorded of GitHub's checks in an earlier run.
+   The commits one commit's history holds that another's does not, newest first.
+   */
+  readonly commitsBetween: (request: {
+    readonly from: string;
+    readonly to: string
+  },) => Promise<readonly LandedCommit[]>;
+  /**
+   What an earlier run recorded as waiting for GitHub.
    */
   readonly readCheckState: () => Promise<CheckState>;
   /**

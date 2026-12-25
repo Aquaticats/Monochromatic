@@ -15,13 +15,15 @@ import {
   type PackageRecordStateRead,
 } from './ci-push-checks-per-package-record-state.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
+import { READ_ATTEMPTS, } from './ci-push-checks-records.ts';
 import {
-  READ_ATTEMPTS,
-  readRecordsOf,
-} from './ci-push-checks-records.ts';
+  finishedRunsOf,
+  type ReadNote,
+} from './ci-push-checks-records-run-list.ts';
+import { recordsInRun, } from './ci-push-checks-records-run-read.ts';
 import {
   JOB_QUERY,
-  runsOf,
+  type WorkflowRun,
 } from './ci-push-checks-records-runs.ts';
 import {
   NOTHING_FOUND,
@@ -68,43 +70,6 @@ export const KEPT_LOG_LINES = 20;
  20,000 at most and leave the rest of the body room.
  */
 export const KEPT_LINE_CHARACTERS = 1_000;
-
-/**
- What one check says.
- */
-export type GithubVerdict =
-  | {
-    /**
-     Whether the check has a result.
-     */
-    readonly found: true;
-    /**
-     The check.
-     */
-    readonly check: GithubCheckId;
-    /**
-     The newest commit the result covers.
-     */
-    readonly commit: string;
-    /**
-     The packages it found red, or had no time left to look at.
-     */
-    readonly red: readonly string[];
-  }
-    | {
-      /**
-       Whether the check has a result.
-       */
-      readonly found: false;
-      /**
-       The check.
-       */
-      readonly check: GithubCheckId;
-      /**
-       Why there is none.
-       */
-      readonly reason: string;
-    };
 
 /**
  `gh` as the program the record reads go through.
@@ -165,84 +130,155 @@ function redFoldersOf({
 }
 
 /**
- What each of the update's checks says at the newest commit of `main` it has a result for.
+ One push run of `main`.
+ */
+export type PushCheckRun = WorkflowRun;
 
- @param checkEffects - the outside world of the report
+/**
+ What one run's record step says of one check.
+ */
+export type CheckRecord = {
+  /**
+   The packages it names red, or had no time left to look at.
+   */
+  readonly red: readonly string[];
+  /**
+   Whether the record is of the run's own commit, not one an earlier run's result is carried by.
+   */
+  readonly own: boolean;
+};
 
- @param headCommit - the commit the repository is at; only results of commits in its history count
+/**
+ An empty note of what a read of runs or records came to.
 
- @returns one verdict per check, in the order of {@link GITHUB_CHECK_IDS}
+ @returns the note
 
  @example
  ```ts
- const verdicts = await readGithubVerdicts({ checkEffects, headCommit, },);
+ const note = emptyNote();
  ```
  */
-export async function readGithubVerdicts({
+function emptyNote(): ReadNote {
+  return {
+    failure: '',
+    runsRead: 0,
+    missing: 0,
+    elsewhere: 0,
+    withoutRecordSteps: 0,
+    deepening: '',
+    leftOut: 0,
+    leftOutSince: '',
+    countFailure: '',
+  };
+}
+
+/**
+ The newest finished push runs of `main`, newest first.
+
+ @param checkEffects - the outside world of the report
+
+ @returns the runs
+
+ @throws Error when a list of runs cannot be read, because a part of the list would hide the run asked for
+
+ @example
+ ```ts
+ const runs = await listPushRuns({ checkEffects, },);
+ ```
+ */
+export async function listPushRuns({
   checkEffects,
-  headCommit,
 }: {
   readonly checkEffects: CheckEffects;
-  readonly headCommit: string;
-},): Promise<readonly GithubVerdict[]> {
+},): Promise<readonly PushCheckRun[]> {
   /**
-   The catalogue's own entries of the checks read, whose markers the record steps carry.
+   What the read came to.
    */
-  const checks = CHECK_CATALOGUE.filter(function isRead({ id, },): boolean {
-    return (GITHUB_CHECK_IDS as readonly string[]).includes(id,);
-  },);
+  const note = emptyNote();
   /**
-   The newest record of each.
+   The runs of both conclusions that hold records.
    */
-  const table = await readRecordsOf({
+  const runs = await finishedRunsOf({
     runner: ghRunner({ gh: checkEffects.gh, },),
     repository: REPOSITORY,
     workflowFile: PUSH_CHECKS_WORKFLOW,
-    headCommit,
-    ownRunId: 0,
-    checks,
-    ancestryOf: async function ancestry(commit: string,) {
-      return await checkEffects.isAncestor({
-        ancestor: commit,
-        descendant: headCommit,
-      },)
-        ? 'ancestor'
-        : 'elsewhere';
-    },
+    attempts: READ_ATTEMPTS,
+    note,
   },);
-  return GITHUB_CHECK_IDS.map(function verdictOf(check,): GithubVerdict {
+  if (note.failure !== '')
+    throw new Error(note.failure,);
+  return runs;
+}
+
+/**
+ What one run's record steps say of the checks the update reads.
+
+ @param checkEffects - the outside world of the report
+
+ @param run - the run
+
+ @returns each check the run holds a readable record of
+
+ @throws Error when the run's jobs cannot be read
+
+ @example
+ ```ts
+ const records = await readRunRecords({ checkEffects, run, },);
+ ```
+ */
+export async function readRunRecords({
+  checkEffects,
+  run,
+}: {
+  readonly checkEffects: CheckEffects;
+  readonly run: PushCheckRun;
+},): Promise<ReadonlyMap<GithubCheckId, CheckRecord>> {
+  /**
+   What the read came to.
+   */
+  const note = emptyNote();
+  /**
+   The record marks of the run's jobs.
+   */
+  const { recorded, } = await recordsInRun({
+    runner: ghRunner({ gh: checkEffects.gh, },),
+    repository: REPOSITORY,
+    run,
+    checks: CHECK_CATALOGUE.filter(function isRead({ id, },): boolean {
+      return (GITHUB_CHECK_IDS as readonly string[]).includes(id,);
+    },),
+    attempts: READ_ATTEMPTS,
+    note,
+  },);
+  if (note.failure !== '')
+    throw new Error(note.failure,);
+  return new Map(GITHUB_CHECK_IDS.flatMap(function recordOf(check: GithubCheckId,): readonly (readonly [
+    GithubCheckId,
+    CheckRecord,
+  ])[] {
     /**
-     The store's answer for this check.
+     The check's mark, absent when the run holds no record of it.
      */
-    const record = table.stateOf
-      .get(check,);
-    if ((record === undefined) || (record.kind !== 'found')) {
-      return {
-        found: false,
-        check,
-        reason: record?.kind === 'unreadable' ? record.message : `no run holds a result of it; ${table.detail}`,
-      };
-    }
+    const mark = recorded.get(check,);
+    if (mark === undefined)
+      return [];
     /**
-     The red folders of the record.
+     The red folders the mark names.
      */
     const red = redFoldersOf({
       check,
-      state: record.state === undefined ? NOTHING_FOUND : present(record.state,),
+      state: mark.state === undefined ? NOTHING_FOUND : present(mark.state,),
     },);
     return red.present
-      ? {
-        found: true,
+      ? [[
         check,
-        commit: record.commit,
-        red: red.value,
-      }
-      : {
-        found: false,
-        check,
-        reason: red.reason,
-      };
-  },);
+        {
+          red: red.value,
+          own: (mark.passed === undefined) || (mark.passed === run.headSha),
+        },
+      ] as const,]
+      : [];
+  },),);
 }
 
 /**
@@ -399,61 +435,47 @@ export function packageLinesOf({
 }
 
 /**
- Reads the logs of the jobs that wrote one check's record at one commit.
+ Reads the logs of the jobs that wrote one check's record in one run.
 
  @param checkEffects - the outside world of the report
 
  @param check - the check
 
- @param commit - the commit the record covers
+ @param run - the run
 
- @returns the logs of those jobs, joined
+ @returns the logs of those jobs, joined, without terminal colors
 
- @throws Error when a read fails or no job of that commit's push run holds a record step of the check
+ @throws Error when a read fails or no job of the run holds a record step of the check
 
  @example
  ```ts
- const log = await readCheckLog({ checkEffects, check: 'rust-lint', commit, },);
+ const log = await readCheckLog({ checkEffects, check: 'rust-lint', run, },);
  ```
  */
 export async function readCheckLog({
   checkEffects,
   check,
-  commit,
+  run,
 }: {
   readonly checkEffects: CheckEffects;
   readonly check: GithubCheckId;
-  readonly commit: string;
+  readonly run: PushCheckRun;
 },): Promise<string> {
   /**
-   The program the reads go through.
+   The run's jobs.
    */
-  const runner = ghRunner({ gh: checkEffects.gh, },);
-  /**
-   The push runs of that commit.
-   */
-  const runs = runsOf(await readApi({
-    runner,
-    path: `repos/${REPOSITORY}/actions/workflows/${PUSH_CHECKS_WORKFLOW}/runs?branch=main&event=push&head_sha=${commit}`,
-    attempts: READ_ATTEMPTS,
-  },),);
-  /**
-   The jobs of every such run.
-   */
-  const jobLists = await Promise.all(runs.map(async function jobsOfRun({ id, },) {
-    return listOf({
-      value: await readApi({
-        runner,
-        path: `repos/${REPOSITORY}/actions/runs/${String(id,)}/jobs${JOB_QUERY}`,
-        attempts: READ_ATTEMPTS,
-      },),
-      key: 'jobs',
-    },);
-  },),);
+  const jobs = listOf({
+    value: await readApi({
+      runner: ghRunner({ gh: checkEffects.gh, },),
+      path: `repos/${REPOSITORY}/actions/runs/${String(run.id,)}/jobs${JOB_QUERY}`,
+      attempts: READ_ATTEMPTS,
+    },),
+    key: 'jobs',
+  },);
   /**
    The jobs that wrote the check's record.
    */
-  const wrote = jobLists.flat()
+  const wrote = jobs
     .filter(function writesTheRecord(job: unknown,): boolean {
       return listOf({
         value: job,
@@ -472,7 +494,7 @@ export async function readCheckLog({
         },);
     },);
   if (wrote.length === 0)
-    throw new Error(`no job of a push run of ${commit} holds the record of ${check}`,);
+    throw new Error(`no job of run ${String(run.id,)} holds the record of ${check}`,);
   /**
    Each job's log, which the API answers as plain text.
    */

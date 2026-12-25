@@ -128,19 +128,19 @@ async function commitFiles({
 
 /**
  Commits what the night before's update moved, after holding the older versions in a commit of their own, and writes the
- record that night left: one crate already red, and its commit waiting for every check.
+ record that night left: its commit waiting for every check.
 
  @param root - absolute path of the repository, laid out
 
  @param environment - process environment for `git`
 
- @returns the commit of the night before's update
+ @returns the commit the night before started from and the commit of its update
 
  @throws Error when a `git` step fails
 
  @example
  ```ts
- const checked = await layOutNightBefore({ root: '/r', environment, },);
+ const { before, commit, } = await layOutNightBefore({ root: '/r', environment, },);
  ```
  */
 export async function layOutNightBefore({
@@ -149,7 +149,10 @@ export async function layOutNightBefore({
 }: {
   readonly root: string;
   readonly environment: Readonly<Record<string, string>>;
-},): Promise<string> {
+},): Promise<{
+  readonly before: string;
+  readonly commit: string;
+}> {
   /**
    What the moved files hold now.
    */
@@ -183,13 +186,6 @@ export async function layOutNightBefore({
     files: current,
     message: 'fixture: the update of the night before',
   },);
-  /**
-   What each check waits for.
-   */
-  const waits = {
-    before,
-    commits: [commit,],
-  };
   await put({
     path: join(
       root,
@@ -197,21 +193,20 @@ export async function layOutNightBefore({
     ),
     content: `${JSON.stringify(
       {
-        redPackages: {
-          'oxlint-packages': [],
-          'package-tests': [],
-          'rust-lint': ['package/c/red-crate',],
-        },
-        awaiting: Object.fromEntries(GITHUB_CHECK_IDS.map(function waiting(check,) {
-          return [
+        waiting: GITHUB_CHECK_IDS.map(function waitFor(check,) {
+          return {
             check,
-            waits,
-          ] as const;
-        },),),
+            before,
+            commits: [commit,],
+          };
+        },),
       },
       undefined,
       2,
     )}\n`,
   },);
-  return commit;
+  return {
+    before,
+    commit,
+  };
 }

@@ -321,9 +321,9 @@ export async function runWholePath({
     environment,
   },);
   /**
-   The commit of the update of the night before.
+   The commits of the night before: the one it started from and its update.
    */
-  const checked = await layOutNightBefore({
+  const nightBefore = await layOutNightBefore({
     root,
     environment,
   },);
@@ -345,7 +345,8 @@ export async function runWholePath({
     directory: root,
     environment: {
       ...environment,
-      FIXTURE_CHECKED_COMMIT: checked,
+      FIXTURE_BEFORE_COMMIT: nightBefore.before,
+      FIXTURE_CHECKED_COMMIT: nightBefore.commit,
     },
   },);
   /**

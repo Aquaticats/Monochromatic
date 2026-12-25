@@ -19,6 +19,7 @@ import {
 } from 'node:path';
 
 import { GH_CALL_TIMEOUT_MS, } from './daily-update-check-bounds.ts';
+import { readCommitsBetween, } from './daily-update-effects.ts';
 import {
   type CheckState,
   readCheckState,
@@ -346,6 +347,16 @@ export function realCheckEffects(repository: string,): CheckEffects {
         repository,
         ancestor,
         descendant,
+      },);
+    },
+    commitsBetween: function commitsBetween({
+      from,
+      to,
+    },) {
+      return readCommitsBetween({
+        repository,
+        from,
+        to,
       },);
     },
     readCheckState: function readCheckStateEffect(): Promise<CheckState> {

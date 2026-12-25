@@ -348,17 +348,17 @@ export function rerunCommand({
 
  @param package - the package folder
 
- @param resultCommit - the commit GitHub's result covers
+ @param passedCommit - the commit of the push before the update that the check passed the package at
+
+ @param resultCommit - the commit of the push that found it red
 
  @param logLines - the lines of the job's log that name the failure
 
  @param updateCommits - commits the update made
 
- @param baselineCommit - the commit the repository was at before them
-
  @param moves - what moved, per lock
 
- @param landedCommits - commits on the branch since then that the update did not make
+ @param otherCommits - commits between the two pushes that the update did not make
 
  @param historyUnavailable - prevents missing history from implying a verified absence of other changes
 
@@ -366,28 +366,28 @@ export function rerunCommand({
 
  @example
  ```ts
- const issue = renderIssue({ check: 'rust-lint', package: 'package/a/b', resultCommit: 'd', logLines: [], updateCommits: ['d',], baselineCommit: 'c', moves: [], },);
+ const issue = renderIssue({ check: 'rust-lint', package: 'package/a/b', passedCommit: 'c', resultCommit: 'd', logLines: [], updateCommits: ['d',], moves: [], },);
  ```
  */
 export function renderIssue({
   check,
   package: packageDirectory,
+  passedCommit,
   resultCommit,
   logLines,
   updateCommits,
-  baselineCommit,
   moves,
-  landedCommits = [],
+  otherCommits = [],
   historyUnavailable = false,
 }: {
   readonly check: GithubCheckId;
   readonly package: string;
+  readonly passedCommit: string;
   readonly resultCommit: string;
   readonly logLines: readonly string[];
   readonly updateCommits: readonly string[];
-  readonly baselineCommit: string;
   readonly moves: readonly MoveSource[];
-  readonly landedCommits?: readonly LandedCommit[];
+  readonly otherCommits?: readonly LandedCommit[];
   readonly historyUnavailable?: boolean;
 },): RenderedIssue {
   /**
@@ -408,15 +408,15 @@ export function renderIssue({
   /**
    How many of the other commits are not named.
    */
-  const unnamed = landedCommits.length - LISTED_LANDED_COMMITS;
+  const unnamed = otherCommits.length - LISTED_LANDED_COMMITS;
   /**
    Line naming other commits, so the package is not blamed on the update alone.
    */
-  const landedLines = landedCommits.length === 0 ? [] : [
-    `- Other commits on the branch since then, not made by the update: ${landedCommitsText(landedCommits.slice(
+  const landedLines = otherCommits.length === 0 ? [] : [
+    `- Other commits between the two, not made by the update: ${landedCommitsText(otherCommits.slice(
       0,
       LISTED_LANDED_COMMITS,
-    ),)}${unnamed > 0 ? `; and ${unnamed} older ones, which \`git log ${baselineCommit}..${resultCommit}\` lists` : ''}.`,
+    ),)}${unnamed > 0 ? `; and ${unnamed} older ones, which \`git log ${passedCommit}..${resultCommit}\` lists` : ''}.`,
   ];
   /**
    The log's lines, or that none names the failure.
@@ -444,8 +444,7 @@ export function renderIssue({
     '## Update',
     '',
     `- Update commits: ${commits}.`,
-    `- The repository was at \`${baselineCommit}\` before them.`,
-    `- The result is of \`${resultCommit}\`.`,
+    `- The check passed the package at \`${passedCommit}\`, pushed before them, and found it red at \`${resultCommit}\`.`,
     ...landedLines,
     ...(historyUnavailable ? ['- The daily update could not check for other commits.',] : []),
     '',
@@ -480,7 +479,7 @@ export function renderIssue({
     `The same GitHub check (\`${check}\`) turned red again after a daily update.`,
     '',
     `- Update commits: ${commits}.`,
-    `- The repository was at \`${baselineCommit}\` before them.`,
+    `- The check passed the package at \`${passedCommit}\` and found it red at \`${resultCommit}\`.`,
     ...landedLines,
     '',
     `${fence}text`,

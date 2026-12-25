@@ -1,9 +1,8 @@
 /**
- What the daily update keeps of GitHub's push checks between two runs: the packages each check last found red, and for
- each check the commits the update made that no result of it includes yet.
+ What the daily update keeps between two runs: its own commits that GitHub's push checks have not been read for yet.
 
- A missing or unreadable state is not an error: the run that finds none records what GitHub says now and opens no issue,
- because nothing tells which of the red packages were red before.
+ A missing state is not an error: it is the state of a machine where no update waits. An unreadable one is told to the
+ owner, and what it held is not judged.
 
  The file is written by renaming a fresh file into place, so a reader sees either the whole old file or the whole new
  one and no lock is needed (`AGENTS.md` rule `NLK`).
@@ -21,18 +20,32 @@ import {
 } from 'node:fs/promises';
 import { dirname, } from 'node:path';
 
+import type { GithubCheckId, } from './daily-update-package-check-types.ts';
+
 /**
- The update's commits that wait for one check's result.
+ One update run's commits that wait for one check.
  */
-export type AwaitingCommits = {
+export type Waiting = {
   /**
-   Commit the repository was at before the first of them.
+   The check.
+   */
+  readonly check: GithubCheckId;
+  /**
+   Commit the repository was at before that run's commits.
    */
   readonly before: string;
   /**
-   The update's commits, oldest first, never empty.
+   That run's commits, oldest first, never empty.
    */
   readonly commits: readonly string[];
+  /**
+   The only packages still to be judged, when the others already are.
+   */
+  readonly packages?: readonly string[];
+  /**
+   The commit those packages were last seen passing at, present with them.
+   */
+  readonly passedCommit?: string;
 };
 
 /**
@@ -45,13 +58,9 @@ export type CheckState =
      */
     readonly kind: 'present';
     /**
-     Package folders each check last found red, by check id.
+     What waits for GitHub's results.
      */
-    readonly redPackages: Readonly<Record<string, readonly string[]>>;
-    /**
-     The commits each check has no result of yet, by check id; a check with none has no entry.
-     */
-    readonly awaiting: Readonly<Record<string, AwaitingCommits>>;
+    readonly waiting: readonly Waiting[];
   }
     | {
       /**
@@ -89,55 +98,39 @@ function isTextList(value: unknown,): value is readonly string[] {
 }
 
 /**
- Whether a value is the commits that wait for one check.
+ Whether a value is one waiting entry.
 
  @param value - a parsed value
 
- @returns whether it names the commit before and at least one commit of the update
+ @returns whether it names a check, the commit before and at least one commit of the update
 
  @example
  ```ts
- isAwaitingCommits({ before: 'a', commits: ['b',], },); // true
+ isWaiting({ check: 'rust-lint', before: 'a', commits: ['b',], },); // true
  ```
  */
-function isAwaitingCommits(value: unknown,): value is AwaitingCommits {
+function isWaiting(value: unknown,): value is Waiting {
   if (((typeof value) !== 'object') || (value === null)
+    || (!('check' in value))
     || (!('before' in value))
     || (!('commits' in value)))
     return false;
   /**
-   The commit before and the update's commits, not yet narrowed.
+   The parts every entry holds, not yet narrowed.
    */
   const {
+    check,
     before,
     commits,
   } = value;
-  if (((typeof before) !== 'string') || (!isTextList(commits,)))
+  if (((typeof check) !== 'string') || ((typeof before) !== 'string')
+    || (!isTextList(commits,))
+    || (commits.length === 0))
     return false;
-  return commits.length > 0;
-}
-
-/**
- The test of an object whose every value passes a test.
-
- @param isEntry - the test of one value
-
- @returns the test of the object
-
- @example
- ```ts
- recordOf(isTextList,)({ a: [], },); // true
- ```
- */
-function recordOf<const Entry,>(
-  isEntry: (entry: unknown,) => entry is Entry,
-): (value: unknown,) => value is Readonly<Record<string, Entry>> {
-  return function isRecord(value: unknown,): value is Readonly<Record<string, Entry>> {
-    return ((typeof value) === 'object')
-      && (value !== null)
-      && Object.values(value,)
-        .every(isEntry,);
-  };
+  if (!('packages' in value))
+    return true;
+  return isTextList(value.packages,) && ('passedCommit' in value)
+    && ((typeof value.passedCommit) === 'string');
 }
 
 /**
@@ -149,15 +142,12 @@ function recordOf<const Entry,>(
 
  @example
  ```ts
- const text = encodeCheckState({ kind: 'present', redPackages: { 'rust-lint': ['package/a/b',], }, awaiting: {}, },);
+ const text = encodeCheckState({ kind: 'present', waiting: [], },);
  ```
  */
 export function encodeCheckState(state: Extract<CheckState, { readonly kind: 'present' }>,): string {
   return `${JSON.stringify(
-    {
-      redPackages: state.redPackages,
-      awaiting: state.awaiting,
-    },
+    { waiting: state.waiting, },
     undefined,
     2,
   )}\n`;
@@ -172,7 +162,7 @@ export function encodeCheckState(state: Extract<CheckState, { readonly kind: 'pr
 
  @example
  ```ts
- decodeCheckState('{"redPackages":{},"awaiting":{}}');
+ decodeCheckState('{"waiting":[]}');
  ```
  */
 export function decodeCheckState(text: string,): CheckState {
@@ -181,38 +171,26 @@ export function decodeCheckState(text: string,): CheckState {
      The parsed text.
      */
     const parsed: unknown = JSON.parse(text,);
-    if (((typeof parsed) !== 'object')
-      || (parsed === null)
-      || (!('redPackages' in parsed))
-      || (!('awaiting' in parsed))) {
+    if (((typeof parsed) !== 'object') || (parsed === null)
+      || (!('waiting' in parsed))) {
       return {
         kind: 'unreadable',
-        reason: 'it holds no redPackages and awaiting objects',
+        reason: 'it holds no list of what waits',
       };
     }
     /**
-     Both objects, narrowed below.
+     The entries, not yet narrowed.
      */
-    const {
-      redPackages,
-      awaiting,
-    } = parsed;
-    if (!recordOf(isTextList,)(redPackages,)) {
+    const { waiting, } = parsed;
+    if ((!Array.isArray(waiting,)) || (!waiting.every(isWaiting,))) {
       return {
         kind: 'unreadable',
-        reason: 'its redPackages is not a list of folders for each check',
-      };
-    }
-    if (!recordOf(isAwaitingCommits,)(awaiting,)) {
-      return {
-        kind: 'unreadable',
-        reason: 'its awaiting is not a commit with a list of commits for each check',
+        reason: 'an entry of what waits names no check, commit before and commits of the update',
       };
     }
     return {
       kind: 'present',
-      redPackages,
-      awaiting,
+      waiting,
     };
   }
   catch (error) {
@@ -263,7 +241,7 @@ export async function readCheckState(path: string,): Promise<CheckState> {
 
  @example
  ```ts
- await writeCheckState({ path: '/r/.cache/state.json', state: { kind: 'present', redPackages: {}, awaiting: {}, }, },);
+ await writeCheckState({ path: '/r/.cache/state.json', state: { kind: 'present', waiting: [], }, },);
  ```
  */
 export async function writeCheckState({

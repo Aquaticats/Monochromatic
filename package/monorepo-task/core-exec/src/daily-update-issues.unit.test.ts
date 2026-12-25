@@ -140,10 +140,10 @@ function issueFor({
   return renderIssue({
     check: 'rust-lint',
     package: folder,
+    passedCommit: 'c0ffee0001',
     resultCommit: 'd61dc1934a',
     logLines: ['##[error]error[E0433]: failed to resolve',],
     updateCommits: ['d61dc1934a',],
-    baselineCommit: 'c0ffee0001',
     moves,
   },);
 }
@@ -264,10 +264,10 @@ await describe({
             const issue = renderIssue({
               check: 'package-tests',
               package: 'package/a/b',
+              passedCommit: 'c0ffee0001',
               resultCommit: 'd61dc1934a',
               logLines: [],
               updateCommits: ['d61dc1934a',],
-              baselineCommit: 'c0ffee0001',
               moves: [],
             },);
             expect(issue.body,).toContain('--field checks=package-tests --field packages=package/a/b',);

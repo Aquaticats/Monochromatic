@@ -29,6 +29,24 @@ const NIGHT_BEFORE_RECORDS = JSON.stringify([
 ],);
 
 /**
+ The record steps of the push run of the commit before the night before's update: one crate already red.
+ */
+const BEFORE_RECORDS = JSON.stringify([
+  recordStepOf({
+    check: 'rust-lint',
+    state: 'state=1:package/c/red-crate',
+  },),
+  recordStepOf({
+    check: 'package-tests',
+    state: 'state=0',
+  },),
+  recordStepOf({
+    check: 'oxlint-packages',
+    state: 'state=0',
+  },),
+],);
+
+/**
  The fake `gh`: records its calls and answers like an empty tracker.
  */
 export const FAKE_GH: string = `#!/usr/bin/env node
@@ -42,14 +60,17 @@ const exitCode = Number(process.env.FIXTURE_GH_EXIT ?? '0');
 if (exitCode !== 0) { process.stderr.write('error connecting to api.github.com\\n'); process.exit(exitCode); }
 if (args[0] === 'api') {
   const path = args[args.length - 1];
-  const head = process.env.FIXTURE_CHECKED_COMMIT;
   if (/\\/jobs\\/1\\/logs/.test(path)) {
     process.stdout.write('##[error]package/a/broken-crate failed the Rust lint: //package/a/broken-crate:lint:clippy ended with exit status 101\\n');
-  } else if (/\\/runs\\/1\\/jobs/.test(path)) {
-    const records = ${NIGHT_BEFORE_RECORDS};
+  } else if (/\\/runs\\/[12]\\/jobs/.test(path)) {
+    const records = /\\/runs\\/1\\//.test(path) ? ${NIGHT_BEFORE_RECORDS} : ${BEFORE_RECORDS};
     process.stdout.write(JSON.stringify({ jobs: [{ id: 1, steps: records.map((name) => ({ name, conclusion: 'success' })) }] }));
   } else {
-    process.stdout.write(JSON.stringify({ total_count: 1, workflow_runs: [{ id: 1, head_sha: head, created_at: '2026-12-20T00:00:00Z', conclusion: 'failure' }] }));
+    const run = (id, head_sha, created_at) => ({ id, head_sha, created_at, conclusion: 'failure' });
+    process.stdout.write(JSON.stringify({ total_count: 2, workflow_runs: [
+      run(1, process.env.FIXTURE_CHECKED_COMMIT, '2026-12-20T00:00:00Z'),
+      run(2, process.env.FIXTURE_BEFORE_COMMIT, '2026-12-19T00:00:00Z'),
+    ] }));
   }
   process.exit(0);
 }

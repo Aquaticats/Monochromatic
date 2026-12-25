@@ -126,6 +126,10 @@ export type FixtureOptions = {
    */
   readonly runs?: readonly FixtureRun[];
   /**
+   What every `gh api` call is refused with; none are refused when absent.
+   */
+  readonly apiRefusal?: string;
+  /**
    Commits that are in history before the run, oldest first, after `c0`.
    */
   readonly earlierCommits?: readonly string[];

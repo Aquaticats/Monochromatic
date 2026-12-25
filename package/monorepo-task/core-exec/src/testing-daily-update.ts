@@ -118,7 +118,7 @@ export {
   decodeCheckState,
   encodeCheckState,
   readCheckState,
-  type AwaitingCommits,
+  type Waiting,
   writeCheckState,
 } from './daily-update-check-state.ts';
 export {
@@ -131,12 +131,10 @@ export {
 } from './daily-update-check-effects.ts';
 export {
   GITHUB_CHECK_IDS,
-  type GithubVerdict,
   KEPT_LINE_CHARACTERS,
   KEPT_LOG_LINES,
   packageLinesOf,
   PUSH_CHECKS_WORKFLOW,
-  readGithubVerdicts,
 } from './daily-update-github-checks.ts';
 export {
   reportGithubChecks,

@@ -235,6 +235,27 @@ export function githubEffects({
       return Promise.resolve(order.includes(ancestor,) && order.includes(descendant,)
         && (order.indexOf(ancestor,) <= order.indexOf(descendant,)),);
     },
+    commitsBetween: function commitsBetween({
+      from,
+      to,
+    },): ReturnType<CheckEffects['commitsBetween']> {
+      /**
+       Every commit, oldest first.
+       */
+      const order = [...world.history
+        .keys(),];
+      return Promise.resolve(order.slice(
+        order.indexOf(from,) + 1,
+        order.indexOf(to,) + 1,
+      )
+        .toReversed()
+        .map(function withSubject(commit,) {
+          return {
+            commit,
+            subject: `the change of ${commit}`,
+          };
+        },),);
+    },
     readCheckState: function readCheckState(): ReturnType<CheckEffects['readCheckState']> {
       return Promise.resolve(world.checkState,);
     },
@@ -246,10 +267,16 @@ export function githubEffects({
       if (request.args[0] === 'api') {
         world.apiCalls
           .push(request,);
-        return Promise.resolve(answerApi({
-          args: request.args,
-          runs: options.runs ?? [],
-        },),);
+        return Promise.resolve(options.apiRefusal === undefined
+          ? answerApi({
+            args: request.args,
+            runs: options.runs ?? [],
+          },)
+          : {
+            exitCode: 1,
+            stdout: '',
+            stderr: options.apiRefusal,
+          },);
       }
       world.ghCalls
         .push(request,);
