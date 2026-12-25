@@ -11,6 +11,16 @@
 /// In TS you'd write (pseudocode):
 /// import * from './controller_new_folder_tests';
 use super::*;
+/// Import the handle that watches a shared value without keeping it.
+/// What:
+///     `Weak` points at what an `Arc` holds and does not count as a holder.
+/// Why:
+///     A test sees by it when a worker has let its hooks go,
+/// which is when the worker has ended.
+///
+/// In TS you'd write (pseudocode):
+/// // Built in: `WeakRef`.
+use std::sync::Weak;
 /// Import the flag a test sets when the drive is to change its pace.
 /// What:
 ///     `AtomicBool` is a true or false that several threads read and write.
@@ -137,6 +147,59 @@ fn start_again(tree: &TempTree, what: &str, found: impl Fn(&Controller) -> bool)
     return again;
 }
 
+/// Start again with hooks only the folder's worker holds once the folder is shown,
+/// and answer the start with what tells whether that worker still runs.
+///
+/// What:
+///     `Weak` is a handle to a shared value that does not keep it alive;
+///     `strong_count` says how many do.
+/// Why:
+///     A quit leaves a worker that is still writing and does not wait for it.
+///     A test that reads the folder next has to see that worker ended,
+///     or it reads before the write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startAgainWatched(tree, hooks, what, found): [Controller, WeakRef<DesktopTestHooks>]
+/// ```
+fn start_again_watched(
+    tree: &TempTree,
+    held: Arc<DesktopTestHooks>,
+    what: &str,
+    found: impl Fn(&Controller) -> bool,
+) -> (Controller, Weak<DesktopTestHooks>) {
+    let (mut again, _updates) = controller_of(tree);
+    let worker: Weak<DesktopTestHooks> = Arc::downgrade(&held);
+    again.music_folder_test_hooks = Some(held);
+    again.handle_command(Command::OpenRoot {
+        root: tree.path("music"),
+        select: None,
+        play: false,
+    });
+    let deadline = Instant::now() + PROMPT;
+    while !found(&again) {
+        assert!(Instant::now() < deadline, "{what}");
+        turn(&mut again);
+    }
+    again.music_folder_test_hooks = None;
+    return (again, worker);
+}
+
+/// Wait until the worker that holds the watched hooks has ended,
+/// so everything it was asked to write is on the drive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function workerEnded(worker: WeakRef<DesktopTestHooks>): Promise<void>
+/// ```
+fn worker_ended(worker: &Weak<DesktopTestHooks>) {
+    let deadline = Instant::now() + PROMPT;
+    while worker.strong_count() > 0 {
+        assert!(Instant::now() < deadline, "the folder's worker did not end");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
 /// A rig whose folder has its cache,
 /// its facts and every level,
 /// over a drive of the pace.
@@ -201,10 +264,13 @@ fn the_place_and_the_settings_at_a_quit_are_found_by_the_next_start() {
         let Rig { tree, controller, .. } = rig;
         quit(controller);
         assert!((crate::session::Session::load().volume - LEVEL).abs() < f32::EPSILON, "{pace:?}: the session");
-        let again = start_again(&tree, &format!("{pace:?}: the place did not come back"), |seen| {
+        let what: String = format!("{pace:?}: the place did not come back");
+        let (again, worker) = start_again_watched(&tree, hooks(|_question| {}), &what, |seen| {
             return seen.queue.current_path() == Some(&song);
         });
         quit(again);
+        // The quit gives the folder half a second and leaves a slower write running: the folder is read after it.
+        worker_ended(&worker);
         // That start and its end put the place into the folder too, so it needs this computer's record no more.
         let _removed = std::fs::remove_file(crate::session::disposable_session_path());
         let from_the_folder = start_again(&tree, &format!("{pace:?}: the folder did not get the place"), |seen| {
@@ -294,4 +360,200 @@ fn a_second_start_while_the_first_still_ends_works_and_undoes_nothing() {
         return seen.queue.current_path() == Some(&songs[0]) && songs.iter().all(|song| return seen.known_gain(song).is_some());
     });
     quit(third);
+}
+
+// The order behind a once seen failure of the test of the place: a quit returned while its write of the folder was
+// still on its way, and the folder was read before the write arrived. The session holds the place all along.
+#[test]
+fn a_place_still_on_its_way_to_the_folder_at_a_quit_is_in_the_session() {
+    let (mut rig, switch) = measured_rig("quit-on-its-way", Drive::Never);
+    let song: PathBuf = rig.root().join(SONGS[1]);
+    switch.quitting.store(true, Ordering::Release);
+    rig.controller.handle_command(Command::SelectIndex(1));
+    let Rig {
+        tree,
+        controller,
+        ..
+    } = rig;
+    quit(controller);
+    let gate: Arc<Gate> = Arc::default();
+    let held_new = Arc::clone(&gate);
+    let held_append = Arc::clone(&gate);
+    let wait_for_a_place = |held: Arc<Gate>| {
+        return move |path: &Path| {
+            if path.to_string_lossy().contains("listening") {
+                held.wait();
+            }
+            return Ok(());
+        };
+    };
+    let slow = Arc::new(DesktopTestHooks {
+        on_open_read: None,
+        before_append: Some(Box::new(wait_for_a_place(held_append))),
+        before_new_file: Some(Box::new(wait_for_a_place(held_new))),
+        on_cache_operation: None,
+    });
+    let (again, worker) = start_again_watched(&tree, slow, "the place did not come back", |seen| {
+        return seen.queue.current_path() == Some(&song);
+    });
+    quit(again);
+    assert!(worker.strong_count() > 0, "the write is still on its way");
+    assert!(
+        crate::session::Session::load().last_place.is_some(),
+        "the session holds the place"
+    );
+    gate.release();
+    worker_ended(&worker);
+    let _removed = std::fs::remove_file(crate::session::disposable_session_path());
+    let from_the_folder = start_again(&tree, "the folder did not get the place", |seen| {
+        return seen.queue.current_path() == Some(&song);
+    });
+    quit(from_the_folder);
+    switch.gate.release();
+}
+
+/// Start as the window does from a stored session,
+/// with the folder's opening held,
+/// and quit at once.
+/// Answers the gate that lets the opening go on,
+/// and what tells whether that start's worker still runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startAndQuitBeforeTheFolderIsRead(tree: TempTree): [Gate, WeakRef<DesktopTestHooks>]
+/// ```
+fn start_and_quit_before_the_folder_is_read(
+    tree: &TempTree,
+    command: Command,
+) -> (Arc<Gate>, Weak<DesktopTestHooks>) {
+    let (mut early, _updates) = controller_of(tree);
+    let (held, gate) = held_after_the_lookup();
+    let worker: Weak<DesktopTestHooks> = Arc::downgrade(&held);
+    early.music_folder_test_hooks = Some(held);
+    early.handle_command(command);
+    // A named path is first told apart from a file on another thread; its folder is the open one after that.
+    let deadline = Instant::now() + PROMPT;
+    while early.source_root.is_none() {
+        assert!(Instant::now() < deadline, "the folder was not opened");
+        early.poll_folder_wait();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(
+        early.queue.current_path().is_none(),
+        "the folder is not read"
+    );
+    quit(early);
+    return (gate, worker);
+}
+
+/// Store a session whose place is a track under a sealed name in `root`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storeASealedPlace(root: string): Session
+/// ```
+fn store_a_sealed_place(root: PathBuf) -> crate::session::Session {
+    let stored = crate::session::Session {
+        source_root: Some(root),
+        selected_sealed: Some("00ff".to_string()),
+        position_secs: 41.0,
+        position_written_at_nanos: Some(5),
+        volume: LEVEL,
+        ..crate::session::Session::default()
+    };
+    stored.save().expect("the session is written");
+    return stored;
+}
+
+/// The command the window starts a saved folder with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoreOf(session: Session): Command
+/// ```
+fn restore_of(session: &crate::session::Session) -> Command {
+    return Command::Restore {
+        root: session.source_root.clone().expect("a saved folder"),
+        selected: session.selected.clone(),
+        position: session.position_secs,
+        volume: session.volume,
+        playback_mode: session.playback_mode,
+    };
+}
+
+#[test]
+fn a_quit_before_the_saved_folder_is_read_keeps_the_stored_place() {
+    let rig = Rig::new("quit-before-read");
+    let stored = store_a_sealed_place(rig.root());
+    let (gate, worker) = start_and_quit_before_the_folder_is_read(&rig.tree, restore_of(&stored));
+    let kept = crate::session::Session::load();
+    gate.release();
+    worker_ended(&worker);
+    assert_eq!(kept.source_root, stored.source_root);
+    assert_eq!(kept.selected_sealed, stored.selected_sealed);
+    assert_eq!(kept.position_secs, stored.position_secs);
+    assert_eq!(
+        kept.position_written_at_nanos,
+        stored.position_written_at_nanos
+    );
+    assert_eq!(kept.volume, stored.volume);
+}
+
+#[test]
+fn a_quit_before_a_named_folder_is_read_keeps_that_folders_place() {
+    let (mut rig, _switch) = measured_rig("quit-before-chosen", Drive::Fast);
+    let song: PathBuf = rig.root().join(SONGS[2]);
+    rig.play_and_keep(2);
+    rig.worker_done();
+    let first: Weak<DesktopTestHooks> = Arc::downgrade(
+        rig.controller
+            .music_folder_test_hooks
+            .as_ref()
+            .expect("the drive"),
+    );
+    rig.controller.music_folder_test_hooks = None;
+    let Rig {
+        tree,
+        controller,
+        ..
+    } = rig;
+    quit(controller);
+    // A worker still running keeps its writer number, and the next start would read another copy's files.
+    worker_ended(&first);
+    // The player was since left in another folder.
+    let mut stored = store_a_sealed_place(tree.path("another"));
+    // The folder that is left has a song of the same name, heard later than anything the named folder records.
+    stored.last_place = Some(crate::session::PlaceByHash {
+        track: crate::session::hash_of_a_track(SONGS[1].as_bytes()),
+        position_secs: 41.0,
+        written_at_nanos: u64::MAX / 2,
+    });
+    stored.save().expect("the session is written");
+    // A folder chosen in the window is written into the session as it is chosen. A named one is not.
+    let named = Command::OpenPath {
+        path: tree.path("music"),
+        play: false,
+        volume: LEVEL,
+        playback_mode: crate::command::PlaybackMode::InOrder,
+    };
+    let (gate, worker) = start_and_quit_before_the_folder_is_read(&tree, named);
+    gate.release();
+    worker_ended(&worker);
+    let next = crate::session::Session::load();
+    assert_eq!(
+        next.source_root,
+        Some(tree.path("music")),
+        "the named folder is the saved one"
+    );
+    let (mut again, _updates) = controller_of(&tree);
+    again.handle_command(restore_of(&next));
+    let deadline = Instant::now() + PROMPT;
+    while again.queue.current_path() != Some(&song) {
+        assert!(
+            Instant::now() < deadline,
+            "the place this folder records did not come back"
+        );
+        turn(&mut again);
+    }
+    quit(again);
 }

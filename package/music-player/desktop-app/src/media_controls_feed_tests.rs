@@ -5,7 +5,10 @@
 //! so no test reaches a session bus.
 //! Declared from `src/media_controls_feed.rs`.
 
-use std::cell::RefCell;
+use std::cell::{
+    Cell,
+    RefCell,
+};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
@@ -49,8 +52,9 @@ impl Publisher for ListOfPublications {
     fn publish(
         &self,
         now_playing: Option<NowPlaying>,
-    ) {
+    ) -> bool {
         self.0.borrow_mut().push(now_playing);
+        return true;
     }
 }
 
@@ -101,6 +105,43 @@ fn last(told: &Told) -> NowPlaying {
         .cloned()
         .flatten()
         .expect("a track should be published last");
+}
+
+/// A list that takes publications only once the test lets it.
+struct TakesWhenOpen {
+    open: Rc<Cell<bool>>,
+    taken: Told,
+}
+
+impl Publisher for TakesWhenOpen {
+    fn publish(
+        &self,
+        now_playing: Option<NowPlaying>,
+    ) -> bool {
+        if self.open.get() {
+            self.taken.borrow_mut().push(now_playing);
+        }
+        return self.open.get();
+    }
+}
+
+#[test]
+fn a_publication_that_was_not_taken_is_offered_again_unchanged() {
+    let (app, host) = fresh_window_at(1200.0, 800.0);
+    let open: Rc<Cell<bool>> = Rc::default();
+    let taken: Told = Rc::default();
+    let publisher = TakesWhenOpen {
+        open: Rc::clone(&open),
+        taken: Rc::clone(&taken),
+    };
+    install(&app, host as Rc<dyn Host>, Box::new(publisher));
+    choose(&app, &[TRACK], 0);
+    open.set(true);
+    // The deck has not changed since the publication that was refused.
+    show(&app);
+    show(&app);
+    assert_eq!(taken.borrow().len(), 1, "taken once, then not repeated");
+    assert_eq!(last(&taken).title, app.get_deck_title().as_str());
 }
 
 #[test]

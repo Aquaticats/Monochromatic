@@ -5,6 +5,11 @@
  * gone, never because the lock looks old, and a removal moves the directory
  * aside and checks it is still the judged one before discarding it.
  *
+ * The inode number alone does not tell two entries apart: a file system such as
+ * ext4 hands a removed directory's number to the next one made, and a peer's lock
+ * has no owner record between its `mkdir` and that write. Its modification time
+ * does, and renaming an entry leaves that time as it was.
+ *
  * @module @monochromatic-dev/dsh-plugin-cost-dismissal/shadow-log-lock
  */
 
@@ -162,6 +167,7 @@ async function inspectLock(lockPath, staleMs) {
       shape: age > staleMs ? 'gone' : 'held',
       ino: lockStat.ino,
       dev: lockStat.dev,
+      mtimeMs: lockStat.mtimeMs,
     };
   }
   const state = await holderState(owner);
@@ -171,6 +177,7 @@ async function inspectLock(lockPath, staleMs) {
     owner,
     ino: lockStat.ino,
     dev: lockStat.dev,
+    mtimeMs: lockStat.mtimeMs,
   };
 }
 
@@ -198,6 +205,7 @@ async function inspectTakeover(takeoverPath) {
     owner,
     ino: stats.ino,
     dev: stats.dev,
+    mtimeMs: stats.mtimeMs,
   };
 }
 
@@ -263,7 +271,7 @@ async function restoreAside(aside, path, kind) {
  *
  * @param {string} path - path holding the entry
  * @param {'lock' | 'takeover'} kind - entry kind
- * @param {object} expected - inode, device and owner record judged gone
+ * @param {object} expected - inode, device, modification time and owner record judged gone
  * @returns {Promise<boolean>} whether the judged entry was removed
  */
 async function removeJudgedEntry(path, kind, expected) {
@@ -281,6 +289,7 @@ async function removeJudgedEntry(path, kind, expected) {
     : await readTakeoverRecord(aside);
   const matched = moved.ino === expected.ino
     && moved.dev === expected.dev
+    && moved.mtimeMs === expected.mtimeMs
     && sameOwnerRecord(movedOwner, expected.owner);
   if (matched) {
     await discardAside(aside, kind);
@@ -356,6 +365,7 @@ function createReleaseHandle(lockPath, owner) {
         await removeJudgedEntry(lockPath, 'lock', {
           ino: lockStat.ino,
           dev: lockStat.dev,
+          mtimeMs: lockStat.mtimeMs,
           owner,
         });
       } catch {
@@ -380,7 +390,9 @@ async function takeOver(lockPath, inspection, owner, staleMs) {
   await using _takeover = createTakeoverHandle(takeoverPath, owner);
   const current = await inspectLock(lockPath, staleMs);
   if (current.shape !== 'gone') return false;
-  if (current.ino !== inspection.ino || current.dev !== inspection.dev) return false;
+  if (current.ino !== inspection.ino || current.dev !== inspection.dev || current.mtimeMs !== inspection.mtimeMs) {
+    return false;
+  }
   if (!sameOwnerRecord(current.owner, inspection.owner)) return false;
   if (!(await removeJudgedEntry(lockPath, 'lock', current))) return false;
   return await takeDirectoryLock(lockPath, owner);
@@ -431,4 +443,5 @@ async function withShadowLogLock(logPath, work, bounds = {}) {
   throw new Error(`the shadow log lock ${lockPath} was still unavailable after ${String(retryBudgetMs)}ms`);
 }
 
+module.exports.removeJudgedEntry = removeJudgedEntry;
 module.exports.withShadowLogLock = withShadowLogLock;

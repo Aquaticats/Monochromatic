@@ -14,6 +14,23 @@
 // The measured clock exists on Unix only, so this file is empty elsewhere.
 #![cfg(unix)]
 
+/// What:
+///     `#[path = "..."] mod time_growth;` compiles the named file as a module of this test program,
+///     as if its text stood here.
+///     It is the one source file of `package/time-growth-with-input-size/core-rust`.
+/// Why:
+///     This crate is built into `git-policy-cli`.
+///     A dependency on that package,
+///     also one for tests alone,
+///     would have to be in every folder that program is built in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as timeGrowth from '../../../time-growth-with-input-size/core-rust/src/index.ts';
+/// ```
+#[path = "../../../time-growth-with-input-size/core-rust/src/lib.rs"]
+mod time_growth;
+
 /// Import the failing form of the measurement.
 /// What:
 ///     `assert_time_grows_linearly` times the work at two sizes and fails the test when it grew too much.
@@ -24,7 +41,7 @@
 /// ```ts
 /// import { assertTimeGrowsLinearly } from 'time-growth-with-input-size';
 /// ```
-use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
+use time_growth::assert_time_grows_linearly;
 /// Import one tracked file.
 /// What:
 ///     `TrackedPath` is a path the repository tracks,

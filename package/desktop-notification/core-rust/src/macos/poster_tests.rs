@@ -138,6 +138,7 @@ fn notice(urgency: Urgency) -> Notice {
         title: "A title".to_string(),
         body: "A body".to_string(),
         urgency,
+        channel: None,
         sound: Sound::Silent,
         lifetime: Lifetime::UntilWithdrawn,
         buttons: vec![Button {
@@ -207,6 +208,14 @@ fn replace_keeps_the_identifier_and_withdraw_removes_it() {
     assert_eq!(calls.last(), Some(&Call::Remove(requests[0].identifier.clone())));
     // With nobody to hear them, no buttons are offered.
     assert_eq!(requests[0].category, None);
+}
+
+#[test]
+fn critical_urgency_arrives_as_normal_urgency_does() {
+    let (center, board) = RecordingCenter::with(Permission::Allowed);
+    let mut poster = Poster::on_board(connect_to(&board));
+    poster.post(&notice(Urgency::Critical), None).expect("the notification is posted");
+    assert_eq!(added(&center.taken())[0].arrival, Arrival::Shown);
 }
 
 #[test]

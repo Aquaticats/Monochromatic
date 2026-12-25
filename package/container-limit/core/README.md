@@ -176,6 +176,11 @@ so an entry leaves the list with its fix.
 for rootful and rootless podman on cgroup v1 and v2,
 and the synchronous reads it needs are recorded in `DECISION.sync-cgroup-reads.md`.
 
+`src/fixture.control-groups.ts` writes a made-up hierarchy with the disk weight and one without it,
+for the tests of the packages that start containers:
+a test that reads this machine's hierarchy instead passes on one machine and fails on a GitHub runner,
+which delegates no `io` controller to the account that runs its tests.
+
 `src/container-start-sites.unit.test.ts` is the test that holds the ledger:
 a tracked file that names `podman` or `docker` as a program and is not listed fails it,
 and so does a listed path that no longer exists.

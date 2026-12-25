@@ -66,6 +66,7 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'sops',
   'bun',
   'dprint',
+  'nested-wayland-session',
 ]);
 
 /**
@@ -119,6 +120,10 @@ const LOCKED_ARCHIVE_ROWS: ReadonlyMap<string, string> = new Map([
     'dprint',
     'dprint',
   ],
+  [
+    'nested-wayland-session',
+    'cargo:monochromatic-nested-wayland-session',
+  ],
 ],);
 
 /**
@@ -153,6 +158,8 @@ export const BARE_PROGRAM_TOOLS: ReadonlyMap<string, readonly string[]> = new Ma
 export function programOf(tool: string,): string {
   if (tool === 'git-policy-cli')
     return 'monochromatic-git-policy-cli';
+  if (tool === 'nested-wayland-session')
+    return 'monochromatic-nested-wayland-session';
   if (tool === 'nextest')
     return 'cargo-nextest';
   return tool;

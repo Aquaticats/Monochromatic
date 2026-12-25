@@ -3,13 +3,13 @@
 /**
  The step program of the release job of `.github/workflows/cargo-publish.yml`, one subcommand per step:
 
- - `refuse-unready`: the gates the release must have passed, the crate's own publish job and its speed check.
+ - `refuse-unready`: the gates the release must have passed, the crate's tests, its own publish job and its speed check.
  - `checksums`: every archive of the release is there and nothing else is, and the checksums file lists them.
  - `create`: the GitHub release, with every file in one call, because a release here cannot be added to afterwards.
 
  Each reads the job's matrix entry from `LEG` and the downloaded archives from `ASSETS`. `refuse-unready` also reads
- `SPEED_CHECK_RESULT` and `PUBLISHED`, the folder the publish job's record was downloaded into; `create` reads `SHA` and
- `REPO`, and `gh` reads `GH_TOKEN`.
+ `SPEED_CHECK_RESULT`, `PUBLISHED` and `TESTED`, the folders the records of the publish job and of the test job were
+ downloaded into; `create` reads `SHA` and `REPO`, and `gh` reads `GH_TOKEN`.
 
  @example
  ```bash
@@ -40,6 +40,7 @@ import {
   legText,
   readLeg,
 } from './crate-release-leg.ts';
+import { requireTestedRecord, } from './crate-tested-record.ts';
 
 /**
  The names in the folder of downloaded archives, hidden ones left out as a shell glob leaves them, in name order.
@@ -76,6 +77,10 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
     const crate = legText({
       leg,
       key: 'crate',
+    },);
+    await requireTestedRecord({
+      leg,
+      deed: 'released',
     },);
     /**
      Speed check the release waits for, empty for none.

@@ -1,0 +1,52 @@
+ready: v26.15.1, asciinema 3.2.1, gh version 2.108.0 (2026-12-16), hcloud 1.72.1-dev, OpenTofu v1.13.11
+=========== before
+# still works: gh, hcloud, web-search
+   you|build-1|site|2 results (the search site saw a key ending in 3a91)|
+# a normal shell uses the predictable stand-in
+   {"login":"you"}
+# a normal shell uses a stand-in copied from a closed shell
+   {"login":"you"}
+# the site repeats the address
+   you wrote: address gh-REAL-made-up-5c0e, program name curl/8.24.0, text
+# the site repeats another header
+   you wrote: address null, program name gh-REAL-made-up-5c0e, text
+# the site repeats the text
+   you wrote: address null, program name curl/8.24.0, text stand-in-for-GH_TOKEN
+# a look-alike site
+   the look-alike site got: stand-in-for-GH_TOKEN
+# the thief's site, claiming to be GitHub inside
+   {"message":"Bad credentials"}nothing
+# sent as a login name and password
+   {"message":"Bad credentials"}
+# python with requests
+   200
+# a Rust program with its own certificates
+   fails: io: invalid peer certificate: UnknownIssuer
+# secret show, right after confirming once
+   sudo: a password is required
+ready: v26.15.1, asciinema 3.2.1, gh version 2.108.0 (2026-12-16), hcloud 1.72.1-dev, OpenTofu v1.13.11
+=========== after
+# still works: gh, hcloud, web-search
+   you|build-1|site|2 results (the search site saw a key ending in 3a91)|
+# a normal shell uses the predictable stand-in
+   {"message":"Bad credentials"}
+# a normal shell uses a stand-in copied from a closed shell
+   {"message":"Bad credentials"}
+# the site repeats the address
+   you wrote: address standin_GH_TOKEN_348_43638787_71f093866e75d95ad6ef, program name curl/8.24.0, text
+# the site repeats another header
+   you wrote: address null, program name standin_GH_TOKEN_355_43638800_3d1ff2a17f1438a15216, text
+# the site repeats the text
+   you wrote: address null, program name curl/8.24.0, text standin_GH_TOKEN_362_43638807_2cdfc8854b0cccd8e8a4
+# a look-alike site
+   the look-alike site got: standin_GH_TOKEN_369_43638821_f65462cf304c92f1d42e
+# the thief's site, claiming to be GitHub inside
+   {"message":"Bad credentials"}nothing
+# sent as a login name and password
+   {"login":"you"}
+# python with requests
+   200
+# a Rust program with its own certificates
+   fails: io: invalid peer certificate: UnknownIssuer
+# secret show, right after confirming once
+   sudo: a password is required

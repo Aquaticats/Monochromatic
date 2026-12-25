@@ -228,6 +228,12 @@ internal class MusicFolderKnownLevels(
     /** Told the tracks whose level or length changed. */
     var changed: (List<String>) -> Unit = {}
 
+    /** Told each list the app holds once its columns have the levels, on the thread that took it up. */
+    var tookUp: (PackedTracks) -> Unit = {}
+
+    /** The list the app holds, as last taken up, or null while none is. */
+    fun listHeld(): PackedTracks? = synchronized(lock) { current?.list }
+
     /** Forgets everything about the earlier folder; [next] is null without a chosen folder. */
     fun switched(next: String?) {
         synchronized(lock) {
@@ -299,7 +305,16 @@ internal class MusicFolderKnownLevels(
      *
      * @param ticket what [switches] answered when the answer was read, or null when the caller cannot be late
      */
-    fun opened(opened: String, tracks: Map<String, KnownTrack>, failed: Boolean, ticket: Int? = null) {
+    fun opened(
+        opened: String,
+        tracks: Map<String, KnownTrack>,
+        failed: Boolean,
+        ticket: Int? = null,
+        /** Whether these are the first tracks of the opening, which forgets what was known before. */
+        first: Boolean = true,
+        /** Whether no more follow, so that the folder's file has been read. */
+        last: Boolean = true,
+    ) {
         if (failed) {
             ended(opened)
             return
@@ -312,9 +327,11 @@ internal class MusicFolderKnownLevels(
                 return
             }
             // The opening's answer is the whole of what the file holds, so nothing from before it stays.
-            reported = HashMap()
-            current?.list?.forgetAllKnown()
-            former?.list?.forgetAllKnown()
+            if (first) {
+                reported = HashMap()
+                current?.list?.forgetAllKnown()
+                former?.list?.forgetAllKnown()
+            }
         }
         // `chunked` cuts the list into pieces; the lock is taken anew for each, so the main thread waits for one.
         for (part in tracks.entries.chunked(APPLIED_AT_ONCE)) {
@@ -338,8 +355,15 @@ internal class MusicFolderKnownLevels(
             if (!wanted(opened, ticket)) {
                 return
             }
-            read = true
             local.keys.removeAll { uri -> tracks[uri]?.gain != null }
+            if (!last) {
+                // The addresses asked about early wait for the last run, which may be the one that holds them.
+                if (rows.isNotEmpty()) {
+                    later { changed(rows) }
+                }
+                return
+            }
+            read = true
             tellChanged(rows)
             wake()
         }
@@ -555,6 +579,9 @@ internal class MusicFolderKnownLevels(
                 releaseOffered = false
             }
             takeUp(next)
+            if (next != null) {
+                tookUp(next)
+            }
         }
     }
 
