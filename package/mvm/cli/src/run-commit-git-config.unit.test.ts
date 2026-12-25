@@ -148,6 +148,12 @@ await describe({
         },);
         expect(setup,).toContain(`export GIT_CONFIG_GLOBAL='${configPath}'`,);
         expect(setup,).not.toContain('GIT_CONFIG_GLOBAL=/dev/null',);
+        expect(runCommitSetupScriptOf({
+          source: {
+            commit: fixture.commit,
+            remoteUrl: fixture.bare,
+          },
+        },),).toContain(`export GIT_CONFIG_GLOBAL='${RUN_COMMIT_GIT_CONFIG_PATH}'`,);
         expect(RUN_COMMIT_GIT_CONFIG_PATH.endsWith('/gitconfig',),).toBe(true,);
         /**
          Result of running setup then the command with the host's shell.
