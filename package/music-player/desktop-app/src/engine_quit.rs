@@ -14,8 +14,6 @@ use super::{
     Engine,
     panic_payload,
 };
-/// Import the command that asks the worker to quit.
-use crate::command::Command;
 /// Import the shared slot's two wrappers.
 use std::sync::{
     Arc,
@@ -48,7 +46,6 @@ use std::sync::mpsc::{
 /// Import the clock and its length of time.
 use std::time::{
     Duration,
-    Instant,
 };
 
 /// How long a quit waits for the engine thread to save the session

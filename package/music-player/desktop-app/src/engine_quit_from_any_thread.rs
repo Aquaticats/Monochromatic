@@ -168,7 +168,7 @@ impl EngineQuit {
     /// ```ts
     /// constructor(tx, worker, cache, stages, knownPlace)
     /// ```
-    pub(super) fn new(
+    pub(in crate::engine) fn new(
         tx: Sender<Command>,
         worker: Thread,
         cache: CacheHandle,

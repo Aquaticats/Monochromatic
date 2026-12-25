@@ -26,6 +26,21 @@ cd -- "$root" || exit 1
 pants --no-pantsd run //:chromapm.install 2>&1 | tail -5; echo "TOOLS status=$?"
 export PATH="$root/.cache/chromapm-bin:$PATH"
 pants --no-pantsd export-codegen //:check.files 2>&1 | tail -20; echo "CHECK-FILES status=$?"
+# The linter's closure rule, as the runbook of the rented machines says.
+(
+  export RUSTUP_HOME=/opt/mvm-dev-tools/rustup
+  export PATH="/opt/mvm-dev-tools/rustup-cargo/bin:$PATH:$HOME/.cargo/bin"
+  unset RUSTUP_TOOLCHAIN CARGO CARGO_NET_OFFLINE
+  command -v cargo-binstall >/dev/null || cargo install --locked cargo-binstall 2>&1 | tail -2
+  cargo binstall -y cargo-dylint@6.7.0 dylint-link@6.7.0 2>&1 | tail -3
+  (cd package/linter/monochromatic-lint-closure && rustup component add rustc-dev llvm-tools-preview 2>&1 | tail -2)
+  cargo dylint --path package/linter/monochromatic-lint-closure \
+    --manifest-path package/music-player/desktop-app/Cargo.toml -- --locked >/tmp/closure.out 2>&1
+  status=$?
+  grep -A8 '^\(warning\|error\)' /tmp/closure.out | grep -B6 -A6 'engine\|media_controls_feed\|src/main.rs' | head -40
+  tail -3 /tmp/closure.out
+  echo "CLOSURE status=$status"
+)
 for file in engine.rs engine_quit.rs engine_quit_from_any_thread.rs engine_quit_tests.rs main.rs media_controls_feed.rs; do
   echo "LINT $file"
   monochromatic-lint "package/music-player/desktop-app/src/$file" > /tmp/lint.out 2>&1; status=$?
