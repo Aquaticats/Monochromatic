@@ -184,7 +184,6 @@ const GIT_LFS_WORDS: &[&str] = &[
     "no_object_store",
     "unreadable_refs",
     "unreadable_tip",
-    "scan_out_of_time",
     "scan_gave_up",
     "object_not_stored",
     "found_objects_past_budget",

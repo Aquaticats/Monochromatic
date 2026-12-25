@@ -54,10 +54,7 @@ use std::collections::{
     HashSet,
 };
 /// When the scan gives up.
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// The tag of the scan's over-budget line.
 const TAG: &str = "monochromatic-git-policy-cli lfs-object-scan";
@@ -92,26 +89,6 @@ pub(crate) struct Scan<'a> {
 }
 
 impl<'a> Scan<'a> {
-    /// What:
-    ///  A scan of `database` in `format` that gives up `budget` from now.
-    /// Why:
-    ///   The maps a scan fills are its own,
-    /// and the walk that asks for the answers only reads them,
-    /// so the one place that makes a scan is in the file that holds its fields.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// Scan.of(database, format, budget); // { commits: new Map(), times: new Map(), ... }
-    /// ```
-    pub(crate) fn of(
-        database: &'a ObjectDatabase,
-        format: ObjectFormat,
-        budget: Duration,
-    ) -> Scan<'a> {
-        let began: Instant = Instant::now();
-        return Scan::of_measured(database, format, budget, Box::new(move || began.elapsed()));
-    }
-
     /// What:
     ///  A scan whose spent time is read through the given function.
     /// Why:
