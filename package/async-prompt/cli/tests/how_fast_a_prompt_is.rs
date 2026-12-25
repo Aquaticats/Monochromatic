@@ -437,7 +437,9 @@ fn time_one_prompt(
         assert!(entered.elapsed() < WAIT_LIMIT, "no next prompt");
     }
     let until_prompt: Duration = entered.elapsed();
+    // `Instant`'s debug text carries CLOCK_MONOTONIC's seconds and nanoseconds, the clock perf is told to use.
     println!("TURN {} {round} {:.1} |{timeline}", running.label, until_prompt.as_secs_f64() * 1000.0);
+    println!("WINDOW {} {entered:?} {}", running.label, until_prompt.as_nanos());
     if !DIAG_LATE.load(std::sync::atomic::Ordering::SeqCst) {
         return (until_prompt, Duration::ZERO);
     }
@@ -790,13 +792,11 @@ fn diagnose_fish() {
         return Arm { label, program: last_release(), forced_wait_channel: None };
     };
     let four = || vec![arm("a"), arm("b"), arm("c"), arm("d")];
-    let variants: [(&str, usize, u64, bool); 6] = [
-        ("four arms, as the test has them", 4, 60, true),
+    let variants: [(&str, usize, u64, bool); 4] = [
         ("one arm", 1, 60, true),
-        ("four arms, no late parts", 4, 60, false),
-        ("four arms, 600 ms pause", 4, 600, true),
-        ("four arms, as the test has them, again", 4, 60, true),
-        ("one arm, 600 ms pause", 1, 600, true),
+        ("four arms", 4, 60, true),
+        ("one arm again", 1, 60, true),
+        ("four arms again", 4, 60, true),
     ];
     for (name, count, pause, late) in variants {
         DIAG_PAUSE_MS.store(pause, std::sync::atomic::Ordering::SeqCst);
