@@ -91,6 +91,8 @@ pub struct WrittenSecret {
     pub real_value_for: Vec<String>,
     /// Programs that get the real value and can reach everything.
     pub real_value_without_limits_for: Vec<String>,
+    /// Whether it is a key for SSH that the service signs with.
+    pub ssh_key: bool,
 }
 
 /// What:
@@ -110,4 +112,8 @@ pub struct WrittenAppPassword {
     pub apps: Vec<String>,
     /// The secrets it is good for.
     pub read: Vec<String>,
+    /// The labels of AppArmor or SELinux that such a program has to have,
+    /// or none if the label does not matter.
+    #[serde(default)]
+    pub labels: Vec<String>,
 }
