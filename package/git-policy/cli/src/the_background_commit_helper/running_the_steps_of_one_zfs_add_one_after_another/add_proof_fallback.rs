@@ -31,6 +31,7 @@ use super::add_proof_kept_clone::{
 
 };
 use super::add_proof_objects::{
+    TheRecordedClone,
     destroy_the_added_objects,
     keep_a_tree_the_add_did_not_write,
     remove_a_record,
@@ -308,17 +309,19 @@ pub(crate) fn finish_with_gits_own_checkout(
             return Ok(FallbackEnd::Filled(trash));
         }
         let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
-        let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
+        let mut held: bool = made == AsItWasMade::Held;
         if made == AsItWasMade::ProveIt {
             let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-            held_elsewhere = unmount_the_added_clone(steps, record)?
-                == AddedCloneUnmount::HeldByAnotherNamespace;
-            if !held_elsewhere {
+            held = unmount_the_added_clone(steps, record)? == AddedCloneUnmount::Held;
+            if !held {
                 keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
                     .map_err(StepRefusal::refused)?;
             }
         }
-        if held_elsewhere {
+        if !held {
+            held = destroy_the_added_objects(steps, record)? == TheRecordedClone::StillBusy;
+        }
+        if held {
             let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
                 steps,
                 record,
@@ -328,7 +331,6 @@ pub(crate) fn finish_with_gits_own_checkout(
             )?;
             return Ok(FallbackEnd::Filled(trash));
         }
-        destroy_the_added_objects(steps, record)?;
         let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
         remove_the_adds_records(steps)?;
         return Ok(FallbackEnd::FellBack(lines));

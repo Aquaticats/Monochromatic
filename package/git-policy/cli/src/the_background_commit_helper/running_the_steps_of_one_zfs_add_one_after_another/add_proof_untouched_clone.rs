@@ -59,6 +59,7 @@ use super::add_proof_unmount::{
     cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_own_destroy::TheWaitAnAddLends;
 use super::add_proof_unmounted_clone::{
     mount_the_clone_at_its_slot,
     refuse_a_slot_that_holds_other_entries,
@@ -133,7 +134,7 @@ pub(crate) fn the_copy_holds_what_it_was_made_with(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AsItWasMade = 'untouched' | 'prove-it' | 'held-by-another-namespace';
+/// type AsItWasMade = 'untouched' | 'prove-it' | 'held';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum AsItWasMade {
@@ -143,8 +144,12 @@ pub(crate) enum AsItWasMade {
     /// Nothing proves the copy untouched,
     /// so the frozen proof decides.
     ProveIt,
-    /// Another mount namespace keeps the copy mounted.
-    HeldByAnotherNamespace,
+    /// Something keeps the copy mounted:
+    /// another mount namespace,
+    /// or,
+    /// for an add that waited,
+    /// a process that keeps it busy.
+    Held,
 }
 
 /// Wait at one step when a guest control names it.
@@ -191,6 +196,7 @@ fn ask_and_unmount(
     place: TheProofPlace<'_>,
     record: &BindingRecord,
     made_with: u64,
+    waiting: Option<TheWaitAnAddLends<'_>>,
 ) -> Result<(AsItWasMade, Vec<String>), StepRefusal> {
     let mut mounted: bool =
         the_clone_is_mounted(place.destination, record).map_err(StepRefusal::refused)?;
@@ -241,10 +247,16 @@ fn ask_and_unmount(
         }
         hold_at(HOLD_BEFORE_THE_UNMOUNT_STEP)?;
         let (answer, unmount_lines) =
-            unmount_a_recorded_clone(place.common_dir, place.destination, record, place.device)?;
+            unmount_a_recorded_clone(
+                place.common_dir,
+                place.destination,
+                record,
+                place.device,
+                waiting,
+            )?;
         lines = unmount_lines;
-        if answer == AddedCloneUnmount::HeldByAnotherNamespace {
-            return Ok((AsItWasMade::HeldByAnotherNamespace, lines));
+        if answer == AddedCloneUnmount::Held {
+            return Ok((AsItWasMade::Held, lines));
         }
     }
     hold_at(HOLD_AFTER_THE_UNMOUNT_STEP)?;
@@ -292,6 +304,7 @@ fn ask_and_unmount(
 pub(crate) fn unmount_a_clone_nobody_wrote_into(
     place: TheProofPlace<'_>,
     record: &BindingRecord,
+    waiting: Option<TheWaitAnAddLends<'_>>,
 ) -> Result<(AsItWasMade, Vec<String>), StepRefusal> {
     if record.clone_guid.is_none()
         || !the_clone_stands(place.device, record).map_err(StepRefusal::refused)?
@@ -307,7 +320,7 @@ pub(crate) fn unmount_a_clone_nobody_wrote_into(
     };
     let entered: bool = begin_step("zfsProofUntouched");
     let asked: Result<(AsItWasMade, Vec<String>), StepRefusal> =
-        ask_and_unmount(place, record, made_with);
+        ask_and_unmount(place, record, made_with, waiting);
     end_step(entered);
     return asked;
 }
@@ -332,7 +345,7 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
         device: steps.device,
     };
     let (made, lines): (AsItWasMade, Vec<String>) =
-        unmount_a_clone_nobody_wrote_into(place, record)?;
+        unmount_a_clone_nobody_wrote_into(place, record, Some(steps.waiting()))?;
     for line in lines {
         steps.out.borrow_mut().push(line);
     }

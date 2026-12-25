@@ -156,7 +156,7 @@ pub(super) fn roll_back_the_unfinished_add(
             destination: slot_path.as_path(),
             device: &device,
         };
-        let (made, _lines) = match unmount_a_clone_nobody_wrote_into(place, &record) {
+        let (made, _lines) = match unmount_a_clone_nobody_wrote_into(place, &record, None) {
             Ok(made) => made,
             Err(refusal) => return Err(refusal.message),
         };
@@ -166,7 +166,7 @@ pub(super) fn roll_back_the_unfinished_add(
                 late_checked = true;
             }
             AsItWasMade::ProveIt => {}
-            AsItWasMade::HeldByAnotherNamespace => {
+            AsItWasMade::Held => {
                 return Err(held_by_another_namespace(&record));
             }
         }
@@ -192,11 +192,11 @@ pub(super) fn roll_back_the_unfinished_add(
         };
         if mounted {
             let (answer, _lines) =
-                match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device) {
+                match unmount_a_recorded_clone(common_dir, slot_path.as_path(), &record, &device, None) {
                     Ok(answer) => answer,
                     Err(refusal) => return Err(refusal.message),
                 };
-            if answer == AddedCloneUnmount::HeldByAnotherNamespace {
+            if answer == AddedCloneUnmount::Held {
                 return Err(held_by_another_namespace(&record));
             }
         }

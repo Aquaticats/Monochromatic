@@ -32,6 +32,8 @@ use super::add_proof_fallback::{
 };
 use super::add_proof_left_over_comparison_clone::hand_over_a_second_clone_that_will_not_go;
 use super::add_proof_objects::{
+    TheRecordedClone,
+    destroy_the_added_clone_unless_it_stays_busy,
     keep_a_tree_the_add_did_not_write,
     remove_a_record,
 };
@@ -195,17 +197,22 @@ fn run_the_retry_settle(
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
     let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
-    let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
+    let mut held: bool = made == AsItWasMade::Held;
     if made == AsItWasMade::ProveIt {
         let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-        held_elsewhere =
-            unmount_the_added_clone(steps, record)? == AddedCloneUnmount::HeldByAnotherNamespace;
-        if !held_elsewhere {
+        held = unmount_the_added_clone(steps, record)? == AddedCloneUnmount::Held;
+        if !held {
             keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
                 .map_err(StepRefusal::refused)?;
         }
     }
-    if held_elsewhere {
+    // A clone the pool keeps calling busy after the wait becomes the worktree, as one that could not be
+    // unmounted does: the fill mounts it at its slot again and proves its tree first.
+    if !held {
+        held = destroy_the_added_clone_unless_it_stays_busy(steps, record)?
+            == TheRecordedClone::StillBusy;
+    }
+    if held {
         let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
             steps,
             record,
@@ -214,17 +221,6 @@ fn run_the_retry_settle(
             tree.as_deref(),
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
-    }
-    if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
-        steps
-            .device
-            .destroy_the_added_clone(
-                record.clone_dataset.as_str(),
-                guid,
-                txg,
-                record.origin_snapshot.as_str(),
-            )
-            .map_err(StepRefusal::refused)?;
     }
     // A second clone that will not go depends on the origin snapshot, whose name the next attempt would
     // take again, so the worktree is finished by Git's own checkout and the service removes both later.

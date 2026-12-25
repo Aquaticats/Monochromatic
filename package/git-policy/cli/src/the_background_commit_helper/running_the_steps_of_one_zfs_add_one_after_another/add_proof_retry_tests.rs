@@ -130,10 +130,20 @@ fn the_fill_word_marks_a_kept_clone_for_a_later_command() {
         "a kept clone's settle marker reads back as the fill"
     );
     assert_eq!(SettleNext::Fill.word(), "fill");
-    let line: String = kept_clone_started_line(SLOT);
+    let holders: [String; 2] = [
+        String::from("process 41 (sleep)"),
+        String::from("process 42 (git)"),
+    ];
+    let line: String = kept_clone_started_line(SLOT, holders.as_slice());
     assert!(line.contains(SLOT), "{line}");
-    assert!(line.contains("another mount namespace holds"), "{line}");
+    assert!(
+        line.contains("is still held by process 41 (sleep) and process 42 (git), so"),
+        "{line}"
+    );
     assert!(line.contains("Git's own checkout"), "{line}");
+    assert_eq!(line.lines().count(), 1, "one line names the holders: {line}");
+    let nobody: String = kept_clone_started_line(SLOT, &[]);
+    assert!(nobody.contains("is still held, so"), "{nobody}");
 }
 
 #[test]

@@ -143,7 +143,7 @@ impl ChecksTheUnmountAnswer<AddedCloneUnmount> for TheCompareCloneAnswerCheck<'_
         ) {
             Ok(_proof) => {}
             Err(stop) if is_the_handler_naming_another_mount(&stop) => {
-                return Ok(AddedCloneUnmount::HeldByAnotherNamespace);
+                return Ok(AddedCloneUnmount::Held);
             }
             Err(stop) => return Err(stop),
         }
@@ -261,8 +261,8 @@ pub(super) fn unmount_the_compare_clone(
             seams.stop_at(CompareCloneSeam::HandlerAnswered)?;
             return Ok(match answer {
                 AddedCloneUnmount::Unmounted => AddedCloneUnmount::Unmounted,
-                AddedCloneUnmount::HeldByAnotherNamespace => {
-                    AddedCloneUnmount::HeldByAnotherNamespace
+                AddedCloneUnmount::Held => {
+                    AddedCloneUnmount::Held
                 }
             });
         }

@@ -188,9 +188,9 @@ fn put_the_clone_and_private_slot_away(
     device: &OpenedDevice,
 ) -> Result<(), String> {
     let mut problems: Vec<String> = Vec::new();
-    match unmount_a_recorded_clone(common_dir, private_path, record, device) {
+    match unmount_a_recorded_clone(common_dir, private_path, record, device, None) {
         Ok((AddedCloneUnmount::Unmounted, _lines)) => {}
-        Ok((AddedCloneUnmount::HeldByAnotherNamespace, _lines)) => {
+        Ok((AddedCloneUnmount::Held, _lines)) => {
             problems.push(format!(
                 "another mount namespace holds the clone `{}` at `{}`",
                 record.clone_dataset,

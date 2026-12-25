@@ -104,6 +104,7 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
 use super::add_route_report::{end_step_with, the_refusal_of_a_slot_left_settling, report_zfs_attempt, served_lines_after_the_claim};
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -297,6 +298,7 @@ fn run_the_route(
         quiet: plan.quiet,
         stops: &stops,
         out: std::cell::RefCell::new(Vec::new()),
+        holder_wait: TheWaitForAHolderToLeave::for_an_add(),
     };
     for warning in preflight.warnings.iter() {
         steps.out.borrow_mut().push(warning.clone());
