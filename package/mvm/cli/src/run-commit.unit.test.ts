@@ -2997,7 +2997,10 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             expect(result.stderr,).toContain(`${fullZone} has no room for the boot disk; trying the next zone`,);
-            const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            const disks = (await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },))
+              .filter(function initial(call,) {
+                return !call.join(' ',).includes('--source-snapshot=',);
+              },);
             expect(disks.map(function zoneOf(words,) {
               return words.find(function isZone(word,) {
                 return word.startsWith('--zone=',);
@@ -3036,7 +3039,10 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            const disks = (await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },))
+              .filter(function initial(call,) {
+                return !call.join(' ',).includes('--source-snapshot=',);
+              },);
             // The full region is the cheaper of the two in the fixture's price list, so it is asked first, and its second zone never.
             expect(disks.map(function zoneOf(words,) {
               return words.find(function isZone(word,) {

@@ -195,6 +195,12 @@ export type BeamWorld = {
    Guest command body the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;
+  readonly execContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
   /**
    Text any `beam vm exec` writes on standard error before exiting 1, for a
    CLI failure such as Beam refusing an answer larger than its gRPC message.
