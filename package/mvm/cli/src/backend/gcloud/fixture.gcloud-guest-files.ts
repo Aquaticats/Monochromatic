@@ -410,21 +410,17 @@ export async function answerStandInGuestCopy({
 
  @param destination - `account@machine:path` word of the copy
 
- @param folder - folder holding the guest
-
  @example
  ```ts
- await answerStandInGuestPush({ source: '/tmp/a', destination: 'ubuntu@mvm-dev:/root/a', folder });
+ await answerStandInGuestPush({ source: '/tmp/a', destination: 'ubuntu@mvm-dev:/root/a' });
  ```
  */
 export async function answerStandInGuestPush({
   source,
   destination,
-  folder,
 }: {
   readonly source: string;
   readonly destination: string;
-  readonly folder: string;
 },): Promise<void> {
   /**
    Path asked for, after the colon that ends the machine's name.

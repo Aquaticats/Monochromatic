@@ -2680,7 +2680,6 @@ async function computeScp({
     if (destination.includes(':',)) {
       await answerStandInGuestPush({
         destination,
-        folder: world.guestFolder,
         source,
       },);
       return;
