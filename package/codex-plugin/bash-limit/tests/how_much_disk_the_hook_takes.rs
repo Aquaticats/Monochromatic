@@ -39,9 +39,13 @@
 mod support;
 
 use std::{
-    fs, io,
+    fs,
+    io,
     io::Write,
-    process::{Command, Stdio},
+    process::{
+        Command,
+        Stdio,
+    },
 };
 
 /// The program that counts,
