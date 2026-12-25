@@ -205,7 +205,7 @@ fn missing_and_unknown_backend_refuse_before_making_logs() {
     assert_eq!(stream_text(missing.stdout.as_slice()), "");
     assert_eq!(
         stream_text(missing.stderr.as_slice()),
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n"
     );
     assert!(!Path::new(logs.as_str()).exists());
     let unknown: Output = run_binary(
@@ -224,7 +224,7 @@ fn missing_and_unknown_backend_refuse_before_making_logs() {
     assert_eq!(unknown.status.code(), Some(1));
     assert_eq!(
         stream_text(unknown.stderr.as_slice()),
-        "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
+        "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n"
     );
     assert!(!Path::new(logs.as_str()).exists());
     drop(scratch);
@@ -300,7 +300,7 @@ fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
     );
     assert_eq!(
         stream_text(output.stderr.as_slice()),
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
     assert!(

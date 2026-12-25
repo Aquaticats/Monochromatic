@@ -115,9 +115,9 @@ pub fn check_guest_settling_backend(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const provider = backend.kind === 'local-beam-gcloud' ? recordedProviderOf({ name }) : '';
+    // const provider = backend.kind === 'auto' ? recordedProviderOf({ name }) : '';
     // ```
-    let provider: String = if backend.kind == GuestBackendKind::LocalBeamGcloud {
+    let provider: String = if backend.kind == GuestBackendKind::AsksEachPlaceInTurn {
         let home: PathBuf = match environment.home.as_ref() {
             Some(path) => path.clone(),
             None => PathBuf::new(),

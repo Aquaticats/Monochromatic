@@ -17,7 +17,7 @@ import {
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-import { LAST_RESORT_MS, } from './fixture.test-limits.ts';
+import { LAST_RESORT_MS, } from './fixture.test-limits-values.ts';
 
 /**
  Milliseconds between two looks at what a child has done.

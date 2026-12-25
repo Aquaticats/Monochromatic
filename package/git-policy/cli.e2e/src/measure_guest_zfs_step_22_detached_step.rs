@@ -763,9 +763,9 @@ fn script_words_of(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (backend.kind !== 'local-beam-gcloud') return backend;
+    // if (backend.kind !== 'auto') return backend;
     // ```
-    if backend.kind == GuestBackendKind::LocalBeamGcloud {
+    if backend.kind == GuestBackendKind::AsksEachPlaceInTurn {
         // Read the concrete provider from the machine's record.
         // Why: Libvirt answers the run name while cloud providers answer `mvm-<name>`.
         //

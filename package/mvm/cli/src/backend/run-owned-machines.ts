@@ -32,7 +32,7 @@ import {
   acquireRunCommitLock,
   RunCommitMachineBusyError,
 } from './run-commit/run-commit-lock.ts';
-import { isoWithOffset, } from './local-beam-gcloud/chain-records.ts';
+import { isoWithOffset, } from './asks-each-place-in-turn/chain-records.ts';
 import {
   createProviderRecordStore,
   isProviderName,
@@ -201,7 +201,7 @@ async function runOwnedRecordsHere({
   return (await records.list()).filter(function isRelevant(record,) {
     if ((record.owner !== 'run') || ((record.computer ?? '') !== computer))
       return false;
-    if (kind === 'local-beam-gcloud')
+    if (kind === 'auto')
       return isProviderName(record.provider,);
     return record.provider === kind;
   },);

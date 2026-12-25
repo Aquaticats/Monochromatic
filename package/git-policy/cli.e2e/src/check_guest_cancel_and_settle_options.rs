@@ -365,7 +365,7 @@ pub fn driver_backend_words(
     environment: &DriverEnvironment,
 ) -> GuestScriptBackendWords {
     // Concrete backends need no provider record read.
-    if backend.kind != GuestBackendKind::LocalBeamGcloud {
+    if backend.kind != GuestBackendKind::AsksEachPlaceInTurn {
         return execution_backend_words_of(backend);
     }
     // The virtual provider's hostname comes from its record file.
