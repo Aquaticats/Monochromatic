@@ -256,8 +256,3 @@ test.describe('frequency bar fill, light scheme', () => {
     expect(inkFraction,).toBeGreaterThanOrEqual(INK_FRACTION_MIN,);
   },);
 },);
-
-test('BROKEN ON PURPOSE: the push check names this case', async ({ page, },) => {
-  await page.goto(PAGE_URL,);
-  await expect(page,).toHaveTitle('a title this page does not have',);
-},);
