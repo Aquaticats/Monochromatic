@@ -1,23 +1,17 @@
 /**
- The things that stand in the account for mvm's machines and cost nothing: the
- role a machine runs under with its instance profile, the role Amazon's
- scheduler deletes machines under, and in each region a default network and a
- group of network rules that lets no connection in. Each is found, and made when
- it is not there.
+ The roles mvm's AWS machines run under and the scheduler deletes them under,
+ made under the standing boundary policy when they are not there yet.
 
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { isRefusedWith, } from './aws-call-refusals.ts';
 import { AWS_ACCOUNT_REGION, } from './config.ts';
 import { AwsCallError, } from './failure.ts';
-import { noteDefaultNetworkMade, } from './kept-on-this-computer.ts';
-import {
-  newestImageOf,
-  requiredText,
-  textsOfList,
-} from './machine-answers.ts';
+import { requiredText, } from './machine-answers.ts';
 import {
   AWS_BOUNDARY_POLICY,
   AWS_MACHINE_POLICY,
@@ -26,12 +20,8 @@ import {
   AWS_MARK_VALUE,
   AWS_SCHEDULER_POLICY,
   AWS_SCHEDULER_ROLE,
-  AWS_SECURITY_GROUP,
-  AWS_UBUNTU_IMAGE_NAMES,
-  AWS_UBUNTU_PUBLISHER,
 } from './machine-settings.ts';
 import { at, } from './records.ts';
-import { amazonCodeOf, } from './refusal-kinds.ts';
 import {
   runAws,
   tellAws,
@@ -42,56 +32,34 @@ import {
  */
 const l = tagged({ tag: 'mvm', },);
 
-//region Refusals
-
-/**
- Whether Amazon refused a call with one code.
-
- @param code - Amazon's code
-
- @param error - caught value
-
- @returns whether it is that refusal
- */
-export function isRefusedWith({
-  code,
-  error,
-}: {
-  readonly code: string;
-  readonly error: unknown;
-},): boolean {
-  return (error instanceof AwsCallError) && (amazonCodeOf(error.message,) === code);
-}
-
 /**
  Makes something, taking "it is there already" as done: a create that was ended
  halfway, or another one running beside this, leaves parts standing.
 
  @param make - the call that makes it
+
+ @example
+ ```ts
+ await unlessThere(async () => { await tellAws({ args: ['iam', 'create-role'], region: AWS_ACCOUNT_REGION }); });
+ ```
  */
-async function unlessThere(make: () => Promise<void>,): Promise<void> {
+export async function unlessThere(make: () => Promise<void>,): Promise<void> {
   try {
     await make();
   }
   catch (error: unknown) {
-    if (!isRefusedWith({
+    if ((!isRefusedWith({
       code: 'EntityAlreadyExists',
       error,
-    },)) {
-      // A second role in an instance profile is refused this way; the profile then holds its role.
-      if (!isRefusedWith({
-        code: 'LimitExceeded',
-        error,
-      },))
-        throw error;
+    },)) && (!isRefusedWith({
+      code: 'LimitExceeded',
+      error,
+    },))) {
+      throw error;
     }
     l.debug(`already there: ${Error.isError(error,) ? error.name : 'a refusal'}`,);
   }
 }
-
-//endregion Refusals
-
-//region Roles
 
 /**
  The policy naming who may take a role.
@@ -194,7 +162,7 @@ async function makeRole({
     },))
       throw error;
     throw new AwsCallError(
-      `the account has no policy named ${AWS_BOUNDARY_POLICY}, under which mvm makes its roles: create it from package/mvm/cli/src/backend/aws/permissions/${AWS_BOUNDARY_POLICY}.json (${Error.isError(error,) ? error.message : ''})`,
+      `the account has no policy named ${AWS_BOUNDARY_POLICY}, under which mvm makes its roles: create it from package/mvm/cli/src/backend/aws/permissions/${AWS_BOUNDARY_POLICY}.json (${caughtValueText(error,)})`,
     );
   }
   await tellAws({
@@ -429,194 +397,8 @@ export async function ensureAwsRoles(): Promise<AwsRoles> {
     // Both stand in one account, so the profile's ARN names the role's with two words changed.
     schedulerRoleArn: machine.arn
       .replace(
-        `:instance-profile/${AWS_MACHINE_ROLE}`,
-        `:role/${AWS_SCHEDULER_ROLE}`,
+      `:instance-profile/${AWS_MACHINE_ROLE}`,
+      `:role/${AWS_SCHEDULER_ROLE}`,
       ),
   };
 }
-
-//endregion Roles
-
-//region Region
-
-/**
- Ids of the groups of network rules of a region that carry mvm's name.
-
- @param region - region asked
-
- @returns the ids
-
- @example
- ```ts
- const ids = await awsSecurityGroupIds('us-east-1');
- ```
- */
-export async function awsSecurityGroupIds(region: string,): Promise<readonly string[]> {
-  return textsOfList({
-    field: 'GroupId',
-    key: 'SecurityGroups',
-    value: await runAws({
-      args: [
-        'ec2',
-        'describe-security-groups',
-        '--filters',
-        `Name=group-name,Values=${AWS_SECURITY_GROUP}`,
-      ],
-      region,
-    },),
-    what: 'ec2 describe-security-groups',
-  },);
-}
-
-/**
- Id of the region's default network, made when the region has none.
-
- @param region - region asked
-
- @returns its id
- */
-async function ensureDefaultNetwork(region: string,): Promise<string> {
-  /**
-   Default networks of the region, one at most.
-   */
-  const [standing,] = textsOfList({
-    field: 'VpcId',
-    key: 'Vpcs',
-    value: await runAws({
-      args: [
-        'ec2',
-        'describe-vpcs',
-        '--filters',
-        'Name=is-default,Values=true',
-      ],
-      region,
-    },),
-    what: 'ec2 describe-vpcs',
-  },);
-  if (standing !== undefined)
-    return standing;
-  l.info(`making Amazon's default network in ${region}, which has none`,);
-  /**
-   The network made.
-   */
-  const made = requiredText({
-    path: [
-      'Vpc',
-      'VpcId',
-    ],
-    value: await runAws({
-      args: [
-        'ec2',
-        'create-default-vpc',
-      ],
-      region,
-    },),
-    what: 'ec2 create-default-vpc',
-  },);
-  await noteDefaultNetworkMade(region,);
-  return made;
-}
-
-/**
- Finds or makes the region's group of network rules with no port open inward.
-
- @param region - region
-
- @returns its id
-
- @example
- ```ts
- const group = await ensureAwsSecurityGroup('us-east-1');
- ```
- */
-export async function ensureAwsSecurityGroup(region: string,): Promise<string> {
-  /**
-   Groups of this name standing now.
-   */
-  const [standing,] = await awsSecurityGroupIds(region,);
-  if (standing !== undefined)
-    return standing;
-  /**
-   Network the group is made in.
-   */
-  const network = await ensureDefaultNetwork(region,);
-  try {
-    return requiredText({
-      path: ['GroupId',],
-      value: await runAws({
-        args: [
-          'ec2',
-          'create-security-group',
-          '--group-name',
-          AWS_SECURITY_GROUP,
-          '--description',
-          'mvm machines: nothing comes in, Session Manager is reached from inside',
-          '--vpc-id',
-          network,
-          '--tag-specifications',
-          JSON.stringify([{
-            ResourceType: 'security-group',
-            Tags: [{
-              Key: AWS_MARK_TAG,
-              Value: AWS_MARK_VALUE,
-            },],
-          },],),
-        ],
-        region,
-      },),
-      what: 'ec2 create-security-group',
-    },);
-  }
-  catch (error: unknown) {
-    if (!isRefusedWith({
-      code: 'InvalidGroup.Duplicate',
-      error,
-    },))
-      throw error;
-    // Another create made it between the two calls.
-    /**
-     The group that create made.
-     */
-    const [theirs,] = await awsSecurityGroupIds(region,);
-    if (theirs === undefined)
-      throw error;
-    return theirs;
-  }
-}
-
-/**
- The newest Ubuntu 24.04 image of a region.
-
- @param region - region
-
- @returns its id
-
- @throws {@link AwsCallError} when the region lists none
-
- @example
- ```ts
- const image = await newestUbuntuImage('us-east-1');
- ```
- */
-export async function newestUbuntuImage(region: string,): Promise<string> {
-  /**
-   The newest image listed.
-   */
-  const image = newestImageOf(await runAws({
-    args: [
-      'ec2',
-      'describe-images',
-      '--owners',
-      AWS_UBUNTU_PUBLISHER,
-      '--filters',
-      `Name=name,Values=${AWS_UBUNTU_IMAGE_NAMES}`,
-      'Name=state,Values=available',
-    ],
-    region,
-  },),);
-  if (image === '')
-    throw new AwsCallError(`aws ec2 describe-images in ${region} lists no Ubuntu 24.04 image`,);
-  return image;
-}
-
-//endregion Region

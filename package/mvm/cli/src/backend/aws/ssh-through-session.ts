@@ -19,19 +19,9 @@ import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import type { ExecResult, } from '../../exec.ts';
+import type { ExitedCommand, } from '../../spawn.ts';
+import { AWS_ACCOUNT_REGION, } from './config.ts';
 import {
-  runToExit,
-  type ExitedCommand,
-} from '../../spawn.ts';
-import { runProviderCommand, } from '../run-provider-command.ts';
-import {
-  AWS_ACCOUNT_REGION,
-  awsCommand,
-  awsProfile,
-} from './config.ts';
-import {
-  awsKnownHostsPath,
-  awsPrivateKeyPath,
   NO_AWS_RECORD,
   readAwsRecord,
 } from './kept-on-this-computer.ts';
@@ -42,257 +32,19 @@ import {
 import {
   AWS_EXEC_TIMEOUT_MS,
   AWS_GUEST_ACCOUNT,
-  AWS_SCP_COMMAND_ENV,
-  AWS_SESSION_PLUGIN_ENV,
-  AWS_SSH_COMMAND_ENV,
   awsReachDeadlineMs,
   awsRetryMs,
-  awsToolCommand,
 } from './machine-settings.ts';
 import { validateAwsName, } from './machine-name.ts';
 import { maskAwsText, } from './masking.ts';
 import { readRegions, } from './reads.ts';
-
-//region The plugin
-
-/**
- What a person does when the plugin is missing.
- */
-export const SESSION_PLUGIN_REMEDY =
-  'The aws backend reaches its machines through Amazon\'s Session Manager plugin, which is not installed: on Arch Linux install the AUR package aws-session-manager-plugin, elsewhere follow https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html, and have `session-manager-plugin` on PATH.';
-
-/**
- Longest asking the plugin for its version may take.
- */
-const PLUGIN_ANSWER_MS = 60_000;
-
-/**
- Refuses before anything is rented or reached when the plugin is not there.
-
- @throws {@link ExecutableNotFoundError} naming how to install it
-
- @example
- ```ts
- await requireSessionPlugin();
- ```
- */
-export async function requireSessionPlugin(): Promise<void> {
-  await runProviderCommand({
-    args: ['--version',],
-    command: awsToolCommand({
-      example: 'session-manager-plugin',
-      variable: AWS_SESSION_PLUGIN_ENV,
-    },),
-    deadlineMs: PLUGIN_ANSWER_MS,
-    remedy: SESSION_PLUGIN_REMEDY,
-  },);
-}
-
-//endregion The plugin
-
-//region Connecting
-
-/**
- Longest `ssh` waits for the session to open: a start of the `aws` command alone
- took 5 to 12 s on 2026-12-25 on a loaded computer.
- */
-const CONNECT_TIMEOUT_SECONDS = 120;
-
-/**
- Seconds between SSH's own signs of life, which keep a silent command's session
- from looking idle.
- */
-const ALIVE_INTERVAL_SECONDS = 30;
-
-/**
- Unanswered signs of life after which `ssh` gives up: ten minutes of silence
- from the machine.
- */
-const ALIVE_COUNT_MAX = 20;
-
-/**
- Word `ssh` replaces with the host, here the machine's id.
- */
-const HOST_WORD = '%h';
-
-/**
- Words `ssh` replaces with the port.
- */
-const PORT_WORD = 'portNumber=%p';
-
-/**
- The line `ssh` runs to carry its connection: `aws ssm start-session`. Every
- word is quoted for the shell `ssh` runs it in, and every `%` but the two
- `ssh` is to replace is doubled.
-
- @param region - region of the machine
-
- @returns the line
-
- @example
- ```ts
- awsProxyCommand('us-east-1');
- ```
- */
-export function awsProxyCommand(region: string,): string {
-  /**
-   Profile every call names, or empty text.
-   */
-  const profile = awsProfile();
-  return shellLineFromWords({
-    osFamily: 'linux',
-    words: [
-      ...awsCommand(),
-      'ssm',
-      'start-session',
-      '--target',
-      HOST_WORD,
-      '--document-name',
-      'AWS-StartSSHSession',
-      '--parameters',
-      PORT_WORD,
-      '--region',
-      region,
-      ...((profile === '') ? [] : [
-        '--profile',
-        profile,
-      ]),
-    ].map(function escapedForSsh(word,) {
-      return ((word === HOST_WORD) || (word === PORT_WORD))
-        ? word
-        : word.replaceAll(
-          '%',
-          '%%',
-        );
-    },),
-  },);
-}
-
-/**
- The options of every `ssh` and `scp` call.
-
- @param region - region of the machine
-
- @returns argument words
- */
-function connectionOptions(region: string,): readonly string[] {
-  return [
-    '-F',
-    '/dev/null',
-    '-i',
-    awsPrivateKeyPath(),
-    ...[
-      `UserKnownHostsFile=${awsKnownHostsPath()}`,
-      'StrictHostKeyChecking=accept-new',
-      'IdentitiesOnly=yes',
-      'BatchMode=yes',
-      'LogLevel=ERROR',
-      `ConnectTimeout=${String(CONNECT_TIMEOUT_SECONDS,)}`,
-      `ServerAliveInterval=${String(ALIVE_INTERVAL_SECONDS,)}`,
-      `ServerAliveCountMax=${String(ALIVE_COUNT_MAX,)}`,
-      `ProxyCommand=${awsProxyCommand(region,)}`,
-    ].flatMap(function option(word,) {
-      return [
-        '-o',
-        word,
-      ];
-    },),
-  ];
-}
-
-/**
- One run of `ssh` or `scp`. The shell that runs the proxy command is `sh`,
- whatever this account's login shell is, since the line is quoted for it.
-
- @param args - words after the options
-
- @param deadlineMs - longest it may take
-
- @param forwardStdin - whether it reads this process's standard input
-
- @param region - region of the machine
-
- @param tool - which program
-
- @returns status and both streams
- */
-async function runConnected({
-  args,
-  deadlineMs,
-  forwardStdin = false,
-  region,
-  tool,
-}: {
-  readonly args: readonly string[];
-  readonly deadlineMs: number;
-  readonly forwardStdin?: boolean;
-  readonly region: string;
-  readonly tool: 'scp' | 'ssh';
-},): Promise<ExitedCommand> {
-  /**
-   The program, or what a variable names instead.
-   */
-  const [executable, ...leading] = awsToolCommand({
-    example: tool,
-    variable: (tool === 'ssh') ? AWS_SSH_COMMAND_ENV : AWS_SCP_COMMAND_ENV,
-  },);
-  // The plugin that `aws ssm start-session` starts can outlive `ssh` and holds whatever `ssh` wrote to, so the streams
-  // go to files and the call ends when `ssh` does.
-  return await runToExit({
-    args: [
-      ...leading,
-      ...connectionOptions(region,),
-      ...args,
-    ],
-    command: executable,
-    deadlineMs,
-    env: { SHELL: '/bin/sh', },
-    forwardStdin,
-    notFoundRemedy: 'The aws backend needs an OpenSSH client (`ssh` and `scp`) on PATH.',
-  },);
-}
-
-/**
- Exit status `ssh` gives a failure of its own.
- */
-const SSH_FAILED = 255;
-
-/**
- Words that show a connection never stood, beside `ssh`'s own status.
- */
-const NEVER_CONNECTED: readonly string[] = [
-  'An error occurred (',
-  'banner exchange',
-  'kex_exchange_identification',
-  'UNKNOWN port',
-  'Permission denied (publickey',
-];
-
-/**
- What `ssh` says when the session opened and nothing came through it.
- */
-const NOTHING_CAME_THROUGH = 'timed out during banner exchange';
-
-/**
- What `ssh` said, masked, after a line naming a firewall on this computer where
- its own words would send a person to the machine: a firewall that holds the
- plugin lets the session open and then nothing through.
-
- @param said - what `ssh` or `scp` wrote on standard error
-
- @returns the words to show
- */
-function connectionWords(said: string,): string {
-  /**
-   Its words as they may be shown.
-   */
-  const masked = maskAwsText(said,);
-  return said.includes(NOTHING_CAME_THROUGH,)
-    ? `a firewall on this computer may hold session-manager-plugin (OpenSnitch: /var/log/opensnitchd.log): ${masked}`
-    : masked;
-}
-
-//endregion Connecting
+import {
+  connectionWords,
+  NEVER_CONNECTED,
+  requireSessionPlugin,
+  runConnected,
+  SSH_FAILED,
+} from './session-manager-connection.ts';
 
 //region The new machine
 
@@ -327,6 +79,8 @@ const SHORTEST_TRY_MS = 30_000;
 
  @param interrupted - whether a signal asked the create to stop
 
+ @param name - machine name without the mvm- prefix
+
  @param region - its region
 
  @returns its zone, or empty text when it did not say
@@ -336,16 +90,18 @@ const SHORTEST_TRY_MS = 30_000;
 
  @example
  ```ts
- const zone = await reachAwsMachine({ instanceId: 'i-0', interrupted: () => false, region: 'us-east-1' });
+ const zone = await reachAwsMachine({ instanceId: 'i-0', interrupted: () => false, name: 'dev', region: 'us-east-1' });
  ```
  */
 export async function reachAwsMachine({
   instanceId,
   interrupted,
+  name,
   region,
 }: {
   readonly instanceId: string;
   readonly interrupted: () => boolean;
+  readonly name: string;
   readonly region: string;
 },): Promise<string> {
   /**
@@ -361,7 +117,7 @@ export async function reachAwsMachine({
     // oxlint-disable-next-line no-await-in-loop -- one try at a time, each after a pause
     await wait(awsRetryMs(),);
     if (interrupted())
-      throw new Error('the create was interrupted while its machine started',);
+      throw new Error('the create was interrupted while its machine started: run the create again when you are ready',);
     /**
      What this try answered.
      */
@@ -382,11 +138,11 @@ export async function reachAwsMachine({
       return answer.stdout
         .trim();
     if (answer.status === NO_END_TIMER_STATUS)
-      throw new Error('the timer that ends the machine from inside does not run in it',);
+      throw new Error(`the timer that ends the machine from inside does not run in it: end it with mvm --backend aws destroy ${name}, then create it again`,);
     last.said = connectionWords(answer.stderr,);
   }
   throw new Error(
-    `the machine did not answer over Session Manager within ${String(awsReachDeadlineMs(),)}ms: ${last.said}`,
+    `the machine did not answer over Session Manager within ${String(awsReachDeadlineMs(),)}ms: ${last.said}; end it with mvm --backend aws destroy ${name}, then create it again`,
   );
 }
 
@@ -433,8 +189,11 @@ async function targetOf(name: string,): Promise<{
     first,
     second,
   ] = found;
-  if (first === undefined)
-    throw new Error(`no mvm-managed AWS machine named ${name}`,);
+  if (first === undefined) {
+    throw new Error(
+      `no mvm-managed AWS machine named ${name}: run mvm --backend aws create ${name} to make one, or mvm --backend aws list to see the machines that stand`,
+    );
+  }
   if (second !== undefined) {
     throw new Error(
       `${String(found.length,)} AWS machines are named ${name}: end them with mvm --backend aws destroy ${name}`,
@@ -483,8 +242,8 @@ async function refuseAFailedConnection({
   },);
   throw new Error(
     (standing.length === 0)
-      ? `no AWS machine named ${name} stands in ${region} any more: a spot machine can be taken back, and every machine ends at its time; mvm --backend aws destroy ${name} forgets it`
-      : `could not reach ${name} over Session Manager: ${connectionWords(answer.stderr,)}`,
+      ? `no AWS machine named ${name} stands in ${region} any more: a spot machine can be taken back, and every machine ends at its time; run mvm --backend aws destroy ${name} to forget it, or mvm --backend aws create ${name} to make a new one`
+      : `could not reach ${name} over Session Manager: ${connectionWords(answer.stderr,)}; check the sign-in with \`aws sso login\` and run the command again`,
   );
 }
 

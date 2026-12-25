@@ -69,18 +69,20 @@ function tagOf({
   /**
    The record's tags.
    */
-  const tags = at({
+  const rawTags: unknown = at({
     path: ['Tags',],
     value,
   },);
   /**
+   The tags as a list, empty when there are none.
+   */
+  const tags: readonly unknown[] = Array.isArray(rawTags,) ? rawTags : [];
+  /**
    The tag of this key.
    */
-  const tag = Array.isArray(tags,)
-    ? tags.find(function sameKey(candidate: unknown,) {
-      return isRecord(candidate,) && (candidate.Key === key);
-    },)
-    : undefined;
+  const tag = tags.find(function sameKey(candidate: unknown,) {
+    return isRecord(candidate,) && (candidate.Key === key);
+  },);
   return textAt({
     path: ['Value',],
     value: tag,
@@ -99,6 +101,11 @@ function tagOf({
  @param what - the call, for the refusal
 
  @returns the texts
+
+ @example
+ ```ts
+ textsOfList({ field: 'GroupId', key: 'SecurityGroups', value: answer, what: 'ec2 describe-security-groups' });
+ ```
  */
 export function textsOfList({
   field,
@@ -413,31 +420,31 @@ export function newestImageOf(answer: unknown,): string {
       readonly id: string;
       readonly created: string;
     }>(
-      function newer(
-        held,
-        image,
-      ) {
+    function newer(
+      held,
+      image,
+    ) {
         /**
          When this image was made, as ISO 8601 text, which orders as text.
          */
-        const created = textAt({
-          path: ['CreationDate',],
-          value: image,
-        },);
-        return (created > held.created)
-          ? {
-            created,
-            id: textAt({
-              path: ['ImageId',],
-              value: image,
-            },),
-          }
-          : held;
-      },
-      {
-        created: '',
-        id: '',
-      },
+      const created = textAt({
+        path: ['CreationDate',],
+        value: image,
+      },);
+      return (created > held.created)
+        ? {
+          created,
+          id: textAt({
+            path: ['ImageId',],
+            value: image,
+          },),
+        }
+        : held;
+    },
+    {
+      created: '',
+      id: '',
+    },
     );
   return newest.id;
 }

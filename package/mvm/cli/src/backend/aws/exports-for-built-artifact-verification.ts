@@ -8,9 +8,9 @@ export { createCallLine, } from './calls-in-line.ts';
 export { AWS_CALL_ATTEMPTS, } from './config.ts';
 export {
   nextFleetTurn,
+  offersAfterRefusal,
   TYPES_PER_REQUEST,
 } from './create-offers.ts';
-export { offersAfterRefusal, } from './create.ts';
 export {
   awsUserData,
   durationSeconds,
@@ -24,5 +24,5 @@ export {
   kindOfAwsCreateFailure,
   refusalKindOfCode,
 } from './refusal-kinds.ts';
-export { awsProxyCommand, } from './ssh-through-session.ts';
+export { awsProxyCommand, } from './session-manager-connection.ts';
 export { AwsSignInError, } from './failure.ts';

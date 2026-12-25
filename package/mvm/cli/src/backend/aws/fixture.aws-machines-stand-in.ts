@@ -22,7 +22,10 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+import {
+  isRecord,
+  isUnknownArray,
+} from '@monochromatic-dev/type-guard-core/ts';
 
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import type { MachineWorld, } from './fixture.aws-world.ts';
@@ -30,7 +33,10 @@ import type { MachineWorld, } from './fixture.aws-world.ts';
 /**
  Made up, joined so that no file holds a number in an account's shape.
  */
-export const STAND_IN_ACCOUNT: string = ['1234', '56789012',].join('',);
+export const STAND_IN_ACCOUNT: string = [
+  '1234',
+  '56789012',
+].join('',);
 
 /**
  Exit status the command gives a refusal of Amazon's.
@@ -168,13 +174,18 @@ function wordsAfter({
 }
 
 /**
+ Marks that no file of the state stood at the path.
+ */
+const NOT_STORED: unique symbol = Symbol('stand-in state file absent');
+
+/**
  Reads a file of the state.
 
  @param path - file
 
- @returns its parsed JSON, or absent
+ @returns its parsed JSON, or {@link NOT_STORED} when there is none
  */
-async function stored(path: string,): Promise<{ readonly value: unknown; } | undefined> {
+async function stored(path: string,): Promise<{ readonly value: unknown; } | typeof NOT_STORED> {
   try {
     /**
      Parsed text.
@@ -188,9 +199,80 @@ async function stored(path: string,): Promise<{ readonly value: unknown; } | und
   catch (error: unknown) {
     if (Error.isError(error,) && ('code' in error)
       && (error.code === 'ENOENT'))
-      return undefined;
+      return NOT_STORED;
     throw error;
   }
+}
+
+/**
+ Tags read from a value, ignoring entries of no tag's shape.
+
+ @param value - parsed value
+
+ @returns the tags
+ */
+function tagsFrom(value: unknown,): readonly {
+  readonly Key: string;
+  readonly Value: string
+}[] {
+  if (!isUnknownArray(value,))
+    return [];
+  return value.flatMap(function tagOf(tag,) {
+    return isRecord(tag,) && ((typeof tag.Key) === 'string')
+      && ((typeof tag.Value) === 'string')
+      ? [{
+        Key: tag.Key,
+        Value: tag.Value,
+      },]
+      : [];
+  },);
+}
+
+/**
+ Roles read from an instance profile record, ignoring entries of no name's shape.
+
+ @param value - parsed profile
+
+ @returns the role names
+ */
+function rolesFrom(value: unknown,): readonly string[] {
+  if ((!isRecord(value,)) || (!isUnknownArray(value.roles,)))
+    return [];
+  /**
+   Roles the profile carries.
+   */
+  const { roles, } = value;
+  return roles.filter(function isName(name,): name is string {
+    return (typeof name) === 'string';
+  },);
+}
+
+/**
+ One machine read from the state, refusing a value that is not one.
+
+ @param value - parsed value
+
+ @returns the machine
+
+ @throws Error when the value does not have a machine's shape
+ */
+function machineFrom(value: unknown,): StandInMachine {
+  if ((!isRecord(value,))
+    || ((typeof value.id) !== 'string')
+    || ((typeof value.market) !== 'string')
+    || ((typeof value.region) !== 'string')
+    || ((typeof value.state) !== 'string')
+    || ((typeof value.type) !== 'string')) {
+    throw new Error('the stand-in holds a machine of no machine\'s shape',);
+  }
+  return {
+    id: value.id,
+    market: value.market,
+    region: value.region,
+    state: value.state,
+    tags: tagsFrom(value.tags,),
+    type: value.type,
+  };
 }
 
 /**
@@ -226,6 +308,11 @@ async function keep({
  @param folder - folder
 
  @returns the names, sorted
+
+ @example
+ ```ts
+ const names = await filesIn(stateDirectory);
+ ```
  */
 export async function filesIn(folder: string,): Promise<readonly string[]> {
   try {
@@ -260,10 +347,16 @@ export async function standInMachines(stateDirectory: string,): Promise<readonly
     'machines',
   );
   return await Promise.all((await filesIn(folder,)).map(async function read(file,) {
-    return (await stored(join(
+    /**
+     File read.
+     */
+    const held = await stored(join(
       folder,
       file,
-    ),))?.value as StandInMachine;
+    ),);
+    if (held === NOT_STORED)
+      throw new Error(`the stand-in holds no machine at ${file}`,);
+    return machineFrom(held.value,);
   },),);
 }
 
@@ -309,7 +402,8 @@ async function count({
       return time;
     }
     catch (error: unknown) {
-      if (!(Error.isError(error,) && ('code' in error) && (error.code === 'EEXIST')))
+      if (!(Error.isError(error,) && ('code' in error)
+        && (error.code === 'EEXIST')))
         throw error;
     }
   }
@@ -357,7 +451,13 @@ function passes({
 /**
  Makes the machine a fleet request asks for, or refuses as the case says.
 
- @param call - the call
+ @param argv - words of the call
+
+ @param region - region asked
+
+ @param stateDirectory - case's state
+
+ @param world - what the case says of machines
 
  @returns the answer
  */
@@ -416,20 +516,61 @@ async function createFleet({
   /**
    The one configuration.
    */
-  const config = (configs as readonly {
-    readonly LaunchTemplateSpecification: { readonly LaunchTemplateId: string; };
-    readonly Overrides: readonly { readonly InstanceType: string; }[];
-  }[])[0];
+  const [config] = isUnknownArray(configs,) ? configs : [];
   /**
-   The template it names.
+   Template the configuration names.
    */
-  const template = (await stored(join(
+  const templateId = isRecord(config,) && isRecord(config.LaunchTemplateSpecification,)
+    && ((typeof config.LaunchTemplateSpecification
+      .LaunchTemplateId) === 'string')
+    ? config.LaunchTemplateSpecification
+      .LaunchTemplateId
+    : '';
+  /**
+   File of the template.
+   */
+  const templateFile = await stored(join(
     stateDirectory,
     'templates',
     region,
-    config?.LaunchTemplateSpecification
-      .LaunchTemplateId ?? '',
-  ),))?.value as { readonly data: { readonly TagSpecifications: readonly { readonly ResourceType: string; readonly Tags: StandInMachine['tags']; }[]; }; };
+    templateId,
+  ),);
+  /**
+   Data of the template.
+   */
+  const templateData = (templateFile === NOT_STORED) ? {} : (isRecord(templateFile.value,) && isRecord(templateFile.value
+    .data,))
+    ? templateFile.value
+      .data
+    : {};
+  /**
+   Tags of the machine in that template.
+   */
+  const tagSpecifications = isUnknownArray(templateData.TagSpecifications,)
+    ? templateData.TagSpecifications
+    : [];
+  /**
+   Machine's tags.
+   */
+  const machineTags = tagSpecifications.flatMap(function tagsOf(entry,) {
+    return isRecord(entry,) && (entry.ResourceType === 'instance')
+      ? tagsFrom(entry.Tags,)
+      : [];
+  },);
+  /**
+   Instance types the configuration names.
+   */
+  const overrides = isRecord(config,) && isUnknownArray(config.Overrides,)
+    ? config.Overrides
+    : [];
+  /**
+   First instance type named.
+   */
+  const instanceType = isRecord(overrides[0],) && ((typeof overrides[0]
+    .InstanceType) === 'string')
+    ? overrides[0]
+      .InstanceType
+    : '';
   /**
    Number of this machine.
    */
@@ -441,21 +582,16 @@ async function createFleet({
    The machine made.
    */
   const machine: StandInMachine = {
-    id: `i-0000000000000${String(number,).padStart(
+    id: `i-0000000000000${String(number,)
+      .padStart(
       4,
       '0',
     )}`,
     market,
     region,
     state: 'running',
-    tags: template.data
-      .TagSpecifications
-      .find(function ofMachine(entry,) {
-        return entry.ResourceType === 'instance';
-      },)
-      ?.Tags ?? [],
-    type: config?.Overrides[0]
-      ?.InstanceType ?? '',
+    tags: machineTags,
+    type: instanceType,
   };
   await keep({
     path: join(
@@ -518,7 +654,13 @@ async function setState({
 /**
  Answers one call about IAM.
 
- @param call - the call
+ @param argv - words of the call
+
+ @param operation - the operation
+
+ @param stateDirectory - case's state
+
+ @param world - what the case says of machines
 
  @returns the answer
  */
@@ -614,29 +756,33 @@ async function answerIam({
      The profile held.
      */
     const held = await stored(files.profile,);
-    return (held === undefined)
-      ? refusal({
+    if (held === NOT_STORED) {
+      return refusal({
         code: 'NoSuchEntity',
         operation: 'GetInstanceProfile',
         words: `Instance Profile ${profile} cannot be found.`,
-      },)
-      : {
-        json: {
-          InstanceProfile: {
-            Arn: profileArn,
-            Roles: (held.value as { readonly roles: readonly string[]; }).roles
-              .map(function named(name,) {
-                return { RoleName: name, };
-              },),
-          },
+      },);
+    }
+    /**
+     Roles the profile carries.
+     */
+    const roles = rolesFrom(held.value,);
+    return {
+      json: {
+        InstanceProfile: {
+          Arn: profileArn,
+          Roles: roles.map(function named(name,) {
+            return { RoleName: name, };
+          },),
         },
-      };
+      },
+    };
   }
   /**
    Whether the thing asked about is held.
    */
   const held = await stored((operation === 'iam get-role') ? files.role : files.policy,);
-  return (held === undefined)
+  return (held === NOT_STORED)
     ? refusal({
       code: 'NoSuchEntity',
       operation: (operation === 'iam get-role') ? 'GetRole' : 'GetRolePolicy',
@@ -750,7 +896,7 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
   if (operation === 'ec2 describe-security-groups') {
     return {
       json: {
-        SecurityGroups: (await stored(group,) === undefined)
+        SecurityGroups: (await stored(group,) === NOT_STORED)
           ? []
           : [{
             GroupId: `sg-${region}`,
@@ -762,7 +908,7 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
   if (operation === 'ec2 describe-vpcs') {
     return {
       json: {
-        Vpcs: ((world.noDefaultNetwork === true) && (await stored(network,) === undefined))
+        Vpcs: ((world.noDefaultNetwork === true) && (await stored(network,) === NOT_STORED))
           ? []
           : [{
             IsDefault: true,
@@ -843,10 +989,21 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
         LaunchTemplates: await Promise.all((await filesIn(templates,)).map(async function entry(id,) {
           return {
             LaunchTemplateId: id,
-            LaunchTemplateName: ((await stored(join(
-              templates,
-              id,
-            ),))?.value as { readonly name: string; }).name,
+            LaunchTemplateName: await (async function nameOf(): Promise<string> {
+              /**
+               Template file read.
+               */
+              const held = await stored(join(
+                templates,
+                id,
+              ),);
+              return (held !== NOT_STORED) && isRecord(held.value,)
+                && ((typeof held.value
+                  .name) === 'string')
+                ? held.value
+                  .name
+                : '';
+            })(),
           };
         },),),
       },
@@ -917,7 +1074,7 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
         option: '--name',
       },),
     );
-    if (await stored(file,) === undefined) {
+    if (await stored(file,) === NOT_STORED) {
       return refusal({
         code: 'ResourceNotFoundException',
         operation: 'DeleteSchedule',

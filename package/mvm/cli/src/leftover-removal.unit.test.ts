@@ -96,10 +96,10 @@ await describe({
             : ((kind === 'aws-left-by-create')
               ? ['aws',]
               : (kind === 'iap-nat-pair')
-              ? ['gcloud',]
-              : ((kind === 'stored-image')
                 ? ['gcloud',]
-                : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',]));
+                : ((kind === 'stored-image')
+                  ? ['gcloud',]
+                  : ['gcloud', 'libvirt', 'beam', 'ovh', 'hetzner',]));
           for (const backendKind of backends) {
             // oxlint-disable-next-line no-await-in-loop -- one backend loaded at a time, each checked
             const backend = await selectBackend(backendKind,);

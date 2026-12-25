@@ -35,10 +35,8 @@ import {
 import { awsMachinesIn, } from './machines-found.ts';
 import { readRegions, } from './reads.ts';
 import { runAws, } from './runner.ts';
-import {
-  awsSecurityGroupIds,
-  isRefusedWith,
-} from './standing-in-account.ts';
+import { isRefusedWith, } from './aws-call-refusals.ts';
+import { awsSecurityGroupIds, } from './standing-in-region.ts';
 
 //region Parts
 
@@ -161,13 +159,16 @@ async function standingInRegion({
     ...((groups.length === 0)
       ? []
       : [awsKeptLeftover(`security group ${AWS_SECURITY_GROUP} (no port open inward) in ${region}`,),]),
-    ...templates.map(function nameAndMachine(template,) {
+    ...templates.map(function nameAndMachine(template,): {
+      readonly machine: string;
+      readonly template: string;
+    } {
       return {
         machine: template.name
           .slice(
-            VM_PREFIX.length,
-            template.name
-              .lastIndexOf('-',),
+          VM_PREFIX.length,
+          template.name
+            .lastIndexOf('-',),
           ),
         template: template.name,
       };
@@ -222,14 +223,18 @@ export async function awsLeftovers(): Promise<readonly Leftover[]> {
   /**
    The records.
    */
-  const records = (await Promise.all(recordNames.map(readAwsRecord,),))
+  const records = (await Promise.all(recordNames.map(function readNamed(name,) {
+    return readAwsRecord(name,);
+  },),))
     .flatMap(function kept(record,) {
       return (record === NO_AWS_RECORD) ? [] : [record,];
     },);
   /**
    Names a create is making at this moment.
    */
-  const atWork: ReadonlySet<string> = new Set(records.filter(makerRuns,)
+  const atWork: ReadonlySet<string> = new Set(records.filter(function isMaking(record,) {
+    return makerRuns(record,);
+  },)
     .map(function nameOf(record,) {
       return record.name;
     },),);

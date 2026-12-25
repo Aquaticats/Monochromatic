@@ -115,6 +115,11 @@ export type MachineWorld = {
    Session Manager plugin can.
    */
   readonly leavesProcess?: boolean;
+  /**
+   Whether `ssh` leaves a stand-in plugin that never ends by itself, standing
+   for the Session Manager plugin a firewall holds.
+   */
+  readonly pluginNeverEnds?: boolean;
 };
 
 /**

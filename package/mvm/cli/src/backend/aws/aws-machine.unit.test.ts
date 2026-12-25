@@ -42,6 +42,7 @@ import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
 import {
   it,
   LAST_RESORT_MS,
+  PLUGIN_END_MS,
 } from '../../fixture.test-limits.ts';
 import {
   filesIn,
@@ -336,6 +337,152 @@ async function until({
 }
 
 /**
+ Waits until a number is written into a file.
+
+ @param file - file holding the number
+
+ @returns the number
+ */
+async function numberIn(file: string,): Promise<number> {
+  await until({
+    so: async function written() {
+      try {
+        /**
+         Text of the file.
+         */
+        const text = await readFile(
+          file,
+          'utf8',
+        );
+        return text.trim() !== '';
+      }
+      catch (error: unknown) {
+        if (!(Error.isError(error,) && ('code' in error)
+          && (error.code === 'ENOENT')))
+          throw error;
+        return false;
+      }
+    },
+    what: `${file} to hold a process number`,
+  },);
+  /**
+   Text of the file.
+   */
+  const text = await readFile(
+    file,
+    'utf8',
+  );
+  return Number(text.trim(),);
+}
+
+/**
+ Whether a process still runs.
+
+ @param pid - process number
+
+ @returns whether signal zero reaches it
+ */
+function processRuns(pid: number,): boolean {
+  try {
+    process.kill(
+      pid,
+      0,
+    );
+    return true;
+  }
+  catch (error: unknown) {
+    if (!(Error.isError(error,) && ('code' in error)
+      && (error.code === 'ESRCH')))
+      throw error;
+    return false;
+  }
+}
+
+/**
+ Waits until a process is gone, and kills it when it is not.
+
+ @param pid - process number
+ */
+async function expectGone(pid: number,): Promise<void> {
+  /**
+   Moment after which the process counts as left behind.
+   */
+  const deadline = Date.now() + PLUGIN_END_MS;
+  while (Date.now() < deadline) {
+    if (!processRuns(pid,))
+      return;
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time
+    await delay(20,);
+  }
+  if (processRuns(pid,)) {
+    try {
+      process.kill(
+        pid,
+        'SIGKILL',
+      );
+    }
+    catch (error: unknown) {
+      if (!(Error.isError(error,) && ('code' in error)
+        && (error.code === 'ESRCH')))
+        throw error;
+    }
+  }
+  throw new Error(`process ${String(pid,)} still runs after ${String(PLUGIN_END_MS,)}ms`,);
+}
+
+/**
+ Starts an exec that runs long enough to be signalled, together with its end.
+
+ @param made - the case
+
+ @returns the running process and a promise of its end
+ */
+async function runningExec(made: Awaited<ReturnType<typeof machineCase>>,) {
+  /**
+   Running exec.
+   */
+  const running = spawn(
+    process.execPath,
+    [
+      CLI_PATH,
+      '--backend',
+      'aws',
+      'exec',
+      'dev',
+      '--',
+      'sleep 600',
+    ],
+    {
+      env: {
+        ...made.env,
+        HOME: made.sandbox.home,
+        PATH: made.sandbox.bin,
+        XDG_CACHE_HOME: join(
+          made.sandbox.home,
+          '.cache',
+        ),
+      },
+    },
+  );
+  /**
+   How it ended, however that was.
+   */
+  const ended = (async function outcome(): Promise<void> {
+    try {
+      await running;
+    }
+    catch (error: unknown) {
+      if (!(error instanceof SubprocessError))
+        throw error;
+    }
+  })();
+  return {
+    child: await running.nodeChildProcess,
+    ended,
+  };
+}
+
+/**
  Starts a create, waits until the stand-in keeps the answer of one operation
  back after it acted, sends a signal and lets the answer go.
 
@@ -466,14 +613,22 @@ await describe({
         expect(second.exitCode,).toBe(0,);
         const calls = await made.calls();
         const names = operations(calls,);
-        expect(names.filter(function isCreate(name,) { return name === 'iam create-role'; },).length,).toBe(2,);
-        expect(names.filter(function isCreate(name,) { return name === 'ec2 create-security-group'; },).length,).toBe(1,);
-        const userData = calls.filter(function isTemplate(call,) { return call[1] === 'create-launch-template'; },)
+        expect(names.filter(function isCreate(name,) {
+          return name === 'iam create-role';
+        },).length,).toBe(2,);
+        expect(names.filter(function isCreateGroup(name,) {
+          return name === 'ec2 create-security-group';
+        },).length,).toBe(1,);
+        const userData = calls.filter(function isTemplate(call,) {
+          return call[1] === 'create-launch-template';
+        },)
           .map(function userDataOf(call,) {
             const data = JSON.parse(call[call.indexOf('--launch-template-data',) + 1] ?? '',) as { readonly UserData: string; };
             return Buffer.from(data.UserData, 'base64',).toString('utf8',);
           },);
-        expect(userData.some(function ninetyMinutes(text,) { return text.includes('OnBootSec=5400',); },),).toBe(true,);
+        expect(userData.some(function ninetyMinutes(text,) {
+          return text.includes('OnBootSec=5400',);
+        },),).toBe(true,);
       },
     },),
     it({
@@ -482,14 +637,20 @@ await describe({
         await using made = await machineCase(worldOf({ fleet: { 'eu-west-1 spot': 'InsufficientInstanceCapacity', }, },),);
         const result = await made.mvm(['create', 'dev',],);
         expect(result.exitCode,).toBe(0,);
-        const fleets = (await made.calls()).filter(function isFleet(call,) { return call[1] === 'create-fleet'; },)
+        const fleets = (await made.calls()).filter(function isFleet(call,) {
+          return call[1] === 'create-fleet';
+        },)
           .map(function regionAndMarket(call,) {
             const capacity = JSON.parse(call[call.indexOf('--target-capacity-specification',) + 1] ?? '',) as { readonly DefaultTargetCapacityType: string; };
             return `${call[call.indexOf('--region',) + 1] ?? ''} ${capacity.DefaultTargetCapacityType}`;
           },);
         expect(fleets,).toEqual(['eu-west-1 spot', 'us-east-1 spot',],);
-        expect((await standInMachines(made.state,)).map(function regionOf(machine,) { return machine.region; },),).toEqual(['us-east-1',],);
-        expect(await filesIn(join(made.state, 'templates', 'eu-west-1',),),).toEqual([],);
+        expect((await standInMachines(made.state,)).map(function regionOf(machine,) {
+          return machine.region;
+        },),).toEqual(['us-east-1',],);
+        expect(
+          await filesIn(join(made.state, 'templates', 'eu-west-1',),),
+        ).toEqual([],);
       },
     },),
     it({
@@ -507,7 +668,9 @@ await describe({
         expect(result.stderr,).toContain('InsufficientInstanceCapacity',);
         expect(result.stderr,).toContain('VcpuLimitExceeded',);
         expect(await standing(made.state,),).toEqual({ machines: [], schedules: [], templates: [], },);
-        expect(await filesIn(join(made.data, 'machines',),),).toEqual([],);
+        expect(
+          await filesIn(join(made.data, 'machines',),),
+        ).toEqual([],);
       },
     },),
     it({
@@ -591,7 +754,9 @@ await describe({
         const result = await made.mvm(CREATE, { MVM_AWS_RETRY_MS: '1000', },);
         const elapsed = Date.now() - started;
         expect(result.exitCode,).toBe(0,);
-        expect(operations(await made.calls(),).filter(function isFleet(name,) { return name === 'ec2 create-fleet'; },).length,).toBe(3,);
+        expect(operations(await made.calls(),).filter(function isFleet(name,) {
+          return name === 'ec2 create-fleet';
+        },).length,).toBe(3,);
         // Two pauses before the fleet and one before the first try to reach the machine.
         expect(elapsed,).toBeGreaterThanOrEqual(3_000,);
       },
@@ -626,7 +791,9 @@ await describe({
         const result = await made.mvm(CREATE,);
         expect(result.exitCode,).toBe(1,);
         expect(result.stderr,).toContain('the AWS sign-in has ended: type `aws sso login',);
-        expect(await filesIn(join(made.data, 'machines',),),).toEqual([],);
+        expect(
+          await filesIn(join(made.data, 'machines',),),
+        ).toEqual([],);
       },
     },),
 
@@ -679,7 +846,9 @@ await describe({
           expect(result.exitCode,).toBe(1,);
           expect(result.stderr,).toContain(words,);
           expect(await standing(made.state,),).toEqual({ machines: states, schedules: [], templates: [], },);
-          expect(await filesIn(join(made.data, 'machines',),),).toEqual([],);
+          expect(
+            await filesIn(join(made.data, 'machines',),),
+          ).toEqual([],);
         },
       },);
     },),
@@ -692,12 +861,16 @@ await describe({
         expect(result.exitCode,).toBe(1,);
         expect(result.stderr,).toContain('a machine named mvm-dev may still stand at AWS and bill',);
         expect(result.stderr,).toContain('mvm --backend aws destroy dev',);
-        expect(await filesIn(join(made.data, 'machines',),),).toEqual(['dev.json',],);
+        expect(
+          await filesIn(join(made.data, 'machines',),),
+        ).toEqual(['dev.json',],);
         await made.rewrite(worldOf(),);
         const destroyed = await made.mvm(['destroy', 'dev',],);
         expect(destroyed.exitCode,).toBe(0,);
         expect(await standing(made.state,),).toEqual({ machines: ['terminated',], schedules: [], templates: [], },);
-        expect(await filesIn(join(made.data, 'machines',),),).toEqual([],);
+        expect(
+          await filesIn(join(made.data, 'machines',),),
+        ).toEqual([],);
       },
     },),
     it({
@@ -771,23 +944,80 @@ await describe({
         const profile = 'a \'b" ;echo %h $(x)';
         await using made = await machineCase(worldOf(),);
         await made.mvm(CREATE, { MVM_AWS_PROFILE: profile, },);
-        const session = (await made.calls()).find(function isSession(call,) { return call[1] === 'start-session'; },) ?? [];
+        const session = (await made.calls()).find(function isSession(call,) {
+          return call[1] === 'start-session';
+        },) ?? [];
         expect(session[session.indexOf('--profile',) + 1],).toBe(profile,);
         expect(session[session.indexOf('--target',) + 1],).toBe('i-00000000000000001',);
         expect(session,).toContain('portNumber=22',);
       },
     },),
     it({
-      name: 'ends an exec when ssh ends, though a process it left holds its stream',
+      name: 'ends the plugin that never ends by itself when ssh ends normally',
       fn: async () => {
         await using made = await machineCase(worldOf(),);
         await made.mvm(CREATE,);
-        await made.rewrite(worldOf({ leavesProcess: true, },),);
+        await made.rewrite(worldOf({ pluginNeverEnds: true, },),);
         const result = await made.mvm(['exec', 'dev', '--', 'echo out; exit 3',],);
         expect(result.exitCode,).toBe(3,);
         expect(result.stdout,).toContain('out',);
-        // The process left behind gives up only when released, so it was still there when mvm answered.
-        expect(await filesIn(made.state,),).not.toContain('holder-ended',);
+        await expectGone(
+          await numberIn(join(made.state, 'plugin.pid',),),
+        );
+      },
+    },),
+    it({
+      name: 'ends the plugin that never ends by itself when ssh gets SIGINT',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        await made.rewrite(worldOf({ pluginNeverEnds: true, },),);
+        const running = await runningExec(made,);
+        const plugin = await numberIn(join(made.state, 'plugin.pid',),);
+        const ssh = await numberIn(join(made.state, 'ssh.pid',),);
+        process.kill(ssh, 'SIGINT',);
+        await running.ended;
+        await expectGone(plugin,);
+      },
+    },),
+    it({
+      name: 'ends the plugin that never ends by itself when ssh gets SIGKILL',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        await made.rewrite(worldOf({ pluginNeverEnds: true, },),);
+        const running = await runningExec(made,);
+        const plugin = await numberIn(join(made.state, 'plugin.pid',),);
+        const ssh = await numberIn(join(made.state, 'ssh.pid',),);
+        process.kill(ssh, 'SIGKILL',);
+        await running.ended;
+        await expectGone(plugin,);
+      },
+    },),
+    it({
+      name: 'ends the plugin that never ends by itself when mvm gets SIGKILL',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        await made.rewrite(worldOf({ pluginNeverEnds: true, },),);
+        const running = await runningExec(made,);
+        const plugin = await numberIn(join(made.state, 'plugin.pid',),);
+        running.child.kill('SIGKILL',);
+        await running.ended;
+        await expectGone(plugin,);
+      },
+    },),
+    it({
+      name: 'ends the plugin that never ends by itself when mvm gets SIGINT',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        await made.rewrite(worldOf({ pluginNeverEnds: true, },),);
+        const running = await runningExec(made,);
+        const plugin = await numberIn(join(made.state, 'plugin.pid',),);
+        running.child.kill('SIGINT',);
+        await running.ended;
+        await expectGone(plugin,);
       },
     },),
     it({
@@ -795,7 +1025,9 @@ await describe({
       fn: async () => {
         await using made = await machineCase(worldOf(),);
         await made.mvm(CREATE,);
-        const bytes = Buffer.from(Array.from({ length: 256, }, function byte(_unused, index,) { return index; },),);
+        const bytes = Buffer.from(Array.from({ length: 256, }, function byte(_unused, index,) {
+          return index;
+        },),);
         const source = join(made.sandbox.home, 'source',);
         const back = join(made.sandbox.home, 'back',);
         await writeFile(source, bytes,);
@@ -874,7 +1106,9 @@ await describe({
         const lines = leftovers.stdout.split('\n',).filter(function notEmpty(line,) {
           return (line !== '') && (line !== 'nothing here was removed');
         },);
-        expect(lines.every(function kept(line,) { return line.startsWith('kept on purpose: ',); },),).toBe(true,);
+        expect(lines.every(function kept(line,) {
+          return line.startsWith('kept on purpose: ',);
+        },),).toBe(true,);
         expect(leftovers.stdout,).toContain('security group mvm-no-inbound (no port open inward) in us-east-1',);
         expect(leftovers.stdout,).toContain('IAM role mvm-machine',);
         expect(leftovers.stdout,).toContain('IAM role mvm-scheduler',);
@@ -893,7 +1127,9 @@ await describe({
         const destroyed = await made.mvm(['destroy', 'dev',],);
         expect(destroyed.exitCode,).toBe(1,);
         expect(destroyed.stderr,).toContain('may still stand and bill',);
-        expect(await filesIn(join(made.data, 'machines',),),).toEqual(['dev.json',],);
+        expect(
+          await filesIn(join(made.data, 'machines',),),
+        ).toEqual(['dev.json',],);
       },
     },),
     it({
@@ -922,7 +1158,9 @@ await describe({
         await using made = await machineCase(worldOf({ noDefaultNetwork: true, },),);
         const result = await made.mvm(CREATE,);
         expect(result.exitCode,).toBe(0,);
-        expect(operations(await made.calls(),),).toContain('ec2 create-default-vpc',);
+        expect(
+          operations(await made.calls(),),
+        ).toContain('ec2 create-default-vpc',);
         const leftovers = await made.mvm(['leftovers',],);
         expect(leftovers.stdout,).toContain('default network in us-east-1, which mvm made',);
       },
@@ -955,6 +1193,98 @@ await describe({
 
     //endregion Listing and ending
 
+    //region Calls
+
+    it({
+      name: 'asks Amazon a fixed set of calls for a create',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        const result = await made.mvm(CREATE,);
+        expect(result.exitCode,).toBe(0,);
+        expect(operations(await made.calls(),).toSorted(),).toEqual([
+          'ec2 create-fleet',
+          'ec2 create-launch-template',
+          'ec2 create-security-group',
+          'ec2 delete-launch-template',
+          'ec2 describe-images',
+          'ec2 describe-instance-types',
+          'ec2 describe-instances',
+          'ec2 describe-regions',
+          'ec2 describe-security-groups',
+          'ec2 describe-spot-price-history',
+          'ec2 describe-vpcs',
+          'iam add-role-to-instance-profile',
+          'iam create-instance-profile',
+          'iam create-role',
+          'iam create-role',
+          'iam get-instance-profile',
+          'iam get-instance-profile',
+          'iam get-role-policy',
+          'iam put-role-policy',
+          'pricing get-products',
+          'scheduler create-schedule',
+          'service-quotas list-service-quotas',
+          'service-quotas list-service-quotas',
+          'ssm start-session',
+          'sts get-caller-identity',
+          'sts get-caller-identity',
+        ],);
+      },
+    },),
+    it({
+      name: 'asks Amazon a fixed set of calls for an exec',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        /**
+         Calls before the exec.
+         */
+        const before = (await made.calls()).length;
+        const result = await made.mvm(['exec', 'dev', '--', 'true',],);
+        expect(result.exitCode,).toBe(0,);
+        expect(operations((await made.calls()).slice(before,),).toSorted(),).toEqual(['ssm start-session',],);
+      },
+    },),
+    it({
+      name: 'asks Amazon a fixed set of calls for a list',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        /**
+         Calls before the list.
+         */
+        const before = (await made.calls()).length;
+        const result = await made.mvm(['list',],);
+        expect(result.exitCode,).toBe(0,);
+        expect(operations((await made.calls()).slice(before,),).toSorted(),).toEqual([
+          'ec2 describe-instances',
+          'ec2 describe-instances',
+          'ec2 describe-regions',
+        ],);
+      },
+    },),
+    it({
+      name: 'asks Amazon a fixed set of calls for a destroy',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        /**
+         Calls before the destroy.
+         */
+        const before = (await made.calls()).length;
+        const result = await made.mvm(['destroy', 'dev',],);
+        expect(result.exitCode,).toBe(0,);
+        expect(operations((await made.calls()).slice(before,),).toSorted(),).toEqual([
+          'ec2 describe-instances',
+          'ec2 terminate-instances',
+          'ec2 wait',
+          'scheduler delete-schedule',
+        ],);
+      },
+    },),
+
+    //endregion Calls
+
     //region Parts
 
     it({
@@ -978,16 +1308,20 @@ await describe({
         expect(refusalKindOfCode('InvalidParameterValue',),).toBe('request',);
         expect(amazonCodeOf('aws iam get-role in us-east-1 exited 254: An error occurred (NoSuchEntity) when calling',),).toBe('NoSuchEntity',);
         expect(amazonCodeOf('did not finish before its deadline',),).toBe('',);
-        expect(kindOfAwsCreateFailure(new AwsSignInError('nobody is signed in',),),).toBe('signed-out',);
-        expect(kindOfAwsCreateFailure(new Error('anything else',),),).toBe('outage',);
+        expect(
+          kindOfAwsCreateFailure(new AwsSignInError('nobody is signed in',),),
+        ).toBe('signed-out',);
+        expect(
+          kindOfAwsCreateFailure(new Error('anything else',),),
+        ).toBe('outage',);
       },
     },),
     it({
       name: 'asks fleets in the order of price and drops what a refusal rules out',
       fn: async () => {
-        const offer = function offer(name: string, regionName: string, usdPerHour: number, vcpus: number,) {
+        function offer(name: string, regionName: string, usdPerHour: number, vcpus: number,) {
           return { market: 'spot' as const, memoryGiB: 16, name, region: regionName, usdPerHour, vcpus, };
-        };
+        }
         const open = [
           offer('a', 'one', 1, 4,),
           offer('b', 'one', 2, 8,),
@@ -995,10 +1329,14 @@ await describe({
           offer('d', 'one', 4, 4,),
         ];
         const turn = nextFleetTurn(open,);
-        expect(turn.offers.map(function nameOf(one,) { return one.name; },),).toEqual(['a', 'b',],);
-        const after = function after(kinds: readonly ('capacity' | 'quota' | 'outage')[],) {
-          return offersAfterRefusal({ kinds, open, turn, },).map(function nameOf(one,) { return one.name; },);
-        };
+        expect(turn.offers.map(function nameOf(one,) {
+          return one.name;
+        },),).toEqual(['a', 'b',],);
+        function after(kinds: readonly ('capacity' | 'quota' | 'outage')[],) {
+          return offersAfterRefusal({ kinds, open, turn, },).map(function nameOf(one,) {
+            return one.name;
+          },);
+        }
         expect(after(['capacity',],),).toEqual(['c', 'd',],);
         expect(after(['quota',],),).toEqual(['c',],);
         expect(after(['outage',],),).toEqual(['c',],);

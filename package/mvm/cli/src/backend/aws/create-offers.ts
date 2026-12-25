@@ -21,7 +21,10 @@ import {
   vcpusArgument,
 } from '../size-request.ts';
 import { AWS_INSTANCE_TYPE_ENV, } from './config.ts';
-import { AwsCreateFailureError, } from './refusal-kinds.ts';
+import {
+  AwsCreateFailureError,
+  type AwsRefusalKind,
+} from './refusal-kinds.ts';
 import {
   offerNames,
   offersWithinLimits,
@@ -42,6 +45,17 @@ import {
  each refusal readable.
  */
 export const TYPES_PER_REQUEST = 10;
+
+/**
+ Hourly price an offer is ordered by, a missing one last.
+
+ @param offer - offer
+
+ @returns its price, or `NO_PRICE_RATE`
+ */
+function hourlyPrice(offer: AwsOffer,): number | typeof NO_PRICE_RATE {
+  return offer.usdPerHour ?? NO_PRICE_RATE;
+}
 
 //region Reading
 
@@ -152,7 +166,9 @@ export async function readAwsCreateOffers({
   /**
    Offers that meet the floors, cheapest first.
    */
-  const offers = reads.flatMap(offersWithinLimits,)
+  const offers = reads.flatMap(function offersOf(read,) {
+    return offersWithinLimits(read,);
+  },)
     .filter(function meets(offer,) {
       return meetsFloors({
         request: floors.request,
@@ -161,9 +177,7 @@ export async function readAwsCreateOffers({
     },)
     .toSorted(byHourlyPrice<AwsOffer>({
       namesOf: offerNames,
-      priceOf: function hourlyPrice(offer,) {
-        return offer.usdPerHour ?? NO_PRICE_RATE;
-      },
+      priceOf: hourlyPrice,
     },),);
   if (offers.length === 0) {
     throw new AwsCreateFailureError({
@@ -256,11 +270,70 @@ export function nextFleetTurn(offers: readonly AwsOffer[],): FleetTurn {
         && ((offer === head) || ((offer.usdPerHour ?? Number.POSITIVE_INFINITY) <= ceiling));
     },)
       .slice(
-        0,
-        TYPES_PER_REQUEST,
+      0,
+      TYPES_PER_REQUEST,
       ),
     region: head.region,
   };
 }
 
 //endregion Turns
+
+/**
+ The offers still open after one request got no machine: a full pool takes its
+ types off, a limit takes every type of that size or more off that market of that
+ region, and an outage the whole region.
+
+ @param kinds - what the refusals say
+
+ @param open - offers open before
+
+ @param turn - the request
+
+ @returns offers open after
+
+ @example
+ ```ts
+ offersAfterRefusal({ kinds: ['outage'], open: offers, turn });
+ ```
+ */
+export function offersAfterRefusal({
+  kinds,
+  open,
+  turn,
+}: {
+  readonly kinds: readonly AwsRefusalKind[];
+  readonly open: readonly AwsOffer[];
+  readonly turn: FleetTurn;
+},): readonly AwsOffer[] {
+  if (kinds.includes('outage',)) {
+    return open.filter(function elsewhere(offer,) {
+      return offer.region !== turn.region;
+    },);
+  }
+  /**
+   Fewest processors the request asked for.
+   */
+  const smallest = Math.min(...turn.offers
+    .map(function vcpusOf(offer,) {
+      return offer.vcpus;
+    },),);
+  /**
+   Whether the refusals name a limit and nothing full.
+   */
+  const limit = kinds.includes('quota',) && (!kinds.includes('capacity',));
+  return open.filter(function stillOpen(offer,) {
+    return (!turn.offers
+      .includes(offer,))
+      && (!(limit && (offer.region === turn.region)
+        && (offer.market === turn.market)
+        && (offer.vcpus >= smallest)));
+  },);
+}
+
+/**
+ Removes the launch templates a create made. One that will not go costs nothing
+ and `leftovers` lists it.
+
+ @param templates - template id of each region
+ */

@@ -77,11 +77,13 @@ function namesAPerson(token: string,): boolean {
   return ((token.length >= PRINCIPAL_ID_LENGTH)
     && PRINCIPAL_ID_PREFIXES.some(function isPrefix(prefix,) {
       return token.startsWith(prefix,);
-    },) && (token.slice(
+    },)
+    && (token.slice(
       0,
       PRINCIPAL_ID_LENGTH,
     )
-      .toUpperCase() === token.slice(
+      .toUpperCase()
+      === token.slice(
         0,
         PRINCIPAL_ID_LENGTH,
       )))

@@ -56,7 +56,19 @@ export type AwsMachineDescription = {
  address and no port open inward, its role, its disk, and that a shutdown from
  inside terminates it.
 
- @param description - the machine
+ @param endsAt - when the machine ends
+
+ @param imageId - image the machine boots
+
+ @param name - machine name without the mvm- prefix
+
+ @param region - region of the machine
+
+ @param requestWord - word of this create
+
+ @param securityGroupId - group of network rules with no port open inward
+
+ @param userData - cloud-init text
 
  @returns the template's id
 

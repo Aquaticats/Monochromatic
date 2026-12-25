@@ -6,6 +6,7 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
@@ -65,6 +66,9 @@ async function terminate(machines: readonly AwsInstance[],): Promise<void> {
     async function endRegion([
       region,
       there,
+    ]: readonly [
+      string,
+      readonly AwsInstance[]
     ],) {
       for (const machine of there)
         l.info(`terminating ${VM_PREFIX}${machine.name} in ${region}`,);
@@ -81,13 +85,12 @@ async function terminate(machines: readonly AwsInstance[],): Promise<void> {
    */
   const failures = settled.flatMap(function failureOf(outcome,) {
     return (outcome.status === 'rejected')
-      ? [(Error.isError(outcome.reason,) ? outcome.reason
-        .message : 'no reason given'),]
+      ? [caughtValueText(outcome.reason,),]
       : [];
   },);
   if (failures.length > 0) {
     throw new Error(
-      `Amazon did not confirm every machine terminated, so one may still stand and bill; run the same destroy again: ${failures.join('; ',)}`,
+      `Amazon did not confirm every machine terminated, so one may still stand and bill; run the same destroy again, and if it still does not confirm end it in the AWS console: ${failures.join('; ',)}`,
     );
   }
 }
@@ -130,7 +133,8 @@ async function removeSchedules({
       schedule: candidate,
     },);
   },),);
-  return stood.filter(Boolean,).length;
+  return stood.filter(Boolean,)
+    .length;
 }
 
 /**
@@ -155,10 +159,11 @@ async function removeLeftTemplates({
   const left = (await awsLaunchTemplates(region,)).filter(function ofName(template,) {
     return template.name
       .slice(
-        0,
-        template.name
-          .lastIndexOf('-',),
-      ) === `${VM_PREFIX}${name}`;
+      0,
+      template.name
+        .lastIndexOf('-',),
+      )
+      === `${VM_PREFIX}${name}`;
   },);
   await Promise.all(left.map(function remove(template,) {
     return deleteLaunchTemplate({
@@ -178,8 +183,7 @@ async function removeLeftTemplates({
  */
 function unreadWords(unread: readonly AwsUnreadRegion[],): string {
   return unread.map(function one(entry,) {
-    return `${entry.region} (${entry.reason
-      .message})`;
+    return `${entry.region} (${entry.reason})`;
   },)
     .join('; ',);
 }
@@ -239,7 +243,8 @@ export async function awsDestroy({
   const searched = ((near.found
     .length
     > 0) && (near.unread
-      .length === 0))
+      .length
+      === 0))
     ? near
     : await searchAwsRegions({
       name: word,
@@ -292,9 +297,10 @@ export async function awsDestroy({
     },
   ),);
   if (searched.unread
-    .length > 0) {
+    .length
+    > 0) {
     throw new Error(
-      `a machine named ${word} may still stand and bill in a region that did not answer: ${unreadWords(searched.unread,)}`,
+      `a machine named ${word} may still stand and bill in a region that did not answer: ${unreadWords(searched.unread,)}; run the same destroy again when the region answers`,
     );
   }
   await removeAwsRecord(word,);
@@ -307,16 +313,18 @@ export async function awsDestroy({
     rl: l,
   },);
   if ((searched.found
-    .length === 0) && (record === NO_AWS_RECORD)
+    .length
+    === 0) && (record === NO_AWS_RECORD)
     && (!hadFolder)
     && removed.every(function none(count,) {
       return count === 0;
     },)) {
-    throw new Error(`no mvm-managed AWS machine named ${word} stands in any enabled region`,);
+    throw new Error(`no mvm-managed AWS machine named ${word} stands in any enabled region: run mvm --backend aws list to see the machines that stand, or mvm --backend aws create ${word} to make one`,);
   }
   l.info(
     (searched.found
-      .length === 0)
+      .length
+      === 0)
       ? `no AWS machine named ${VM_PREFIX}${word} stands any more; what was kept for it is removed`
       : `VM ${word} destroyed: Amazon says terminated`,
   );
@@ -352,9 +360,11 @@ export async function awsDestroyAll(): Promise<void> {
     },);
   },),);
   if (unread.length > 0)
-    throw new Error(`machines may still stand and bill in regions that did not answer: ${unreadWords(unread,)}`,);
+    throw new Error(`machines may still stand and bill in regions that did not answer: ${unreadWords(unread,)}; run the same destroy again when they answer`,);
   // Every region answered, so no record names a machine that still stands.
-  await Promise.all((await awsRecordNames()).map(removeAwsRecord,),);
+  await Promise.all((await awsRecordNames()).map(function forget(name,) {
+    return removeAwsRecord(name,);
+  },),);
 }
 
 //endregion Destroy

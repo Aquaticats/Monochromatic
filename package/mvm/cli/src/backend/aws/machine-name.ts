@@ -37,7 +37,7 @@ export function validateAwsName(name: string,): void {
   if ((name.length > AWS_MAX_NAME_LENGTH) || (!name.split('',)
     .every(isNameCharacter,))) {
     throw new Error(
-      `an AWS machine's name holds lowercase letters, digits and hyphens, at most ${String(AWS_MAX_NAME_LENGTH,)} characters, and "${name}" does not`,
+      `an AWS machine's name holds lowercase letters, digits and hyphens, at most ${String(AWS_MAX_NAME_LENGTH,)} characters, and "${name}" does not: choose another name`,
     );
   }
 }

@@ -73,8 +73,7 @@ export async function awsList(): Promise<readonly VmInfo[]> {
   if (unread.length > 0) {
     throw new IncompleteListingError({
       detail: unread.map(function why(entry,) {
-        return entry.reason
-          .message;
+        return entry.reason;
       },)
         .join('; ',),
       machines: rows,

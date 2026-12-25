@@ -13,7 +13,7 @@ import {
   AWS_SCHEDULER_ROLE,
 } from './machine-settings.ts';
 import { textsOfList, } from './machine-answers.ts';
-import { isRefusedWith, } from './standing-in-account.ts';
+import { isRefusedWith, } from './aws-call-refusals.ts';
 import {
   runAws,
   tellAws,
@@ -21,6 +21,21 @@ import {
 import { VM_PREFIX, } from '../../config.ts';
 
 //region Duration
+
+/**
+ Seconds in one minute.
+ */
+const SECONDS_PER_MINUTE = 60;
+
+/**
+ Seconds in one hour.
+ */
+const SECONDS_PER_HOUR = 3_600;
+
+/**
+ Seconds in one day.
+ */
+const SECONDS_PER_DAY = 86_400;
 
 /**
  Seconds one unit of a duration holds, largest first, which is the order a
@@ -32,15 +47,15 @@ const UNIT_SECONDS: readonly (readonly [
 ])[] = [
   [
     'd',
-    86_400,
+    SECONDS_PER_DAY,
   ],
   [
     'h',
-    3_600,
+    SECONDS_PER_HOUR,
   ],
   [
     'm',
-    60,
+    SECONDS_PER_MINUTE,
   ],
   [
     's',
@@ -178,7 +193,8 @@ export function awsUserData({
     '      Description=mvm ends this machine at its set time',
     '      [Timer]',
     `      OnBootSec=${String(afterSeconds,)}`,
-    `      OnCalendar=${toSeconds(endsAt,).replace(
+    `      OnCalendar=${toSeconds(endsAt,)
+      .replace(
       'T',
       ' ',
     )} UTC`,
@@ -301,7 +317,7 @@ export async function createEndSchedule({
     name,
   },);
   if (!roleArn.endsWith(`/${AWS_SCHEDULER_ROLE}`,))
-    throw new AwsCallError(`the ARN of ${AWS_SCHEDULER_ROLE} could not be told from the instance profile's`,);
+    throw new AwsCallError(`the ARN of ${AWS_SCHEDULER_ROLE} could not be told from the instance profile's: run mvm --backend aws leftovers to see the roles, remove the standing roles in the AWS console, and create again`,);
   await runAws({
     args: [
       'scheduler',

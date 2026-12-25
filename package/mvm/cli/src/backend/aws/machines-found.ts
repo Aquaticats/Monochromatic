@@ -5,6 +5,8 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import {
   instancesOf,
@@ -116,7 +118,10 @@ export async function awsMachinesOfRequest({
  */
 export type AwsUnreadRegion = {
   readonly region: string;
-  readonly reason: Error;
+  /**
+   Why the region did not answer.
+   */
+  readonly reason: string;
 };
 
 /**
@@ -152,27 +157,39 @@ export async function searchAwsRegions({
       region,
     },);
   },),);
+  /**
+   Machines found so far.
+   */
+  const found: AwsInstance[] = [];
+  /**
+   Regions that did not answer.
+   */
+  const unread: AwsUnreadRegion[] = [];
+  for (let index = 0; index < settled.length; index += 1) {
+    /**
+     Outcome of one region.
+     */
+    const outcome = settled[index];
+    if (outcome === undefined)
+      continue;
+    if (outcome.status === 'fulfilled') {
+      found.push(...outcome.value,);
+      continue;
+    }
+    /**
+     Why the region did not answer.
+     */
+    const reason: unknown = outcome.reason;
+    if (!Error.isError(reason,))
+      throw reason;
+    unread.push({
+      reason: caughtValueText(reason,),
+      region: regions[index] ?? 'a region',
+    },);
+  }
   return {
-    found: settled.flatMap(function machinesOfOutcome(outcome,) {
-      return (outcome.status === 'fulfilled') ? outcome.value : [];
-    },),
-    unread: settled.flatMap(function unreadOfOutcome(
-      outcome,
-      index,
-    ): readonly AwsUnreadRegion[] {
-      if (outcome.status === 'fulfilled')
-        return [];
-      /**
-       Why the region did not answer.
-       */
-      const reason: unknown = outcome.reason;
-      if (!Error.isError(reason,))
-        throw reason;
-      return [{
-        reason,
-        region: regions[index] ?? 'a region',
-      },];
-    },),
+    found,
+    unread,
   };
 }
 
