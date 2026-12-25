@@ -515,6 +515,22 @@ fn check_the_trace(
 ) {
     let client_list = allowed_for_the_client();
     let server_list = allowed_for_the_server(&session.kwin.home());
+    // What:     `.iter().any(...)` is "some program in the list is this one".
+    // Why:      A record that holds no start of the two programs, or nothing a client opened, saw nothing,
+    //           and would pass every check below as if nothing had happened.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!traced.programsRun.includes(CLIENT)) wrong.push('the trace saw no client');
+    // ```
+    for expected in [picker_in_the_session::CLIENT_PROGRAM, picker_in_the_session::SERVER_PROGRAM] {
+        if !traced.programs_run.iter().any(|program| return program == expected) {
+            wrong.push(format!("the record of the traced links holds no start of {expected}, so it saw too little"));
+        }
+    }
+    if traced.links.iter().any(|link| return link.client.is_empty()) {
+        wrong.push("the record holds no file a traced client opened, so it saw too little".to_owned());
+    }
     // `.iter().enumerate()` walks the links with their numbers.
     for (number, link) in traced.links.iter().enumerate() {
         let client = format!("traced link {}: the client", number + 1);
