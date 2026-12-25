@@ -36,10 +36,11 @@ import {
   readGcloudPriceList,
   type GcloudPriceListRead,
 } from '../price-lists/gcloud-price-list.ts';
+import { meetsFloors, } from '../offer-order.ts';
+import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
   bootDiskTypeForMachineType,
   GCLOUD_MACHINE_TYPE_ENV,
-  gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
 } from './config.ts';
 import { keptMachineTypesDir, } from './kept-machine-types-file.ts';
@@ -53,7 +54,6 @@ import { resolveGcloudZones, } from './zones.ts';
 import {
   byPinnedPrice,
   candidateOf,
-  meetsFloors,
   namedCandidate,
   NO_CANDIDATE,
   typesByZone,
@@ -275,7 +275,7 @@ export async function gcloudSizes({
   /**
    Architecture the selected image requires.
    */
-  const architecture = gcloudImageArchitectureOf(image,);
+  const architecture = imageArchitectureOf(image,);
   for (const zone of zones) {
     for (const type of grouped.get(zone,) ?? []) {
       if (((type.architecture ?? 'X86_64').toUpperCase() !== architecture)

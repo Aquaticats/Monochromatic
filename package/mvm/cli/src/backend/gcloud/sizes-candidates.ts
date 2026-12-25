@@ -6,7 +6,7 @@
  */
 
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
-import type { SizeRequest, } from '../size-request.ts';
+import { byHourlyPrice, } from '../offer-order.ts';
 import {
   bootDiskTypeForMachineType,
   NO_PRICE_ROW,
@@ -115,67 +115,6 @@ export function candidateOf({
 }
 
 /**
- Whether a machine type meets the floors in effect.
-
- @param type - machine type to test
-
- @param request - floors in effect; an absent floor constrains nothing
-
- @returns whether both present floors are met
-
- @example
- ```ts
- meetsFloors(type, { memoryGiB: 8, vcpus: 4 });
- ```
- */
-export function meetsFloors({
-  request,
-  type,
-}: {
-  readonly request: SizeRequest;
-  readonly type: GcloudMachineType;
-},): boolean {
-  if ((request.vcpus !== undefined) && (type.vcpus < request.vcpus))
-    return false;
-  if ((request.memoryGiB !== undefined) && (type.memoryGiB < request.memoryGiB))
-    return false;
-  return true;
-}
-
-/**
- Orders two candidates by size: vCPUs, then memory, then machine type name, then
- zone.
-
- @param left - first candidate
-
- @param right - second candidate
-
- @returns a negative value, zero or a positive value in ascending size order
-
- @example
- ```ts
- compareBySize({ left: bigger, right: smaller });
- ```
- */
-export function compareBySize({
-  left,
-  right,
-}: {
-  readonly left: GcloudCandidate;
-  readonly right: GcloudCandidate;
-},): number {
-  if (left.vcpus !== right.vcpus)
-    return left.vcpus - right.vcpus;
-  if (left.memoryGiB !== right.memoryGiB)
-    return left.memoryGiB - right.memoryGiB;
-  if (left.machineType !== right.machineType)
-    return left.machineType
-      .localeCompare(right.machineType,);
-  return left.zone
-    .localeCompare(right.zone,);
-}
-
-/**
  Orders candidates cheapest first by the pinned spot rate, with unpriced
  candidates after every priced one and sorted by size.
 
@@ -190,42 +129,18 @@ export function byPinnedPrice(): (
   left: GcloudCandidate,
   right: GcloudCandidate,
 ) => number {
-  return function compare(
-    left,
-    right,
-  ) {
-    if ((left.priceRow
-      ?.spotUsdPerHour
-      !== undefined) && (right.priceRow
-        ?.spotUsdPerHour
-        !== undefined)) {
-      if (left.priceRow
-        .spotUsdPerHour
-        !== right.priceRow
-          .spotUsdPerHour) {
-        return left.priceRow
-          .spotUsdPerHour
-          - right.priceRow
-            .spotUsdPerHour;
-      }
-      return compareBySize({
-        left,
-        right,
-      },);
-    }
-    if (left.priceRow
-      ?.spotUsdPerHour
-      !== undefined)
-      return -1;
-    if (right.priceRow
-      ?.spotUsdPerHour
-      !== undefined)
-      return 1;
-    return compareBySize({
-      left,
-      right,
-    },);
-  };
+  return byHourlyPrice<GcloudCandidate>({
+    namesOf: function typeThenZone(candidate,) {
+      return [
+        candidate.machineType,
+        candidate.zone,
+      ];
+    },
+    priceOf: function spotRate(candidate,) {
+      return candidate.priceRow
+        ?.spotUsdPerHour;
+    },
+  },);
 }
 
 //endregion Candidates

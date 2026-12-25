@@ -28,10 +28,10 @@ import {
   type SizeRequest,
 } from '../size-request.ts';
 import type { CreatedMachine, } from '../types.ts';
+import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
   GCLOUD_BOOT_DISK_SIZE_GB,
   GCLOUD_MACHINE_TYPE_ENV,
-  gcloudImageArchitectureOf,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
   validateGcloudName,
@@ -250,7 +250,7 @@ export async function gcloudCreate({
         zones,
       },);
       return await chooseGcloudCreatePlan({
-        architecture: gcloudImageArchitectureOf(image,),
+        architecture: imageArchitectureOf(image,),
         named,
         ...((provisioningModel === undefined) ? {} : { model: provisioningModel, }),
         overrideOptions,
