@@ -174,6 +174,7 @@ const SPEED_HELPER_MARKERS = [
   'expectWithinTimesOfControl',
   'timeAProgramRun',
   'expectAnswerWithinTimesOfDoingNothing',
+  'expectBuiltPageWithinTimesOfAnEmptyOne',
   'expectExtensionWithinTimesOfAnEmptyOne',
   'expectToolListWithinTimesOfAnEmptyServer',
   'runPostingProgram',
