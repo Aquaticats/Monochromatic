@@ -43,6 +43,8 @@ import { HANG_LIMIT_MS, } from './fixture.test-limits.ts';
 
  The auto provider's folder is included because it loads the providers it asks, which a command
  naming one concrete backend never asks.
+ `auto` itself loads them all on purpose: on 2026-12-25 that took about 0.15 s longer than loading
+ Google Cloud's alone, and a command under `auto` takes seconds.
  */
 const PROVIDER_BACKEND_FOLDERS: ReadonlySet<string> = new Set([
   'asks-each-place-in-turn',
