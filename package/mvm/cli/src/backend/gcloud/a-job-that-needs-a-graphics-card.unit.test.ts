@@ -26,6 +26,7 @@ import {
 import {
   chooseGcloudCreatePlan,
   describeGcloudCreate,
+  GCLOUD_DATA_DIR_ENV,
   gcloudCreateArgs,
   providersWithoutTheNeed,
   refuseANeedTheProviderLacks,
@@ -487,6 +488,31 @@ await describe({
         await using sandbox = await createSandbox({},);
         await writePriceList({ sandbox, },);
         /**
+         Directory holding a stand-in host keypair, so no `ssh-keygen` runs.
+         */
+        const keys = join(
+          sandbox.state,
+          'gcloud-host',
+        );
+        await mkdir(
+          keys,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            keys,
+            'id_ed25519',
+          ),
+          'stand-in private key; no ssh reads it\n',
+        );
+        await writeFile(
+          join(
+            keys,
+            'id_ed25519.pub',
+          ),
+          'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey mvm-stand-in\n',
+        );
+        /**
          World holding one running mvm machine with the account's one card.
          */
         const holderName = 'mvm-gp-android';
@@ -539,6 +565,7 @@ await describe({
           cwd: sandbox.home,
           env: {
             ...gcloudEnv({ state, },),
+            [GCLOUD_DATA_DIR_ENV]: keys,
             HOME: sandbox.home,
           },
           sandbox,
