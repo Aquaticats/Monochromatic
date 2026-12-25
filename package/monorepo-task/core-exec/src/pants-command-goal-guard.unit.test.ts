@@ -124,13 +124,13 @@ const CHOSEN_STATUS = 7;
 const NOT_FOUND_STATUS = 127;
 
 /**
- How many times as long as a direct start of the stand-in a start through the guard may take. Measured on 2026-12-24 on
- the development computer, with its usual other work running: medians of 15 and of 30 pairs between 3.1 and 4.5. A start
- through the guard is a Node start that strips types, two `env` and the stand-in; this is a little under twice the
- highest of those medians, so it fails for a guard that waits, starts another Node, or reads far more than the folders of
- the named targets.
+ How many times as long as a direct start of the stand-in a start through the guard may take. Measured on 2026-12-24:
+ medians of 15 pairs between 3.1 and 5.5 on the development computer with its usual other work running, single pairs up
+ to 15, and 4.1 on a GitHub runner (run 51700023453). A start through the guard is a Node start that strips types, then
+ the stand-in. This is under twice the highest median, so it fails for a guard that waits, or that reads far more than
+ the folders of the named targets.
  */
-const MOST_TIMES_A_DIRECT_START = 8;
+const MOST_TIMES_A_DIRECT_START = 10;
 
 /**
  How many pairs the timing case takes turns for.
