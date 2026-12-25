@@ -453,14 +453,15 @@ export async function awsRunCommitCase({
   },);
   // The setup phase initializes the checkout itself, so an empty `.git` from
   // the stand-in would read as an already initialized repository.
-  await rm(
-    join(
-      guest.folder,
-      RUN_COMMIT_REPOSITORY_DIR,
-      '.git',
-    ),
-    { force: true, recursive: true, },
+  /**
+   Empty git directory the stand-in prepared.
+   */
+  const guestGitDirectory = join(
+    guest.folder,
+    RUN_COMMIT_REPOSITORY_DIR,
+    '.git',
   );
+  await rm(guestGitDirectory, { force: true, recursive: true, },);
   /**
    Worktree and pushed commit.
    */
@@ -469,12 +470,18 @@ export async function awsRunCommitCase({
     commit,
     work,
   } = await prepareWorktree(sandbox,);
+  /**
+   Folder the guest's checkout phase puts on its PATH before `node_modules`.
+   */
+  const guestGitFolder = join(
+    guest.folder,
+    RUN_COMMIT_REPOSITORY_DIR,
+    'node_modules',
+    '.bin',
+  );
+  await mkdir(guestGitFolder, { recursive: true, },);
   await writeFile(
-    join(
-      guest.folder,
-      'bin',
-      'git',
-    ),
+    join(guestGitFolder, 'git',),
     guestGitScript(bare,),
     { mode: 0o755, },
   );

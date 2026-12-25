@@ -110,14 +110,8 @@ async function awsOutputOf({
  ```
  */
 type FirstPullWay =
-  | {
-    readonly bytes: Buffer;
-    readonly why?: undefined;
-  }
-  | {
-    readonly bytes?: undefined;
-    readonly why: string;
-  };
+  | { readonly bytes: Buffer }
+  | { readonly why: string };
 
 /**
  Copies the file as root into a folder the login account may read, fetches it
@@ -248,7 +242,7 @@ export async function pullFileFromAwsMachine({
     name,
     rl,
   },);
-  if (first.bytes !== undefined)
+  if ('bytes' in first)
     return first.bytes;
   rl.warn(`could not copy ${guestPath} by root and fetch it with scp, so root reads it over SSH (this way holds the whole file as one text and ends at about 400 MB): ${first.why}`,);
   try {
