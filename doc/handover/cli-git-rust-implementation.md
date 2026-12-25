@@ -308,9 +308,11 @@ Still open:
   This session keeps its own comparison until that command is on `main`.
 - **Being written beside it**,
   needed by no release:
-  - the tests of `mvm` hold on a busy computer:
-    read,
-    being merged (`test/mvm-cli-tests-hold-on-a-busy-computer`);
+  - a `run-commit` on `local-beam-gcloud` goes on to Beam when Google is full
+    ([issue 7297](https://github.com/Aquaticats/Monochromatic/issues/7297));
+  - a red check of the gate stops no other check
+    (`fix/git-policy-cli-container-tests-one-red-check-of-the-gate-stops-no-other`):
+    one cut off the tests of the mutation package after 20 minutes on 2026-12-24;
   - the tests of the Pi driver are on `main` and wait for the job on GitHub to link Node and name the missing wrapper;
   - a machine that `mvm` makes for one command gets an end the provider enforces
     ([issue 7296](https://github.com/Aquaticats/Monochromatic/issues/7296)):
