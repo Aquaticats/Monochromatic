@@ -444,6 +444,60 @@ and `music-player` takes any number of songs and folders there.
   and gives the bus name up as the first step of its quit.
   A start without songs is still a player of its own.
   The caller's activation token is passed to the running player and not used yet.
+- On macOS Finder does not start a second program:
+  it sends `application:openURLs:` to the running app's delegate.
+  `macos/Info.plist` declares the player's audio document types and folders
+  with `LSHandlerRank` `Alternate` (Written by Claude),
+  so Finder's Open With and a drop on the Dock icon offer the running player;
+  `src/playback_tests.rs` keeps the plist's types equal to `AUDIO_EXTENSIONS`.
+  The plist refers only to types macOS itself declares:
+  macOS already maps `.flac` to `org.xiph.flac` and `.ogg`,
+  `.oga` and `.opus` to
+  `org.xiph.ogg-audio`,
+  so no imported type is declared.
+  After Slint makes its event loop and before the app runs,
+  `songs_from_a_later_start::listen_for_files_opened_in_finder` (Written by Claude)
+  adds the method to winit's delegate class through
+  [`opened-files`](../../opened-files/core-rust/README.md);
+  the method hands the file addresses' path bytes to the same delivery state as on Linux,
+  so a song,
+  a folder,
+  spaces,
+  non-ASCII letters and non-UTF-8 names arrive as paths.
+  If winit's class or the delegate is not there under that name,
+  the player starts as today and logs one line.
+  A trial on a GitHub `macos-15` runner (macOS 15.8.3,
+  2026-12-25,
+  Written by Claude)
+  built and ad-hoc signed the bundle,
+  installed it in `/Applications` and registered it with `lsregister`.
+  `open -a` while closed and while running,
+  three songs at once,
+  a folder,
+  one song from each of two folders,
+  a name with spaces,
+  an umlaut and CJK letters,
+  and `open <song>` without `-a` after the runner set the default WAV handler
+  all reached the player through `application:openURLs:`;
+  `lsregister -dump` listed the claimed audio and folder UTIs and their `Alternate` rank.
+  Two pictures from that trial are beside the plan:
+  [a song opened while closed](../design/mac-opens-songs-one-song.png) and
+  [one song from each of two folders](../design/mac-opens-songs-common-folder.png);
+  both show only the player and the invented names.
+  The runner had no sound device:
+  the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
+  and the window shows `No sound output` while the chosen song is still selected and
+  `now playing emitted` names it.
+  A song with `ü` in its name was chosen and then let go again:
+  macOS hands the letter over in two parts,
+  the disk stores it as one,
+  and the player compares names byte by byte.
+  Not yet shown on the Mac:
+  Finder itself with a signed and notarized bundle,
+  a drop on the Dock icon,
+  and the privacy question for a song in Downloads,
+  Desktop or Documents;
+  the steps are in the plan's list under "macOS".
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
