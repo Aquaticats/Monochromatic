@@ -114,16 +114,12 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
 
 ## Main is red and does not say why
 
-- **One check was red in the newest finished run on `main`** (51690219096,
-  2026-12-24T18:58-05:00):
-  the container start sites test,
-  repaired after that commit.
-  The other 34 passed,
-  the `cargo-shadow` suite and the Android app among them.
-  Run 51699631507 holds that repair and is red for another reason:
-  287 link-style errors in one new research page,
-  repaired in `git log -- doc/research/prior-art-for-a-local-secret-store-2026-12-24.md`.
-  The first run that holds both repairs has not finished.
+- **The checks `main` had on the afternoon of 2026-12-24 are repaired**:
+  run 51699631507 passed all of them but the lint of one research page,
+  whose 287 links are mended since (`git log -- doc/research/prior-art-for-a-local-secret-store-2026-12-24.md`).
+  Run 51706823465 is the first with this evening's new checks,
+  the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
+  and shows the packages listed on this page red.
 - **Every push run on `main` checks the whole tree**,
   more than an hour each,
   because no check finds the record of its last pass
