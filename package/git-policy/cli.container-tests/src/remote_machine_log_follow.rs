@@ -196,7 +196,8 @@ pub fn follow_guest_log_with(
             || return Ok(read_page(from_line)),
             now,
             |page: &PageRead| return page.missing_machine_words.clone(),
-        )?;
+        )
+        .map_err(|refusal| return RentedMachineError::new(refusal.message().to_owned()))?;
         let read: PageRead = match look {
             MachineAnswer::Answered(page) => page,
             MachineAnswer::Gone {

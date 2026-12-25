@@ -22,6 +22,7 @@ use git_policy_cli_container_tests::guest_script_step_ending::GuestHostCommandRe
 use git_policy_cli_container_tests::guest_script_time_bounds::POLL_INTERVAL_MS;
 use std::cell::Cell;
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::fs;
 use std::path::PathBuf;
 
@@ -52,9 +53,8 @@ fn detached_wait_against(
         name: String::from("mvm-rk-add-suite-147"),
         log_dir: String::from("/logs"),
     };
-    let queue: RefCell<Vec<GuestHostCommandOutcome>> = RefCell::new(answers);
+    let queue: RefCell<VecDeque<GuestHostCommandOutcome>> = RefCell::new(answers.into());
     let asked: Cell<usize> = Cell::new(0);
-    let calls: RefCell<Vec<GuestHostCommandRequest>> = RefCell::new(Vec::new());
     let clock: Cell<i64> = Cell::new(1_700_000_000_000);
     let waits: RefCell<Vec<i64>> = RefCell::new(Vec::new());
     let mut last_line = |call_chosen: &GuestChosen, file: &str| {
@@ -63,19 +63,18 @@ fn detached_wait_against(
             call_chosen,
             file,
             &words,
-            |request: &GuestHostCommandRequest| {
-                calls.borrow_mut().push(request.clone());
+            |_request: &GuestHostCommandRequest| {
                 asked.set(asked.get().saturating_add(1));
-                let next: Option<GuestHostCommandOutcome> = queue.borrow_mut().pop();
-                let answer: GuestHostCommandOutcome = match next {
-                    Some(outcome) => outcome,
+                let next: Option<GuestHostCommandOutcome> = queue.borrow_mut().pop_front();
+                let scripted: GuestHostCommandOutcome = match next {
+                    Some(answer) => answer,
                     None => {
                         return Err(GuestScriptRefusal::guest_driver(String::from(
                             "the stand-in mvm ran out of answers",
                         )));
                     }
                 };
-                return Ok(answer);
+                return Ok(scripted);
             },
             &mut now,
         );
@@ -88,7 +87,7 @@ fn detached_wait_against(
         waits.borrow_mut().push(milliseconds);
         clock.set(clock.get() + milliseconds);
     };
-    let outcome: Result<String, GuestScriptRefusal> = await_detached_guest_script(
+    let result: Result<String, GuestScriptRefusal> = await_detached_guest_script(
         &chosen,
         "step10-wrapper-build.log",
         1_000_000_000,
@@ -97,7 +96,7 @@ fn detached_wait_against(
         &mut now,
         &mut wait,
     );
-    return (outcome, asked.get(), waits.into_inner());
+    return (result, asked.get(), waits.into_inner());
 }
 
 #[test]
