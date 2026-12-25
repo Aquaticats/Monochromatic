@@ -214,14 +214,23 @@ await describe({
         const folder = await realpath(scratch.path,);
         const file = join(folder, 'file',);
         await writeFile(file, 'kept\n',);
+        /**
+         Any number of looks: how often a shell looks at the file it redirects from is its own affair.
+         */
+        const anyLook = JSON.stringify({
+          under: folder,
+          stats: 'any',
+        },);
         const starting = async (script: string,) => await runProgram({
           args: [
             '--folder',
             folder,
             '--must-open',
             file,
+            '--allow',
+            anyLook,
             '--starts',
-            'cat',
+            'true',
             '--',
             '/usr/bin/sh',
             '-c',
@@ -231,13 +240,15 @@ await describe({
           ],
           input: '',
         },);
-        expect((await starting('/usr/bin/cat "$1"; true',)).status,).toBe(0,);
-        expect((await starting('/usr/bin/cat "$1"; /usr/bin/cat /dev/null; true',)).errorText,)
-          .toContain('started cat, which the job does not need',);
-        expect((await starting('/usr/bin/cat "$1"; /usr/bin/true; true',)).errorText,)
-          .toContain('started /usr/bin/true, which the job does not need',);
-        expect((await starting('read -r kept < "$1"',)).errorText,)
-          .toContain('never started cat',);
+        // The shell opens the file itself and the started program touches nothing that is counted,
+        // since how a program such as `cat` reads a file differs between systems.
+        expect((await starting(': < "$1"; /usr/bin/true; :',)).status,).toBe(0,);
+        expect((await starting(': < "$1"; /usr/bin/true; /usr/bin/true; :',)).errorText,)
+          .toContain('started true, which the job does not need',);
+        expect((await starting(': < "$1"; /usr/bin/true; /usr/bin/false; :',)).errorText,)
+          .toContain('started /usr/bin/false, which the job does not need',);
+        expect((await starting(': < "$1"',)).errorText,)
+          .toContain('never started true',);
       },
     },),
     it({
