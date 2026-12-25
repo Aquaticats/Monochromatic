@@ -103,6 +103,20 @@ await describe({
         },),
 
         it({
+          name: 'reads an astral CJK code point at the left boundary',
+          fn: async () => {
+            expect(joinTokens(['\u{20000}', '我',],),).toBe('\u{20000}我',);
+          },
+        },),
+
+        it({
+          name: 'treats an unpaired trailing surrogate as non-CJK',
+          fn: async () => {
+            expect(joinTokens(['a\u{DC00}', '我',],),).toBe('a\u{DC00} 我',);
+          },
+        },),
+
+        it({
           name: 'returns empty string for an empty list',
           fn: async () => {
             expect(joinTokens([],),).toBe('',);

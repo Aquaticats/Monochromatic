@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T15:49-05:00.
+as of 2026-12-25T16:07-05:00.
 
 With a writer:
 
@@ -56,17 +56,8 @@ With a writer:
   and both old defects turn them red;
   a writer clears what Oxlint finds in the four packages
   and why it hung on `test-support`.
-- `test/multi-the-time-of-each-small-library-grows-with-its-work`:
-  growth tests for eight small libraries.
-  They found that the shared `kv-store` got slower the fuller it was
-  (twice the entries took nearly four times as long),
-  which is mended,
-  and that nested phrases of `i18n-compose` take the square of their depth,
-  which stays a known red.
-  Lands when its last run on GitHub is green.
 - speed tests,
   one writer for each group:
-  seven more commands in TypeScript,
   six more packages in Rust,
   six more small libraries,
   five commands and watchers,
@@ -80,14 +71,10 @@ With a writer:
   which ended most restarts;
   four are left (run 51841068519),
   and a writer measures what still changes.
-- `fix/forbidden-strings-cli-fuzz-the-reference-knows-one-path-under-two-spellings`:
-  in that same run libFuzzer reported its first crash,
+  That run also brought libFuzzer's first crash,
   in the check and not in the scanner:
-  the scanner refuses `foo` and `./foo` in one list as one path,
-  on purpose,
-  and the check's own reference did not know that.
-  Until both land,
-  `forbidden-strings/cli.fuzz:smoke` can end the night red.
+  its own reference did not know that `foo` and `./foo` are one path.
+  It does since 2026-12-25T16:05-05:00.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -172,10 +159,6 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     (on `main` since 2026-12-25T15:25-05:00),
     and what is left are `js-sys` and the `wasm-bindgen` family,
     younger than the minimum release age until 2026-12-25T16:22-05:00;
-  - the browser picker:
-    two tests of its desktop entry,
-    three files over 300 lines of code,
-    and 36 places `rustfmt` would change in the hidden KWin session;
   - the music player:
     one test of its reader for slow drives,
     one of 2,624 Android tests,
@@ -188,8 +171,11 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   - two files of the Git wrapper over 300 lines of code.
   Mended on `main` since that run started:
   the test of the `cargo-shadow` suite's stop signal (15:19),
-  the comparison program of the start-time tests (15:22)
-  and the ledger of container starts (15:25).
+  the comparison program of the start-time tests (15:22),
+  the ledger of container starts (15:25),
+  and everything of the browser picker and the hidden KWin session
+  (15:50,
+  green in run 51843168633 before the merge).
 - **A whole push run of `main` takes 35 minutes** (51828763379),
   where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
   What it waits for,
@@ -325,18 +311,23 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **72 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **52 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
-  another package's test covers it (58),
-  or nothing in it takes time (34).
+  another package's test covers it (59),
+  or nothing in it takes time (39).
   Which package needs which test is in [the audit](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md).
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **Nested phrases of `i18n-compose/core` take the square of their depth**,
+  because the joined text is copied whole at each level to read its last character.
+  Its test of 2026-12-25 measures a depth no page reaches
+  and holds the known behavior,
+  so it says when that changes.
 - **Three commands load modules at each start that they do not use**
   (15 to 23 times an empty Node program,
   by their tests of 2026-12-25).
