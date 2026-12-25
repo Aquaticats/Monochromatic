@@ -1749,6 +1749,58 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop opens songs named from outside, 2026-12-25
+
+- **Asked:**
+  to let the desktop player take any number of songs and folders from a file manager,
+  open the folder that holds them all,
+  and leave the person's own folder and place alone.
+- **Time:**
+  five hours and 50 minutes in two parts,
+  much of it waiting for rented machines.
+- **Done:**
+  split the rule for the common folder into a crate of its own with a table of cases for Android,
+  asked each drive on its own thread,
+  showed 16 rules failing without their line,
+  and measured what opening a whole home folder costs.
+- **Report against diff:**
+  held.
+  It named what it had decided itself,
+  each open to a veto.
+- **Found by the session:**
+  two comments that described older code,
+  and two conflicts with `main`.
+- **Rounds:**
+  two.
+
+### How Windows gets to know the player, 2026-12-25
+
+- **Asked:**
+  to try every way by which Windows learns the player's name and file types,
+  to compare them,
+  and to draft the question to the owner;
+  later also to look at less motion with the real setting.
+- **Time:**
+  two hours and 36 minutes,
+  ended by itself.
+- **Done:**
+  installed Windows 11 on a rented host,
+  tried an installer,
+  the registry,
+  two kinds of packages,
+  winget and scoop,
+  each put in and taken out again,
+  and found that a plain shortcut is enough for the name in the media panel.
+  Less motion passed all five points in Windows' own Settings.
+- **Report against diff:**
+  held.
+  It lists what it did not try.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  with the look at less motion added on the way.
+
 ### The round button at the deck's usual place on Android, 2026-12-25
 
 - **Asked:**
@@ -7565,3 +7617,97 @@ which did the same for the container tests.
   which is now looked into on its own.
 - **Rounds:**
   one.
+
+### A late helper keeps a worktree add on the quick way, 2026-12-25
+
+- **Asked:**
+  a helper process that answers late is waited for,
+  instead of the add going over to Git's own slow checkout.
+- **Time:**
+  117 minutes,
+  a restart of the harness included;
+  695,658 tokens.
+- **Done:**
+  the deadline of 100 milliseconds is gone,
+  a line says every 15 seconds what is waited for,
+  and a second place that left the quick way was found and closed.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it listed every other deadline between the add and its helpers and what each does today,
+  which nobody had asked for and which is useful.
+  Nothing ran on a real ZFS add,
+  which it says twice.
+- **Rounds:**
+  one.
+
+### A file only root may read comes back from Google, 2026-12-25
+
+- **Asked:**
+  find why `run-commit --pull` said that a file which was there is not,
+  and bring it back.
+- **Time:**
+  120 minutes,
+  a restart of the harness included;
+  471,431 tokens.
+- **Done:**
+  everything that was asked,
+  shown on real machines with equal hashes for small and large files.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it corrected two statements of the issue it was given,
+  with what it had looked at.
+  Two of its attempts on a kept template ended at a disk limit,
+  and it says that this case is not shown.
+- **Rounds:**
+  one.
+
+### A worktree add goes on when a tracked link is missing, 2026-12-25
+
+- **Asked:**
+  let `git worktree add` finish when a link that Git tracks is missing in the main checkout.
+- **Time:**
+  132 minutes,
+  a restart of the harness included;
+  578,481 tokens.
+- **Done:**
+  that,
+  a link that became a file and the other way round,
+  and a tracked folder that is gone,
+  which nobody had asked for and which refused every add as well.
+  Shown with real ZFS clones,
+  88 of 88 tests.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it named six files without a row in the layout list;
+  its base was older,
+  and the release has all six rows.
+  It says of one guard that it did not take it out to see its tests fail.
+- **Rounds:**
+  one.
+
+### An add asks Git once for the untracked files, 2026-12-25
+
+- **Asked:**
+  answer several questions of a worktree add from one listing of Git instead of a listing for each.
+- **Time:**
+  79 minutes;
+  696,046 tokens.
+- **Done:**
+  three questions start no Git any more,
+  shown with counts;
+  the count for a real ZFS add is expected from the code and not measured,
+  which it says.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it built what the brief said although its own measurement showed that this saves only half,
+  and put that first in its report with the other way beside it.
+  It worked on another writer's rented machine by mistake for a while,
+  replaced the source there,
+  and then counted none of those runs.
+- **Rounds:**
+  one,
+  and a second by a Pi writer for the other way.
