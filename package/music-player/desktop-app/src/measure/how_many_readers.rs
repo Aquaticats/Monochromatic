@@ -90,13 +90,15 @@ impl ReaderCount {
     pub(crate) fn new(most: usize) -> ReaderCount {
         // What:     a record literal; `most.max(1)` is at least one.
         // Why:      Without any reader nothing would ever be measured.
+        let arm: String = std::env::var("MP_ARM").unwrap_or_default();
+        let fixed: usize = arm.strip_prefix("fixed").and_then(|rest| return rest.parse().ok()).filter(|_| return most == 32).unwrap_or(0);
         return ReaderCount {
             most: most.max(1),
-            kept: 1,
+            kept: fixed.max(1),
             rate: 0.0,
             trial: Trial::Kept,
             doubling: true,
-            rest: 0,
+            rest: if fixed > 0 { u32::MAX } else { 0 },
             rates_jump: false,
             up_next: true,
         };

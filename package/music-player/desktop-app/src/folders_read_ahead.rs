@@ -484,6 +484,17 @@ impl Shared {
             // `as f64` turns the whole number into a floating one.
             let rate: f64 = questions.answers as f64 / elapsed.as_secs_f64();
             let next: usize = questions.count.next(rate);
+            if std::env::var_os("MP_TRACE").is_some() {
+                eprintln!(
+                    "TRACE win ms={} answers={} needed={} rate={:.2} next={} askers={}",
+                    elapsed.as_millis(),
+                    questions.answers,
+                    needed,
+                    rate,
+                    next,
+                    questions.askers,
+                );
+            }
             tracing::debug!(at_once = next, rate, "folders asked at once");
         }
         self.new_window(questions);

@@ -195,7 +195,7 @@ export async function mountNetwork(
         '//127.0.0.1/imitated',
         '/mnt/n',
         '-o',
-        'guest,vers=3.1.1',
+        `guest,vers=3.1.1${process.env.MP_CIFS_OPTIONS ? `,${process.env.MP_CIFS_OPTIONS}` : ''}`,
       ],
     },);
   }
