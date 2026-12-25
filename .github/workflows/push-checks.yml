@@ -1096,7 +1096,7 @@ jobs:
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The components the heavy Linux checks carried as one job, kept here so that the cargo suites below run on the same
@@ -1311,7 +1311,7 @@ jobs:
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The linter's semantic rule reads the standard library source and refuses to install the component itself, so the
@@ -1376,7 +1376,7 @@ jobs:
           fetch-depth: 1
       - name: Install the system prerequisites the Rust builds read
         run: |
-          sudo apt-get update
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
 # The wrapper fuzz sidecar's type check is a Clippy run, which the replaced git-policy-cli-fuzz.yml installed with

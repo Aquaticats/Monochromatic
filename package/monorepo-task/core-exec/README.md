@@ -3752,6 +3752,70 @@ which is the case this guard is written for.
 [reuse]: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
 [github-merge-keys]: https://github.com/orgs/community/discussions/185877
 
+### The apt-get update check the lint step runs
+
+The GitHub Ubuntu runner images carry package-list files of other vendors in `/etc/apt/sources.list.d`.
+`packages.microsoft.com` answered 403 at `apt-get update` from 2026-12-12 to 2026-12-16 and failed jobs that installed
+nothing from it
+([the audit record][tests-red-audit]).
+Every `apt-get update` of the workflows,
+composite actions and CI programs therefore asks only Ubuntu's own package
+list,
+`/etc/apt/sources.list.d/ubuntu.sources` on the Ubuntu runner image.
+
+The options live in one place,
+`src/apt-get-update-arguments-for-ubuntu-package-lists.ts`:
+`Dir::Etc::sourcelist` names
+Ubuntu's list,
+`Dir::Etc::sourceparts=-` names a folder that does not exist so APT reads no other file under
+`/etc/apt/sources.list.d`,
+`APT::Get::List-Cleanup=0` keeps list files of sources the update did not name,
+and
+`Acquire::Retries=2` retries a failed list fetch twice.
+The `apt-get(8)` and `apt.conf(5)` manuals document `--option`,
+`Dir::Etc::sourcelist`,
+`Dir::Etc::sourceparts`,
+`APT::Get::List-Cleanup` and `Acquire::Retries`;
+APT's `apt-pkg/sourcelist.cc` shows `ReadMainList` skipping a
+source-parts folder that does not exist.
+`src/apt-get-update-for-ubuntu-package-lists.ts` is the step program that passes those options to `sudo apt-get`;
+workflow steps that install Ubuntu packages call
+`node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts`
+in place of `sudo apt-get update`.
+The CI programs that run `apt-get update` themselves (`ci-push-checks-package-tests-prepare-runner.ts`,
+`ci-push-checks-system-libraries-install-logic.ts`,
+`crate-release-system-packages.ts` and
+`music-player-desktop-action-system-libraries.ts`) take the same arguments from the shared module.
+A job that does install a package from another vendor keeps that vendor's list and says why beside the step;
+no such
+job exists in the repository at this writing.
+
+The lint check runs `src/ci-push-checks-workflow-apt-get-update.ts` beside the permission check and zizmor:
+a changed workflow or action file,
+or every tracked and untracked workflow and action file in a whole-tree run,
+is
+read,
+and a run step that calls `apt-get update` without both options fails the check.
+The failure names the file,
+the offending line,
+the step program to write instead,
+both options,
+and
+`doc/audit/tests-red-now-and-then-on-github-2026-12-25.md`.
+The check reads a workflow with `yaml` and fails closed on a file it cannot read,
+as the permission check does;
+an unreadable file and a malformed YAML document each print one `::error::` line.
+Its controls are in `src/ci-push-checks-workflow-apt-get-update.unit.test.ts`,
+and the built testing seam exports its
+functions through `src/ci-push-checks-workflow-rules-testing.ts`.
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-25,
+citing no owner acceptance and no review by another vendor.
+
+[tests-red-audit]: ../../../doc/audit/tests-red-now-and-then-on-github-2026-12-25.md
+
 ### The family this check stops counting
 
 Status:

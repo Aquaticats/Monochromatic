@@ -17,9 +17,9 @@
  ```
  */
 
-import { readdir, readFile, } from 'node:fs/promises';
 import { userInfo, } from 'node:os';
 
+import { aptGetUpdateArgumentsForUbuntuPackageLists, } from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
 import { legNeedsOf, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { packageTestsShardFoldersOf, } from './ci-push-checks-package-tests-shards.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
@@ -120,27 +120,6 @@ async function fetchHistory(): Promise<void> {
  ```
  */
 async function prepareRunner(): Promise<void> {
-  try {
-    const entries = await readdir('/etc/apt/sources.list.d',);
-    say(`DEBUG sources.list.d entries: ${entries.join(', ',)}`,);
-    for (const entry of entries) {
-      try {
-        say(`DEBUG ${entry}:\n${await readFile(`/etc/apt/sources.list.d/${entry}`, 'utf8',)}`,);
-      }
-      catch (error) {
-        say(`DEBUG ${entry} unreadable: ${String(error,)}`,);
-      }
-    }
-    try {
-      say(`DEBUG sources.list:\n${await readFile('/etc/apt/sources.list', 'utf8',)}`,);
-    }
-    catch (error) {
-      say(`DEBUG sources.list unreadable: ${String(error,)}`,);
-    }
-  }
-  catch (error) {
-    say(`DEBUG listing failed: ${String(error,)}`,);
-  }
   /**
    What this leg's packages need.
    */
@@ -159,7 +138,7 @@ async function prepareRunner(): Promise<void> {
     > 0) {
     await asRoot([
       'apt-get',
-      'update',
+      ...aptGetUpdateArgumentsForUbuntuPackageLists(),
     ],);
     await asRoot([
       'apt-get',
