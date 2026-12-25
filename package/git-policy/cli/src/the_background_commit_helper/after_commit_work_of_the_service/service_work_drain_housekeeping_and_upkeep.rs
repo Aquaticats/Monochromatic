@@ -160,6 +160,31 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
 }
 
 /// What:
+///  Say once in the journal which housekeeping items this round left for a later one.
+/// Why:
+///  A person reading the journal sees where their trash went,
+/// whether the items were claimed and put back or still waiting in `pending`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sayHousekeepingLeftForALaterRound(gitDir, slice, names)
+/// ```
+pub(super) fn say_housekeeping_left_for_a_later_round(
+    git_dir: &Path,
+    slice: &HousekeepingOfOneRound,
+    names: &[String],
+) {
+    log(format!(
+        "the round leaves {} housekeeping items of {} for a later round, because it spent {} ms of its {} ms on housekeeping: {}",
+        names.len(),
+        git_dir.display(),
+        slice.spent_ms(),
+        slice.bound().as_millis(),
+        names.join(", ")
+    ).as_str());
+}
+
+/// What:
 ///  Puts the housekeeping this round did not start back to `pending` for a later round,
 /// and says once in the journal what it left where.
 /// Why:
@@ -180,14 +205,7 @@ pub(super) async fn leave_housekeeping_for_a_later_round(
     slice: &HousekeepingOfOneRound,
 ) {
     let names: Vec<String> = left_for_a_later_round.iter().map(id_of_claimed).collect();
-    log(format!(
-        "the round leaves {} housekeeping items of {} for a later round, because it spent {} ms of its {} ms on housekeeping: {}",
-        names.len(),
-        git_dir.display(),
-        slice.spent_ms(),
-        slice.bound().as_millis(),
-        names.join(", ")
-    ).as_str());
+    say_housekeeping_left_for_a_later_round(git_dir, slice, names.as_slice());
     // What this round set aside as not this service's goes back too, before the claims are given up.
     let Some(rest) = hand_back_the_unjudged(held, work_dir).await else {
         return;

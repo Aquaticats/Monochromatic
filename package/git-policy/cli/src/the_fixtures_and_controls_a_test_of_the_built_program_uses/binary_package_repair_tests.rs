@@ -1205,22 +1205,23 @@ fn a_repository_whose_linked_worktree_merges_a_lock_change(
 
 /// What:
 ///  A merge whose service read the wake and stayed busy past the greeting wait leaves the record queued for the service
-///  and prints no manual install advice.
+///  and still prints the command to have the packages at once.
 /// Why:
-///  Issue 7050:
-///  the merge printed `pnpm --dir <worktree> install` while the relink record stayed queued for the service,
-///  asking the person for a second install beside the one the service later ran.
+///  Issue 7050 kept the manual command off the merge's line while the service held the record;
+///  issue 7315 showed the service can be minutes behind housekeeping,
+///  so the line says both that the packages follow and how to have them at once.
 ///  While the record stays queued for the service,
-///  the merge says the service will bring the packages up to the lock
-///  and where the record shows that it has.
+///  the merge says the service will bring the packages up to the lock,
+///  where the record shows that it has,
+///  and names `pnpm --dir <worktree> install` for the person who wants them now.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const busy = serviceThatReadsTheWakeAndNeverClaims(); const merged = merge(one, 'main');
-/// expect(merged.stderr).not.toContain('pnpm --dir'); expect(pendingRelink()).toHaveLength(1);
+/// expect(merged.stderr).toContain('pnpm --dir'); expect(pendingRelink()).toHaveLength(1);
 /// ```
 #[test]
-fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_no_manual_install_advice() {
+fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_install_command_too() {
     let fixture: Fixture = fixture("merge-relink-service-busy");
     let (repo, one, record) = a_repository_whose_linked_worktree_merges_a_lock_change(&fixture);
     let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
@@ -1262,8 +1263,8 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_no_manual_install
         "the busy service's relink record stays queued for the service: {queued:?}\n{printed}"
     );
     assert!(
-        !printed.contains("pnpm --dir"),
-        "the merge must not ask the person to run pnpm while the service will bring the packages up to the lock: {printed}"
+        printed.contains("pnpm --dir") && printed.contains("install --offline --frozen-lockfile"),
+        "the merge names the command to have the packages at once while the service will bring them: {printed}"
     );
     assert!(
         printed.contains("pnpm-lock.yaml") && printed.contains(queued[0].as_str()),

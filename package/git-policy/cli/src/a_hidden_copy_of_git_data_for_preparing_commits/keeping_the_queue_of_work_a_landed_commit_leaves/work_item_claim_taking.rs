@@ -267,6 +267,110 @@ pub(crate) fn claim_all_of(
 }
 
 /// What:
+///  Claim a small batch of pending items for one look of the drain:
+/// every pending push and up to `limit` items of the priority kinds (a relink and a snapshot ahead),
+/// or,
+///  when none of those is pending,
+///  up to `limit` items of the other kinds,
+/// taking at most one item of a kind for one worktree.
+/// Why:
+///  A look that claims every pending item holds items no worker will begin for minutes,
+/// so another service cannot run them.
+///  A waiting kind is taken before housekeeping,
+///  and housekeeping items of one worktree keep
+/// their turn for a later batch instead of claiming items one wave will not start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// claimBatchOf(workDir, priorityKinds, otherKinds, limit) // { claimed, waitingForPrograms }
+/// ```
+pub(crate) fn claim_batch_of(
+    work_dir: &Path,
+    priority: &[WorkKind],
+    others: &[WorkKind],
+    limit: usize,
+) -> Result<ClaimsOfALook, String> {
+    let entries: Vec<(String, SystemTime)> = entries_oldest_first(work_dir, PENDING);
+    let claims_pushes: bool = priority.contains(&WorkKind::Push) || others.contains(&WorkKind::Push);
+    let mut claimed: Vec<Claimed> = Vec::new();
+    let mut waiting_for_programs: Vec<Reading> = Vec::new();
+    // What: the kinds in the order the look tries them: the kinds a person waits for first, then the rest.
+    // Why:  a relink or a snapshot ahead must not wait behind older housekeeping when both are pending.
+    // In TS: `const groups = [priority, others];`
+    let groups: [&[WorkKind]; 2] = [priority, others];
+    for group in groups {
+        if group.is_empty() {
+            continue;
+        }
+        // What: how many non-push items this group has taken, bounded by `limit`.
+        // Why:  a batch is what the workers can begin in one wave, not the whole queue.
+        // In TS: `let taken = 0;`
+        let mut taken: usize = 0;
+        // What: the (kind, worktree) pairs this batch has already taken.
+        // Why:  two items of one kind for one worktree run in different waves, so the second is not begun here.
+        // In TS: `const chosen = new Set<string>();`
+        let mut chosen: Vec<(WorkKind, PathBuf)> = Vec::new();
+        for (id, queued) in &entries {
+            let is_push: bool = id.starts_with(format!("{}-", WorkKind::Push.name()).as_str());
+            if claims_pushes
+                && group.contains(&WorkKind::Push)
+                && is_push
+                && let Some(reading) = waiting_push_record(work_dir, id.as_str())
+            {
+                waiting_for_programs.push(reading);
+                continue;
+            }
+            let mut found_kind: Option<WorkKind> = None;
+            for candidate in group {
+                if id.starts_with(format!("{}-", candidate.name()).as_str()) {
+                    found_kind = Some(*candidate);
+                    break;
+                }
+            }
+            let Some(kind): Option<WorkKind> = found_kind else {
+                continue;
+            };
+            if kind != WorkKind::Push && taken >= limit {
+                break;
+            }
+            if kind != WorkKind::Push {
+                let pending: PathBuf = state_directory(work_dir, PENDING).join(id.as_str());
+                if let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(pending.as_path())
+                    && let Ok(item) = WorkItem::decode(text.as_str())
+                    && chosen.contains(&(kind, item.repository.clone()))
+                {
+                    continue;
+                }
+            }
+            if let Some(taken_item) = take_entry(
+                work_dir,
+                id.as_str(),
+                *queued,
+                group,
+                &ClaimTime::read(),
+                &stamp_modification_time,
+            )? {
+                if taken_item.item.kind != WorkKind::Push {
+                    taken += 1;
+                    chosen.push((taken_item.item.kind, taken_item.item.repository.clone()));
+                }
+                claimed.push(taken_item);
+            }
+        }
+        if !claimed.is_empty() {
+            return Ok(ClaimsOfALook {
+                claimed,
+                waiting_for_programs,
+            });
+        }
+    }
+    return Ok(ClaimsOfALook {
+        claimed,
+        waiting_for_programs,
+    });
+}
+
+/// What:
 ///  The reading of the pending push record `id` while it waits for the programs of a command that still lives,
 ///  or nothing when this look may claim it.
 /// Why:

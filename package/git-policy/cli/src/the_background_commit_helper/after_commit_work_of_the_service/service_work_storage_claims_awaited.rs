@@ -33,6 +33,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::{
     ClaimsOfALook,
     claim_all_of,
+    claim_batch_of,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
@@ -83,6 +84,47 @@ pub(crate) async fn claim_all_within_awaiting(
         "none was claimed",
         move || {
             return claim_all_of(directory.as_path(), kinds);
+        },
+    )
+    .await
+    {
+        Ok(claimed) => claimed,
+        Err(said) => Err(said),
+    };
+}
+
+/// What:
+///  Claim one small batch of pending records of `work_dir`:
+/// the waiting kinds first,
+///  then `limit` items of the others.
+/// Why:
+///   A look that claims every pending item keeps other services from running the ones no worker will begin for minutes.
+///  The waiting kinds are taken first so housekeeping never holds up a relink or an add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimed = await claimBatchAwaiting(workDir, priority, others, limit)
+/// ```
+pub(crate) async fn claim_batch_awaiting(
+    work_dir: &Path,
+    priority: &[WorkKind],
+    others: &[WorkKind],
+    limit: usize,
+) -> Result<ClaimsOfALook, String> {
+    let directory: PathBuf = work_dir.to_path_buf();
+    let priority_owned: Vec<WorkKind> = priority.to_vec();
+    let others_owned: Vec<WorkKind> = others.to_vec();
+    return match a_storage_step_awaited_no_longer_than(
+        the_claim_steps_ceiling(),
+        "the look for this directory's pending records",
+        "none was claimed",
+        move || {
+            return claim_batch_of(
+                directory.as_path(),
+                priority_owned.as_slice(),
+                others_owned.as_slice(),
+                limit,
+            );
         },
     )
     .await
