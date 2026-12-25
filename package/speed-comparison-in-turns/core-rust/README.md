@@ -16,12 +16,16 @@ never a pass or a failure.
 
 ```rust
 //! Holds a program to 1.25 times another (`tests/example.rs`).
+/// Starts the programs.
 use std::process::Command;
+/// The clock and the spans it gives.
 use std::time::{Duration, Instant};
 
+/// The comparison and what it asks of the caller.
 use monochromatic_speed_comparison_in_turns::comparing_two_programs::{
     Rounds, Side, TimeASide, compare_two_programs,
 };
+/// What the new build is held to, and the verdicts.
 use monochromatic_speed_comparison_in_turns::judging_the_turns::{Bounds, Figure, Verdict};
 
 /// The new build and the last release.
@@ -29,6 +33,7 @@ struct Programs;
 
 /// Each turn starts the program of its side and times it on the clock.
 impl TimeASide for Programs {
+    /// Runs one of the two programs to its end.
     fn time(&mut self, side: Side) -> Duration {
         let program = if side == Side::Subject { "new-build" } else { "last-release" };
         let started = Instant::now();

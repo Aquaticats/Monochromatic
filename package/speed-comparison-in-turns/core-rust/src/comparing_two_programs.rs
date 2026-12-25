@@ -155,6 +155,9 @@ const ARM_COUNT: usize = 3;
 /// const armsOf = (sides: TimeASide): TakeATurn => ({ takeATurn: (arm) => [sides.time(arm === 0 ? 'subject' : 'control')] });
 /// ```
 impl<Programs: TimeASide> TakeATurn for Programs {
+    /// Runs the program whose arm this is:
+    /// the subject's arm the subject,
+    /// both control arms the control.
     fn take_a_turn(
         &mut self,
         arm: usize,
