@@ -18,7 +18,8 @@
     }
   },
   "devDependencies": {
-    "@monochromatic-dev/config-typescript": "workspace:*"
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*"
   },
   "author": {
     "name": "Aquaticat",

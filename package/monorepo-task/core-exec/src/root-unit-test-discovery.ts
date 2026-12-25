@@ -13,6 +13,9 @@
  `BUILD` file, so package scope is read from the committed task definitions.
  Exemptions come from the `own-tests` entries of `unit_test_exempt_packages.json` at the repository root.
 
+ A file that ends with status 0 without having run a test fails: every file is started with the preload of
+ `package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts`.
+
  @module
  */
 
@@ -81,6 +84,17 @@ const PACKAGE_MARKER = 'BUILD';
  Share of a process limit a test-file worker plan may use.
  */
 const PLANNED_SHARE = 0.8;
+
+/**
+ Module every test file is started with, which fails a file that ends with status 0 without having run a test.
+
+ Named by its place beside this program's package, so that it loads where nothing is installed and in a repository a
+ test of this program made.
+ */
+const REFUSE_A_FILE_THAT_RAN_NO_TEST = new URL(
+  '../../../test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts',
+  import.meta.url,
+).href;
 
 /**
  Find the repository root above a starting directory.
@@ -412,6 +426,7 @@ async function runTestFiles({
       const proc = spawn(
         'node',
         [
+          `--import=${REFUSE_A_FILE_THAT_RAN_NO_TEST}`,
           resolve(file,),
         ],
         {

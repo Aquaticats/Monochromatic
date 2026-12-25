@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
-import test from 'node:test';
+import test, { afterEach, } from 'node:test';
 
 import {
   checkInstrumentationResult,
@@ -14,6 +14,24 @@ import {
   PREPARE_COMMAND,
   REQUIRED_FIXTURE_NAMES,
 } from './instrumented-runner.ts';
+
+/**
+ Where this file says how many tests it ran, under the symbol the preload of the unit test runner reads
+ (`package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts`), which fails a file that says nothing.
+ This file uses Node's own test runner instead of the harness because its CI job installs no packages.
+ */
+const TESTS_RUN_OUTSIDE_THE_HARNESS: unique symbol = Symbol.for(
+  '@monochromatic-dev/test-harness-core/tests-run-outside-the-harness/v1',
+);
+
+/**
+ `globalThis` with the count the preload reads.
+ */
+const registry = globalThis as typeof globalThis & { [TESTS_RUN_OUTSIDE_THE_HARNESS]?: number; };
+
+afterEach(function countTheTest() {
+  registry[TESTS_RUN_OUTSIDE_THE_HARNESS] = (registry[TESTS_RUN_OUTSIDE_THE_HARNESS] ?? 0) + 1;
+},);
 
 /**
  Captured `am instrument` output of the complete device pass on 2026-10-16,

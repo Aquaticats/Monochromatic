@@ -191,6 +191,7 @@ await describe({
               '.cargo/config.toml',
               '.github/workflows/push-checks.yml',
               '.github/actions/pants-setup/action.yml',
+              'package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts',
             ]) expect({ path, starts: starts(path,), },).toStrictEqual({ path, starts: true, },);
           },
         },),

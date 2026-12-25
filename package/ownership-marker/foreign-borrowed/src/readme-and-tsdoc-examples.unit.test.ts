@@ -7,13 +7,18 @@
  @module
  */
 
-import assert from 'node:assert/strict';
 import {
   readFile,
 } from 'node:fs/promises';
 import {
   join,
 } from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 
 import type {
   ForeignBorrowed,
@@ -165,52 +170,85 @@ function tsdocExamples(source: string,): string[] {
 const PACKAGE_ROOT = join(import.meta.dirname, '..',);
 
 /**
- README usage block guarded by this test.
- */
-const readmeBlock = fencedBlock(await readFile(join(PACKAGE_ROOT, 'README.md',), 'utf8',),);
+ Reads one fenced example from the marker module's TSDoc.
 
-assert.ok(readmeBlock.includes("import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';"), 'README example imports ForeignBorrowed',);
-assert.ok(!readmeBlock.includes('ForeignHostCapability',), 'README example no longer imports unused ForeignHostCapability',);
-assert.ok(!readmeBlock.includes('ESTree',), 'README example declares its own node type',);
-assert.ok(readmeBlock.includes('ForeignBorrowed<AstNode>',), 'README example uses the declared node type',);
+ @param marker - type the example documents
 
-/**
- TSDoc examples in the marker module.
+ @returns example block that names the type
+
+ @throws Error when no example names it
+
+ @example
+ ```ts
+ await tsdocExampleOf({ marker: 'ForeignBorrowed<', });
+ ```
  */
-const examples = tsdocExamples(await readFile(join(import.meta.dirname, 'index.ts',), 'utf8',),);
-/**
- Example documenting ForeignBorrowed.
- */
-const borrowedExample = examples.find(function isBorrowed(block,): boolean {
-  return block.includes('ForeignBorrowed<',);
+async function tsdocExampleOf({ marker, }: { readonly marker: string; },): Promise<string> {
+  const examples = tsdocExamples(await readFile(join(import.meta.dirname, 'index.ts',), 'utf8',),);
+  const example = examples.find(function namesTheMarker(block,): boolean {
+    return block.includes(marker,);
+  },);
+  if (example === undefined)
+    throw new Error(`marker TSDoc example of ${marker} is missing`,);
+  return example;
+}
+
+await describe({
+  name: '',
+  children: [
+    it({
+      name: 'the README usage block imports only the marker it uses and declares its own node type',
+      fn: async function readmeExampleIsSelfContained(): Promise<void> {
+        /**
+         README usage block guarded by this test.
+         */
+        const readmeBlock = fencedBlock(await readFile(join(PACKAGE_ROOT, 'README.md',), 'utf8',),);
+        expect(readmeBlock,).toContain("import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';",);
+        expect(readmeBlock,).not.toContain('ForeignHostCapability',);
+        expect(readmeBlock,).not.toContain('ESTree',);
+        expect(readmeBlock,).toContain('ForeignBorrowed<AstNode>',);
+      },
+    },),
+    it({
+      name: 'the TSDoc example of ForeignBorrowed imports it and declares what it wraps',
+      fn: async function borrowedExampleIsSelfContained(): Promise<void> {
+        /**
+         Example documenting ForeignBorrowed.
+         */
+        const borrowedExample = await tsdocExampleOf({ marker: 'ForeignBorrowed<', },);
+        expect(borrowedExample,).toContain('import type { ForeignBorrowed, }',);
+        expect(borrowedExample,).toContain('ForeignBorrowed<AstNode>',);
+        expect(borrowedExample,).not.toContain('ESTree',);
+      },
+    },),
+    it({
+      name: 'the TSDoc example of ForeignHostCapability imports it and declares what it wraps',
+      fn: async function hostExampleIsSelfContained(): Promise<void> {
+        /**
+         Example documenting ForeignHostCapability.
+         */
+        const hostExample = await tsdocExampleOf({ marker: 'ForeignHostCapability<', },);
+        expect(hostExample,).toContain('import type { ForeignHostCapability, }',);
+        expect(hostExample,).toContain('ForeignHostCapability<HostApi>',);
+        expect(hostExample,).not.toContain('ExtensionAPI',);
+      },
+    },),
+    it({
+      name: 'the compiled copies of the examples run',
+      fn: async function compiledExamplesRun(): Promise<void> {
+        /**
+         Names recorded by the compiled host-capability call.
+         */
+        const registeredNames: string[] = [];
+        registerExample({
+          registerCommand(command,) {
+            registeredNames.push(command.name,);
+            command.handler();
+          },
+        },);
+        acceptForeignAstExample({ type: 'Identifier', },);
+        expect(registeredNames,).toEqual(['example',],);
+      },
+    },),
+  ],
 },);
-/**
- Example documenting ForeignHostCapability.
- */
-const hostExample = examples.find(function isHost(block,): boolean {
-  return block.includes('ForeignHostCapability<',);
-},);
-if ((borrowedExample === undefined) || (hostExample === undefined))
-  throw new Error('marker TSDoc examples are missing',);
-
-assert.ok(borrowedExample.includes("import type { ForeignBorrowed, }"), 'borrowed TSDoc example imports ForeignBorrowed',);
-assert.ok(borrowedExample.includes('ForeignBorrowed<AstNode>'), 'borrowed TSDoc example declares AstNode',);
-assert.ok(!borrowedExample.includes('ESTree'), 'borrowed TSDoc example declares no undeclared ESTree',);
-
-assert.ok(hostExample.includes("import type { ForeignHostCapability, }"), 'host TSDoc example imports ForeignHostCapability',);
-assert.ok(hostExample.includes('ForeignHostCapability<HostApi>'), 'host TSDoc example declares HostApi',);
-assert.ok(!hostExample.includes('ExtensionAPI'), 'host TSDoc example declares no undeclared ExtensionAPI',);
-
-/**
- Names recorded by the compiled host-capability call.
- */
-const registeredNames: string[] = [];
-registerExample({
-  registerCommand(command,) {
-    registeredNames.push(command.name,);
-    command.handler();
-  },
-},);
-acceptForeignAstExample({ type: 'Identifier', },);
-assert.deepEqual(registeredNames, ['example',],);
-console.info('ownership-marker-foreign-borrowed README and TSDoc examples PASS',);
