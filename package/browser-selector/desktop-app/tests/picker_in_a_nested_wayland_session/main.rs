@@ -17,6 +17,8 @@
 //!   a desktop for the real client.
 //! - `client_file_in_memory_on_linux.rs`:
 //!   the client's file kept in memory while the server runs.
+//! - `server_pages_in_memory_on_linux.rs`:
+//!   the pages a waiting server's next window needs kept in memory.
 //! - `choosing_a_row.rs`:
 //!   what a choice answers and what the browser gets.
 //! - `windows_of_requests.rs`:
@@ -66,6 +68,20 @@ mod running_client;
 /// ```
 #[path = "client_file_in_memory_on_linux.rs"]
 mod client_file_in_memory;
+/// The pages a waiting server's next window needs kept in memory.
+///
+/// What:
+///     `#[path = "..."] mod name;` makes the named file a module of this test program under that
+///     module name.
+/// Why:
+///     The file's name says it is for Linux and the module's name does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './server_pages_in_memory_on_linux.ts';
+/// ```
+#[path = "server_pages_in_memory_on_linux.rs"]
+mod server_pages_in_memory;
 /// What the client does when it cannot use a server.
 mod server_replacements;
 /// The real client with the real server.

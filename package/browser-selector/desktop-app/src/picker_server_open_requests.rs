@@ -250,6 +250,18 @@ use slint::ComponentHandle;
 /// import { OPEN_WITH_OPTION } from './picker_server.ts';
 /// ```
 use crate::OPEN_WITH_OPTION;
+/// The pages a window needs kept in memory.
+/// What:
+///     `window_pages_kept_in_memory` counts open windows and asks the keeper thread after the last
+///     window closes.
+/// Why:
+///     Taking the pages runs after a window closed and never on the event loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as windowPagesKeptInMemory from './picker_server.ts';
+/// ```
+use crate::window_pages_kept_in_memory;
 
 /// What:
 ///     What the whole server is given at its start.
@@ -492,6 +504,14 @@ impl Server {
         // const picker = permissions.makeWindow(request.focusPermission, () => { const p = newPicker(content);
         //   connect(p, number); p.show(); return p; });
         // ```
+        // What:     `window_pages_kept_in_memory::window_opened()` records the window before it draws.
+        // Why:      A reference clearing must not erase this window's first accesses.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // windowPagesKeptInMemory.windowOpened();
+        // ```
+        window_pages_kept_in_memory::window_opened();
         let (made, permission_taken) = self
             .settings
             .permissions
@@ -511,6 +531,14 @@ impl Server {
         let picker = match made {
             Ok(picker) => picker,
             Err(error) => {
+                // What:     `window_pages_kept_in_memory::window_hidden()` removes the window counted before.
+                // Why:      No window opened, so the keeper must not think one is open.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // windowPagesKeptInMemory.windowHidden();
+                // ```
+                window_pages_kept_in_memory::window_hidden();
                 write_line(&format!("picker server: request {number}: no window: {error}"));
                 connection.finish();
                 return;
@@ -740,15 +768,32 @@ impl Server {
             write_line(&format!("picker server: request {number}: hiding failed: {error}"));
         }
         open.connection.finish();
-        // What:     `slint::Timer::single_shot(Duration::ZERO, move || drop(open))` hands the record to the event
-        //           loop, to be freed after the current event; `move || ...` takes `open` over.
-        // Why:      This can run inside an action of this very window, whose code must not be freed under it.
+        // What:     `window_pages_kept_in_memory::window_hidden()` counts the closed window;
+        //           `let last = self.open.is_empty();` records whether it was the last before the timer runs.
+        // Why:      The keeper scans after the last window, and only then.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // setTimeout(() => open.picker.destroy(), 0);
+        // windowPagesKeptInMemory.windowHidden(); const last = this.open.size === 0;
         // ```
-        slint::Timer::single_shot(Duration::ZERO, move || drop(open));
+        window_pages_kept_in_memory::window_hidden();
+        let last = self.open.is_empty();
+        // What:     `slint::Timer::single_shot(Duration::ZERO, move || { drop(open); ... })` hands the record to the
+        //           event loop, to be freed after the current event; after it is dropped the keeper is asked when
+        //           this was the last window. `move || ...` takes `open` and `last` over.
+        // Why:      This can run inside an action of this very window, whose code must not be freed under it; the
+        //           window's own memory is gone before the keeper scans.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // setTimeout(() => { open.picker.destroy(); if (last) windowPagesKeptInMemory.scanAfterWindowClosed(); }, 0);
+        // ```
+        slint::Timer::single_shot(Duration::ZERO, move || {
+            drop(open);
+            if last {
+                window_pages_kept_in_memory::scan_after_window_closed();
+            }
+        });
         write_line(&format!("picker server: request {number}: window closed"));
         if !self.open.is_empty() {
             return;

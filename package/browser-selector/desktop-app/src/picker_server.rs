@@ -220,6 +220,17 @@ mod picker_server_open_requests;
 /// ```
 #[path = "client_file_kept_in_memory_on_linux.rs"]
 mod client_file_kept_in_memory;
+/// What:
+///     `#[path = "..."] mod name;` makes the named file a module of this program under that module name.
+/// Why:
+///     The file's name says it is for Linux and the module's name does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as windowPagesKeptInMemory from './window_pages_kept_in_memory_on_linux.ts';
+/// ```
+#[path = "window_pages_kept_in_memory_on_linux.rs"]
+mod window_pages_kept_in_memory;
 
 /// What:
 ///     How long the server runs without a window before it ends,
@@ -426,6 +437,19 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
     slint::private_unstable_api::ensure_context()
         .map_err(|error| return anyhow::anyhow!("{error}"))?
         .set_color_scheme(scheme);
+    // What:     Starts the thread that keeps the pages a window needs in memory; `if let Err(error) = ...`
+    //           writes one line when it could not start.
+    // Why:      A waiting server must hold its next window's pages before a link arrives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { windowPagesKeptInMemory.start(thisProgram); } catch (error) { writeLine(`picker server: ${error}`); }
+    // ```
+    if let Err(error) = window_pages_kept_in_memory::start(&this_program) {
+        write_line(&format!(
+            "picker server: the pages a window needs are not kept in memory: {error}"
+        ));
+    }
     // What:     `(idle_seconds > 0).then(|| ...)` is "the value when the condition holds, else nothing".
     //           `Duration::from_secs` builds the span.
     // Why:      Zero means never, as with Bazel.

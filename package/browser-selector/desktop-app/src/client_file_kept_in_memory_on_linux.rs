@@ -194,7 +194,7 @@ use std::thread;
 /// ```ts
 /// const CLIENT_PROGRAM_NAME = 'monochromatic-browser-selector';
 /// ```
-const CLIENT_PROGRAM_NAME: &str = "monochromatic-browser-selector";
+pub(crate) const CLIENT_PROGRAM_NAME: &str = "monochromatic-browser-selector";
 
 /// What:
 ///     The sentence the server logs when it starts keeping the file,
