@@ -160,7 +160,7 @@ export const RUN_SWEEP_LOCK_DIRECTORY_NAME = 'run-sweep-locks';
 /**
  Folder under the provider-record folder holding lines for the next command.
  */
-const RUN_SWEEP_MESSAGE_DIRECTORY_NAME = 'run-sweep-messages';
+export const RUN_SWEEP_MESSAGE_DIRECTORY_NAME = 'run-sweep-messages';
 
 /**
  Lock name that keeps one sweep worker per provider.

@@ -55,7 +55,7 @@ export type ProviderName =
  Provider a machine record may name, including the rented backends outside the
  auto chain.
  */
-export type RecordProviderName = ProviderName | 'hetzner' | 'ovh';
+export type RecordProviderName = ProviderName | 'aws' | 'hetzner' | 'ovh';
 
 /**
  Every provider a machine record may name that belongs to the virtual provider
@@ -75,6 +75,7 @@ export const PROVIDER_NAMES: readonly ProviderName[] = [
  */
 export const RECORD_PROVIDER_NAMES: readonly RecordProviderName[] = [
   ...PROVIDER_NAMES,
+  'aws',
   'hetzner',
   'ovh',
 ];
@@ -108,7 +109,7 @@ export function isProviderName(value: string,): value is ProviderName {
  @example
  ```ts
  isRecordProviderName('hetzner'); // true
- isRecordProviderName('aws'); // false
+ isRecordProviderName('aws'); // true
  ```
  */
 export function isRecordProviderName(value: string,): value is RecordProviderName {
