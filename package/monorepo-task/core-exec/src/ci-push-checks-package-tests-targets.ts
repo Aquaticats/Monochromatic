@@ -2,7 +2,9 @@
  Which packages the package tests check can type check and test, read from their `BUILD` files.
 
  A package is found by its own `test.unit` target and by the target that runs the TypeScript compiler over it, so a
- package added later is checked without anyone naming it. A target that runs `cargo` is Rust's and another check's. A
+ package added later is checked without anyone naming it. A package with TypeScript unit tests that also declares a
+ `test.wayland` target, a window test that starts its own headless compositor, has that run here too: its build output is
+ made here already, and a crate's window test runs in the Rust tests check. A target that runs `cargo` is Rust's and another check's. A
  task another check already runs is left to that check, and a task that cannot run on a hosted runner is left out only by
  an exemption that says why. What a check of a package reads is what its targets and everything they run after declare,
  and what its `tsconfig.json` names outside the package.
@@ -48,6 +50,11 @@ export const PACKAGE_UNIT_TEST_TASK = 'test:unit';
  The name of the target that runs a package's unit tests.
  */
 const UNIT_TEST_TARGET = 'test.unit';
+
+/**
+ The name of the target that runs a package's window test.
+ */
+const WINDOW_TEST_TARGET = 'test.wayland';
 
 /**
  The runnable of a target that runs cargo, which is a Rust test and no TypeScript one.
@@ -164,7 +171,11 @@ export type PackageTasks = {
    */
   readonly typeCheckTask: string;
   /**
-   The Pants targets those two tasks name.
+   The task reference of its window test, or an empty string.
+   */
+  readonly windowTestTask: string;
+  /**
+   The Pants targets those tasks name.
    */
   readonly targetNames: readonly string[];
   /**
@@ -178,7 +189,8 @@ export type PackageTasks = {
 };
 
 /**
- The tasks of one package that are this check's to run: its TypeScript unit tests and its TypeScript type check.
+ The tasks of one package that are this check's to run: its TypeScript unit tests, its TypeScript type check and, beside
+ TypeScript unit tests, its window test.
 
  A task is compared by the Pants address it names, so `test:unit` in one spelling and `test.unit` in the other are one
  task, and a package whose other task a check runs keeps the rest here.
@@ -217,10 +229,15 @@ export function packageTasksOf({
     targets,
   },);
   /**
+   Whether the package's unit tests are TypeScript ones.
+   */
+  const testsTypeScript = (unitTest !== undefined) && (unitTest.runnable !== CARGO_RUNNABLE);
+  /**
    The targets the package declares for this check, before any is left out.
    */
   const declaredNames = [
-    ...((unitTest === undefined) || (unitTest.runnable === CARGO_RUNNABLE) ? [] : [UNIT_TEST_TARGET,]),
+    ...(testsTypeScript ? [UNIT_TEST_TARGET,] : []),
+    ...(testsTypeScript && targets.has(WINDOW_TEST_TARGET,) ? [WINDOW_TEST_TARGET,] : []),
     ...(typeCheck.present ? [typeCheck.value
       .name,] : []),
   ];
@@ -237,7 +254,7 @@ export function packageTasksOf({
    The type check's target name among them, or an empty string.
    */
   const typeCheckName = targetNames.find(function isTypeCheck(target: string,): boolean {
-    return target !== UNIT_TEST_TARGET;
+    return (target !== UNIT_TEST_TARGET) && (target !== WINDOW_TEST_TARGET);
   },) ?? '';
   return {
     unitTestTask: targetNames.includes(UNIT_TEST_TARGET,) ? packageUnitTestTaskOf({ folder, },) : '',
@@ -245,6 +262,10 @@ export function packageTasksOf({
       folder,
       target: typeCheckName,
     },),
+    windowTestTask: targetNames.includes(WINDOW_TEST_TARGET,) ? taskReferenceOf({
+      folder,
+      target: WINDOW_TEST_TARGET,
+    },) : '',
     targetNames,
     leftOut: targetNames.length < declaredNames.length,
     typeCheckPrints: typeCheck.present

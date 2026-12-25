@@ -110,32 +110,32 @@ and this package as a devDependency.
   Firefox ESR,
   FirefoxAndroid and Node major targets,
   because Browserslist's own defaults include browsers and version ranges rolldown cannot target.
-- A Node flavor build never deletes a file of its output directory before it has the file to put there.
-  `nodeConfig` hands the bundler a staging directory beside the output directory
-  (`<parent>/.<name>.building`) and `atomicOutputDirectoryPlugin` renames one staged file into place per emitted name,
+- A build of any flavor never deletes a file of its output directory before it has the file to put there.
+  `output-renamed-into-place.ts` hands the bundler a staging directory of this build's own beside the output directory
+  (`<parent>/.<name>.building-<process>-<random>`)
+  and `atomicOutputDirectoryPlugin` renames one staged file into place per emitted name,
   shared chunks and assets first and entry chunks last,
   in the ordered `post` group of `writeBundle`.
-  So every path under the output directory resolves to one whole file at every instant of a build:
+  So every file that both the previous build and this one emit resolves to one whole file at every instant of a build:
   the previous build's,
   or this one's.
-  A build that dies before its write phase leaves the output directory untouched and its
-  staging directory behind for the next build of the same package to clear.
-  Rolldown's own watch message names where it wrote,
-  so it reads `√ Rebuilt dist/final/.node.building in 408.00 ms.`,
-  while by the time it prints the files are reachable under `dist/final/node`.
   Files this build did not emit are removed once the new ones are in place,
   which is the end state `output.cleanDir` produced;
   a consumer that sets `cleanDir: false` keeps that removal off,
   which is how a second config writing into a shared output directory leaves its sibling's files alone.
-- `perEntryNodeConfig` builds one config per entry.
-  Every config of one output directory stages into a folder of its own,
-  inside the shared staging directory (`<parent>/.node.building/<chunk name>`),
-  then renames each emitted file into place.
-  A folder per config is what keeps that safe:
-  a config clears its folder in `buildStart` and moves its files out in `writeBundle`,
-  so a shared folder would let one config delete files another staged.
-  The shared staging directory itself is removed by the last config to settle,
-  and a config that finds it still holding a sibling's folder leaves it.
+  A chunk whose name carries a hash of its content is such a file once the content changes:
+  whoever listed the old name finds it gone after the build.
+  Rolldown's own watch message names where it wrote,
+  so it reads `√ Rebuilt dist/final/.node.building-<process>-<random> in 408.00 ms.`,
+  while by the time it prints the files are reachable under the output directory.
+- Two builds of one package may run at once in one checkout,
+  since neither clears nor moves what the other staged,
+  and a file one of them finds already removed is no failure.
+  A build that dies before its write phase leaves the output directory untouched and its staging directory behind.
+  The next build of that output directory removes every staging directory whose process has ended.
+- `perEntryNodeConfig` builds one config per entry,
+  each with a staging directory of its own,
+  so no config moves or clears what another staged.
   Raw rolldown's `output.cleanDir` stays off there,
   because it is per-config and not watch-safe:
   a config cleaning the shared output directory would delete its siblings' files.
@@ -153,5 +153,3 @@ and this package as a devDependency.
   so a failed build leaves no bundle carrying a stubbed unresolved import.
   Only imports written in this repository are asked about:
   an installed package may import something optional and handle its absence.
-- The client and neutral flavors' default configs still set `output.cleanDir: true` and write their files in place;
-  no command the repository installs runs from `dist/client` or `dist/final/neutral`.
