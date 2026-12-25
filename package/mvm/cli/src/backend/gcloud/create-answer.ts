@@ -8,9 +8,9 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import {
   machineOfRecord,
-  parseGcloudJson,
 } from './records.ts';
 import type {
   GcloudAnswer,

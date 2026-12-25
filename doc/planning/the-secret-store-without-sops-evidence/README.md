@@ -67,6 +67,7 @@ None of this is code to ship.
   `installed` ran in a virtual machine with CachyOS on 2026-12-24 and 25,
   `real-programs` there as well,
   `on-fedora` on Fedora 43 with SELinux,
+  `on-fedora-45` on Fedora 45 with the finished program,
   and `on-ubuntu` on Ubuntu 24.04 with AppArmor,
   on a machine of GitHub.
   `folder-check` makes the same attack twice:
@@ -74,6 +75,18 @@ None of this is code to ship.
   where the made-up key reached the wrong site,
   and with the real one,
   which refused it.
+  `apparmor-label` and `selinux-label` are an app that is known by its label,
+  and other scripts in the same Python that are refused.
+  On Fedora `/usr/bin/wget` leads to `wget2`,
+  so the rule for `wget` did not count there,
+  as `secret check` says in the output.
+  On Fedora 45 `systemd-run` could not start its job ("Bad message"),
+  so an app that systemd starts was seen on CachyOS and Ubuntu only.
+  `stops-by-itself` is the same program with a wait of six seconds in the place of three hours:
+  it stops when nobody needs it,
+  starts again when somebody asks,
+  and does not cut off a slow answer.
+  `helper` files are used by the steps.
   In `real-programs-steps` one made-up key is replaced by a description of it,
   because this repository refuses every text in the shape of a key from GitHub.
 - The files that begin with `remaining-checks-` try certificates,

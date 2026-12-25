@@ -85,8 +85,7 @@ pub fn replace_in_address(
         Some((path, fields)) => (path, Some(fields)),
         None => (address, None),
     };
-    let new_path: Option<Zeroizing<String>> =
-        swap.replace(path, Place::Path, Written::PercentEncoded)?;
+    let new_path: Option<Zeroizing<String>> = swap.replace(path, Place::Path, Written::InAPath)?;
     let new_fields: Option<Zeroizing<String>> = match fields {
         Some(text) => replace_in_fields(text, Fields::OfAnAddress, swap)?,
         None => None,
@@ -135,7 +134,7 @@ pub fn replace_in_fields(
         };
         whole.push_str(written_name);
         whole.push('=');
-        match swap.replace(value, place, Written::PercentEncoded)? {
+        match swap.replace(value, place, Written::InAField)? {
             Some(replaced) => {
                 whole.push_str(&replaced);
                 something_changed = true;

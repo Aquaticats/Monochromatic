@@ -1,6 +1,6 @@
 /**
  The end of one turn of a session, as the tests of the committed stop hook hand it to the hook:
- the transcript, the event, the stand-in for desktop notifications and the variables that answer the judge offline.
+ the transcript, the event and the variables that answer the judge offline.
 
  @module
  */
@@ -8,8 +8,8 @@
 import {
   commonEventFields,
   type HookFixture,
-  writeFixtureProgram,
 } from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
+import { NO_BUS, } from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests/private-bus-that-records-notifications';
 import { writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { pathToFileURL, } from 'node:url';
@@ -137,25 +137,16 @@ export async function stopped(fixture: HookFixture,): Promise<StoppedEvent> {
 }
 
 /**
- Puts the stand-in for desktop notifications into the fixture and gives the variables of an offline judge.
-
- A desktop notification is what the hook sends when its key is missing: the stand-in keeps it in the fixture.
-
- @param fixture - fixture the hook runs in
+ The variables of an offline judge, and a session bus that leads nowhere, so no hook process reaches the desktop.
 
  @returns variables both the timed and the counted hook start with
 
  @example
  ```ts
- const environment = await offlineJudgeIn(fixture,);
+ const environment = offlineJudgeEnvironment();
  ```
  */
-export async function offlineJudgeIn(fixture: HookFixture,): Promise<Readonly<Record<string, string>>> {
-  await writeFixtureProgram({
-    fixture,
-    name: 'notify-send',
-    source: '#!/bin/sh\nexit 0\n',
-  },);
+export function offlineJudgeEnvironment(): Readonly<Record<string, string>> {
   /**
    Preload that answers the judge's request.
    */
@@ -168,5 +159,6 @@ export async function offlineJudgeIn(fixture: HookFixture,): Promise<Readonly<Re
     STOP_REMINDER_LLMGATEWAY_API_KEY: 'offline-only',
     STOP_FIXTURE_VERDICT: 'work_closed',
     MONOCHROMATIC_STOP_AUTO_CONTINUE: 'on',
+    DBUS_SESSION_BUS_ADDRESS: NO_BUS,
   };
 }

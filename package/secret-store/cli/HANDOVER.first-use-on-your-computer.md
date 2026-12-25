@@ -10,7 +10,7 @@ with made-up keys.
 What was tried instead of asking you:
 the whole installation,
 use and removal ran in clean virtual machines with CachyOS,
-Fedora 43 with SELinux,
+Fedora 45 with SELinux,
 and Ubuntu 24.04 with AppArmor,
 also with fish as the shell.
 On your computer it adds a command with a group of its own,
@@ -156,8 +156,6 @@ TODO
   any program you start can read every secret.
   Stand-ins then only help against accidents.
   That changes only when `sudo` asks again.
-  On 2026-12-25 `sudo` did not ask on the owner's computer,
-  so this line is expected there.
 - To use a real key next,
   do steps 2 to 7 with its name and its sites.
   `README.md` beside this file says what rules can hold.

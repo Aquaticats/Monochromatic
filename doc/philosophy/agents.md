@@ -418,6 +418,22 @@ moved rules keep their codes there.
    a connected device,
    or a timing that is about this computer.
    One large build on an idle computer passes the first line and would still fill it.
+- `CPF`:
+   The owner,
+   2026-12-25:
+   "And the cpus we ask for should be suited for each task."
+   A first message to the sessions then said to ask for what a job uses,
+   and the owner answered:
+   "that's not the full picture.
+   Sometimes it's better to ask for a stronger machine because it finishes faster and therefore drains less compute and money overall."
+   Measured before that:
+   77 machines at Google in two hours,
+   6,195 processor-minutes rented and 1,996 used.
+   Low use alone does not say which size was wrong:
+   the idle part of a compile's machine is its setup,
+   which a smaller machine would not shorten,
+   while a job that waits for a person idles on any size.
+   Time times price of the whole job tells them apart.
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
    because its images shorten the next one.

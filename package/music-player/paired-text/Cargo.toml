@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "LGPL-3.0-or-later"
 publish = false
-description = "Fit two names around a separator using the caller's font metrics."
+description = "Fit two names around a separator, or break a headline evenly, using the caller's font metrics."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

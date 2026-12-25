@@ -1,10 +1,15 @@
 /**
- Registration of the desktop notification Pi sends when an agent fully settles.
+ Registration of the desktop notification Pi posts when an agent fully settles.
 
- Delivery is started, not awaited: Pi's settlement hook returns as soon as the
- notification is under way, so a desktop that is slow, refusing or absent can never
- delay an agent. The delivery bounds and retries live in
+ Delivery is started, not awaited: Pi's settlement hook returns as soon as the notification is under way, so a
+ desktop that is slow, refusing or absent never delays an agent. The posting and its repeats live in
  `./settled-notification-delivery.ts`, and every outcome is logged here.
+
+ The notification is posted from inside Pi's own process, so a delivery still under way is lost when that process
+ ends, as at `/quit` or when whatever drives Pi closes it just after the agent settled. Pi awaits
+ `session_shutdown` before it ends, so that hook waits for the deliveries under way, for a limited time and only
+ when Pi quits.
+
  @module
  */
 
@@ -12,22 +17,46 @@ import type {
   AgentSettledEvent,
   ExtensionAPI,
   ExtensionContext,
+  SessionShutdownEvent,
 } from '@earendil-works/pi-coding-agent';
+import { settleWithin, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  DesktopNotificationError,
+  type DesktopNotification,
+  type DesktopNotificationFailure,
+} from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   tagged,
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
-import type { NotificationInvocation, } from './notification-process.ts';
-import { notificationInvocation, } from './notification-payload.ts';
-import {
-  deliverSettledNotification,
-  NotificationUnavailableError,
-} from './settled-notification-delivery.ts';
+import { settledNotification, } from './notification-payload.ts';
+import { deliverSettledNotification, } from './settled-notification-delivery.ts';
 
 //region Constants
+
+/**
+ Longest Pi's quit is held for a notification under way.
+
+ Twenty real deliveries on this host at load average 81 to 96 took 20 to 3 060 ms, so this covers each of them, and
+ the crate's 3 s bound on a server that does not answer, so that such a failure is logged. It also stays inside the
+ 5 000 ms the Pi subagent driver gives Pi to leave before it signals it
+ (`SHUTDOWN_GRACE_MILLISECONDS` in `package/pi-shared/subagent-driver/src/driver-constants.ts`).
+ */
+const QUIT_WAIT_LIMIT_MS = 4_000;
+
+/**
+ Failures of the install or of this repository's code, which are reported each time: a library that is not built,
+ or one built from other sources than this extension was.
+ */
+const FAILURES_REPORTED_EVERY_TIME: ReadonlySet<DesktopNotificationFailure> = new Set([
+  'library-unavailable',
+  'bad-request',
+  'panic',
+  'unreadable-answer',
+],);
 
 /**
  Root logger for this extension's notification lifecycle.
@@ -43,12 +72,12 @@ const logger = tagged({ tag: 'pi-agent-settled-notification', },);
  */
 type SettledNotificationDeliverer = (
   parts: {
-    readonly invocation: NotificationInvocation;
+    readonly notification: DesktopNotification;
   },
 ) => Promise<void>;
 
 /**
- Registration inputs for the settled-agent notification event handler.
+ Registration inputs for the settled-agent notification event handlers.
  */
 type AgentSettledNotificationRegistration = {
   /**
@@ -65,6 +94,11 @@ type AgentSettledNotificationRegistration = {
    Optional logger receiving handler diagnostics; defaults to the module root logger.
    */
   readonly l?: Logger;
+
+  /**
+   Optional replacement of {@link QUIT_WAIT_LIMIT_MS} for tests.
+   */
+  readonly quitWaitLimitMs?: number;
 };
 
 /**
@@ -146,17 +180,19 @@ function describeFailure(error: unknown,): FailureDescription {
 //region Extension registration
 
 /**
- Registers the desktop-notification handler for final agent settlement only.
+ Registers the handler that posts the notification of a settled agent, and the one that holds Pi's quit for it.
 
- @param pi - Pi API receiving the sole lifecycle subscription
+ @param pi - Pi API receiving the two lifecycle subscriptions
 
  @param deliver - optional notification boundary started by tests
 
  @param l - optional logger receiving handler diagnostics used by tests
 
+ @param quitWaitLimitMs - longest Pi's quit is held for a delivery under way
+
  @returns tracker that waits for the deliveries this registration started
 
- @mutates pi - `pi.on` stores the `agent_settled` lifecycle registration in the Pi host
+ @mutates pi - `pi.on` stores the `agent_settled` and `session_shutdown` lifecycle registrations in the Pi host
 
  @example
  ```ts
@@ -168,6 +204,7 @@ function registerAgentSettledNotification(
     pi,
     deliver = deliverSettledNotification,
     l = logger,
+    quitWaitLimitMs = QUIT_WAIT_LIMIT_MS,
   }: AgentSettledNotificationRegistration,
 ): SettledNotificationDeliveryTracker {
   /* oxlint-disable no-restricted-syntax/no-function-root-let -- Session-local failure latch prevents repeated warnings after expected host-capability failures. */
@@ -191,6 +228,14 @@ function registerAgentSettledNotification(
   },);
 
   /**
+   Per-registration logger of the quit handler.
+   */
+  const quitLogger = tagged({
+    tag: 'handleSessionShutdown',
+    l,
+  },);
+
+  /**
    Reports that the desktop accepted the settled-agent notification.
    */
   function reportDelivered(): void {
@@ -198,15 +243,15 @@ function registerAgentSettledNotification(
   }
 
   /**
-   Reports a delivery that did not reach the desktop, keeping the executable's own words.
+   Reports a delivery that did not reach the desktop, keeping the words of the bus or the server.
 
-   A refusal is warned about once per Pi runtime and then logged at debug, because a
-   desktop that stays unavailable would otherwise warn on every settlement. Anything
-   that is not a desktop refusal is a defect in this package and stays at error level.
+   A failure of the desktop is warned about once per Pi runtime and then logged at debug, because a
+   desktop that stays unavailable would otherwise warn on every settlement. Anything else is a defect
+   or a broken install and stays at error level.
 
    @param error - value the delivery threw
    */
-  function reportRefused(error: unknown,): void {
+  function reportNotShown(error: unknown,): void {
     /**
      The failure's own text, plus whether it could be read at all.
      */
@@ -221,7 +266,7 @@ function registerAgentSettledNotification(
 
     // Nothing awaits this delivery, so a defect is reported at error level instead
     // of escaping as an unhandled rejection Pi could not attribute.
-    if (!(error instanceof NotificationUnavailableError)) {
+    if ((!(error instanceof DesktopNotificationError)) || FAILURES_REPORTED_EVERY_TIME.has(error.reason,)) {
       innerLogger.error(`settled-agent desktop notification failed: ${described.text}`,);
       return;
     }
@@ -237,20 +282,20 @@ function registerAgentSettledNotification(
   /**
    Delivers one settlement and reports the outcome, never throwing.
 
-   @param invocation - executable and payload the notification carries
+   @param notification - what is posted
    */
   async function deliverAndReport(
     {
-      invocation,
+      notification,
     }: {
-      readonly invocation: NotificationInvocation;
+      readonly notification: DesktopNotification;
     },
   ): Promise<void> {
     try {
-      await deliver({ invocation, },);
+      await deliver({ notification, },);
     }
     catch (error) {
-      reportRefused(error,);
+      reportNotShown(error,);
       return;
     }
     reportDelivered();
@@ -272,21 +317,28 @@ function registerAgentSettledNotification(
   /**
    Starts delivering one settlement without making Pi wait for it.
 
-   @param invocation - executable and payload the notification carries
+   @param notification - what is posted
    */
   function startDelivery(
     {
-      invocation,
+      notification,
     }: {
-      readonly invocation: NotificationInvocation;
+      readonly notification: DesktopNotification;
     },
   ): void {
     /**
      Delivery already running in the background, tracked until it finishes reporting.
      */
-    const delivery = deliverAndReport({ invocation, },);
+    const delivery = deliverAndReport({ notification, },);
     unfinishedDeliveries.add(delivery,);
     void forgetDelivery(delivery,);
+  }
+
+  /**
+   Waits for every delivery started before this call.
+   */
+  async function settled(): Promise<void> {
+    await Promise.all(unfinishedDeliveries,);
   }
 
   pi.on(
@@ -296,22 +348,39 @@ function registerAgentSettledNotification(
       context: ForeignBorrowed<ExtensionContext>,
     ): void {
       startDelivery({
-        invocation: notificationInvocation({ folder: context.cwd, },),
+        notification: settledNotification({ folder: context.cwd, },),
       },);
     },
   );
 
-  return {
-    settled: async function settled(): Promise<void> {
-      await Promise.all(unfinishedDeliveries,);
+  pi.on(
+    'session_shutdown',
+    async function handleSessionShutdown(event: ForeignBorrowed<SessionShutdownEvent>,): Promise<void> {
+      // Only a quit ends the process and takes a post under way with it; after any other reason Pi goes on.
+      if (event.reason !== 'quit')
+        return;
+      /**
+       Whether the deliveries ended inside the limit.
+       */
+      const ended = await settleWithin({
+        promise: settled(),
+        ms: quitWaitLimitMs,
+      },);
+      if (ended === 'expired') {
+        quitLogger.warn(
+          `settled-agent desktop notification may not be shown: Pi is quitting and the desktop has not answered within ${String(quitWaitLimitMs,)} ms`,
+        );
+      }
     },
-  };
+  );
+
+  return { settled, };
 }
 
 /**
  Registers the agent-settled desktop notification extension.
 
- @param pi - Pi extension API receiving the lifecycle subscription
+ @param pi - Pi extension API receiving the lifecycle subscriptions
 
  @mutates pi - `registerAgentSettledNotification` delegates lifecycle registration to `pi.on`
 
@@ -326,7 +395,10 @@ export default function agentSettledNotification(pi: ForeignBorrowed<ExtensionAP
 
 //endregion Extension registration
 
-export { registerAgentSettledNotification, };
+export {
+  QUIT_WAIT_LIMIT_MS,
+  registerAgentSettledNotification,
+};
 
 export type {
   AgentSettledNotificationRegistration,

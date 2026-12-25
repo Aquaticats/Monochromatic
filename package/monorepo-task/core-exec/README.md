@@ -620,6 +620,14 @@ idle;
 `TimeoutStartSec`,
 `IOWeight` and `Nice` keep their measured values.
 
+One group writes the Gradle builds' files of library checksums
+([the program](../../gradle/write-library-checksums/README.md)).
+It does nothing on a night when each build's library declarations are those its file names a digest of;
+otherwise it builds that build again and commits only its file.
+It runs before the dependency locks,
+and a failure in it lands nothing and holds back no other group.
+A library whose content changed under the same version is such a failure.
+
 After the groups have committed,
 the update renews the mvm images and removes expired cloud images.
 For each image-keeping backend (`libvirt`,
@@ -650,7 +658,7 @@ and the whole-path fixture in `src/daily-update-whole-path.expensive.unit.test.t
 A machine with no machine-global toolchain is not a failed update:
 when the machine-global plan is not beside its lock,
 the machine-global group runs no step and writes one journal line naming the missing plan,
-and the run goes on to the dependency group.
+and the run goes on to the groups after it.
 A throw anywhere in a group is that group's failure and nothing else:
 nothing from the group lands,
 its files go back to the state read before it began (a file that was not there is removed again),
@@ -1019,11 +1027,21 @@ the update selects the checks to run and tells the owner what it found:
   a clean night notifies nothing.
   When a notification fires it also names those four things,
   with the issue addresses.
-- The notification step runs `notify-send` on `PATH`,
-  or the program named by the environment variable `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER`.
-  The variable belongs to the machine,
-  never to repository configuration;
-  tests point it at a stand-in that records what the update would have shown.
+- The notification is posted through
+  [`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md)
+  on the channel `monochromatic-daily-update`,
+  listed in System Settings as "Daily update needs a look".
+  It pops up with the icon `dialog-warning`,
+  at normal urgency,
+  and goes away by itself.
+  Its body is the first thousand characters;
+  the journal has all of it.
+  A notification that cannot be shown is logged with its reason and changes nothing else about the run.
+  The posting library is built by `pants --no-pantsd export-codegen //package/desktop-notification/core:build`;
+  without it,
+  or with one older than its sources,
+  the run goes on and nothing may pop up,
+  so build it again after its sources change.
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
@@ -1037,9 +1055,13 @@ a red suite,
 a suite that does not end,
 and a declaration-reading failure that keeps the update,
 so a build and the check behind it are shown in order with no build run and no wait,
+`src/daily-update-notification.unit.test.ts` reads the notification's call on a private bus,
+where a process of its own posts it,
 and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with
-recording stand-ins for `gh` and the notification program,
-the latter named by `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER` and recording what the update would have shown.
+a recording stand-in for `gh` and a notification service on a private bus.
+Both post to the notification package's recording service,
+so they need Cargo,
+`dbus-daemon` and that package built.
 The whole-path suite is opt-in,
 so a plain `test:unit` skips it.
 

@@ -1,0 +1,11 @@
+{
+  "secrets": {
+    "ECHO_KEY": { "goesTo": ["postman-echo[.]com"], "sentIn": ["authorization"], "sentInAddress": ["key"], "sentInText": ["password"] },
+    "GH_TOKEN": { "goesTo": ["api[.]github[.]com"], "sentIn": ["authorization"] },
+    "SSH_KEY": { "sshKey": true }
+  },
+  "appPasswords": {
+    "nightly": { "apps": ["/usr/bin/python3[.][0-9]+"], "read": ["PRINT_KEY"] },
+    "labelled": { "apps": ["/usr/bin/python3[.][0-9]+"], "read": ["PRINT_KEY"], "labels": ["my-script"] }
+  }
+}
