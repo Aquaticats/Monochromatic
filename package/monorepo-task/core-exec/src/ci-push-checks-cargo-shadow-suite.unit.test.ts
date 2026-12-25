@@ -110,10 +110,9 @@ const program = path.join(path.dirname(records), 'programs', command[0]);
 const child = spawn(program, command.slice(1), { cwd, env: serviceEnvironment, stdio: 'inherit' });
 process.on('SIGTERM', function stop() {
   child.kill('SIGKILL');
-  process.exit(0);
 });
-child.on('close', function ended(code) {
-  process.exit(code === null ? 1 : code);
+child.on('close', function ended(code, signal) {
+  process.exit(signal !== null ? 0 : (code === null ? 1 : code));
 });
 `;
 
@@ -528,8 +527,8 @@ await describe({
             /**
              How the wrapper ended.
              */
-            const [code,] = await once(child, 'close',) as readonly [number | null, NodeJS.Signals | null];
-            expect(code,).toBe(143,);
+            const closed: readonly unknown[] = await once(child, 'close',);
+            expect(closed[0],).toBe(143,);
             expect(stdout.join('',),).toContain('suite waiting',);
             expect(stderr.join('',),).not.toContain('could not be killed',);
             /**

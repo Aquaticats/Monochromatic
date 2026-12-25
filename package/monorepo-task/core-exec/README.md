@@ -1819,7 +1819,15 @@ no reviewer from another vendor has read it.
   system manager,
   keeps `strace` and `sqlite3` installed as a guard for its private-namespace tests,
   disables AppArmor's unprivileged user namespace restriction when the runner has that setting,
-  and runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step,
+  and runs `ci-push-checks-cargo-shadow-suite.ts` as its own step:
+  that program starts `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as a transient user
+  service in `app.slice` so the suite and the scopes it makes share the account-owned parent,
+  prints the workflow step's and a probe transient service's `/proc/self/cgroup` lines and the owner of each common
+  parent's `cgroup.procs`,
+  passes the suite's output,
+  exit status and six named environment variables through,
+  kills the service on a termination signal,
+  and runs the suite directly where no transient user service can start,
   and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
   list names none) and runs the bash-poke terminal suite as its own step,
   each with its own record step.

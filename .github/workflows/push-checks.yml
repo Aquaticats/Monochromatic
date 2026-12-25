@@ -1266,9 +1266,9 @@ jobs:
         run: sudo loginctl enable-linger "$USER"
       - name: Give the cargo-shadow suite's user manager the io controller
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# Ubuntu's user@.service delegates pids memory cpu and not io, so the inherited-limits control finds no io.weight in its
-# scope. Write a drop-in that delegates the controllers the delegated-control-group tests need, reload the system manager
-# and restart the running user manager so the drop-in takes effect. The program says in words where a machine cannot.
+        # Ubuntu's user@.service delegates pids memory cpu and not io, so the inherited-limits control finds no io.weight in its
+        # scope. Write a drop-in that delegates the controllers the delegated-control-group tests need, reload the system manager
+        # and restart the running user manager so the drop-in takes effect. The program says in words where a machine cannot.
         run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts
       - name: Publish the lingering user manager's runtime directory and bus address
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}

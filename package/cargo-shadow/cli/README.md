@@ -5286,17 +5286,21 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   then writes `/etc/systemd/system/user@.service.d/10-delegate.conf` with `Delegate=pids memory cpu io`,
   reloads the system manager and restarts the running user manager so the drop-in takes effect,
   publishes its `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` to later steps,
-  and `test.push-check` forwards both variables.
-  With that manager the 172 tests that need a delegated control group run on the hosted runner;
-  165 of them pass,
-  and the other 7 fail with a `cargo-shadow tests: not run [<name>]: <reason>` line,
-  which the task reads to leave them out of its totals and count them skipped for the stated reason:
-  the seven controls cannot move a process into the scope's `cgroup.procs`
-  (the six controls in `control_group_stop::leftover_tests` and
-  `round_sixteen_tests::a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_the_boundary_test_sees`,
-  each naming `this host refuses writing a member's process number into the scope's cgroup.procs (Permission denied (os error 13))`).
-  The io controller delegation makes `inherited_limits::inherited_limits_tests::a_real_scope_carries_the_limits_of_its_route` run and pass,
-  and where a machine cannot write or reload the drop-in its step says so in words and the test still names its reason.
+  and runs the suite through `ci-push-checks-cargo-shadow-suite.ts`.
+  That program starts the suite as a transient service of that manager in `app.slice`
+  (`systemd-run --user --unit=... --slice=app.slice --wait --pipe --collect --quiet`),
+  so the suite and the scopes it makes through `systemd-run --user --scope` share the account-owned `app.slice` as their
+  nearest common parent and a member can be written into a scope's `cgroup.procs`.
+  It prints the workflow step's and a probe transient service's `/proc/self/cgroup` lines and the owner of each common
+  parent's `cgroup.procs`,
+  passes the suite's output,
+  exit status and six named environment variables through,
+  kills
+  the service when the step is cancelled or times out,
+  and runs the suite directly where no transient service can start.
+  With that manager and service all 172 tests that need a delegated control group run and pass on the hosted runner;
+  where a machine cannot write or reload the drop-in its step says so in words and the test still names its reason,
+  and where a transient service cannot start the suite runs directly as before.
   The remaining 30 skipped tests are marked `#[ignore]`;
   none of them is run on any host.
   The tests that need the delegated control group are the ones that call `delegated_route`,
@@ -5362,8 +5366,10 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   the tests that need a directory outside every catalog repository also use `/dev/shm` or `/var/tmp`
   when the runner gives no `XDG_RUNTIME_DIR`;
   they still run instead of skipping.
-  The check runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step:
-  that task and `test` both run `bin/test-suite.ts`,
+  The check runs `node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts` as its own step:
+  that program starts `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` in the transient
+  service,
+  and that task and `test` both run `bin/test-suite.ts`,
   and `test:push-check` reports status 0 after printing every left-out test and its reason,
   while a test that ran and failed still ends 100 and the task's own error still ends 1.
 

@@ -454,10 +454,14 @@ async function exitStatusOf({ child, }: { readonly child: ChildProcess; },): Pro
     /**
      The close event's exit code and signal name.
      */
-    const [code, signal,] = await once(child, 'close',) as readonly [number | null, NodeJS.Signals | null];
-    if (code !== null)
-      return code;
-    return SIGNAL_EXIT_BASE + (osConstants.signals[signal ?? 'SIGTERM'] ?? 0);
+    const closed: readonly unknown[] = await once(child, 'close',);
+    if (typeof closed[0] === 'number')
+      return closed[0];
+    /**
+     The signal name from the event, or SIGTERM when the event names none.
+     */
+    const signal = typeof closed[1] === 'string' ? closed[1] : 'SIGTERM';
+    return SIGNAL_EXIT_BASE + (osConstants.signals[signal] ?? 0);
   }
   catch (error) {
     sayOnStandardError(`cargo-shadow suite: the program could not be started: ${String(error,)}`,);
