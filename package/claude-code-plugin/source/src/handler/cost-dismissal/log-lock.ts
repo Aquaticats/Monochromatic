@@ -14,6 +14,11 @@
  checks it is still the judged one before discarding it, so a live holder's
  lock is never deleted by a peer's reclaim.
 
+ The Pi writer of the same log (`package/pi-plugin/cost-dismissal`) imports
+ this module, so a change here changes both writers. The DeepSeek Harness plugin
+ is loaded as plain files with no build step and holds its own copy
+ (`package/dsh-plugin/cost-dismissal/shadow-log-lock.cjs`).
+
  @module
  */
 

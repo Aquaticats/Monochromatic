@@ -338,6 +338,9 @@ function publishDryRunStep({
  version bump alone cannot break a compile, and the lockfile refresh (`lockTheCrateStep`) keeps the locked build
  resolvable, so an alpha's evidence is deferred and never invented.
 
+ `cargo-publish.yml` asks this same function which versions it publishes without running their tests
+ (`publish-legs.ts`), so the release command and the publish run never differ on what an alpha is.
+
  @param version - version being released
 
  @returns false for `-alpha.N`, true for every other version

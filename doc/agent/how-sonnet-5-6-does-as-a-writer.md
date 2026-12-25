@@ -1749,6 +1749,50 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The media keys on the Mac, 2026-12-24
+
+- **Asked:**
+  the controls to be tried without a key pressed or a panel looked at.
+- **Time:**
+  about 40 minutes,
+  376 tool calls,
+  a history of 314,000 tokens.
+- **Done:**
+  it called the registered commands from inside the player,
+  found that a position that is none ends the program,
+  and mended it with a test seen failing without each part.
+- **Report against diff:**
+  it opens its report with its own breach.
+- **Found by the session:**
+  its trial left a visible window on the owner's screen for minutes,
+  since a signed build ignored what hid it.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### The media keys on Windows, 2026-12-24
+
+- **Asked:**
+  the controls to be started once the window has a handle,
+  and a trial on the owner's laptop.
+- **Time:**
+  about 59 minutes,
+  337 tool calls,
+  a history of 295,000 tokens.
+- **Done:**
+  it read and pressed the controls from a second process
+  and compared with the build before.
+- **Report against diff:**
+  it reports its own three mistakes in full.
+- **Found by the session:**
+  it let the real player post notifications on the laptop,
+  deleted a registry key without having looked whether it was there before,
+  and formatted hundreds of files that were not its own,
+  which it took back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### What the Android app held for every song beside its list, 2026-12-24
 
 - **Asked:**

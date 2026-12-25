@@ -14,6 +14,7 @@
  @module
  */
 
+import { withShadowLogLock, } from '@monochromatic-dev/claude-code-plugin-source/handler/cost-dismissal/log-lock';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ReadonlyDeep, } from 'type-fest';
 import {
@@ -30,7 +31,6 @@ import {
 
 import type { DismissalHit, } from './detect.ts';
 import { SIZE_DISMISSAL, } from './patterns.ts';
-import { withShadowLogLock, } from './shadow-log-lock.ts';
 import { readShadowLogTail, } from './shadow-log-tail.ts';
 import { trimShadowLogUnderLock, } from './shadow-log-trim.ts';
 
