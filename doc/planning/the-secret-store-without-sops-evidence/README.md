@@ -74,6 +74,13 @@ None of this is code to ship.
   where the made-up key reached the wrong site,
   and with the real one,
   which refused it.
+  `apparmor-label` is an app that is known by its label,
+  and other scripts in the same Python that are refused.
+  `stops-by-itself` is the same program with a wait of six seconds in the place of three hours:
+  it stops when nobody needs it,
+  starts again when somebody asks,
+  and does not cut off a slow answer.
+  `helper` files are used by the steps.
   In `real-programs-steps` one made-up key is replaced by a description of it,
   because this repository refuses every text in the shape of a key from GitHub.
 - The files that begin with `remaining-checks-` try certificates,
