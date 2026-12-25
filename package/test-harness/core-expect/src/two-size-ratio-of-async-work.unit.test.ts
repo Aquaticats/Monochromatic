@@ -5,11 +5,14 @@
  */
 import { describe, expect as verify, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  assertGrowthOverSeriesAsync,
   expectLinearTimeGrowthAsync,
   measureTwoSizeRatioAsync,
+  MOST_SERIES,
   TwoSizeRatioError,
   TwoSizeRatioInputError,
 } from '@monochromatic-dev/test-harness-core-expect';
+import type { TwoSizeMeasurement, } from '@monochromatic-dev/test-harness-core-expect';
 
 /**
  Base input size whose one-pass work clears the thread CPU clock's readable floor with room for host variation.
@@ -20,6 +23,87 @@ const LINEAR_SIZE = 2_000_000;
  Quadratic input size whose base round clears the thread CPU clock's readable floor with room for host variation.
  */
 const QUADRATIC_SIZE = 3_000;
+
+/**
+ Bound the scripted series are judged against.
+ */
+const SCRIPTED_MAX_RATIO = 2.5;
+
+/**
+ Ratio of a scripted series within the bound, near what one pass lands at.
+ */
+const WITHIN_BOUND_RATIO = 2;
+
+/**
+ Ratio of a scripted series above the bound, near work for every pair of items.
+ */
+const FIRST_OVER_BOUND_RATIO = 4;
+
+/**
+ A different scripted ratio above the bound, so a failure must name every series' ratio.
+ */
+const SECOND_OVER_BOUND_RATIO = FIRST_OVER_BOUND_RATIO * 2;
+
+/**
+ Base input size of a scripted measurement.
+ */
+const SCRIPTED_BASE_SIZE = 1;
+
+/**
+ Base time of a scripted measurement, in milliseconds.
+ */
+const SCRIPTED_BASE_MS = 10;
+
+/**
+ Builds a measurement with a chosen growth ratio, without timing anything.
+
+ @param ratio - Growth ratio the scripted series shows
+
+ @returns Measurement carrying that ratio at the scripted sizes and times
+ */
+function scriptedMeasurement(ratio: number,): TwoSizeMeasurement {
+  return {
+    clock: 'wall',
+    base: {
+      size: SCRIPTED_BASE_SIZE,
+      bestMs: SCRIPTED_BASE_MS,
+      worstMs: SCRIPTED_BASE_MS,
+    },
+    doubled: {
+      size: SCRIPTED_BASE_SIZE * 2,
+      bestMs: SCRIPTED_BASE_MS * ratio,
+      worstMs: SCRIPTED_BASE_MS * ratio,
+    },
+    ratio,
+  };
+}
+
+/**
+ Hands one scripted ratio per series to the async growth assertion and counts the series it asks for.
+
+ @param ratios - Ratios each measured series shows, in order
+
+ @returns The measure-one-series callback and how many series it was asked for
+ */
+function scriptedSeries(ratios: readonly number[],): {
+  readonly measureOneSeries: () => Promise<TwoSizeMeasurement>;
+  readonly started: () => number;
+} {
+  const state = { next: 0, };
+  return {
+    measureOneSeries: function measureOneSeries(): Promise<TwoSizeMeasurement> {
+      const ratio = ratios[state.next];
+      state.next += 1;
+      if (ratio === undefined) {
+        throw new Error(`scripted series ran past its ${String(ratios.length,)} ratios`,);
+      }
+      return Promise.resolve(scriptedMeasurement(ratio,),);
+    },
+    started: function started(): number {
+      return state.next;
+    },
+  };
+}
 
 /**
  One pass over a string, done after a turn of the event loop so the work starts only once the call has returned.
@@ -143,6 +227,55 @@ await describe({
         },);
         verify(measurement.base.size > 1,).toBe(true,);
         verify(measurement.doubled.size,).toBe(measurement.base.size * 2,);
+      },
+    },),
+    it({
+      name: 'measures one async series when the first is within the bound',
+      fn: async () => {
+        const script = scriptedSeries([WITHIN_BOUND_RATIO,],);
+        const measurement = await assertGrowthOverSeriesAsync({
+          maxRatio: SCRIPTED_MAX_RATIO,
+          measureOneSeries: script.measureOneSeries,
+        },);
+        verify(script.started(),).toBe(1,);
+        verify(measurement.ratio,).toBe(WITHIN_BOUND_RATIO,);
+      },
+    },),
+    it({
+      name: 'measures a second async series when the first is above the bound and passes when it is within',
+      fn: async () => {
+        const script = scriptedSeries([FIRST_OVER_BOUND_RATIO, WITHIN_BOUND_RATIO,],);
+        const measurement = await assertGrowthOverSeriesAsync({
+          maxRatio: SCRIPTED_MAX_RATIO,
+          measureOneSeries: script.measureOneSeries,
+        },);
+        verify(script.started(),).toBe(MOST_SERIES,);
+        verify(measurement.ratio,).toBe(WITHIN_BOUND_RATIO,);
+      },
+    },),
+    it({
+      name: 'fails async work when every series is above the bound and names every series ratio',
+      fn: async () => {
+        const script = scriptedSeries([FIRST_OVER_BOUND_RATIO, SECOND_OVER_BOUND_RATIO,],);
+        let thrown: unknown;
+        try {
+          await assertGrowthOverSeriesAsync({
+            maxRatio: SCRIPTED_MAX_RATIO,
+            measureOneSeries: script.measureOneSeries,
+          },);
+        } catch (error) {
+          thrown = error;
+        }
+        verify(script.started(),).toBe(MOST_SERIES,);
+        verify(thrown,).toBeInstanceOf(TwoSizeRatioError,);
+        const ratioError = thrown as TwoSizeRatioError;
+        verify(ratioError.message.includes(`${FIRST_OVER_BOUND_RATIO.toFixed(2)}x per doubling`,),).toBe(true,);
+        verify(ratioError.message.includes(`${SECOND_OVER_BOUND_RATIO.toFixed(2)}x per doubling`,),).toBe(true,);
+        verify(ratioError.message.includes('Every series\' ratio',),).toBe(true,);
+        verify(ratioError.measurement.ratio,).toBe(SECOND_OVER_BOUND_RATIO,);
+        verify(ratioError.measurements.map(function ratioOf(series,) {
+          return series.ratio;
+        },),).toEqual([FIRST_OVER_BOUND_RATIO, SECOND_OVER_BOUND_RATIO,],);
       },
     },),
     it({

@@ -517,104 +517,288 @@ export function measureTwoSizeRatio<Input>({
 //region Assertion
 
 /**
+ Most measurement series the growth assertion measures before it fails.
+
+ A busy computer can push one sound series above the bound,
+ so a series above it is measured again.
+ Work that truly grows with the square lands near four times per doubling in every series,
+ so a second series confirms the failure,
+ while a green test still stops after the first series.
+ */
+export const MOST_SERIES = 2;
+
+/**
+ One series' growth figures in a sentence.
+
+ @param measurement - Timing of one series
+
+ @param maxRatio - Bound the series exceeded
+
+ @returns Sentence naming the series' ratio, sizes, times and the bound
+
+ @example
+ ```ts
+ seriesOverBoundText({ measurement, maxRatio: 2.5, });
+ ```
+ */
+function seriesOverBoundText({
+  measurement,
+  maxRatio,
+}: {
+  readonly measurement: TwoSizeMeasurement;
+  readonly maxRatio: number;
+},): string {
+  /**
+   Destructured measurement values,
+   each named once for the sentence below.
+   */
+  const {
+    clock,
+    base,
+    doubled,
+  } = measurement;
+  /**
+   Clock named for the sentence.
+   */
+  const clockText = clockDescription(clock,);
+  /**
+   Growth figure the verdict compared,
+   named for the printed figure.
+   */
+  const ratioText = measurement.ratio
+    .toFixed(RATIO_DECIMALS,);
+  /**
+   Base best figure in milliseconds.
+   */
+  const baseBestText = base.bestMs.toFixed(MS_DECIMALS,);
+  /**
+   Base worst figure in milliseconds.
+   */
+  const baseWorstText = base.worstMs.toFixed(MS_DECIMALS,);
+  /**
+   Doubled best figure in milliseconds.
+   */
+  const doubledBestText = doubled.bestMs.toFixed(MS_DECIMALS,);
+  /**
+   Doubled worst figure in milliseconds.
+   */
+  const doubledWorstText = doubled.worstMs.toFixed(MS_DECIMALS,);
+  return `time growth by ${clockText} from ${base.size} to ${doubled.size} inputs is ${ratioText}x per doubling on the trimmed paired ratio (each doubled round over the base round before it, fastest and slowest pairs trimmed), above the ${maxRatio}x bound: base best ${baseBestText} ms (worst ${baseWorstText} ms), doubled best ${doubledBestText} ms (worst ${doubledWorstText} ms)`;
+}
+
+/**
  Thrown when measured growth outruns the allowed doubling ratio.
  */
 export class TwoSizeRatioError extends Error {
   /**
-   Measurement that failed the bound,
+   Last series' measurement that failed the bound,
    kept so a caller can report the numbers themselves.
    */
   readonly measurement: TwoSizeMeasurement;
 
   /**
-   Allowed doubling ratio the measurement exceeded.
+   Every series' measurement above the bound,
+   in the order measured,
+   so a caller reads the ratios the verdict compared.
+   */
+  readonly measurements: readonly TwoSizeMeasurement[];
+
+  /**
+   Allowed doubling ratio the measurements exceeded.
    */
   readonly maxRatio: number;
 
   /**
-   Builds the failure message from the measurement it carries.
+   Builds the failure message from every series it carries.
 
-   @param measurement - Measurement that failed the bound
+   @param measurement - Last series' measurement that failed the bound
 
-   @param maxRatio - Allowed doubling ratio the measurement exceeded
+   @param measurements - Every series' measurement above the bound; defaults to just `measurement`
+
+   @param maxRatio - Allowed doubling ratio the measurements exceeded
    */
   constructor({
     measurement,
+    measurements = [measurement],
     maxRatio,
   }: {
-    measurement: TwoSizeMeasurement;
-    maxRatio: number;
+    readonly measurement: TwoSizeMeasurement;
+    readonly measurements?: readonly TwoSizeMeasurement[];
+    readonly maxRatio: number;
   },) {
     /**
-     Destructured measurement values,
-     each named once for the message below.
+     Clock named for the message header.
      */
-    const {
-      clock,
-      base,
-      doubled,
-    } = measurement;
+    const clockText = clockDescription(measurement.clock,);
     /**
-     Clock named for the message.
+     Every series' ratio in the printed form.
      */
-    const clockText = clockDescription(clock,);
+    const everyRatio = measurements.map(function ratioOf(series,) {
+      const ratioText = series.ratio.toFixed(RATIO_DECIMALS,);
+      return `${ratioText}x per doubling`;
+    },).join(', ',);
     /**
-     Base input size,
-     named for the message.
+     One sentence of figures for each series.
      */
-    const baseSize = base.size;
-    /**
-     Doubled input size,
-     named for the message.
-     */
-    const doubledSize = doubled.size;
-    /**
-     Growth figure the verdict actually compared,
-     named for the printed figure.
-     */
-    const ratioText = measurement.ratio
-      .toFixed(RATIO_DECIMALS,);
-    /**
-     Base best time,
-     named for the printed figure.
-     */
-    const baseBestMs = base.bestMs;
-    /**
-     Base worst time,
-     named for the printed figure.
-     */
-    const baseWorstMs = base.worstMs;
-    /**
-     Doubled best time,
-     named for the printed figure.
-     */
-    const doubledBestMs = doubled.bestMs;
-    /**
-     Doubled worst time,
-     named for the printed figure.
-     */
-    const doubledWorstMs = doubled.worstMs;
-    /**
-     Base best figure in milliseconds.
-     */
-    const baseBestText = baseBestMs.toFixed(MS_DECIMALS,);
-    /**
-     Base worst figure in milliseconds.
-     */
-    const baseWorstText = baseWorstMs.toFixed(MS_DECIMALS,);
-    /**
-     Doubled best figure in milliseconds.
-     */
-    const doubledBestText = doubledBestMs.toFixed(MS_DECIMALS,);
-    /**
-     Doubled worst figure in milliseconds.
-     */
-    const doubledWorstText = doubledWorstMs.toFixed(MS_DECIMALS,);
-    super(`Time growth by ${clockText} from ${baseSize} to ${doubledSize} inputs is ${ratioText}x per doubling on the trimmed paired ratio (each doubled round over the base round before it, fastest and slowest pairs trimmed), above the ${maxRatio}x bound: base best ${baseBestText} ms (worst ${baseWorstText} ms), doubled best ${doubledBestText} ms (worst ${doubledWorstText} ms). Author an input whose shape reaches the suspected path (a positive control), prove the path is exercised, and land the one-pass rewrite this bound demands.`);
+    const reports = measurements.map(function reportOf(series, index,) {
+      const report = seriesOverBoundText({
+        measurement: series,
+        maxRatio,
+      },);
+      return `Series ${String(index + 1,)}: ${report}.`;
+    },).join(' ',);
+    super(`Time growth by ${clockText} was above the ${maxRatio}x bound in every series measured (${String(measurements.length,)} series). Every series' ratio: ${everyRatio}. ${reports} Author an input whose shape reaches the suspected path (a positive control), prove the path is exercised, and land the one-pass rewrite this bound demands.`);
     this.name = 'TwoSizeRatioError';
     this.measurement = measurement;
+    this.measurements = measurements;
     this.maxRatio = maxRatio;
   }
+}
+
+/**
+ One series' measurement handed to the series verdict,
+ answered with the passing measurement once a series is within the bound.
+ */
+type SeriesVerdict = Generator<void, TwoSizeMeasurement, TwoSizeMeasurement>;
+
+/**
+ Result of one step of the series verdict.
+ */
+type SeriesVerdictStep = IteratorResult<void, TwoSizeMeasurement>;
+
+/**
+ Removes the unreachable unfinished step from a finished series verdict.
+
+ @param step - Step that ended the series verdict
+
+ @returns Measurement of the series that passed
+
+ @throws {@link Error} when the verdict ended without a result
+ */
+function settledVerdict(step: SeriesVerdictStep,): TwoSizeMeasurement {
+  if (!step.done) {
+    throw new Error('the series verdict ended without a result of either kind',);
+  }
+  return step.value;
+}
+
+/**
+ Judges at most `MOST_SERIES` series in turn,
+ passing on the first within the bound
+ and throwing when every series measured is above it.
+
+ @param maxRatio - Largest acceptable time ratio per doubling
+
+ @returns Iterator taking each series' measurement and answering the passing one
+
+ @throws {@link TwoSizeRatioError} when every measured series exceeds the bound
+
+ @example
+ ```ts
+ const verdict = seriesVerdict(2.5,);
+ verdict.next();
+ verdict.next(measurement,);
+ ```
+ */
+function* seriesVerdict(maxRatio: number,): SeriesVerdict {
+  /**
+   Measurements of the series above the bound so far.
+   */
+  const overBound: TwoSizeMeasurement[] = [];
+  for (let remaining = MOST_SERIES; remaining > 0; remaining -= 1) {
+    /**
+     Measurement handed in for this series.
+     */
+    const measurement = yield;
+    if (measurement.ratio <= maxRatio) return measurement;
+    overBound.push(measurement,);
+  }
+  /**
+   Last series measured, the one that confirmed the failure.
+   */
+  const measurement = overBound[overBound.length - 1];
+  if (measurement === undefined) {
+    throw new Error('no series was measured, so the growth bound cannot judge anything',);
+  }
+  throw new TwoSizeRatioError({
+    measurement,
+    measurements: overBound,
+    maxRatio,
+  },);
+}
+
+/**
+ Runs at most `MOST_SERIES` synchronous measurement series,
+ returning the first within the bound.
+
+ @param maxRatio - Largest acceptable time ratio per doubling
+
+ @param measureOneSeries - Measures one series of both sizes
+
+ @returns Measurement of the series within the bound
+
+ @throws {@link TwoSizeRatioInputError} when the bound cannot judge a measurement
+
+ @throws {@link TwoSizeRatioError} when every measured series exceeds the bound
+
+ @example
+ ```ts
+ assertGrowthOverSeries({ maxRatio: 2.5, measureOneSeries, });
+ ```
+ */
+export function assertGrowthOverSeries({
+  maxRatio,
+  measureOneSeries,
+}: {
+  readonly maxRatio: number;
+  readonly measureOneSeries: () => TwoSizeMeasurement;
+},): TwoSizeMeasurement {
+  assertUsableBound(maxRatio,);
+  const verdict = seriesVerdict(maxRatio,);
+  let step = verdict.next();
+  while (!step.done) {
+    step = verdict.next(measureOneSeries(),);
+  }
+  const result = settledVerdict(step,);
+  return result;
+}
+
+/**
+ Runs at most `MOST_SERIES` asynchronous measurement series,
+ returning the first within the bound.
+
+ @param maxRatio - Largest acceptable time ratio per doubling
+
+ @param measureOneSeries - Measures one series of both sizes and answers when it finishes
+
+ @returns Measurement of the series within the bound
+
+ @throws {@link TwoSizeRatioInputError} when the bound cannot judge a measurement
+
+ @throws {@link TwoSizeRatioError} when every measured series exceeds the bound
+
+ @example
+ ```ts
+ await assertGrowthOverSeriesAsync({ maxRatio: 2.5, measureOneSeries, });
+ ```
+ */
+export async function assertGrowthOverSeriesAsync({
+  maxRatio,
+  measureOneSeries,
+}: {
+  readonly maxRatio: number;
+  readonly measureOneSeries: () => Promise<TwoSizeMeasurement>;
+},): Promise<TwoSizeMeasurement> {
+  assertUsableBound(maxRatio,);
+  const verdict = seriesVerdict(maxRatio,);
+  let step = verdict.next();
+  /* oxlint-disable no-await-in-loop -- each series is measured alone, one after another */
+  while (!step.done) {
+    step = verdict.next(await measureOneSeries(),);
+  }
+  /* oxlint-enable no-await-in-loop */
+  const result = settledVerdict(step,);
+  return result;
 }
 
 /**
@@ -650,6 +834,11 @@ export function assertUsableBound(maxRatio: number,): void {
  heading `The ratio gate separates the parsers only on an exposing shape`).
  What passing means is that growth stayed near-linear on that shape;
  it is not a proof of O(n) for unbounded input.
+ A series above the bound is measured again,
+ so a busy computer does not fail a sound test;
+ a series within the bound passes at once,
+ and only every series above the bound fails,
+ naming each series' ratio.
 
  @param grow - Produces the input at a given size, and owns the exposing shape
 
@@ -663,9 +852,9 @@ export function assertUsableBound(maxRatio: number,): void {
 
  @param maxRatio - Largest acceptable time ratio per doubling
 
- @returns The measurement that passed
+ @returns The measurement of the series that passed
 
- @throws {@link TwoSizeRatioError} when growth exceeds `maxRatio`
+ @throws {@link TwoSizeRatioError} when every measured series exceeds `maxRatio`
 
  @example
  ```ts
@@ -690,24 +879,18 @@ export function expectLinearTimeGrowth<Input>({
   maxRatio?: number;
   clock?: MeasurementClock;
 },): TwoSizeMeasurement {
-  assertUsableBound(maxRatio,);
-  /**
-   Measurement of the two sizes under the bound.
-   */
-  const measurement = measureTwoSizeRatio({
-    grow,
-    run,
-    size,
-    repeats,
-    clock,
+  return assertGrowthOverSeries({
+    maxRatio,
+    measureOneSeries: function measureOneSeries(): TwoSizeMeasurement {
+      return measureTwoSizeRatio({
+        grow,
+        run,
+        size,
+        repeats,
+        clock,
+      },);
+    },
   },);
-  if (measurement.ratio > maxRatio) {
-    throw new TwoSizeRatioError({
-      measurement,
-      maxRatio,
-    },);
-  }
-  return measurement;
 }
 
 //endregion Assertion
