@@ -492,10 +492,42 @@ fn proof_of_the_file(
     // ```ts
     // if (found.size !== pointer.size || runs !== !!(entry.mode & 0o100) || !matchesStoredExactly(found, entry.stored)) return undefined;
     // ```
+    let now: crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_rewrite_contract::StatFields =
+        fields_of(&found);
+    let stored = &entry.stored;
     if found.len() != pointer.size
         || runs != (entry.mode & EXECUTE_BIT != 0)
-        || !matches_stored_exactly(&fields_of(&found), &entry.stored)
+        || !matches_stored_exactly(&now, stored)
     {
+        debug(
+            TAG,
+            format!(
+                "{} is not proven: size {} vs pointer {}, mode {} vs entry {}, now ctime {}.{:09} mtime {}.{:09} dev {} ino {} uid {} gid {} size {} stored ctime {}.{:09} mtime {}.{:09} ino {} uid {} gid {} size {}",
+                relative.display(),
+                found.len(),
+                pointer.size,
+                found.mode(),
+                entry.mode,
+                now.ctime_seconds,
+                now.ctime_nanos,
+                now.mtime_seconds,
+                now.mtime_nanos,
+                now.dev,
+                now.ino,
+                now.uid,
+                now.gid,
+                now.size,
+                stored.ctime_seconds,
+                stored.ctime_nanos,
+                stored.mtime_seconds,
+                stored.mtime_nanos,
+                stored.ino,
+                stored.uid,
+                stored.gid,
+                stored.size,
+            )
+            .as_str(),
+        );
         return None;
     }
     // What: `as u64` widens the constant to the file length's type.
