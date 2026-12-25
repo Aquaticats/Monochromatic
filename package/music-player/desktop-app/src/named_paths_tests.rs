@@ -116,6 +116,34 @@ fn the_same_song_twice_is_asked_about_once() {
 }
 
 #[test]
+fn a_silent_song_of_the_same_folder_keeps_the_folder_and_a_silent_song_of_a_third_drive_joins_the_list() {
+    let tree = tree_of("late-songs", &["one/a.flac", "two/b.flac", "three/c.flac"]);
+    let same = tree_of("late-same", &["m/sub/a.flac", "m/b.flac"]);
+    let silent_b = silent_below(same.path("m/b.flac"));
+    assert_eq!(
+        look_with(
+            &[same.path("m/sub/a.flac"), same.path("m/b.flac")],
+            &[],
+            &silent_b,
+            Duration::from_millis(50),
+        ),
+        found(same.path("m"), Some(same.path("m/sub/a.flac"))),
+        "a late song of the same drive widens the folder to it"
+    );
+    let silent_c = silent_below(tree.path("three"));
+    let mounts = [tree.path("one"), tree.path("two"), tree.path("three")];
+    let paths = [tree.path("one/a.flac"), tree.path("two/b.flac"), tree.path("three/c.flac")];
+    assert_eq!(
+        look_with(&paths, &mounts, &silent_c, Duration::from_millis(50)),
+        Looked::OpenedSongs {
+            songs: vec![tree.path("one/a.flac"), tree.path("two/b.flac"), tree.path("three/c.flac")],
+            select: Some(tree.path("one/a.flac")),
+        },
+        "a silent song of a third drive is in the list at its place"
+    );
+}
+
+#[test]
 fn a_missing_path_and_a_file_that_is_no_song_are_left_out_beside_a_song() {
     let tree = tree_of("left-out", &["m/a.flac", "notes.txt"]);
     let paths = [
@@ -159,6 +187,7 @@ fn songs_on_different_drives_make_one_list_of_songs_in_the_order_named() {
         look(&paths, &mounts),
         Looked::OpenedSongs {
             songs: vec![tree.path("two/b.flac"), tree.path("one/x/a.flac")],
+            select: Some(tree.path("two/b.flac")),
         }
     );
     // A folder named first is itself what opens.

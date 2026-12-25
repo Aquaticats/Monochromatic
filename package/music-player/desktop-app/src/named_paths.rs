@@ -136,6 +136,7 @@ pub(crate) type Ask = Arc<dyn Fn(&Path) -> Kind + Send + Sync>;
 /// ```ts
 /// type HowToLook = { mountPoints: string[]; ask: (path: string) => Kind; waitMs: number };
 /// ```
+#[cfg(test)]
 #[derive(Clone)]
 pub(crate) struct HowToLook {
     /// The mount points that make two folders different drives.
@@ -248,12 +249,15 @@ fn ask_each(
     mount_points: &[PathBuf],
     ask: &Ask,
     wait: Duration,
-) -> Vec<(PathBuf, Kind)> {
+) -> (Vec<(usize, PathBuf, Kind)>, Vec<(usize, PathBuf)>) {
     // `BTreeMap` is a `Map` kept in key order; the key is the drive, the value the paths on it with their places.
     let mut by_drive: std::collections::BTreeMap<Option<PathBuf>, Vec<(usize, PathBuf)>> =
         std::collections::BTreeMap::new();
     let count: usize = paths.len();
+    // Every named path by its place, so the ones a silent drive did not answer can be told.
+    let mut every: Vec<PathBuf> = Vec::with_capacity(count);
     for (place, path) in paths.into_iter().enumerate() {
+        every.push(path.clone());
         let drive: Option<PathBuf> =
             monochromatic_common_folder::drive_of(&path, mount_points).map(Path::to_path_buf);
         // `entry(..).or_default()` is "the list under this key, made empty first if absent".
@@ -296,11 +300,20 @@ fn ask_each(
         heard.push(answer);
     }
     heard.sort_by_key(place_named);
-    let mut answered: Vec<(PathBuf, Kind)> = Vec::with_capacity(heard.len());
-    for (_place, path, kind) in heard {
-        answered.push((path, kind));
+    // Which named places answered, so the silent ones can be named too.
+    let mut answered_place: Vec<bool> = vec![false; count];
+    for (place, _path, _kind) in &heard {
+        if let Some(seen) = answered_place.get_mut(*place) {
+            *seen = true;
+        }
     }
-    return answered;
+    let mut unanswered: Vec<(usize, PathBuf)> = Vec::new();
+    for (place, path) in every.into_iter().enumerate() {
+        if !answered_place.get(place).copied().unwrap_or(true) {
+            unanswered.push((place, path));
+        }
+    }
+    return (heard, unanswered);
 }
 
 /// The folder to open and the song to select for what answered.
@@ -313,13 +326,14 @@ fn ask_each(
 /// function chosenFrom(answers: Array<[string, Kind]>, mountPoints: string[]): Looked
 /// ```
 fn chosen_from(
-    answers: &[(PathBuf, Kind)],
+    answers: &[(usize, PathBuf, Kind)],
+    unanswered: &[(usize, PathBuf)],
     mount_points: &[PathBuf],
 ) -> Looked {
     let mut named: Vec<monochromatic_common_folder::Named> = Vec::new();
-    // The songs alone, in the order they were named, for a virtual folder.
-    let mut songs: Vec<PathBuf> = Vec::new();
-    for (path, kind) in answers {
+    // The songs that answered, with their named places, for a virtual folder.
+    let mut songs: Vec<(usize, PathBuf)> = Vec::new();
+    for (place, path, kind) in answers {
         if matches!(kind, Kind::Folder | Kind::Song) {
             named.push(monochromatic_common_folder::Named {
                 path,
@@ -327,7 +341,7 @@ fn chosen_from(
             });
             if *kind == Kind::Song {
                 // `clone()` makes the owned path the list keeps.
-                songs.push(path.clone());
+                songs.push((*place, path.clone()));
             }
         }
     }
@@ -336,7 +350,7 @@ fn chosen_from(
     if named.is_empty() {
         only_other_file = true;
         // The first file that is no song is taken, and `break` leaves the loop there.
-        for (path, kind) in answers {
+        for (_place, path, kind) in answers {
             if *kind == Kind::OtherFile {
                 named.push(monochromatic_common_folder::Named {
                     path,
@@ -347,19 +361,45 @@ fn chosen_from(
         }
     }
     let Some(first) = named.first().copied() else {
-        for (_path, kind) in answers {
+        for (_place, _path, kind) in answers {
             if *kind == Kind::Denied {
                 return Looked::Denied;
             }
         }
         return Looked::Away;
     };
-    let common: Option<PathBuf> = monochromatic_common_folder::common_folder(&named, mount_points);
+    // A path a silent drive did not answer, whose file name is a song's, counts at its named place.
+    let mut late_songs: Vec<(usize, PathBuf)> = Vec::new();
+    for (place, path) in unanswered {
+        if crate::playback::is_audio_file(path) {
+            late_songs.push((*place, path.clone()));
+        }
+    }
+    let mut counted: Vec<monochromatic_common_folder::Named> = named.clone();
+    for (_place, path) in &late_songs {
+        counted.push(monochromatic_common_folder::Named {
+            path,
+            is_folder: false,
+        });
+    }
+    let common: Option<PathBuf> = monochromatic_common_folder::common_folder(&counted, mount_points);
     let named_a_folder: bool = named.iter().any(|entry| return entry.is_folder);
     if common.is_none() && !only_other_file && !named_a_folder && !songs.is_empty() {
         // Songs on different drives share no folder, so the list itself is the source.
+        // The first song that answered is selected; a silent drive's song keeps its named place.
+        let select: PathBuf = songs
+            .first()
+            .map(|entry| return entry.1.clone())
+            .unwrap_or_else(|| return first.path.to_path_buf());
+        songs.extend(late_songs);
+        songs.sort_by_key(|entry| return entry.0);
+        let mut all: Vec<PathBuf> = Vec::with_capacity(songs.len());
+        for (_place, path) in songs {
+            all.push(path);
+        }
         return Looked::OpenedSongs {
-            songs,
+            songs: all,
+            select: Some(select),
         };
     }
     let root: PathBuf = match common {
@@ -397,8 +437,8 @@ pub(crate) fn look_with(
     ask: &Ask,
     wait: Duration,
 ) -> Looked {
-    let answers: Vec<(PathBuf, Kind)> = ask_each(each_once(paths), mount_points, ask, wait);
-    return chosen_from(&answers, mount_points);
+    let (answers, unanswered) = ask_each(each_once(paths), mount_points, ask, wait);
+    return chosen_from(&answers, &unanswered, mount_points);
 }
 
 /// Look at the named paths on this computer.

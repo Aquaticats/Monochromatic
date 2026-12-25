@@ -108,13 +108,16 @@ impl Controller {
         &mut self,
         root: Option<&Path>,
     ) {
-        // `if let ... &&` is false at the launch's first folder, which follows no other.
-        if let (Some(before), Some(now)) = (self.music_folder_start.root.as_deref(), root)
-            && before != now
-        {
+        // A list is another source beside a folder, so the window is told in both directions.
+        // At the launch's first source neither a folder nor a list was open yet.
+        let was_a_list: bool = self.source_is_opened_songs;
+        let had_a_source: bool = self.music_folder_start.root.is_some() || was_a_list;
+        let changed: bool = self.music_folder_start.root.as_deref() != root || (was_a_list && root.is_none());
+        if had_a_source && changed {
             self.emit(Update::AnotherFolderOpened);
         }
         self.music_folder_start.root = root.map(Path::to_path_buf);
+        self.source_is_opened_songs = root.is_none();
         self.music_folder_start.last_observed.clear();
         self.music_folder_start.look_retry = None;
         self.music_folder_start.look_retries = 0;

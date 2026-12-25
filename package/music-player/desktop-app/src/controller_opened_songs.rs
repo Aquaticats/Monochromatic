@@ -91,19 +91,22 @@ impl Controller {
     pub(crate) fn visit_the_opened_songs(
         &mut self,
         songs: Vec<PathBuf>,
+        select: Option<PathBuf>,
         start_playing: bool,
         auto_play: bool,
     ) {
-        // `songs.first().cloned()` lends the first song and copies it; `let ... else` leaves when the list is empty.
-        let Some(first) = songs.first().cloned() else {
+        // The first song that answered is selected; the list's first song otherwise.
+        let selected: Option<PathBuf> = match select {
+            Some(path) => Some(path),
+            None => songs.first().cloned(),
+        };
+        let Some(first) = selected else {
             return;
         };
         // The old folder gets its place and its facts before the source becomes this list.
         self.leave_the_folder();
         // As a visit (D171), the session keeps the folder the person chose and the place in it.
         self.music_folder_start.away_from_the_chosen_folder = true;
-        // The source is a list of songs; `source_root` stays `None`, which means no folder everywhere else.
-        self.source_is_opened_songs = true;
         // A newly opened library starts with no keystore notice of the library before it.
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         {
@@ -114,6 +117,7 @@ impl Controller {
             reported.clear();
         }
         // No folder's cache is open now, so the private cache holds the levels (D171).
+        // This also marks the source as a list and tells the window another source opened.
         self.reset_music_folder_start(None);
         // The worker of the folder that was open ends on a thread of its own.
         if let Some(previous) = self.release_worker() {

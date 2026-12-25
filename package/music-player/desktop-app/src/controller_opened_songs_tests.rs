@@ -36,6 +36,7 @@ const OPENING_BAR: Duration = Duration::from_millis(500);
 struct Rig {
     tree: TempTree,
     controller: Controller,
+    updates: Arc<Mutex<Vec<Update>>>,
 }
 
 fn controller_with(
@@ -70,10 +71,11 @@ impl Rig {
         put_song(&tree.path("two"), "b.flac");
         put_song(&tree.path("two"), "c.flac");
         std::fs::create_dir_all(tree.path("home")).expect("home");
-        let (controller, _updates) = controller_with(&tree, CacheHandle::open_degraded());
+        let (controller, updates) = controller_with(&tree, CacheHandle::open_degraded());
         return Rig {
             tree,
             controller,
+            updates,
         };
     }
 
@@ -110,6 +112,14 @@ impl Rig {
         self.controller.poll_music_folder_events();
         self.controller.poll_restore_events();
         self.controller.poll_pending_peak();
+    }
+
+    fn another_folder_opened_count(&self) -> usize {
+        let seen = self.updates.lock().expect("sink");
+        return seen
+            .iter()
+            .filter(|update| return matches!(update, Update::AnotherFolderOpened))
+            .count();
     }
 
     fn turn_until(
@@ -283,13 +293,94 @@ fn the_first_song_sounds_while_a_later_drive_has_not_answered() {
     });
     assert_eq!(
         rig.controller.queue.len(),
-        1,
-        "only the answering drive's song is listed"
+        2,
+        "the silent drive's named song is in the list too"
+    );
+    assert_eq!(
+        rig.controller.queue.names().to_vec(),
+        vec!["a.flac".to_string(), "z.flac".to_string()],
+        "the silent song keeps its named place"
     );
     assert!(
         rig.controller.source.is_some(),
         "the first song is loaded and sounding"
     );
+}
+
+#[test]
+fn another_folder_opened_is_sent_from_a_folder_to_a_list_and_back() {
+    let mut rig = Rig::new("opened-another-folder");
+    let one: PathBuf = rig.tree.path("one");
+    rig.controller.handle_command(Command::OpenRoot {
+        root: one.clone(),
+        select: None,
+        play: false,
+    });
+    rig.turn_until("the folder was not opened", |controller| {
+        return controller.queue.len() == 1 && controller.source_root == Some(one.clone());
+    });
+    assert_eq!(rig.another_folder_opened_count(), 0, "the launch's first source sends none");
+    rig.name(&["two/b.flac", "one/a.flac"], false, true);
+    rig.turn_until("the list did not arrive", |controller| {
+        return controller.queue.len() == 2 && controller.queue.current_path().is_some();
+    });
+    assert_eq!(rig.another_folder_opened_count(), 1, "a list is another source than the folder");
+    rig.controller.handle_command(Command::OpenRoot {
+        root: one.clone(),
+        select: None,
+        play: false,
+    });
+    rig.turn_until("the folder was not opened again", |controller| {
+        return controller.queue.len() == 1 && controller.source_root == Some(one.clone());
+    });
+    assert_eq!(rig.another_folder_opened_count(), 2, "a folder is another source than the list");
+}
+
+#[test]
+fn rescan_and_a_gone_file_keep_the_opened_list() {
+    let mut rig = Rig::new("opened-rescan-gone");
+    rig.name(&["one/a.flac", "two/b.flac"], false, true);
+    let first: PathBuf = rig.tree.path("one/a.flac");
+    rig.turn_until("the list did not arrive", |controller| {
+        return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first);
+    });
+    let names_before = rig.controller.queue.names().to_vec();
+    rig.controller.handle_command(Command::Rescan);
+    rig.turn();
+    assert_eq!(rig.controller.queue.names().to_vec(), names_before, "rescan changes no list");
+    assert!(rig.controller.source_is_opened_songs, "still the list");
+    // A file gone from disk is answered when reached; the list is not replaced by a folder.
+    std::fs::remove_file(&first).expect("the file is gone");
+    rig.controller.handle_command(Command::Next);
+    rig.turn_until("the next song was not reached", |controller| {
+        return controller.queue.current_path() == Some(&rig.tree.path("two/b.flac"));
+    });
+    assert_eq!(rig.controller.queue.names().to_vec(), names_before, "the list stays the list");
+    assert!(rig.controller.source_is_opened_songs);
+    assert!(rig.controller.source_root.is_none());
+}
+
+#[test]
+fn a_trash_move_leaves_the_list_and_the_moved_song_where_undo_can_find_it() {
+    let mut rig = Rig::new("opened-trash");
+    rig.name(&["one/a.flac", "two/b.flac"], false, true);
+    let first: PathBuf = rig.tree.path("one/a.flac");
+    rig.turn_until("the list did not arrive", |controller| {
+        return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first);
+    });
+    let names_before = rig.controller.queue.names().to_vec();
+    let trash: PathBuf = rig.tree.path(".Trash/a.flac");
+    std::fs::create_dir_all(trash.parent().expect("a trash folder")).expect("trash folder");
+    std::fs::rename(&first, &trash).expect("moved aside as a trash move does");
+    let mut dirty = monochromatic_debounced_folder_watch::DirtyPaths::default();
+    dirty.insert(first.clone(), true);
+    rig.controller
+        .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
+    rig.turn();
+    assert!(trash.exists(), "the moved song still lies where Undo can put it back");
+    assert_eq!(rig.controller.queue.names().to_vec(), names_before, "the list stays the list");
+    assert!(rig.controller.source_is_opened_songs);
+    assert!(rig.controller.source_root.is_none());
 }
 
 #[test]

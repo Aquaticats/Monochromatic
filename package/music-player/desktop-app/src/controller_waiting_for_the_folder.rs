@@ -433,14 +433,14 @@ impl Controller {
                 self.folder_wait = None;
                 self.emit_source_root();
             }
-            Heard::Answered(Looked::OpenedSongs { songs }) => {
+            Heard::Answered(Looked::OpenedSongs { songs, select }) => {
                 // `take()` moves the wait out and leaves `None`.
                 let Some(finished) = self.folder_wait.take() else {
                     return false;
                 };
                 match finished.then {
                     OnceThere::Visit { start_playing, auto_play } => {
-                        self.visit_the_opened_songs(songs, start_playing, auto_play);
+                        self.visit_the_opened_songs(songs, select, start_playing, auto_play);
                     }
                     _ => tracing::warn!("songs named from outside came for an opening that was not a visit"),
                 }

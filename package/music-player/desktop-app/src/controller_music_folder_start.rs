@@ -26,7 +26,6 @@ impl Controller {
         self.reset_listening_for_library();
         // `None` here means: no folder is open until the next one is named.
         self.source_root = None;
-        self.source_is_opened_songs = false;
     }
 
     /// Start the restore worker;
