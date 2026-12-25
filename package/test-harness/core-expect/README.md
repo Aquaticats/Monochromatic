@@ -47,6 +47,20 @@ The runner in [module-test](../core/README.md) still re-exports the existing int
   linear work at size 50,000 read zero thread-CPU time in many rounds,
   so raise the size until the base clears the floor.
 
+- `expectWithinTimesOfControl`,
+  which times a subject in turns with a control and fails when the subject's fastest turn
+  takes more than the caller's multiple of the control's fastest turn.
+  A bound in milliseconds follows the computer and its load;
+  a control timed between the subject's own turns follows them too.
+  Which side goes first alternates,
+  one turn of each is discarded first,
+  and a comparison over its bound goes on to `roundsAtMost` turns before it fails.
+  The caller takes each side's time itself and cites,
+  beside the bound,
+  the ratios it measured on unchanged code and the date.
+  A side whose turn is a process start of a few milliseconds needs many turns:
+  what a busy computer adds to a start is the same size as the start.
+
 Chai and Sinon remain implementation dependencies.
 Importing this package does not execute a test or install the runner's rejection observer.
 

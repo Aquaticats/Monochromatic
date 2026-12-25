@@ -6,6 +6,11 @@
  @module
  */
 
+import {
+  largest,
+  smallest,
+} from './smallest-and-largest-timing.ts';
+
 //region Measurement
 
 /**
@@ -172,48 +177,6 @@ const RATIO_DECIMALS = 2;
  Decimal places the printed millisecond figures keep.
  */
 const MS_DECIMALS = 3;
-
-/**
- Smallest of a list of timings,
- folded one element at a time
- so no unbounded argument list reaches a call.
-
- @param values - Timings to fold; at least one
-
- @returns Smallest value,
- or the positive infinity placeholder when the list is empty
- */
-function smallest(values: readonly number[],): number {
-  /**
-   Smallest value seen so far.
-   */
-  let best = Number.POSITIVE_INFINITY;
-  for (const value of values) {
-    if (value < best) best = value;
-  }
-  return best;
-}
-
-/**
- Largest of a list of timings,
- folded one element at a time
- so no unbounded argument list reaches a call.
-
- @param values - Timings to fold; at least one
-
- @returns Largest value,
- or the negative infinity placeholder when the list is empty
- */
-function largest(values: readonly number[],): number {
-  /**
-   Largest value seen so far.
-   */
-  let worst = Number.NEGATIVE_INFINITY;
-  for (const value of values) {
-    if (value > worst) worst = value;
-  }
-  return worst;
-}
 
 /**
  Thrown when the measurement is asked for something it cannot honestly time
