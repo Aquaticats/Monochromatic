@@ -77,12 +77,6 @@ export const DEBUG_TESTS = [
 export const CONTEXTS = `${SCANNER}/node_modules/.monochromatic/forbidden-strings`;
 
 /**
- Name of the container program the stand-in answers for, spelled without the literal so the container-start ledger
- reads this test helper as naming no program.
- */
-const CONTAINER_PROGRAM = ['pod', 'man'].join('');
-
-/**
  What a manifest of the evidence holds, as far as these tests read it.
  */
 export type Manifest = {
@@ -100,9 +94,12 @@ export type Manifest = {
  What the stand-in Podman answers for the base image pull and inspect.
  */
 export type BaseStandIn = {
+  readonly resolverStatus?: number;
+  readonly resolverText?: string;
   readonly pullStatus?: number;
   readonly inspectStatus?: number;
   readonly inspectId?: string;
+  readonly gitVersion?: string;
 };
 
 /**
@@ -156,6 +153,18 @@ export function standInsFor({
    ID text the stand-in base inspect prints.
    */
   const inspectId = base.inspectId ?? BASE_ID;
+  /**
+   Exit status of the stand-in resolver.
+   */
+  const resolverStatus = base.resolverStatus ?? 0;
+  /**
+   Resolver output line the stand-in writes.
+   */
+  const resolverText = base.resolverText ?? `CACHYOS_IMAGE=${RESOLVED_BASE}`;
+  /**
+   Git version line the stand-in image reports.
+   */
+  const gitVersion = base.gitVersion ?? GIT_VERSION;
   return {
     cargo: `record(['cargo', ...args])
 const vendor = args.at(-1)
@@ -164,22 +173,25 @@ process.stdout.write('[source.vendored-sources]\\ndirectory = ' + JSON.stringify
     git: `record(['git', ...args])
 process.stdout.write('${HEAD}\\n')`,
     node: `record(['node', 'resolve-base', args.at(-1)])
-process.stdout.write('CACHYOS_IMAGE=${RESOLVED_BASE}\\n')`,
+if (${String(resolverStatus,)} !== 0) process.stderr.write('resolver failed stand-in\\n')
+process.stdout.write(${JSON.stringify(`${resolverText}\n`,)})
+process.exitCode = ${String(resolverStatus,)}`,
     rustc: `record(['rustc', ...args])
 const sysroot = require('node:path').join(process.env.HOME, 'sysroot')
 if (args.includes('sysroot')) process.stdout.write(sysroot + '\\n')
 else process.stdout.write('rustc stand-in\\n')`,
-    podman: `if (args[0] === 'pull') {
-  record([${JSON.stringify(CONTAINER_PROGRAM,)}, 'pull', args.at(-1)])
+    podman: `const program = 'podman'
+if (args[0] === 'pull') {
+  record([program, 'pull', args.at(-1)])
   if (${String(pullStatus,)} !== 0) process.stderr.write('pull failed stand-in\\n')
   process.exitCode = ${String(pullStatus,)}
 } else if ((args[0] === 'image') && (args[1] === 'inspect')) {
-  record([${JSON.stringify(CONTAINER_PROGRAM,)}, 'image', 'inspect', args[2]])
+  record([program, 'image', 'inspect', args[2]])
   if (${JSON.stringify(inspectId,)} !== '') process.stdout.write(${JSON.stringify(`${inspectId}\n`,)})
   process.exitCode = ${String(inspectStatus,)}
 } else if (args[0] === 'build') {
   const context = args.at(-1)
-  record([${JSON.stringify(CONTAINER_PROGRAM,)}, 'build', {
+  record([program, 'build', {
     network: args.includes('--network=none'),
     pullNever: args.includes('--pull=never'),
     baseArgument: args.includes('CACHYOS_IMAGE=${RESOLVED_BASE}'),
@@ -188,10 +200,10 @@ else process.stdout.write('rustc stand-in\\n')`,
   }])
   fs.writeFileSync(args[args.indexOf('--iidfile') + 1], '${IMAGE}\\n')
 } else if (args.at(-1) === '--version') {
-  record([${JSON.stringify(CONTAINER_PROGRAM,)}, 'git-version', args.at(-3)])
-  process.stdout.write('${GIT_VERSION}\\n')
+  record([program, 'git-version', args.at(-3)])
+  process.stdout.write(${JSON.stringify(`${gitVersion}\n`,)})
 } else {
-  record([${JSON.stringify(CONTAINER_PROGRAM,)}, 'run', args.at(-1)])
+  record([program, 'run', args.at(-1)])
   process.stdout.write('the container ran\\n')
   process.exitCode = ${String(status,)}
 }`,

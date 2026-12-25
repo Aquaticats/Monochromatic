@@ -26,6 +26,76 @@ import {
   verify,
 } from './started-test-container-stand-ins.ts';
 
+void test('a failed resolver fails setup and starts no podman call', async () => {
+  const { copy, record, ended, } = await verify({
+    options: [],
+    status: 0,
+    base: { resolverStatus: 1, },
+  },);
+  await using _cleanup = copy;
+  assert.equal(ended.status, 1,);
+  assert.ok(
+    ended.stderr.includes('ScannerVerificationError: The CachyOS image resolver failed (1): resolver failed stand-in'),
+    ended.stderr,
+  );
+  assert.deepEqual(await recordedIn(record,), [['node', 'resolve-base', '--build-argument',],],);
+},);
+
+void test('a resolver answer that is not the CACHYOS_IMAGE argument fails setup', async () => {
+  const { copy, record, ended, } = await verify({
+    options: [],
+    status: 0,
+    base: { resolverText: 'something-else', },
+  },);
+  await using _cleanup = copy;
+  assert.equal(ended.status, 1,);
+  assert.ok(
+    ended.stderr.includes('ScannerVerificationError: The CachyOS image resolver printed "something-else", not a CACHYOS_IMAGE= argument.'),
+    ended.stderr,
+  );
+  assert.deepEqual(await recordedIn(record,), [['node', 'resolve-base', '--build-argument',],],);
+},);
+
+void test('a pull that succeeds and an inspect that prints no ID fails setup with both answers named', async () => {
+  const { copy, record, ended, } = await verify({
+    options: [],
+    status: 0,
+    base: { inspectId: '', },
+  },);
+  await using _cleanup = copy;
+  assert.equal(ended.status, 1,);
+  assert.ok(
+    ended.stderr.includes(`ScannerVerificationError: podman image inspect printed no ID for ${RESOLVED_BASE} after a successful pull (status 0): `),
+    ended.stderr,
+  );
+  assert.deepEqual(
+    (await recordedIn(record,) as readonly Start[]).map(function programAndVerb(start,): string {
+      return start.slice(0, 2,)
+        .join(' ',);
+    },),
+    ['node resolve-base', 'podman pull', 'podman image',],
+  );
+},);
+
+void test('an image without a Git version line fails the build check', async () => {
+  const { copy, record, ended, } = await verify({
+    options: [],
+    status: 0,
+    base: { gitVersion: '', },
+  },);
+  await using _cleanup = copy;
+  assert.equal(ended.status, 1,);
+  assert.ok(
+    ended.stderr.includes('ScannerVerificationError: No Git version line in scanner fixture: '),
+    ended.stderr,
+  );
+  assert.ok(
+    (await recordedIn(record,) as readonly Start[]).some(function isVersionProbe(start,): boolean {
+      return start[0] === 'podman' && start[1] === 'git-version';
+    },),
+  );
+},);
+
 void test('a failed base pull continues on the copy this host holds and says so', async () => {
   const { copy, ended, } = await verify({
     options: [],

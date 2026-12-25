@@ -358,6 +358,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/container-limit/core/src/rust-comments-in-source-text.ts',
     'package/claude-code-plugin/source/src/handler/bash-output-filter/validation.ts',
     'package/forbidden-strings/cli/bin/scanner-run.ts',
+    // The stand-in program body of the started-command tests names the tool and starts no container.
+    'package/forbidden-strings/cli/bin/started-test-container-stand-ins.ts',
     'package/forbidden-strings/cli/data/betterleaks-default-config.toml',
     // The pnpr image tasks call the two scripts above and name podman only in their descriptions.
     'package/config/pnpr/BUILD',

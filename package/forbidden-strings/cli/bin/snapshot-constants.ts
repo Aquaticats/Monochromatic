@@ -11,10 +11,7 @@ import { containerLimitArguments } from '@monochromatic-dev/mutation-test-cli-ca
 export const scanner = 'package/forbidden-strings/cli';
 
 /**
- Container bounds every verification run uses: memory, CPUs, processes, descriptors and the lowest disk weight (repository
- rule HXR in `AGENTS.md`: a rootless container sits outside the launcher's unit and ignores the launcher's `IOWeight`).
- The bounds and weight come from `containerLimitArguments` in `@monochromatic-dev/mutation-test-cli-cargo-mutants`, whose
- weight is the one `@monochromatic-dev/container-limit-core` owns.
+ Memory, CPUs and process count every verification run uses: 2 GiB, 2 CPUs and 128 processes.
  */
 export const containerBounds = {
   memory: '2g',
@@ -22,6 +19,12 @@ export const containerBounds = {
   pidsLimit: 128,
 } as const;
 
+/**
+ Container options every verification run uses: init, no network, the bounds of `containerBounds` with the lowest disk
+ weight from `containerLimitArguments` in `@monochromatic-dev/mutation-test-cli-cargo-mutants` (repository rule HXR in
+ `AGENTS.md`: a rootless container sits outside the launcher's unit and ignores the launcher's `IOWeight`), and a file
+ descriptor limit.
+ */
 export const limits: readonly string[] = [
   '--init',
   '--network=none',

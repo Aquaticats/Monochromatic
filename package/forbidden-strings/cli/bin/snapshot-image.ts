@@ -206,8 +206,11 @@ export async function resolveBaseImage(): Promise<BaseImage> {
   const id = printed.startsWith(digestPrefix)
     ? printed.slice(digestPrefix.length)
     : printed;
-  if (id === '')
-    throw new ScannerVerificationError(`Pulling ${image} failed (${String(pulled.status ?? 'no status')}) and this host holds no copy of it: ${pulled.stderr}`);
+  if (id === '') {
+    if (pulled.status !== 0)
+      throw new ScannerVerificationError(`Pulling ${image} failed (${String(pulled.status ?? 'no status')}) and this host holds no copy of it: ${pulled.stderr}`);
+    throw new ScannerVerificationError(`podman image inspect printed no ID for ${image} after a successful pull (status ${String(inspected.status ?? 'no status')}): ${inspected.stderr}`);
+  }
   if (pulled.status !== 0)
     console.warn(`Pulling ${image} failed (${String(pulled.status ?? 'no status')}); continuing with the copy this host holds, which may not be the registry's latest. ${pulled.stderr}`);
   return {
