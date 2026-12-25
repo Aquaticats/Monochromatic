@@ -185,16 +185,16 @@ for source trace and verification.
 `MTU`,
 `Table`,
 and lifecycle hooks.
-It forwards WireGuard-native interface and peer lines to `wg addconf` through a real anonymous pipe on standard input:
-`sh -c 'cat | wg addconf "$1" /dev/stdin' wg-quicker-addconf <interface>`.
+It forwards WireGuard-native interface and peer lines to `wg addconf` through a real anonymous pipe on standard input,
+the shell pipeline `cat | wg addconf <interface> /dev/stdin`,
+and stops with the name of the program when `cat` or `wg` is missing.
 This keeps existing expanded `AllowedIPs` lines usable without Bash's superlinear trimming path,
 and keeps the private key off every disk path and every command line.
 A Node child pipe is a socket pair,
 which `wg` cannot open as a path;
 the shell pipeline creates a real pipe owned by root,
 which Ubuntu's AppArmor profile for `wg` lets `wg` open without granting `dac_read_search`.
-That profile allows `wg` to read only `/etc/wireguard/{,**}` by path,
-so the former temporary file under the project or cache directory was refused with `fopen: Permission denied`;
+That profile allows `wg` to read only `/etc/wireguard/{,**}` by path;
 see [Ubuntu's `wg` AppArmor profile refusing the config pipe](../../../doc/troubleshooting/ubuntu-wg-apparmor-profile-denies-a-pipe.md).
 
 ## Automatic routing

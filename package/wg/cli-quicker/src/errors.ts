@@ -242,6 +242,7 @@ export class UpInterruptedError extends Error {
  Each entry names the program and what wg-quicker needs it for.
  */
 const PROGRAM_PURPOSES: Readonly<Record<string, string>> = {
+  cat: 'cat copies the peer configuration into the pipe wg reads; install coreutils and run the command again.',
   sh: 'sh is the POSIX shell wg-quicker uses to pass the peer configuration to wg over a pipe; install a POSIX shell and run the command again.',
   wg: 'wg is WireGuard\'s userspace tool, which wg-quicker runs to configure and inspect the interface; install wireguard-tools and run the command again.',
 };

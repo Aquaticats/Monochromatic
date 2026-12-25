@@ -173,10 +173,15 @@ process.exit(0);
 }
 
 /**
- Builds the stand-in `sh` that records the hand-off and runs the stand-in `wg`,
- or reports a missing `wg` through the same shape a shell reports it.
+ What the stand-in shell finds on its search path.
+ */
+type ShellMode = 'run' | 'missing-wg' | 'missing-cat';
 
- @param mode - Whether to run `wg` or report it missing.
+/**
+ Builds the stand-in `sh` that records the hand-off and then runs the command it was given in the system's own shell,
+ or reports a missing `wg` in the words a shell uses.
+
+ @param mode - Whether the command finds both programs, no `wg` or no `cat`.
 
  @param shRecordFile - File the stand-in writes its observations to.
 
@@ -192,37 +197,35 @@ function standInSh(
     mode,
     shRecordFile,
   }: {
-    readonly mode: 'run' | 'missing-wg';
+    readonly mode: ShellMode;
     readonly shRecordFile: string;
   },
 ): string {
-  if (mode === 'missing-wg') {
-    return `#!${process.execPath}
-import { writeFileSync } from 'node:fs';
-writeFileSync(${JSON.stringify(shRecordFile)}, JSON.stringify({
-  args: process.argv.slice(2),
-  argHasKey: false,
-  inputHasKey: true,
-}));
-process.stderr.write('sh: 1: wg: not found\\n');
-process.exit(127);
-`;
-  }
+  /**
+   Where the system keeps `cat`, left out when the shell is to find none.
+   */
+  const systemFolders = mode === 'missing-cat' ? '' : ':/usr/bin:/bin';
   return `#!${process.execPath}
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 const args = process.argv.slice(2);
 const input = readFileSync(0, 'utf8');
-const key = ${JSON.stringify(PRIVATE_KEY)};
-writeFileSync(${JSON.stringify(shRecordFile)}, JSON.stringify({
+const key = ${JSON.stringify(PRIVATE_KEY,)};
+writeFileSync(${JSON.stringify(shRecordFile,)}, JSON.stringify({
   args,
   argHasKey: args.some((word) => word.includes(key)),
   inputHasKey: input.includes(key),
 }));
-const child = spawn('/bin/sh', ['-c', 'cat | wg addconf "$1" /dev/stdin', 'sh', args[3] ?? ''], {
+if (${JSON.stringify(mode,)} === 'missing-wg') {
+  process.stderr.write('sh: 1: wg: not found\\n');
+  process.exit(127);
+}
+const child = spawn('/bin/sh', args, {
   stdio: ['pipe', 'inherit', 'inherit'],
-  env: { ...process.env, PATH: (process.env.PATH ?? '') + ':/usr/bin:/bin' },
+  env: { ...process.env, PATH: process.env.PATH + ${JSON.stringify(systemFolders,)} },
 });
+// A shell that finds no cat ends without reading.
+child.stdin.on('error', () => {});
 child.stdin.end(input);
 child.on('close', (code) => process.exit(code ?? 1));
 `;
@@ -256,7 +259,7 @@ function configOf(): WireguardConfig {
 }
 
 /**
- What the stand-ins recorded for one run.
+ What the stand-ins recorded for one run; `wg` records nothing when the shell does not reach it.
  */
 type RunRecord = {
   readonly sh: {
@@ -264,7 +267,7 @@ type RunRecord = {
     readonly argHasKey: boolean;
     readonly inputHasKey: boolean;
   };
-  readonly wg: {
+  readonly wg?: {
     readonly args: readonly string[];
     readonly keyInArgs: boolean;
     readonly parentArgHasKey: boolean;
@@ -275,11 +278,31 @@ type RunRecord = {
 };
 
 /**
+ Runs `up` with the fixture config.
+
+ @returns What it threw, when it threw.
+
+ @example
+ ```ts
+ await errorOfUp();
+ ```
+ */
+async function errorOfUp(): Promise<{ readonly thrown?: Error; }> {
+  try {
+    await up({ config: configOf(), },);
+    return {};
+  }
+  catch (error: unknown) {
+    return { thrown: Error.isError(error,) ? error : new Error(String(error,),), };
+  }
+}
+
+/**
  Runs `up` with stand-ins and answers what the stand-in programs observed and what `up` threw.
 
  @param mode - Whether `wg addconf` succeeds or reports the pipe refusal.
 
- @param shMode - Whether the shell runs `wg` or reports it missing.
+ @param shMode - What the shell finds on its search path.
 
  @returns The stand-ins' records, the thrown error and the captured output.
 
@@ -294,11 +317,11 @@ async function runUp(
     shMode = 'run',
   }: {
     readonly mode: 'succeed' | 'refuse';
-    readonly shMode?: 'run' | 'missing-wg';
+    readonly shMode?: ShellMode;
   },
 ): Promise<{
   readonly record: RunRecord;
-  readonly thrown: Error | undefined;
+  readonly thrown?: Error;
   readonly printed: string;
 }> {
   /**
@@ -330,7 +353,7 @@ async function runUp(
     ['flock', standInProgram({ source: FLOCK_STAND_IN_SOURCE, },),],
     ['ip', STAND_IN_IP,],
     ['nft', STAND_IN_NFT,],
-    ['wg', standInWg({ mode: mode === 'refuse' ? 'refuse' : 'succeed', recordFile: wgRecordFile, },),],
+    ['wg', standInWg({ mode, recordFile: wgRecordFile, },),],
     ['resolvectl', SUCCEEDING_PROGRAM,],
     ['sysctl', SUCCEEDING_PROGRAM,],
     ['systemd-cat', SUCCEEDING_PROGRAM,],
@@ -365,10 +388,22 @@ async function runUp(
   const printedChunks: string[] = [];
   const originalStdoutWrite = process.stdout.write.bind(process.stdout,);
   const originalStderrWrite = process.stderr.write.bind(process.stderr,);
-  const capture = function capture(chunk: string | Uint8Array,): boolean {
+  /**
+   Keeps what is written instead of showing it.
+
+   @param chunk - Text or bytes written.
+
+   @returns Always true, as a stream that takes more does.
+
+   @example
+   ```ts
+   capture('text');
+   ```
+   */
+  function capture(chunk: string | Uint8Array,): boolean {
     printedChunks.push(String(chunk,),);
     return true;
-  };
+  }
   process.stdout.write = capture as typeof process.stdout.write;
   process.stderr.write = capture as typeof process.stderr.write;
   await using restore = {
@@ -387,47 +422,23 @@ async function runUp(
   /**
    What `up` threw, when it threw.
    */
-  const thrown = { error: undefined as Error | undefined, };
-  try {
-    await up({ config: configOf(), },);
-  }
-  catch (error: unknown) {
-    thrown.error = Error.isError(error,) ? error : new Error(String(error,),);
-  }
+  const outcome = await errorOfUp();
   /**
-   What the stand-in shell and `wg` recorded.
+   What the stand-in shell recorded.
    */
-  const emptySh = { args: [], argHasKey: false, inputHasKey: false, };
-  const emptyWg = {
-    args: [],
-    keyInArgs: false,
-    parentArgHasKey: false,
-    isFifo: false,
-    isSocket: false,
-    configMatches: false,
-  };
-  let sh: RunRecord['sh'] = emptySh;
-  try {
-    sh = JSON.parse(await readFile(shRecordFile, 'utf8',),) as RunRecord['sh'];
-  }
-  catch {
-    sh = emptySh;
-  }
-  let wg: RunRecord['wg'] = emptyWg;
-  if ((mode === 'succeed') && (shMode !== 'missing-wg')) {
-    try {
-      wg = JSON.parse(await readFile(wgRecordFile, 'utf8',),) as RunRecord['wg'];
-    }
-    catch {
-      wg = emptyWg;
-    }
-  }
+  const sh = JSON.parse(await readFile(shRecordFile, 'utf8',),) as RunRecord['sh'];
+  /**
+   What the stand-in `wg` recorded, which it does only behind a shell that finds both programs.
+   */
+  const wg = shMode === 'run'
+    ? { wg: JSON.parse(await readFile(wgRecordFile, 'utf8',),) as NonNullable<RunRecord['wg']>, }
+    : {};
   return {
     record: {
       sh,
-      wg,
+      ...wg,
     },
-    thrown: thrown.error,
+    ...outcome,
     printed: printedChunks.join('',),
   };
 }
@@ -443,18 +454,18 @@ await describe({
         expect(thrown?.message,).toBeUndefined();
         expect(record.sh.args.slice(0, 4,),).toEqual([
           '-c',
-          'cat | wg addconf "$1" /dev/stdin',
+          'command -v cat > /dev/null || exit 127; cat | wg addconf "$1" /dev/stdin',
           'wg-quicker-addconf',
           INTERFACE,
         ],);
         expect(record.sh.argHasKey,).toBe(false,);
         expect(record.sh.inputHasKey,).toBe(true,);
-        expect(record.wg.args,).toEqual(['addconf', INTERFACE, '/dev/stdin',],);
-        expect(record.wg.keyInArgs,).toBe(false,);
-        expect(record.wg.parentArgHasKey,).toBe(false,);
-        expect(record.wg.isFifo,).toBe(true,);
-        expect(record.wg.isSocket,).toBe(false,);
-        expect(record.wg.configMatches,).toBe(true,);
+        expect(record.wg?.args,).toEqual(['addconf', INTERFACE, '/dev/stdin',],);
+        expect(record.wg?.keyInArgs,).toBe(false,);
+        expect(record.wg?.parentArgHasKey,).toBe(false,);
+        expect(record.wg?.isFifo,).toBe(true,);
+        expect(record.wg?.isSocket,).toBe(false,);
+        expect(record.wg?.configMatches,).toBe(true,);
         expect(printed.includes(PRIVATE_KEY,),).toBe(false,);
       },
     },),
@@ -463,7 +474,7 @@ await describe({
       fn: async () => {
         const { record, printed, thrown, } = await runUp({ mode: 'refuse', },);
         expect(record.sh.argHasKey,).toBe(false,);
-        expect(record.wg.keyInArgs,).toBe(false,);
+        expect(record.wg?.keyInArgs,).toBe(false,);
         expect(thrown?.name,).toBe('PeerConfigReadError',);
         expect(thrown?.message,).toContain('fopen: Permission denied',);
         expect(thrown?.message,).toContain('/dev/stdin',);
@@ -483,6 +494,19 @@ await describe({
         expect(thrown?.name,).toBe('CommandSpawnError',);
         expect(thrown?.message,).toContain('wg');
         expect(thrown?.message,).toContain('wireguard-tools');
+        expect(thrown?.message.includes(PRIVATE_KEY,),).toBe(false,);
+        expect(printed.includes(PRIVATE_KEY,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'names cat when the shell cannot find it, instead of reporting a tunnel that has no peers',
+      fn: async () => {
+        const { record, thrown, printed, } = await runUp({ mode: 'succeed', shMode: 'missing-cat', },);
+        expect(record.sh.argHasKey,).toBe(false,);
+        expect(record.sh.inputHasKey,).toBe(true,);
+        expect(thrown?.name,).toBe('CommandSpawnError',);
+        expect(thrown?.message,).toContain('sh finds no cat',);
+        expect(thrown?.message,).toContain('coreutils',);
         expect(thrown?.message.includes(PRIVATE_KEY,),).toBe(false,);
         expect(printed.includes(PRIVATE_KEY,),).toBe(false,);
       },

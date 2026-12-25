@@ -18,32 +18,21 @@ import {
 import { run, } from './runner.ts';
 
 /**
- Shell command that copies standard input to a pipe and gives that pipe to `wg addconf`.
- The interface name arrives as `$1`, never inside the command text.
- */
-const PEER_CONFIG_SHELL_COMMAND = 'cat | wg addconf "$1" /dev/stdin';
-
-/**
  Exit code a POSIX shell uses for a command it could not find.
  */
 const COMMAND_NOT_FOUND_EXIT_CODE = 127;
 
 /**
- Reports whether shell standard error says the shell could not find `wg`.
+ Shell command that copies standard input to a pipe and gives that pipe to `wg addconf`.
+ The interface name arrives as `$1`, never inside the command text.
 
- @param stderr - Standard error of the shell.
-
- @returns Whether `wg` was missing.
-
- @example
- ```ts
- saysMissingWg({ stderr: 'sh: 1: wg: not found' }); // true
- ```
+ It looks for `cat` first: a pipeline ends as its last command does, so without `cat` the
+ shell would report success after `wg` read an empty configuration, and the tunnel would
+ have no peers. That look prints nothing, which tells a missing `cat` from a missing `wg`.
  */
-function saysMissingWg({ stderr, }: { readonly stderr: string; },): boolean {
-  return (stderr.includes('wg',)
-    && (stderr.includes('not found',) || stderr.includes('command not found',)));
-}
+const PEER_CONFIG_SHELL_COMMAND = `command -v cat > /dev/null || exit ${
+  String(COMMAND_NOT_FOUND_EXIT_CODE,)
+}; cat | wg addconf "$1" /dev/stdin`;
 
 /**
  Reports whether `wg` refused to open the pipe at `/dev/stdin`.
@@ -74,7 +63,7 @@ function saysPipeRefused({ stderr, }: { readonly stderr: string; },): boolean {
 
  @throws {@link PeerConfigReadError} when `wg` refuses to read the pipe.
 
- @throws {@link CommandSpawnError} when the shell cannot find `wg`.
+ @throws {@link CommandSpawnError} when the shell cannot find `cat` or `wg`.
 
  @example
  ```ts
@@ -95,31 +84,39 @@ export async function applyPeerConfig({ config, }: { readonly config: WireguardC
     },);
   }
   catch (error: unknown) {
-    if (error instanceof CommandError) {
-      if (saysMissingWg({ stderr: error.stderr, },)) {
-        throw new CommandSpawnError({
-          command: 'wg',
-          args: [
-            'addconf',
-            config.interfaceName,
-            '/dev/stdin',
-          ],
-          reason: error.stderr.trim(),
-        },);
-      }
-      if (saysPipeRefused({ stderr: error.stderr, },)) {
-        throw new PeerConfigReadError({
-          interfaceName: config.interfaceName,
-          stderr: error.stderr.trim(),
-        },);
-      }
-      if (error.exitCode === COMMAND_NOT_FOUND_EXIT_CODE && error.stderr.includes('cat',)) {
-        throw new CommandSpawnError({
-          command: 'cat',
-          args: [],
-          reason: error.stderr.trim(),
-        },);
-      }
+    if (!(error instanceof CommandError))
+      throw error;
+    /**
+     How the shell ended, and what it and `wg` wrote.
+     */
+    const { exitCode, stderr, } = error;
+    /**
+     That text without the line break at its end.
+     */
+    const reason = stderr.trim();
+    if ((exitCode === COMMAND_NOT_FOUND_EXIT_CODE) && (reason === '')) {
+      throw new CommandSpawnError({
+        command: 'cat',
+        args: [],
+        reason: 'sh finds no cat on the search path',
+      },);
+    }
+    if (exitCode === COMMAND_NOT_FOUND_EXIT_CODE) {
+      throw new CommandSpawnError({
+        command: 'wg',
+        args: [
+          'addconf',
+          config.interfaceName,
+          '/dev/stdin',
+        ],
+        reason,
+      },);
+    }
+    if (saysPipeRefused({ stderr, },)) {
+      throw new PeerConfigReadError({
+        interfaceName: config.interfaceName,
+        stderr: reason,
+      },);
     }
     throw error;
   }
