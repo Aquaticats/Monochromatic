@@ -333,8 +333,7 @@ and so does the push checks' file check
 (`.github/workflows/push-checks.yml`,
 steps `committed-file-drift` and `local-file-drift`).
 
-The unit runs `<repository>/.cache/chromapm-bin/file-enforcer watch` with
-`WorkingDirectory=<repository>`,
+The unit runs `<repository>/.cache/chromapm-bin/file-enforcer watch` with `WorkingDirectory=<repository>`,
 and asks the login target to start it (`WantedBy=default.target`).
 It confines the process in nothing but the two limits of this section,
 so the watch reaches the session bus the user manager supplies,

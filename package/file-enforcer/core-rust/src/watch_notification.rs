@@ -4,8 +4,8 @@
 //!  The retired TypeScript watcher told the desktop when a managed file was edited from outside and put back
 //! (`package/file-enforcer/core/src/watch/notify.ts` at `e7b5130459^`),
 //! and the Rust watcher lost that message.
-//!  It is posted through `monochromatic-desktop-notification` on the channel
-//! `monochromatic-generated-file-put-back`,
+//!  It is posted through `monochromatic-desktop-notification` on a channel of its own,
+//! named `monochromatic-generated-file-put-back`,
 //! which System Settings lists as "Generated file put back",
 //! so a person can set this kind of notification apart from every other.
 //!  Each one is posted from a thread of its own,
