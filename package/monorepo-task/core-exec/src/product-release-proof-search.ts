@@ -65,21 +65,29 @@ export type ProofRun = {
 /**
  What one look found.
  */
-export type ProofAnswer =
-  | {
-    readonly state: 'proven';
-    /**
-     The run that proves the release.
-     */
-    readonly run: ProofRun;
-  }
-  | {
-    readonly state: 'refused' | 'waiting';
-    /**
-     Why there is no proof: a failure or a commit no later run can speak for, or what is still awaited.
-     */
-    readonly reason: string;
-  };
+export type ProofAnswer = ProofFound | ProofNotFound;
+
+/**
+ A look that found the proof.
+ */
+type ProofFound = {
+  readonly state: 'proven';
+  /**
+   The run that proves the release.
+   */
+  readonly run: ProofRun;
+};
+
+/**
+ A look that found none.
+ */
+type ProofNotFound = {
+  readonly state: 'refused' | 'waiting';
+  /**
+   Why there is no proof: a failure or a commit no later run can speak for, or what is still awaited.
+   */
+  readonly reason: string;
+};
 
 /**
  One field of an API answer.
@@ -164,22 +172,29 @@ async function proofRunsOf({
         id,
         headSha,
       } = pushRunOfAnswer(run,);
+      /**
+       The fields a proof run needs beside those.
+       */
+      const [
+        status,
+        url,
+        created,
+      ] = [
+        'status',
+        'html_url',
+        'created_at',
+      ].map(function read(key: string,): string {
+        return String(answerField({
+          value: run,
+          key,
+        },),);
+      },);
       return {
         id,
         headSha,
-        finished: answerField({
-          value: run,
-          key: 'status',
-        },)
-          === 'completed',
-        url: String(answerField({
-          value: run,
-          key: 'html_url',
-        },),),
-        createdAt: Date.parse(String(answerField({
-          value: run,
-          key: 'created_at',
-        },),),),
+        finished: status === 'completed',
+        url: url ?? '',
+        createdAt: Date.parse(created ?? '',),
       };
     },);
 }
@@ -291,6 +306,14 @@ async function isAfter({
 //region One look
 
 /**
+ A run that could prove the release and has not decided, with what it lacks.
+ */
+type UndecidedRun = {
+  readonly run: ProofRun;
+  readonly lacking: string;
+};
+
+/**
  Makes the looking for a release's proof, one look at a time, remembering what never changes: which runs tested the
  released commit's suites as it holds them.
 
@@ -340,13 +363,10 @@ export function proofSearchOf({
       attempts,
     },);
     /**
-     The runs that tested the suites as the released commit holds them, and did not yet decide anything.
+     The runs that tested the suites as the released commit holds them and did not yet decide anything, each with what it
+     lacks.
      */
-    const undecided: ProofRun[] = [];
-    /**
-     What the undecided ones lack.
-     */
-    let lacking = '';
+    const undecided: UndecidedRun[] = [];
     for (const run of runs) {
       if (!movedAt.has(run.headSha,)) {
         // One run at a time, so that a proof found in a newer run fetches no older commit.
@@ -403,11 +423,18 @@ export function proofSearchOf({
           reason: `${run.url} failed it. ${reasons.join('. ',)}`,
         };
       }
-      undecided.push(run,);
-      if (lacking === '')
-        lacking = `${run.url} has no pass of: ${reasons.join('. ',)}`;
+      undecided.push({
+        run,
+        lacking: `${run.url} has no pass of: ${reasons.join('. ',)}`,
+      },);
     }
-    if (undecided.some(function isUnderWay(run: ProofRun,): boolean {
+    /**
+     What the newest undecided run lacks, or an empty string when there is none.
+     */
+    const lacking = undecided[0]
+      ?.lacking
+      ?? '';
+    if (undecided.some(function isUnderWay({ run, }: UndecidedRun,): boolean {
       return !run.finished;
     },)) {
       return {

@@ -291,6 +291,15 @@ export type ProductJudgement = {
 };
 
 /**
+ What one run says of one crate or check a release needs.
+ */
+type SaidOfSuite = {
+  readonly name: string;
+  readonly verdict: PushVerdict;
+  readonly reason: string;
+};
+
+/**
  What one run's records say of everything a release needs, at the run's own commit.
 
  @param needs - what the release needs
@@ -318,9 +327,9 @@ export function judgedByRecords({
   /**
    What each needed crate and check says.
    */
-  const said = [
+  const said: readonly SaidOfSuite[] = [
     ...needs.crates
-      .map(function ofCrate(folder: string,) {
+      .map(function ofCrate(folder: string,): SaidOfSuite {
         return {
           name: folder,
           ...verdictOfCheck({
@@ -332,7 +341,7 @@ export function judgedByRecords({
         };
       },),
     ...needs.checks
-      .map(function ofCheck(check: PushCheck,) {
+      .map(function ofCheck(check: PushCheck,): SaidOfSuite {
         return {
           name: check.id,
           ...verdictOfCheck({
@@ -347,26 +356,31 @@ export function judgedByRecords({
   /**
    The ones that did not pass.
    */
-  const failing = said.filter(function didNotPass({ verdict, },): boolean {
+  const failing = said.filter(function didNotPass({ verdict, }: SaidOfSuite,): boolean {
     return verdict !== 'passed';
   },);
   return {
-    verdict: failing.some(function isRed({ verdict, },): boolean {
+    verdict: failing.some(function isRed({ verdict, }: SaidOfSuite,): boolean {
       return verdict === 'red';
     },)
       ? 'red'
       : (failing.length === 0 ? 'passed' : 'unproven'),
-    reasons: [...Map.groupBy(
-      failing,
-      function byReason({ reason, },): string {
-        return reason;
-      },
-    ),].map(function sentenceOf([reason, alike,],): string {
-      return `${alike.map(function nameOf({ name, },): string {
-        return name;
-      },)
-        .join(' ',)}: ${reason}`;
-    },),
+    reasons: [...new Set(failing.map(function reasonOf({ reason, }: SaidOfSuite,): string {
+      return reason;
+    },),),]
+      .map(function sentenceOf(reason: string,): string {
+        /**
+         Everything that did not pass for this reason.
+         */
+        const names = failing
+          .filter(function hasReason(one: SaidOfSuite,): boolean {
+            return one.reason === reason;
+          },)
+          .map(function nameOf({ name, }: SaidOfSuite,): string {
+            return name;
+          },);
+        return `${names.join(' ',)}: ${reason}`;
+      },),
   };
 }
 

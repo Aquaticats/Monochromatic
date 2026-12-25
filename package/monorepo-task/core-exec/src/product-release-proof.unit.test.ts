@@ -511,7 +511,7 @@ async function prove({
   readonly dryRun?: string;
   readonly waitMinutes?: string;
 },): Promise<{
-  readonly status: number | null;
+  readonly status: Awaited<ReturnType<StepFixture['run']>>['status'];
   readonly said: string;
   readonly output: string;
 }> {
@@ -670,7 +670,7 @@ await describe({
                 },],
               ],
             },);
-            expect(Date.now() - started >= 1000,).toBe(true,);
+            expect((Date.now() - started) >= 1_000,).toBe(true,);
             expect(proof.said,).toContain('Waiting: ',);
             expect(proof.output,).toBe(provenBy({
               id: 1,

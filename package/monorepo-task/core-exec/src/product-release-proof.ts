@@ -22,6 +22,7 @@ import { setTimeout as wait, } from 'node:timers/promises';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { runProgram, } from './ci-push-checks-program-run.ts';
 import { READ_ATTEMPTS, } from './ci-push-checks-records.ts';
+import type { PushCheck, } from './ci-push-checks-types.ts';
 import {
   appendToRunnerFile,
   failWith,
@@ -47,7 +48,7 @@ const POLL_SECONDS = 120;
 /**
  How many milliseconds a second holds.
  */
-const SECOND_MS = 1000;
+const SECOND_MS = 1_000;
 
 /**
  How many seconds a minute holds.
@@ -108,13 +109,18 @@ function durationOf({
   /**
    The text given.
    */
-  const text = process.env[name]
-    ?? otherwise;
+  const text = process.env[name] ?? otherwise;
   /**
    It as a number.
    */
   const value = Number(text,);
-  if ((text.trim() === '') || (!Number.isFinite(value,)) || (value < 0))
+  /**
+   Whether nothing was written at all, which `Number` would read as zero.
+   */
+  const blank = text
+    .trim()
+    === '';
+  if (blank || (!Number.isFinite(value,)) || (value < 0))
     throw new SelectionError(`${name} is ${JSON.stringify(text,)}, which is no duration`,);
   return value;
 }
@@ -155,6 +161,43 @@ async function publishProof({
 }
 
 /**
+ Looks once. In a real release a read that fails is tried again at the next look, because a release that waits outlives
+ an hour of the API failing now and then.
+
+ @param look - one look at the runs
+
+ @param dryRun - whether nothing will be published, so that a failed read is shown at once
+
+ @returns what the look found
+
+ @throws {@link SelectionError} for a failed read of a dry run
+
+ @example
+ ```ts
+ await lookOrWait({ look, dryRun: false });
+ ```
+ */
+async function lookOrWait({
+  look,
+  dryRun,
+}: {
+  readonly look: () => Promise<ProofAnswer>;
+  readonly dryRun: boolean;
+},): Promise<ProofAnswer> {
+  try {
+    return await look();
+  }
+  catch (error) {
+    if (dryRun || (!(error instanceof SelectionError)))
+      throw error;
+    return {
+      state: 'waiting',
+      reason: `the runs could not be read: ${error.message}`,
+    };
+  }
+}
+
+/**
  Looks until there is proof, or there can be none, or the time is up.
 
  @throws {@link SelectionError} for a bad name or number, or a read that fails in a dry run
@@ -174,12 +217,16 @@ async function proveRelease(): Promise<void> {
    */
   const dryRun = requiredEnvironment('DRY_RUN',) !== 'false';
   /**
-   When a real release stops waiting.
+   How long a real release waits.
    */
-  const deadline = Date.now() + (durationOf({
+  const waitMs = durationOf({
     name: 'WAIT_MINUTES',
     otherwise: '0',
-  },) * MINUTE_SECONDS * SECOND_MS);
+  },) * MINUTE_SECONDS * SECOND_MS;
+  /**
+   When it stops waiting.
+   */
+  const deadline = Date.now() + waitMs;
   /**
    The time between two looks.
    */
@@ -195,9 +242,23 @@ async function proveRelease(): Promise<void> {
     commit: requiredEnvironment('RELEASE_COMMIT',),
     runner: runProgram,
   },);
-  say(`To release the ${product.title} at ${needs.commit}, one push checks run of main must have passed: the Rust tests of ${needs.crates.join(' ',)}${needs.checks.length === 0 ? '' : `; and ${needs.checks.map(function idOf(check,): string {
-    return check.id;
-  },).join(' ',)}`}.`,);
+  /**
+   The checks needed beside the crates' tests, by id.
+   */
+  const checkIds = needs.checks
+    .map(function idOf(check: PushCheck,): string {
+      return check.id;
+    },);
+  /**
+   The crates and those checks, as the log names them.
+   */
+  const crateList = needs.crates
+    .join(' ',);
+  /**
+   What follows the crates, empty for a product with no other check.
+   */
+  const besides = checkIds.length === 0 ? '' : `; and ${checkIds.join(' ',)}`;
+  say(`To release the ${product.title} at ${needs.commit}, one push checks run of main must have passed: the Rust tests of ${crateList}${besides}.`,);
   /**
    One look at the runs.
    */
@@ -209,29 +270,27 @@ async function proveRelease(): Promise<void> {
   },);
   for (;;) {
     /**
-     What this look found; a read that fails is tried again at the next look, because a release that waits outlives an
-     hour of the API failing now and then.
+     What this look found.
      */
-    let answer: ProofAnswer;
-    try {
-      // Each look reads what the one before could not yet.
-      // oxlint-disable-next-line no-await-in-loop
-      answer = await look();
-    }
-    catch (error) {
-      if (dryRun || !(error instanceof SelectionError))
-        throw error;
-      answer = {
-        state: 'waiting',
-        reason: `the runs could not be read: ${error.message}`,
-      };
-    }
+    // Each look reads what the one before could not yet.
+    // oxlint-disable-next-line no-await-in-loop
+    const answer = await lookOrWait({
+      look,
+      dryRun,
+    },);
     if (answer.state === 'proven') {
-      say(`Proven: ${answer.run.url} passed all of it at ${answer.run.headSha}.`,);
+      /**
+       The proving run's page and commit.
+       */
+      const {
+        url,
+        headSha,
+      } = answer.run;
+      say(`Proven: ${url} passed all of it at ${headSha}.`,);
       // oxlint-disable-next-line no-await-in-loop
       await publishProof({
-        url: answer.run.url,
-        commit: answer.run.headSha,
+        url,
+        commit: headSha,
         title: product.title,
       },);
       return;
