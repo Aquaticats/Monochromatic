@@ -2329,7 +2329,7 @@ much of it outside the linter's package:
   as for the Android app check,
   and the step's own programs.
 
-Only the `BUILD` files of packages that hold Kotlin are listed,
+Only the `BUILD` files of the packages that run detekt are listed,
 because reading every package's `BUILD` file would start the job on most pushes.
 A new package that runs detekt is added to `reads`;
 `src/ci-push-checks-linter-kotlin-selection.unit.test.ts` fails until it is,
@@ -2341,6 +2341,14 @@ and no line says `FAILED`.
 Each failed test is named in an error annotation.
 A download a repository refused is reported as that,
 and not as a failing test.
+
+Measured on GitHub runners on 2026-12-24,
+with the release's Gradle entry restored and no Android check in the run:
+the step took 43 s in run 51689774775 and 63 s in run 51691259732.
+In the first,
+the step downloaded 182 MB that the restored entry does not hold,
+all but at most 2.2 MB of it what the app's detekt task downloads too.
+What the step adds to a run of both checks was not measured.
 
 ### The workflow permission check the lint step runs
 

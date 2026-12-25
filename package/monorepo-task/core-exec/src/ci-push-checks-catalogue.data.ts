@@ -842,15 +842,15 @@ const LINTER_KOTLIN_SHARED_INPUTS: readonly string[] = [
 
 /**
  The Kotlin linter's own tests, as a second check of the Android app's job: that job installs the JDK, restores a Gradle
- cache and builds the linter for its `detekt` check anyway, so a change to the app that can reach these tests pays for
- their run alone, and one that cannot starts no step of theirs.
+ cache and builds the linter for its `detekt` check anyway, so a change to the app that selects these tests pays for
+ their step alone. A change to the app with no Kotlin source and no change to its `BUILD` file starts no step of theirs.
 
  Most of what the tests open lies outside the linter's package, so `reads` names it:
 
  - `IdeKotlinCompilerVersionTest` holds `.idea/kotlinc.xml` to the linter's Kotlin version.
  - `KotlinSourceCoverageTest` reads the `BUILD` file of each package that runs detekt, and holds every Kotlin source of
-   that package against the paths the file gives detekt. Only a package that holds Kotlin can fail it, so the list names
-   those `BUILD` files, not every package's, which would start the job on most pushes.
+   that package against the paths the file gives detekt. The list names the `BUILD` files of the packages that run
+   detekt today, not every package's, which would start the job on most pushes.
    `ci-push-checks-linter-kotlin-selection.unit.test.ts` fails when a package that runs detekt is missing here.
  */
 const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
