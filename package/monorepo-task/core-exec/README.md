@@ -2614,6 +2614,25 @@ and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names 
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
 and when a type check left to a step of the workflow is no longer run by one.
 
+#### Window tests
+
+A package with TypeScript unit tests that also declares a `test.wayland` target has that run after them,
+in the same job,
+where its build output is made already.
+The window test starts the nested compositor itself,
+headless,
+through `package/electron-infra/core`,
+and it counts as passed only when it prints the harness's line that says so
+(`ci-push-checks-package-tests-window.ts`).
+The runner needs of such a package name what the compositor and Electron need,
+and the locked Rust toolchain that builds the compositor
+(`ci-push-checks-tested-package-runner-needs.data.ts`).
+The compositor's build is among what the target runs after,
+so a change to the compositor selects these packages.
+A red run uploads a picture of the screen from each window test that failed,
+as the artifact `window-test-evidence-package-tests-<shard>-of-<shards>`.
+A crate's window test runs in the Rust tests check instead.
+
 #### What a push selects
 
 - The packages whose files changed,
