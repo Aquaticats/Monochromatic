@@ -60,6 +60,20 @@ export type CheckResult = {
 //region The check
 
 /**
+ What an entry that leaves a crate without a format check covers: the crate, which is all it can name.
+
+ @returns true
+
+ @example
+ ```ts
+ coversTheCrate(); // true
+ ```
+ */
+function coversTheCrate(): boolean {
+  return true;
+}
+
+/**
  Reads the excuse list of a tree, empty when the tree holds none.
 
  @param tree - the checkout
@@ -269,9 +283,7 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
     if (excusing({
       folder,
       kind: RUST_FORMAT_EXCUSE_KIND,
-      covers: function isTheCrate(): boolean {
-        return true;
-      },
+      covers: coversTheCrate,
     },)) continue;
     findings.push({
       problem: 'no-format-check',

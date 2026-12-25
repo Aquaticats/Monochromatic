@@ -8,10 +8,34 @@
   "package/doodle-widget/app": {
     "runs-in-a-browser": "open gap found on 2026-12-24, no branch closes it: its unit tests read the built page without a browser"
   },
+  "package/file-enforcer/core-rust": {
+    "rust-format-check": "branch test/multi-rust-functions-over-large-input-have-growth-tests has unmerged changes to the crate"
+  },
   "package/file-manager/variant-qt": {
     "starts-the-command": {
       "monochromatic-file-manager-qt": "open gap found on 2026-12-24, no branch closes it: no test starts the Qt window program"
     }
+  },
+  "package/music-player/android-app/rust": {
+    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
+  },
+  "package/music-player/desktop-app": {
+    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates, on several unmerged branches"
+  },
+  "package/music-player/search-core": {
+    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
+  },
+  "package/music-player/sound-output-recovery": {
+    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
+  },
+  "package/music-player/truepeak-core": {
+    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
+  },
+  "package/music-player/truepeak-core.bench": {
+    "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
+  },
+  "package/nested-wayland-session/cli": {
+    "rust-format-check": "branch test/music-player-desktop-app-a-click-lost-just-after-the-list-appears has an unmerged change to the crate"
   },
   "package/pi-plugin/auto-mode": {
     "own-tests": "the module is a placeholder that exports nothing until the ground-up rebuild lands"

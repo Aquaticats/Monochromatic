@@ -649,10 +649,12 @@ await describe({
           return it({
             name,
             fn: async () => {
-              expect(await refusedIn(inPackage({
+              const files = {
                 'Cargo.toml': '[package]\nname = "a"\n',
                 BUILD: buildFileOf(targets,),
-              },),),).toEqual(refused ? [`no-format-check ${FOLDER}`,] : [],);
+              };
+              const planted = inPackage(files,);
+              expect(await refusedIn(planted,),).toEqual(refused ? [`no-format-check ${FOLDER}`,] : [],);
             },
           },);
         },),

@@ -8,6 +8,7 @@
  */
 
 import { isRustCrateFolder, } from './ci-push-checks-rust-crates.ts';
+import type { CargoManifest, } from './package-test-kinds-manifests.ts';
 import type { Repository, } from './package-test-kinds-repository.ts';
 import { FIXTURE_CATEGORY, } from './package-test-kinds-test-files.ts';
 
@@ -57,11 +58,17 @@ export function rustFormatChecksOf({ repository, }: { readonly repository: Repos
    Every crate asked, ordered.
    */
   const crates = [...repository.crates,]
-    .filter(function isAsked([folder, manifest,],): boolean {
+    .filter(function isAsked([folder, manifest,]: readonly [
+      string,
+      CargoManifest,
+    ],): boolean {
       return (manifest.name !== '') && isRustCrateFolder(folder,)
         && (!folder.startsWith(`package/${FIXTURE_CATEGORY}/`,));
     },)
-    .map(function folderOfCrate([folder,],): string {
+    .map(function folderOfCrate([folder,]: readonly [
+      string,
+      CargoManifest,
+    ],): string {
       return folder;
     },)
     .toSorted();
