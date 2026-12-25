@@ -268,6 +268,10 @@ fn ask_git_request(
 ///  and how.
 /// Why:
 ///   Only Git's own status tells a real change from a stale record of file times.
+/// The read leaves Git's own untracked cache as the repository configures it,
+/// so a cached name stands beside the counts the same status gave;
+/// a stale cache that hides an untracked attributes file is met by the restore's proof,
+/// which refuses and loses nothing.
 /// The read takes no optional lock,
 /// so it never disturbs the checkout a person works in.
 /// A listing with nothing in it is an answer (every file equals its commit by content),
@@ -290,12 +294,6 @@ pub fn changed_paths(
         root,
         &[
             "--no-optional-locks",
-            // What: `-c name=value` sets one configuration key for this run alone.
-            // Why:  the untracked names this status gives stand in for two listings that read the folders themselves, so it
-            //       reads them too and never Git's cache of an earlier read (`core.untrackedCache`). With
-            //       `--no-optional-locks` the run writes no index, so the person's cache stays as it is.
-            "-c",
-            "core.untrackedCache=false",
             "status",
             "--porcelain=v1",
             "-z",

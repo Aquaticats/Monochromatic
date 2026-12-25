@@ -1397,6 +1397,14 @@ run the real Git unchanged.
      the result is proven before the worktree is handed over,
      and the changes stay in the main checkout,
      which is never written.
+     The status that lists those changes writes no index and leaves Git's own untracked cache as the repository
+     configures it;
+     a stale cache can hide an untracked `.gitattributes` file from its names,
+     and the restore's proof then refuses the snapshot and loses nothing.
+     It names every untracked file itself except below a wholly untracked folder,
+     which it names alone;
+     those folders are searched for `.gitattributes` without following links,
+     and Git's attributes listing runs only where one stands or the search cannot tell.
      Ignored paths of the source that the new commit does not ignore are carried through the clean and the reset,
      and the proof accepts them:
      the same name,

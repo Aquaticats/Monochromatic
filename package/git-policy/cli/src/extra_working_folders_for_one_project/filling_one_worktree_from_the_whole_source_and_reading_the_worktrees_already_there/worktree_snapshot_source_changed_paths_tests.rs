@@ -229,11 +229,16 @@ fn untracked_folders_without_an_attributes_file_start_no_listing() {
 }
 
 /// What:
-///  The status reads the folders themselves and writes no index:
-///  a file Git's cache of untracked names does not know is listed,
-///  and the index keeps its bytes.
+///  The status leaves the repository's own untracked cache setting in charge
+///  and writes no index:
+///  a stale cache hides the renamed attributes file from this status,
+///  and turning the repository's cache off makes the next status list it.
 /// Why:
-///  The untracked names stand in for listings that never use that cache.
+///  The status opens with no override of `core.untrackedCache`,
+///  so a folder the person's repository lets Git trust is not read again for it.
+///  The counts this branch already judged the source by come from the same cached status,
+///  and a `.gitattributes` file a stale cache hides is met by the restore's proof,
+///  which refuses and loses nothing.
 ///  The fixture makes the cache stale on purpose:
 ///  a file is renamed to the attributes name,
 ///  of the same length,
@@ -243,10 +248,11 @@ fn untracked_folders_without_an_attributes_file_start_no_listing() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(cachedStatus()).not.toContain('.gitattributes'); expect(changedPaths(repo).attributesChanged).toBe(true);
+/// expect(cachedStatus()).not.toContain('.gitattributes'); expect(changedPaths(repo).attributesChanged).toBe(false);
+/// git(repo, ['config', 'core.untrackedCache', 'false']); expect(changedPaths(repo).attributesChanged).toBe(true);
 /// ```
 #[test]
-fn a_file_the_untracked_cache_does_not_know_is_listed_and_the_index_is_not_written() {
+fn the_repositorys_untracked_cache_setting_decides_what_the_status_lists_and_the_index_is_not_written() {
     let root: PathBuf = fixture("changed-paths-stale-cache");
     let repo: PathBuf = a_repository(root.as_path());
     git(repo.as_path(), &["config", "core.untrackedCache", "true"]);
@@ -273,13 +279,64 @@ fn a_file_the_untracked_cache_does_not_know_is_listed_and_the_index_is_not_writt
         String::from_utf8_lossy(cached.as_slice())
     );
     let index: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the index");
-    let changed: ChangedPaths =
+    let cached_changes: ChangedPaths =
         changed_paths(&git_context(), repo.as_path()).expect("the status answers");
-    assert!(changed.attributes_changed, "{changed:?}");
+    assert!(
+        !cached_changes.attributes_changed,
+        "the repository's cache hides the renamed file: {cached_changes:?}"
+    );
     assert_eq!(
         std::fs::read(repo.join(".git/index")).expect("the index"),
         index,
         "the person's index and its cache are left as they were"
+    );
+    git(repo.as_path(), &["config", "core.untrackedCache", "false"]);
+    let fresh_changes: ChangedPaths =
+        changed_paths(&git_context(), repo.as_path()).expect("the status answers");
+    assert!(
+        fresh_changes.attributes_changed,
+        "the repository's own setting turns the cache off: {fresh_changes:?}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join(".git/index")).expect("the index"),
+        index,
+        "a status without the cache still writes no index"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The status start of `changed_paths` carries no override of the repository's untracked cache.
+/// Why:
+///  The add inherits the setting of the person's repository through this start;
+///  an override here would make that setting stop counting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(starts.some((start) => start.includes('status') && start.includes('untrackedCache'))).toBe(false);
+/// ```
+#[test]
+fn the_status_start_carries_no_untracked_cache_override() {
+    let root: PathBuf = fixture("changed-paths-status-words");
+    let repo: PathBuf = a_repository(root.as_path());
+    let (context, log) = recording_context(root.as_path());
+    let _changed: ChangedPaths =
+        changed_paths(&context, repo.as_path()).expect("the status answers");
+    let starts: Vec<String> = recorded_starts(log.as_path());
+    let status_starts: Vec<&String> = starts
+        .iter()
+        .filter(|start| return start.contains(" status "))
+        .collect();
+    assert_eq!(status_starts.len(), 1, "{starts:?}");
+    assert!(
+        status_starts[0].ends_with(
+            " status --porcelain=v1 -z --untracked-files=normal --no-renames"
+        ),
+        "the status carries the wrapper's words alone: {status_starts:?}"
+    );
+    assert!(
+        !starts.iter().any(|start| return start.contains("untrackedCache")),
+        "no start overrides the repository's untracked cache: {starts:?}"
     );
     remove(root.as_path());
 }

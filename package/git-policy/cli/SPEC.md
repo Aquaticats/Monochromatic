@@ -1778,9 +1778,14 @@ skip-worktree or assume-unchanged entry,
 or a submodule,
 found anywhere in the index (not only at the first refusal);
 a `.gitattributes` file among the changes or untracked anywhere.
-The status that lists the changes runs with `core.untrackedCache=false`,
-so it reads the folders and not Git's cache of an earlier read,
-and writes no index.
+The status that lists the changes writes no index,
+and runs with Git's own untracked cache as the person's repository configures it
+(`core.untrackedCache` is not overridden):
+a folder whose cached answer Git trusts is not read again for it,
+and a cached name is passed on as the listing would give it,
+as its counts already were.
+A `.gitattributes` file a stale cache hides can pass this status,
+and the restore's own proof then refuses the snapshot and loses nothing.
 It names every untracked file by itself except below a wholly untracked folder,
 which it names alone.
 Where no name it gives is an attributes file,
