@@ -48,6 +48,10 @@ objc2 = { workspace = true }
 objc2-foundation = { workspace = true, features = ["NSString", "NSURL", "NSArray", "NSGeometry"] }
 objc2-app-kit = { workspace = true, features = ["NSApplication", "NSResponder", "NSView", "NSWindow", "NSEvent", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSPasteboard", "NSImage"] }
 
+# The tests that start the built program in the nested compositor, which only Linux runs.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
+
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

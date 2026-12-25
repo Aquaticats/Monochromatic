@@ -81,10 +81,15 @@ function namesIntelMac(line: string,): boolean {
 }
 
 /**
- Every workflow and composite action of the repository, as paths from its root.
+ Every workflow and composite action of the repository, as paths from its root, and the crate registry, whose targets the
+ publish workflow builds.
  */
 const CI_FILES: readonly string[] = await Array.fromAsync(glob(
-  ['.github/workflows/*.{yml,yaml}', '.github/actions/**/*.{yml,yaml}',],
+  [
+    '.github/workflows/*.{yml,yaml}',
+    '.github/actions/**/*.{yml,yaml}',
+    'package/crate-release/cli/releasable-crates.json',
+  ],
   { cwd: REPOSITORY_ROOT, },
 ),);
 
@@ -172,6 +177,7 @@ await describe({
       fn: async function holdsInWorkflows() {
         expect(CI_FILES,).toContain('.github/workflows/cargo-publish.yml',);
         expect(CI_FILES,).toContain('.github/actions/pants-setup/action.yml',);
+        expect(CI_FILES,).toContain('package/crate-release/cli/releasable-crates.json',);
         expect((await Promise.all(CI_FILES.map(intelMacLines,),)).flat(),).toEqual([],);
       },
     },),
