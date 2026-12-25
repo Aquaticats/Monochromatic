@@ -466,6 +466,26 @@ fn doctor_folders_fine_trouble_unknown_and_unplugged_drive() {
     assert!(has(&output2, "fine", "What you decided on", ""));
 }
 
+/// A program nobody answered about is stopped until the PC restarts.
+/// When it has deleted itself by then,
+/// as an installer does,
+/// there is nothing for a person to look after.
+#[test]
+fn doctor_passes_over_gone_programs_nobody_answered_about() {
+    let mut env = healthy();
+    let mut installer = program_answer("popup-1", Action::Block, r"C:\AMD\Setup.exe");
+    installer.decided_by = wfwc_service_messages::DecidedBy::Countdown;
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![installer]));
+    env.place_presences
+        .insert(r"C:\AMD\Setup.exe".to_string(), PlacePresence::Missing);
+    let (code, output) = run_words(&mut env, &["doctor"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(
+        has(&output, "fine", "What you decided on", ""),
+        "output: {output}"
+    );
+}
+
 /// An answer about an uninstalled program has no rule and none is missing.
 /// It is named with the folders that are gone,
 /// and one that Windows has a rule for under a new path is not.

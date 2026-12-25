@@ -1,0 +1,12 @@
+CertUtil: -addstore command completed successfully.
+# certificate that names no place to ask
+curl: (35) schannel: next InitializeSecurityContext failed: CRYPT_E_NO_REVOCATION_CHECK (0x80092012) - The revocation function was unable to check revocation for the certificate.
+# the same, with a curl setting that tolerates no answer
+{"login":"you","works":true}
+# certificate that names the go-between as the place to ask
+{"login":"you","works":true}
+{"login":"you","works":true}
+times Windows asked: 1
+curl 8.23.0 (Windows) libcurl/8.23.0 Schannel zlib/1.3.2 WinIDN WinLDAP
+CertUtil: -URLCache command completed successfully.
+trial exit 0
