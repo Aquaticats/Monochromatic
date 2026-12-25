@@ -39,14 +39,15 @@ async function readWorkflows(): Promise<ReadonlyMap<string, Workflow>> {
     '.github/workflows/*.{yml,yaml}',
     { cwd: repositoryRoot, },
   ),);
-  return new Map(await Promise.all(paths.toSorted()
+  const entries = await Promise.all(paths.toSorted()
     .map(async function read(path,): Promise<readonly [string, Workflow,]> {
       const text = await readFile(
         join(repositoryRoot, path,),
         'utf8',
       );
       return [path, parse(text,) as Workflow,];
-    },),),);
+    },),);
+  return new Map(entries,);
 }
 
 /** Whether a value limits a job: a number above zero, or an expression GitHub evaluates. */
@@ -114,7 +115,7 @@ await describe({
       fn: async () => {
         for (const job of [
           { 'timeout-minutes': 15, },
-          { 'timeout-minutes': '${{ matrix.minutes }}', },
+          { 'timeout-minutes': `\${{ matrix.minutes }}`, },
           { uses: './.github/workflows/a.yml', },
         ]) {
           expect({ job, found: reportedFor(job,), },).toStrictEqual({ job, found: [], },);
