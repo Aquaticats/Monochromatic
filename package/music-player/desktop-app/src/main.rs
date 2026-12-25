@@ -161,6 +161,10 @@ mod ui_wire;
 /// Window focus callback that reports a lost front.
 mod ui_window_focus;
 
+/// The deck published to the system's media controls,
+/// and their buttons answered (D160).
+mod media_controls_feed;
+
 /// Platform file actions behind the track menu:
 /// show in the file manager,
 /// copy the file name,
@@ -1150,6 +1154,16 @@ fn main() -> Result<()> {
             watch.read_again();
         }
     });
+    // What:     `Rc::clone(&engine) as Rc<dyn ui_host::Host>` is one more owner of the engine, seen as "what the
+    //           buttons send to".
+    // Why:      The system's media controls and media keys press the same buttons (D160). Started once the buttons are
+    //           wired; the engine's first updates reach the deck after this, so nothing shown is missed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mediaControlsFeed.start(app, engine);
+    // ```
+    media_controls_feed::start(&app, Rc::clone(&engine) as Rc<dyn ui_host::Host>);
 
     // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional positional path.
     // Why:      A named path takes precedence over the saved session.
@@ -1253,6 +1267,14 @@ fn main() -> Result<()> {
     // setTimeout(() => process.exit(0), processExitWait).unref();
     // ```
     music_player::engine::end_the_process_after(music_player::engine::PROCESS_EXIT_WAIT);
+    // What:     close the media controls feed before the event loop runs once more.
+    // Why:      A media key pressed now is not answered, so it cannot start a track and move the place the quit saves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mediaControlsFeed.stop();
+    // ```
+    media_controls_feed::stop();
     // What:     `let_the_window_go` runs the event loop for one turn, in which the hidden window is destroyed.
     // Why:      `run` hides the window after its loop ended, and the window system hears of it only from a loop:
     //           without this turn the window stays on the screen through every wait that follows.

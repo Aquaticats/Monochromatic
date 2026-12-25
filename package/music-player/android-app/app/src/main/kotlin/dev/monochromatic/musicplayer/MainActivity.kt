@@ -34,7 +34,7 @@
 //     the window narrows.
 //     Tap a track to play; tap the playing track to pause/resume.
 //   - `startingPlayerContent`: the player's own frame while the playback service binds, and
-//     the empty-library notice. `seekRow`/`volumeRow`/`sourceActionRow`/
+//     the empty-library notice. `seekRow`/`volumeRow`/
 //     `settingsPage`/`trackPager`/`trackRow`: pieces of the player screen.
 //   - `formatTime`: format a seconds value as `m:ss`.
 // ============================================================================
@@ -334,15 +334,6 @@ import androidx.compose.material3.ButtonGroup
 // ```
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonGroupDefaults
-
-// What:     DropdownMenuItem renders an action moved into ButtonGroup overflow.
-// Why:      Every transport command remains reachable at narrow widths and large fonts.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { DropdownMenuItem } from "compose/material3";
-// ```
-import androidx.compose.material3.DropdownMenuItem
 
 // What:     This annotation opts into segmented-button APIs in this library release.
 // Why:      The compiler requires explicit acknowledgement at the call site.
