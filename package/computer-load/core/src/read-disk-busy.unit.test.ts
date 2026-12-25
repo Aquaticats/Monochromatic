@@ -8,8 +8,6 @@
  @module
  */
 
-import { setImmediate as nextTurn, } from 'node:timers/promises';
-
 import {
   describe,
   expect,
@@ -17,20 +15,17 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  describeResourceReading,
+  diskstatsText,
   DISK_BUSY_SAMPLE_INTERVAL_MS,
   LXO_THRESHOLD_PERCENT,
-  probeLocalResources,
+  mountLine,
+  readDiskBusy,
+  standInSources,
   type LocalResourceSources,
   type ResourceReading,
-} from '../../dist/final/node/index.mjs';
-import {
-  diskstatsText,
-  mountLine,
-  standInSources,
   type StandInComputer,
   type StandInDevice,
-} from './fixture.disks-of-a-machine.ts';
+} from '../dist/final/node/index.mjs';
 
 //region Fixtures
 
@@ -172,24 +167,42 @@ async function busyOf({
   readonly resolvePath?: LocalResourceSources['resolvePath'];
 },) {
   /**
-   What the probe answered.
+   Readings of the disks below the two folders.
    */
-  const probe = await probeLocalResources({
-    ...standInSources({
-      computer,
-      counters,
-      elapsedMs: ELAPSED_MS,
-    },),
-    dataDir,
-    worktreeDir,
-    ...((now === undefined) ? {} : { now, }),
-    ...((resolvePath === undefined) ? {} : { resolvePath, }),
+  const busy = await readDiskBusy({
+    folders: [
+      {
+        path: dataDir,
+        resource: 'disk-busy-data-dir',
+      },
+      {
+        path: worktreeDir,
+        resource: 'disk-busy-worktree',
+      },
+    ],
+    sources: {
+      ...standInSources({
+        computer,
+        counters,
+        elapsedMs: ELAPSED_MS,
+      },),
+      ...((now === undefined) ? {} : { now, }),
+      ...((resolvePath === undefined) ? {} : { resolvePath, }),
+    },
+  },);
+  /**
+   First measured reading at or above the threshold.
+   */
+  const thresholdResource = busy.find(function atThreshold(reading,) {
+    return (reading.status === 'measured') && reading.atOrAboveThreshold;
   },);
   return {
-    busy: probe.readings.filter(function isBusy(reading,) {
-      return reading.resource.startsWith('disk-busy',);
-    },),
-    probe,
+    busy,
+    probe: {
+      atOrAboveThreshold: thresholdResource !== undefined,
+      readings: busy,
+      ...(thresholdResource === undefined ? {} : { thresholdResource, }),
+    },
   };
 }
 
@@ -500,9 +513,10 @@ await describe({
         const reading = probe.thresholdResource;
         if (reading === undefined)
           throw new Error('no disk sent the work away',);
-        expect(describeResourceReading(reading,),).toContain(
-          `disk-busy-sda: ${String(LXO_THRESHOLD_PERCENT * MS_OF_ONE_PERCENT,)} of ${String(ELAPSED_MS,)} (${String(LXO_THRESHOLD_PERCENT / PERCENT,)})`,
-        );
+        expect(reading.resource,).toBe('disk-busy-sda',);
+        expect(reading.used,).toBe(LXO_THRESHOLD_PERCENT * MS_OF_ONE_PERCENT,);
+        expect(reading.total,).toBe(ELAPSED_MS,);
+        expect(reading.fraction,).toBeCloseTo(LXO_THRESHOLD_PERCENT / PERCENT, 4,);
       },
     },),
     it({
@@ -518,45 +532,10 @@ await describe({
       },
     },),
     it({
-      name: 'reads the disks while the processor is sampled, so that their interval adds no time',
-      fn: async () => {
-        /**
-         Waits under way now, and the most that ever were at once.
-         */
-        const waits = {
-          most: 0,
-          now: 0,
-        };
-        /**
-         The computer, whose waits last until the next turn of the event loop.
-         */
-        const sources = standInSources({ computer: BOTH, counters: countersOf({},), elapsedMs: ELAPSED_MS, },);
-        await probeLocalResources({
-          ...sources,
-          dataDir: DATA_FOLDER,
-          readText: async function read(path: string,): Promise<string> {
-            return (path === '/proc/stat') ? 'cpu  0 0 0 1 0 0 0 0 0 0\n' : await sources.readText(path,);
-          },
-          wait: async function counted(): Promise<void> {
-            waits.now += 1;
-            waits.most = Math.max(
-              waits.most,
-              waits.now,
-            );
-            await nextTurn();
-            waits.now -= 1;
-          },
-          worktreeDir: WORKTREE,
-        },);
-        // The processor's interval and the disks', both at once.
-        expect(waits.most,).toBe(2,);
-      },
-    },),
-    it({
       name: 'reads the counters twice, the sample interval apart',
       fn: async () => {
         /**
-         Waits the probe asked for.
+         Waits the reading asked for.
          */
         const waits: number[] = [];
         /**
@@ -564,14 +543,18 @@ await describe({
          */
         const sources = {
           ...standInSources({ computer: BOTH, counters: countersOf({},), elapsedMs: ELAPSED_MS, },),
-          dataDir: DATA_FOLDER,
           wait: async function record(milliseconds: number,): Promise<void> {
             waits.push(milliseconds,);
           },
-          worktreeDir: WORKTREE,
         };
         delete (sources as { diskBusySampleIntervalMs?: number; }).diskBusySampleIntervalMs;
-        await probeLocalResources(sources,);
+        await readDiskBusy({
+          folders: [
+            { path: DATA_FOLDER, resource: 'disk-busy-data-dir', },
+            { path: WORKTREE, resource: 'disk-busy-worktree', },
+          ],
+          sources,
+        },);
         expect(waits,).toEqual([DISK_BUSY_SAMPLE_INTERVAL_MS,],);
       },
     },),

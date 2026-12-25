@@ -12,7 +12,7 @@
 import {
   disksBelow,
   type DisksBelowAPath,
-} from './local-resources-disks-below-a-path.ts';
+} from './disks-below-a-path.ts';
 import {
   DISK_BUSY_SAMPLE_INTERVAL_MS,
   measuredReading,
@@ -22,7 +22,7 @@ import {
   statusOfReadError,
   type LocalResourceSources,
   type ResourceReading,
-} from './local-resources-types.ts';
+} from './reading-types.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 //region Constants

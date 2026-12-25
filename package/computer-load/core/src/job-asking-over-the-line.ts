@@ -9,7 +9,7 @@
 import {
   LXO_JOB_THRESHOLD_PERCENT,
   type ResourceReading,
-} from './local-resources-types.ts';
+} from './reading-types.ts';
 
 //region Constants
 
