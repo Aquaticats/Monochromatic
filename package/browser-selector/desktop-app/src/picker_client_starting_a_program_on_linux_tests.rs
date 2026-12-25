@@ -138,7 +138,7 @@ fn a_program_that_leaves_another_holding_its_streams_is_still_answered_and_long_
     // ```
     let began = std::time::Instant::now();
     assert_eq!(
-        shell(HowToStart::WaitUntilItEnds, "sleep 20 & echo gone >&2; exit 1"),
+        shell(HowToStart::WaitUntilItEnds, "sleep 20 >/dev/null & echo gone >&2; exit 1"),
         Err("gone".to_owned())
     );
     // `.elapsed()` is the time since then; `Duration::from_secs` is a span of seconds.
@@ -173,7 +173,7 @@ fn a_program_that_leaves_another_holding_its_streams_is_still_answered_and_long_
 #[test]
 fn a_program_left_running_is_not_waited_for() {
     let began = std::time::Instant::now();
-    assert_eq!(shell(HowToStart::LeaveItRunning, "sleep 20; exit 1"), Ok(()));
+    assert_eq!(shell(HowToStart::LeaveItRunning, "exec >/dev/null 2>&1; sleep 20; exit 1"), Ok(()));
     assert!(began.elapsed() < std::time::Duration::from_secs(15));
 }
 
