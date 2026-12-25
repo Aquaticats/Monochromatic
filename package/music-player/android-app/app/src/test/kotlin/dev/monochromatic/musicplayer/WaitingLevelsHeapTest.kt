@@ -60,7 +60,7 @@ private const val ANSWER_ROWS: Int = 512
  */
 private const val WRITE_AFTER_LEVELS: Int = 32_768
 
-/** Bytes one waiting level held in the two maps on 2026-12-25 (378), with room for another JVM. */
+/** Bytes one waiting level held in the two maps on 2026-12-25 (378, then 368), with room for another JVM. */
 private const val MOST_BYTES_A_WAITING_LEVEL: Long = 400L
 
 /** Milliseconds the stand-in file takes to answer the first run of a write, so its answer comes late. */
@@ -320,7 +320,7 @@ class WaitingLevelsHeapTest {
         val bytesALevel: Long = (waiting - empty) / SAMPLE_LEVELS
         assertEquals("no write was due below the limit", 0, file.writesQueued.get())
         assertTrue(
-            "one waiting level took $bytesALevel bytes (378 measured, ceiling $MOST_BYTES_A_WAITING_LEVEL)",
+            "one waiting level took $bytesALevel bytes (378 then 368 measured, ceiling $MOST_BYTES_A_WAITING_LEVEL)",
             bytesALevel <= MOST_BYTES_A_WAITING_LEVEL,
         )
 

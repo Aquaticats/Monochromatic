@@ -43,8 +43,9 @@ const WAIT_PER_UPLOAD_TIME: u64 = 10;
 ///     Android's `MusicFolderKnownLevels.local` and `MusicFolderMeasuring.unwritten` keep every waiting level,
 ///     and the heap dump at 226 MB held some 188,500 of them before the phone's 256 MB limit.
 ///     Measured 2026-12-25:
-///     Android's JVM heap test holds 378 bytes a waiting level (6,050,128 bytes for 16,000),
-///     so 32,768 levels take about 12.4 MB of the phone's 256 MB heap.
+///     Android's JVM heap test holds 378 bytes a waiting level in one run and 368 in a repeat
+///     (6,050,128 and 5,891,056 bytes for 16,000),
+///     so 32,768 levels take about 12 MB of the phone's 256 MB heap.
 ///     The trial at a million songs crashed at 285,561 of 900,000 songs with its 256 MB heap;
 ///     a pending facts note appeared at 18:31 and still stood at the crash at 18:39,
 ///     and the heap did not fall after it appeared.

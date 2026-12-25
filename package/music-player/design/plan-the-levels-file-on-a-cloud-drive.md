@@ -54,11 +54,11 @@ because the wait starts when a write ends.
   unless the last write was refused;
   then the 5-minute wait below holds it.
   32,768 is a choice from measurements:
-  a waiting level holds 378 bytes in Android's Java heap
+  a waiting level holds 378 bytes in one run and 368 in a repeat in Android's Java heap
   (`WaitingLevelsHeapTest`,
   2026-12-25 on a rented machine,
   JVM histogram),
-  so the bound is about 12.4 MB on a phone;
+  so the bound is about 12 MB on a phone;
   at 12,000 to 16,000 songs a minute that is one write every 2 to 3 minutes on fast storage.
   One write at a million songs appends only the waiting records.
   Measured 2026-12-25 in the in-memory test folder (`waiting_levels_write_tests`):
@@ -80,6 +80,12 @@ because the wait starts when a write ends.
   131,072:
   162 to 165 ms).
   The plan's 271 bytes a measured song stays the wait rule's estimate.
+  On Android's side of the same write (`OwnerWriteCostTest`),
+  applying 16,384 and 65,536 written levels in 512-row answers
+  asked the facade for a track address 49,152 and 196,608 times (three a row),
+  reported every row changed once,
+  and took 193 to 263 ms and 714 to 770 ms (3.7 times for four times the rows);
+  nothing walked all waiting levels in a run.
   A cloud drive at 2 songs a second reaches the time rule first:
   32,768 levels would take 4.5 hours there,
   while the time wait is shorter.
@@ -98,7 +104,7 @@ because the wait starts when a write ends.
   so what it was doing is not known.
   With the count bound,
   a crash or a kill loses at most 32,768 levels on fast measuring,
-  about 12.4 MB on a phone and one append's worth of file bytes.
+  about 12 MB on a phone and one append's worth of file bytes.
 - After a write the folder refused,
   the next one by this rule waits at least 5 minutes.
 - The end of a measuring run,
