@@ -18,6 +18,7 @@ import {
   chmod,
   copyFile,
   mkdir,
+  readdir,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -48,6 +49,14 @@ const CLOSED = 0o000;
  Permissions that open it again.
  */
 const OPEN = 0o700;
+
+/**
+ Pattern of a detached guest runner's own run folder under the guest's
+ temporary folder: `mvm-run-` followed by the 32 hexadecimal digits of a UUID
+ with its dashes removed (`run-commit-detached-stream.ts`,
+ `run-commit-guest-runner.ts`).
+ */
+const DETACHED_RUN_FOLDER = /^mvm-run-[0-9a-f]{32}$/u;
 
 /**
  One prepared guest.
@@ -337,6 +346,27 @@ export async function prepareStandInGuest({
       );
     },
   };
+}
+
+/**
+ Names in the guest's temporary folder other than a detached guest runner's own
+ run folder, so a case checks that the copies a transfer made are gone without
+ counting the runner's folder, which stays while a connection that comes back
+ may read the command's status from it.
+
+ @param folder - the guest's temporary folder
+
+ @returns each entry that is not a runner's run folder
+
+ @example
+ ```ts
+ await temporaryEntriesOtherThanRunnerFolders(guest.temporary); // []
+ ```
+ */
+export async function temporaryEntriesOtherThanRunnerFolders(folder: string,): Promise<readonly string[]> {
+  return (await readdir(folder,)).filter(function isNotRunnerFolder(name,) {
+    return !DETACHED_RUN_FOLDER.test(name,);
+  },);
 }
 
 /**
