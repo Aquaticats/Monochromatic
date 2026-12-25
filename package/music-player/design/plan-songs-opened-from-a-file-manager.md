@@ -5,7 +5,8 @@ Not approved and not final.
 **Written by Claude** wherever it chooses;
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
-No product code exists for it yet.
+Steps 1 and 2 are built (see "What happens today"),
+the others are not.
 
 ## What it rests on
 
@@ -22,37 +23,34 @@ No product code exists for it yet.
   Nothing was run there.
 - Android rests on its documents and on the source of Android's own Files app.
   No phone or emulator was run.
-- What the player does today was read from the code and not run.
+- What the desktop player does today is covered by its tests.
 
 ## What happens today
 
 ### Desktop
 
-- [`cli.rs`](../desktop-app/src/cli.rs) takes one optional path.
-  A second song ends the program with "unexpected argument".
-- [`main.rs`](../desktop-app/src/main.rs) sends `Command::OpenPath` with `play: cli.start_playing`.
-  "Auto-play on select" is not asked,
-  which D171 says to change.
-- `Controller::open_path` in
-  [`controller_waiting_for_the_folder.rs`](../desktop-app/src/controller_waiting_for_the_folder.rs)
-  asks the drive on a thread of its own.
-  `open_target` turns a file into its parent folder and the selected file.
-- A drive that does not answer:
-  the window says after two seconds that the folder is away,
-  under the name of the named file,
-  and the look repeats every three seconds.
-  A path that does not exist is waited for the same way.
-- A folder that answers goes to `start_open_root_with_cache`,
-  which leaves the open folder,
-  starts a new library worker and walks again.
-  Nothing compares the new root with the open one,
-  so **a song of the folder that is open already stops playback and reads everything again**.
-- `OpenPath` does not call `keep_a_chosen_folder`,
-  as `Command::OpenRoot` does.
-  The folder reaches the session file only at a later write.
-- The selected file is played from its start;
-  `--start-playing` alone decides whether it plays.
-  A file that is not in the walked list leaves nothing selected.
+Steps 1 and 2 of this plan are built,
+for every desktop system alike.
+
+- [`cli.rs`](../desktop-app/src/cli.rs) takes any number of paths.
+- [`named_paths.rs`](../desktop-app/src/named_paths.rs) asks about them on a thread for each drive
+  and gives one folder and one song,
+  by the rule of [`common-folder`](../../common-folder/core-rust/README.md).
+- [`controller_visit.rs`](../desktop-app/src/controller_visit.rs) opens that folder as a visit,
+  or selects the song where the folder is open already.
+- Songs on different drives open the first one's folder,
+  and the others are left out,
+  until step 3.
+- Once one named path has answered,
+  the other drives are waited for until a second and a half have passed since the start of the look.
+  A spun-down disk can take longer and is then left out.
+  Step 3 has to keep such songs.
+- While the list of the open folder is still on its way,
+  a second opening of that folder takes over its song.
+  A song that the walk has not found yet,
+  named while another song is current,
+  is passed over;
+  step 4 meets this case.
 - No second copy is looked for:
   each launch is a player of its own.
 - The desktop entries
@@ -62,6 +60,27 @@ No product code exists for it yet.
   the native one is copied by the person.
   [`Info.plist`](../desktop-app/macos/Info.plist) declares no document types,
   and nothing registers the player on Windows as an opener.
+
+How a visit is kept (**Written by Claude**,
+open to a veto):
+
+- The session takes no folder,
+  track or position from a visit,
+  whether it is saved by the player,
+  by a change of track,
+  or by a quit that the engine does not answer.
+- The drive remembered for the chosen folder stays the one remembered.
+- The chosen folder itself,
+  or a song whose folder it is,
+  is no visit:
+  nothing tells the two apart for the person,
+  and the folder's own record would bring back the newer place anyway.
+- A visit to a folder below the chosen one,
+  or above it,
+  can write its newer place into the record that the chosen folder reads.
+  The session notes such a visit,
+  and the next opening of the chosen folder takes the session's place over that record.
+  A newer place that another computer wrote into the record meanwhile is passed over that one time.
 
 ### Android
 
@@ -532,14 +551,16 @@ D154 asks for it.
 
 Each is one run.
 
-1. The `common-folder` crate with its table of cases:
+1. **Built.**
+   The `common-folder` crate with its table of cases:
    one song,
    nested folders,
    a shared first part of a name that is not a folder,
    two mount points,
    the home folder,
    the root.
-2. Desktop:
+2. **Built.**
+   Desktop:
    several paths,
    the common folder,
    "Auto-play on select" for `OpenPath`,
