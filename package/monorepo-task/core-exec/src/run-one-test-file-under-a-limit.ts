@@ -228,6 +228,12 @@ export async function runTestFileUnderLimit({
       return;
     }
     // What the file started gets the runner's signal, as it did while it shared the runner's group.
+    if (HAS_GROUPS) {
+      signalIfThere({
+        target: -pid,
+        signal,
+      },);
+    }
     child.kill('SIGKILL',);
   },);
   /**
