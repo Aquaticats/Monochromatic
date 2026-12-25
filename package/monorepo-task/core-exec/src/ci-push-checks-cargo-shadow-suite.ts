@@ -30,14 +30,16 @@ import {
 } from 'node:child_process';
 import { once, } from 'node:events';
 import {
-  readFile,
-  stat,
-} from 'node:fs/promises';
-import {
   constants as osConstants,
 } from 'node:os';
-import { dirname, } from 'node:path';
 
+import {
+  APP_SLICE_NAME,
+  cgroupV2PathOf,
+  CGROUP_MEMBERSHIP_PATH,
+  printCgroupProof,
+  selfCgroupPath,
+} from './ci-push-checks-cargo-shadow-suite-cgroup-proof.ts';
 import {
   runProgram,
   runStep,
@@ -46,33 +48,6 @@ import {
 } from './github-actions-step-support.ts';
 
 //region Constants
-
-/**
- Path whose line `0::` names this process's cgroup v2 directory.
- */
-const CGROUP_MEMBERSHIP_PATH = '/proc/self/cgroup';
-
-/**
- Mount point of the unified cgroup v2 hierarchy, where the `cgroup.procs` files sit.
- */
-const CGROUP_MOUNT = '/sys/fs/cgroup';
-
-/**
- Prefix of the cgroup v2 membership line in `/proc/self/cgroup`.
- */
-const CGROUP_V2_PREFIX = '0::';
-
-/**
- What a cgroup v2 membership reading answered: a path or the absence of a v2 line.
- */
-type CgroupPathReading =
-  | { readonly path: string }
-  | { readonly absent: true };
-
-/**
- The user manager slice the cargo-shadow tests place their scopes in.
- */
-const APP_SLICE_NAME = 'app.slice';
 
 /**
  The program that prints its own `/proc/self/cgroup` inside a probe transient service.
@@ -219,199 +194,6 @@ function transientUnitArguments({
 
 //endregion Naming units and building arguments
 
-//region Reading the cgroup proof
-
-/**
- Reads the cgroup v2 path from the `0::<path>` line of `/proc/self/cgroup` text.
-
- @param text - contents of `/proc/self/cgroup`
-
- @returns the path, or undefined when the text holds no cgroup v2 line
-
- @example
- ```ts
- cgroupV2PathOf({ text: '0::/user.slice/app.slice\n' }); // '/user.slice/app.slice'
- ```
- */
-function cgroupV2PathOf({ text, }: { readonly text: string; },): CgroupPathReading {
-  /**
-   The cgroup v2 membership line, when there is one.
-   */
-  const line = text.split('\n',)
-    .find(function isV2(entry: string,): boolean {
-      return entry.startsWith(CGROUP_V2_PREFIX,);
-    },);
-  if (line === undefined)
-    return { absent: true, };
-  /**
-   The path after the `0::` prefix.
-   */
-  const path = line.slice(CGROUP_V2_PREFIX.length,)
-    .trim();
-  return path === '' ? { absent: true, } : { path, };
-}
-
-/**
- Reads this process's cgroup v2 path from `/proc/self/cgroup`, naming a failure on standard error.
-
- @returns the path, or that the file could not be read or held no v2 line
-
- @example
- ```ts
- await selfCgroupPath();
- ```
- */
-async function selfCgroupPath(): Promise<CgroupPathReading> {
-  try {
-    /**
-     The membership file's contents.
-     */
-    const text = await readFile(
-      CGROUP_MEMBERSHIP_PATH,
-      'utf8',
-    );
-    return cgroupV2PathOf({ text, },);
-  }
-  catch (error) {
-    sayOnStandardError(`cargo-shadow suite: could not read ${CGROUP_MEMBERSHIP_PATH}: ${String(error,)}`,);
-    return { absent: true, };
-  }
-}
-
-/**
- Finds the nearest common parent of two absolute cgroup paths.
-
- @param one - one cgroup path
-
- @param other - another cgroup path
-
- @returns the longest shared prefix, or `/` when they share no segment
-
- @example
- ```ts
- commonParentOf({ one: '/system.slice/a', other: '/user.slice/b' }); // '/'
- ```
- */
-function commonParentOf({
-  one,
-  other,
-}: {
-  readonly one: string;
-  readonly other: string;
-},): string {
-  /**
-   Segments of the first path, without empty entries.
-   */
-  const oneParts = one.split('/',)
-    .filter(function notEmpty(part: string,): boolean {
-      return part !== '';
-    },);
-  /**
-   Segments of the second path, without empty entries.
-   */
-  const otherParts = other.split('/',)
-    .filter(function notEmpty(part: string,): boolean {
-      return part !== '';
-    },);
-  /**
-   Shared leading segments.
-   */
-  const shared: string[] = [];
-  for (const [index, part,] of oneParts.entries()) {
-    /**
-     Segment at the same position in the other path.
-     */
-    const otherPart = otherParts[index];
-    if ((otherPart === undefined) || (part !== otherPart))
-      break;
-    shared.push(part,);
-  }
-  return `/${shared.join('/',)}`;
-}
-
-/**
- Describes the owner of one cgroup's `cgroup.procs` file, naming a read failure on standard error.
-
- @param cgroupPath - path inside the cgroup mount, as `/proc/self/cgroup` prints it
-
- @returns a phrase naming the uid and gid, or that the owner could not be read
-
- @example
- ```ts
- ownerDescriptionOf({ cgroupPath: '/user.slice' });
- ```
- */
-async function ownerDescriptionOf({ cgroupPath, }: { readonly cgroupPath: string; },): Promise<string> {
-  /**
-   Full path of the control group's process list.
-   */
-  const file = `${CGROUP_MOUNT}${cgroupPath}/cgroup.procs`;
-  try {
-    /**
-     File metadata of the process list.
-     */
-    const stats = await stat(file,);
-    return `owned by uid ${String(stats.uid,)} gid ${String(stats.gid,)}`;
-  }
-  catch (error) {
-    sayOnStandardError(`cargo-shadow suite: could not read the owner of ${file}: ${String(error,)}`,);
-    return 'owned by an owner that could not be read';
-  }
-}
-
-/**
- Prints both `/proc/self/cgroup` memberships and the owner of each common parent's `cgroup.procs`.
-
- @param stepPath - the workflow step's cgroup path
-
- @param probePath - the probe transient service's cgroup path
-
- @example
- ```ts
- printCgroupProof({ stepPath: '/system.slice/step', probePath: '/user.slice/x/app.slice/p.service' });
- ```
- */
-async function printCgroupProof({
-  stepPath,
-  probePath,
-}: {
-  readonly stepPath: string;
-  readonly probePath: string;
-},): Promise<void> {
-  /**
-   The user manager's app.slice, which is the parent of the transient service's own group.
-   */
-  const appSlicePath = dirname(probePath,);
-  /**
-   The nearest common parent of the workflow step's cgroup and app.slice.
-   */
-  const stepCommon = commonParentOf({
-    one: stepPath,
-    other: appSlicePath,
-  },);
-  /**
-   The nearest common parent of the transient service's cgroup and app.slice.
-   */
-  const probeCommon = commonParentOf({
-    one: probePath,
-    other: appSlicePath,
-  },);
-  /**
-   Owner of the step's common parent's process list.
-   */
-  const stepOwner = await ownerDescriptionOf({ cgroupPath: stepCommon, },);
-  /**
-   Owner of the probe's common parent's process list.
-   */
-  const probeOwner = await ownerDescriptionOf({ cgroupPath: probeCommon, },);
-  say(`cargo-shadow suite: the workflow step's ${CGROUP_MEMBERSHIP_PATH} line is 0::${stepPath}`,);
-  say(`cargo-shadow suite: the probe transient service's ${CGROUP_MEMBERSHIP_PATH} line is 0::${probePath}`,);
-  say(`cargo-shadow suite: the nearest common parent of the step's cgroup and ${APP_SLICE_NAME} (${appSlicePath}) is ${stepCommon}; its cgroup.procs is ${stepOwner}`,);
-  say(`cargo-shadow suite: the nearest common parent of a transient service's cgroup and ${APP_SLICE_NAME} is ${probeCommon}; its cgroup.procs is ${probeOwner}`,);
-}
-
-//endregion Reading the cgroup proof
-
 //region Running the suite
 
 /**
@@ -425,9 +207,9 @@ async function printCgroupProof({
  ```
  */
 async function probeTransientService(): Promise<
-  | { readonly cgroupPath: string }
-  | { readonly failure: string }
-> {
+    | { readonly cgroupPath: string }
+    | { readonly failure: string }
+  > {
   /**
    The probe unit's name, unique to this step.
    */
@@ -456,7 +238,12 @@ async function probeTransientService(): Promise<
     /**
      The stream that holds the manager's or wrapper's complaint.
      */
-    const complaintSource = ran.stderr.trim() === '' ? ran.stdout : ran.stderr;
+    const trimmedStderr = ran.stderr
+      .trim();
+    /**
+     The stream that holds the manager's or wrapper's complaint.
+     */
+    const complaintSource = trimmedStderr === '' ? ran.stdout : ran.stderr;
     /**
      The manager's or wrapper's words after trimming.
      */
@@ -473,7 +260,8 @@ async function probeTransientService(): Promise<
     /**
      What the probe printed, trimmed, for the refusal.
      */
-    const printed = ran.stdout.trim();
+    const printed = ran.stdout
+      .trim();
     return {
       failure: `the probe printed no cgroup v2 line (${JSON.stringify(printed,)})`,
     };
@@ -489,7 +277,7 @@ async function probeTransientService(): Promise<
  @returns whether the value is a known signal name
  */
 function isNodeSignal(value: unknown,): value is NodeJS.Signals {
-  if (typeof value !== 'string')
+  if ((typeof value) !== 'string')
     return false;
   return Object.hasOwn(
     osConstants.signals,
@@ -518,6 +306,9 @@ async function exitStatusOf({ child, }: { readonly child: ChildProcess; },): Pro
       child,
       'close',
     );
+    /**
+     The close event's exit code and signal name.
+     */
     const [code, closedSignal,] = closed;
     if ((typeof code) === 'number')
       return code;
@@ -569,9 +360,14 @@ async function endTransientService({ unit, }: { readonly unit: string; },): Prom
   if (answer.status === 0)
     return;
   /**
+   The manager's stderr words after trimming.
+   */
+  const trimmedStderr = answer.stderr
+    .trim();
+  /**
    The manager's own words about the refusal, or its exit status.
    */
-  const detail = answer.stderr.trim() === '' ? `status ${String(answer.status,)}` : answer.stderr.trim();
+  const detail = trimmedStderr === '' ? `status ${String(answer.status,)}` : trimmedStderr;
   sayOnStandardError(`cargo-shadow suite: ${service} could not be killed when the step ended (${detail})`,);
 }
 
@@ -650,13 +446,13 @@ async function runSuite({ unit, }: { readonly unit?: string; },): Promise<number
     );
   }
   /**
-   The cleanup the signal started, when the step was signalled.
+   The cleanup the signal started, and the signal the step received.
    */
-  const serviceEnded = stopping.serviceEnded;
+  const { serviceEnded, signal: receivedSignal, } = stopping;
   if (serviceEnded !== undefined)
     await serviceEnded;
-  if (stopping.signal !== undefined)
-    return SIGNAL_EXIT_BASE + osConstants.signals[stopping.signal];
+  if (receivedSignal !== undefined)
+    return SIGNAL_EXIT_BASE + osConstants.signals[receivedSignal];
   return status;
 }
 
