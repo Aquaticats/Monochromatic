@@ -126,7 +126,40 @@ pub fn enqueue_all(
     work_dir: &Path,
     items: &[WorkItem],
 ) -> Result<Vec<Enqueued>, String> {
-    return write_the_round(work_dir, items, None);
+    return write_the_round(work_dir, items, None, false);
+}
+
+/// What:
+///  Write one worktree removal record even when an earlier attempt of the same removal lies in `failed`.
+/// Why:
+///  A refusal can pass:
+///  a person cleans what Git kept and the next sweep must ask for the removal again.
+///  The same record in `pending`,
+///  `claimed`,
+///  `recovering` or `done` still answers `Known`,
+///  so one removal waiting,
+///  being done or done is never queued twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await enqueueAfterRefusal(workDir, item); // ignores failed/<id>, keeps every other state as known
+/// ```
+///
+/// # Errors
+///
+/// As `enqueue_all`.
+pub(crate) fn enqueue_worktree_removal_after_a_refusal(
+    work_dir: &Path,
+    item: &WorkItem,
+) -> Result<Enqueued, String> {
+    let answers: Vec<Enqueued> = write_the_round(work_dir, std::slice::from_ref(item), None, true)?;
+    let Some(answer) = answers.first() else {
+        return Err(format!(
+            "the round of the one item {} answered nothing",
+            item.id()
+        ));
+    };
+    return Ok(*answer);
 }
 
 /// What:
@@ -153,7 +186,7 @@ pub(crate) fn enqueue_waiting_for_its_programs(
     command: &str,
 ) -> Result<Enqueued, String> {
     let answers: Vec<Enqueued> =
-        write_the_round(work_dir, std::slice::from_ref(item), Some(command))?;
+        write_the_round(work_dir, std::slice::from_ref(item), Some(command), false)?;
     let Some(answer) = answers.first() else {
         return Err(format!(
             "the round of the one item {} answered nothing",
@@ -181,6 +214,7 @@ fn write_the_round(
     work_dir: &Path,
     items: &[WorkItem],
     programs_from: Option<&str>,
+    after_refusal: bool,
 ) -> Result<Vec<Enqueued>, String> {
     for state in [PENDING, CLAIMED, DONE, FAILED] {
         if let Err(error) = create_private_directory_all(state_directory(work_dir, state).as_path())
@@ -197,7 +231,7 @@ fn write_the_round(
         // A round holds every id once: a second item of one id finds the first one's record where the round put it.
         if held.contains(id.as_str())
             || state_directory(work_dir, DONE).join(id.as_str()).exists()
-            || state_directory(work_dir, FAILED).join(id.as_str()).exists()
+            || (!after_refusal && state_directory(work_dir, FAILED).join(id.as_str()).exists())
         {
             answers.push(Enqueued::Known);
             continue;

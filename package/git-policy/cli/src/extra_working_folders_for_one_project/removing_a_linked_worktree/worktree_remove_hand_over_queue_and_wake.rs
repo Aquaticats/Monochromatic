@@ -57,7 +57,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::{
     identity_recorded,
-    removal_key,
+    removal_identity_key,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree;
 use std::path::{
@@ -85,9 +85,11 @@ pub const WORKTREE_REMOVAL_REFERENCE: &str = crate::what_the_wrapper_and_the_com
 ///  so it is the step that may not be run twice and may run for minutes on a large tree:
 ///  the person's command must not wait for it,
 ///  and the record is what outlives that command.
-///  The id is a digest of the path and of the registration's own identity,
-///  so two sweeps of one landing write one record,
-///  a worktree added again at the same path is a new one,
+///  The id is a digest of the path and of the directory identity of the worktree and its registration
+///  (on ZFS the dataset's identifier,
+///  the inode and the birth time),
+///  so two sweeps of one landing write one record even after a write inside the registration,
+///  a worktree added again at the same path is a new one with its own identity,
 ///  and the `oid` field keeps the shape every reader of a record requires.
 ///  The repository is the repository's own Git directory,
 ///  which is the one directory the record names that outlives the worktree the merge ran in:
@@ -98,7 +100,7 @@ pub const WORKTREE_REMOVAL_REFERENCE: &str = crate::what_the_wrapper_and_the_com
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const worktreeRemovalItem = ({ gitDir, target }) => ({ kind: 'subvolume-delete', repository: dirname(target), gitDir, ref: WORKTREE_REMOVAL_REFERENCE, oid: sha1(pathBytes(target)), parent: target, created: now, tries: 0 });
+/// const worktreeRemovalItem = ({ gitDir, target, registration }) => ({ kind: 'subvolume-delete', repository: gitDir, gitDir, ref: WORKTREE_REMOVAL_REFERENCE, oid: sha1(pathBytes(target) + '\0' + identity(target, registration)), parent: target, created: now, tries: 0 });
 /// ```
 pub fn worktree_removal_item(
     git_dir: &Path,
@@ -106,7 +108,7 @@ pub fn worktree_removal_item(
     registration: &Path,
 ) -> WorkItem {
     let named: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(removal_key(target, registration).as_slice())
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(removal_identity_key(target, registration).as_slice())
             .as_slice(),
     );
     return WorkItem {
