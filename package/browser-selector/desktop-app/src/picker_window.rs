@@ -31,6 +31,18 @@ use std::ffi::OsString;
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::path::Path;
+/// A shared pointer that can be sent between threads.
+/// What:
+///     `Arc` counts how many owners a value has and frees it after the last.
+///     Its sibling `Rc` cannot cross threads.
+/// Why:
+///     The server shares its last complete list with each window without copying it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared by reference: every holder sees the same array.
+/// ```
+use std::sync::Arc;
 
 /// A list the window can show.
 /// What:
@@ -154,8 +166,10 @@ pub struct Content {
     pub address: String,
     /// The rows.
     /// What:
-    ///     `Vec<Choice>` is an owned list.
-    pub choices: Vec<Choice>,
+    ///     `Arc<Vec<Choice>>` is a list shared between threads.
+    /// Why:
+    ///     A link shows the server's last complete list without copying it.
+    pub choices: Arc<Vec<Choice>>,
     /// The line of explanation under the rows;
     /// empty when there is nothing to explain.
     pub message: String,
@@ -177,6 +191,43 @@ pub fn content_for(
     arguments: &[OsString],
     current_folder: &Path,
 ) -> Content {
+    return content_with_choices(arguments, current_folder, &mut || {
+        return Arc::new(browser_discovery::find_choices());
+    });
+}
+
+/// What:
+///     The content of a window for one request,
+///     using rows another code path already read.
+/// Why:
+///     The server shows its list from memory without reading any file for a link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function contentForWithChoices(args: readonly string[], currentFolder: string, choices: readonly Choice[]): Content;
+/// ```
+pub fn content_for_with_choices(
+    arguments: &[OsString],
+    current_folder: &Path,
+    choices: Arc<Vec<Choice>>,
+) -> Content {
+    return content_with_choices(arguments, current_folder, &mut || return choices);
+}
+
+/// What:
+///     The shared body of `content_for` and `content_for_with_choices`.
+/// Why:
+///     Both parse the address the same way and differ only in where the rows come from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function contentWithChoices(args: readonly string[], currentFolder: string, choices: () => Choice[]): Content;
+/// ```
+fn content_with_choices(
+    arguments: &[OsString],
+    current_folder: &Path,
+    choices: &mut dyn FnMut() -> Arc<Vec<Choice>>,
+) -> Content {
     // What:     `let mut` declares a record that may change; `String::new()` is empty text and `Vec::new()` an empty
     //           list.
     // Why:      Each case below fills in what it has.
@@ -188,7 +239,7 @@ pub fn content_for(
     let mut content = Content {
         shown_target: String::new(),
         address: String::new(),
-        choices: Vec::new(),
+        choices: Arc::new(Vec::new()),
         message: String::new(),
     };
     // What:     `match arguments { [] => ..., [input] => ..., _ => ... }` branches on how many entries the list has:
@@ -215,7 +266,7 @@ pub fn content_for(
                 Ok(incoming) => {
                     content.shown_target = incoming.display;
                     content.address = incoming.uri;
-                    content.choices = browser_discovery::find_choices();
+                    content.choices = choices();
                     if content.choices.is_empty() {
                         content.message = "No browsers are registered on this desktop.".to_owned();
                     }

@@ -98,20 +98,6 @@ fn anywhere(
     };
 }
 
-/// A record for a file below a folder.
-fn in_folder(
-    folder: &Path,
-    ending: &'static str,
-    why: &'static str,
-) -> Allowed {
-    // `.display().to_string()` is the path as text.
-    return Allowed {
-        at: folder.display().to_string(),
-        ending,
-        why,
-    };
-}
-
 /// What:
 ///     What the client may open:
 ///     what the loader and the Rust start-up need before its own first line.
@@ -133,36 +119,16 @@ pub fn allowed_for_the_client() -> Vec<Allowed> {
 }
 
 /// What:
-///     What the server may open for a link.
+///     What the server may open or look at for a link with a waiting server:
+///     nothing.
 /// Why:
-///     The server reads the browsers and profiles anew for each link,
-///     so that a change shows at once.
+///     The server keeps the browser list in memory,
+///     so the traced links open no browser file and touch no file at all.
 ///
-/// In TS you'd write (pseudocode):
+/// In TS you would write (pseudocode):
 /// ```ts
 /// function allowedForTheServer(home: string): Allowed[];
 /// ```
-pub fn allowed_for_the_server(home: &Path) -> Vec<Allowed> {
-    // What:     `.join` appends a name to a path, `.display().to_string()` writes it as text.
-    // Why:      Each entry says where a file stands and how its name ends.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const firefox = join(home, '.mozilla/firefox');
-    // ```
-    let applications = home.join(".local/share/applications");
-    let firefox = home.join(".mozilla/firefox");
-    let groups = firefox.join("Profile Groups");
-    return vec![
-        in_folder(&applications, ".desktop", "a registered browser's desktop entry, read to list the browsers"),
-        in_folder(&firefox, "/.mozilla/firefox/profiles.ini", "Firefox's list of profiles"),
-        in_folder(home, "/.config/mozilla/firefox/profiles.ini", "Firefox's list of profiles, its newer folder"),
-        in_folder(&firefox, "/compatibility.ini", "which Firefox last used a profile"),
-        in_folder(&firefox, "/Profile Groups", "Firefox's folder of profile databases"),
-        in_folder(home, "/.config/mozilla/firefox/Profile Groups", "the same folder under the newer one"),
-        in_folder(&groups, ".sqlite", "a database of Firefox profiles"),
-        in_folder(&groups, ".sqlite-wal", "that database's log of recent writes"),
-        in_folder(&groups, ".sqlite-shm", "that log's index"),
-        in_folder(home, "/.config/net.imput.helium/Local State", "Helium's list of profiles"),
-    ];
+pub fn allowed_for_the_server(_home: &Path) -> Vec<Allowed> {
+    return Vec::new();
 }

@@ -66,6 +66,8 @@ pub(crate) enum WatchRequest {
         opening: u64,
         /// The new folder.
         root: PathBuf,
+        /// Set when this watch or any watch below its root was refused.
+        refused: Arc<AtomicBool>,
     },
     /// A folder is about to be listed.
     AboutToList {
@@ -73,8 +75,9 @@ pub(crate) enum WatchRequest {
         opening: u64,
         /// The folder.
         folder: PathBuf,
-        /// Told once the folder is watched.
-        done: mpsc::Sender<()>,
+        /// Told once the folder is watched;
+        /// the answer says whether the watch stands.
+        done: mpsc::Sender<bool>,
     },
     /// An event named a path that may be a new folder.
     Appeared(
@@ -115,15 +118,19 @@ impl FolderWatcher {
         root: &Path,
     ) -> KnownFolders {
         self.openings += 1;
+        // `Arc::default()` is a shared flag that is not set.
+        let refused: Arc<AtomicBool> = Arc::default();
         let _sent = self.requests.send(WatchRequest::WatchAsRead {
             opening: self.openings,
             root: root.to_path_buf(),
+            refused: Arc::clone(&refused),
         });
         // `Arc::default()` is a shared flag that is not set.
         return KnownFolders {
             requests: self.requests.clone(),
             opening: self.openings,
             registered: Arc::default(),
+            refused,
         };
     }
 }
@@ -144,6 +151,8 @@ pub struct KnownFolders {
     pub(crate) opening: u64,
     /// Set once the registration of a whole tree has been waited for.
     pub(crate) registered: Arc<AtomicBool>,
+    /// Set when this watch or a watch below its root was refused.
+    pub(crate) refused: Arc<AtomicBool>,
 }
 
 /// The walk's side.
@@ -152,25 +161,36 @@ impl KnownFolders {
     /// returns once the watch stands.
     /// Call it after the folder answered,
     /// so that a silent folder never holds up the registration thread.
+    /// Answers whether the folder is watched;
+    /// false when the system refused the watch or the watcher is gone.
     pub fn about_to_list(
         &self,
         folder: &Path,
-    ) {
+    ) -> bool {
         // `.load(Ordering::Acquire)` reads the flag.
         if !ONE_FOLDER_AT_A_TIME && self.registered.load(Ordering::Acquire) {
-            return;
+            return true;
         }
-        // `mpsc::channel` makes a sender and a receiver; the thread answers on it.
-        let (done_in, done) = mpsc::channel::<()>();
+        // `mpsc::channel` makes a sender and a receiver; the thread answers on it with whether the watch stands.
+        let (done_in, done) = mpsc::channel::<bool>();
         let _sent = self.requests.send(WatchRequest::AboutToList {
             opening: self.opening,
             folder: folder.to_path_buf(),
             done: done_in,
         });
-        // `recv` fails only when the watcher is gone, and then there is nothing to wait for.
-        if done.recv().is_ok() {
+        // `recv` fails only when the watcher is gone, and then the folder is not watched.
+        let Ok(watched) = done.recv() else {
+            return false;
+        };
+        if watched {
             self.registered.store(true, Ordering::Release);
         }
+        return watched;
+    }
+
+    /// Whether this watch or a watch below its root was refused.
+    pub fn was_refused(&self) -> bool {
+        return self.refused.load(Ordering::Acquire);
     }
 }
 
@@ -187,7 +207,9 @@ pub(crate) struct Watched {
     trees: BTreeSet<PathBuf>,
     /// Whether a refused watch was logged,
     /// so a full table of watches is told once.
-    refused: bool,
+    logged_refusal: bool,
+    /// Set when a watch of this walk was refused.
+    refused: Arc<AtomicBool>,
 }
 
 /// The registration thread's side.
@@ -196,13 +218,15 @@ impl Watched {
     pub(crate) fn new(
         opening: u64,
         root: PathBuf,
+        refused: Arc<AtomicBool>,
     ) -> Watched {
         return Watched {
             opening,
             root,
             folders: BTreeSet::new(),
             trees: BTreeSet::new(),
-            refused: false,
+            logged_refusal: false,
+            refused,
         };
     }
 
@@ -221,24 +245,28 @@ impl Watched {
         return folder == self.root || self.folders.contains(folder);
     }
 
-    /// Watch one folder that is about to be listed.
+    /// Watch one folder that is about to be listed;
+    /// answers whether it is watched.
     pub(crate) fn folder_is_read(
         &mut self,
         watcher: &mut RecommendedWatcher,
         folder: PathBuf,
-    ) {
+    ) -> bool {
         if self.covers(&folder) {
-            return;
+            return true;
         }
         match watcher.watch(&folder, RecursiveMode::NonRecursive) {
             Ok(()) => {
                 self.folders.insert(folder);
+                return true;
             }
             Err(error) => {
-                if !self.refused {
+                self.refused.store(true, Ordering::Release);
+                if !self.logged_refusal {
                     tracing::warn!(folder = %folder.display(), error = %error, "watch failed; changes in this folder and others may not be told");
-                    self.refused = true;
+                    self.logged_refusal = true;
                 }
+                return false;
             }
         }
     }
@@ -263,6 +291,7 @@ impl Watched {
             return false;
         }
         if let Err(error) = watcher.watch(&path, RecursiveMode::Recursive) {
+            self.refused.store(true, Ordering::Release);
             tracing::warn!(folder = %path.display(), error = %error, "watch failed");
             return false;
         }

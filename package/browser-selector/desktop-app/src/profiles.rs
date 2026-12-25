@@ -12,6 +12,10 @@ use std::{
         Path,
         PathBuf,
     },
+    sync::atomic::{
+        AtomicU64,
+        Ordering,
+    },
 };
 
 /// Imports GLib's INI reader for Firefox's profile and compatibility files.
@@ -25,6 +29,79 @@ use rusqlite::{
     Connection,
     OpenFlags,
 };
+
+/// What:
+/// A counter that names each copy of a Firefox profile database.
+/// Why:
+/// Two readings of one folder at a time must not write the same temporary file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let reads = 0;
+/// ```
+static READS: AtomicU64 = AtomicU64::new(0);
+
+/// What:
+/// A temporary copy of a Firefox profile database while it is read.
+/// Why:
+/// SQLite in WAL mode creates or changes its `-shm` and `-wal` files even when opened read-only;
+/// reading a copy keeps the watched folder free of the server's own writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CopiedDatabase = { path: string };
+/// ```
+struct CopiedDatabase {
+    /// Where the copy stands.
+    path: PathBuf,
+}
+
+/// Removes the copy and the side files SQLite may write beside it.
+impl Drop for CopiedDatabase {
+    fn drop(&mut self) {
+        // `let _ =` discards the answer; the folder may already be gone.
+        let _ = fs::remove_file(&self.path);
+        for ending in ["-wal", "-shm", "-journal"] {
+            let mut side = self.path.as_os_str().to_os_string();
+            side.push(ending);
+            let _ = fs::remove_file(PathBuf::from(side));
+        }
+    }
+}
+
+/// What:
+/// Copies `original` and its WAL log when there is one into a temporary file.
+/// Why:
+/// The copy is opened instead of the original so that SQLite's own writes touch no watched folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function copiedDatabase(original: string): CopiedDatabase | undefined;
+/// ```
+fn copied_database(original: &Path) -> Option<CopiedDatabase> {
+    // `var_os` reads a variable as operating system text; `unwrap_or_else` supplies the system temporary folder.
+    let base = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("monochromatic-browser-selector-reads");
+    fs::create_dir_all(&base).ok()?;
+    // `fetch_add` reserves one number for this copy.
+    let number = READS.fetch_add(1, Ordering::Relaxed);
+    let path = base.join(format!("{}-{number}.sqlite", std::process::id()));
+    let copied = CopiedDatabase {
+        path: path.clone(),
+    };
+    fs::copy(original, &path).ok()?;
+    let mut source_wal = original.as_os_str().to_os_string();
+    source_wal.push("-wal");
+    let source_wal = PathBuf::from(source_wal);
+    if source_wal.is_file() {
+        let mut target_wal = path.as_os_str().to_os_string();
+        target_wal.push("-wal");
+        fs::copy(&source_wal, PathBuf::from(target_wal)).ok()?;
+    }
+    return Some(copied);
+}
 
 /// What:
 /// Describes a named profile's browser arguments before adding the target.
@@ -74,7 +151,12 @@ pub(crate) struct FirefoxProfile {
 /// ```ts
 /// function lastPlatform(profile: Path): Path | undefined;
 /// ```
-fn last_platform(profile: &Path) -> Option<PathBuf> {
+fn last_platform(
+    profile: &Path,
+    follow: &mut dyn FnMut(&Path),
+) -> Option<PathBuf> {
+    // Tell the watcher about the profile folder before reading its compatibility file.
+    follow(profile);
     // Load the existing compatibility file. A new profile may have no such file.
     let metadata = KeyFile::new();
     metadata
@@ -96,13 +178,28 @@ fn last_platform(profile: &Path) -> Option<PathBuf> {
 /// ```ts
 /// function groupProfiles(path: Path): [name: string, path: string][];
 /// ```
-fn group_profiles(path: &Path) -> rusqlite::Result<Vec<(String, String)>> {
-    // Open in read-only mode so a missing store stays missing.
-    let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    let mut statement = connection.prepare("SELECT name, path FROM Profiles")?;
+fn group_profiles(path: &Path) -> Vec<(String, String)> {
+    let Some(copied) = copied_database(path) else {
+        return Vec::new();
+    };
+    // Open the copy in read-only mode so a missing store stays missing.
+    let Ok(connection) = Connection::open_with_flags(&copied.path, OpenFlags::SQLITE_OPEN_READ_ONLY) else {
+        return Vec::new();
+    };
+    let Ok(mut statement) = connection.prepare("SELECT name, path FROM Profiles") else {
+        return Vec::new();
+    };
     // The closure reads both columns as owned strings before advancing to the next row.
-    let rows = statement.query_map([], |row| return Ok((row.get(0)?, row.get(1)?)))?;
-    return rows.collect();
+    let Ok(rows) = statement.query_map([], |row| return Ok((row.get(0)?, row.get(1)?))) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    for row in rows {
+        if let Ok(pair) = row {
+            found.push(pair);
+        }
+    }
+    return found;
 }
 
 /// What:
@@ -117,13 +214,17 @@ fn group_profiles(path: &Path) -> rusqlite::Result<Vec<(String, String)>> {
 fn profile_directory(
     root: &Path,
     stored_path: &str,
+    follow: &mut dyn FnMut(&Path),
 ) -> Option<PathBuf> {
     if stored_path.is_empty() {
         return None;
     }
     // Joining an absolute path preserves it. Firefox also supports profiles outside the data root.
-    let path = fs::canonicalize(root.join(stored_path)).ok()?;
+    let candidate = root.join(stored_path);
+    follow(&candidate);
+    let path = fs::canonicalize(&candidate).ok()?;
     if path.is_dir() {
+        follow(&path);
         return Some(path);
     }
     return None;
@@ -156,6 +257,15 @@ fn single_component(name: &str) -> bool {
 /// function firefoxProfilesAt(root: Path): FirefoxProfile[];
 /// ```
 pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
+    return firefox_profiles_at_following(root, &mut |_| {});
+}
+
+/// Reads a Firefox profile catalog and tells `follow` of each folder before reading it.
+pub(crate) fn firefox_profiles_at_following(
+    root: &Path,
+    follow: &mut dyn FnMut(&Path),
+) -> Vec<FirefoxProfile> {
+    follow(root);
     let index = KeyFile::new();
     // A missing legacy catalog can coexist with readable modern profile databases.
     let _ = index.load_from_file(root.join("profiles.ini"), KeyFileFlags::NONE);
@@ -171,19 +281,22 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
         let Ok(stored_path) = index.string(group, "Path") else {
             continue;
         };
-        let anchor = profile_directory(root, stored_path.as_str());
+        let anchor = profile_directory(root, stored_path.as_str(), follow);
         if let Ok(store) = index.string(group, "StoreID")
             && single_component(store.as_str())
         {
             // The anchor's last platform also gives an installation for a new member with no compatibility file yet.
-            let parent_platform = anchor.as_deref().and_then(last_platform);
+            let parent_platform = match anchor.as_deref() {
+                Some(path) => last_platform(path, follow),
+                None => None,
+            };
             let database = group_root.join(format!("{store}.sqlite"));
             groups.insert(database, parent_platform);
         }
         if let Some(path) = anchor
             && let Ok(name) = index.string(group, "Name")
         {
-            let platform = last_platform(&path);
+            let platform = last_platform(&path, follow);
             profiles.insert(
                 path.clone(),
                 FirefoxProfile {
@@ -195,6 +308,7 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
         }
     }
     // Firefox can leave selectable group metadata with no StoreID in the legacy catalog.
+    follow(&group_root);
     if let Ok(entries) = fs::read_dir(&group_root) {
         for directory_entry in entries.flatten() {
             let path = directory_entry.path();
@@ -205,14 +319,15 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
     }
 
     for (database, anchor_platform) in groups {
-        let Ok(rows) = group_profiles(&database) else {
-            continue;
-        };
+        if let Some(folder) = database.parent() {
+            follow(folder);
+        }
+        let rows = group_profiles(&database);
         let mut members = Vec::new();
         let mut platforms = std::collections::BTreeSet::new();
         for (name, stored_path) in rows {
-            if let Some(path) = profile_directory(root, &stored_path) {
-                let platform = last_platform(&path);
+            if let Some(path) = profile_directory(root, &stored_path, follow) {
+                let platform = last_platform(&path, follow);
                 if let Some(found) = &platform {
                     platforms.insert(found.clone());
                 }
@@ -251,9 +366,17 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
 /// function firefoxProfilesIn(folders: Path[]): FirefoxProfile[];
 /// ```
 pub(crate) fn firefox_profiles_in(folders: &[PathBuf]) -> Vec<FirefoxProfile> {
+    return firefox_profiles_in_following(folders, &mut |_| {});
+}
+
+/// Reads the Firefox catalogs of every given folder and tells `follow` of each folder before reading it.
+pub(crate) fn firefox_profiles_in_following(
+    folders: &[PathBuf],
+    follow: &mut dyn FnMut(&Path),
+) -> Vec<FirefoxProfile> {
     let mut profiles: Vec<FirefoxProfile> = Vec::new();
     for folder in folders {
-        for profile in firefox_profiles_at(folder) {
+        for profile in firefox_profiles_at_following(folder, follow) {
             if !profiles
                 .iter()
                 .any(|stored| return stored.path == profile.path)
@@ -317,9 +440,19 @@ pub(crate) fn profiles_for_firefox(
 /// function heliumProfiles(root: Path): Profile[];
 /// ```
 pub(crate) fn helium_profiles(root: &Path) -> Vec<Profile> {
+    return helium_profiles_following(root, &mut |_| {});
+}
+
+/// Reads Helium's profile list and tells `follow` of the folder before reading it.
+pub(crate) fn helium_profiles_following(
+    root: &Path,
+    follow: &mut dyn FnMut(&Path),
+) -> Vec<Profile> {
+    follow(root);
     let Ok(canonical_root) = fs::canonicalize(root) else {
         return Vec::new();
     };
+    follow(&canonical_root);
     let Ok(content) = fs::read(canonical_root.join("Local State")) else {
         return Vec::new();
     };

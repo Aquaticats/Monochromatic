@@ -216,12 +216,11 @@ pub struct Traced {
 }
 
 /// What:
-///     The paths of the calls that opened a file,
-///     or with `runs` those that ran a program,
+///     The paths of the calls that ran a program,
 ///     between `from` and `to`.
 ///     `&[Call]` lends a list.
 /// Why:
-///     One link's calls are those between its start and its end.
+///     The program the client starts is judged from these.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,17 +232,67 @@ fn paths(
     from: Duration,
     to: Duration,
 ) -> Vec<String> {
-    // What:     `.iter().filter(...)` keeps the calls of the kind and the time asked for, `.map(...)` takes each
-    //           one's path as an owned copy, and `.collect()` gathers them.
-    // Why:      The paths are what is judged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return calls.filter(...).map((call) => call.path);
-    // ```
     return calls
         .iter()
         .filter(|call| return call.runs_a_program == runs && call.moment >= from && call.moment <= to)
+        .map(|call| return call.path.clone())
+        .collect();
+}
+
+/// What:
+///     The file calls the server made between `from` and `to`:
+///     every recorded call that opened,
+///     listed,
+///     statted,
+///     checked,
+///     read the link of or synced a file,
+///     each as the call's name and its path.
+/// Why:
+///     A link must not cost a look on the disk before its window is shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function serverFileCalls(calls: Call[], from: number, to: number): string[];
+/// ```
+fn server_file_calls(
+    calls: &[Call],
+    from: Duration,
+    to: Duration,
+) -> Vec<String> {
+    return calls
+        .iter()
+        .filter(|call| {
+            return !call.runs_a_program && call.moment >= from && call.moment <= to;
+        })
+        .map(|call| return format!("{} {}", call.called, call.path))
+        .collect();
+}
+
+/// What:
+///     The files the client opened between `from` and `to`,
+///     as before:
+///     the loader and the Rust start-up also stat files they do not open.
+/// Why:
+///     The client's opened files are judged as before;
+///     the server's other calls are judged too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clientOpenedFiles(calls: Call[], from: number, to: number): string[];
+/// ```
+fn client_opened_files(
+    calls: &[Call],
+    from: Duration,
+    to: Duration,
+) -> Vec<String> {
+    return calls
+        .iter()
+        .filter(|call| {
+            return !call.runs_a_program
+                && call.moment >= from
+                && call.moment <= to
+                && matches!(call.called.as_str(), "open" | "openat" | "openat2" | "creat");
+        })
         .map(|call| return call.path.clone())
         .collect();
 }
@@ -403,8 +452,8 @@ pub fn trace_links(
         }
         // `*from` copies the span's value out from behind the reference.
         links.push(FilesOfALink {
-            client: paths(&client_calls, false, Duration::ZERO, Duration::MAX),
-            server: paths(&server_calls, false, *from, *to),
+            client: client_opened_files(&client_calls, Duration::ZERO, Duration::MAX),
+            server: server_file_calls(&server_calls, *from, *to),
         });
     }
     return Traced { links, programs_run };

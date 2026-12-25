@@ -19,6 +19,8 @@
 //!   the client's file kept in memory while the server runs.
 //! - `choosing_a_row.rs`:
 //!   what a choice answers and what the browser gets.
+//! - `browser_list_followed.rs`:
+//!   the browser list kept in memory and read again after its folders change.
 //! - `windows_of_requests.rs`:
 //!   several windows,
 //!   cancelling,
@@ -68,6 +70,8 @@ mod running_client;
 mod client_file_in_memory;
 /// What the client does when it cannot use a server.
 mod server_replacements;
+/// The browser list kept in memory and followed.
+mod browser_list_followed;
 /// The real client with the real server.
 mod the_client;
 /// The server's life.

@@ -293,6 +293,32 @@ pub fn start(
         "exec \"$PICKER_SERVER\" --idle-seconds \"$IDLE_SECONDS\"",
         &idle,
         "",
+        |_| {},
+    );
+}
+
+/// What:
+///     As `start`,
+///     with `prepare` making files in the test's home before the server starts.
+/// Why:
+///     A fixture changed before the start is in the first list the server reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startWithPreparedHome(name: string, idleSeconds: number, prepare: (home: string) => void): RunningServer;
+/// ```
+pub fn start_with_prepared_home(
+    name: &str,
+    idle_seconds: u64,
+    prepare: impl FnOnce(&Path),
+) -> RunningServer {
+    let idle = idle_seconds.to_string();
+    return start_hosting(
+        name,
+        "exec \"$PICKER_SERVER\" --idle-seconds \"$IDLE_SECONDS\"",
+        &idle,
+        "",
+        prepare,
     );
 }
 
@@ -316,6 +342,7 @@ pub fn start_the_picker_on_its_own(
         "exec \"$PICKER_SERVER\" \"$ON_ITS_OWN\" \"$ARGUMENT\"",
         "0",
         argument,
+        |_| {},
     );
 }
 
@@ -339,6 +366,7 @@ pub fn start_the_picker_on_its_own_with_a_page(
         "printf '<title>Fixture</title>' > \"$ARGUMENT\" && exec \"$PICKER_SERVER\" \"$ON_ITS_OWN\" \"$ARGUMENT\"",
         "0",
         file_name,
+        |_| {},
     );
 }
 
@@ -354,7 +382,7 @@ pub fn start_the_picker_on_its_own_with_a_page(
 /// ```
 pub fn start_without_a_server(name: &str) -> RunningServer {
     // `sleep` outlives every test; the compositor ends it when it leaves.
-    return start_hosting(name, "exec sleep 600", "0", "");
+    return start_hosting(name, "exec sleep 600", "0", "", |_| {});
 }
 
 /// What:
@@ -372,6 +400,7 @@ fn start_hosting(
     last_line: &str,
     idle: &str,
     argument: &str,
+    prepare: impl FnOnce(&Path),
 ) -> RunningServer {
     // What:     `TestFolder::new` makes the test's folders under the folder Cargo gives a test for its files.
     // Why:      The home and the runtime folder are the test's own.
@@ -383,6 +412,7 @@ fn start_hosting(
     let folder = headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), name);
     // `&folder.home()` lends the home's path.
     let fixtures = fixtures::make(&folder.home());
+    prepare(&folder.home());
     // What:     A script that starts the compositor with `--accessibility` added.
     // Why:      The window's texts are read from the accessibility tree, and the crate that starts the compositor
     //           takes a compositor of the test's choosing.
@@ -583,6 +613,22 @@ impl RunningServer {
         return std::fs::read_to_string(record)
             .expect("read the session bus's address")
             .into();
+    }
+
+    /// What:
+    ///     What the hosted server wrote to its standard output and error so far.
+    ///     `String` is owned UTF-8 text;
+    ///     `read_to_string(...).unwrap_or_default()` reads the file or answers empty.
+    /// Why:
+    ///     The server logs each reading of the browser list and why it cannot follow it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// serverLog(): string
+    /// ```
+    pub fn server_log(&self) -> String {
+        let path = self.folder.path.join("program.log");
+        return std::fs::read_to_string(path).unwrap_or_default();
     }
 
     pub fn open_files_and_threads(&self) -> (usize, usize) {

@@ -68,6 +68,17 @@ use std::path::Path;
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::path::PathBuf;
+/// A shared pointer whose value can cross threads.
+/// What:
+///     `Arc` counts the owners of a value and frees it after the last.
+/// Why:
+///     The server shares its last complete browser list with each window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared by reference: every holder sees the same array.
+/// ```
+use std::sync::Arc;
 /// A length of time.
 /// What:
 ///     `Duration` is a span of time with its unit in the type.
@@ -250,6 +261,17 @@ use slint::ComponentHandle;
 /// import { OPEN_WITH_OPTION } from './picker_server.ts';
 /// ```
 use crate::OPEN_WITH_OPTION;
+/// The browser list kept in memory by the server program.
+/// What:
+///     `BrowserList` is the list the server reads in the background only after a change.
+/// Why:
+///     A link shows its last complete list without reading a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BrowserList } from './browser_list_kept_in_memory.ts';
+/// ```
+use crate::browser_list_kept_in_memory::BrowserList;
 
 /// What:
 ///     What the whole server is given at its start.
@@ -274,6 +296,8 @@ pub(crate) struct Settings {
     /// What:
     ///     `Option<Duration>` is "a span of time or nothing".
     pub(crate) idle_limit: Option<Duration>,
+    /// The browser list kept in memory.
+    pub(crate) browser_list: BrowserList,
 }
 
 /// What:
@@ -291,8 +315,8 @@ struct OpenRequest {
     /// Its rows' actions,
     /// by row number.
     /// What:
-    ///     `Vec<Choice>` is an owned list.
-    choices: Vec<Choice>,
+    ///     `Arc<Vec<Choice>>` is a list shared with the server's kept list.
+    choices: Arc<Vec<Choice>>,
     /// The address a browser is given.
     /// What:
     ///     `String` is owned UTF-8 text.
@@ -480,7 +504,12 @@ impl Server {
         connection: Connection,
     ) {
         // `Path::new(&...)` views the client's folder as a path; `&request.arguments` lends the arguments.
-        let content = picker_window::content_for(&request.arguments, Path::new(&request.current_folder));
+        let choices = self.settings.browser_list.choices_for_a_link();
+        let content = picker_window::content_for_with_choices(
+            &request.arguments,
+            Path::new(&request.current_folder),
+            choices,
+        );
         // What:     `make_window(&permission, || ...)` runs the closure with that permission in place; `|| ...` is an
         //           arrow function without parameters. Inside it `and_then` continues with the window only when it
         //           could be made: the actions are connected and the window is shown. `?` leaves the closure with
