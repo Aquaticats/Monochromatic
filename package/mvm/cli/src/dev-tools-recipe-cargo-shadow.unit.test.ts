@@ -158,7 +158,7 @@ function runLines({
     },
   );
   return {
-    status: (answer.status ?? -1),
+    status: (typeof answer.status === 'number') ? answer.status : -1,
     stderr: answer.stderr,
   };
 }
@@ -180,7 +180,7 @@ async function linkTargetOf(path: string,): Promise<string> {
     return await readlink(path,);
   }
   catch (error) {
-    if (!(error instanceof Error))
+    if (!Error.isError(error,))
       throw error;
     return '';
   }
