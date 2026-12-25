@@ -14,6 +14,10 @@
  ```
  */
 
+import {
+  appendCargoSettings,
+  cargoHomeOf,
+} from './ci-push-checks-fetch-locked-crates.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { crateBuildText, } from './ci-push-checks-rust-lint-job-run.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
@@ -79,6 +83,18 @@ await runStep(async function readyRustLintToolchain(): Promise<void> {
       toolchain,
     ],
     cwd,
+  },);
+  // No incremental cache and no debugging data, which a runner's lint needs neither of and which fill its disk. A file
+  // carries them because Pants hands a task only the environment variables its target names.
+  await appendCargoSettings({
+    cargoHome: cargoHomeOf({
+      cargoHome: process.env
+        .CARGO_HOME
+        ?? '',
+      home: process.env
+        .HOME
+        ?? '',
+    },),
   },);
   say(`The Pants tasks of this leg run ${toolchain}${compilerTargets.length === 0 ? '' : ` with ${compilerTargets.join(' ',)}`}`,);
 },);
