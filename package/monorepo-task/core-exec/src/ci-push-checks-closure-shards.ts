@@ -27,10 +27,11 @@ import {
 export const CLOSURE_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
 
 /**
- The time one shard spends before its first package is checked: tool install, system libraries, driver warm and the
- first package's cargo fetch.
+ The time one shard spends before its first package is checked: checkout, system libraries, tool install and the warm
+ run, which builds the rule's library and the Dylint driver. Five of the six shards of GitHub Actions run 51772888643
+ on 2026-12-25 took between 151 and 260 seconds.
  */
-export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 120_000;
+export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
 
 //endregion The measured shard sizing
 
@@ -173,7 +174,7 @@ export function closureShardFoldersOf({
 
  @example
  ```ts
- estimatedMillisecondsOf({ packages: 'package/wg/cli-quicker-exempt' }); // 60000
+ estimatedMillisecondsOf({ packages: 'package/wg/cli-quicker-exempt' }); // 1000
  ```
  */
 function estimatedMillisecondsOf({ packages, }: { readonly packages: string; },): number {
