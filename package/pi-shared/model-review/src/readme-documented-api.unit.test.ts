@@ -2,7 +2,7 @@
  Guards the README against the package's exports and the orchestration owner.
  
  The README must name only functions and types the package exports, and must
- name the consumer that runs a complete attempt and the fallback race.
+ name the consumer modules that run a complete attempt and the fallback race.
  
  @module
  */
@@ -35,9 +35,10 @@ import type {
 const README_FILE = join(import.meta.dirname, '..', 'README.md',);
 
 /**
- Consumer module that owns complete attempt and fallback orchestration.
+ Source folder of the consumer of this package. The two modules read from it are declared as this package's test inputs
+ in the root `BUILD` and in this package's `test.unit` target, so a change to either starts this test.
  */
-const CONSUMER_RUNNER_FILE = join(
+const CONSUMER_SOURCE_FOLDER = join(
   import.meta.dirname,
   '..',
   '..',
@@ -45,8 +46,17 @@ const CONSUMER_RUNNER_FILE = join(
   'pi-plugin',
   'goal',
   'src',
-  'review-runner.ts',
 );
+
+/**
+ Consumer module that owns a complete attempt.
+ */
+const CONSUMER_ATTEMPTS_FILE = join(CONSUMER_SOURCE_FOLDER, 'review-attempts.ts',);
+
+/**
+ Consumer module that owns the fallback race.
+ */
+const CONSUMER_RUNNER_FILE = join(CONSUMER_SOURCE_FOLDER, 'review-runner.ts',);
 
 /**
  Function names the README must no longer present as this package's API.
@@ -88,20 +98,24 @@ await describe({
       },
     },),
     it({
-      name: 'names the goal consumer that owns attempt and fallback orchestration',
+      name: 'names the goal consumer modules that own attempt and fallback orchestration',
       fn: async () => {
         /**
          Package README text.
          */
         const readme = await readFile(README_FILE, 'utf8',);
+        expect(readme,).toContain('package/pi-plugin/goal/src/review-attempts.ts',);
         expect(readme,).toContain('package/pi-plugin/goal/src/review-runner.ts',);
         expect(readme,).toContain('`runGoalReviewerAttempt()`',);
         expect(readme,).toContain('`runGoalReviewerPool()`',);
         /**
-         Consumer runner named by the README.
+         Consumer modules named by the README.
          */
-        const runner = await readFile(CONSUMER_RUNNER_FILE, 'utf8',);
-        expect(runner,).toContain('function runGoalReviewerAttempt(',);
+        const [attempts, runner,] = await Promise.all([
+          readFile(CONSUMER_ATTEMPTS_FILE, 'utf8',),
+          readFile(CONSUMER_RUNNER_FILE, 'utf8',),
+        ],);
+        expect(attempts,).toContain('function runGoalReviewerAttempt(',);
         expect(runner,).toContain('function runGoalReviewerPool(',);
       },
     },),
