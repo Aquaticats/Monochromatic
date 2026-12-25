@@ -124,6 +124,7 @@ fn more_waiting_levels_than_the_limit_make_a_write_due_before_the_wait_passes() 
 fn a_refused_write_waits_for_its_failure_wait_although_the_count_is_over_the_limit() {
     let bytes = 1_000 * BYTES_A_SONG;
     let over = WRITE_AFTER_WAITING_LEVELS + 1;
+    assert!(write_is_due(bytes, Some(Duration::ZERO), false, over), "the count asks when the last write worked");
     assert!(!write_is_due(bytes, Some(Duration::ZERO), true, over), "no storm of tries after a refusal");
     assert!(!write_is_due(bytes, Some(WAIT_AFTER_A_FAILED_WRITE - Duration::from_micros(1)), true, over));
     assert!(write_is_due(bytes, Some(WAIT_AFTER_A_FAILED_WRITE), true, over));
