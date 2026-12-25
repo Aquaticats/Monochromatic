@@ -4,9 +4,11 @@
 
  Pi loads an extension once, when a session starts, and then calls its handlers for as long as the session lasts,
  so both are measured in one run of a Node of its own: the load from the built file, then the calls.
- The timed child loads the host modules the built file imports before it loads the extension and reports the processor
- time that took, which the parent takes off the run; the control loads no host module, only an empty extension, so
- the extension's own load and answers are compared alike whether or not it imports a host module.
+ The timed child loads the host modules the built file imports before it loads the extension and reports on its last
+ line the processor time that took and the run's whole processor time, both from `process.cpuUsage()`, which counts
+ every thread the process had, including one that ended. The parent takes the host module time off the run; the control
+ loads no host module, only an empty extension, so the extension's own load and answers are compared alike whether or
+ not it imports a host module.
 
  Import it by its own subpath, `@monochromatic-dev/pi-shared-extension-verification/ts/time-a-built-extension.ts`:
  the package entry does not export it, since it takes the whole test harness with it.
@@ -43,8 +45,8 @@ const MICROSECONDS_PER_MILLISECOND = 1_000;
  and both sides of a comparison start alike. The fake Pi answers every member the plugins call, the network is refused
  so no speed test opens a connection, and a plugin's own standard output goes to standard error so its lines cannot
  end the wait before the calls finish.
- The host modules named on the command line are loaded before the extension, and their processor time from
- `process.cpuUsage()` is told on the last line, so the parent can take it off the run.
+ The host modules named on the command line are loaded before the extension, and the last line tells what loading them
+ took and what the whole run took, both from `process.cpuUsage()`, so the parent can take the host load off the run.
  */
 const LOAD_AND_CALL = [
   'const [url, hostParentUrl, hostModulesJson, eventName, eventJson, calls] = process.argv.slice(1);',
@@ -110,8 +112,9 @@ const LOAD_AND_CALL = [
   '  throw new Error(\'the extension registers no handler for \' + eventName);',
   'for (let call = 0; call < Number(calls); call += 1)',
   '  await handlers.get(eventName)(JSON.parse(eventJson), context);',
-  '// The last line says the work is done and what loading the host modules took; the process then stays until its input ends, so its processor time can be read.',
-  String.raw`writeDone('done ' + hostCpuMicroseconds + '\n');`,
+  '// The last line says the work is done, what loading the host modules took and what the whole run took, both as process.cpuUsage() counts them; the process then stays until its input ends, so its processor time can be read.',
+  'const totalCpuUsage = process.cpuUsage();',
+  String.raw`writeDone('done ' + hostCpuMicroseconds + ' ' + (totalCpuUsage.user + totalCpuUsage.system) + '\n');`,
   'process.stdin.resume();',
 ]
   .join('\n',);
@@ -222,16 +225,18 @@ async function hostModulesImportedBy(builtExtensionUrl: string,): Promise<string
 //endregion Host modules a plugin imports
 
 /**
- Thrown where the processor time of a run cannot be read, which is any system without `/proc/<pid>/stat`.
+ Thrown where the processor time of a run is not on the last line the timed child wrote.
  */
 export class NoProcessorTimeError extends Error {
   /**
    Builds the error naming the extension.
 
    @param url - extension that was loaded
+
+   @param outputText - what the timed run wrote on standard output
    */
-  constructor(url: string,) {
-    super(`no processor time can be read for a run that loads ${url} on this system, so it cannot be compared`,);
+  constructor(url: string, outputText: string,) {
+    super(`no processor time can be read for a run that loads ${url}; it wrote ${JSON.stringify(outputText,)}`,);
     this.name = 'NoProcessorTimeError';
   }
 }
@@ -304,7 +309,8 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
 
    @param hostModulesToLoad - host modules to load before the extension and subtract the time of
 
-   @returns processor time from the start of Node to the end of the calls, less the time loading the host modules
+   @returns processor time from the start of Node to the end of the calls, less the time loading the host modules,
+ both read from `process.cpuUsage()` in the timed child
 
    @example
    ```ts
@@ -347,15 +353,21 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
       cwd: folder,
       answerLines: 1,
     },);
-    if (run.processorMs === undefined)
-      throw new NoProcessorTimeError(url,);
     /**
-     The last line's report of the processor time loading the host modules took, in microseconds.
+     The last line's report of the processor time loading the host modules took and the whole run took, in microseconds.
      */
-    const hostCpuReport = /^done (\d+)$/.exec(run.outputText.trim(),);
-    if (hostCpuReport?.[1] === undefined)
-      throw new Error(`the timed run loading ${url} did not report the processor time of its host modules: ${JSON.stringify(run.outputText,)}`,);
-    return run.processorMs - Number(hostCpuReport[1],) / MICROSECONDS_PER_MILLISECOND;
+    const cpuReport = /^done (\d+) (\d+)$/.exec(run.outputText.trim(),);
+    if ((cpuReport?.[1] === undefined) || (cpuReport[2] === undefined))
+      throw new NoProcessorTimeError(url, run.outputText,);
+    /**
+     Microseconds loading the host modules took.
+     */
+    const hostCpuMicroseconds = Number(cpuReport[1],);
+    /**
+     Microseconds the whole run took.
+     */
+    const totalCpuMicroseconds = Number(cpuReport[2],);
+    return (totalCpuMicroseconds - hostCpuMicroseconds) / MICROSECONDS_PER_MILLISECOND;
   }
   /**
    What the comparison says was timed: the calls it answered, or the load alone.

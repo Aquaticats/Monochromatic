@@ -37,9 +37,14 @@ and calls one handler a number of times,
 and compares that run with a Node that loads an extension registering nothing,
 the two taking turns.
 The built file is read to find which host modules it imports;
-the timed child loads those modules before the extension and reports the processor time that took from
-`process.cpuUsage()` on its last line,
-and the parent takes that time off the run.
+the timed child loads those modules before the extension and reports the processor time that took and the whole run's
+processor time on its last line,
+both from `process.cpuUsage()`,
+which counts every thread the process ever had,
+including one that ended.
+The parent takes the host module time off the run,
+using one counter for both,
+so the helper's live-thread `schedstat` reading does not decide this comparison.
 The control loads no host module,
 only an empty extension,
 so every plugin is measured alike:
