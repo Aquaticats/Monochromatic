@@ -4,13 +4,24 @@
 
 /// The server harness.
 /// What:
-///     `RunningServer` starts a server in the test compositor and finds its log and windows.
+///     `running_server` starts a server in the test compositor and finds its log and windows.
 /// Why:
 ///     Every test here changes the fixtures while the server runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import * as runningServer from './running_server.ts';
+/// ```
+use crate::running_server;
+/// Starting a server with its own home and runtime folder.
+/// What:
+///     `RunningServer` is the started compositor and server.
+/// Why:
+///     Each test waits on its windows and its log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RunningServer } from './running_server.ts';
 /// ```
 use crate::running_server::RunningServer;
 /// Reading an answer.
@@ -84,8 +95,13 @@ fn wait_for_a_reading(
     server: &mut RunningServer,
     more_than: usize,
 ) -> String {
+    let log_path = server.folder.path.join("program.log");
     server.session.wait_until("the browser list read again", |_| {
-        return reads_again(server) > more_than;
+        return std::fs::read_to_string(&log_path)
+            .unwrap_or_default()
+            .matches("browser list read again")
+            .count()
+            > more_than;
     });
     return server.server_log();
 }
@@ -468,4 +484,12 @@ fn the_browser_list_is_not_read_again_without_a_change() {
         after_idle, after_the_change,
         "the list was read again while nothing changed: {after_the_change} readings after the change, {after_idle} after idle seconds"
     );
+    println!(
+        "browser list readings: {before} before the change, {after_the_change} after it, {after_idle} after 3 idle seconds"
+    );
+    for line in server.server_log().lines() {
+        if line.contains("browser list read again") || line.contains("cannot be followed") {
+            println!("{line}");
+        }
+    }
 }

@@ -532,9 +532,12 @@ fn change_matters(change: &Change) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pathMatters(path: string): boolean;
+/// function pathMatters(path: string, structural: boolean): boolean;
 /// ```
-fn path_matters(path: &Path) -> bool {
+fn path_matters(
+    path: &Path,
+    structural: bool,
+) -> bool {
     // `.file_name()` is the last part of the path; `.to_str()` views it as UTF-8 or answers nothing.
     let Some(name) = path.file_name().and_then(|part| return part.to_str()) else {
         return true;
