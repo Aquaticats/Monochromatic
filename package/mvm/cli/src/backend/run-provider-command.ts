@@ -90,6 +90,7 @@ function failureAnswer({
       stderr: error.stderr,
       stdout: error.stdout,
       ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
+      ...(error.signalName === undefined ? {} : { signalName: error.signalName, }),
       timedOut: error.isCanceled,
     };
   }
@@ -155,9 +156,16 @@ export async function runProviderCommand({
    */
   const [executable, ...leading] = command;
   /**
-   When this call started, used to tell a deadline stop from a signal stop.
+   Deadline signal of this call, absent when no bound was given.
    */
-  const startedAt = Date.now();
+  const deadline = (deadlineMs === undefined) ? undefined : AbortSignal.timeout(deadlineMs,);
+  /**
+   What may end the command before it ends by itself: the caller's signal and the deadline.
+   */
+  const ends = [
+    ...((signal === undefined) ? [] : [signal,]),
+    ...((deadline === undefined) ? [] : [deadline,]),
+  ];
   try {
     /**
      What the successful command printed.
@@ -172,11 +180,8 @@ export async function runProviderCommand({
         stdin: forwardStdin ? 'inherit' : 'ignore',
         detached,
         ...(env === undefined ? {} : { env, }),
-        ...(deadlineMs === undefined ? {} : {
-          killSignal: 'SIGKILL' as const,
-          timeout: deadlineMs,
-        }),
-        ...(signal === undefined ? {} : { signal, }),
+        ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
+        ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
       },
     );
     return {
@@ -195,21 +200,14 @@ export async function runProviderCommand({
       executable,
       remedy,
     },);
-    if (answer.timedOut) {
-      /**
-       Whether the caller's own signal was what stopped this command.
-       */
-      const aborted = signal?.aborted === true;
-      if (!aborted) {
-        /**
-         Milliseconds since this call started, compared with its deadline.
-         */
-        const elapsed = Date.now() - startedAt;
-        return {
-          ...answer,
-          timedOut: (deadlineMs !== undefined) && (elapsed >= deadlineMs),
-        };
-      }
+    if ((deadlineMs !== undefined)
+      && answer.timedOut
+      && (deadline?.aborted === true)
+      && (signal?.aborted !== true)) {
+      return {
+        ...answer,
+        deadlineMs,
+      };
     }
     return answer;
   }

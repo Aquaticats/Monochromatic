@@ -6,6 +6,7 @@
  @module
  */
 
+import { excerptOfCommandOutput, } from '../command-output-excerpt.ts';
 import {
   looksMaskedWhole,
   maskProviderTokens,
@@ -125,7 +126,7 @@ export function maskAwsText(text: string,): string {
         encoded,
       )
     }${ENCODED_FAILURE_MARKER} <masked>`;
-  return maskProviderTokens({
+  return excerptOfCommandOutput(maskProviderTokens({
     rewriteToken: maskedAwsToken,
     text: shown,
   },)
@@ -136,5 +137,5 @@ export function maskAwsText(text: string,): string {
     .filter(function notEmpty(line,) {
       return line !== '';
     },)
-    .join(' ',);
+    .join(' ',),);
 }

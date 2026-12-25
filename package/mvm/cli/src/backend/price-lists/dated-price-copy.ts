@@ -152,6 +152,14 @@ async function readDatedCopyFile<Entries>({
     };
   }
   catch (error: unknown) {
+    if (Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT')) {
+      return {
+        absent: true,
+        problem: '',
+      };
+    }
     return { problem: caughtValueText(error,), };
   }
 }
@@ -277,7 +285,9 @@ export async function readDatedPriceList<Entries>({
     /**
      Why no dated copy could be read, when it was not merely absent.
      */
-    const copyProblem = (cached.problem === '') ? '' : `; dated copy unreadable: ${cached.problem}`;
+    const copyProblem = (cached.absent === true)
+      ? '; none kept yet'
+      : ((cached.problem === '') ? '' : `; dated copy unreadable: ${cached.problem}`);
     return {
       reason: `price list could not be refreshed: ${refreshFailure}${copyProblem}`,
       status: 'unavailable',
