@@ -424,6 +424,8 @@ export function manifestLinesOf({
       .release}`,)}`,
     String.raw`  printf '%s\n' ${quotedWord(`cargo-nextest=${pins.nextest
       .release}`,)}`,
+    String.raw`  printf '%s\n' ${quotedWord(`cargo-shadow=${pins.cargoShadow
+      .release}`,)}`,
     String.raw`  printf '%s\n' ${quotedWord(`rust=${pins.rust
       .release}`,)}`,
     String.raw`  printf '%s\n' ${quotedWord(`rustup-init=${pins.rustupInit

@@ -481,6 +481,8 @@ export type OptionWordValues = {
   readonly model?: string;
   readonly turnCap?: number;
   readonly idleSeconds?: number;
+  readonly lastStretchSeconds?: number;
+  readonly reportReserveSeconds?: number;
   readonly runsFolder?: string;
   readonly checkoutFolder?: string;
   readonly scratchFolder?: string;

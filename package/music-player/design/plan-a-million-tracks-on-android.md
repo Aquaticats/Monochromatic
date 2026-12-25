@@ -828,7 +828,10 @@ in each run.
 
 ### What fails at a million, and what holds the memory
 
-- **Writing the kept list** (thread `music-folder-held`):
+- **Writing the kept list** (thread `music-folder-held`,
+  mended on 2026-12-25;
+  see "The kept list written in pieces,
+  2026-12-25"):
   `MusicFolderHeldListFiles.write` builds the whole list in a `ByteArrayOutputStream`,
   copies it
   and seals the copy.
@@ -841,6 +844,12 @@ in each run.
   At 576 MB the dump holds a `HashMap<String, KnownTrack>` of a million entries,
   an array of a million strings,
   and 293 MB of strings and their bytes.
+  Mended:
+  an answer about written levels arrives in runs of 512 rows
+  (`REPORTED_ROWS_AT_ONCE` in `rust/src/music_folder_library_events.rs`),
+  and each run is applied and let go before the next,
+  so the passing map of one answer holds one run only.
+  `KnownLevelsAnswerRunsHeapTest` measures 0 bytes a song added in runs and 196 in one piece.
 - **A start,
   or a rescan of the folder as it was** (main thread,
   31 s after a start at 256 MB,
@@ -854,13 +863,85 @@ in each run.
   an `ArrayList` of a million address strings,
   about 265 MB with their bytes,
   of 430 to 440 MB held.
-  This is what step 5 drops.
+  The list was not Search's:
+  the dump names `PeakSweepService.sweepLibrary`,
+  the measuring in the foreground,
+  which copied every address
+  (looked up on 2026-12-25,
+  **Written by Claude**).
+  Mended with `sweepAddressesOf`,
+  a view of the packed list for both ways of measuring;
+  on a computer's Java the list took 92 MB at a million songs and the view takes nothing.
 - **Shuffle over all** (at 576 MB):
   510 MB after a collection,
   mostly the address strings and the `KnownTrack` map.
 - **Another folder of a million** (at 576 MB):
   at most 557 MB,
   two lists standing for a moment.
+
+### The kept list written in pieces, 2026-12-25
+
+**Written by Claude**,
+open to a veto.
+The kept list is now a sequence of framed pieces,
+each sealed under the private cache key,
+with a header inside each piece carrying its own magic,
+write tag,
+piece index,
+total rows,
+row count and last flag.
+A piece moved,
+left out,
+doubled,
+taken from another write,
+tampered with or cut short makes the read answer empty;
+an old whole-list file reads as empty and the next walk writes it again.
+Writing seals one piece at a time into `<name>.next` and renames it over the old file after the last piece,
+so a write cut off at any byte leaves the previous list usable;
+no `fsync` was added.
+Reading fills `PackedTracksBuilder` piece by piece;
+no whole-list clear or sealed byte array stands.
+
+The JVM probe `MusicFolderHeldListProbeTest` on a rented Beam machine (4 vCPUs),
+one run of 2026-12-25,
+with invented 60-byte rows and a stand-in seal that copies with the same 28-byte overhead as AES-GCM:
+
+- Before (commit `26e63f4b2cc`):
+  at 100 rows,
+  1 open and 1 write of 6,032 bytes,
+  0 ms to write and 1 ms to read;
+  at 100,000 rows,
+  1 open and 1 write of 6,000,032 bytes,
+  50 ms and 69 ms;
+  at 1,000,000 rows,
+  1 open and 1 write of 60,000,032 bytes,
+  835 ms and 716 ms.
+- After:
+  at 100 rows,
+  1 open and 2 writes of 6,057 bytes,
+  0 ms and 0 ms;
+  at 100,000 rows,
+  1 open and 12 writes of 6,000,342 bytes,
+  46 ms and 52 ms;
+  at 1,000,000 rows,
+  1 open and 116 writes of 60,003,306 bytes,
+  446 ms and 498 ms.
+  The extra bytes are the four-byte length,
+  25-byte header and 28-byte seal overhead of each piece.
+- Memory in `MusicFolderHeldListPiecesTest` at 1,000,000 rows:
+  the largest allocation between two piece marks was 45,628,576 bytes writing and 30,734,536 bytes reading,
+  with 58 pieces;
+  the test's bar is 64 MiB.
+  The old writer's single 148,897,808-byte allocation failed in the running app.
+- Speed test in the same case:
+  3,954 ms to write and read 1,000,000 rows;
+  the bar is 20,000 ms,
+  about five times that measurement.
+
+Not yet shown:
+the running app or a phone with this writer;
+the times at 100 and 100,000 rows are from separate rented-machine runs,
+not from a same-machine alternation.
 
 ### Figures
 

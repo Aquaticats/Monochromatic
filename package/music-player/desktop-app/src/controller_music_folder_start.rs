@@ -115,6 +115,7 @@ impl Controller {
                 select,
                 play,
                 place,
+                load_at_once: false,
             },
         });
         return true;
@@ -277,8 +278,9 @@ impl Controller {
                 select,
                 play,
                 place,
+                load_at_once,
             } => {
-                self.install_cached_open(&pending.root, &answer, list, select, play, &place);
+                self.install_cached_open(&pending.root, &answer, list, select, play, &place, load_at_once);
             }
         }
         self.begin_look(&pending.root);
@@ -299,8 +301,15 @@ impl Controller {
             PendingOpenKind::OpenRoot {
                 select,
                 play,
+                load_at_once,
                 ..
-            } => self.open_root_plain(pending.root, select, play),
+            } => {
+                if load_at_once {
+                    self.open_root_plain_with_the_named_song_at_once(pending.root, select, play);
+                } else {
+                    self.open_root_plain(pending.root, select, play);
+                }
+            }
         }
     }
 

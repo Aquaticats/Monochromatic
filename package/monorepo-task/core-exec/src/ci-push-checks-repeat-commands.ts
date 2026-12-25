@@ -133,7 +133,7 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'package-test-kinds',
-    `${RUN_OWN_PROGRAM}package-test-kinds.ts`,
+    `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}package-test-kinds.ts`,
   ],
   [
     'music-player-android-app',

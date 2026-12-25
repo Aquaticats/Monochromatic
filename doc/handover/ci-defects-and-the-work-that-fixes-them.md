@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T07:02-05:00.
+as of 2026-12-25T07:36-05:00.
 
 With a writer:
 
@@ -55,16 +55,12 @@ With a writer:
 - `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
   101 and 111 job minutes in the last two finished runs on `main`,
   a quarter of each.
-- `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
-  those two entries,
-  and the last shell steps over the limit.
-- the sixth bundle,
-  on `feat/monorepo-task-core-exec-the-nightly-container-tests-count-as-run`:
-  the check that every test task is run by a job or listed with a reason,
-  fitted to the nightly job.
-  In it is `fix/wg-cli-quicker-wg-may-read-the-peers-under-ubuntus-apparmor-profile`:
-  `wg-quicker` could not add its peers on Ubuntu 26.04,
-  which its lifecycle test showed on its first run in CI.
+- the seventh bundle,
+  on `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
+  the last two commands no test started,
+  every public package in the list of `npm-publish.yml`,
+  the last shell steps over the limit,
+  and the disk counts of `backup-path/cli` and `fy/cli`.
 - `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
   four container tests of the scanner build on an image that only one computer has.
 - `perf/environment-launcher-starts-from-one-bundled-file`:
@@ -72,15 +68,19 @@ With a writer:
   and took 126 to 138 ms where its bundle took 46 and an empty Node 25
   (measured in turns on 2026-12-25).
 - `test/multi-how-fast-a-window-shows-its-first-picture`.
-- `test/fy-cli-counts-the-disk-work-of-a-call`,
-  `test/backup-path-cli-counts-the-disk-work-of-a-backup` and
-  `test/fs-id-cli-counts-the-disk-work-of-a-question`,
+- `test/fs-id-cli-counts-the-disk-work-of-a-question`,
   then the same for `terminal-exec/cli`,
   `dependency-catalog/cli-tighten` and `file-enforcer/cli`.
 - `ci/multi-apt-asks-only-ubuntus-own-lists`:
   `apt-get update` asks other vendors' package lists too,
   and one of them answered 403 from 2026-12-12 to 2026-12-16.
 - `feat/monorepo-task-core-exec-every-package-has-a-speed-test-or-says-whose-test-covers-it`.
+- `fix/monorepo-task-core-exec-every-download-tries-again-after-a-lost-connection`:
+  eight programs start `curl` once;
+  three seconds without `ziglang.org` turned a commit of `main` red on 2026-12-25.
+- `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
+  GitHub's runner gives its user no `io` controller,
+  so eight tests of `cargo-shadow/cli` run nowhere in CI.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
@@ -131,9 +131,8 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   `core-exec` and `music-player/design`,
   each with a mend on `main` or on a branch.
 - **A lock file can be written without anyone asking for the age or the publisher of a crate**,
-  in two places.
-  On a rented machine `mvm run-commit` starts the plain `cargo`.
-  On this computer an agent's shell finds `/usr/bin/cargo` before our shadow of it,
+  on this computer:
+  an agent's shell finds `/usr/bin/cargo` before our shadow of it,
   and `cargo metadata --offline` writes a missing or stale lock file
   with the newest version the local index holds:
   so three lock files took crates that were hours old on 2026-12-25.
@@ -150,11 +149,11 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
 
 - **A push run took 65 minutes because of one job of 61.**
-  On `main` since 2026-12-25T05:55-05:00 that job is three,
-  of about 13,
-  19 and 14 minutes on GitHub;
-  a replay of an earlier run puts the end at about 35.
-  No run of `main` has shown it yet.
+  On `main` since 2026-12-25T05:55-05:00 that job is three.
+  The first run of `main` with it (51775608627) had its work done after 46 minutes,
+  up to 23 of them waiting for machines other runs held;
+  the seven runs before it took 48 to 80.
+  Its longest job is now Clippy with 30 minutes.
 
 - **The Android job fails on `main`**,
   because a program it starts imports a workspace package and the job installs none.
