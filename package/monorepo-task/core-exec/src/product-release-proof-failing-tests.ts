@@ -32,6 +32,33 @@ const FAILED_TEST_MARKS: readonly string[] = [
 const LINES_QUOTED = 5;
 
 /**
+ One line of a job's log without the time stamp the API leads it with, a word that ends in `Z`.
+
+ @param line - the line
+
+ @returns the rest
+
+ @example
+ ```ts
+ withoutTimeStamp('2026-01-01T00:00:00Z text'); // 'text'
+ ```
+ */
+function withoutTimeStamp(line: string,): string {
+  /**
+   Where the first word ends.
+   */
+  const space = line.indexOf(' ',);
+  return (space > 0) && line
+    .slice(
+      0,
+      space,
+    )
+    .endsWith('Z',)
+    ? line.slice(space + 1,)
+    : line;
+}
+
+/**
  The failing lines of one job's log that belong to one suite, as the log prints them after its time stamps. A crate's
  lines stand in the groups the Rust tests step opens for it; a check as a whole has every failing line of the job.
 
@@ -63,14 +90,14 @@ export function failingLinesIn({
   const reading = { inside: suite.folder === '', };
   for (const raw of log.split('\n',)) {
     /**
-     The line without colors, the carriage return of a Windows log, and its time stamp.
+     The line without colors and the carriage return of a Windows log.
      */
-    const line = withoutColorCodes(raw,)
-      .trimEnd()
-      .replace(
-        /^\S+Z /u,
-        '',
-      );
+    const plain = withoutColorCodes(raw,)
+      .trimEnd();
+    /**
+     The line after its time stamp, which the API's logs lead each line with.
+     */
+    const line = withoutTimeStamp(plain,);
     if ((suite.folder !== '') && line.startsWith('##[group]',))
       reading.inside = line.startsWith(`##[group]${suite.folder}: `,);
     else if ((suite.folder !== '') && line.startsWith('##[endgroup]',))
@@ -81,6 +108,34 @@ export function failingLinesIn({
       found.add(line.trim(),);
   }
   return [...found,];
+}
+
+/**
+ The number of one job when it failed.
+
+ @param job - the job, as the API answers it
+
+ @returns its number, alone in a list, or an empty list
+
+ @example
+ ```ts
+ failedNumberOf({ id: 1, conclusion: 'failure' }); // [1]
+ ```
+ */
+function failedNumberOf(job: unknown,): readonly number[] {
+  if (((typeof job) !== 'object') || (job === null))
+    return [];
+  /**
+   The job's number and how it ended.
+   */
+  const {
+    id,
+    conclusion,
+  } = job as {
+    readonly id?: unknown;
+    readonly conclusion?: unknown;
+  };
+  return (conclusion === 'failure') && ((typeof id) === 'number') ? [id as number,] : [];
 }
 
 /**
@@ -96,26 +151,15 @@ export function failingLinesIn({
  ```
  */
 function failedJobsOf(answer: unknown,): readonly number[] {
+  if (((typeof answer) !== 'object') || (answer === null))
+    return [];
   /**
    The list the answer holds.
    */
-  const jobs = ((typeof answer) === 'object') && (answer !== null) ? Reflect.get(
-    answer,
-    'jobs',
-  ) : undefined;
-  return (Array.isArray(jobs,) ? jobs as readonly unknown[] : [])
-    .filter(function failed(job: unknown,): boolean {
-      return ((typeof job) === 'object') && (job !== null) && (Reflect.get(
-        job,
-        'conclusion',
-      ) === 'failure');
-    },)
-    .map(function numberOf(job: unknown,): number {
-      return Number(Reflect.get(
-        job as object,
-        'id',
-      ),);
-    },);
+  const { jobs, } = answer as { readonly jobs?: unknown; };
+  return Array.isArray(jobs,)
+    ? (jobs as readonly unknown[]).flatMap(failedNumberOf,)
+    : [];
 }
 
 /**
@@ -177,15 +221,17 @@ export async function failingTestsOf({
     },);
     return answer.code === 0 ? answer.stdout : '';
   },),);
-  return logs
-    .flatMap(function linesOfLog(log: string,): readonly string[] {
-      return failingLinesIn({
-        log,
-        suite,
-      },);
-    },)
-    .slice(
-      0,
-      LINES_QUOTED,
-    );
+  /**
+   The lines of all of them.
+   */
+  const lines = logs.flatMap(function linesOfLog(log: string,): readonly string[] {
+    return failingLinesIn({
+      log,
+      suite,
+    },);
+  },);
+  return lines.slice(
+    0,
+    LINES_QUOTED,
+  );
 }

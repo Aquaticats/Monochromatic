@@ -733,6 +733,92 @@ function provingLine({
 
 //endregion Stand-in answers
 
+//region Reading a release workflow
+
+/**
+ One job of a release workflow, as far as the proof matters to it.
+ */
+type ReleaseJob = {
+  readonly name: string;
+  /**
+   Whether it attests files or creates a release.
+   */
+  readonly publishes: boolean;
+  /**
+   Whether it needs the proof job.
+   */
+  readonly waits: boolean;
+};
+
+/**
+ The jobs of a workflow: each starts at a line indented by two spaces that ends in a colon, below `jobs:`.
+
+ @param text - the workflow
+
+ @returns each job
+
+ @example
+ ```ts
+ jobsOfWorkflow('jobs:\n  a:\n    needs: [proof]\n');
+ ```
+ */
+function jobsOfWorkflow(text: string,): readonly ReleaseJob[] {
+  /**
+   The lines below `jobs:`.
+   */
+  const lines = text.split('\n',);
+  /**
+   The ones below the `jobs:` line.
+   */
+  const below = lines.slice(lines.indexOf('jobs:',) + 1,);
+  /**
+   Where each job's header stands.
+   */
+  const starts = below.flatMap(function headerAt(
+    line: string,
+    at: number,
+  ): readonly number[] {
+    return line.startsWith('  ',) && (line[2] !== ' ') && (line[2] !== '#') && line.endsWith(':',) ? [at,] : [];
+  },);
+  return starts.map(function jobAt(
+    start: number,
+    index: number,
+  ): ReleaseJob {
+    /**
+     The job's own lines.
+     */
+    const own = below.slice(
+      start,
+      starts[index + 1],
+    );
+    /**
+     Its list of needed jobs, empty when it names a single one or none.
+     */
+    const needs = own.find(function isList(line: string,): boolean {
+      return line.startsWith('    needs: [',);
+    },)
+      ?? '';
+    return {
+      name: (below[start] ?? '').slice(
+        2,
+        -1,
+      ),
+      publishes: own.some(function makes(line: string,): boolean {
+        return line.includes('actions/attest-build-provenance',) || line.includes('create-github-pre-release.ts',);
+      },),
+      waits: needs
+        .slice(
+          '    needs: ['.length,
+          -1,
+        )
+        .split(', ',)
+        .includes('proof',),
+    };
+  },);
+}
+
+//endregion Reading a release workflow
+
 await describe({
   name: 'product-release-proof.ts',
   children: [
@@ -910,7 +996,8 @@ await describe({
                 { push: [{ id: 1, head: scene.origin.released, steps: [recordName({ checkId: 'music-player-android-app', tokens: '', },),], },], },
                 {
                   push: [{ id: 1, head: scene.origin.released, steps: [recordName({ checkId: 'music-player-android-app', tokens: '', },),], },],
-                  started: { id: 7, steps: MANUAL_PASSED, },
+                  // Asked for the Rust tests alone, so the started run records nothing else.
+                  started: { id: 7, steps: [recordName({ checkId: 'rust-tests', tokens: `state=0 ${looked(PLAYER_CRATES,)}`, },),], },
                 },
               ],
             },);
@@ -1227,38 +1314,28 @@ await describe({
           fn: async () => {
             for (const file of ['ide-release.yml', 'music-player-release.yml',]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- one workflow after the other names the one that fails
-              const jobs = (await readFile(
+              const jobs = jobsOfWorkflow(await readFile(
                 new URL(`../../../../.github/workflows/${file}`, import.meta.url,),
                 'utf8',
-              ))
-                .split('\njobs:\n',)[1]
-                ?.split(/\n(?=  [a-z][a-z-]*:\n)/u,)
-                ?? [];
+              ),);
               /**
-               Each job's name with whether it makes something public or immutable, and whether it needs the proof.
+               The jobs beside the proof itself whose waiting for it does not match what they make.
                */
-              const held = jobs
-                .filter(function isNotProof(job: string,): boolean {
-                  return !job.trimStart()
-                    .startsWith('proof:',);
+              const mismatched = jobs.filter(function differs({ name, publishes, waits, }: ReleaseJob,): boolean {
+                return (name !== 'proof') && (publishes !== waits);
+              },);
+              expect(mismatched,).toEqual([],);
+              /**
+               The jobs that make something public or immutable.
+               */
+              const publishing = jobs
+                .filter(function publishes(job: ReleaseJob,): boolean {
+                  return job.publishes;
                 },)
-                .map(function ofJob(job: string,) {
-                  return {
-                    job: job.trimStart()
-                      .split(':',)[0],
-                    publishes: job.includes('actions/attest-build-provenance',) || job.includes('create-github-pre-release.ts',),
-                    waits: /\n    needs: \[[^\]]*\bproof\b/u.test(job,),
-                  };
+                .map(function nameOf(job: ReleaseJob,): string {
+                  return job.name;
                 },);
-              expect(held.filter(function differs({ publishes, waits, },): boolean {
-                return publishes !== waits;
-              },),).toEqual([],);
-              expect(held.filter(function publishes(job,): boolean {
-                return job.publishes;
-              },)
-                .map(function nameOf(job,) {
-                  return job.job;
-                },),).toEqual(['checksums', 'release',],);
+              expect(publishing,).toEqual(['checksums', 'release',],);
             }
             for (const action of ['music-player-alpine', 'music-player-desktop', 'music-player-notices',]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- one action after the other names the one that fails

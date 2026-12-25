@@ -381,7 +381,9 @@ export function saidOfSuite({
    The crates a manual run's record says it looked at.
    */
   const looked = record?.looked ?? [];
-  if (manual && (suite.folder !== '') && (!looked.includes(suite.folder,)))
+  if (manual
+    && (suite.folder !== '')
+    && (!looked.includes(suite.folder,)))
     return 'unproven';
   return verdictOfCheck({
     checkId: suite.checkId,
