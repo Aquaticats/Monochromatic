@@ -2,6 +2,7 @@ package dev.monochromatic.musicplayer
 
 import android.app.Application
 import android.app.KeyguardManager
+import android.content.ComponentName
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -44,6 +45,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.shadows.ShadowDisplayManager
 
 /** Authority of the invented provider that serves the songs. */
@@ -152,6 +154,13 @@ class ChargingSweepWorkersTest {
         }
         PeakSweepWorker.runFor = { appContext, limit, stopped -> runWith(appContext, limit, stopped) }
         screen(awake = true, locked = false)
+        PlayerInFront.resetForTests()
+    }
+
+    /** The player's screen, resumed; its playback service is left unbound, since the native library is not here. */
+    private fun openPlayer(): ActivityController<MainActivity> {
+        shadowOf(application).declareComponentUnbindable(ComponentName(application, PlaybackService::class.java))
+        return Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
     }
 
     @After
@@ -255,7 +264,7 @@ class ChargingSweepWorkersTest {
 
     @Test(timeout = CASE_LIMIT_MS)
     fun thePlayerAloneInFrontMeasuresWithEveryCore() {
-        val player = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val player = openPlayer()
         try {
             assertEquals(CHARGING_SWEEP_WORKERS, decodesAtOnce())
         } finally {
@@ -266,7 +275,7 @@ class ChargingSweepWorkersTest {
     /** Each way the player is not the only app visible gives one decode at a time. */
     @Test(timeout = CASE_LIMIT_MS)
     fun thePlayerNotAloneMeasuresWithOne() {
-        val player = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val player = openPlayer()
         try {
             assertTrue(severalMayMeasure(context))
             shadowOf(player.get()).setInMultiWindowMode(true)

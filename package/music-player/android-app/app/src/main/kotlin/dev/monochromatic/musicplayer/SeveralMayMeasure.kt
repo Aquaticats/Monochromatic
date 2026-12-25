@@ -97,6 +97,12 @@ internal object PlayerInFront {
         onTop = top
     }
 
+    /** Forgets what a test's screens told. */
+    internal fun resetForTests() {
+        shown = null
+        onTop = true
+    }
+
     /** Whether the player is in front and has the screen to itself, as far as Android tells it. */
     fun alone(): Boolean {
         // What:     `?: return false` gives up with false when there is no screen.
