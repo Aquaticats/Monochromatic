@@ -7,7 +7,7 @@
  @module
  */
 
-import { writeFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 
@@ -66,11 +66,15 @@ const RELEASE_ENDPOINT = 'repos/invented/example/releases/tags/example-tool-v0.2
 const REPOSITORY = 'repos/invented/example';
 
 /**
+ The invented home folder, which holds the stand-ins.
+ */
+const { HOME: home = '', } = process.env;
+
+/**
  File the curl stand-in looks for: once the publish run was read, crates.io holds the released version.
  */
 const PUBLISHED_MARKER = join(
-  process.env
-    .HOME ?? '',
+  home,
   'stand-in',
   'published',
 );
@@ -256,7 +260,7 @@ else if (isReleaseRunView) {
   },);
 }
 else if (isPublishRunView) {
-  writeFileSync(
+  await writeFile(
     PUBLISHED_MARKER,
     'published\n',
   );

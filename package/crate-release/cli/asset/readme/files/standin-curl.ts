@@ -8,7 +8,7 @@
  @module
  */
 
-import { existsSync } from 'node:fs';
+import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 
@@ -24,14 +24,42 @@ const args: readonly string[] = process.argv
 const RELEASE_URL = 'https://crates.io/api/v1/crates/example-tool/0.2.1';
 
 /**
- Whether the publish run was read, which is when the invented crate is out.
+ The invented home folder, which holds the stand-ins.
  */
-const published = existsSync(join(
-  process.env
-    .HOME ?? '',
+const { HOME: home = '', } = process.env;
+
+/**
+ File the gh stand-in writes once the publish run was read.
+ */
+const PUBLISHED_MARKER = join(
+  home,
   'stand-in',
   'published',
-),);
+);
+
+/**
+ Ask whether the publish run was read, which is when the invented crate is out.
+
+ @returns true when the gh stand-in left its file
+ */
+async function wasPublished(): Promise<boolean> {
+  try {
+    await access(PUBLISHED_MARKER,);
+    return true;
+  }
+  catch (error) {
+    if (Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
+}
+
+/**
+ Whether the invented crate is out.
+ */
+const published = await wasPublished();
 
 if (args.at(-1,) === RELEASE_URL) {
   process.stderr
