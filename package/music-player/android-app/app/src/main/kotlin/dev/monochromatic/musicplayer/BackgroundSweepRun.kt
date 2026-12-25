@@ -350,9 +350,7 @@ internal class BackgroundSweepRun(
     private val folderOf: (Context) -> Uri? = LibraryRoot::heldRoot,
     private val markOf: (Context, Uri) -> MediaStoreMark? = FolderIndexSource::mediaStoreMarkOf,
     private val listIndex: suspend (Context, Uri, PackedTracks?) -> List<Track>? = FolderIndexSource::query,
-    private val heldList: (Context) -> PackedTracks? = { appContext ->
-        MusicFolderProcessOwner.of(appContext).known.listHeld()
-    },
+    private val heldList: (Context) -> PackedTracks? = ::heldSweepList,
     private val readLedger: (Context) -> SweepLedgerRead = ::readSweepLedger,
     private val writeLedger: (Context, SweepLedger) -> Unit = ::writeSweepLedger,
     private val placeOfFolder: suspend (Context, Uri) -> MusicFolderPlace = ::lookAtFolder,
@@ -406,20 +404,7 @@ internal class BackgroundSweepRun(
      * function of its own, so that the fresh listing is let go of with its frame.
      */
     private suspend fun listFolder(root: Uri): List<Track>? =
-        listIndex(context, root, heldList(context))?.let(::theAppsCopyOf)
-
-    /** The list the app holds when it equals [fresh], so that the run does not keep a second one beside it. */
-    private fun theAppsCopyOf(fresh: List<Track>): List<Track> {
-        /** The listing's rows. */
-        val listing: PackedTracks = fresh.packedRows() ?: return fresh
-        /** The app's rows. */
-        val held: PackedTracks = heldList(context) ?: return fresh
-        // A listing that was compared row for row is the app's list already.
-        if (listing === held) {
-            return fresh
-        }
-        return if (held.holdsTheSameSignedFiles(listing)) LibraryRows(held) else fresh
-    }
+        listToMeasure(heldList(context), listIndex(context, root, heldList(context)))
 
     /** The body of [run], which lets the list it holds go afterwards. */
     private suspend fun runHoldingTheList(): BackgroundSweepResult {
