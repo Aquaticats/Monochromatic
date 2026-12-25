@@ -82,14 +82,15 @@ With a writer:
   `test/backup-path-cli-counts-the-disk-work-of-a-backup` and
   `test/fs-id-cli-counts-the-disk-work-of-a-question`.
 
-On `main` since 2026-12-25T06:21-05:00 and waiting for its first real use:
-a crate release publishes the commit it names,
-whatever `main` does meanwhile
+A crate release publishes the commit it names,
+whatever `main` does meanwhile,
+since 2026-12-25T06:21-05:00
 ([how, and the rescue](../decision/releases-run-in-ci.md)).
-Rehearsals on GitHub passed for a crate with a GitHub release and for an alpha of a library.
-No rehearsal can show the upload,
-nor the move of `main` under its protection;
-the next alpha of the Git wrapper does.
+The first real one,
+an alpha of `before-enter`,
+went through whole.
+An alpha goes to GitHub alone,
+so an upload to crates.io from a release branch has not been seen yet.
 
 Both this computer and GitHub are full
 (load 96 on 30 threads and all 20 machines running with 12 jobs waiting,
