@@ -117,7 +117,7 @@ use music_player::identity;
 ///     `EngineQuit` is the engine's quit apart from the window;
 ///     `WINDOW_LEAVE_WAIT` is how long the window has to leave its event loop.
 /// Why:
-///     The quit of a media control must end the app even when the window answers nothing.
+///     The quit of a media control must end the app even when the window cannot close.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -393,7 +393,7 @@ fn who_we_are(window_handle: Option<u64>) -> Identity {
 ///     `&EngineQuit` lends the quit;
 ///     its owner is the function the crate keeps.
 /// Why:
-///     A window that waits for a compositor which stopped answering never gets to the end of a quit,
+///     A window whose compositor stopped answering never gets out of its event loop's last wait,
 ///     and the app still has to end.
 ///
 /// In TS you'd write (pseudocode):

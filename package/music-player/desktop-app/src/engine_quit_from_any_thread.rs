@@ -121,7 +121,8 @@ use std::time::{
 /// Everything a quit needs,
 /// apart from the window that usually asks for it.
 ///
-/// A window that waits for a compositor that stopped answering handles no press and no quit.
+/// A window whose compositor stopped answering leaves its event loop and then waits for the compositor without end
+/// (`doc/troubleshooting/winit-waits-without-end-for-a-stopped-wayland-compositor-as-the-app-closes.md`).
 /// A media control's quit arrives on a thread of its own,
 /// which holds one of these and can end the app without the window.
 ///
@@ -282,7 +283,7 @@ impl EngineQuit {
             }
             tracing::warn!(
                 wait_ms = wait.as_millis(),
-                "a quit was asked and the window did not answer it; ending the app without the window"
+                "a quit was asked and the window has not left its event loop; ending the app without the window"
             );
             quit.quit();
             end();
