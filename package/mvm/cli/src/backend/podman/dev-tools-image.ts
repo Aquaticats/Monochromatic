@@ -27,6 +27,7 @@ import { CACHE_DIR, } from '../../config.ts';
 import {
   COMPILED_PROGRAM_DELIVERY_FILES,
   COMPILED_PROGRAM_GUEST_DIR,
+  compiledBaseOfCachyosImage,
   compiledProgramRecipeEntriesOf,
   devToolsCompiledProgramInputsOf,
   ensureDevToolsCompiledPrograms,
@@ -340,12 +341,28 @@ export async function ensurePodmanDevToolsImage({
    */
   const pins = await devToolsPinsOf({ root, },);
   /**
-   Finished archives of the two compiled programs, built on a rented machine
-   only when the cache lacks them.
+   Plain image the Containerfile's first line names.
+   */
+  const baseImage = await podmanBaseImageOf({
+    ...(arch === undefined ? {} : { arch, }),
+    ...(l === undefined ? {} : { l, }),
+    ...(readLoader === undefined ? {} : { readLoader, }),
+    system,
+  },);
+  /**
+   Base word the compiled archives must fit: for CachyOS the x86-64 processor
+   level this image uses.
+   */
+  const compiledBase = (system === 'cachyos')
+    ? compiledBaseOfCachyosImage(baseImage,)
+    : undefined;
+  /**
+   Finished archives of the two compiled programs, built in a container of the
+   base only when the cache lacks them.
    */
   const compiled = await ensureDevToolsCompiledPrograms({
-    namedBy: recipe.digest,
     programs: devToolsCompiledProgramInputsOf({
+      ...(compiledBase === undefined ? {} : { base: compiledBase, }),
       pins,
       system,
     },),
@@ -356,15 +373,6 @@ export async function ensurePodmanDevToolsImage({
   const builtRecipe = await devToolsRecipeOf({
     compiledPrograms: compiledProgramRecipeEntriesOf(compiled,),
     root,
-    system,
-  },);
-  /**
-   Plain image the Containerfile's first line names.
-   */
-  const baseImage = await podmanBaseImageOf({
-    ...(arch === undefined ? {} : { arch, }),
-    ...(l === undefined ? {} : { l, }),
-    ...(readLoader === undefined ? {} : { readLoader, }),
     system,
   },);
   await mkdir(

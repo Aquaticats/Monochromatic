@@ -13,7 +13,10 @@
 import { createHash, } from 'node:crypto';
 import { join, } from 'node:path';
 
+import type { CachyosLevel, } from '@monochromatic-dev/cachyos-image-core/ts';
+
 import { CACHE_DIR, } from './config.ts';
+import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 
 //region Constants
 
@@ -103,6 +106,11 @@ export type DevToolsCompiledProgramInput = {
    Sha256 of the source archive.
    */
   readonly sha256: string;
+  /**
+   Shell lines that install the system packages and build and install the
+   program inside a container of the target base, hashed into the cache key.
+   */
+  readonly buildLines: readonly string[];
 };
 
 /**
@@ -205,11 +213,13 @@ export type DevToolsCompiledFile = {
  */
 export function compiledProgramKey(program: DevToolsCompiledProgramInput,): string {
   /**
-   Digest of every input the archive is made from.
+   Digest of every input the archive is made from, including the exact build
+   steps so a changed recipe asks for another archive.
    */
   const sourceDigest = createHash('sha256',)
     .update(JSON.stringify({
       base: program.base,
+      buildLines: program.buildLines,
       buildVersion: COMPILED_PROGRAM_BUILD_VERSION,
       name: program.name,
       release: program.release,
@@ -269,19 +279,82 @@ export function compiledProgramFolderOf({
 }
 
 /**
- The base word a local image system builds against.
+ The base word a local image system builds against. For CachyOS the x86-64
+ processor level the target image runs at is part of the base, so an archive
+ built on one level is never delivered to an image whose processor level may
+ not run it.
 
  @param system - dev-tools system the recipe prepares
+
+ @param level - CachyOS x86-64 level the target image uses, plain when absent
 
  @returns the base name bound into cache keys
 
  @example
  ```ts
  devToolsCompiledBaseOf('ubuntu'); // 'ubuntu-24.04'
+ devToolsCompiledBaseOf('cachyos', 'v4'); // 'cachyos-v4'
  ```
  */
-export function devToolsCompiledBaseOf(system: 'cachyos' | 'ubuntu',): string {
-  return system === 'cachyos' ? 'cachyos' : 'ubuntu-24.04';
+export function devToolsCompiledBaseOf(
+  system: DevToolsSystem,
+  level: CachyosLevel = 'plain',
+): string {
+  return system === 'cachyos' ? `cachyos-${level}` : 'ubuntu-24.04';
+}
+
+/**
+ The dev-tools system a compiled program's base belongs to.
+
+ @param base - base word bound into a cache key
+
+ @returns the system whose recipe builds on that base
+
+ @example
+ ```ts
+ compiledSystemOfBase('cachyos-v4'); // 'cachyos'
+ ```
+ */
+export function compiledSystemOfBase(base: string,): DevToolsSystem {
+  return base.startsWith('cachyos',) ? 'cachyos' : 'ubuntu';
+}
+
+/**
+ The base word for a CachyOS image file name, keeping its x86-64 processor level
+ so an archive built for one level never reaches another.
+
+ @param fileName - CachyOS Server Edition image file name
+
+ @returns the base name bound into cache keys
+
+ @example
+ ```ts
+ compiledBaseOfCachyosFileName('cachyos-server-x86-64-v4.qcow2'); // 'cachyos-v4'
+ ```
+ */
+export function compiledBaseOfCachyosFileName(fileName: string,): string {
+  if (fileName.includes('x86-64-v4',)) return 'cachyos-v4';
+  if (fileName.includes('x86-64-v3',)) return 'cachyos-v3';
+  return 'cachyos-plain';
+}
+
+/**
+ The base word for a CachyOS container image reference, keeping its x86-64
+ processor level.
+
+ @param image - full container image reference
+
+ @returns the base name bound into cache keys
+
+ @example
+ ```ts
+ compiledBaseOfCachyosImage('docker.io/cachyos/cachyos-v4:latest'); // 'cachyos-v4'
+ ```
+ */
+export function compiledBaseOfCachyosImage(image: string,): string {
+  if (image.includes('cachyos-v4',)) return 'cachyos-v4';
+  if (image.includes('cachyos-v3',)) return 'cachyos-v3';
+  return 'cachyos-plain';
 }
 
 //endregion Keys and cache paths

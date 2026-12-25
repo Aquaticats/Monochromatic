@@ -25,6 +25,7 @@ import {
 import {
   COMPILED_PROGRAM_DELIVERY_FILES,
   type DevToolsCompiledFile,
+  compiledBaseOfCachyosFileName,
   compiledProgramRecipeEntriesOf,
   devToolsCompiledProgramInputsOf,
   ensureDevToolsCompiledPrograms,
@@ -162,23 +163,26 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
         spec: effectiveSpec,
       } = choice);
       /**
-       Recipe whose digest names the compiled cache markers.
-       */
-      const baseRecipe = choice.recipe;
-      /**
        System the recipe prepares.
        */
       const system = devToolsSystemOf(effectiveSpec,);
+      /**
+       Base the archived programs must fit: the exact system and, for CachyOS,
+       the processor level this bake's image uses.
+       */
+      const base = (system === 'cachyos')
+        ? compiledBaseOfCachyosFileName(effectiveSpec.fileName,)
+        : undefined;
       /**
        Pins of the recipe the lock names.
        */
       const pins = await devToolsPinsOf({ root: lockRoot, },);
       /**
-       Finished archives of the compiled programs, built on a rented machine only when absent.
+       Finished archives of the compiled programs, built in a container of the base only when absent.
        */
       const compiled = await ensureDevToolsCompiledPrograms({
-        namedBy: baseRecipe.digest,
         programs: devToolsCompiledProgramInputsOf({
+          ...(base === undefined ? {} : { base, }),
           pins,
           system,
         },),

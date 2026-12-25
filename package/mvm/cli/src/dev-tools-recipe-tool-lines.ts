@@ -32,13 +32,57 @@ import {
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
+  devToolsPackageInstallLinesOf,
   devToolsPackagesOf,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
+import { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 import {
   pacmanKeyringRemovalLinesOf,
   type PacmanKeyringMaker,
 } from './pacman-keyring.ts';
+
+//region Build steps
+
+/**
+ Shell lines that install the system's own recipe packages and build one
+ compiled program inside a container whose base is the target image's base.
+
+The recipe's own package list and Git or OpenSSH build lines are the only
+ source of these steps; the compiled archive is added by the caller.
+
+ @param pins - recipe pins
+
+ @param program - program to build
+
+ @param system - system whose package manager installs the packages
+
+ @returns shell lines, ending with the program installed under `/opt/mvm-dev-tools`
+
+ @example
+ ```ts
+ compiledProgramBuildLinesOf({ pins, program: 'git', system: 'ubuntu' });
+ ```
+ */
+export function compiledProgramBuildLinesOf({
+  pins,
+  program,
+  system,
+}: {
+  readonly pins: DevToolsRecipePins;
+  readonly program: 'git' | 'openssh';
+  readonly system: DevToolsSystem;
+},): readonly string[] {
+  return [
+    ...((system === 'cachyos') ? [PACMAN_HOOKS_IN_A_CONTAINER_COMMAND,] : []),
+    ...devToolsPackageInstallLinesOf(system,),
+    ...((program === 'git')
+      ? gitBuildLinesOf({ pins, },)
+      : opensshBuildLinesOf({ pins, },)),
+  ];
+}
+
+//endregion Build steps
 
 //region Helpers
 

@@ -5,7 +5,7 @@
  @module
  */
 
-import { COMPILED_PROGRAM_GUEST_DIR, } from './dev-tools-compiled-programs.ts';
+import { COMPILED_PROGRAM_GUEST_DIR, } from './dev-tools-compiled-program-key.ts';
 import {
   DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_OPENSSH_PREFIX,

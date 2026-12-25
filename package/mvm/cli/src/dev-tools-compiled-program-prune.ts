@@ -1,14 +1,17 @@
 /**
  Removing older cache keys of one compiled program and base once a newer key
- stands and no image recipe names the older one.
+ stands, by age alone.
 
- @module
+ An archive is needed only while an image is baked. Another bake may be reading
+ one right now, so nothing younger than a day is removed; the newest key always
+ stays.
  */
 
 import type { Dirent, } from 'node:fs';
 import {
   readdir,
   rm,
+  stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -22,10 +25,21 @@ import type { CompiledProgramName, } from './dev-tools-compiled-program-key.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
+//region Constants
+
+/**
+ How long an older archive of a program and base is kept: a day, so a bake
+ reading it has time to finish.
+ */
+export const COMPILED_PROGRAM_OLDER_KEEP_MS: number = 24 * 60 * 60 * 1_000;
+
+//endregion Constants
+
 //region Pruning
 
 /**
- Removes older cache keys of one program and base that no image recipe names.
+ Removes older cache keys of one program and base that are older than a day,
+ always keeping the newest key.
 
  @param base - target base of the program
 
@@ -34,6 +48,8 @@ const l = tagged({ tag: 'mvm', },);
  @param newestKey - key that just stood
 
  @param root - folder holding every compiled key
+
+ @param nowMs - current time in milliseconds, for tests
 
  @example
  ```ts
@@ -44,11 +60,13 @@ export async function pruneOlderKeysOf({
   base,
   name,
   newestKey,
+  nowMs = Date.now(),
   root,
 }: {
   readonly base: string;
   readonly name: CompiledProgramName;
   readonly newestKey: string;
+  readonly nowMs?: number;
   readonly root: string;
 },): Promise<void> {
   /**
@@ -90,13 +108,23 @@ export async function pruneOlderKeysOf({
       entry.name,
     );
     /**
-     Markers naming image recipes that used this key, if any.
+     Time one older key last changed, or absent when it cannot be read.
      */
     // oxlint-disable-next-line no-await-in-loop -- one older key folder is checked at a time
-    const markers = (await readdir(folder,)).filter(function isMarker(file,) {
-      return file.startsWith('used-by-',);
-    },);
-    if (markers.length > 0)
+    const ageMs = await (async function lastChange(): Promise<number | undefined> {
+      try {
+        return (await stat(folder,)).mtimeMs;
+      }
+      catch (error: unknown) {
+        tagged({
+          tag: pruneOlderKeysOf.name,
+          l,
+        },)
+          .debug(`could not read the age of ${folder}: ${caughtValueText(error,)}`,);
+        return undefined;
+      }
+    })();
+    if ((ageMs === undefined) || ((nowMs - ageMs) < COMPILED_PROGRAM_OLDER_KEEP_MS))
       continue;
     // oxlint-disable-next-line no-await-in-loop -- one older key folder is removed at a time
     await rm(

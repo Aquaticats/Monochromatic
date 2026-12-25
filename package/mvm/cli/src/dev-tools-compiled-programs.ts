@@ -38,6 +38,8 @@ import {
   type DevToolsCompiledProgram,
   type DevToolsCompiledProgramInput,
 } from './dev-tools-compiled-program-key.ts';
+import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
+import { compiledProgramBuildLinesOf, } from './dev-tools-recipe-tool-lines.ts';
 import { fileDigest, } from './verify-image-download.ts';
 
 export {
@@ -46,9 +48,12 @@ export {
   COMPILED_PROGRAM_DELIVERY_FILES,
   COMPILED_PROGRAM_GUEST_DIR,
   COMPILED_PROGRAMS,
+  compiledBaseOfCachyosFileName,
+  compiledBaseOfCachyosImage,
   compiledProgramFolderOf,
   compiledProgramKey,
   compiledProgramsRoot,
+  compiledSystemOfBase,
   devToolsCompiledBaseOf,
   type CompiledProgramBuilder,
   type CompiledProgramName,
@@ -60,8 +65,16 @@ export {
 } from './dev-tools-compiled-program-key.ts';
 export {
   buildOnRentedMachine,
+  compiledProgramArchivePathOf,
+  compiledProgramBuildImageOf,
+  compiledProgramBuildProviders,
   remoteBuildScriptOf,
+  type CompiledProgramBuildProvider,
 } from './dev-tools-compiled-program-build.ts';
+export {
+  COMPILED_PROGRAM_OLDER_KEEP_MS,
+  pruneOlderKeysOf,
+} from './dev-tools-compiled-program-prune.ts';
 
 //region Constants
 
@@ -338,12 +351,10 @@ export async function ensureCompiledProgram({
 export async function ensureDevToolsCompiledPrograms({
   builder,
   cacheDir,
-  namedBy,
   programs,
 }: {
   readonly builder?: CompiledProgramBuilder;
   readonly cacheDir?: string;
-  readonly namedBy?: string;
   readonly programs: readonly DevToolsCompiledProgramInput[];
 },): Promise<ReadonlyMap<CompiledProgramName, DevToolsCompiledProgram>> {
   /**
@@ -371,19 +382,6 @@ export async function ensureDevToolsCompiledPrograms({
       program.name,
       kept,
     );
-    if (namedBy !== undefined) {
-      // oxlint-disable-next-line no-await-in-loop -- one marker beside each archive
-      await writeFile(
-        join(
-          compiledProgramFolderOf({
-            baseDir: cacheDir ?? compiledProgramsRoot(),
-            key: kept.key,
-          },),
-          `used-by-${namedBy}`,
-        ),
-        '',
-      );
-    }
     // oxlint-disable-next-line no-await-in-loop -- one program's older keys are pruned as it is ensured
     await pruneOlderKeysOf({
       base: program.base,
@@ -416,27 +414,18 @@ export async function ensureDevToolsCompiledPrograms({
  ```
  */
 export function devToolsCompiledProgramInputsOf({
+  base,
   pins,
   system = 'ubuntu',
 }: {
-  readonly pins: {
-    readonly git: {
-      readonly release: string;
-      readonly sha256: string;
-      readonly url: string;
-    };
-    readonly openssh: {
-      readonly release: string;
-      readonly sha256: string;
-      readonly url: string;
-    };
-  };
+  readonly base?: string;
+  readonly pins: DevToolsRecipePins;
   readonly system?: 'cachyos' | 'ubuntu';
 },): readonly DevToolsCompiledProgramInput[] {
   /**
    Base bound into both keys.
    */
-  const base = devToolsCompiledBaseOf(system,);
+  const chosenBase = base ?? devToolsCompiledBaseOf(system,);
   /**
    Git pin fields.
    */
@@ -447,14 +436,24 @@ export function devToolsCompiledProgramInputsOf({
   const openssh = pins.openssh;
   return [
     {
-      base,
+      base: chosenBase,
+      buildLines: compiledProgramBuildLinesOf({
+        pins,
+        program: 'git',
+        system,
+      },),
       name: 'git',
       release: git.release,
       sha256: git.sha256,
       url: git.url,
     },
     {
-      base,
+      base: chosenBase,
+      buildLines: compiledProgramBuildLinesOf({
+        pins,
+        program: 'openssh',
+        system,
+      },),
       name: 'openssh',
       release: openssh.release,
       sha256: openssh.sha256,
