@@ -380,9 +380,7 @@ fn resolve_target(
 /// ```ts
 /// function zfsDataset(kernel: KernelFilesystem | undefined): FsId | undefined
 /// ```
-fn linux_zfs_dataset(
-    kernel: Option<&KernelFilesystem>,
-) -> Option<FsId> {
+fn linux_zfs_dataset(kernel: Option<&KernelFilesystem>) -> Option<FsId> {
     // `?` gives the borrowed answer, or returns `None` at once when the kernel gave none.
     let kernel: &KernelFilesystem = kernel?;
     // OpenZFS never hands out zero, so a zero is no number of a dataset.
