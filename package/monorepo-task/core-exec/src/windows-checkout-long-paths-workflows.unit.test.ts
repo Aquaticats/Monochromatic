@@ -461,7 +461,7 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.quick.outputs.check-music-player-android-app-matrix',
+    'needs.plan.outputs.check-music-player-android-app-matrix',
     [{ shard: 1, shards: 1, linter: false, tools: '', },],
   ],
 ]);

@@ -1924,7 +1924,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.quick.outputs.check-music-player-android-app-matrix) }}
+        include: ${{ fromJSON(needs.plan.outputs.check-music-player-android-app-matrix) }}
     outputs:
       linter-kotlin-outcome: ${{ steps.linter-kotlin.outcome }}
       music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
@@ -1976,12 +1976,12 @@ jobs:
 # A matrix job's outputs keep only the last leg's value, so the linter's outcome reaches the status job as a tiny
 # artifact from the one leg that ran it.
       - name: Write the Kotlin linter outcome for the status job
-        if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-runs == 'true' && matrix.linter == true }}
+        if: ${{ !cancelled() && needs.plan.outputs.check-linter-kotlin-runs == 'true' && matrix.linter == true }}
         env:
           OUTCOME: ${{ steps.linter-kotlin.outcome }}
         run: printf '%s\n' "$OUTCOME" > linter-kotlin-outcome.txt
       - name: Keep the Kotlin linter outcome for the status job
-        if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-runs == 'true' && matrix.linter == true }}
+        if: ${{ !cancelled() && needs.plan.outputs.check-linter-kotlin-runs == 'true' && matrix.linter == true }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: linter-kotlin-outcome
@@ -2164,16 +2164,22 @@ jobs:
             package/monorepo-task/core-exec/src/
           sparse-checkout-cone-mode: false
           persist-credentials: false
+# A leg that ended before it wrote the outcome leaves no artifact. The step "Compare what was planned with what concluded" still runs then, reads no outcome
+# for the linter, and says so.
       - name: Download the Kotlin linter outcome the Android job published
-        if: ${{ needs.quick.outputs.check-linter-kotlin-runs == 'true' }}
+        id: linter-kotlin-outcome-file
+        if: ${{ needs.plan.outputs.check-linter-kotlin-runs == 'true' }}
+        continue-on-error: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: linter-kotlin-outcome
           path: linter-kotlin-outcome
       - name: Read the Kotlin linter outcome
         id: linter-kotlin-outcome
-        if: ${{ needs.quick.outputs.check-linter-kotlin-runs == 'true' }}
-        run: echo "outcome=$(cat linter-kotlin-outcome/outcome)" >> "$GITHUB_OUTPUT"
+        if: ${{ steps.linter-kotlin-outcome-file.outcome == 'success' }}
+        run: |
+          outcome="$(cat linter-kotlin-outcome/linter-kotlin-outcome.txt)"
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
       - name: Compare what was planned with what concluded
         env:
 # One value per job, each exactly as the workflow above names it: the plan's own answers from the plan job, the plan
