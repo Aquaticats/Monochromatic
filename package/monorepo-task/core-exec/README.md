@@ -4082,6 +4082,12 @@ restores the Gradle cache and builds the linter for the app's detekt check.
 The job starts when the plan selects either check,
 and each check's step runs only when the plan selected that check.
 A run that selects `linter-kotlin` alone runs one leg and installs only the JDK.
+The last step of the other leg reads `CHECKS_ELSEWHERE`,
+which names `linter-kotlin` there,
+so the skipped step does not turn that leg red.
+A step that ran and failed always does.
+The outcome reaches the status job as the artifact `linter-kotlin-outcome`,
+because a matrix job keeps the outputs of its last leg alone.
 
 It is selected by what the tests open,
 much of it outside the linter's package:

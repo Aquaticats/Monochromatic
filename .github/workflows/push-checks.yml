@@ -2012,6 +2012,8 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+# The machine without the Kotlin linter skips its step, which is no failure there.
+          CHECKS_ELSEWHERE: ${{ matrix.linter != true && 'linter-kotlin' || '' }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   windows-firewall-tests:
