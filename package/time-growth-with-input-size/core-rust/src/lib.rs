@@ -125,18 +125,20 @@ pub const LARGER_PER_SMALLER: usize = 4;
 ///     which is shorter).
 ///     This is the highest growth of time that still passes.
 /// Why:
-///     Eight is the middle,
+///     Twice the factor of the sizes is the middle,
 ///     by factors,
-///     between the four of one pass and the sixteen of every pair.
+///     between what one pass gives (the factor itself,
+///     four) and every pair (its square,
+///     sixteen).
 ///     Sorting lands a little above four and passes.
 ///     What one-pass and pairwise functions measured here is in this crate's `README.md`,
 ///     under "Measured".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const HIGHEST_PASSING_GROWTH = 8;
+/// export const HIGHEST_PASSING_GROWTH = 2 * LARGER_PER_SMALLER;
 /// ```
-pub const HIGHEST_PASSING_GROWTH: f64 = 8.0;
+pub const HIGHEST_PASSING_GROWTH: f64 = (2 * LARGER_PER_SMALLER) as f64;
 
 /// What:
 ///     How many pairs of runs,
