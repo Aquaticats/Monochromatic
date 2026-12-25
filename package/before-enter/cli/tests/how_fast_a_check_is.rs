@@ -209,8 +209,7 @@ const TURNS_AT_MOST: u32 = 90;
 /// rounded up to a half.
 /// Measured 2026-12-24 (Linux workstation,
 /// load average 55 to 95 on 30 threads):
-/// 2.65 to 5.37
-/// over seventeen runs,
+/// 2.65 to 5.37 over seventeen runs,
 /// fifteen of this test alone and two with the whole test suite beside it.
 ///
 /// In TS you'd write (pseudocode):
