@@ -115,10 +115,13 @@ export async function updateKeptOffers({
  Remembers a change to the kept answers, logging a write that failed so the
  next read asks again.
 
- @param what - words naming what could not be kept
+ @param failure - words naming what failed and what the next read does
 
- @param args - the change
+ @param dir - folder of the kept answers
 
+ @param profile - profile every call names
+
+ @param update - the change
  */
 async function remember({
   failure,

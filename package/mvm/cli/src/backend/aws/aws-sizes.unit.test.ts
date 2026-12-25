@@ -565,6 +565,32 @@ await describe({
       },
     },),
     it({
+      name: 'does not answer from kept offers once the sign-in has ended',
+      fn: async () => {
+        await using made = await awsCase(WORLD,);
+        await made.mvm(['sizes',],);
+        /**
+         Calls made before the sign-in ended.
+         */
+        const first = (await made.calls()).length;
+        await writeFile(
+          join(made.state, 'world.json',),
+          JSON.stringify({
+            ...WORLD,
+            signIn: {
+              message: 'Error when retrieving token from sso: Token has expired and refresh failed',
+              status: 255,
+            },
+          },),
+        );
+        const result = await made.mvm(['sizes',],);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stdout,).toBe('',);
+        expect(said(result.stderr,),).toEqual(['mvm: the AWS sign-in has ended: type `aws sso login --profile mvm`',],);
+        expect((await made.calls()).slice(first,).length,).toBe(1,);
+      },
+    },),
+    it({
       name: 'another profile sees nothing of what the first kept',
       fn: async () => {
         await using made = await awsCase(WORLD,);
