@@ -56,16 +56,10 @@ class FolderPaneHeapWiringTest {
         ShadowLog.clear()
         composeTestRule.runOnUiThread { given.value = sections }
         val names = hasText("folder", substring = true)
-        try {
-            composeTestRule.waitUntil(timeoutMillis = 30_000) {
-                (count <= NAMES_LAID_OUT_AT_ONCE || wholeRowsLaidOut()) &&
-                    composeTestRule.onAllNodes(names, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-            }
-        } catch (failed: Throwable) {
-            val logged: List<String> = ShadowLog.getLogsForTag("MusicPlayerFolderPane").map { line -> line.msg }
-            val seen: Int = composeTestRule.onAllNodes(names, useUnmergedTree = true).fetchSemanticsNodes().size
-            println("folder pane: gave up at $count folders, $seen names seen, logged $logged")
-            throw failed
+        composeTestRule.waitUntil(timeoutMillis = HEAP_LAYOUT_WAIT_MS) {
+            // The names are asked for first: asking is what lets the state written from outside reach the screen.
+            composeTestRule.onAllNodes(names, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+                (count <= NAMES_LAID_OUT_AT_ONCE || wholeRowsLaidOut())
         }
         composeTestRule.waitForIdle()
         // Each target draws its name twice, one unseen to size it; the merged tree counts targets.
