@@ -33,7 +33,7 @@ import org.robolectric.Shadows
 private const val AUTHORITY: String = "test.virtual.documents"
 private const val COUNT_AUTHORITY: String = "test.counting.documents"
 private const val QUESTION_LIMIT_MS: Long = 50L
-private const val REFRESH_COUNTS: List<Int> = listOf(1, 100, 5_000)
+private val REFRESH_COUNTS: List<Int> = listOf(1, 100, 5_000)
 
 /** Provider that answers only "is this document present", counting every question. */
 internal class CountingDocumentsProvider : ContentProvider() {

@@ -91,8 +91,8 @@ class TrackRowLineSource(
         fun forPage(
             pageItems: List<PageEntry>,
             template: String,
-            measureOf: (Int) -> TrackMeasure?,
             folderNameAt: ((Int) -> String?)? = null,
+            measureOf: (Int) -> TrackMeasure?,
         ): TrackRowLineSource = TrackRowLineSource(
             template = template,
             pathOf = { index ->
