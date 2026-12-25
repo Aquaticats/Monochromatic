@@ -5,6 +5,7 @@ import {
   type RolldownOptions,
 } from 'rolldown';
 
+import { outputRenamedIntoPlace, } from './output-renamed-into-place.ts';
 import { browserslistTargets, } from './browserslist-targets.ts';
 import { bundleImportResolutionPlugin, } from './bundle-import-resolution.ts';
 import { packageExternals, } from './package-externals.ts';
@@ -70,6 +71,9 @@ const clientExternal = await clientExternalFor({ alwaysBundle: CLIENT_ALWAYS_BUN
  @param external - Replacement external list from {@link clientExternalFor}
    for consumers with custom bundle-inclusion patterns.
  
+ @param outputDir - Output directory; a build that collects a whole site before it
+   moves it into place passes the folder it collects in.
+ 
  @returns Client flavor rolldown config producing self-contained scripts.
  
  @example
@@ -85,18 +89,40 @@ export function clientConfig(
     platform = 'neutral',
     extraPlugins = [],
     external,
+    outputDir = 'dist/client',
   }: {
     readonly input?: readonly string[];
     readonly platform?: 'neutral' | 'browser';
     readonly extraPlugins?: RolldownOptions['plugins'];
     readonly external?: readonly RegExp[];
+    readonly outputDir?: string;
   } = {},
 ): RolldownOptions {
+  /**
+   The client output, written beside its directory and renamed into it, so no file of the last build that this one makes
+   again is ever absent.
+   */
+  const placed = outputRenamedIntoPlace({
+    output: {
+      dir: outputDir,
+      format: 'es',
+      entryFileNames: '[name].js',
+      chunkFileNames: '[name]-[hash].js',
+      cleanDir: true,
+      minify: {
+        compress: true,
+        // Mangle breaks func.name and makes output difficult for users to audit.
+        mangle: false,
+        codegen: true,
+      },
+    },
+  },);
   return defineConfig({
     input: [...input,],
     plugins: [
       bundleImportResolutionPlugin(),
       extraPlugins,
+      placed.plugin,
     ],
     experimental: {
       importAttributes: true,
@@ -120,19 +146,7 @@ export function clientConfig(
     },
     external: external === undefined ? clientExternal : [...external,],
     transform: { target: [...target,], },
-    output: {
-      dir: 'dist/client',
-      format: 'es',
-      entryFileNames: '[name].js',
-      chunkFileNames: '[name]-[hash].js',
-      cleanDir: true,
-      minify: {
-        compress: true,
-        // Mangle breaks func.name and makes output difficult for users to audit.
-        mangle: false,
-        codegen: true,
-      },
-    },
+    output: placed.output,
   },);
 }
 

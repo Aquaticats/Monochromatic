@@ -1,0 +1,348 @@
+//! What:
+//! `secret check`.
+//! Why:
+//! Most mistakes would otherwise show only as a program that cannot sign in.
+//! It shows names and never a value,
+//! so it needs no confirmation.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! function check(): number;
+//! ```
+
+/// What:
+/// Files.
+/// Why:
+/// A program that a rule names can be missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { realpathSync } from 'node:fs';
+/// ```
+use std::fs;
+
+/// What:
+/// The type for a path.
+/// Why:
+/// The path in a rule is compared with the one it leads to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve } from 'node:path';
+/// ```
+use std::path::Path;
+
+/// What:
+/// Writes a line of the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::say;
+
+/// What:
+/// What there is and what the rules say,
+/// and the mark of a `secret shell`.
+/// Why:
+/// Both are compared with each other here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { look, ruleFor } from './looking_at_the_store.ts';
+/// import { MARK } from './starting_a_shell.ts';
+/// ```
+use crate::doing_what_is_asked::{
+    looking_at_the_store::{
+        Store,
+        look,
+        rule_for,
+    },
+    starting_a_shell::MARK,
+};
+
+/// What:
+/// Whether `sudo` asks this person.
+/// Why:
+/// Without that the confirmations mean nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { IT_NEVER_ASKS, sudoNeverAsks } from '../installing/whether_sudo_asks.ts';
+/// ```
+use crate::installing::whether_sudo_asks::{
+    IT_NEVER_ASKS,
+    sudo_never_asks,
+};
+
+/// What:
+/// The checked name of a secret.
+/// Why:
+/// Every finding names one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SecretName } from '../keeping_secrets_in_files/names_of_secrets.ts';
+/// ```
+use crate::keeping_secrets_in_files::names_of_secrets::SecretName;
+
+/// What:
+/// How every stand-in begins.
+/// Why:
+/// A variable without it holds something else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BEGINNING } from '../making_stand_ins/stand_ins.ts';
+/// ```
+use crate::making_stand_ins::stand_ins::BEGINNING;
+
+/// What:
+/// Patterns and the checked rules.
+/// Why:
+/// What they name must be there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Rules, SecretRule } from '../reading_the_rules/rules_that_were_checked.ts';
+/// ```
+use crate::reading_the_rules::{
+    patterns_for_the_whole_text::any_fits,
+    rules_that_were_checked::{
+        Rules,
+        SecretRule,
+    },
+};
+
+/// What:
+/// Where Linux says whether a program without a profile of AppArmor may take one.
+/// It is 1 if it may not.
+/// The file is missing where there is no AppArmor.
+/// Why:
+/// Any program could otherwise take the label of an app that the rules trust,
+/// and bring its own commands along.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WHO_MAY_TAKE_A_LABEL = '/proc/sys/kernel/apparmor_restrict_unprivileged_unconfined';
+/// ```
+const WHO_MAY_TAKE_A_LABEL: &str = "/proc/sys/kernel/apparmor_restrict_unprivileged_unconfined";
+
+/// What:
+/// Looks for everything that is wrong or of no use.
+/// The exit code is 1 when there is something.
+/// Why:
+/// Most of these would otherwise show only as a program that cannot sign in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function check(): number
+/// ```
+pub fn check() -> Result<i32, String> {
+    let store: Store = look()?;
+    let mut findings: Vec<String> = store.mistakes.clone();
+    if sudo_never_asks(None) {
+        findings.push(IT_NEVER_ASKS.to_owned());
+    }
+    for file in &store.found.other_files {
+        findings.push(format!("{file} is among the secrets and is none"));
+    }
+    if store.mistakes.is_empty() {
+        for rule in &store.rules.secrets {
+            if !store.found.names.contains(&rule.name) {
+                findings.push(format!(
+                    "secrets.{0}: there is no such secret; to add it, type: secret set {0}",
+                    rule.name
+                ));
+            }
+            for program in missing_programs(rule) {
+                findings.push(format!(
+                    "secrets.{}: there is no program {program}",
+                    rule.name
+                ));
+            }
+        }
+        findings.extend(replaced_in_this_shell(&store.rules));
+        if names_a_label(&store.rules) && anyone_may_take_a_label(Path::new(WHO_MAY_TAKE_A_LABEL)) {
+            findings.push(String::from(
+                "labels: on this computer any program can take a label of AppArmor, so they do not keep a thief out; to change that, set kernel.apparmor_restrict_unprivileged_unconfined to 1 in /etc/sysctl.d/",
+            ));
+        }
+        for app_password in &store.rules.app_passwords {
+            if !store
+                .app_passwords
+                .contains(&format!("{}.sha256", app_password.name))
+            {
+                findings.push(format!(
+                    "appPasswords.{0}: there is no such app password; to make it, type: secret app-password {0}",
+                    app_password.name
+                ));
+            }
+        }
+        for name in &store.found.names {
+            if rule_for(&store.rules, name).is_none()
+                && !is_read_with_a_password(&store.rules, name)
+            {
+                findings.push(format!("{name}: no rule names it, so no program gets it"));
+            }
+        }
+    }
+    if findings.is_empty() {
+        say("Everything is in order.");
+        return Ok(0);
+    }
+    for finding in &findings {
+        say(finding);
+    }
+    return Ok(1);
+}
+
+/// What:
+/// The variables of this shell that should be stand-ins and are something else.
+/// Outside of a `secret shell` there are none.
+/// Why:
+/// The files that a shell reads when it starts can set the same variable.
+/// Programs would then get the real value from there without anyone noticing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function replacedInThisShell(rules: Rules): string[]
+/// ```
+fn replaced_in_this_shell(rules: &Rules) -> Vec<String> {
+    let mut findings: Vec<String> = Vec::new();
+    if std::env::var_os(MARK).is_none() {
+        return findings;
+    }
+    for rule in &rules.secrets {
+        if !rule.gets_a_stand_in() {
+            continue;
+        }
+        let mut names: Vec<&SecretName> = vec![&rule.name];
+        names.extend(&rule.also_called);
+        for name in names {
+            let is_a_stand_in: bool = match std::env::var(name.as_text()) {
+                Ok(value) => value.starts_with(BEGINNING),
+                Err(_) => false,
+            };
+            if !is_a_stand_in {
+                findings.push(format!(
+                    "{name} is no stand-in in this shell; a file that your shell reads when it starts sets it to something else"
+                ));
+            }
+        }
+    }
+    return findings;
+}
+
+/// What:
+/// Whether a rule trusts a label.
+/// Why:
+/// Without one it does not matter who may take a label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesALabel = (rules: Rules) => rules.appPasswords.some(one => one.labels.length > 0);
+/// ```
+fn names_a_label(rules: &Rules) -> bool {
+    for app_password in &rules.app_passwords {
+        if !app_password.labels.is_empty() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// Whether any program may take the label of another one.
+/// `setting` is the file in which Linux says so.
+/// Why:
+/// SELinux and computers without either have no such file,
+/// and there it is not so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anyoneMayTakeALabel = (setting: string) => existsSync(setting) && readFileSync(setting, 'utf8').trim() === '0';
+/// ```
+fn anyone_may_take_a_label(setting: &Path) -> bool {
+    return match fs::read_to_string(setting) {
+        Ok(text) => text.trim() == "0",
+        Err(_) => false,
+    };
+}
+
+/// What:
+/// Whether an app password is good for a secret.
+/// Why:
+/// Such a secret is of use without a rule of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isReadWithAPassword = (rules: Rules, name: SecretName) => rules.appPasswords.some(one => anyFits(one.read, name));
+/// ```
+fn is_read_with_a_password(
+    rules: &Rules,
+    name: &SecretName,
+) -> bool {
+    for app_password in &rules.app_passwords {
+        if any_fits(&app_password.read, name.as_text()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// The programs in a rule that are not there.
+/// Only plain paths can be looked for,
+/// and not patterns that stand for many.
+/// Why:
+/// A path that leads to another file is a common mistake.
+/// The rules are compared with the file at the end,
+/// so the message names that one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function missingPrograms(rule: SecretRule): string[]
+/// ```
+fn missing_programs(rule: &SecretRule) -> Vec<String> {
+    let mut missing: Vec<String> = Vec::new();
+    for pattern in rule
+        .real_value_for
+        .iter()
+        .chain(&rule.real_value_without_limits_for)
+    {
+        // A dot is always written as `[.]` or with a backslash.
+        let plain: String = pattern.written().replace("[.]", ".").replace("\\.", ".");
+        let is_plain: bool = plain
+            .chars()
+            .all(|sign| return sign.is_alphanumeric() || "/._-+@".contains(sign));
+        if !is_plain || !plain.starts_with('/') {
+            continue;
+        }
+        match fs::canonicalize(&plain) {
+            Ok(real) if real == Path::new(&plain) => {}
+            Ok(real) => missing.push(format!(
+                "at {plain} itself, it leads to {}, so the rule has to name that",
+                real.display()
+            )),
+            Err(_) => missing.push(plain),
+        }
+    }
+    return missing;
+}
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // checking_the_store.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "checking_the_store_tests.rs"]
+mod tests;

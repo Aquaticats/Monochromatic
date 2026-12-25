@@ -1,0 +1,189 @@
+//! What:
+//!  What the steps of making a saved merge again share:
+//!  where the merges are,
+//!  what one attempt came to,
+//!  and the small questions they ask.
+//! Why:
+//!  The attempt,
+//!  its commit and its record are files of their own to stay inside the code-line limit.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export type Place = { ... }; export type Attempt = { ... }; export const isBehind = (older, newer) => boolean;
+//! ```
+
+/// Running Git in the worktree,
+/// and its merge configuration.
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
+    Session,
+};
+/// The endings a merge step can have,
+/// and the way version corrections are staged.
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::{
+    Bail,
+    IsolatedMerge,
+    WriteTheCorrections,
+};
+/// A path as text for a message.
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+/// Where Git is and what it answered.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitOutput,
+};
+/// An owned operating system string.
+use std::ffi::OsString;
+/// Borrowed and owned filesystem paths.
+use std::path::Path;
+
+/// What:
+///  Where the saved merges of one worktree are,
+///  and what a merge made there needs.
+/// Why:
+///  These are the things a first merge is given by its command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Place = { git: GitContext; root: string; gitDir: string; commonDir: string; repository: string[]; environment: [string, string][]; writeCorrections: WriteTheCorrections };
+/// ```
+pub(crate) struct WhereTheSavedMergesAre<'a> {
+    /// Where Git is and what it is started with.
+    pub(crate) git: &'a GitContext,
+    /// The worktree's top folder.
+    pub(crate) root: &'a Path,
+    /// The worktree's Git directory,
+    /// which holds the records.
+    pub(crate) git_dir: &'a Path,
+    /// The Git directory every worktree shares.
+    pub(crate) common_dir: &'a Path,
+    /// The options that select the repository for a command run elsewhere.
+    pub(crate) repository: &'a [OsString],
+    /// The variables of the command.
+    pub(crate) environment: &'a [(OsString, OsString)],
+    /// How version corrections are staged into a private index.
+    pub(crate) write_corrections: WriteTheCorrections<'a>,
+}
+
+/// What:
+///  Why one saved merge was left as it is,
+///  or made again.
+/// Why:
+///  `Wait` leaves the record for a later command,
+///  `Not` carries the words said to the person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Attempt = { kind: 'made'; lines: string } | { kind: 'not'; why: string } | { kind: 'leave' };
+/// ```
+pub(super) enum Attempt {
+    /// The record names the new merge,
+    /// and these lines say so.
+    Made(String),
+    /// The merge cannot be made again,
+    /// for this reason.
+    Not(String),
+    /// This record is not one to make again now,
+    /// and nothing is said.
+    Leave,
+}
+
+/// What:
+///  One Git answer as trimmed text,
+///  or nothing unless the command ended with status 0.
+/// Why:
+///  Every read of this pass treats a failure as "not known".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = (session, args) => tryGit(session, args)?.stdout.trim();
+/// ```
+pub(super) fn answer(
+    session: &Session,
+    arguments: &[&str],
+) -> Option<String> {
+    // What: `.ok()?` turns a failed start into `None`.
+    // Why:  no answer is no ground to make a merge on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = session.run(args); if (!output.succeeded) return undefined;
+    // ```
+    let output: GitOutput = session.run(arguments).ok()?;
+    if !output.succeeded() {
+        return None;
+    }
+    return Some(
+        String::from_utf8_lossy(output.stdout.as_slice())
+            .trim()
+            .to_owned(),
+    );
+}
+
+/// What:
+///  Whether one commit is an ancestor of another.
+/// Why:
+///  "Already landed",
+///  "already contained" and "taken back" are each this question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isBehind = (session, older, newer) => git(['merge-base', '--is-ancestor', older, newer]).succeeded;
+/// ```
+pub(super) fn is_behind(
+    session: &Session,
+    older: &str,
+    newer: &str,
+) -> bool {
+    return answer(session, &["merge-base", "--is-ancestor", older, newer]).is_some();
+}
+
+/// What:
+///  A branch's name without `refs/heads/`.
+/// Why:
+///  People name branches that way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const short = (ref) => ref.replace(/^refs\/heads\//, '');
+/// ```
+pub(super) fn short(reference: &str) -> &str {
+    return reference.strip_prefix("refs/heads/").unwrap_or(reference);
+}
+
+/// What:
+///  Paths as one comma separated text.
+/// Why:
+///  A reason names them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pathList = (paths) => paths.map(pathMessageText).join(', ');
+/// ```
+pub(super) fn path_list(paths: &[Vec<u8>]) -> String {
+    let mut names: Vec<String> = Vec::with_capacity(paths.len());
+    for path in paths {
+        names.push(path_message_text(path.as_slice()));
+    }
+    return names.join(", ");
+}
+
+/// What:
+///  The words of a merge step's refusal.
+/// Why:
+///  A refusal of a first merge is printed;
+///  here it is the reason a saved one stays unmade.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wordsOf = (stop) => stop.kind === 'done' ? stop.stderr.trim() : 'the merge could not be worked out';
+/// ```
+pub(super) fn the_words_of(stop: Bail) -> String {
+    return match stop {
+        Bail::Done(IsolatedMerge::Finished {
+            stderr,
+            ..
+        }) => String::from(stderr.trim()),
+        Bail::Again(reason) => reason,
+        _ => String::from("the merge could not be worked out apart from the checkout"),
+    };
+}

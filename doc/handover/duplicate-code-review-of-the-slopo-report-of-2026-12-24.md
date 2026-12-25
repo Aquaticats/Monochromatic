@@ -38,6 +38,11 @@ and [its ledger](../artifact/slopo-cluster-review-ledger.md).
   spent on work that could not be used.
 - The owner said on 2026-12-24 that Sonnet writes and DeepSeek reviews,
   and "Use your own Claude Code native sonnet subagents as writers."
+  Another session passed on that the owner swapped this back on 2026-12-25 at about 03:40:
+  "Swap back now and notify everyone else.
+  Applies from the next writer/reviewer launch."
+  So the next writer is Pi's virtual writer,
+  and the next long review goes to a native Sonnet subagent.
 - Asked what happens next,
   the owner chose "All open issues" on 2026-12-24:
   one native Sonnet subagent for each of the 33 issues of the October review that are still open
@@ -160,11 +165,61 @@ pants --no-pantsd export-codegen //:slopo.analyze
     in the order the decision gives.
     The Rust crate has channels and a critical urgency,
     and `package/desktop-notification/core` posts from TypeScript.
-    Two writers are at work:
-    `feat/desktop-notification-a-program-creates-its-channel` (the crate creates a channel by itself)
-    and `fix/desktop-notification-text-with-markup-characters` (`<` and `&` in a text).
-    A third writes the troubleshooting page on `kwriteconfig6 --notify`,
-    which the decision and the CPU watcher's runbook link to.
+    The crate creates a channel by itself and sends `<` and `&` so that they show.
+    Why `kwriteconfig6 --notify` loses its signal stands in
+    [its page](../troubleshooting/kwriteconfig6-notify-sometimes-loses-its-change-signal.md):
+    the defect is Qt's,
+    nothing was posted,
+    and the page names what is missing before anyone could.
+    Its writer saw a Fedora 44 container fail to install a package with
+    `/usr/bin/fc-cache-64: Permission denied`,
+    and suspects AppArmor;
+    nobody has read the audit log for it.
+    Ten briefs are written,
+    in `~/temp/agent/briefs-ten-programs-off-notify-send-2026-12-25/keep/`
+    (that folder expires a day after its last change).
+    The eight TypeScript programs depend on the package since `ef37c54e5d7`,
+    on `main` since 02:07 on 2026-12-25.
+    Ten worktree copies at once were a large part of the disk load that made the owner's typing lag
+    in the night of 2026-12-25:
+    one took 23 minutes and more,
+    and one alone takes under a minute.
+    Worktrees are therefore made one after the other,
+    and builds and tests run on rented machines with `mvm run-commit`.
+    State at 2026-12-25T04:17:
+    all ten programs are on `main`,
+    and [the decision](../decision/plain-notify-send-is-deprecated-everywhere.md) lists which run here.
+    `file-enforcer` and `before-enter/cli` wait for their alphas,
+    0.1.4-alpha.12 and 0.1.0-alpha.12,
+    whose release runs were started at 04:05.
+    Once they are out:
+    update the lock entry of each
+    (`cargo:monochromatic-file-enforcer-cli` in the repository,
+    `cargo:monochromatic-before-enter` in the machine-wide set),
+    install,
+    install the watch service of `file-enforcer` again and restart it.
+    Outside the repository,
+    `/etc/systemd/system/mount-860.service` still starts `notify-send`;
+    the owner is asked what to do with it.
+    The library that programs of the checkout load is built by
+    `pants --no-pantsd export-codegen //package/desktop-notification/core:build`,
+    last on 2026-12-25 at 03:17.
+    The real-shell and notification tests of `before-enter` passed on its merge,
+    52 of 52,
+    on a rented machine with fish 4.9.3 at 2026-12-25T03:45.
+    With fish 3.7.0,
+    which does not know a key by its name,
+    36 of them fail on the old program and the new one alike.
+    The notification crate is in the release registry.
+    The pipeline makes no GitHub release for a crate that ships no program,
+    so an alpha of this one would be its version on `main` and nothing to download;
+    the owner has asked for alphas of both and is told this.
+    The texts of Plasma's job view are encoded too since `4b5a6a85fb7`.
+    Left over:
+    nobody has seen that on a running desktop,
+    and a screen reader is given the entities
+    (`package/desktop-notification/core-rust/README.md`,
+    "A Plasma job view").
 
 The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
 and it was removed from the `web` profile.

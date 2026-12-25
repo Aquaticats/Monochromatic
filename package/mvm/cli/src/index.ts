@@ -240,24 +240,7 @@ export {
   type ProviderRecordState,
   type ProviderRecordStore,
 } from './backend/provider-records.ts';
-export {
-  checkLocalToolchain,
-  CPU_SAMPLE_INTERVAL_MS,
-  defaultLocalResourceSources,
-  defaultLocalToolchainSources,
-  describeResourceReading,
-  KVM_DEVICE_PATH,
-  LXO_THRESHOLD_PERCENT,
-  logLocalResourceReadings,
-  probeLocalResources,
-  type GpuProbeAnswer,
-  type LocalResourceProbe,
-  type LocalResourceSources,
-  type LocalToolchainCheck,
-  type LocalToolchainSources,
-  type ResourceReading,
-  type ResourceStatus,
-} from './backend/local-resources.ts';
+export * from './backend/local-resources.ts';
 export * from './backend/registry.ts';
 export * from './backend/size-request.ts';
 export * from './leftover-removal.ts';

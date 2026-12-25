@@ -135,7 +135,11 @@ impl Harness {
     /// The command with this harness's environment:
     /// own runtime directory,
     /// own home,
+    /// config and data folders,
+    /// a session bus address that leads nowhere,
     /// short idle time.
+    /// The server it starts may post a desktop notification,
+    /// which must reach neither the person's session bus nor their folders.
     pub fn command(
         &self,
         args: &[&str],
@@ -147,6 +151,8 @@ impl Harness {
             .env("XDG_RUNTIME_DIR", self.runtime.path())
             .env("HOME", self.home.path())
             .env("XDG_CACHE_HOME", self.home.path().join(".cache"))
+            .env("XDG_CONFIG_HOME", self.home.path().join(".config"))
+            .env("XDG_DATA_HOME", self.home.path().join(".local/share"))
             .env(
                 "DBUS_SESSION_BUS_ADDRESS",
                 format!(

@@ -1,7 +1,8 @@
 //! What:
 //! Runs `init`,
 //! `check`,
-//! `explain` and `info`.
+//! `explain`,
+//! `info` and `post-notification`.
 //! Why:
 //! This is the only place that knows the order of things:
 //! read the line,
@@ -15,6 +16,7 @@
 //! before-enter check --shell=fish < line
 //! before-enter explain --shell=fish < line
 //! before-enter info
+//! before-enter post-notification -- title body    # what `check` starts by itself
 //! ```
 
 /// Import the text that the operating system hands over.
@@ -302,6 +304,28 @@ use crate::answering_the_shell_and_the_person::answer_for_the_hook::typed_line_m
 use crate::answering_the_shell_and_the_person::desktop_notification::send_notification;
 
 /// What:
+/// A function that posts one desktop notification and ends.
+/// Why:
+/// The process that `check` starts to post does this and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { postNotification } from './desktop_notification.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::desktop_notification::post_notification;
+
+/// What:
+/// The word that asks this program to post a notification.
+/// Why:
+/// The command line is told the word that the side which starts the process uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { POST_NOTIFICATION_COMMAND } from './desktop_notification.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::desktop_notification::POST_NOTIFICATION_COMMAND;
+
+/// What:
 /// What a session has not been told yet.
 /// Why:
 /// The mistakes and the old hook become messages in different ways.
@@ -399,7 +423,8 @@ struct CommandLine {
 /// The things this program can be asked to do.
 /// Why:
 /// A shell asks for the first when it starts and for the second at every Enter;
-/// the others are for a person who wonders why a line was changed or where the rules are.
+/// `explain` and `info` are for a person who wonders why a line was changed or where the rules are,
+/// and the last is what `check` asks of a second process.
 #[derive(Subcommand)]
 enum Task {
     /// Print the code a shell runs at startup.
@@ -446,6 +471,16 @@ enum Task {
         long_about = None
     )]
     Info,
+    /// Post one warning as a desktop notification.
+    /// `check` starts this in a process of its own,
+    /// so the help does not list it.
+    #[command(name = POST_NOTIFICATION_COMMAND, hide = true)]
+    PostNotification {
+        /// The bold line.
+        title: String,
+        /// The text under it.
+        body: String,
+    },
 }
 
 /// What:
@@ -539,6 +574,14 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
             shell,
         } => explain(shell),
         Task::Info => info_text(is_switched_off()),
+        Task::PostNotification {
+            title,
+            body,
+        } => {
+            post_notification(title, body);
+            // `Ok` with an empty text: nobody reads an answer of this process.
+            Ok(String::new())
+        }
     };
     // What:
     // `and_then` goes on with the value of a success and passes a failure through.

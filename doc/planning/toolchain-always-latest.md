@@ -9,13 +9,10 @@ the daily update is built,
 rehearsed in a throwaway worktree,
 and enabled as a timer since 2026-11-07T08:29:48-05:00;
 its first real run ended at 2026-11-07T08:33:17-05:00 with result `success` (section "First run");
-since 2026-11-07 the update also checks packages and opens a fix-forward issue for each package it newly breaks;
-since 2026-12-20 it checks no package before the update,
-only what its own commits moved plus the packages depending on those,
-the failed packages recorded on this machine,
-and the weekly full Rust pass
-(section "Checks only for what the update moved",
-and `doc/planning/a-daily-update-that-finishes-within-a-minute.md`).
+since 2026-11-07 the update also opens a fix-forward issue for each package it newly breaks;
+since 2026-12-25 it builds and tests no package on this computer,
+and reads what GitHub's push checks say of them
+(section "Checking every package after the update").
 
 The timer then stood disabled and the update did not run for twelve days:
 the last daily update that moved the toolchain lock is `8b6e9c6a33`,
@@ -74,6 +71,11 @@ in the order given:
   the wrapper never starts itself at system startup or login (systemd units are fine);
   "Ignore Win and mac until I say so.";
   and the ban on synthetic host load.
+
+Recorded 2026-12-25,
+verbatim:
+
+- "Make sure the daily update (never compiles stuff on this machine) (may compile using cloud or gh ci or something)."
 
 This note follows [`doc/planning/rust-nightly-always-latest.md`](rust-nightly-always-latest.md),
 which moved the Rust row to the newest nightly and proposed how to keep it there.
@@ -330,8 +332,8 @@ None does now.
   `TasksMax=2048`,
   `IOWeight=10`,
   `Nice=10`,
-  `TimeoutStartSec=4h` (2 hours until the package checks were added;
-  section "Checking every package after the update" has the measurement).
+  `TimeoutStartSec=4h` (sized while the update also checked packages here;
+  it stays as the stop for a hung run).
   Every command inside also has its own time bound and its process group is stopped when the bound passes,
   so nothing waits forever.
 
@@ -425,14 +427,15 @@ a failed group never stops the next one.
   the Git wrapper serialises it and auto-push does the rest.
   A commit that fails is reported and the files stay in the working tree.
 - Reporting:
-  a desktop notification (`notify-send`,
-  as `/etc/systemd/system/mount-860.service` does) and the same text in
+  a desktop notification,
+  posted through `@monochromatic-dev/desktop-notification-core` on the channel `monochromatic-daily-update`,
+  and the same text in
   the journal (`journalctl --user --unit toolchain-daily-update`).
   A run sends at most one notification,
-  which holds the groups' problems and the package checks' findings together;
-  the notifier is bounded to 30 seconds and is never given a session bus address the process did not have.
+  which holds the groups' problems and what GitHub's checks found together;
+  the posting library bounds each step on the session bus.
   A failed group makes the service exit nonzero;
-  nothing in the package checks or in `gh` changes the exit status.
+  nothing in the reading of GitHub's checks or in `gh` changes the exit status.
 - One run at a time:
   an exclusive lock file `.cache/toolchain-daily-update.lock` names its holder;
   a live holder makes a second run exit at once,
@@ -656,7 +659,7 @@ its files go back to the state the snapshot read
 (a file that was not there is removed again),
 the notification names the group,
 the groups after it run,
-the package checks after the update run and compare,
+GitHub's checks are read,
 and the exit status is the failed-group status.
 That status is the same one a failed command gives,
 because it is decided by the group's outcome and never by how the failure happened.
@@ -711,582 +714,84 @@ fix forward" (`doc/planning/rust-nightly-always-latest.md`,
 section "What happens when a new nightly breaks a package").
 The lock goes to the newest versions regardless;
 this section is how a package the update breaks becomes a fix-forward issue instead of a surprise.
-The first daily run (`d61dc1934a`) raised the zbus floor and moved the nightly,
-`package/nested-wayland-session/cli` and `package/music-player/desktop-app` stopped compiling,
-and nobody was told.
 
-### What is checked (the proposal)
+**Written by Claude** on 2026-12-25 for the owner's words of that day (section "Owner's words");
+the owner has accepted no detail of it.
 
-This list is a proposal made by the agent that built the check,
-recorded here so the owner can change it.
-Each check is the package's own `mise` task,
-run from the repository root as `mise run //package/<path>:<task>`.
+### Where the checks run
 
-What kind a check is comes from what its task runs,
-never from the task's name
-(`doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md`):
+The update builds and tests no package on this computer.
+It commits and pushes,
+and `.github/workflows/push-checks.yml` checks the push.
+GitHub's checks finish after the run that made the commit has ended,
+so a run of the update reports what its earlier commits came to,
+usually the night before's.
 
-- A check whose command names the Rust toolchain
-  (`cargo`,
-  `clippy`,
-  `nextest`,
-  `rustc` or `rustup`),
-  including in a task it runs through `mise run`,
-  is a Rust check.
-  Its task is usually `lint:clippy`,
-  which compiles the crate and runs Clippy with warnings denied;
-  a compile break from a compiler or dependency move shows here and nowhere sooner.
-- A check whose command names only `tsc` is a TypeScript check.
-  Its task is usually `lint:types`,
-  the package's `tsc` run through `task-tsc`.
-- A package that carries both tasks has two checks,
-  and each is read on its own.
-- Packages with neither task are not checked.
-- Not checked:
-  tests,
-  fuzz and mutation tasks,
-  container-only builds,
-  Android,
-  and Windows and macOS
-  ("Ignore Win and mac until I say so.").
-  A failing test is a different report from a package that no longer compiles,
-  and the test tasks take hours on this host.
-  One exception was built for issue 6984 (section "Fuzz package unit tests whose original moved"):
-  the unit test suites of fuzz packages whose original moved in the update.
+Three of the workflow's checks keep the packages they found red in the name of their record step,
+and the update reads those,
+the way the workflow's own plan reads them
+(`package/monorepo-task/core-exec/src/daily-update-github-checks.ts`):
 
-The checks are found by `mise tasks ls --all --json` on every run,
-so a package that gains one of the two tasks is checked from the next run.
-On 2026-11-07 that was 31 Rust crates and 218 TypeScript packages;
-14 packages have neither task and are skipped
-(`config/dprint`,
-`config/typescript`,
-`done/app`,
-`done/variant-postcss`,
-`figma/kiwi`,
-`figma/to-penpot`,
-`linter/kotlin`,
-`logger/core`,
-`music-player/design`,
-`ssg/aquati.cat`,
-three `test-fixture` packages and `zip-writer/core`).
-On 2026-11-28 the same listing gave 266 checks,
-47 of them Rust and 219 TypeScript,
-of which 15 were a Rust compile named `lint:types`.
+- `package-tests`:
+  every TypeScript package's build,
+  type check and unit tests,
+  the fuzz packages that compare a workspace fork with its original among them.
+- `rust-lint`:
+  Clippy and rustfmt of every crate.
+  A move of the Rust compiler or Zig row of the tool lock lints every crate.
+- `oxlint-packages`:
+  `lint:oxlint` of every package.
+  A move of `pnpm-lock.yaml` or of the tool lock lints every package.
 
-### Checks only for what the update moved
+Which packages a push checks is the workflow's choice
+(`package/monorepo-task/core-exec/README.md`,
+"The push-checks plan"),
+not the update's.
 
-Built on 2026-12-20 under issue 7117 and the owner's yes of that day
-(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "The daily update checks only what it moved,
-and the design is to be built").
+### What a run reports
 
-1.  Before anything is updated,
-    the update discovers every package check and reads the recorded failed package list;
-    no check runs before the update.
-2.  The three groups run and commit as before.
-3.  After the commits,
-    the update selects the checks to run:
-    the packages whose Cargo lock,
-    Cargo manifest or pnpm importer block moved in its own commits,
-    every package that depends on those through the workspace graph,
-    every package on the recorded failed list,
-    every Rust check when the last full Rust pass is seven days old or older,
-    and every TypeScript check when the TypeScript compiler moved in the root pnpm importer.
-    A move of the Rust compiler row alone selects no Rust check;
-    a move of the linter selects every package declaring `lint:oxlint` through the linter-move step.
-    The selection is `src/daily-update-check-selection.ts`.
-4.  The state file `.cache/chromapm-daily-update-failed-packages.json` holds only the failed package folders and the
-    time of the last full Rust pass.
-    It is written by renaming a fresh file into place and needs no lock.
-    A missing or unreadable file selects every check once to rebuild it
-    (`src/daily-update-check-state.ts`).
-5.  A package on the failed list is checked on every run;
-    a package that was red before and is red after opens no new issue,
-    and one whose checks all pass leaves the list.
-    A verdict is a check that ran its own package command and printed its own diagnostic;
-    a store failure,
-    a check that never started,
-    a stop without an error,
-    and a timeout of the tool's start are unknown,
-    enter no list and open no issue
-    (`src/daily-update-check-comparison.ts`).
-    The report and the journal name what was selected and why,
-    what was skipped,
-    what is unknown,
-    and when the last full Rust pass ran on every run.
-    A notification fires only for the reasons it fires on `main`,
-    stays silent on a clean night,
-    and when it fires it carries those four things too.
+A run records its own commits as waiting for each of the three checks,
+and a later run judges them (`src/daily-update-github-judgment.ts`):
 
-The earlier two-pass design measured one pass before the update and one after it,
-and its cost is in the measurements below.
-It was replaced on 2026-12-20 by the selection above;
-the recorded failed list takes the place of the baseline pass.
+- The result read is that of the first listed push that holds the commits
+  and whose job recorded a result of its own.
+  A later push is not read,
+  because every push adds other people's commits.
+- A package gets an issue when that result names it red
+  and the last push from before the update did not.
+  A package already red is never reported.
+- A check with no such result yet is looked at again by the next run,
+  and the notification says which check and which commit.
+  Each check waits on its own.
+- A package the job had no time left to start is asked of the next push.
+  A package whose build cannot run on GitHub's runner is let go.
+- When no listed push from before the update holds a result of a check,
+  nothing tells what the update broke there;
+  the owner is told once and the commits stop waiting.
 
-The move never waits on the check and is never undone by it:
-the groups commit before the check pass starts,
-nothing in the check phase restores a file,
-and a failure anywhere in the check phase (the task listing,
-a check,
-`gh`) is logged,
-told to the owner,
-and does not change the exit status of the update.
+The record of what waits is `.cache/chromapm-daily-update-github-checks.json`.
+It is renamed into place after the issues are published or kept,
+so a run that dies in between judges the same results again,
+and needs no lock.
+When it is missing,
+nothing waits.
+When it cannot be read,
+the owner is told and what it held is not judged.
+A read of GitHub that fails leaves the commits waiting,
+is logged and told to the owner,
+and never changes the exit status of the update.
 
-### An unfinished run's baseline (proposal, not built)
-
-Proposal made by the agent that fixed the group runner on 2026-11-28,
-not accepted by the owner,
-and nothing of it is built.
-
-The proposal was written for the earlier two-pass design and is not built.
-In the current design a run that ends before its check pass leaves the recorded failed list unchanged,
-and a later run reports a move only if the move is in that run's own commits or its package is on the list.
-The rest of this section records the proposal as it was written.
-
-Without it,
-a run that moves the toolchain and ends before its second pass
-(an uncaught throw,
-a killed unit,
-a crash) leaves no record that the comparison never happened.
-The next run measures its own baseline with the moved toolchain already installed
-(`package/monorepo-task/core-exec/src/daily-update-check-before-update.ts`,
-`checkBeforeUpdate`),
-so a package the move broke fails in that baseline,
-`compareOne` calls it already red
-(`package/monorepo-task/core-exec/src/daily-update-check-comparison.ts`),
-only a newly red check gets an issue
-(`package/monorepo-task/core-exec/src/daily-update-check-after-update.ts`,
-`checkAfterUpdate`),
-and no later run reports it.
-Already-red checks are left out on purpose,
-so the exceptions the owner named
-(`package/linter/monochromatic-lint-closure`,
-"Wait for Dylint") are not reported every day.
-
-What closes it,
-and keeps the rule above that a baseline is measured in this checkout:
-
-- Kept:
-  the check keys that passed in the baseline,
-  the commit `HEAD` named before the groups ran,
-  the commits the groups made,
-  and the texts of the files outside the repository read before the update.
-  No check output and no error text.
-- Where:
-  `.cache/toolchain-daily-update-baseline.json`,
-  beside the run lock,
-  written after the baseline pass and before the first group runs.
-- For how long:
-  until a run reaches its own second pass and removes it in a `finally`;
-  a record whose commit is no longer an ancestor of `HEAD` is dropped with one journal line,
-  and a record is read by the next run only.
-- How the next run uses it:
-  it compares its own baseline with the stored one,
-  and a check that passed in the stored baseline and fails in the new one is
-  reported as red since the unfinished update,
-  with the commits and the moves the record names,
-  through the same notification and issue path as a newly red check.
-  When `HEAD` at the new baseline is still the commit the record names,
-  the attribution is exact;
-  when other commits landed in between,
-  the issue names both commits and says the cause may be one of them.
-- Cost:
-  one small file in `.cache`,
-  one comparison over the check keys,
-  and the caveat above.
-
-Ways not taken:
-
-- Report every already-red check on every run:
-  that buries the packages the update broke under the ones red for their own reasons,
-  which the owner's answers reject.
-- Keep the whole second pass of the unfinished run:
-  it is the same design carrying output the comparison never reads,
-  and a larger file to keep.
-- Re-run the checks against the toolchain the unfinished run replaced:
-  a toolchain is installed rather than kept per commit,
-  so there is nothing to run those checks against.
-
-### Fuzz package unit tests whose original moved (recorded 2026-12-15T21:54:24-05:00)
-
-UNAPPROVED AND NON-FINAL;
-the owner declares completion,
-and this record cites no owner acceptance.
-It records issue 6984's smallest form,
-built by the round of 2026-12-15T21:54:24-05:00;
-the wider form was not built.
-
-A lock can move a dependency that still compiles its consumer but answers differently.
-`matcher` 7.0.0 and `quick-lru` 8.0.0 did that to their fuzz sidecars,
-which compare a workspace fork with the original upstream package,
-and no check saw it (issue 6984).
-
-- Which packages run:
-  after the groups commit and `pnpm-lock.yaml` is among the committed paths,
-  every package whose task listing has `test:unit` has its `package.json` read
-  (`src/daily-update-fork-test-packages.ts`,
-  `forkOriginalsOf`).
-  A package compares a fork with its original when its declaration names both
-  `@monochromatic-dev/upstream-fork-<name>` as a workspace dependency and `<name>` as a dependency or devDependency.
-  That read needs no list of names:
-  the seven current upstream-fork fuzz packages match,
-  while `package/upstream-fork/conf.fuzz` (a vendored upstream snapshot with no `conf` dependency) and
-  `package/upstream-fork/deepmerge-ts.fuzz` (no workspace fork) do not.
-- When it runs:
-  the pnpm lock's importer block for that package is compared before and after the update,
-  and its `test:unit` suite runs only when one of the originals its declaration names is among the moved versions
-  (`movedForkTests`).
-  A lock move that touches none of them runs no suite and opens nothing.
-- What it reports:
-  the suites run after the second check pass,
-  inside the same check comparison and issue publishing
-  (`src/daily-update-fork-test-issues.ts`).
-  A failed suite,
-  or one stopped at its time bound after printing an error,
-  is newly red and becomes the same
-  fix-forward issue a red type check becomes:
-  label `needs-triage`,
-  the same marker and search phrase,
-  what moved in the package's pnpm importer and the toolchain locks,
-  the first error and `mise run //<package>:test:unit` to reproduce it.
-  The body says the original moved in the update and places the baseline before the update rather than at an earlier
-  passing run.
-  A suite stopped at its bound without printing an error,
-  or one that never started,
-  is unknown:
-  named in the notification,
-  never an issue.
-- First error:
-  `errorStartOf` in `src/daily-update-first-error.ts` now also recognizes a line starting `[error] `,
-  the repository logger's error-level record.
-  The format is built from `formatRecord` at `package/logger/core/src/sink/console.ts:213` and
-  `failLogger.error` at `package/test-harness/core/src/describe.ts:438`,
-  not captured from a run;
-  a suite printing no recognized line gets the existing fallback text.
-- Never stops the update:
-  a throw anywhere in this step is logged,
-  pushed to the one notification,
-  and leaves the update's commits,
-  exit status and the type-check report as they were
-  (`forkTestComparisons`).
-- Bounds and measurement (2026-12-15,
-  this worktree,
-  scopes capped at `CPUQuota=200%`,
-  `MemoryMax=8G`,
-  `TasksMax=2048` and `IOWeight=10`,
-  host load average 19 to 26):
-  each suite has 3 minutes,
-  two run at once,
-  and the step is bounded to 15 minutes.
-  The seven suites one at a time took 25.0 s (`make-asynchronous.fuzz`),
-  12.8 s (`matcher.fuzz`),
-  12.0 s (`pify.fuzz`),
-  7.5 s (`p-limit.fuzz`),
-  7.2 s (`p-map.fuzz`),
-  4.3 s (`p-memoize.fuzz`) and 3.4 s (`quick-lru.fuzz`);
-  six times the longest isolated run,
-  rounded to three minutes,
-  as the TypeScript check bound is six times its longest.
-  All seven moved at two at once took 50.1 s wall,
-  their own reports 4.5 to 33.2 s,
-  so two fills the service's two cores without competing.
-  The 15-minute step ceiling covers seven suites at the 3-minute bound two at a time (10.5 minutes)
-  and keeps the update's measured 21 minutes,
-  two 90-minute check passes and this step inside the service's four-hour start bound.
-  On the real daily update `06e1a74edd`,
-  whose lock moved none of the seven originals,
-  reading 177 declarations and both lock texts took 22.3 ms and ran no suite.
-  On the real daily update `7406a1aa3a`,
-  which moved `quick-lru` 7.3.0 to 8.0.0,
-  the one suite ran in 3.8 s and passed.
-  The all-seven figure used stand-in lock texts that moved all seven originals;
-  the suites were the real ones.
-- Guards shown red:
-  each of the following was removed and its control failed,
-  then restored and the suite was green:
-  the original-declaration check (a fork-only package was read as comparing `conf`),
-  the moved-original check (a lock move of `typescript` alone ran `matcher.fuzz`),
-  the call from the second pass (the moved suite did not run),
-  the red verdict (a failed suite opened no issue),
-  the unknown verdict (a stop without error opened an issue),
-  the step's own catch (the failure message was lost into the outer check step),
-  and the `[error] ` first-error line (the issue body lost the failing line).
-- Not built:
-  the wider form issue 6984 names,
-  running the unit tests of every package that names a moved dependency.
-  The issue asks for what each adds to the daily run to be measured before choosing;
-  only the smallest form is measured and built here,
-  because between readings that differ only in how far they go the narrower is done and the broader is proposed.
-  Also not done:
-  no baseline run of these suites before the update,
-  so a red suite whose original moved is reported without comparison and a suite already red is reported the first
-  night its original moves.
-
-### Linting every package when the linter moves
-
-Status:
-unapproved and non-final,
-recorded 2026-12-15 by the round of issue 6986,
-citing no owner acceptance.
-
-The issue's finding still held on `main` at `107ac2cc0e`:
-`push-checks.yml` ran the repository linter over Markdown,
-Rust and workflow files and ran `lint:oxlint` for no package.
-The thirteen packages that `a3637a605e` cleaned on 2026-12-15 were clean,
-yet a fresh package-by-package baseline after each package's build found 52 more red packages:
-37 with findings,
-and 15 crash-only whose run printed `Found 0 warnings and 0 errors.` before the TypeScript semantic bridge crashed
-(one more crashed after reporting 2 warnings;
-issue 6268,
-worked on by another run,
-not touched here).
-The table of all 197 packages,
-built and then linted one at a time under four CPUs,
-is in the round's scratch `keep/`,
-in `lint-after-build-correct-2026-12-15/table.tsv`.
-The two Rust `build` tasks of `git-policy/cli` and `git-policy/cli.fuzz` were skipped for this lint baseline,
-because their Oxlint check reads no JavaScript output;
-their lint runs passed.
-
-Ten of the 37 finding packages took a small change and are clean again:
-`array-at/core`,
-`async-iter/core`,
-`claude-cpu-cap/daemon`,
-`config/tofu`,
-`done/app`,
-`done/variant-postcss`,
-`electron-infra/core`,
-`fs-id/core`,
-`logger/core`,
-and `test-harness/core-expect`.
-The remaining 42 stood in one list in
-`package/monorepo-task/core-exec/src/known-red-oxlint-packages.ts`,
-including the 15 crash-only entries with 0 and 0.
-`oxlint-packages` prints the list and says that it leaves those packages out on every run;
-a listed package that has become clean fails the check with the words that remove it.
-
-After `main` moved and issue 6268 merged,
-a recheck of those 42 packages on 2026-12-16
-(table in the round's scratch `keep/known-red-after-main-merge-2026-12-16/table.tsv`)
-found 14 clean and removed them;
-`claude-code-plugin/guardrail` now reports its one warning instead of crashing,
-and the list has 28 entries,
-all with their recorded warnings and errors
-(`monorepo-task/core-exec` now 564 warnings and 69 errors after the merge's additions).
-
-`oxlint-packages` is one check in its own `oxlint-packages` job in `push-checks.yml`,
-which needs `quick` and runs in parallel with the other quick checks and the heavy jobs,
-so no other check waits behind the linter.
-Its `reads` pattern is `package/`,
-so a push that changes no package path does not select it and pays nothing for it.
-The changed files map through `folderOfPath` to their package folders;
-`ci-push-checks-oxlint-build-needs.ts` reads each folder's linted TypeScript imports and builds only what they read:
-its own `dist` output,
-a generated source module the checkout lacks,
-or a workspace dependency whose published export target lies under `dist`.
-A folder whose imports reach none of those is linted from its sources with no build.
-Where a build is needed the check runs it through mise-free `task-run`:
-`build` when generated source is imported and declared,
-otherwise `build:js` when declared,
-otherwise `build` for a package without a `Cargo.toml`
-(a `Cargo.toml` package with no JavaScript build task runs no build),
-after building imported workspace dependencies first,
-each folder once per run.
-A package whose needed build has no `task.ts` or task is named as not looked at,
-which fails the check and is neither a pass nor a finding of the package.
-Then it runs `oxlint-wrapper` once with the package folder as its working directory,
-after building the Oxlint config once.
-A package's verdict is clean only when the run exited zero and its last
-`Found <warnings> warnings and <errors> errors.` line reported zero of each;
-a missing summary fails,
-so a lost answer cannot look clean.
-A failed build fails the check without linting stale output,
-and the package is recorded red.
-The check's marker moved to `ci-push-checks-oxlint-packages-v3` with the per-package selection and its record state.
-
-Amended on 2026-12-16 by the round of the push lint check that lints what it changed and what was red:
-a push lints the packages it changed since its record,
-the packages whose lint reads a changed package through the workspace dependency graph,
-every package when the Oxlint configuration,
-rules,
-wrapper or lock changed,
-and the packages the record says were red at the last run that looked at them.
-A package that passed and has not changed since is not looked at again.
-The record step name carries `state=0` or `state=<count>:<folder>,...` of the red packages after the run.
-Its step runs even when a package is red,
-so the packages that passed are recorded at that head while the red ones stay selected until they pass.
-A lost,
-unreadable or malformed record lints every package.
-The check still fails while any package is red and names every red package,
-including ones this push did not touch.
-The `KNOWN_RED_OXLINT_PACKAGES` list no longer leaves packages out of this check;
-it stays for the daily update's linter-move report.
-
-Measured on 2026-12-16:
-the 17 completed quick jobs of the 20:40 to 20:53 UTC hour each ran the old check over 197 packages,
-taking 695 to 1,432 s,
-with a median of 953 s;
-run 49900520002 took 1,304 s in a 1,461 s quick job.
-Every one failed to record a pass.
-A captured run of that day's 14:45 UTC push logged per-package build plus lint durations summing to 1,015 s
-for the 197 packages and 73 packages red at its end:
-28 on the old known-red list,
-27 lint failures,
-and 18 build failures.
-Under this rule the first push after the marker bump still lints all 197 once:
-1,015 s by those timings,
-and 1,304 s in run 49900520002.
-After the first no-record run the 16 later pushes of that hour would have taken 480.6 to 608.9 s each
-from the red set and their changed packages,
-except one push that changed a package every package depends on at 1,015.1 s,
-and the quick job's other steps no longer wait behind the linter.
-The red set after the build-task merge of 2026-12-16 was not remeasured here.
-
-What the check costs a TypeScript push,
-from the measured table:
-for one changed package,
-build plus lint has a median of 9 seconds,
-a mean of 9.2 seconds,
-a 95th percentile of 18 seconds,
-and a maximum of 55 seconds (`ssg/aquati.cat`,
-45 seconds of build and 10 of lint);
-the 148 built packages have a median build of 6 seconds and a maximum of 45,
-and lint has a median of 3 seconds and a maximum of 39.
-The table's named examples are 8 seconds for `named-error/core` (6 build,
-2 lint),
-11 seconds for `search-fetch/core` (6 build,
-5 lint),
-and 27 seconds for `pi-shared/subagent-driver` (6 build,
-21 lint);
-the issue's lint-only measurements on a built tree were 3.2,
-4.1 and 24.8 seconds.
-The Oxlint config build is one more 6-second row (`config/oxlint`),
-and the check runs only one package at a time:
-the whole 197-package table took 1817 seconds of build plus lint.
-A push without TypeScript runs no step of this check.
-
-When a daily update commits `pnpm-lock.yaml` and the root importer moves `oxlint`,
-`oxlint-tsgolint` or an
-`@oxlint/*` package,
-the daily update runs `lint:oxlint` for every package whose task listing declares it
-(`daily-update-linter-move.ts`),
-after the update's groups commit.
-A failed run outside the known-red list becomes the existing fix-forward issue,
-whose "What moved" section names the root importer's linter moves;
-a listed package is reported as already red and opens no issue,
-and a stop at the bound or a check that did not start is unknown and opens no issue.
-The pass is bounded to 15 minutes,
-uses the four-at-a-time TypeScript pool and the ten-minute TypeScript check bound,
-and a failure of this step is logged,
-told to the owner,
-and never stops the update or undoes its commits.
-A lock move that touches no linter package runs no Oxlint task.
-The check and the daily update have controls in
-`src/ci-push-checks-oxlint-packages.unit.test.ts`,
-`src/daily-update-linter-move.unit.test.ts`,
-and `src/push-checks-workflow.unit.test.ts`;
-each guard was shown red and restored.
-
-### Bounds and measurements
-
-Every value is a ceiling that stops a hung check,
-not a forecast,
-and cites the run that sets it.
-The measured run (2026-11-07,
-this worktree,
-host load average between 10 and 40) used the pools and caps below,
-in a transient unit with `CPUQuota=400%`,
-`MemoryMax=14G`,
-`TasksMax=3000` and `IOWeight=10`.
-
-- Rust check:
-  30 minutes.
-  Measured on all 31 crates in a fresh worktree:
-  median about 60 seconds,
-  longest passing 332 seconds,
-  longest failing 452 seconds (`ide/app`,
-  a container build);
-  four times the longest.
-  Measured again 2026-11-29 on the cold compile of the fuzz sidecar
-  (`cargo check --all-targets --locked --offline`,
-  335 packages resolved):
-  213 s at `CPUQuota=200%` and 584 s at `CPUQuota=66%`,
-  the share one check of six gets from the service's 400%,
-  which is where the ten-minute TypeScript bound used to stop it
-  (`doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md`).
-- TypeScript check:
-  10 minutes.
-  Measured on 218 packages:
-  median 3.5 seconds,
-  90th percentile 6.5 seconds,
-  longest 97 seconds;
-  six times the longest.
-- Pools:
-  2 Rust checks and 4 TypeScript checks at once,
-  `CARGO_BUILD_JOBS=2` for each Rust check.
-  The measured run of the 64 checks not yet done after a first attempt took 19.5 minutes of wall clock,
-  42 minutes of CPU
-  (2.2 cores on average) and peaked at 5.5 GiB of memory including page cache,
-  with 240 MiB of swap.
-  The first attempt (185 checks,
-  179 of them TypeScript) took 5.1 minutes at 3.3 cores.
-  Both fit the service's two cores and 8 GiB.
-- Fuzz package unit suite whose original moved:
-  3 minutes each,
-  2 at once,
-  and a 15-minute step deadline.
-  Measured on 2026-12-15 in a 200% CPU scope on this worktree:
-  the seven current suites one at a time took 3.4 to 25.0 s,
-  all seven at two at once took 50.1 s wall with each suite 4.5 to 33.2 s,
-  a real night that moved none of the originals spent 22.3 ms and ran no suite,
-  and a real night that moved `quick-lru` ran its one suite in 3.8 s
-  (section "Fuzz package unit tests whose original moved").
-- One pass:
-  90 minutes,
-  after which checks that have not started are skipped and counted as unknown.
-  About twice the estimate for the service's two cores;
-  a pass after a nightly change rebuilds every crate,
-  which was not measured.
-- Start timeout of the service:
-  4 hours,
-  up from 2 hours:
-  the update (21 minutes in the rehearsal) plus two passes of at most 90 minutes plus the 15-minute moved-original
-  suite step (216 minutes,
-  inside the bound).
-  The installed unit still says 2 hours until `mise run toolchain:timer:install` runs from the main checkout.
-- `gh`:
-  60 seconds per call;
-  `notify-send`:
-  30 seconds;
-  `mise tasks ls --all`:
-  120 seconds (5.2 seconds cold).
-- Moved versions listed in an issue: 100.
-  The first daily update moved a median of 52 crates in a package's `Cargo.lock`,
-  and 206,
-  124 and 104 in the three largest.
-
-The measured run also showed the failures a pass reports,
-none of which this update caused:
-`linter/monochromatic-lint-closure` (E0797,
-the known "Wait for Dylint" red),
-`terminal/app` (its build script runs `git checkout`,
-which the Git wrapper's linked-worktree guard refuses,
-so it is red in any worktree),
-`ide/app` (the same family,
-in a container build;
-its 2026-11-07 output started no line with `error`,
-though the check runner then read only the first 20,000 characters of a check's output,
-so that reading could not have seen an error further in) and `vm-builder/cli` (`lint:types`,
-TS2307).
-Several TypeScript packages fail in a fresh worktree only because their `dist` is not built;
-the first attempt saw 13.
-These are baseline reds when the daily run sees them before and after the update,
-and so never get an issue.
+GitHub runs one push run of `main` at a time and keeps only the newest waiting one
+(`concurrency` in `.github/workflows/push-checks.yml`),
+so the first push that holds the update's commits often holds others' commits too.
+The runs are read from the two newest lists of finished push runs,
+a hundred of them together,
+which reached back about two and a half days on 2026-12-25.
 
 ### The issue
 
-One issue per newly red check,
-opened through `gh` in this repository (it infers the repository from the checkout).
+One issue per package and check,
+opened through `gh` in this repository.
 `gh` reads its own credentials;
 no token is on a command line or in the output,
 the body travels on standard input,
@@ -1294,88 +799,121 @@ and the process runs with `GH_PROMPT_DISABLED=1`,
 `GH_NO_UPDATE_NOTIFIER=1`,
 `GIT_ASKPASS` set and empty,
 and `GIT_TERMINAL_PROMPT=0`.
+A job's log holds terminal colors,
+which `gh` 2.108.0 prints only with `--allow-escape-sequences`.
 
-Labels:
-`needs-triage` only (`doc/agent/triage-labels.md`).
-Nobody has evaluated an automatic report,
-which is what that label means;
-the owner or an agent adds `ready-for-agent` after reading it.
+The label is `needs-triage` (`doc/agent/triage-labels.md`):
+nobody has evaluated an automatic report.
+The title is `<package>: the GitHub check <check> fails after the daily update`.
 
-Title:
-`<package>: <task> fails after the daily update (<error code or message start>)`.
+The body holds:
 
-Body,
-in order:
+- the update's commits,
+  the commit of the push that passed the package before them
+  and the commit of the push that found it red;
+- the other commits between those two pushes,
+  the newest twenty by name and the rest counted;
+- what moved in the package's lock,
+  in `chromapm.lock.json` and,
+  for a TypeScript check,
+  in the root of `pnpm-lock.yaml`;
+- up to twenty lines of the job's log that name the package,
+  each cut at 1,000 characters;
+- the `gh workflow run` command that runs the check again on GitHub,
+  so reading an issue starts no build here;
+- a sentence containing "toolchain daily update report",
+  which is what a later run searches for;
+- a hidden marker,
+  `<!-- toolchain-daily-update package=<package> task=<check> cause=red-on-github -->`.
 
-- One sentence that says which check of which package passed before the update and fails after it,
-  and that the update is kept and this is the fix-forward report.
-- Update:
-  the commits the update made (full object names),
-  or the statement that only the machine-global toolchain moved;
-  and the commit the repository was at when the check last passed.
-- What moved:
-  per lock,
-  the versions that moved,
-  one `name from to to` line each.
-  For a Rust crate that is its `Cargo.lock`;
-  for a TypeScript package,
-  its importer block in `pnpm-lock.yaml`;
-  for every package,
-  the repository `toolchain.lock.json` and the machine-global lock.
-  Entries whose crate or package the first error names come first and say so;
-  the list is capped,
-  and the rest is counted.
-  When no lock of the package moved,
-  the body says that plainly.
-- First error:
-  its code,
-  then the error line and the lines that continue it up to the next blank line.
-  It is the first error the check printed anywhere in its output,
-  found as that output streams past,
-  so a check whose start holds megabytes of compiler warnings still reports the error at its end
-  (`doc/troubleshooting/cargo-loop-warnings-before-the-first-error.md`);
-  a check whose whole output starts no line as an error reports that it printed none.
-- Reproduce:
-  `mise run //<package>:<task>` from the repository root,
-  on the update commit.
-- A visible sentence containing "toolchain daily update report" (what a later run searches for) and a hidden marker
-  `<!-- toolchain-daily-update package=<package> task=<task> cause=<cause> -->`.
-
-Cause is the error code (`E0433`,
-`TS2307`) or,
-for an error without one,
-a digest of its message with the digits removed,
-so a moved line number does not make a new cause.
-
-Deduplication:
-before creating,
-one `gh issue list --state open --search '"toolchain daily update report" in:body'` finds the open reports (a search,
-because this repository has thousands of open issues and a plain listing is capped),
-and the marker decides.
-An open issue with the same package,
-task and cause gets a comment with the update commits and the first error instead of a second issue.
-Two findings with one marker in one run make one issue and one comment.
-The marker names the package followed by a fixed word,
-so `package/a/b` is never matched by the issue of `package/a/bc`.
-
-A `gh` failure (offline,
-authentication,
-a timeout) is logged with its command,
-status and error text,
-reported in the notification,
-and the rendered issue is kept in `.cache/toolchain-daily-update-pending-issues.json`.
-The next run publishes the kept issues first,
-before its baseline pass,
-even when it moves nothing.
-It never fails the update.
+An open issue with the same marker gets a comment instead of a second issue.
+A `gh` failure keeps the rendered issue in `.cache/chromapm-daily-update-pending-issues.json`,
+and the next run publishes it first.
 
 Limits:
-GitHub's search index can lag by minutes,
-so an issue opened a moment ago may not be found by a retry
-(within one run the issues just created are remembered);
+GitHub's search index can lag by minutes;
 an issue is not closed when the package recovers;
-and the cause of a break that the update shares with another commit in the same window is the reader's to judge,
-which is why the body shows what moved.
+and the result is read a day after the update,
+and holds other commits than the update's,
+so one of those can be the cause,
+which the reader judges from what moved and from the commits named.
+A night with no night after it,
+because the timer is off,
+reports nothing of its own commits until a run follows.
+
+### What is not seen
+
+The update ran every package's type check and Clippy here until 2026-12-25.
+What that saw and GitHub's three records do not:
+
+- The Clippy of `package/music-player/android-app`,
+  which the `music-player-android-app` check runs without keeping a list of red packages.
+- A package that breaks only in a later push than the first one that holds the update.
+- A break that only this computer's tools and system show,
+  a move of the machine-global toolchain among them.
+- A result on the night of the update itself.
+
+The workflow's own daily run on GitHub checks every package and writes no record,
+so the update does not read it.
+A manual run of one check is not read either.
+
+### Gradle library checksum files
+
+Writing a build's file of library checksums builds the project,
+both of them about ten minutes here by the account of the session that added the step.
+The update writes them on a rented machine instead
+(`package/monorepo-task/core-exec/src/daily-update-gradle-checksums.ts`):
+
+- `write-library-checksums --list-moved` names the builds whose declarations moved.
+  It reads and hashes files and starts nothing.
+  A night with none rents nothing.
+- The commit is waited for on `origin`'s `main`,
+  because a rented machine takes only a pushed commit.
+- The commit is checked out again under `.cache`,
+  because a rented machine takes only a checkout with nothing uncommitted.
+- `mvm --backend beam run-commit` writes the files there and brings them back.
+  The files are placed only when every one came back.
+
+On 2026-12-25 a Beam machine of 8 vCPUs and 16 GiB with nothing prepared wrote both builds' files
+in 494 seconds from the call to its end,
+byte for byte the committed files,
+at a published 0.072 USD an hour.
+When Beam has no room within thirty minutes,
+or the run fails,
+the group fails,
+the owner is told,
+and the next night tries again.
+The `--backend gcloud` is not tried after it.
+
+### What else in the update can compile here
+
+Read from the commands of `src/daily-update-plan.ts` and what they start,
+on 2026-12-25.
+None of these is a package check,
+and none was changed.
+
+- `chromapm.install` and `chromapm.install.global`:
+  build a tool from source (`cargo install`,
+  `go install`) where the lock names no archive.
+- The pnpm commands (`deps.update` and each `pnpm install`):
+  run the install scripts `pnpm-workspace.yaml` allows,
+  and `node-pty` compiles its C++ addon with `node-gyp` when its store entry is new,
+  because it publishes no Linux build;
+  `sharp` compiles only where its published build does not fit.
+- `mvm --backend <kind> update --only-what-changed`,
+  one transient unit per backend:
+  for `libvirt` and `podman` it rebuilds virtual machine and container images on this computer,
+  and a dev-tools image compiles OpenSSH among other things.
+  This is the largest of these.
+- The `cargo-shadow` commands,
+  the fetch of Cargo locks,
+  `catalog.tighten`,
+  `sync.files`,
+  `check.files`,
+  `write.sandbox-deps`,
+  the toolchain file and pin writers and the commit resolve,
+  fetch,
+  read or write and compile nothing.
 
 ### Notifications
 
@@ -1383,25 +921,26 @@ At most one desktop notification per run:
 the update's own problems (a skipped or failed group),
 the issues opened or commented on (with their addresses,
 five listed and the rest counted),
-the checks that could not be compared,
+a result still missing,
 and any `gh` failure,
-joined in one text.
-The journal keeps the whole text.
+joined in one text,
+which then also says where the checks ran and what each one's newest result is.
+The journal keeps the whole text and says that on every run.
 The desktop shows the first thousand characters.
-`notify-send` is bounded to 30 seconds (GLib waits at most 25 seconds for a bus reply),
-and the notifier is never given a session bus address the caller did not have.
+It is posted on the channel `monochromatic-daily-update`,
+listed in System Settings as "Daily update needs a look",
+through the notification package,
+which ends its own wait for a server that does not answer.
+Without `DBUS_SESSION_BUS_ADDRESS` that package finds the person's session bus by itself,
+so a test gives every process that could post the address of a private bus.
 
 On 2026-11-07 about eleven real desktop notifications named `toolchain-daily-update` appeared on the owner's desktop.
 The cause was this change's own whole-path test:
 it ran the real entry point,
 whose notifier fell back to the owner's session bus at `/run/user/<uid>/bus`
 when the test environment carried no address.
-The timer had not fired.
-The measurement run did not call the notifier.
-The fixes are the removal of that fallback,
-and a test environment in which the real `notify-send` can only reach a private bus:
-the whole-path test hosts the update in the nested-wayland-session notification recorder (below),
-and a probe refuses to start unless the hosted environment has a private bus address and no runtime directory.
+The fallback is removed,
+and the whole-path test gives the update the address of a private bus whose notification service records each call.
 
 From lines 38896 to 38906 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -1421,261 +960,32 @@ moved verbatim on 2026-11-23:
 
 ### Tests
 
-- `src/daily-update-package-checks.unit.test.ts`:
-  which checks exist,
-  the first error,
-  newly red against already red,
-  lock moves,
-  the issue text,
+In `package/monorepo-task/core-exec`:
+
+- `src/daily-update-github-checks.unit.test.ts`:
+  which push is judged against which,
+  which packages get an issue and which wait,
+  and that the run starts only the update's own commands.
+- `src/daily-update-issues.unit.test.ts`:
+  what moved in the locks,
+  the issue's text,
   publishing and deduplication,
-  pools and deadlines,
-  the whole sequencing with scripted effects,
-  one notification for a run in which thirty packages break,
-  and a `gh` failure kept for the next run.
-- `src/daily-update-fork-test-packages.unit.test.ts`:
-  the declaration rule and its exclusions,
-  a fuzz suite whose original moved running with the measured bound,
-  a lock move that moved no original running nothing,
-  a red suite opening the fix-forward issue,
-  a suite that does not end opening no issue and named in the notification,
-  a failure to read declarations keeping the update and being told to the owner,
-  and the comparison's four verdicts.
-- `src/daily-update-whole-path.expensive.unit.test.ts` (run with `--all`,
-  because it needs the recorder's build):
-  the real entry point over a disposable repository with a recording stand-in for `gh`,
-  real `mise` and `git`,
-  two crates and one TypeScript package,
-  one that the update breaks and one that was already red.
-  The entry point runs inside `monochromatic-nested-wayland-session-notification-recorder`
-  (`package/nested-wayland-session/cli`,
-  a private `dbus-daemon` with no service directories and its recording `org.freedesktop.Notifications` service,
-  no compositor),
-  so the real `notify-send` sends into a bus the owner's desktop never sees,
-  and the test asserts the notification the recorder logged.
-  The probe `assertHostedOnPrivateBus` passes inside the recorder and fails for the same command run outside it.
-  The repository has no remote and the stand-in `gh` is first on `PATH`,
-  so no real issue can be opened.
-  The recorder is built by `mise run //package/nested-wayland-session/cli:test` (or `:build`),
-  or named by `NESTED_WAYLAND_NOTIFICATION_RECORDER`.
-- Proof,
-  2026-11-07:
-  with the stand-in,
-  one `issue list` and exactly one `issue create` were recorded,
-  with the label `needs-triage`,
-  the update commits,
-  the `zbus` and toolchain moves,
-  `E0433` and the reproduce command,
-  and none for the crate that was already red;
-  the recorder logged one notification,
-  `Daily update needs a look`,
-  naming the issue address;
-  with `gh` failing,
-  no `create` was recorded,
-  the issue was kept in the pending file,
-  and the notification carried the `gh` error.
+  and an issue kept for the next run.
+- `src/daily-update-notification.unit.test.ts`:
+  the notification's call as it arrives on a private bus,
+  its channel,
+  and a run that goes on when it cannot be shown.
+- `src/daily-update-whole-path.expensive.unit.test.ts`:
+  the real entry point over a disposable repository with real `git`,
+  recording stand-ins for `gh`,
+  `pants` and the compilers,
+  and a notification service on a private bus;
+  it fails when the run calls a Pants target that is not one of the update's own,
+  or starts a compiler or a linter.
 
-### Limits of the check
-
-- A package is checked for its build by one task;
-  a break that only the tests show is not seen,
-  except a fuzz package whose original moved,
-  whose `test:unit` suite runs after that lock move and is reported like a red check.
-- The baseline is taken immediately before the update in the same checkout,
-  so a commit by someone else during the run can still appear in the second pass.
-- The whole-path test needs a build of the recorder and so is not part of the default unit run.
-- The check phase cannot tell a failure the update caused from one that another commit caused in the same window;
-  the issue shows what moved and the reader judges.
-- Container-built crates (`ide/app`,
-  `terminal/app`,
-  `nested-wayland-session/cli`,
-  `music-player/desktop-app`) are checked through their own task,
-  which falls back to a container on this host;
-  a failure there may print no line that starts with `error`,
-  and the issue then says so.
-
-### The build a check runs first (recorded 2026-12-04T19:52:39-05:00)
-
-UNAPPROVED AND NON-FINAL;
-the owner declares completion.
-This subsection records a survey of the checks the daily update reported red on 2026-12-04,
-the five ways the check could be made to say what it means,
-what this round built among them,
-and the one proposal that is the owner's to decide.
-
-#### What the survey found
-
-The run of 2026-12-04 printed 45 failed lines,
-which are 23 distinct package-and-task checks:
-22 ran in both passes and `package/git-policy/cli` `lint:clippy` failed in the second pass only.
-The survey,
-recorded by the coordinating session on 2026-12-04,
-ran each check once from its own worktree as the update runs it,
-built the package where the check was red,
-and ran it once more.
-Its classes,
-over the 22 distinct checks:
-
-- 13 pass once their package is built:
-  their unit tests or their `exports` read a file under `dist/`,
-  and the checkout's copy was old or absent.
-  Twelve went green on a second run;
-  `package/intellij-plugin/islands-black` is the thirteenth,
-  whose `build` writes the plugin's jar and whose `build:js` wrote the bundle its check reads.
-- 7 are red on their own source.
-- 1 is red for the toolchain:
-  `package/linter/monochromatic-lint-closure` `lint:clippy`,
-  whose `dylint_linting 6.4.0` imports a compiler item that `nightly-2026-12-04` made private.
-- 1 could not run on this machine:
-  `package/ide/app` `lint:clippy`,
-  whose task builds a container image this machine does not have.
-
-#### The loss behind that class
-
-Three of the seven red on their own were broken by earlier daily updates and never reported,
-because their check was already red:
-
-- `@oxlint/plugins` 1.96.0,
-  in the lock at `37464a610d` (2026-12-02),
-  broke `package/oxlint-plugin/tsdoc` and `package/config/oxlint`:
-  the `Property` visitor's `kind` test compares against `'get'` and `'set'`,
-  which that version no longer puts on the node the check reads.
-- `nano-spawn` 3.0.0,
-  in the lock at `7406a1aa3a` (2026-11-16),
-  broke `package/config/tofu` and `package/git-clone-size/cli`:
-  `Options.stdin` no longer takes `{ string }`,
-  and a string goes in `input`.
-
-That is the one thing the check exists to report,
-and a stale `dist/` file hid it.
-
-#### The five ways, with the survey's measured costs
-
-- **A**:
-  the check builds its package before its type check.
-  Cost:
-  253.5 s of build for the 12 packages that needed one,
-  in each of the two passes,
-  against a measured pass of 125.9 s over the 19 TypeScript checks;
-  repo-wide,
-  148 packages at the median 17.7 s build is 44 to 46 minutes per pass,
-  by the survey's extrapolation from 18 build runs.
-- **B**:
-  the root `lint:types` task itself depends on the build.
-  Cost:
-  the same build for every `lint:types` run anywhere,
-  which turns a 5.7 s check into a 23.4 s one at the survey's medians,
-  and 148 of the 250 packages pay it whether or not their tests read a built file.
-- **C**:
-  the update says how many checks were red before it.
-  Cost:
-  no build and no extra check run;
-  it reports the gap and still hides a break inside an already-red check.
-- **D**:
-  one build of everything before the checks.
-  Cost:
-  about 78 minutes at the mean build by the survey's extrapolation,
-  against a pass deadline of 90 minutes
-  (`package/monorepo-task/core-exec/src/daily-update-check-bounds.ts`,
-  `CHECK_PASS_MINUTES`),
-  and the pass runs twice.
-- **E**:
-  the tests and `exports` read source.
-  Cost:
-  2,736 files and 148 `exports` maps at the survey's count,
-  and the type check would stop seeing a bundle whose exports disagree with its source.
-
-The survey's ranking was B > A > D > E > C.
-
-#### What this round built, and where it stands
-
-This round built **A**,
-inside the daily update alone,
-because between readings that differ only in how far they go the narrower is done and the broader is proposed.
-A check whose package reads a file only a build writes now runs that build first,
-inside the check's own bound,
-and its verdict is what the type check says after it
-(`package/monorepo-task/core-exec/src/daily-update-package-built-file.ts`,
-and the README section `task-daily-update`).
-Which packages those are is read from what a package declares and what its own files import,
-never from a list of names.
-A failed build is a status of its own,
-so it is never read as a type error and never as a pass.
-A Rust check is untouched.
-
-Measured on 2026-12-04 in the round's worktree,
-one check at a time,
-each check once per arm,
-over the survey's 12 packages plus `package/monorepo-task/core-exec`:
-
-- without the build,
-  the code path `main` runs:
-  1 of 13 passed,
-  12 failed,
-  every failure a `TS2307`,
-  `TS2305`,
-  `TS2724`,
-  `TS2353`,
-  `TS2339`,
-  `TS2741` or `TS7053`
-  that names a stale or absent built file,
-  and the arm took 50.4 s.
-  The one pass is `package/monorepo-task/core-exec`,
-  whose built files this round rebuilt while it worked,
-  so it was not stale here.
-- with the build:
-  13 of 13 passed,
-  202.8 s for the arm,
-  of which 150.6 s is the 13 builds,
-  and the decision over all 271 discovered checks,
-  which read the sources of every package that has a build task,
-  took 0.5 s.
-
-So a pass over those 13 costs about 200 s instead of 50 s,
-and by the survey's own times a pass that builds the 12 costs about 380 s against the 90-minute deadline
-(`CHECK_PASS_MINUTES` in `daily-update-check-bounds.ts`;
-the 90 minutes itself was measured 2026-11-07 and is not re-measured here).
-
-One limit,
-stated where a reader meets it:
-the build is the check's own package's,
-so a check that reads another package's stale built file stays red on that file,
-and that other package's own check is where its build runs.
-
-#### The open proposal: B, the owner's to decide
-
-**B was answered by the owner on 2026-12-07 and is not taken**:
-`lint:types` stays a type check,
-and a caller that needs a build first calls a task named for both
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-section "The owner's answer on proposal B,
-`lint:types` building first").
-Since the merge `6223d628f3` (2026-12-07T18:49:57-05:00),
-the daily update's two check passes run a package's own `buildAndLint:types` for every package that declares it,
-and a package without it keeps the build and then `lint:types`.
-The proposal as it stood:
-It is not built here.
-`task_templates."lint:types"` in the root `mise.toml` would gain the build,
-as one `run` entry before the type check or as `depends`,
-so that every `lint:types` run builds first:
-the daily update's two passes,
-the root `lint` fanout,
-the workflow steps that run one package's check,
-and a developer's `mise run //package/x/y:lint:types`.
-By the survey's times that makes each such check 23.4 s instead of 5.7 s at the medians,
-and 148 of the 250 packages pay it whether or not their tests read a built file.
-This round changed nothing of the root `mise.toml` and nothing of any other package,
-because that trade is the owner's.
-
-A later round took the same work the other way on 2026-12-07:
-the 29 package task files whose `lint:types` declared a build through `depends` dropped it,
-so no type check builds,
-and a caller that needs the build runs the package's `buildAndLint:types`.
-The guard at `package/monorepo-task/core-exec/src/package-build-and-lint-types-declarations.unit.test.ts`
-fails a `lint:types` whose `depends` names a build task,
-or a generating one whose name begins `generate`.
-A generating step writes a source file the package's sources import,
-so it builds what the check reads,
-and a checkout with no generated module fails the check on the import it cannot resolve.
+The checks that ran on this computer,
+and the measurements they were sized from,
+are this section as `git log --patch -- doc/planning/toolchain-always-latest.md` shows it before 2026-12-25.
 
 ## Images built
 

@@ -22,6 +22,7 @@ import {
   installedDaemonDirectory,
   InstalledCopyError,
   NO_CURRENT_TARGET,
+  NOTIFICATION_LIBRARY_FILE_NAME,
   currentLinkTargetOf,
   releaseNameOf,
   releasesDirectoryOf,
@@ -111,6 +112,55 @@ async function disposableHome() {
 }
 
 /**
+ A stand-in for the notification library's bytes: the fixture bundles of this file never open it.
+ */
+const LIBRARY_STAND_IN = 'a stand-in for the library file\n';
+
+/**
+ Writes a stand-in library file inside a disposable source folder.
+
+ @param folder - disposable folder holding source files
+
+ @param content - bytes the file holds
+
+ @returns absolute path of the file
+ */
+async function writeLibrary({
+  folder,
+  content = LIBRARY_STAND_IN,
+}: Readonly<{
+  folder: string;
+  content?: string;
+}>,): Promise<string> {
+  /**
+   Path of the stand-in library.
+   */
+  const path = join(
+    folder,
+    `library-${String(content.length,)}.so`,
+  );
+  await writeFile(
+    path,
+    content,
+  );
+  return path;
+}
+
+/**
+ Name of the release that holds a bundle beside the stand-in library.
+
+ @param bundle - text of the bundle
+
+ @returns release folder name
+ */
+function releaseOf(bundle: string,): string {
+  return releaseNameOf({
+    bundle: Buffer.from(bundle,),
+    library: Buffer.from(LIBRARY_STAND_IN,),
+  },);
+}
+
+/**
  A fixture bundle that starts and exits zero.
  */
 const GOOD_BUNDLE = "console.log('fixture-start', ...process.argv.slice(2));\n";
@@ -158,6 +208,17 @@ for (const key of keys) {
     process.exit(5);
   }
 }
+if (!(process.env.DBUS_SESSION_BUS_ADDRESS ?? '').startsWith('unix:path=' + prefix)) {
+  console.error('DBUS_SESSION_BUS_ADDRESS=' + process.env.DBUS_SESSION_BUS_ADDRESS);
+  process.exit(5);
+}
+for (const key of ['XDG_DATA_HOME', 'XDG_CONFIG_HOME']) {
+  const value = process.env[key] ?? '';
+  if (!value.startsWith(prefix)) {
+    console.error(key + '=' + value);
+    process.exit(5);
+  }
+}
 if (process.env.CPU_WATCH_HOOK_RUN_MODE !== 'end') {
   console.error('CPU_WATCH_HOOK_RUN_MODE=' + process.env.CPU_WATCH_HOOK_RUN_MODE);
   process.exit(5);
@@ -189,6 +250,7 @@ await describe({
         const result = await installBuiltDaemonCopy({
           home: home.path,
           bundlePath,
+          libraryPath: await writeLibrary({ folder: work.path, },),
           nodePath: process.execPath,
         },);
         /**
@@ -198,7 +260,7 @@ await describe({
         /**
          Digest the release folder is named by.
          */
-        const expectedName = releaseNameOf(Buffer.from(GOOD_BUNDLE,),);
+        const expectedName = releaseOf(GOOD_BUNDLE,);
         expect(result.releaseName,).toBe(expectedName,);
         expect(result.currentChanged,).toBe(true,);
         expect(result.previousTarget,).toBeUndefined();
@@ -214,7 +276,17 @@ await describe({
          */
         const installedReleases = await readdir(releasesDirectoryOf(daemonDirectory,),);
         expect(installedReleases,).toEqual([expectedName,],);
-        expect(await readdir(result.releaseDirectory,),).toEqual([DAEMON_BUNDLE_FILE_NAME,],);
+        expect((await readdir(result.releaseDirectory,)).toSorted(),).toEqual([
+          DAEMON_BUNDLE_FILE_NAME,
+          NOTIFICATION_LIBRARY_FILE_NAME,
+        ],);
+        expect(await readFile(
+          join(
+            result.releaseDirectory,
+            NOTIFICATION_LIBRARY_FILE_NAME,
+          ),
+          'utf8',
+        ),).toBe(LIBRARY_STAND_IN,);
       },
     },),
     it({
@@ -239,6 +311,7 @@ await describe({
         const first = await installBuiltDaemonCopy({
           home: home.path,
           bundlePath,
+          libraryPath: await writeLibrary({ folder: work.path, },),
           nodePath: process.execPath,
         },);
         /**
@@ -247,6 +320,7 @@ await describe({
         const second = await installBuiltDaemonCopy({
           home: home.path,
           bundlePath,
+          libraryPath: await writeLibrary({ folder: work.path, },),
           nodePath: process.execPath,
         },);
         expect(second.releaseName,).toBe(first.releaseName,);
@@ -258,6 +332,103 @@ await describe({
          */
         const repeatedReleases = await readdir(releasesDirectoryOf(first.daemonDirectory,),);
         expect(repeatedReleases,).toEqual([first.releaseName,],);
+      },
+    },),
+    it({
+      name: 'a library that changed while the watcher did not gets a release of its own, so a running watcher keeps the one it started with',
+      fn: async function changedLibrary() {
+        await using home = await disposableHome();
+        await using work = await mkdtempDisposable(join(
+          scratchRoot(),
+          'claude-cpu-cap-install-source-',
+        ),);
+        /**
+         Path of the source bundle.
+         */
+        const bundlePath = await writeBundle({
+          folder: work.path,
+          name: 'good.mjs',
+          content: GOOD_BUNDLE,
+        },);
+        /**
+         Result of the first install.
+         */
+        const first = await installBuiltDaemonCopy({
+          home: home.path,
+          bundlePath,
+          libraryPath: await writeLibrary({ folder: work.path, },),
+          nodePath: process.execPath,
+        },);
+        /**
+         Result of installing the same watcher beside another library.
+         */
+        const second = await installBuiltDaemonCopy({
+          home: home.path,
+          bundlePath,
+          libraryPath: await writeLibrary({
+            folder: work.path,
+            content: 'another stand-in for the library file\n',
+          },),
+          nodePath: process.execPath,
+        },);
+        expect(second.releaseName,).not.toBe(first.releaseName,);
+        expect(second.currentChanged,).toBe(true,);
+        expect(second.removedReleaseNames,).toEqual([first.releaseName,],);
+        expect(await readFile(
+          join(
+            second.releaseDirectory,
+            NOTIFICATION_LIBRARY_FILE_NAME,
+          ),
+          'utf8',
+        ),).toBe('another stand-in for the library file\n',);
+      },
+    },),
+    it({
+      name: 'a library that cannot be read is reported without creating a release',
+      fn: async function missingLibrary() {
+        await using home = await disposableHome();
+        await using work = await mkdtempDisposable(join(
+          scratchRoot(),
+          'claude-cpu-cap-install-source-',
+        ),);
+        /**
+         Absolute path that has no library file.
+         */
+        const missingLibraryPath = join(
+          work.path,
+          'does-not-exist.so',
+        );
+        /**
+         Error from installing beside the missing library.
+         */
+        const error = await installErrorOf(async function missingLibraryInstall() {
+          await installBuiltDaemonCopy({
+            home: home.path,
+            bundlePath: await writeBundle({
+              folder: work.path,
+              name: 'good.mjs',
+              content: GOOD_BUNDLE,
+            },),
+            libraryPath: missingLibraryPath,
+            nodePath: process.execPath,
+          },);
+        },);
+        expect(error.message,).toContain('cannot read the built notification library',);
+        expect(error.message,).toContain(missingLibraryPath,);
+        /**
+         Releases folder that must not exist.
+         */
+        const releasesPath = join(
+          installedDaemonDirectory(home.path,),
+          'releases',
+        );
+        /**
+         What looking for it ends with.
+         */
+        const lookup = await rejectionOf(async function lookForReleases() {
+          await lstat(releasesPath,);
+        },);
+        expect(lookup,).toBeInstanceOf(Error,);
       },
     },),
     it({
@@ -290,6 +461,7 @@ await describe({
         const first = await installBuiltDaemonCopy({
           home: home.path,
           bundlePath: firstBundle,
+          libraryPath: await writeLibrary({ folder: work.path, },),
           nodePath: process.execPath,
         },);
         /**
@@ -298,6 +470,7 @@ await describe({
         const second = await installBuiltDaemonCopy({
           home: home.path,
           bundlePath: secondBundle,
+          libraryPath: await writeLibrary({ folder: work.path, },),
           nodePath: process.execPath,
         },);
         expect(second.releaseName,).not.toBe(first.releaseName,);
@@ -343,6 +516,7 @@ await describe({
         const good = await installBuiltDaemonCopy({
           home: home.path,
           bundlePath: goodBundle,
+          libraryPath: await writeLibrary({ folder: work.path, },),
           nodePath: process.execPath,
         },);
         /**
@@ -352,6 +526,7 @@ await describe({
           await installBuiltDaemonCopy({
             home: home.path,
             bundlePath: failingBundle,
+            libraryPath: await writeLibrary({ folder: work.path, },),
             nodePath: process.execPath,
           },);
         },);
@@ -394,6 +569,7 @@ await describe({
           await installBuiltDaemonCopy({
             home: home.path,
             bundlePath: failingBundle,
+            libraryPath: await writeLibrary({ folder: work.path, },),
             nodePath: process.execPath,
           },);
         },);
@@ -438,6 +614,7 @@ await describe({
           await installBuiltDaemonCopy({
             home: home.path,
             bundlePath: hangingBundle,
+            libraryPath: await writeLibrary({ folder: work.path, },),
             nodePath: process.execPath,
             probeTimeoutMilliseconds: 100,
           },);
@@ -469,6 +646,7 @@ await describe({
           await installBuiltDaemonCopy({
             home: home.path,
             bundlePath: signalBundle,
+            libraryPath: await writeLibrary({ folder: work.path, },),
             nodePath: process.execPath,
           },);
         },);
@@ -502,6 +680,7 @@ await describe({
           await installBuiltDaemonCopy({
             home: home.path,
             bundlePath: goodBundle,
+            libraryPath: await writeLibrary({ folder: work.path, },),
             nodePath: missingNodePath,
           },);
         },);
@@ -531,6 +710,7 @@ await describe({
           await installBuiltDaemonCopy({
             home: home.path,
             bundlePath: missingBundlePath,
+            libraryPath: await writeLibrary({ folder: work.path, },),
             nodePath: process.execPath,
           },);
         },);
@@ -548,7 +728,7 @@ await describe({
       },
     },),
     it({
-      name: 'runs the start check with every writable path inside a disposable probe folder and the hook run mode end',
+      name: 'runs the start check with every writable path and its bus address inside a disposable probe folder and the hook run mode end',
       fn: async function probePathGuard() {
         await using home = await disposableHome();
         await using work = await mkdtempDisposable(join(
@@ -569,6 +749,7 @@ await describe({
         const result = await installBuiltDaemonCopy({
           home: home.path,
           bundlePath: guardBundle,
+          libraryPath: await writeLibrary({ folder: work.path, },),
           nodePath: process.execPath,
         },);
         expect(result.currentChanged,).toBe(true,);
@@ -611,6 +792,7 @@ await describe({
         const first = await installBuiltDaemonCopy({
           home: home.path,
           bundlePath: firstBundle,
+          libraryPath: await writeLibrary({ folder: work.path, },),
           nodePath: process.execPath,
         },);
         expect(first.previousTarget,).toBeUndefined();
@@ -624,6 +806,7 @@ await describe({
           const second = await installBuiltDaemonCopy({
             home: home.path,
             bundlePath: secondBundle,
+            libraryPath: await writeLibrary({ folder: work.path, },),
             nodePath: process.execPath,
           },);
           await chmod(first.releaseDirectory, 0o755,);

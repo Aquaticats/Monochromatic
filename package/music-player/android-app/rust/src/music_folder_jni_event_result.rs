@@ -124,10 +124,10 @@ fn set_strings<'local>(
 /// gains,
 /// kinds and peaks aligned;
 /// a row without a length or a level gets NaN there.
-fn set_rows<'local>(
+fn set_rows<'local, 'rows>(
     env: &mut Env<'local>,
     object: &JObject<'local>,
-    rows: &[LaunchEntry],
+    rows: impl IntoIterator<Item = &'rows LaunchEntry>,
 ) -> jni::errors::Result<()> {
     let mut paths: Vec<String> = Vec::new();
     let mut durations: Vec<f64> = Vec::new();
@@ -213,6 +213,7 @@ fn set_opened<'local>(
     summary: &OpenSummary,
 ) -> jni::errors::Result<()> {
     set_rows(env, object, &summary.launch_list)?;
+    env.set_field(object, jni_str!("moreFollows"), jni_sig!("Z"), JValue::Bool(summary.more_follows))?;
     env.set_field(object, jni_str!("damagedStart"), jni_sig!("Z"), JValue::Bool(summary.damaged_start))?;
     env.set_field(object, jni_str!("newerFormat"), jni_sig!("Z"), JValue::Bool(summary.newer_format))?;
     if let Some(place) = &summary.last_place {
@@ -252,11 +253,15 @@ pub(crate) fn event_result_object<'local>(
                     // Why:      The log says what the handing over to Kotlin cost.
                     let began: std::time::Instant = std::time::Instant::now();
                     set_opened(env, &object, &summary)?;
-                    tracing::info!(
+                    tracing::debug!(
                         tracks = summary.launch_list.len(),
+                        more_follows = summary.more_follows,
                         ms = began.elapsed().as_millis(),
-                        "handed the music folder's list to Kotlin"
+                        "handed a run of the music folder's list to Kotlin"
                     );
+                    if !summary.more_follows {
+                        tracing::info!("handed the whole music folder's list to Kotlin");
+                    }
                 }
                 Err(problem) => set_problem(env, &object, &problem)?,
             }

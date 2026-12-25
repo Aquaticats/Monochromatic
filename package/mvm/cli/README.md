@@ -171,7 +171,10 @@ and guest agent.
    (spot before standard where spot is cheaper).
    A capacity or quota refusal moves to the next price up within the same kind;
    no offer of the other kind is ever tried;
-   the all-full notification fires only when every offer refused.
+   this workstation is the last offer when only its load passed it over,
+   and the all-full notification fires only when every offer,
+   this workstation included,
+   refused.
    Runs on any platform;
    records which provider each machine went to in `~/.local/share/mvm/provider-records/<name>.json`
    (moved by `MVM_PROVIDER_RECORDS_DIR`),
@@ -503,7 +506,7 @@ with 30 running spot vCPUs in the account,
 a one-vCPU shared create answered
 `Error: concurrency_limit_reached: cpu quota exceeded`.
 So that refusal is not a capacity refusal and mvm asks for no other tier:
-it waits for room and retries the same request on the same tier every second
+it waits for room and retries the same request on the same tier every 20 seconds
 until Beam accepts it or the caller's deadline passes.
 `mvm create`,
 `mvm run` and `mvm run-commit` take `--quota-wait-seconds <SECONDS>`
@@ -523,8 +526,8 @@ No ceiling for shared is written in mvm:
 Beam's own refusal is what tells a size refusal
 apart,
 so a ceiling Beam raises or lowers needs no change here.
-`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the one-second
-quota retry interval and destroy listing poll interval when they hold positive
+`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the 20-second
+quota retry interval and the one-second destroy listing poll interval when they hold positive
 whole numbers,
 for a slow host or a test that supplies its own waits.
 The line a create
@@ -679,7 +682,11 @@ reaches mvm's output.
 
 `mvm run-commit` runs one command line in a checkout of the current worktree's commit on a fresh machine and returns that command's output and exit code.
 It knows nothing of tasks,
-so any shell command line works:
+so any shell command line works.
+A line of several steps goes on after one that fails,
+as in any shell,
+and the exit code is that of the last step:
+join steps with `&&` when a failure is to end the line.
 
 ```sh
 # Run one command line on a fresh machine from the worktree's prepared template
@@ -778,12 +785,16 @@ the preparation installs the locked Android SDK and JDK from `chromapm.lock.json
 checking each archive against the lock's SHA-256 digest,
 and exports `ANDROID_HOME`,
 `ANDROID_SDK_ROOT` and `JAVA_HOME` for the command.
-It also writes a Gradle init script into `init.d` of the machine's Gradle user home,
-on every run:
-repositories that point at Maven Central load from Google's mirror of it,
-with Maven Central as the last repository
-(what it does not cover:
-`src/backend/run-commit/run-commit-gradle-mirror.ts`).
+It also writes the repository's [switch of library sites](../../gradle/switch-library-sites/README.md)
+into `init.d` of the machine's Gradle user home,
+on every run,
+as `switch-library-sites.init.gradle.kts`,
+and removes the script earlier releases wrote there:
+each download from Maven Central is asked of Google's copy first
+and of Maven Central second
+(what it covers and does not,
+and the Gradle releases it is tested with,
+is in that README).
 An Android emulator needs KVM,
 which Beam machines do not offer,
 so a Beam run cannot start one.
@@ -845,6 +856,20 @@ The guest command runs under
 `sudo --non-interactive -- systemd-run --scope --expand-environment=no --slice=workload.slice --property=IOWeight=10 --`,
 the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
+So on Google Cloud the command is root and its checkout lies below `/root`,
+which the login account `ubuntu` may not enter.
+`--pull` therefore reads as root:
+root copies the named file into a folder of `ubuntu`,
+`scp` fetches that copy,
+and the copy is removed.
+When that fails,
+root reads the file over SSH as base64,
+which needs neither `scp` nor room on the machine for a copy.
+When both ways fail,
+the message holds what each answered and what stands at the path on the machine
+(`namei --long` and `ls -l`,
+read as root),
+and the machine is destroyed only after that.
 `mvm --backend gcloud leftovers` names kept template disks,
 and `mvm --backend gcloud destroy --all` reports them as kept templates.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that
@@ -1292,7 +1317,7 @@ repeats all options until one is accepted,
 and says in its waiting line when other options had no place,
 reading the quota through `gcloud quotas info describe` and counting running machines.
 `MVM_GCLOUD_QUOTA_RETRY_MS`,
-`MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the one-second quota retry interval,
+`MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the 20-second quota retry interval,
 the one-second destroy listing poll interval and the two-second SSH readiness
 poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
@@ -1458,8 +1483,16 @@ A create,
 `run-commit` and `sizes` keep the machine types each zone offers for a day
 under mvm's cache folder,
 in `gcloud-machine-types/`,
-so only the first of them in a day waits for them;
+so only the first of them in a day waits for them,
+whichever worktree's build of mvm reads them;
 delete that folder to have the types read anew.
+A list of types that did not arrive whole
+(the command was ended,
+at its deadline of three minutes or by a signal,
+or its JSON stops in the middle)
+is asked for once more before the listing is given up,
+and a message that quotes `gcloud` shows the beginning,
+the end and the length of a long output.
 Under `local-beam-gcloud` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for
@@ -1578,17 +1611,57 @@ usable `/dev/kvm`,
 and the `LXO` probe reads `/proc/stat` twice 250 ms apart,
 `/proc/meminfo` memory and swap,
 `statfs` on the data and worktree filesystems,
-and optional `nvidia-smi` GPU memory and utilization.
-Any measured resource at 60% or more sends the work to Beam,
-and local-only requests (ReactOS,
-`--screen on`,
-`--network none`,
-a local custom template) refuse there instead of reaching a cloud,
-naming the resource and fraction that sent them away.
+optional `nvidia-smi` GPU memory and utilization,
+and how busy the disks below those two filesystems are:
+the share of the time a disk had work to do,
+which `iostat -x` calls `%util`,
+from two reads of `/proc/diskstats` `DISK_BUSY_SAMPLE_INTERVAL_MS` apart,
+taken while the other readings are.
+Which disks lie below a filesystem is told without a privileged command:
+the members of a ZFS pool from the udev database,
+a mapped device from `/sys/class/block/<name>/slaves`,
+the devices of a btrfs filesystem from `/sys/fs/btrfs`,
+and a partition counts as its whole disk.
+A filesystem whose disks cannot be told (tmpfs,
+overlay,
+a network or FUSE mount)
+reads as unknown.
+A drive that serves many requests at once reads 100% busy long before it is at its limit.
+
+A job is passed over for this machine at either of two lines:
+
+- what is in use is at or above `LXO_THRESHOLD_PERCENT`,
+  any measured resource;
+- what is in use plus what the job asks for would pass `LXO_JOB_THRESHOLD_PERCENT`,
+  for processors and memory,
+  with the numbers the local guest or container would be given.
+  A job names no disk busy share and no GPU beforehand,
+  a guest's disk is a thin image and a container is given no disk size,
+  so those are left to the first line.
+
+The refusal is one sentence naming the resource,
+what is in use,
+what the job asks where that decided it,
+and the line.
 The readings are logged with their source;
 missing files and an absent `nvidia-smi` count as not available and unreadable
 ones as unknown,
 and neither alone sends work away.
+
+A machine passed over for its load alone still takes the job when no other place can:
+a `create` or `run-commit` asks every cloud offer without waiting for any,
+and then runs here however full this machine is.
+A cloud refusal that would otherwise stop a `create` (a malformed configuration,
+for one)
+does not stop such a job:
+the price walk ends there and the job runs here.
+Every refusal for a reason other than room is still told to the person in one line.
+A name that is taken stops the job as always.
+A local-only request (ReactOS,
+`--screen on`,
+`--network none`,
+a local custom template) has no other place,
+so it runs here at once.
 
 For `create`,
 Beam offers are called with `quotaWaitSeconds: 0` under the virtual provider,
@@ -1597,15 +1670,18 @@ an account vCPU quota refusal,
 an outage,
 a timeout or an unreadable answer moves to the next priced offer,
 as does a shared-size refusal;
-a name-taken or malformed-config refusal stops the chain.
+a name-taken or malformed-config refusal stops the chain,
+but a malformed config does not stop a job this workstation was passed over for only for its load.
 Google Cloud offers receive the caller's `--quota-wait-seconds`,
-and zero when the caller names none,
+and zero when the caller names none or this workstation was passed over only for its load,
 so a full quota moves to the next priced offer there too.
 For `run-commit` every offer is asked with a quota wait of zero,
 and what a quota refusal does is described under
 [A full provider](#a-full-provider-and-run-commit).
 For `run-commit` the kind filter keeps a container job on container offers:
-this workstation's Podman while `LXO` admits it,
+this workstation's Podman while the `LXO` lines admit the job
+(or last,
+when only its load passed it over),
 then Beam's container sandbox,
 which streams the command's output live from Beam's default Ubuntu image and is removed on success,
 failure or signal;
@@ -1621,12 +1697,25 @@ region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
 When this workstation and every Beam and Google Cloud offer refuse for capacity or full quota,
 for a `create` or a `run-commit`,
-the provider sends one desktop notification through `notify-send`
+the provider posts one desktop notification
 and writes the refusal line into the record,
 including that AWS joins the lineup when the three are all full
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 "AWS joins the lineup when local,
 Beam and Google Cloud are all full").
+The notification goes through
+[`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md)
+on the channel `monochromatic-mvm-no-room-left`,
+which System Settings lists as "No room for a machine";
+it pops up until the person switches its pop-up off there.
+The record also says whether the owner was told,
+and why not.
+A notification that cannot be shown is logged and changes nothing else about the command.
+Posting needs that package's native library,
+which `pants --no-pantsd export-codegen //package/desktop-notification/core:build` compiles with Cargo,
+and which this package's `build` and `watch:build` tasks build too.
+Where the library is missing,
+`mvm` does its work all the same and says why nothing was shown.
 An image one of the three cannot make,
 such as CachyOS on a Beam virtual machine,
 never sends it,

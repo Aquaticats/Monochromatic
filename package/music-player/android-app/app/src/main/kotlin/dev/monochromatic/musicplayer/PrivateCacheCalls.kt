@@ -24,12 +24,16 @@ internal object PrivateCacheCalls {
     var store: (Context, ContentIdentity, TrackFingerprint.CacheMeta, MusicFolderMeasuredLevel) -> Unit =
         ::nativeStore
 
+    /** Has this thread's native reads take turns behind the playing song from now on. */
+    var giveWayOnThisThread: () -> Unit = ::nativeGiveWay
+
     /** Puts the calls into the native library back, after a test replaced them. */
     fun resetForTests() {
         peekOne = ::nativePeekOne
         peekPage = ::nativePeekRows
         warm = ::nativeWarm
         store = ::nativeStore
+        giveWayOnThisThread = ::nativeGiveWay
     }
 }
 
@@ -114,6 +118,11 @@ private fun nativeStore(
         level.measuredPeak,
         level.durationSeconds,
     )
+}
+
+/** Tells the native library that this thread's reads give way. */
+private fun nativeGiveWay() {
+    NativeBridge.nativeGiveWayOnThisThread()
 }
 
 /** Warms one track natively. */

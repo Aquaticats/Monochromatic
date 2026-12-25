@@ -87,8 +87,17 @@ fn snapshot_entry_cases_match_the_committed_fixture() {
         string_list(&fixture["gateSnapshotTarWords"])
     );
     let root: PathBuf = repository_root();
-    let entries: Vec<SnapshotEntry> =
-        rented_snapshot_entries(root.as_path()).expect("rented entries");
+    // Today's list is the manifests' crates, the root files and the sidecar, in that order.
+    let mut expected_today: Vec<SnapshotEntry> =
+        wrapper_snapshot_entries(root.join("package").as_path(), root.as_path());
+    expected_today.extend(repository_root_entries(root.as_path()).expect("root entries"));
+    expected_today.extend(sidecar_entries_of(root.as_path()).expect("sidecar entries"));
+    assert_eq!(
+        rented_snapshot_entries(root.as_path()).expect("rented entries"),
+        expected_today
+    );
+    // The record holds the crates kept by hand when it was made, so they are handed in.
+    let entries: Vec<SnapshotEntry> = recorded_rented_entries(root.as_path());
     let root_text: String = path_text(root.as_path());
     assert_eq!(
         entries_value(entries.as_slice(), Some((root_text.as_str(), "<repo>"))),

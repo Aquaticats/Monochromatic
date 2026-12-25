@@ -42,6 +42,7 @@ import {
   gcloudScpFlagArgs,
   gcloudSshBaseArgs,
   gcloudSshFlagArgs,
+  QUOTED_END_CHARACTERS,
   quotaRefOf,
   roundPrefixOf,
   snapshotNameOf,
@@ -752,6 +753,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('waiting for room on Google Cloud',);
+        expect(result.stdout,).toContain('use --backend local-beam-gcloud',);
         expect(result.stdout,).toContain('Google Cloud accepted mvm-dev',);
         expect(result.stdout,).toContain('Google Cloud',);
         /**
@@ -1389,6 +1391,40 @@ await describe({
         expect(sshCall,).toContain('--ssh-flag=StrictHostKeyChecking=accept-new',);
         expect(sshCall,).not.toContain('--format=json',);
         expect(result.stdout,).not.toContain('blue-example-project',);
+      },
+    },),
+    it({
+      name: 'waits out an IAP refusal that stands in the middle of more output than a message quotes',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose first ssh refuses among long warnings.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            instances: [
+              { machineType: 'n4-highcpu-4', name: 'mvm-dev', status: 'RUNNING', zone: 'northamerica-northeast1-a', },
+            ],
+            sshStdout: 'Linux dev\n',
+            sshTransientFailures: 1,
+            sshTransientNoiseCharacters: QUOTED_END_CHARACTERS + QUOTED_END_CHARACTERS,
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this exec printed.
+         */
+        const result = await runGcloudCli({
+          args: ['exec', 'dev', '--', 'uname -a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('answered through IAP',);
       },
     },),
     it({

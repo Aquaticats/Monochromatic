@@ -19,11 +19,9 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import { maskGcloudText, } from './masking.ts';
 import {
   runGcloud,
   type GcloudAnswer,
-  type GcloudProject,
 } from './runner.ts';
 import {
   GCLOUD_SSH_READY_TIMEOUT_MS,
@@ -89,8 +87,6 @@ export function isIapNotReadyFailure(said: string,): boolean {
 
  @param name - VM name without mvm's prefix, for the waiting line
 
- @param project - project record whose id is masked in the answer's words
-
  @param signal - abort signal that stops the wait
 
  @returns the successful answer, a non-ready answer when the bound passes, or
@@ -102,7 +98,6 @@ export function isIapNotReadyFailure(said: string,): boolean {
    args: ['compute', 'ssh', 'ubuntu@mvm-dev', '--command=true'],
    deadlineMs: 60_000,
    name: 'dev',
-   project,
  });
  ```
  */
@@ -112,7 +107,6 @@ export async function runGcloudWaitingForIap({
   formatJson,
   forwardStdin,
   name,
-  project,
   signal,
 }: {
   readonly args: readonly string[];
@@ -120,7 +114,6 @@ export async function runGcloudWaitingForIap({
   readonly formatJson?: boolean;
   readonly forwardStdin?: boolean;
   readonly name: string;
-  readonly project: GcloudProject;
   readonly signal?: AbortSignal;
 },): Promise<GcloudAnswer> {
   /**
@@ -158,13 +151,10 @@ export async function runGcloudWaitingForIap({
       return answer;
     }
     /**
-     The attempt's own words, masked before matching.
+     The attempt's own words, read only here and never quoted.
      */
-    const said = maskGcloudText({
-      project: project.id,
-      text: `${answer.stderr}${answer.stdout}`.trim(),
-    },);
-    if (!isIapNotReadyFailure(said.toLowerCase(),))
+    const words = `${answer.stderr}${answer.stdout}`.toLowerCase();
+    if (!isIapNotReadyFailure(words,))
       return answer;
     /**
      Milliseconds this wait has spent trying.

@@ -17,6 +17,7 @@ fn current_json_round_trip_preserves_fields() {
         source_root: Some(PathBuf::from("/music/Artist")),
         selected: Some(PathBuf::from("/music/Artist/01.flac")),
         selected_sealed: None,
+        visited_since_the_place: true,
         position_secs: 12.5,
         position_written_at_nanos: Some(1_700_000_000_000_000_000),
         volume: 0.7,

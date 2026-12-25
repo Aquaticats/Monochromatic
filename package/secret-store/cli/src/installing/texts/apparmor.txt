@@ -1,0 +1,9 @@
+# Made by "secret install".
+# This system allows a network of its own only to programs that are named here.
+# "secret run" needs one. Nothing else about the command is changed by this.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile secret-store {COMMAND} flags=(unconfined) {
+  userns,
+}

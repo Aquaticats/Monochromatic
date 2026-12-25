@@ -1058,6 +1058,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "core_maths"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77745e017f5edba1a9c1d854f6f3a52dac8a12dd5af5d2f54aecf61e43d80d30"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "coreaudio-rs"
 version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2565,6 +2574,7 @@ version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "61b195dc605f81aa181bec9b3bd14e26cc71b903e4644f6af578ca9772c7a710"
 dependencies = [
+ "core_maths",
  "icu_collections",
  "icu_locale_fallback",
  "icu_provider",
@@ -3189,6 +3199,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-common-folder"
+version = "0.1.0"
+
+[[package]]
 name = "monochromatic-debounced-folder-watch"
 version = "0.1.0"
 dependencies = [
@@ -3335,6 +3349,7 @@ version = "0.1.21"
 dependencies = [
  "anyhow",
  "arboard",
+ "block2 0.6.2",
  "clap",
  "cpal",
  "directories",
@@ -3343,7 +3358,9 @@ dependencies = [
  "i-slint-backend-winit",
  "i-slint-core",
  "icu_provider",
+ "icu_segmenter",
  "libc",
+ "monochromatic-common-folder",
  "monochromatic-debounced-folder-watch",
  "monochromatic-desktop-notification",
  "monochromatic-drive-answer",
@@ -3354,6 +3371,8 @@ dependencies = [
  "monochromatic-mounted-volumes",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "opus",
  "paired-text",
  "pipewire",
@@ -6391,6 +6410,7 @@ version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
 dependencies = [
+ "getrandom",
  "js-sys",
  "serde_core",
  "wasm-bindgen",

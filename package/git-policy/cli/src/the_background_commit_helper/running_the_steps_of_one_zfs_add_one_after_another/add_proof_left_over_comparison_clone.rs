@@ -41,6 +41,9 @@ use super::add_proof_compare_clone_cleanup::clean_up_compare_clone;
 /// import { compareCloneName } from './add_proof_compare_clone_record';
 /// ```
 use super::add_proof_compare_clone_record::compare_clone_name;
+/// The folder that holds what is left,
+/// named beside the other names the record folder holds.
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::LEFT_OVER_FOLDER;
 /// Import the line said at once.
 /// What:
 ///  `say` writes one line to standard error.
@@ -114,10 +117,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The folder below the record folder that holds what is left for the service,
-/// one folder for each add.
-pub(crate) const LEFT_OVER_FOLDER: &str = "left-over-comparisons";
 
 /// What:
 ///  Move what one add's second clone needs for its removal into a folder of its own.

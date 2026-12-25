@@ -69,6 +69,9 @@ Wide windows show the folder list and the transport deck on one side,
 and the selected folder's tracks on the other.
 Each pane scrolls on its own,
 and the folder list carries a rail that jumps by letter.
+In a short window,
+where the deck would leave less than two track rows in view above it,
+a round button stands in its place and opens the deck over the list.
 
 #### The library window
 
@@ -522,6 +525,15 @@ the two template texts,
 and the Auto-play on select setting,
 but not the queue,
 so a relaunch rebuilds the queue from disk.
+
+On the desktop,
+songs you open from a file manager (or name on the command line) open the folder that holds them all,
+with the first one selected.
+Whether it plays follows "Auto-play on select".
+This is a visit:
+your next start shows the folder you chose with "Open folder",
+where you stopped in it.
+[The desktop app's README](desktop-app/README.md#songs-and-folders-opened-from-outside) says the rest.
 
 An Android library is either a selected Storage Access Framework tree or the device-wide MediaStore collection.
 The selected tree is recursive.

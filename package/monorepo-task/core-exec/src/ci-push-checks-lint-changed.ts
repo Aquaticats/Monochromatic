@@ -2,7 +2,8 @@
 
 /**
  The lint check of `.github/workflows/push-checks.yml`: the repository linter over the static files of the check's range,
- then zizmor over `.github/` when the range changed something there.
+ or over the whole tree when the range changes what the linter reports on unchanged files, then zizmor over `.github/` when
+ the range changed something there.
 
  The selection, the Git read and the linter call are `ci-push-checks-lint-files.ts` beside this file; this entry reads the
  plan's `SINCE` value, which the workflow gives the step as an environment variable, and turns the selection's status into

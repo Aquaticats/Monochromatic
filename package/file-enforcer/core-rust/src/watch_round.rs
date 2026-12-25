@@ -350,7 +350,7 @@ pub(crate) fn cycle(
     last_written: &mut BTreeMap<String, Observed>,
     cache: &Mutex<WatchCache>,
 ) {
-    notifier.finish();
+    notifier.finish(sink);
     if !changed.is_empty() {
         // What: Lock the shared watch cache and drop the facts a changed path may have invalidated.
         // Why: A same-tick write can keep its metadata stamp, so an event is what proves the path needs a fresh read.

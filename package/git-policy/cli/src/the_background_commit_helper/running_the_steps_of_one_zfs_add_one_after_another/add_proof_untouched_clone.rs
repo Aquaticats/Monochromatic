@@ -12,6 +12,9 @@
 //!  when a mount frees files that were removed while a program held them open at the snapshot,
 //!  so a higher value only asks the next question:
 //!  did any entry's change time move since the copy was made?
+//!  The pool is asked for the objects it rewrote since the copy's origin snapshot,
+//!  where the account may ask that,
+//!  and every entry is walked where it may not.
 //!  A settle that finds none destroys the copy with no second copy to compare.
 //!  Any other answer goes the way of the frozen proof,
 //!  which compares,
@@ -23,7 +26,23 @@
 //! const answer = unmountACloneNobodyWroteInto(place, record); // 'untouched' | 'prove-it' | 'held'
 //! ```
 
-use super::add_proof_change_times_since_made::no_entry_changed_since_it_was_made;
+/// Import the two ways of showing a mounted copy untouched.
+/// What:
+///  `show_the_mounted_copy_untouched` asks the pool or walks the copy,
+///  `why_it_changed_since_it_was_shown` asks once more after the unmount,
+///  and `Shown` is what the first leaves for the second.
+/// Why:
+///  A copy that counts more written space than when it was made needs one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showTheMountedCopyUntouched, whyItChangedSinceItWasShown, type Shown } from './add_proof_shown_untouched';
+/// ```
+use super::add_proof_shown_untouched::{
+    Shown,
+    show_the_mounted_copy_untouched,
+    why_it_changed_since_it_was_shown,
+};
 use super::add_proof_clone_written_record::{
     ReadsWrittenSpace,
     say,
@@ -34,10 +53,6 @@ use super::add_proof_shared_by_the_settle_and_the_comparison::{
     sync_the_folder,
 };
 use super::add_proof_objects::TheProofPlace;
-use super::add_proof_writes_after_the_comparison::{
-    LateChange,
-    WritesAfterTheComparison,
-};
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     a_mount_is_asked_for,
@@ -205,8 +220,8 @@ fn ask_and_unmount(
         );
         return Ok((AsItWasMade::ProveIt, lines));
     }
-    // The watch a walk of the change times left, when one was needed.
-    let mut watched: Option<WritesAfterTheComparison> = None;
+    // What a copy that counts more written space was shown untouched by.
+    let mut shown: Option<Shown> = None;
     if mounted {
         // Pages written through `mmap` move their file's times and take their space only once written out.
         if let Err(reason) = sync_the_folder(place.destination) {
@@ -219,8 +234,8 @@ fn ask_and_unmount(
             Err(reason) => return Ok((compare_after_all(place.slot, reason.as_str()), lines)),
         };
         if counted != made_with {
-            match no_entry_changed_since_it_was_made(place, record) {
-                Ok(watch) => watched = Some(watch),
+            match show_the_mounted_copy_untouched(place, record) {
+                Ok(found) => shown = Some(found),
                 Err(reason) => return Ok((compare_after_all(place.slot, reason.as_str()), lines)),
             }
         }
@@ -233,21 +248,13 @@ fn ask_and_unmount(
         }
     }
     hold_at(HOLD_AFTER_THE_UNMOUNT_STEP)?;
-    // Where a walk read the change times, its watch holds every change made since, a write through a mapping
-    // included: the mapping's last release reports the file closed after writing. Elsewhere the value
-    // recorded when the copy was made has to stand.
-    match watched {
-        Some(watch) => {
-            let late: Option<LateChange> = watch
-                .what_changed_since_it_was_armed()
-                .map_err(StepRefusal::refused)?;
-            if let Some(change) = late {
-                let path: String = match change.path {
-                    Some(path) => String::from_utf8_lossy(path.as_slice()).into_owned(),
-                    None => String::from("the copy's own folder"),
-                };
-                let reason: String =
-                    format!("`{path}` was changed while the copy's change times were read");
+    // No writer is left after the unmount, so each way asks once more about what happened before it. Where the
+    // written space was enough, the value recorded when the copy was made has to stand.
+    match shown {
+        Some(found) => {
+            let changed: Option<String> =
+                why_it_changed_since_it_was_shown(found, record).map_err(StepRefusal::refused)?;
+            if let Some(reason) = changed {
                 return Ok((compare_after_all(place.slot, reason.as_str()), lines));
             }
         }
