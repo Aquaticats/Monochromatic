@@ -4,6 +4,8 @@
 2026-12-24).
 No owner has accepted,
 rejected or edited this record yet.
+A reviewer of another model vendor read it on 2026-12-25 and ran the harness;
+its findings are worked in.
 
 A page with the applications table (**Applications**,
 or the stock **Overview**) keeps a list of control groups,
@@ -85,7 +87,7 @@ The destructor [cancels the read it remembers][cgroup-destroy],
 and [the remembered pointer is cleared only when an answer arrives][cgroup-request]:
 
 ```cpp
-// processcore/cgroup.cpp:73, :86, :122, :149
+// processcore/cgroup.cpp:74, :86, :122, :149
 if (!pidFile.open(QFile::ReadOnly | QIODevice::Text)) {
     return;                                  // no answer is ever posted
 }
@@ -109,7 +111,8 @@ void CGroup::setPids(const QList<pid_t> &pids)
 ```
 
 Qt's thread pool [deletes a reader after its `run()` returns][qt-delete].
-That leaves two uses of freed memory.
+That leaves two uses of freed memory that the harness shows,
+and a third that only the code shows.
 
 ### An answer already posted runs on a deleted group
 
@@ -147,10 +150,29 @@ When a later round deletes the group,
 `cancel()` writes one byte into freed memory.
 The same write happens when the reader has posted and the answer is still waiting.
 This needs no special timing of rounds.
-It came in with the fix:
+
+A group is also destroyed outside a round:
+the root group when the model goes away or [gets another root][model-root],
+and on `master` [every remaining group when the model goes away][master-teardown].
+Their destructors cancel the remembered reader in the same way,
+so closing the page can make the same write.
+This was read and not run:
+the harness ends with `_exit`,
+which skips those destructors.
+
+The write came in with the fix:
 the same program built from 6.7.6 sources,
 which lack it,
 shows no such write.
+
+### A reader can post to a model that is being destroyed
+
+`run()` tests `m_context` on the pool thread and then hands the bare pointer to `invokeMethod`.
+If the thread that owns the model destroys it between those two,
+the call uses a freed object.
+This was read and not run,
+no recorded crash points at it,
+and the proposed patch leaves it as it is.
 
 ### Earlier readings that are wrong
 
@@ -334,6 +356,12 @@ sh run.sh libksysguard
 
 `run.sh` starts three transient scopes named `crashdemo-*` under `crashdemo.slice` (set `SLICE` for another),
 each holding one `sleep` that ends by itself after a minute.
+The slice must hold no other control group:
+the count of delivered process lists covers the whole slice,
+and a run in a shared slice printed 90,
+88 and 88 in place of the recorded 2,
+0 and 0,
+with the same AddressSanitizer reports.
 
 Output on 6.8.4 as released:
 
@@ -592,7 +620,8 @@ the trace does not say which.
 
 ### Proposed fix
 
-[The patch][patch] drops the stored reader pointer.
+[The patch][patch] removes the two uses the harness shows.
+It drops the stored reader pointer.
 Each group owns a flag shared with every request it started;
 the destructor sets it,
 and the queued answer reads it again on the model's thread,
@@ -748,8 +777,10 @@ Checked on 2026-12-24.
   Look again on the day of posting.
 
 The duplicate is bug 502879,
-so the report is a comment there,
+so a report would be a comment there,
 not a new bug.
+Whether to post it is the poster's decision and risk;
+see "Recommendation".
 
 ### The six constraints
 
@@ -807,21 +838,31 @@ not a new bug.
 
 ### Recommendation
 
-All six constraints hold,
-so a comment on bug 502879 and a merge request with the patch are recommended.
+None yet.
+The six constraints hold,
+but the evidence lacks what a recommendation needs:
+
+- The library's own build and whole test run,
+  which need `extra-cmake-modules` here,
+  or a container that has it.
+- A public reproduction repository whose CI run fails on the asserting step.
+  Nothing may be posted from this work.
+- A run in which the patch stops the crash of the real program,
+  against an unpatched run that crashes.
+  Without it,
+  say in any report that this was not shown.
+
 Filing is the poster's decision,
 and it puts the poster's own account in front of maintainers:
 a report judged careless or machine-written can be closed and remembered.
-Write both in your own words;
-the drafts give the facts,
-they are not for pasting.
-A reviewer may ask for what this record lacks:
-the library's own build and whole test run.
+Both drafts are therefore marked do not file as-is.
+They give the facts,
+to be written again in the poster's own words.
 Only the poster can do these:
 say whether to set the bug to reopened,
 and sign in to `invent.kde.org`.
 
-### Draft comment for bug 502879
+### Draft comment for bug 502879, do not file as-is
 
 Attach `uaf.cpp` and `run.sh`.
 
@@ -863,7 +904,7 @@ They fail on v6.8.4 and on master 8960db911d (both built against the installed 6
 and pass with the change in my merge request.
 ~~~
 
-### Draft merge request description
+### Draft merge request description, do not file as-is
 
 Target `master`,
 then backport to `Plasma/6.8`.
