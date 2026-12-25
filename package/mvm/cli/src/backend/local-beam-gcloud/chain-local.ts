@@ -129,6 +129,8 @@ export async function localOnlyReason({
 },): Promise<string> {
   if (image === 'reactos')
     return 'the ReactOS image is installed only on this machine';
+  if ((image !== undefined) && isWindowsImage(image,))
+    return `the ${image} image is installed only on this machine`;
   if (screen === 'on')
     return '--screen on gives a local guest a video card no cloud machine has';
   if (network === 'none')
