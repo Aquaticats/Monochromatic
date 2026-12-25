@@ -549,6 +549,7 @@ fn the_attribute_triples_of_git_become_the_rules_of_one_path() {
             crlf: TextAttribute::Set,
             eol: EolAttribute::Crlf,
             filter: true,
+            large_file_filter: true,
             ident: true,
             encoding: true
         }
@@ -558,6 +559,7 @@ fn the_attribute_triples_of_git_become_the_rules_of_one_path() {
         crlf: TextAttribute::Input,
         eol: EolAttribute::Crlf,
         filter: true,
+        large_file_filter: true,
         ident: true,
         encoding: true,
     };
@@ -574,8 +576,55 @@ fn the_attribute_triples_of_git_become_the_rules_of_one_path() {
             crlf: TextAttribute::Unset,
             eol: EolAttribute::Unspecified,
             filter: false,
+            large_file_filter: false,
             ident: false,
             encoding: false
         }
+    );
+}
+
+/// The large file filter stands alone only where no other rule of the path converts its bytes:
+/// each other rule,
+/// another filter's name and no filter at all answer no.
+#[test]
+fn only_the_large_file_filter_alone_lets_a_held_file_stand() {
+    let rules = rules_of(&[]);
+    let alone = PathAttributes {
+        filter: true,
+        large_file_filter: true,
+        text: TextAttribute::Unset,
+        ..PathAttributes::default()
+    };
+    assert!(only_the_large_file_filter_converts(&alone, &rules));
+    for held in [
+        PathAttributes {
+            large_file_filter: false,
+            ..alone.clone()
+        },
+        PathAttributes {
+            ident: true,
+            ..alone.clone()
+        },
+        PathAttributes {
+            encoding: true,
+            ..alone.clone()
+        },
+        PathAttributes {
+            text: TextAttribute::Other,
+            ..alone.clone()
+        },
+        PathAttributes {
+            eol: EolAttribute::Crlf,
+            ..alone.clone()
+        },
+    ] {
+        assert!(
+            !only_the_large_file_filter_converts(&held, &rules),
+            "{held:?}"
+        );
+    }
+    assert!(
+        !only_the_large_file_filter_converts(&alone, &rules_of(&[("core.autocrlf", Some("true"))])),
+        "an unset text attribute is read the careful way, so core.autocrlf sends the path to Git"
     );
 }

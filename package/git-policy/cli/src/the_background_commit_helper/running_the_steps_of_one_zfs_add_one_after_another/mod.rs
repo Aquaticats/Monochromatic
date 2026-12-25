@@ -43,12 +43,16 @@
 //! - `add_proof_keep_tree_after_a_late_write.rs`:
 //!   keeping the tree mounted again when the watch finds a change,
 //!   and naming the path or the reason.
-//! - `add_fill_conversion_write.rs`:
-//!   the paths a `.gitattributes` rule reaches,
-//!   written through Git's own conversion.
 //! - `add_fill_post_restore_check.rs`:
 //!   every path the restore wrote,
 //!   compared with the entry Git recorded for it.
+//! - `add_fill_large_files_settings_that_leave_them_alone.rs`:
+//!   whether the new worktree's settings let Git LFS write a large file's whole content.
+//! - `add_fill_large_files_the_clone_already_holds.rs`:
+//!   the large files the conversion write leaves alone because the clone holds them as Git would write them.
+//! - `add_fill_conversion_write.rs`:
+//!   the paths a `.gitattributes` rule reaches,
+//!   written through Git's own conversion.
 //! - `add_fill_restore.rs`:
 //!   whether the restore still runs,
 //!   the reset of the clone,
@@ -181,6 +185,12 @@ pub mod add_fill;
 
 /// The leave-out's trash and its record.
 pub mod add_fill_leave_outs;
+
+/// The settings under which Git LFS writes a large file's whole content.
+mod add_fill_large_files_settings_that_leave_them_alone;
+
+/// The large files the conversion write leaves alone.
+mod add_fill_large_files_the_clone_already_holds;
 
 /// The fill's conversion write.
 pub mod add_fill_conversion_write;

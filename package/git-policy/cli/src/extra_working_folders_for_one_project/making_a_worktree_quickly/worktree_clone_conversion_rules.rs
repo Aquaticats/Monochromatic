@@ -289,6 +289,9 @@ pub struct PathAttributes {
     pub eol: EolAttribute,
     /// Whether a `filter` attribute selects a program.
     pub filter: bool,
+    /// Whether that program is the one named `lfs`,
+    /// the large file store's filter.
+    pub large_file_filter: bool,
     /// Whether `ident` is set.
     pub ident: bool,
     /// Whether `working-tree-encoding` is set.
@@ -367,6 +370,30 @@ pub fn decide(
         )),
         None => FenceVerdict::WriteThroughGit(String::from("the tree lists no blob for it")),
     };
+}
+
+/// What:
+///  Whether the large file filter is the only thing that converts a path's bytes on the way out.
+/// Why:
+///   The ZFS add leaves alone a large file the clone holds,
+/// which is sound only where Git's checkout would write the filter's own output:
+/// a line-ending rule,
+///  an encoding or `ident` runs before the filter and changes what it reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const onlyLargeFileFilter = (attributes, rules) => attributes.largeFileFilter && !converting && outputEnding(actionOf(attributes)) !== 'crlf';
+/// ```
+pub(crate) fn only_the_large_file_filter_converts(
+    attributes: &PathAttributes,
+    rules: &ConversionRules,
+) -> bool {
+    return attributes.large_file_filter
+        && !attributes.encoding
+        && !attributes.ident
+        && attributes.text != TextAttribute::Other
+        && rules.output_ending(rules.action_of(attributes.text, attributes.crlf, attributes.eol))
+            != OutputEnding::Crlf;
 }
 
 /// What:
@@ -450,7 +477,7 @@ pub fn checkout_converts(
 /// ```ts
 /// const lastValue = (entries, key) => entries.findLast((entry) => entry.key === key);
 /// ```
-fn last_value<'entries>(
+pub(crate) fn last_value<'entries>(
     entries: &'entries [ConfigEntry],
     key: &str,
 ) -> Option<Option<&'entries [u8]>> {
@@ -504,6 +531,10 @@ pub fn conversion_rules_from_config(entries: &[ConfigEntry]) -> ConversionRules 
         core_eol,
     };
 }
+
+/// The name of the large file store's filter,
+/// as an attributes line names it (`filter=lfs`).
+const LARGE_FILE_FILTER: &[u8] = b"lfs";
 
 /// The value bytes `git check-attr` gives an unset attribute.
 const UNSET_VALUE: &[u8] = b"unset";
@@ -561,6 +592,7 @@ pub fn apply_attribute(
         b"filter" => {
             // A value, `set` or `unset`: `set` names no program Git runs, so only a name selects one.
             attributes.filter = value != UNSET_VALUE && value != SET_VALUE;
+            attributes.large_file_filter = value == LARGE_FILE_FILTER;
         }
         b"ident" => {
             attributes.ident = value == SET_VALUE;
