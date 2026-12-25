@@ -43,17 +43,18 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T12:50-05:00.
+as of 2026-12-25T13:25-05:00.
 
 With a writer:
 
 - `build/multi-a-test-task-builds-what-its-tests-read`:
   112 of 140 packages whose unit tests read their own built files do not build them first,
   so outside CI a test can judge an older build and be green or red for it.
-- `refactor/cargo-shadow-cli-two-files-under-the-length-limit`
-  and `refactor/file-enforcer-core-rust-the-shell-path-kind-under-the-length-limit`.
-- `fix/test-harness-core-expect-the-growth-check-measures-again-before-it-fails`:
-  the TypeScript sibling of the Rust growth check.
+  With the change a test after a changed source builds first,
+  and a second call with nothing changed takes 2 s from the cache for 33
+  (measured on 2026-12-25 on `package/async-time/core`).
+  Its guard is being brought under the linter's rules.
+- `refactor/cargo-shadow-cli-two-files-under-the-length-limit`.
 - `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
   growth tests for four lint plugins,
   which found four rules that read the whole file again for every statement.
@@ -62,8 +63,8 @@ With a writer:
   The tests are being changed to time Oxlint itself instead of a copy of its lookups.
 - `test/multi-the-time-of-each-small-library-grows-with-its-work`:
   growth tests for eight small libraries and three mends;
-  they went over their bound when they ran beside each other,
-  and wait for the check that measures a second time.
+  they went over their bound when they ran beside each other;
+  a writer makes them hold on GitHub with the check that measures a second time.
 - speed tests for twelve commands in TypeScript,
   five in Rust,
   our own linter and the engine of the scanner,
@@ -138,7 +139,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     the exceptions wait for the owner);
   - findings of the repository's linter in Rust files,
     most of them files over 300 lines of code:
-    those of `cargo-shadow` and `file-enforcer` have a writer here,
+    those of `cargo-shadow` have a writer here,
     those of `chromapm` and the Git wrapper are with the session that owns them,
     those of the music player and of `opened-files` are mended on `main` since 2026-12-25T12:01-05:00;
   - the tests of `mvm/cli`,
