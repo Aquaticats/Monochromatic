@@ -37,6 +37,10 @@ export type DescriptorContext = {
    */
   readonly effectiveConcurrency: number;
   /**
+   Set for every child of a suite's second and later runs, so the file's count holds each test once.
+   */
+  readonly isRepeat?: true;
+  /**
    Composed tagged logger from the parent suite. A child wraps this
    with its own name so the resulting tag chain reads root-first
    (e.g. `[outer] [inner] [test-name]`). Unset at the root entry

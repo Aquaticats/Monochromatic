@@ -193,14 +193,14 @@ await describe({
         },),
 
         it({
-          name: 'node exec runs the file through the locked node binary',
+          name: 'node exec runs the file through the locked node binary, with the preload that fails a file which ran no test',
           fn: async () => {
             const cmd = runtimeExecCommand({
               runtime: 'node',
               filePath: '/workspace/test.ts',
             },);
 
-            expect(cmd,).toBe("$HOME/node/bin/node '/workspace/test.ts'",);
+            expect(cmd,).toBe("$HOME/node/bin/node --import=/workspace/package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts '/workspace/test.ts'",);
           },
         },),
 

@@ -555,16 +555,23 @@ pub enum Command {
     ///      `OpenPath { ... }` the folder or file the command line named.
     /// Why:
     ///       Telling a folder from a file asks the drive.
+    ///  The saved settings come with it,
+    ///  as with a restore:
+    ///  without them a quit would save the player's defaults over them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "openPath"; path: string; play: boolean }
+    /// { kind: "openPath"; path: string; play: boolean; volume: number; playbackMode: PlaybackMode }
     /// ```
     OpenPath {
         /// What was named.
         path: std::path::PathBuf,
         /// Whether to start playing.
         play: bool,
+        /// Saved volume.
+        volume: f32,
+        /// Saved playback mode.
+        playback_mode: PlaybackMode,
     },
     /// What:
     ///      `Quit` a fieldless variant.

@@ -1,0 +1,11 @@
+// Throwaway go-between. The system hands it the connection when something needs it; it stops after five quiet seconds.
+import http from 'node:http'; import https from 'node:https'; import net from 'node:net'; import tls from 'node:tls'; import { readFileSync } from 'node:fs';
+const D = '/home/recorder/.config/secret/', real = n => readFileSync(D + 'secrets/' + n, 'utf8').trim(), rules = () => JSON.parse(readFileSync(D + 'rules.jsonc', 'utf8')).secrets, c = f => readFileSync('/opt/secret/c/' + f);
+const forHost = h => Object.entries(rules()).filter(([, r]) => r.goesTo.some(p => new RegExp('^(?:' + p + ')$').test(h))).map(([n]) => n); let open = 0, last = Date.now();
+setInterval(() => { if (open === 0 && Date.now() - last > 5000) process.exit(0); }, 200);
+const inner = http.createServer((q, s) => { const host = q.socket.wantedHost, swap = t => forHost(host).reduce((x, n) => x.replaceAll('stand-in-for-' + n, () => real(n)), String(t));
+  const up = https.request({ host, port: 443, method: q.method, path: swap(q.url), headers: Object.fromEntries(Object.entries(q.headers).map(([k, v]) => [k, swap(v)])), ca: c('real-ca.crt') }, r => { s.writeHead(r.statusCode, r.headers); r.pipe(s); }); up.on('error', e => { s.writeHead(502); s.end(e.message); }); q.pipe(up); });
+const busy = s => { open++; s.on('close', () => { open--; last = Date.now(); }); s.on('error', () => {}); };
+http.createServer((q, s) => { last = Date.now(); s.setHeader('connection', 'close'); s.end(q.url === '/names' ? Object.entries(rules()).map(([n, r]) => [n, r.goesTo.join(' or '), (r.alsoCalled ?? []).join(',')].join('\t')).join('\n') + '\n' : ''); }).on('connect', (q, sock, head) => { busy(sock); const [host, port] = q.url.split(':'); sock.write('HTTP/1.1 200 OK\r\n\r\n');
+  if (forHost(host).length === 0) { const up = net.connect(port, host, () => { up.write(head); sock.pipe(up).pipe(sock); }); up.on('error', () => sock.destroy()); return; }
+  sock.unshift(head); const t = new tls.TLSSocket(sock, { isServer: true, key: c('local-' + host + '.key'), cert: c('local-' + host + '.crt'), ALPNProtocols: ['http/1.1'] }); t.wantedHost = host; t.on('error', () => {}); inner.emit('connection', t); }).listen({ fd: 3 });

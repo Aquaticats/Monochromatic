@@ -29,7 +29,7 @@ import type { InternalContext, } from './guided-types.ts';
  ```
  */
 export async function hookPreflight({ config, }: InternalContext,): Promise<string> {
-  return await preflight(config,);
+  return await preflight({ config, },);
 }
 
 /**

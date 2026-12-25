@@ -92,6 +92,9 @@ pub enum Scope {
     TrackList,
     /// The player page while the track menu is open.
     Popup,
+    /// Any page while a message with `Undo` is on the screen,
+    ///  with focus outside a text field.
+    UndoOffered,
     /// The player page while the folder picker covers the track list.
     PickerOverlay,
     /// The Search page,
