@@ -11,6 +11,7 @@
 
 import {
   mkdir,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -450,6 +451,16 @@ export async function awsRunCommitCase({
     ),
     repository: RUN_COMMIT_REPOSITORY_DIR,
   },);
+  // The setup phase initializes the checkout itself, so an empty `.git` from
+  // the stand-in would read as an already initialized repository.
+  await rm(
+    join(
+      guest.folder,
+      RUN_COMMIT_REPOSITORY_DIR,
+      '.git',
+    ),
+    { force: true, recursive: true, },
+  );
   /**
    Worktree and pushed commit.
    */
