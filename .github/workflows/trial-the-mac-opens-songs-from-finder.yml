@@ -229,8 +229,8 @@ jobs:
         import pathlib, sys
         path = pathlib.Path(sys.argv[1])
         text = path.read_text()
-        old = '    #[cfg(target_os = "macos")]\n    {\n        return macos::stored_part(path);\n    }'
-        new = '    #[cfg(target_os = "macos")]\n    {\n        return None;\n    }'
+        old = '    #[cfg(any(target_os = "macos", windows))]\n    pub fn stored_names(\n        &mut self,\n        path: &Path,\n    ) -> PathBuf {\n'
+        new = '    #[cfg(any(target_os = "macos", windows))]\n    pub fn stored_names(\n        &mut self,\n        path: &Path,\n    ) -> PathBuf {\n        return path.to_path_buf();\n'
         assert old in text, "the macOS arm was not found"
         path.write_text(text.replace(old, new, 1))
         PY
