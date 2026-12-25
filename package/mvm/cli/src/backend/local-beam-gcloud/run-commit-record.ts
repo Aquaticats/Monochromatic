@@ -7,7 +7,6 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
@@ -105,7 +104,7 @@ export function recordedRunCommitPort({
         state: 'creating',
       },);
       await ctx.records
-        .writeCreating(creating,);
+        .writeReplacing(creating,);
       try {
         /**
          What the provider create answered.
@@ -129,13 +128,8 @@ export function recordedRunCommitPort({
         return created;
       }
       catch (error: unknown) {
-        try {
-          await ctx.records
-            .remove(machineName,);
-        }
-        catch (removeError: unknown) {
-          rl.info(`could not remove the provider record of ${machineName}: ${caughtValueText(removeError,)}`,);
-        }
+        // A failed create may have left a machine behind; the record stays so a
+        // later command of this provider ends it.
         throw error;
       }
     },

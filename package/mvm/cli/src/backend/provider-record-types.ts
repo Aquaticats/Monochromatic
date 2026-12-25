@@ -144,6 +144,11 @@ export type ProviderRecord = {
    */
   readonly owner?: 'run';
   /**
+   Computer the record was written on, so a record of another computer is never
+   acted on here.
+   */
+  readonly computer?: string;
+  /**
    Whether a create is in progress, finished, or left a refusal note.
    */
   readonly state: ProviderRecordState;
@@ -245,7 +250,8 @@ export type ProviderRecordStore = {
   ownerIsAlive: (record: ProviderRecord,) => Promise<boolean>;
   identity: () => Promise<{
     readonly pid: number;
-    readonly processStart: string
+    readonly processStart: string;
+    readonly computer?: string
   }>;
   pathOf: (name: string,) => string;
 };
@@ -391,6 +397,9 @@ export function isProviderRecord(value: unknown,): value is ProviderRecord {
   if (('owner' in value) && (value.owner !== 'run')) {
     return false;
   }
+  if (('computer' in value) && ((typeof value.computer) !== 'string')) {
+    return false;
+  }
   if (
     (value.state !== 'creating') && (value.state !== 'ready')
       && (value.state !== 'refused')
@@ -445,6 +454,8 @@ export function recordText(record: ProviderRecord,): string {
     plain.note = record.note;
   if (record.owner !== undefined)
     plain.owner = record.owner;
+  if (record.computer !== undefined)
+    plain.computer = record.computer;
   return `${JSON.stringify(
     plain,
     null,

@@ -214,6 +214,7 @@ export type {
 } from './backend/run-commit/port.ts';
 export { runCommitWithPorts, } from './backend/run-commit/run-commit-core.ts';
 export * from './backend/run-owned-machines.ts';
+export { computerMark, } from './backend/computer-mark.ts';
 export type { RunCommitOutcome, } from './backend/run-commit/run-commit-outcome.ts';
 export * from './backend/route-failure.ts';
 export * from './backend/local-container-toolchain.ts';

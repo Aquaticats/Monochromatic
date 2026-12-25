@@ -175,6 +175,7 @@ export async function newRecord({
     .identity();
   return {
     attempt: ctx.newAttemptId(),
+    ...((identity.computer === undefined) ? {} : { computer: identity.computer, }),
     createdAt: isoWithOffset(ctx.now(),),
     name,
     pid: identity.pid,

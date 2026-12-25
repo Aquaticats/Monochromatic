@@ -431,6 +431,7 @@ export async function ephemeralRun(
        */
       const record: ProviderRecord = {
         attempt: name,
+        ...(identity.computer === undefined ? {} : { computer: identity.computer, }),
         createdAt: isoWithOffset(new Date(),),
         name,
         owner: 'run',
@@ -476,14 +477,8 @@ export async function ephemeralRun(
       return made;
     }
     catch (error: unknown) {
-      if (owned.store !== undefined) {
-        try {
-          await owned.store.remove(name,);
-        }
-        catch (removeError: unknown) {
-          rl.info(`could not remove the provider record of ${name}: ${caughtValueText(removeError,)}`,);
-        }
-      }
+      // A failed create or clone may have left a machine behind; the record
+      // stays so a later command of this provider ends it.
       throw error;
     }
   })();

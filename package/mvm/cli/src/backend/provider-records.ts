@@ -20,6 +20,7 @@
 
 import { join, } from 'node:path';
 
+import { computerMark, } from './computer-mark.ts';
 import { DEFAULT_RECORD_IO, } from './provider-record-io.ts';
 import {
   isProviderRecord,
@@ -203,13 +204,15 @@ export function createProviderRecordStore({
     dir,
     async identity(): Promise<{
       readonly pid: number;
-      readonly processStart: string
+      readonly processStart: string;
+      readonly computer: string
     }> {
       /**
        Start time of this process, or empty text when the platform has no `/proc`.
        */
       const start = await io.processStartOf(process.pid,);
       return {
+        computer: await computerMark(),
         pid: process.pid,
         processStart: start.found ? start.start : '',
       };

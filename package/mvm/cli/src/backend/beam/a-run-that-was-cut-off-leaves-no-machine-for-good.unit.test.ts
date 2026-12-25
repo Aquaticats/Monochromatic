@@ -35,6 +35,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
+  computerMark,
   createProviderRecordStore,
   PROVIDER_RECORD_VERSION,
 } from '../../../dist/final/node/index.mjs';
@@ -362,6 +363,7 @@ async function plantRecord({
     ),
     `${JSON.stringify({
       attempt: 'planted',
+      computer: await computerMark(),
       createdAt: '2026-12-25T02:07:02-05:00',
       name,
       pid,

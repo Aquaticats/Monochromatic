@@ -72,13 +72,6 @@ export function ownedRunRecordPort({
   readonly provider: RecordProviderName;
   readonly records?: ProviderRecordStore;
 },): RunCommitPort {
-  /**
-   Logger scoped to this port's record writes.
-   */
-  const rl = tagged({
-    tag: ownedRunRecordPort.name,
-    l,
-  },);
   return {
     ...port,
     async createMachine(request,): Promise<CreatedMachine> {
@@ -91,6 +84,7 @@ export function ownedRunRecordPort({
        */
       const creating: ProviderRecord = {
         attempt: randomUUID(),
+        ...(identity.computer === undefined ? {} : { computer: identity.computer, }),
         createdAt: isoWithOffset(new Date(),),
         name: request.name,
         owner: 'run',
@@ -121,12 +115,9 @@ export function ownedRunRecordPort({
         return created;
       }
       catch (error: unknown) {
-        try {
-          await records.remove(request.name,);
-        }
-        catch (removeError: unknown) {
-          rl.info(`could not remove the provider record of ${request.name}: ${caughtValueText(removeError,)}`,);
-        }
+        // A failed create may have left a machine behind; the record stays so a
+        // later command of this provider ends it. A create that left none is
+        // removed by the next command's sweep of stale records.
         throw error;
       }
     },
@@ -188,6 +179,18 @@ export async function sweepEndedRunMachines({
   if (relevant.length === 0)
     return;
   /**
+   Mark of this computer, so a record copied from another computer is skipped.
+   */
+  const computer = await records.identity();
+  /**
+   Records written on this computer and not another.
+   */
+  const onThisComputer = relevant.filter(function here(record,) {
+    return (record.computer ?? '') === (computer.computer ?? '');
+  },);
+  if (onThisComputer.length === 0)
+    return;
+  /**
    Machines the provider lists now.
    */
   let machines: Awaited<ReturnType<Backend['list']>>;
@@ -200,7 +203,7 @@ export async function sweepEndedRunMachines({
     );
     return;
   }
-  for (const record of relevant) {
+  for (const record of onThisComputer) {
     // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
     if (await records.ownerIsAlive(record,))
       continue;
