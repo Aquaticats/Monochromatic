@@ -465,6 +465,7 @@ fn made_at_in_line(oldest: &[u8]) -> Option<String> {
 /// ```ts
 /// branchMadeAt(commonDir, 'refs/heads/feature') // 'dfc6c4e...' | undefined
 /// ```
+#[cfg(test)]
 pub(crate) fn branch_made_at(
     common_dir: &Path,
     reference: &str,
@@ -517,6 +518,7 @@ fn created_from_in_line(oldest: &[u8]) -> Option<String> {
 /// ```ts
 /// branchCreatedFrom(commonDir, 'refs/heads/feature') // 'integration' | undefined
 /// ```
+#[cfg(test)]
 pub(crate) fn branch_created_from(
     common_dir: &Path,
     reference: &str,
@@ -581,6 +583,7 @@ fn moved_between(line: &[u8]) -> Option<(&[u8], &[u8])> {
 /// ```ts
 /// branchMovedOnto(commonDir, 'refs/heads/main', 'dfc6c4e...', undefined) // true when main's own reflog moved there
 /// ```
+#[cfg(test)]
 pub(crate) fn branch_moved_onto(
     common_dir: &Path,
     reference: &str,
