@@ -9,8 +9,9 @@ the Git wrapper and its dependencies,
 the Pi driver and plugins,
 `chromapm` and the Cargo,
 pnpm and search shadows.
-Include Windows guests.
-Native Windows and Mac work and separate owner holds stay outside the assignment.
+Include Windows guests,
+and since 2026-12-25 the owner's Windows and Mac computers as hosts of `mvm`.
+Separate owner holds stay outside the assignment.
 The [original wrapper responsibility][original-scope] continues.
 
 [ownership]: ../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md
