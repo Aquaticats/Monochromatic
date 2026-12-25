@@ -21,6 +21,11 @@ export type ObservedPiRun = {
   readonly isRunning: () => boolean;
   readonly settledCount: () => number;
   readonly turnCount: () => number;
+
+  /**
+   How many turns Pi started other than its own automatic retry attempts after a rate limit.
+   */
+  readonly turnsWithoutPiRetries: () => number;
   readonly lastAssistantText: () => string;
 
   /**

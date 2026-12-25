@@ -172,7 +172,7 @@ async function injectLoad(path: string): Promise<void> {
       'utf8',
     ),
     oldText: '    if builtin_rules {',
-    newText: '    if native_path.file_name() == Some(std::ffi::OsStr::new("fixture-load-panic")) { panic!("SYNTHETIC_PRIVATE_PARTIAL_RULES"); }\n    if builtin_rules {',
+    newText: '    if entries.iter().any(|entry| entry.path.file_name() == Some(std::ffi::OsStr::new("fixture-load-panic"))) { panic!("SYNTHETIC_PRIVATE_PARTIAL_RULES"); }\n    if builtin_rules {',
   });
   await writeFile(
     path,

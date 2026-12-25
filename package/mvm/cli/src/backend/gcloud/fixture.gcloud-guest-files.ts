@@ -115,21 +115,17 @@ function onThisHost({
   readonly command: string;
   readonly folder: string;
 },): string {
-  /**
-   Start of a quoted word that already names a place in the pretend guest.
-   */
-  const own = `'${folder}/`;
-  return command.split(own,)
+  return command.split(folder,)
     .map(function guestPathsMoved(part,) {
       return part.replaceAll(
-        `'${GUEST_ROOT_PREFIX}`,
-        `'${join(
+        GUEST_ROOT_PREFIX,
+        `${join(
           folder,
           'root',
         )}/`,
       );
     },)
-    .join(own,);
+    .join(folder,);
 }
 
 /**
@@ -194,6 +190,13 @@ export async function prepareStandInGuest({
       { recursive: true, },
     ),
     mkdir(
+      join(
+        onHost,
+        '.git',
+      ),
+      { recursive: true, },
+    ),
+    mkdir(
       temporary,
       { recursive: true, },
     ),
@@ -208,6 +211,45 @@ export async function prepareStandInGuest({
       sudoScriptOf(folder,),
       { mode: 0o755, },
     ),
+    // A stand-in `systemd-run` that runs its command in the foreground, as
+    // `--scope` does on a real guest.
+    ...(Object.keys(programs,)
+      .includes('systemd-run',)
+      ? []
+      : [writeFile(
+        join(
+          dirname(sudo,),
+          'systemd-run',
+        ),
+        '#!/bin/sh\nwhile [ "$1" != "--" ] && [ $# -gt 0 ]; do shift; done\n[ "$1" = "--" ] && shift\nexec "$@"\n',
+        { mode: 0o755, },
+      ),]),
+    // A stand-in `git` that remembers the commit the guest checkout asked for,
+    // so a pretend guest needs no network to check out the run's commit.
+    ...(Object.keys(programs,)
+      .includes('git',)
+      ? []
+      : [writeFile(
+        join(
+          dirname(sudo,),
+          'git',
+        ),
+        [
+          '#!/bin/sh',
+          'dir=.',
+          'while [ "$1" = "-C" ]; do dir=$2; shift 2; done',
+          'case "$1" in',
+          '  rev-parse)',
+          '    if [ -f "$dir/.git/stand-in-head" ]; then cat "$dir/.git/stand-in-head"; else exit 128; fi ;;',
+          '  checkout|reset)',
+          '    for last do :; done',
+          String.raw`    printf "%s\n" "$last" > "$dir/.git/stand-in-head" ;;`,
+          'esac',
+          'exit 0',
+          '',
+        ].join('\n',),
+        { mode: 0o755, },
+      ),]),
     ...Object.entries(programs,)
       .map(async function install(entry: readonly [
         string,

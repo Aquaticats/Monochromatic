@@ -23,6 +23,7 @@ import { join, } from 'node:path';
 import {
   FAKE_RECORD_DIRECTORY_VARIABLE,
 } from './github-actions-step-fixture-fake-tools.ts';
+import { aptGetUpdateArgumentsForUbuntuPackageLists, } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { readIfPresent, } from './github-actions-step-fixture-process.ts';
 import { createStepFixture, type StepRun, } from './github-actions-step-fixture.ts';
 
@@ -276,7 +277,7 @@ await describe({
             expect(run.stderr,).toBe('',);
             expect(run.stdout,).toContain(`Installed the Ubuntu packages pkg-config ${LIBRARIES}`,);
             expect(await recordedCallsOf(fixture, 'apt-get-calls',),).toStrictEqual([
-              ['update',],
+              [...aptGetUpdateArgumentsForUbuntuPackageLists(),],
               ['install', '-y', '--no-install-recommends', '--download-only', 'pkg-config', ...LIBRARIES.split(' ',),],
               ['install', '-y', '--no-install-recommends', 'pkg-config', ...LIBRARIES.split(' ',),],
             ],);
@@ -325,7 +326,7 @@ await describe({
              */
             const calls = await recordedCallsOf(fixture, 'apt-get-calls',);
             expect(calls,).toHaveLength(3,);
-            expect(calls[0],).toStrictEqual(['update',],);
+            expect(calls[0],).toStrictEqual([...aptGetUpdateArgumentsForUbuntuPackageLists(),],);
             expect(calls[1],).toStrictEqual([
               'install',
               '-y',
@@ -358,8 +359,8 @@ await describe({
             expect(run.stdout,).toContain('puts https://archive.ubuntu.com/ubuntu/ first',);
             expect(await readFile(mirrorsFile, 'utf8',),).toBe(SWITCHED_MIRRORS_TEXT,);
             expect(await recordedCallsOf(fixture, 'apt-get-calls',),).toStrictEqual([
-              ['update',],
-              ['update',],
+              [...aptGetUpdateArgumentsForUbuntuPackageLists(),],
+              [...aptGetUpdateArgumentsForUbuntuPackageLists(),],
             ],);
           },
           timeout: 60_000,

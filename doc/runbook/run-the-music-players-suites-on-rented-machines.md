@@ -8,18 +8,18 @@ runs one command and removes the machine;
 the prepared state stays for the next run under the name given with `--name`.
 
 Never name one provider:
-`--backend local-beam-gcloud` takes the cheapest one that has room,
+`--backend auto` takes the cheapest one that has room,
 and goes to the next when one is full.
 A run that named Beam waited 16 minutes for room on 2026-12-24 while Google Cloud was free,
 because `--backend beam` waits without an end.
 
 Not before `mvm` counts how busy the disk is:
 on 2026-12-25 it did not,
-so `--backend local-beam-gcloud` could choose this computer while its disk was overloaded.
+so `--backend auto` could choose this computer while its disk was overloaded.
 Until then name `--backend beam` with `--quota-wait-seconds 0`,
 and `--backend gcloud` with the same when that refuses.
 
-`--needs-vm own-kernel` belongs to `local-beam-gcloud`:
+`--needs-vm own-kernel` belongs to `auto`:
 without it the job goes into a container,
 which keeps no prepared state.
 
@@ -36,7 +36,7 @@ delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend local-beam-gcloud run-commit --needs-vm own-kernel \
+./node_modules/.bin/launcher exec -- mvm --backend auto run-commit --needs-vm own-kernel \
   --name mp-android-1 --vcpus 4 --memory 16 -- \
   "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
 ```
@@ -62,7 +62,7 @@ because Maven Central refuses some downloads to Beam's machines
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend local-beam-gcloud run-commit --needs-vm own-kernel \
+./node_modules/.bin/launcher exec -- mvm --backend auto run-commit --needs-vm own-kernel \
   --name mp-desktop-1 --vcpus 4 --memory 16 -- \
   "sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq \
    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
@@ -156,7 +156,7 @@ Beam and Google Cloud refuse more processors than the account may use at once
 for all sessions together),
 and with `--backend beam` or `--backend gcloud` `mvm` waits for room and says so in its output,
 where nobody looks while a run is taken for a slow one.
-`--backend local-beam-gcloud` does not wait:
+`--backend auto` does not wait:
 it goes to the next provider,
 and ends with a refusal that names every offer only when all are full.
 `mvm --backend beam list` and `mvm --backend gcloud list` show who holds them.

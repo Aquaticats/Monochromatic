@@ -154,7 +154,7 @@ which reads what `mvm` itself reads:
 then the `MVM_BACKEND` environment variable.
 A run that names neither is refused there,
 before any step reaches a guest:
-`no backend named: the guest recipe drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those`.
+`no backend named: the guest recipe drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those`.
 The owner decided on 2026-11-28 that a guest starts only when its backend is named
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "The guest recipe refuses to start when no backend is named"),
@@ -184,7 +184,7 @@ and the local guest they would need is one no round makes since 2026-11-28
 
 `mvm` itself now refuses a command that names no backend,
 by the same rule and nearly the same words as this recipe:
-`no backend named: mvm drives beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman, and MVM_BACKEND or --backend must name one of those`.
+`no backend named: mvm drives beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, auto, ovh, podman, and MVM_BACKEND or --backend must name one of those`.
 This recipe's own check reads `mvm`'s resolver out of `package/mvm/cli/src/backend/registry.ts`
 and holds that it declares no default kind of its own
 and refuses the run this recipe refuses.
@@ -201,20 +201,20 @@ The module holds what each backend answers for the facts a guest step meets:
   and `mvm-<name>` on `ovh`,
   `beam` and `gcloud`
   (`OVHcloud turns an instance name into its hostname`);
-  `local-beam-gcloud` reads the concrete provider `mvm` recorded for the machine and answers the name the run gave for a
+  `auto` reads the concrete provider `mvm` recorded for the machine and answers the name the run gave for a
   libvirt machine and `mvm-<name>` for a cloud machine;
 - what runs a command as root,
   which is nothing on `libvirt`,
   whose guest agent is root,
   and `sudo --non-interactive --` on `ovh`,
-  `gcloud` and `local-beam-gcloud`,
+  `gcloud` and `auto`,
   whose commands run over SSH or through a provider as the image's account;
 - where `mvm push` puts a file and where the guest reads it,
   which is the guest's `/mnt/shared` share on `libvirt`
   and the account's home (`~`) on `ovh`;
 - whether a step may reboot the guest or cut its power,
   which `ovh`,
-  `gcloud` and `local-beam-gcloud` cannot do at all:
+  `gcloud` and `auto` cannot do at all:
   `mvm` never stops,
   pauses,
   shelves or resumes an instance on them.
@@ -222,7 +222,7 @@ The module holds what each backend answers for the facts a guest step meets:
 Each backend names the image a run that says nothing is made from:
 `libvirt` takes `mvm`'s own Ubuntu 24.04 template,
 `ovh` takes the catalogue's `Ubuntu 24.04`,
-and `gcloud` and `local-beam-gcloud` take the Ubuntu 24.04 image `mvm` defaults to for the provider they land on
+and `gcloud` and `auto` take the Ubuntu 24.04 image `mvm` defaults to for the provider they land on
 (Google Cloud's `ubuntu-2404-lts-amd64` family for the cloud step),
 which is the release the recipe's packages and kernel pin are written for
 (the record's `defaultGuestImage`,

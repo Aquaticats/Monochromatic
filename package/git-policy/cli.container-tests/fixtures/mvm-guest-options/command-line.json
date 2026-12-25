@@ -283,7 +283,7 @@
       "name": "issue-6612-guest",
       "input": {
         "name": "issue-6612-guest",
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "timeoutMilliseconds": 1800000,
         "script": "zpool list"
       },
@@ -332,7 +332,7 @@
     {
       "input": {
         "log": "build.log",
-        "kind": "local-beam-gcloud"
+        "kind": "auto"
       },
       "expected": "/mnt/shared/build.log.started"
     }
@@ -533,7 +533,7 @@
     {
       "name": "issue-6612-guest",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "customActionWords": null,
         "name": "issue-6612-guest",
         "script": "echo one",
@@ -549,7 +549,7 @@
     {
       "name": "issue-6612-guest",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "customActionWords": null,
         "name": "issue-6612-guest",
         "script": "echo one",
@@ -565,7 +565,7 @@
     {
       "name": "issue-6612-guest",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "customActionWords": null,
         "name": "issue-6612-guest",
         "script": "echo one",

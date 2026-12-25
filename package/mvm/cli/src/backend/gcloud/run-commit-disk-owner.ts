@@ -32,6 +32,11 @@ export const RUN_COMMIT_RUN_LABEL = 'mvm-run-commit';
 export const RUN_COMMIT_HOST_LABEL = 'mvm-run-host';
 
 /**
+ Label key marking a disk as a kept `run-commit` worktree template.
+ */
+export const RUN_COMMIT_TEMPLATE_LABEL = 'mvm-template';
+
+/**
  Bytes in one data folder's random mark.
  */
 const HOST_MARK_BYTES = 8;

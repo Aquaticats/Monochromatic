@@ -31,7 +31,7 @@ const PREFIXED_ORIGINS: [&str; 7] = [
 
 /// The origins written as a bare name:
 /// each has a resolver of its own.
-pub const NAMED_ORIGINS: [&str; 8] = [
+pub const NAMED_ORIGINS: [&str; 9] = [
     "node",
     "go",
     "zig",
@@ -40,6 +40,7 @@ pub const NAMED_ORIGINS: [&str; 8] = [
     "rust",
     "android-sdk",
     "java:temurin",
+    "session-manager-plugin",
 ];
 
 /// What:

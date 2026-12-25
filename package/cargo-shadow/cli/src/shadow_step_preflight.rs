@@ -61,6 +61,10 @@ pub enum Preflight {
         /// as owned text.
         String,
     ),
+    /// The step wrote a lockfile under the policy:
+    /// run the command with `--locked` added (unless the user already gave `--locked` or `--frozen`),
+    /// so cargo cannot resolve a version the policy has not judged.
+    Locked,
 }
 
 /// What:
@@ -100,8 +104,7 @@ pub fn preflight_of(
                 "cargo-shadow: {crate_dir}/Cargo.lock did not satisfy its manifests and was updated{how} ({} newly locked registry versions passed the policy)",
                 added.len()
             );
-            // `None`: the present or the absent value of an `Option`.
-            return None;
+            return Some(Preflight::Locked);
         }
         // `None`: the present or the absent value of an `Option`.
         // Closure `| StepOutcome::FastPath |`: an anonymous function, like a TS arrow function.

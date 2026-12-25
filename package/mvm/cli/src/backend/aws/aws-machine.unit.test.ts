@@ -811,6 +811,41 @@ await describe({
         expect(await standing(made.state,),).toEqual({ machines: [], schedules: [], templates: [], },);
       },
     },),
+    it({
+      name: 'takes a type that offers KVM when the job needs it, with nested virtualization enabled',
+      fn: async () => {
+        const kvmWorld: AwsWorld = {
+          regions: {
+            'us-east-1': {
+              onDemand: { 'c8i.xlarge': '0.4032000000', 'm7i.xlarge': '0.2016000000', },
+              quotas: { 'L-1216C47A': 32, 'L-34B43A08': 32, },
+              spot: [
+                { type: 'm7i.xlarge', usd: '0.0700', zone: 'us-east-1a', },
+                { type: 'c8i.xlarge', usd: '0.0900', zone: 'us-east-1a', },
+              ],
+              types: [
+                { memoryMiB: 16_384, name: 'c8i.xlarge', vcpus: 4, },
+                { memoryMiB: 16_384, name: 'm7i.xlarge', vcpus: 4, },
+              ],
+            },
+          },
+        };
+        await using made = await machineCase(kvmWorld,);
+        const result = await made.mvm(['create', 'dev', '--location', 'us-east-1', '--needs-vm', 'kvm',],);
+        expect(result.exitCode,).toBe(0,);
+        expect(said(result,),).toContain('made mvm-dev as c8i.xlarge spot',);
+        const calls = await made.calls();
+        const data = JSON.parse(wordOf({ calls, operation: 'ec2 create-launch-template', option: '--launch-template-data', },),) as {
+          readonly CpuOptions?: { readonly NestedVirtualization?: string; };
+          readonly UserData: string;
+        };
+        expect(data.CpuOptions,).toEqual({ NestedVirtualization: 'enabled', },);
+        expect(Buffer.from(data.UserData, 'base64',).toString('utf8',),).toContain('KERNEL=="kvm", MODE="0666"',);
+        expect(calls.filter(function isFleet(call,) {
+          return call[1] === 'create-fleet';
+        },).join(' ',),).not.toContain('m7i.xlarge',);
+      },
+    },),
 
     //endregion Making
 
@@ -990,6 +1025,7 @@ await describe({
         const running = await runningExec(made,);
         const plugin = await numberIn(join(made.state, 'plugin.pid',),);
         const ssh = await numberIn(join(made.state, 'ssh.pid',),);
+        expect(processRuns(plugin),).toBe(true,);
         process.kill(ssh, 'SIGINT',);
         await running.ended;
         await expectGone(plugin,);
@@ -1004,6 +1040,7 @@ await describe({
         const running = await runningExec(made,);
         const plugin = await numberIn(join(made.state, 'plugin.pid',),);
         const ssh = await numberIn(join(made.state, 'ssh.pid',),);
+        expect(processRuns(plugin),).toBe(true,);
         process.kill(ssh, 'SIGKILL',);
         await running.ended;
         await expectGone(plugin,);
@@ -1017,6 +1054,7 @@ await describe({
         await made.rewrite(worldOf({ pluginNeverEnds: true, },),);
         const running = await runningExec(made,);
         const plugin = await numberIn(join(made.state, 'plugin.pid',),);
+        expect(processRuns(plugin),).toBe(true,);
         running.child.kill('SIGKILL',);
         await running.ended;
         await expectGone(plugin,);
@@ -1030,6 +1068,7 @@ await describe({
         await made.rewrite(worldOf({ pluginNeverEnds: true, },),);
         const running = await runningExec(made,);
         const plugin = await numberIn(join(made.state, 'plugin.pid',),);
+        expect(processRuns(plugin),).toBe(true,);
         running.child.kill('SIGINT',);
         await running.ended;
         await expectGone(plugin,);

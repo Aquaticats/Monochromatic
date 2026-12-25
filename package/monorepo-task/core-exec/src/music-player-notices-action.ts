@@ -16,6 +16,7 @@
 
 import { delimiter, } from 'node:path';
 
+import { curlDownloadRetryFlags, } from './download-retry.ts';
 import {
   appendToRunnerFile,
   jsonAt,
@@ -152,6 +153,7 @@ async function installLockedRustTools(): Promise<void> {
       '--show-error',
       '--fail',
       '--location',
+      ...curlDownloadRetryFlags(),
       '--output',
       archive,
       binstallUrl,

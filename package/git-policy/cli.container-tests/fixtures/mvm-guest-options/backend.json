@@ -123,11 +123,11 @@
       "commandsRunAsRoot": null,
       "actionWords": null
     },
-    "local-beam-gcloud": {
-      "kind": "local-beam-gcloud",
+    "auto": {
+      "kind": "auto",
       "mvmArgumentWords": [
         "--backend",
-        "local-beam-gcloud"
+        "auto"
       ],
       "createMachineKindWords": [
         "--needs-vm",
@@ -179,7 +179,7 @@
     },
     {
       "name": "kind-case-5",
-      "input": "local-beam-gcloud",
+      "input": "auto",
       "expected": true
     },
     {
@@ -219,7 +219,7 @@
         "ok": false,
         "error": {
           "name": "Error",
-          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         }
       }
     },
@@ -292,7 +292,7 @@
         "ok": false,
         "error": {
           "name": "Error",
-          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         }
       }
     },
@@ -306,7 +306,7 @@
         "ok": false,
         "error": {
           "name": "Error",
-          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         }
       }
     },
@@ -320,7 +320,7 @@
         "ok": false,
         "error": {
           "name": "Error",
-          "message": "unknown backend 'kvm': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "unknown backend 'kvm': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         }
       }
     },
@@ -336,7 +336,7 @@
         "ok": false,
         "error": {
           "name": "Error",
-          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         }
       }
     },
@@ -358,18 +358,18 @@
       }
     },
     {
-      "name": "raw-local-beam-gcloud",
+      "name": "raw-auto",
       "input": {
-        "raw": "local-beam-gcloud",
+        "raw": "auto",
         "env": {}
       },
       "expected": {
         "ok": true,
         "value": {
-          "kind": "local-beam-gcloud",
+          "kind": "auto",
           "mvmArgumentWords": [
             "--backend",
-            "local-beam-gcloud"
+            "auto"
           ]
         }
       }
@@ -418,7 +418,7 @@
         "ok": false,
         "error": {
           "name": "Error",
-          "message": "unknown backend 'Libvirt': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          "message": "unknown backend 'Libvirt': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
         }
       }
     }
@@ -708,16 +708,16 @@
     {
       "name": "virtual-no-record",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "name": "zh-record-machine",
         "files": []
       },
-      "expected": "local-beam-gcloud"
+      "expected": "auto"
     },
     {
       "name": "virtual-record-beam",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "name": "zh-record-machine",
         "files": [
           {
@@ -731,7 +731,7 @@
     {
       "name": "virtual-record-libvirt",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "name": "zh-record-machine",
         "files": [
           {
@@ -745,7 +745,7 @@
     {
       "name": "virtual-record-unknown",
       "input": {
-        "kind": "local-beam-gcloud",
+        "kind": "auto",
         "name": "zh-record-machine",
         "files": [
           {
@@ -754,7 +754,7 @@
           }
         ]
       },
-      "expected": "local-beam-gcloud"
+      "expected": "auto"
     }
   ]
 }

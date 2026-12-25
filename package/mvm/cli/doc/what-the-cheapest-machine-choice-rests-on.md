@@ -148,7 +148,7 @@ The price list readers,
 offer ordering and fallback lines rest on the unit tests in
 `src/backend/price-lists/price-lists.unit.test.ts`,
 `src/backend/gcloud/create-offers.unit.test.ts` and
-`src/backend/local-beam-gcloud/local-beam-gcloud.unit.test.ts`,
+`src/backend/asks-each-place-in-turn/asks-each-place-in-turn.unit.test.ts`,
 with stand-in provider responses and dated copies.
 The fixture rates in `src/backend/price-lists/fixture.price-lists.ts` are copied
 from Beam's `pricing.md` and the Cloud Billing Catalog response read on

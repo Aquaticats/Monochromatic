@@ -6,7 +6,8 @@ or prints shell assignments that carry the same environment.
 Status:
 unapproved and non-final.
 Written on branch `feat/environment-launcher-and-neutral-declarations` on 2026-12-19;
-updated for the checkout command on branch `fix/environment-launcher-command-starts-without-mise`.
+updated for the checkout command on branch `fix/environment-launcher-command-starts-without-mise`;
+updated to start from the committed bundle on branch `perf/environment-launcher-starts-from-one-bundled-file`.
 Checked:
 its unit suite,
 its lint tasks,
@@ -73,9 +74,13 @@ a person runs the environment launcher through the pnpm shim the documented inst
 ```
 
 That shim exists because the root `package.json` depends on this package.
-This package's `bin` names the TypeScript source `src/bin/launcher.ts`.
-The package build also writes `dist/final/node/bin.mjs` as a launcher for that source beside the build,
-and `dist/final/node/bin.published.mjs` as the bundled program a packed archive carries through `publishConfig.bin`.
+This package's `bin` names the committed bundle `bundle/node/bin.mjs`,
+built from `src/bin/launcher.ts`,
+so a checkout runs one bundled file without building first.
+The package build writes that bundle from its source,
+and the `plugin-bundles` push check rebuilds it and compares it with the commit.
+A packed archive carries the same file through `publishConfig.bin`,
+and `dist/final/node/index.mjs` remains the package's module entry.
 
 A shell with `node_modules/.bin` and `.cache/chromapm-bin` on `PATH` runs the same command as:
 
@@ -85,18 +90,18 @@ launcher exec -- node --version
 ```
 
 A systemd user unit needs no shell `PATH` or `node_modules/.bin` entry:
-set `WorkingDirectory` to the checkout and start the source entry with `node` by name,
+set `WorkingDirectory` to the checkout and start the committed bundle with `node` by name,
 which systemd resolves in its fixed search path.
 
 ```ini
 [Service]
 WorkingDirectory=/path/to/Monochromatic
-ExecStart=node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
+ExecStart=node /path/to/Monochromatic/package/environment/launcher/bundle/node/bin.mjs exec -- pants --version
 ```
 
 `launcher exec -- node --version` from a shell in the checkout root works when `node_modules/.bin` is on `PATH`;
 from any other directory,
-name the checkout's absolute shim or source entry.
+name the checkout's absolute shim or committed bundle.
 
 The command requires `--` after `exec` and then one program name followed by its
 arguments.
@@ -144,6 +149,10 @@ it.
   Its `pathEntries` are checkout-relative directories placed at
   the front of `PATH`;
   they include the checkout's `.cache/chromapm-bin` tool links;
+  its `shellPathPrepend` array names declaration entries that file-enforcer's
+  `shell-path` rule puts ahead of the inherited shell `PATH` for agent shells only
+  (the agent marker variables it checks are listed in `kind_shell_path.rs`);
+  for a person's shell those folders stand behind the inherited `PATH` as on `main`;
   its `variables` are the repository's Slint LSP variables,
   with `{{root}}` replaced by the checkout root and `{{home}}` by the canonical home directory.
   `PNPM_CONFIG_STORE_DIR` and `FORBIDDEN_STRINGS_RULES` are not declared here:

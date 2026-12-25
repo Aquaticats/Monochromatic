@@ -18,7 +18,6 @@ import {
 import { maskGcloudText, } from './masking.ts';
 import type { GcloudRunCommitMachineState, } from './run-commit-machine-state.ts';
 import { removeThisRunsCandidateDisks, } from './run-commit-leftover-disks.ts';
-import { listRunCommitTemplateDisks, } from './run-commit-templates.ts';
 import {
   resolveGcloudProject,
   runGcloudOutOfSignalReach,
@@ -116,13 +115,7 @@ async function destroyMachineAndDisk({
    */
   const unclaimed = (state !== undefined)
     && state.diskWasCreatedThisRun
-    && (!templateSaved)
-    && (!(await listRunCommitTemplateDisks({
-      project,
-      zones,
-    },)).some(function isThisDisk(disk,) {
-      return (disk.name === state.diskName) && (disk.zone === state.zone);
-    },));
+    && ((state.templateDropped === true) || (!templateSaved));
   /**
    Machines the listing holds under this name, also when an unrelated zone did not
    answer.
@@ -172,7 +165,7 @@ async function destroyMachineAndDisk({
     },);
   }
   if ((state !== undefined) && state.diskWasCreatedThisRun
-    && (!templateSaved)) {
+    && ((state.templateDropped === true) || (!templateSaved))) {
     await removeThisRunsCandidateDisks({
       hostMark: state.hostMark,
       project,
