@@ -511,15 +511,21 @@ It is mended on its own (branch `fix/music-player-desktop-app-a-song-opened-in-f
 not approved):
 `package/disk-stored-names/core-rust` (`monochromatic-disk-stored-names`) gives each part of a named path the spelling the disk stores.
 On macOS it asks `getattrlist` with `ATTR_CMN_NAME` and `FSOPT_NOFOLLOW` for one part at a time,
-so symbolic links keep the names they were named with;
-on Windows it matches a folder listing entry without regard to case;
-on Linux and other systems it returns the path unchanged.
+so symbolic links keep the names they were named with,
+and checks a folder listing when the answer spells a letter in another normalization than the set path (as an exFAT volume does);
+on Windows it asks `FindFirstFileW` with the exact name for each part,
+one question per part,
+and a drive or share root stays as it is;
+on Linux and other systems it returns the path unchanged for the usual Linux file systems,
+while FAT,
+exFAT,
+NTFS or a share mounted there may find a name in another case and file managers hand over the names they read.
+`StoredNames` keeps the last parent folder's answer,
+so the songs of one folder ask that folder's parts once and each song's own part after that.
 The player asks it once for each named path before the drive is asked (`src/named_paths.rs`),
 for the folder chosen in the dialog (`src/folder_chooser.rs`),
-and on the looking thread for the saved folder and the system music folder
-(`src/waiting_for_a_folder.rs`,
-`src/looking_for_the_saved_drive.rs`,
-`src/controller_waiting_for_the_folder.rs`).
+and for every folder a look finds as it leaves the looking thread (`src/waiting_for_a_folder.rs`),
+without asking the drive again at each look of a refused or sleeping saved drive (`src/looking_for_the_saved_drive.rs`).
 A song opened from Finder under another normalization or case is selected in the folder's own list,
 the place in the song and the levels stay,
 and a folder open already is not listed again.
@@ -530,7 +536,10 @@ Tests in the crate and in the desktop app cover a song made with one letter and 
 the other way round,
 another case,
 a linked folder that keeps its link name,
-and the same on an exFAT disk image;
+a refused drive asked nothing at the second look,
+a hundred songs of one folder asking its parent once,
+the crate's tests on Windows,
+and the same on an exFAT RAM disk;
 the trial repeats step e and opens a song from Finder in the folder saved at a restart.
 The trial workflow was branch-only and is removed in the last commit.
 
