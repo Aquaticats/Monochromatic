@@ -496,7 +496,8 @@ fn draws_every_character(
         let Some(charmap) = face.charmap() else {
             return false;
         };
-        // What:     `.iter().flat_map(|text| text.chars())` walks every character of every text;
+        // What:     `.iter().copied().flat_map(str::chars)` walks every character of every text: `copied` hands
+        //           each borrowed text on, and `str::chars` names the function applied to it.
         //           `.chain(...)` adds the ellipsis; `.filter(...)` leaves out control characters such as a
         //           line break, which draw nothing; `.map(c)` answers the glyph's number, where 0 is the box
         //           a font draws for a character it does not have. `u32::from(c)` is the character's number.
@@ -508,7 +509,8 @@ fn draws_every_character(
         // ```
         return texts
             .iter()
-            .flat_map(|text| return text.chars())
+            .copied()
+            .flat_map(str::chars)
             .chain(std::iter::once(ELLIPSIS))
             .filter(|c| return !c.is_control())
             .all(|c| return charmap.map(u32::from(c)).is_some_and(|glyph| return glyph != 0));
