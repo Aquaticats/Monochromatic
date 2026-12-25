@@ -622,8 +622,8 @@ idle;
 
 One group writes the Gradle builds' files of library checksums
 ([the program](../../gradle/write-library-checksums/README.md)).
-It does nothing on a night when no build's library declarations changed since its file was committed;
-otherwise it builds the Android app and the Kotlin linter and commits only their two files.
+It does nothing on a night when each build's library declarations are those its file names a digest of;
+otherwise it builds that build again and commits only its file.
 It runs before the dependency locks,
 and a failure in it lands nothing and holds back no other group.
 A library whose content changed under the same version is such a failure.

@@ -1,139 +1,109 @@
 /**
- Whether a build's library declarations changed since its checksum file was last committed.
+ Whether a build's library declarations changed since its checksum file was written: the file names a digest of the
+ declarations it was written from, and they are digested again.
+
+ The file has to say so itself. A change to a declaring file that moves no library leaves every checksum as it was, so
+ nothing but that line would tell a written file from a stale one, and the build would be run again every night.
 
  @module
  */
 
-import { spawn, } from 'node:child_process';
-import { once, } from 'node:events';
+import { createHash, } from 'node:crypto';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { CHECKSUM_FILE, } from './checksum-file.ts';
+import {
+  CHECKSUM_FILE,
+  declarationsDigestIn,
+} from './checksum-file.ts';
 
 /**
- Runs Git at the top of a repository, which this repository's Git wrapper asks of every command.
+ One digest of everything that declares a build's libraries.
 
- @param repository - the repository's folder
+ @param build - the build's folder
 
- @param args - Git's arguments
+ @param declarations - the declaring files, from that folder
 
- @returns what it printed, without the surrounding white space
-
- @throws {@link Error} When Git ends otherwise than with status 0
+ @returns the SHA-256 over each file's name and content, in the order of their names
 
  @example
  ```ts
- await git({ repository: '.', args: ['status'], });
+ await declarationsDigest({ build: 'package/linter/kotlin', declarations: ['settings.gradle.kts'], });
  ```
  */
-async function git({
-  repository,
-  args,
-}: {
-  readonly repository: string;
-  readonly args: readonly string[];
-},): Promise<string> {
-  /**
-   The running Git.
-   */
-  const child = spawn(
-    'git',
-    [
-      '-C',
-      repository,
-      ...args,
-    ],
-    {
-      stdio: [
-        'ignore',
-        'pipe',
-        'inherit',
-      ],
-    },
-  );
-  /**
-   What it printed so far.
-   */
-  const printed: string[] = [];
-  child.stdout
-    .on(
-    'data',
-    function keep(piece: Buffer,): void {
-      printed.push(piece.toString('utf8',),);
-    },
-    );
-  /**
-   What the program's end reports: the exit status first.
-   */
-  const ended: unknown[] = await once(
-    child,
-    'close',
-  );
-  if (ended[0] !== 0) throw new Error(`git ${args.join(' ',)} ended with status ${String(ended[0],)} in ${repository}`,);
-  return printed.join('',)
-    .trim();
-}
-
-/**
- Whether a build's checksum file is older than what declares its libraries: the file is not committed yet, or one of the
- declarations differs from how it stood in the last commit that changed the file.
-
- @param repository - the Git checkout
-
- @param build - the build's folder, from the top of the checkout
-
- @param declarations - the declaring files, from the build's folder
-
- @returns whether the file is to be written again
-
- @example
- ```ts
- await declarationsMoved({ repository: '.', build: 'package/linter/kotlin', declarations: ['settings.gradle.kts'], });
- ```
- */
-export async function declarationsMoved({
-  repository,
+export async function declarationsDigest({
   build,
   declarations,
 }: {
-  readonly repository: string;
+  readonly build: string;
+  readonly declarations: readonly string[];
+},): Promise<string> {
+  /**
+   The files in an order that does not depend on how they were listed.
+   */
+  const ordered = declarations.toSorted();
+  /**
+   Their contents, in that order.
+   */
+  const contents = await Promise.all(ordered.map(async function contentOf(declaration: string,): Promise<string> {
+    return await readFile(
+      join(
+        build,
+        declaration,
+      ),
+      'utf8',
+    );
+  },),);
+  /**
+   The digest being fed, each part ended by a NUL, which no such file holds, so that no two sets of files read alike.
+   */
+  const hash = createHash('sha256',);
+  for (const [index, declaration,] of ordered.entries()) hash.update(`${declaration}\0${contents[index] ?? ''}\0`,);
+  return hash.digest('hex',);
+}
+
+/**
+ Whether a build's checksum file is due to be written again: it is not there, or its declarations are not those it was
+ written from.
+
+ @param build - the build's folder
+
+ @param declarations - the declaring files, from that folder
+
+ @returns whether it is due
+
+ @example
+ ```ts
+ await declarationsMoved({ build: 'package/linter/kotlin', declarations: ['settings.gradle.kts'], });
+ ```
+ */
+export async function declarationsMoved({
+  build,
+  declarations,
+}: {
   readonly build: string;
   readonly declarations: readonly string[];
 },): Promise<boolean> {
-  /**
-   The last commit that changed the checksum file.
-   */
-  const commit = await git({
-    repository,
-    args: [
-      'log',
-      '-1',
-      '--format=%H',
-      '--',
+  try {
+    /**
+     The committed or last written file.
+     */
+    const written = await readFile(
       join(
         build,
         CHECKSUM_FILE,
       ),
-    ],
-  },);
-  if (commit === '') return true;
-  /**
-   The declarations that differ from that commit.
-   */
-  const changed = await git({
-    repository,
-    args: [
-      'diff',
-      '--name-only',
-      commit,
-      '--',
-      ...declarations.map(function fromTheTop(declaration: string,): string {
-        return join(
-          build,
-          declaration,
-        );
-      },),
-    ],
-  },);
-  return changed !== '';
+      'utf8',
+    );
+    return declarationsDigestIn(written,) !== (await declarationsDigest({
+      build,
+      declarations,
+    },));
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return true;
+    throw error;
+  }
 }

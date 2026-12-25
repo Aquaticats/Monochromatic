@@ -204,8 +204,8 @@ export function dailyUpdateGroups({
       ],
     },
     // A group of its own, so that a repository that refuses a library, or content that changed under a version, holds
-    // back nothing else. The step does nothing when no build's library declarations changed since its file was
-    // committed; the owner asked the daily update to write the files by itself
+    // back nothing else. The step does nothing when each build's declarations are those its file was written from; the
+    // owner asked the daily update to write the files by itself
     // (`doc/decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md`).
     {
       name: 'Gradle library checksums',

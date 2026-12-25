@@ -35,6 +35,74 @@ export const EMPTY_CHECKSUM_FILE = `<?xml version="1.0" encoding="UTF-8"?>
 `;
 
 /**
+ How the line starts that names what the file was written from. Gradle reads the file as XML and takes no notice of a
+ comment.
+ */
+const DECLARATIONS_LINE_LEAD = '<!-- written from declarations with the SHA-256 ';
+
+/**
+ The file with one line naming what it was written from, under its first line, the XML declaration.
+
+ @param text - the content, as Gradle wrote it
+
+ @param digest - digest of the build's declarations
+
+ @returns the content with the line
+
+ @example
+ ```ts
+ withDeclarationsDigest({ text: EMPTY_CHECKSUM_FILE, digest: 'aaaa', });
+ ```
+ */
+export function withDeclarationsDigest({
+  text,
+  digest,
+}: {
+  readonly text: string;
+  readonly digest: string;
+},): string {
+  /**
+   Where the second line starts.
+   */
+  const at = text.indexOf('\n',) + 1;
+  return `${text.slice(
+    0,
+    at,
+  )}${DECLARATIONS_LINE_LEAD}${digest} -->\n${text.slice(at,)}`;
+}
+
+/**
+ The digest a file names as what it was written from.
+
+ @param text - the file's content
+
+ @returns the digest, or an empty string when the file names none
+
+ @example
+ ```ts
+ declarationsDigestIn(EMPTY_CHECKSUM_FILE,); // ''
+ ```
+ */
+export function declarationsDigestIn(text: string,): string {
+  /**
+   Where the line starts.
+   */
+  const at = text.indexOf(DECLARATIONS_LINE_LEAD,);
+  if (at === (-1)) return '';
+  /**
+   Where the digest starts.
+   */
+  const from = at + DECLARATIONS_LINE_LEAD.length;
+  return text.slice(
+    from,
+    text.indexOf(
+      ' ',
+      from,
+    ),
+  );
+}
+
+/**
  One attribute's value in a line of the file.
 
  @param line - the line

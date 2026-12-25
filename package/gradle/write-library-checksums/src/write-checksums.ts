@@ -18,7 +18,9 @@ import {
   CHECKSUM_FILE,
   checksumsIn,
   EMPTY_CHECKSUM_FILE,
+  withDeclarationsDigest,
 } from './checksum-file.ts';
+import { declarationsDigest, } from './declarations-moved.ts';
 
 /**
  How much of a failed Gradle run's output the error carries, in lines: its end, where Gradle says what went wrong.
@@ -164,6 +166,8 @@ export type WrittenChecksums = {
 
  @param words - what the build is run for
 
+ @param declarations - the files that declare the build's libraries, whose digest the file records
+
  @param environment - variables added to this process's own, as `JAVA_HOME`
 
  @returns what was written
@@ -172,18 +176,20 @@ export type WrittenChecksums = {
 
  @example
  ```ts
- await writeChecksums({ build: 'package/linter/kotlin', gradle: './gradlew', words: ['jar'], environment: {}, });
+ await writeChecksums({ build: '.', gradle: './gradlew', words: ['jar'], declarations: [], environment: {}, });
  ```
  */
 export async function writeChecksums({
   build,
   gradle,
   words,
+  declarations,
   environment,
 }: {
   readonly build: string;
   readonly gradle: string;
   readonly words: readonly string[];
+  readonly declarations: readonly string[];
   readonly environment: Readonly<Record<string, string>>;
 },): Promise<WrittenChecksums> {
   /**
@@ -255,6 +261,16 @@ a repository replaced them or one of the two copies is damaged. Find out which b
 accept it, delete their entries from the file and run this again.\n${changed.join('\n',)}`,
     );
   }
+  await writeFile(
+    file,
+    withDeclarationsDigest({
+      text: after,
+      digest: await declarationsDigest({
+        build,
+        declarations,
+      },),
+    },),
+  );
   return {
     files: checksumsIn(after,)
       .size,

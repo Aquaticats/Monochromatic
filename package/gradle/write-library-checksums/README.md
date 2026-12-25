@@ -14,7 +14,7 @@ never reaches a build
 ```bash
 # From the repository root: both builds
 pants --no-pantsd export-codegen //package/gradle/write-library-checksums:write
-# Only the builds whose library declarations changed since their file was committed
+# Only the builds whose library declarations are not those their file was written from
 pants --no-pantsd export-codegen //package/gradle/write-library-checksums:write.moved
 ```
 

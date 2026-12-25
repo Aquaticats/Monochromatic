@@ -5,7 +5,7 @@
  every download and every cached library against.
 
  Run it after changing a library or a plugin version, or Gradle itself. With `--moved` it writes only the builds whose
- declarations changed since their file was last committed, which is what the daily update runs.
+ declarations are not those their file was written from, which is what the daily update runs.
 
  Takes `JAVA_HOME`, `ANDROID_HOME` and `RUSTUP_TOOLCHAIN` from the environment, and otherwise from
  `.cache/chromapm.env.json`, where `chromapm install` declares the locked ones. Fetches what Gradle has not got yet, so it
@@ -175,8 +175,7 @@ async function writeAll(args: readonly string[],): Promise<void> {
       build.folder,
     );
     if (args.includes('--moved',) && (!(await declarationsMoved({
-      repository: REPOSITORY,
-      build: build.folder,
+      build: folder,
       declarations: build.declarations,
     },)))) {
       process.stdout
@@ -193,6 +192,7 @@ async function writeAll(args: readonly string[],): Promise<void> {
         'gradlew',
       ),
       words: build.words,
+      declarations: build.declarations,
       environment,
     },);
     process.stdout
