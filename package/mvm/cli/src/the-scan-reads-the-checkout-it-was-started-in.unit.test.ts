@@ -59,6 +59,7 @@ import {
 
 import { pathExists, } from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
+import { endAtTheLastResort, } from './fixture.wait-with-an-end.ts';
 
 //region The command and the values these cases read
 
@@ -223,6 +224,8 @@ async function startCommand({
         ],
       },
     );
+    // Ends the child should it never close.
+    endAtTheLastResort({ child, },);
     /**
      Everything the program printed so far, by stream.
      */

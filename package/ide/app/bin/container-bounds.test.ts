@@ -43,6 +43,9 @@ const sharedBound = (host: { cpus: number; memoryBytes: number }) => ({
   cpus: Math.max(1, Math.floor(host.cpus * hostShare)),
   memoryGiB: Math.max(minimumMemoryGiB, Math.floor((host.memoryBytes * hostShare) / gibibyte)),
 });
+// A control-group root the check cannot recognise, so it keeps the weight whatever machine runs these tests: a hosted
+// runner offers no disk weight, and the options would be left out there.
+const controlGroupRoot = join(packageDirectory, 'no-control-groups-here');
 // The two disk-weight options a started container gets: `io.bfq.weight` for the BFQ scheduler, `io.weight` for the rest.
 const weightLimits = [
   `--blkio-weight=${String(lowestDiskWeight)}`,
@@ -90,7 +93,7 @@ void test('with nothing set, every value is computed from the host', () => {
   const bound = sharedBound(ownerHost);
   const cpus = String(bound.cpus);
   const memory = `${String(bound.memoryGiB)}g`;
-  const bounds = containerBounds({ environment: {}, host: ownerHost });
+  const bounds = containerBounds({ environment: {}, host: ownerHost, controlGroupRoot });
   assert.deepEqual(bounds.limitArguments, runLimits(memory, cpus, String(pidsFor(bound.cpus))));
   assert.deepEqual(bounds.environmentArguments, followingEnvironment(bound.cpus));
   assert.deepEqual(bounds.imageBuildArguments, buildLimits(memory, bound.cpus));
@@ -100,7 +103,7 @@ void test('a small host yields the conservative bound the repository used before
   const host = hostOf({ cpus: 2, memoryGiB: 2 });
   const bound = sharedBound(host);
   const cpus = String(bound.cpus);
-  const bounds = containerBounds({ environment: {}, host });
+  const bounds = containerBounds({ environment: {}, host, controlGroupRoot });
   assert.deepEqual(bounds.limitArguments, runLimits(`${String(bound.memoryGiB)}g`, cpus, String(pidsFor(bound.cpus))));
   assert.deepEqual(bounds.environmentArguments, followingEnvironment(bound.cpus));
 });
@@ -111,6 +114,7 @@ void test('setting the CPU count and memory reproduces the earlier fixed bound',
   const bounds = containerBounds({
     environment: { IDE_CONTAINER_CPUS: String(cpus), IDE_CONTAINER_MEMORY: memory },
     host: ownerHost,
+    controlGroupRoot,
   });
   assert.deepEqual(bounds.limitArguments, runLimits(memory, String(cpus), String(pidsFor(cpus))));
   assert.deepEqual(bounds.environmentArguments, followingEnvironment(cpus));
@@ -118,9 +122,9 @@ void test('setting the CPU count and memory reproduces the earlier fixed bound',
 });
 
 void test('every started container gets the lowest disk weight in both forms, whatever the overrides', () => {
-  assert.deepEqual(diskWeightArguments(), weightLimits);
+  assert.deepEqual(diskWeightArguments({ environment: {}, controlGroupRoot }), weightLimits);
   for (const environment of [{}, { IDE_CONTAINER_CPUS: '1', IDE_CONTAINER_MEMORY: '512m', IDE_CONTAINER_PIDS: '900' }]) {
-    const { limitArguments, imageBuildArguments } = containerBounds({ environment, host: ownerHost });
+    const { limitArguments, imageBuildArguments } = containerBounds({ environment, host: ownerHost, controlGroupRoot });
     for (const argument of weightLimits) {
       assert.ok(limitArguments.includes(argument), `${argument} is missing from the run limits`);
       // `podman build` has neither option, so the image build must not carry them.

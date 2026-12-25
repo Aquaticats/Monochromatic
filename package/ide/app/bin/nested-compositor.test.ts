@@ -223,7 +223,10 @@ void test(
 
 // A disposable runtime directory, project, and process standing for a session that was stopped by a signal.
 const leftoverSession = async () => {
-  const root = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-sweep-test-'));
+  // The scratch folder agents use, which a machine that never ran one, such as a hosted runner, does not have yet.
+  const scratch = join(homedir(), 'temp', 'agent');
+  mkdirSync(scratch, { recursive: true, mode: 0o700 });
+  const root = mkdtempSync(join(scratch, 'ide-sweep-test-'));
   const runtimeDirectory = join(root, 'run');
   mkdirSync(runtimeDirectory);
   const project = join(root, 'project');
