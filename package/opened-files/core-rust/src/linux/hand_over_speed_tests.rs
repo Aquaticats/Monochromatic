@@ -159,7 +159,7 @@ impl TimeASide for TwoHandOverSizes {
         // A refused or lost hand-over would look quick and prove nothing.
         assert!(
             matches!(started, Started::HandedOver),
-            "the hand-over of {} files did not finish; it was {started:?}",
+            "the hand-over of {} files did not finish",
             files.len()
         );
         return elapsed;
