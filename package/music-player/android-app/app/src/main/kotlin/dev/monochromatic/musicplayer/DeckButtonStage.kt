@@ -106,24 +106,24 @@ private data class DeckPose(val rect: Rect, val centre: Offset, val radius: Floa
 
 /** Whether the circle no longer cuts anything off a docked rectangle, so the deck looks as it always did. */
 private fun DeckButtonState.isAtRestDocked(): Boolean =
-    dock.value == 1f && travel.value == 1f && grow.value == 1f
+    dockNow == 1f && travelNow == 1f && growNow == 1f
 
 /** The frame the moving numbers stand at now. Reading them here makes the caller's layer or drawing follow. */
 private fun DeckButtonState.pose(density: Density): DeckPose {
     val at: DeckGeometry = geometry
     // What:     `lerp(a, b, f)` is the value the share `f` of the way from `a` to `b`.
-    val open: Rect = lerp(at.card, at.docked, dock.value)
+    val open: Rect = lerp(at.card, at.docked, dockNow)
     val centre: DeckPoint = arcCentre(
         from = DeckPoint(at.button.x, at.button.y),
         to = DeckPoint(open.center.x, open.center.y),
-        travelled = travel.value,
+        travelled = travelNow,
     )
     val moved = Offset(centre.x, centre.y)
     return DeckPose(
         rect = open.translate(moved - open.center),
         centre = moved,
-        radius = revealRadius(at.buttonRadius, open.width, open.height, grow.value),
-        corner = with(density) { DeckButtonValues.CARD_CORNER_DP.dp.toPx() } * (1f - dock.value),
+        radius = revealRadius(at.buttonRadius, open.width, open.height, growNow),
+        corner = with(density) { DeckButtonValues.CARD_CORNER_DP.dp.toPx() } * (1f - dockNow),
     )
 }
 
@@ -196,15 +196,10 @@ internal fun deckStage(
             state.open = false
         }
         Log.i(DECK_BUTTON_LOG_TAG, "short=${state.short} open=${state.open}")
-        state.settle(moves = state.settled && animationsOn(context))
-    }
-    // Two frames after the first decision, later changes move; the first one is simply where things are.
-    LaunchedEffect(state.decided) {
-        if (state.decided && state.restoredShort == null) {
-            withFrameNanos { }
-            withFrameNanos { }
-        }
-        state.settled = state.decided
+        state.settle(moves = (state.settled || state.restoredShort != null) && animationsOn(context))
+        // The first frame shows where things are; only what changes after it moves.
+        withFrameNanos { }
+        state.settled = true
     }
     // What:     `PredictiveBackHandler` receives Android's Back gesture while it is being made: `progress` is a
     //           stream of events that ends when the person lets go, and is cancelled when they take it back.
@@ -226,11 +221,11 @@ internal fun deckStage(
 
     /** Whether the deck shows at all; derived, so frames of the motion do not lay the stage out again. */
     val deckShows: Boolean by remember(state) {
-        derivedStateOf { !state.short || state.open || state.travel.value > 0f || state.grow.value > 0f }
+        derivedStateOf { !state.short || state.open || state.travelNow > 0f || state.growNow > 0f }
     }
     /** Whether the button's face shows. */
     val faceShows: Boolean by remember(state) {
-        derivedStateOf { state.face.value > 0f || (state.short && !state.open) }
+        derivedStateOf { state.faceNow > 0f || (state.short && !state.open) }
     }
     val outline: Color = MaterialTheme.colorScheme.outline
     val buttonColor: Color = MaterialTheme.colorScheme.secondaryContainer
@@ -239,7 +234,19 @@ internal fun deckStage(
         // Why:      The gap is as high as the deck measured in this same pass, or nothing in a short window.
         Box(
             modifier = Modifier.layout { measurable, constraints ->
-                val height: Int = state.slotPx.coerceIn(constraints.minHeight, constraints.maxHeight)
+                // A column measures its header and this gap before its weighted list, so the header's height of this
+                // very pass is known here, and a short window never shows the docked deck first.
+                if (state.headerPx > 0) {
+                    state.short = isShortWindow(
+                        listRoomPx = state.stagePx - state.headerPx - state.dockedPx - between.roundToPx(),
+                        rowPx = if (state.rowPx > 0) state.rowPx else TRACK_LIST_ROW_MIN_HEIGHT.roundToPx(),
+                        slackPx = DeckButtonValues.RETURN_SLACK_DP.dp.roundToPx(),
+                        wasShort = state.short,
+                    )
+                    state.decided = true
+                }
+                val height: Int = (if (state.short) 0 else state.dockedPx)
+                    .coerceIn(constraints.minHeight, constraints.maxHeight)
                 val placed = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
                 layout(placed.width, placed.height) { placed.place(0, 0) }
             },
@@ -315,20 +322,10 @@ internal fun deckStage(
             state.dockedPx = deckPlaced.height
             state.dockedKey = key
         }
-        // A list without rows, as in an empty library, is judged by the smallest row the player draws.
-        val row: Int = if (state.rowPx > 0) state.rowPx else TRACK_LIST_ROW_MIN_HEIGHT.roundToPx()
-        if (state.headerPx > 0) {
-            state.short = isShortWindow(
-                listRoomPx = height - state.headerPx - state.dockedPx - between.roundToPx(),
-                rowPx = row,
-                slackPx = DeckButtonValues.RETURN_SLACK_DP.dp.roundToPx(),
-                wasShort = state.short,
-            )
-            state.decided = true
-        }
-        state.slotPx = if (state.short) 0 else state.dockedPx
-        state.clearancePx = if (state.short) bottomBar + diameter + 2 * margin else 0
+        state.stagePx = height
         val pagePlaced = subcompose(StageSlot.PAGE, pageContent).first().measure(constraints)
+
+        state.clearancePx = if (state.short) bottomBar + diameter + 2 * margin else 0
 
         /** Docked deck: the bottom of the start pane, which is on the right in a right-to-left layout. */
         val dockLeft: Float = if (rtl) (width - dockWidth).toFloat() else 0f
@@ -373,10 +370,10 @@ internal fun deckStage(
                     val pose: DeckPose = state.pose(this)
                     translationX = pose.centre.x - diameter / 2f
                     translationY = pose.centre.y - diameter / 2f
-                    alpha = state.face.value
+                    alpha = state.faceNow
                     // The face is larger than its node while it grows, so the alpha may not cut it to the node.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
-                    val rests: Boolean = state.travel.value == 0f && state.grow.value == 0f
+                    val rests: Boolean = state.travelNow == 0f && state.growNow == 0f
                     shape = androidx.compose.foundation.shape.CircleShape
                     shadowElevation = if (rests) DeckButtonValues.ELEVATION_DP.dp.toPx() else 0f
                 }

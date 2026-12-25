@@ -22,6 +22,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import dev.monochromatic.musicplayer.DECK_BUTTON_TAG
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -209,8 +211,18 @@ class PlayerWithoutTracksWiringTest {
     }
 
     /** Where the header and every playback control stand. */
-    private fun frame(): Map<String, Rect> =
-        FIXED_CONTROLS.associateWith { name -> boundsOf(name) } + ("Open" to openBounds())
+    private fun frame(): Map<String, Rect> {
+        // A short window has no deck under the list: its round button (D162) is what has to stay where it is.
+        val button = composeTestRule.onAllNodes(hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes()
+            .filter { node -> node.layoutInfo.isPlaced }
+        val controls: Map<String, Rect> = if (button.isEmpty()) {
+            FIXED_CONTROLS.associateWith { name -> boundsOf(name) }
+        } else {
+            (FIXED_CONTROLS - PLAYBACK_CONTROLS.toSet()).associateWith { name -> boundsOf(name) } +
+                ("round button" to button.single().boundsInRoot)
+        }
+        return controls + ("Open" to openBounds())
+    }
 
     /** Every passage of one window keeps the header, the controls and the list area where they were. */
     private fun assertPassagesKeepTheFrame() {

@@ -36,6 +36,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -63,8 +64,8 @@ private val CLOSE_GROW_EASING: Easing = CubicBezierEasing(0f, 0f, 0.2f, 1f)
  * @param restoredOpen whether the deck was open then.
  */
 class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
-    /** Whether later changes move; false until the first decision is on screen. Plain, read only by effects. */
-    var settled: Boolean = restoredShort != null
+    /** Whether the first decision is on screen, after which changes move. */
+    var settled: Boolean by mutableStateOf(false)
 
     /** Whether the person opened the deck from the button. */
     var open: Boolean by mutableStateOf(restoredOpen)
@@ -75,14 +76,14 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
     /** Whether the heights were measured once, before which nothing may move. */
     var decided: Boolean by mutableStateOf(false)
 
-    /** Measured height of the header over the list, in pixels. */
-    var headerPx: Int by mutableIntStateOf(0)
+    /** Measured height of the header over the list, in pixels; written by its measure, read later in that pass. */
+    var headerPx: Int = 0
 
     /** Measured height of one track row, in pixels; 0 while no row was laid out. */
     var rowPx: Int by mutableIntStateOf(0)
 
-    /** Height the page leaves under its list for the docked deck. */
-    var slotPx: Int by mutableIntStateOf(0)
+    /** Height of the stage, set before its page is measured; a plain value read in the same pass. */
+    var stagePx: Int = 0
 
     /** Room the lists keep under their last row so it can be scrolled free of the button. */
     var clearancePx: Int by mutableIntStateOf(0)
@@ -119,6 +120,34 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
 
     /** Where the open rectangle stands: 0 the floating card, 1 the docked deck. */
     val dock: Animatable<Float, AnimationVector1D> = Animatable(if (restoredShort == true) 0f else 1f)
+
+    /**
+     * Whether nothing has moved yet on a first start: the pieces then stand where the decision says, so a short
+     * window never flashes the docked deck before the button.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * get travelNow() { return this.first ? (this.opened ? 1 : 0) : this.travel.current; }
+     * ```
+     */
+    private val first: Boolean
+        get() = !settled && restoredShort == null
+
+    /** Way along the arc as drawn now. */
+    val travelNow: Float
+        get() = if (first) (if (!short || open) 1f else 0f) else travel.value
+
+    /** Growth of the circle as drawn now. */
+    val growNow: Float
+        get() = if (first) (if (!short || open) 1f else 0f) else grow.value
+
+    /** Strength of the face as drawn now. */
+    val faceNow: Float
+        get() = if (first) (if (!short || open) 0f else 1f) else face.value
+
+    /** Docked share as drawn now. */
+    val dockNow: Float
+        get() = if (first) (if (short) 0f else 1f) else dock.value
 
     /** Whether the restored state is the closed button. */
     private fun startsAsButton(): Boolean = restoredShort == true && !open
@@ -223,9 +252,13 @@ internal val LocalDeckButton: ProvidableCompositionLocal<DeckButtonState?> = sta
 @Composable
 internal fun Modifier.reportsDeckHeader(): Modifier {
     val state: DeckButtonState = LocalDeckButton.current ?: return this
-    // `onGloballyPositioned` runs after the layout pass. A write made during the pass, as `onSizeChanged` would make,
-    // is read by the very pass that is running and so asks for no new one.
-    return this.onGloballyPositioned { coordinates -> state.headerPx = coordinates.size.height }
+    // What:     `layout { measurable, constraints -> }` takes part in measuring; here it changes nothing and notes the
+    //           height. A column measures its header before the deck's gap, which reads it in the same pass.
+    return this.layout { measurable, constraints ->
+        val placed = measurable.measure(constraints)
+        state.headerPx = placed.height
+        layout(placed.width, placed.height) { placed.place(0, 0) }
+    }
 }
 
 /** Reports this element as one track row. */

@@ -222,7 +222,7 @@ class DeckButtonWiringTest {
     @Config(qualifiers = UPRIGHT)
     fun largeTextMakesAnUprightPhoneShort() {
         fontScale = 2f
-        heightDp = 600
+        heightDp = 540
         show()
         assertTrue(buttonIsPlaced())
     }
@@ -357,7 +357,7 @@ class DeckButtonWiringTest {
     @Test
     @Config(qualifiers = UPRIGHT)
     fun theSameHeightAtNormalTextKeepsTheDeck() {
-        heightDp = 600
+        heightDp = 540
         show()
         assertTrue(deckIsPlaced())
     }
