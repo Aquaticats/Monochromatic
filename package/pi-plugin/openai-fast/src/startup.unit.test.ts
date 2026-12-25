@@ -30,7 +30,9 @@ const scenarios = [
   { configuration: 'native', authentication: 'command', },
 ] as const;
 
-await describe({ name: 'built default extension startup', children: scenarios.map(function configurationCase({ configuration, authentication, },) {
+// One case at a time: each starts Pi with a call that blocks this process, so cases started together ran one after
+// another all the same, and every case's time limit counted the runs before it.
+await describe({ name: 'built default extension startup', concurrency: 1, children: scenarios.map(function configurationCase({ configuration, authentication, },) {
   return it({ name: `shows fast providers only for configured sources: ${configuration}, ${authentication}`, fn: async function startupDiscovery() {
     /** Every child-created file stays in this fixture's independently disposable home. */
     await using home = await fixtureHome();
@@ -38,7 +40,7 @@ await describe({ name: 'built default extension startup', children: scenarios.ma
     const hostEntry = new URL(import.meta.resolve('@earendil-works/pi-coding-agent'),);
     /**
      Package root the child receives as PI_PACKAGE_DIR, which `getPackageDir()` returns and
-     `getDocsPath()` joins `docs` under (pi-coding-agent 1.8.0 `dist/config.js:334-345,384-386`).
+     `getDocsPath()` joins `docs` under (pi-coding-agent 1.11.0 `dist/config.js:334-345,384-386`).
      */
     const packageRoot = fileURLToPath(new URL('../', hostEntry,),);
     /** Only the consumer artifact is loaded, not package TypeScript implementation. */
@@ -87,13 +89,6 @@ await describe({ name: 'built default extension startup', children: scenarios.ma
       `  ${join(packageRoot, 'docs', 'providers.md',)}`,
       `  ${join(packageRoot, 'docs', 'models.md',)}`,
     ].join('\n',);
-    /**
-     With no source configured the runtime reports that guidance as a startup warning: `dist/main.js`
-     collects runtime diagnostics, `dist/main.js:811` writes them before listing, and
-     `dist/modes/diagnostics-stderr.js:4-9` prefixes `Warning: `. Any configured source resolves a
-     model, so Pi writes nothing there.
-     */
-    const expectedStderr = (nativeConfigured || legacyConfigured) ? '' : `Warning: ${noModelsGuidance}\n`;
     /** Listing initializes the real factory but sends no inference request. */
     const result = spawnSync(process.execPath, [fileURLToPath(new URL('cli.js', hostEntry,),),
       '--offline', '--no-approve', '--no-extensions', '--extension', extension,
@@ -118,7 +113,11 @@ await describe({ name: 'built default extension startup', children: scenarios.ma
     expect(providers.has(CODEX_PROVIDER,),).toBe(legacyConfigured,);
     expect(providers.has('openai-fast',),).toBe(nativeConfigured,);
     expect(providers.has('openai-codex-fast',),).toBe(legacyConfigured,);
-    expect(result.stderr,).toBe(expectedStderr,);
+    expect(result.stderr,).toBe('',);
+    // With no source configured the listing prints that guidance in place of rows: pi 1.11.0 lists models before it
+    // opens a session (`dist/main.js:761-773`), and `dist/cli/list-models.js:25-27` writes it to standard output.
+    if (!(nativeConfigured || legacyConfigured))
+      expect(result.stdout,).toBe(`${noModelsGuidance}\n`,);
     expect(await readFile(authPath, 'utf8',),).toBe(serializedAuth,);
     expect(existsSync(marker,),).toBe(false,);
   }, timeout: 30_000, },);

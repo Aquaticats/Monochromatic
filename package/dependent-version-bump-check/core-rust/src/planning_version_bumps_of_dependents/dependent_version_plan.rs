@@ -62,6 +62,8 @@ use crate::planning_version_bumps_of_dependents::dependent_version_states::{
 };
 /// The byte-preserving version rewrite.
 use crate::planning_version_bumps_of_dependents::dependent_version_text::replace_manifest_version;
+/// A hash-based map from a package name to its state.
+use std::collections::HashMap;
 
 /// What:
 /// One dependent bump with the manifest change that performs it.
@@ -330,16 +332,32 @@ pub fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOu
     let bundled: Vec<Vec<String>> = bundled_development_edges(content, &tracked, &states, &bumped)?;
     // What: only packages that had a version at the base may receive a dependent bump.
     // Why:  a package absent from the first parent never had a version to rise above.
+    // What:     `HashMap<&str, &ManifestState>` finds a package's state by its name, borrowing both.
+    // Why:      Names are unique once the duplicate check passed, and one pass fills the map.
+    //           Looking through every state for each published name, and again for each bump,
+    //           grew with the square of the number of packages (`tests/time_grows_linearly.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const statesByName = new Map(states.map(state => [state.facts.name, state]));
+    // ```
+    let mut states_by_name: HashMap<&str, &ManifestState> = HashMap::new();
+    for state in &states {
+        states_by_name.insert(state.facts.name.as_str(), state);
+    }
     let mut bumpable: Vec<String> = Vec::new();
     for name in &publishable {
-        let mut existed_at_base: bool = false;
-        for state in &states {
-            if state.facts.name == *name && state.base_version.is_some() {
-                existed_at_base = true;
-                break;
-            }
-        }
-        if existed_at_base {
+        // What:     `if let Some(x) = map.get(k) && condition` runs the block when the key is there
+        //           and the condition holds.
+        // Why:      The same test as before, without a search.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (statesByName.get(name)?.baseVersion !== undefined) bumpable.push(name);
+        // ```
+        if let Some(state) = states_by_name.get(name.as_str())
+            && state.base_version.is_some()
+        {
             bumpable.push(name.clone());
         }
     }
@@ -360,14 +378,7 @@ pub fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOu
     let mut bumps: Vec<ManifestBump> = Vec::new();
     for bump in planned {
         // Names are unique once the duplicate check passed, so this finds the one state.
-        let mut owner: Option<&ManifestState> = None;
-        for state in &states {
-            if state.facts.name == bump.name {
-                owner = Some(state);
-                break;
-            }
-        }
-        if let Some(state) = owner {
+        if let Some(state) = states_by_name.get(bump.name.as_str()) {
             bumps.push(manifest_bump(bump, state)?);
         }
     }

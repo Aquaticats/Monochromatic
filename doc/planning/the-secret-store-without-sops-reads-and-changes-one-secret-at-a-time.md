@@ -577,6 +577,8 @@ and a service can ask the kernel for the label of whoever connects.
   Until now `secret` only saw `python` or `node`.
   The script has to be started directly:
   as `python3 script.py` it had no label of its own.
+  Two Node.js scripts were told apart the same way when this was recorded for
+  [the page](the-secret-store-without-sops-recorded-in-use.html#labels).
 - **SELinux keeps the app password for its app.**
   Another program of the same person could not read the password file,
   look at it or move it.
