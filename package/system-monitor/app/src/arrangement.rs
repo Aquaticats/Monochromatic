@@ -264,8 +264,14 @@ impl Arrangement {
             }
             // Behind the last graph that belongs in front of it.
             let mut place: usize = 0;
+            let mut first_place: u32 = 0;
             for (position, graph) in self.graphs.iter().enumerate() {
-                if first_place_in(graph, known) <= line.first_graph.place {
+                // A line can be found later than the others, like that of a sensor that answers late.
+                // Until then its graph stays with the one before it, where the settings file has it.
+                if let Some(found) = first_place_in(graph, known) {
+                    first_place = found;
+                }
+                if first_place <= line.first_graph.place {
                     place = position + 1;
                 }
             }
@@ -349,16 +355,18 @@ fn unit_of(
     return None;
 }
 
-/// The place on the page where the earliest line of a graph starts.
-/// A graph without any known line comes last.
+/// The place on the page where the earliest line of a graph starts,
+/// or `None` for a graph without any known line.
 fn first_place_in(
     graph: &Graph,
     known: &KnownLines,
-) -> u32 {
-    let mut place: u32 = u32::MAX;
+) -> Option<u32> {
+    let mut place: Option<u32> = None;
     for key in graph.keys() {
         if let Some(line) = known.get(key) {
-            place = place.min(line.first_graph.place);
+            // `get_or_insert` answers what is there, and puts this place in where nothing is.
+            let earliest: &mut u32 = place.get_or_insert(line.first_graph.place);
+            *earliest = line.first_graph.place.min(*earliest);
         }
     }
     return place;

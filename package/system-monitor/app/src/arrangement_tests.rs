@@ -114,6 +114,28 @@ fn a_disk_found_later_joins_its_kind() {
 /// test('a new line finds its kind inside a merged graph', () => ...);
 /// ```
 #[test]
+fn a_graph_of_the_file_keeps_its_place_until_its_lines_are_found() {
+    let mut all: KnownLines = known(vec![
+        line("a", "one", Unit::Celsius, 1),
+        line("b", "one", Unit::Celsius, 2),
+    ]);
+    // `d` belongs behind `b`, but the file has it right after `a`, and it answers a second later.
+    let mut arrangement: Arrangement = Arrangement {
+        graphs: vec![graph(0, &["a/one"]), graph(1, &["d/one"])],
+        next_id: 2,
+    };
+    arrangement.learn(&all);
+    all.add(line("d", "one", Unit::Celsius, 4));
+    all.add(line("e", "one", Unit::Celsius, 5));
+    arrangement.learn(&all);
+    let mut order: Vec<&String> = Vec::new();
+    for graph in &arrangement.graphs {
+        order.extend(graph.keys());
+    }
+    assert_eq!(order, ["a/one", "d/one", "b/one", "e/one"]);
+}
+
+#[test]
 fn a_new_line_finds_its_kind_inside_a_merged_graph() {
     let mut all: KnownLines = known(vec![
         line("a", "one", Unit::Celsius, 1),
