@@ -23,6 +23,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toPixelMap
@@ -70,7 +76,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -102,6 +107,12 @@ class DeckButtonWiringTest {
     /** Height of the window's content in dp, or 0 for the whole screen. */
     private var heightDp: Int by mutableStateOf(0)
 
+    /** Text scale of the screen. */
+    private var fontScale: Float = 1f
+
+    /** Holds focus as the host's root does, so keys have somewhere to go. */
+    private val focus = FocusRequester()
+
     private val state = DeckButtonState(restoredShort = null, restoredOpen = false)
 
     private fun model(title: String = "Night Tide"): PlayerContentModel = PlayerContentModel(
@@ -126,13 +137,17 @@ class DeckButtonWiringTest {
     private fun show(direction: LayoutDirection = LayoutDirection.Ltr) {
         rule.setContent {
             MaterialTheme {
-                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides direction,
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                ) {
                     val size: Modifier = if (heightDp == 0) {
                         Modifier.fillMaxSize()
                     } else {
                         Modifier.fillMaxWidth().height(heightDp.dp)
                     }
-                    Box(modifier = size.closesDeckButton(state)) {
+                    LaunchedEffect(Unit) { focus.requestFocus() }
+                    Box(modifier = size.closesDeckButton(state).focusRequester(focus).focusable()) {
                         playerContent(
                             model = model(),
                             pickerOpen = false,
@@ -205,7 +220,7 @@ class DeckButtonWiringTest {
     @Test
     @Config(qualifiers = UPRIGHT)
     fun largeTextMakesAnUprightPhoneShort() {
-        RuntimeEnvironment.setFontScale(2f)
+        fontScale = 2f
         heightDp = 700
         show()
         assertTrue(buttonIsPlaced())
@@ -236,7 +251,7 @@ class DeckButtonWiringTest {
     fun aPressOnTheListClosesTheDeckAndPlaysWhatItHits() {
         show()
         openDeck()
-        assertTrue("row 0 stands clear of the card", bounds(TRANSPORT_DECK_TAG).top > 130f)
+        assertTrue("row 0 stands clear of the card", bounds(TRANSPORT_DECK_TAG).top > rule.onNodeWithText(titleOf(0)).fetchSemanticsNode().boundsInRoot.center.y)
         rule.onNodeWithText(titleOf(0)).performClick()
         assertEquals(listOf(libraryIndexOf(0)), played)
         assertClosed()
@@ -248,11 +263,11 @@ class DeckButtonWiringTest {
         openDeck()
         val before: Float = rule.onNodeWithText(titleOf(1)).fetchSemanticsNode().boundsInRoot.top
         rule.onNodeWithTag(TRACK_LIST_TAG).performTouchInput {
-            swipeUp(startY = 40f, endY = 0f)
+            swipeUp(startY = 20f, endY = -200f)
         }
         assertClosed()
         val after: Float = rule.onNodeWithText(titleOf(3)).fetchSemanticsNode().boundsInRoot.top
-        assertTrue("the list moved: row 3 at $after, row 1 was at $before", after < before + 2 * 56f)
+        assertTrue("the list moved: row 3 at $after, row 1 was at $before", after < before + 2 * 48f)
     }
 
     @Test
@@ -277,7 +292,7 @@ class DeckButtonWiringTest {
     fun escapeClosesTheDeck() {
         show()
         openDeck()
-        rule.onNodeWithTag(TRACK_LIST_TAG).performKeyInput { pressKey(Key.Escape) }
+        rule.onRoot().performKeyInput { pressKey(Key.Escape) }
         assertClosed()
     }
 
