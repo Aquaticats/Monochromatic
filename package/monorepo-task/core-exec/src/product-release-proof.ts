@@ -313,7 +313,7 @@ async function proveRelease(): Promise<void> {
     }
     if (Date.now() >= deadline) {
       failWith({
-        message: `::error::Still no proof after WAIT_MINUTES, so nothing is released. ${answer.reason}. Re-run the failed jobs of this run once a push checks run has passed it; what is built is kept and nothing is built again.`,
+        message: `::error::Still no proof after WAIT_MINUTES, so nothing was built and nothing is released. ${answer.reason}. Re-run the failed jobs of this run once a push checks run has passed it.`,
         status: 1,
       },);
     }
