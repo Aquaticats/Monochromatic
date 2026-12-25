@@ -134,10 +134,16 @@ export type Build = {
 
  @example
  ```ts
- const bodies = standInsFor(0);
+ const bodies = standInsFor({ status: 0 });
  ```
  */
-export function standInsFor(status: number, base: BaseStandIn = {},): Readonly<Record<string, string>> {
+export function standInsFor({
+  status,
+  base = {},
+}: {
+  readonly status: number;
+  readonly base?: BaseStandIn;
+},): Readonly<Record<string, string>> {
   /**
    Exit status of the stand-in base pull.
    */
@@ -245,7 +251,10 @@ export async function verify({
     writeStandIns({
       folder: programs,
       record,
-      bodies: standInsFor(status, base,),
+      bodies: standInsFor({
+        status,
+        base,
+      },),
     },),
   ],);
   /**
