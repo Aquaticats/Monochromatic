@@ -857,7 +857,15 @@ in each run.
   an `ArrayList` of a million address strings,
   about 265 MB with their bytes,
   of 430 to 440 MB held.
-  This is what step 5 drops.
+  The list was not Search's:
+  the dump names `PeakSweepService.sweepLibrary`,
+  the measuring in the foreground,
+  which copied every address
+  (looked up on 2026-12-25,
+  **Written by Claude**).
+  Mended with `sweepAddressesOf`,
+  a view of the packed list for both ways of measuring;
+  on a computer's Java the list took 92 MB at a million songs and the view takes nothing.
 - **Shuffle over all** (at 576 MB):
   510 MB after a collection,
   mostly the address strings and the `KnownTrack` map.
