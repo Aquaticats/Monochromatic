@@ -19,8 +19,10 @@ export {
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
 export {
+  boundedLinesWriter,
   failingLinesOf,
   redReasonOf,
+  runStreamed,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
@@ -60,7 +62,8 @@ export {
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 export {
-  ownBuildOf,
+  ownBuildsOf,
+  type OwnBuildTarget,
   type PackageOwnBuild,
 } from './ci-push-checks-package-tests-builds.ts';
 export {

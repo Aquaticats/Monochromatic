@@ -6,6 +6,8 @@
  @module
  */
 
+import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
+
 //region What a package needs built
 
 /**
@@ -39,6 +41,11 @@ export type PackageNeedsReader = (request: {
 //region The package's own build
 
 /**
+ One of a package's build targets the check runs before its tests.
+ */
+export type OwnBuildTarget = 'build' | 'build.js';
+
+/**
  A package the check does not build by its own `build` target before its tests.
  */
 export type PackageOwnBuild = {
@@ -57,36 +64,109 @@ export type PackageOwnBuild = {
 };
 
 /**
- How a package is built before its own tests: its whole build, its JavaScript build alone, or not at all.
+ The target that builds a package whole.
+ */
+const WHOLE_BUILD = 'build';
 
- @param folder - the package
+/**
+ The target that builds a package's JavaScript alone.
+ */
+const JAVASCRIPT_BUILD = 'build.js';
 
- @param declaresBuild - whether its `BUILD` file declares a build target
+/**
+ Whether running one target of a package also runs another of its own, through what it declares it runs after.
 
- @param exceptions - the packages built another way
+ @param targets - the package's targets
 
- @returns which build runs
+ @param from - the target run
+
+ @param to - the target asked about
+
+ @returns whether it does
 
  @example
  ```ts
- ownBuildOf({ folder: 'package/a/core', declaresBuild: true, exceptions: [] }); // 'build'
+ runsOwnTarget({ targets, from: 'build', to: 'build.js' });
  ```
  */
-export function ownBuildOf({
+function runsOwnTarget({
+  targets,
+  from,
+  to,
+}: {
+  readonly targets: ReadonlyMap<string, BuildTarget>;
+  readonly from: string;
+  readonly to: string;
+},): boolean {
+  /**
+   The targets already followed.
+   */
+  const followed = new Set<string>();
+  /**
+   The targets still to follow.
+   */
+  const pending: string[] = [from,];
+  while (pending.length > 0) {
+    /**
+     The next target.
+     */
+    const name = pending.pop() ?? '';
+    if (name === to) return true;
+    if (followed.has(name,)) continue;
+    followed.add(name,);
+    for (const address of targets.get(name,)
+      ?.dependencies
+      ?? []) {
+      // Only a target of the same folder, written `:name`, can be the one asked about.
+      if (address.startsWith(':',)) pending.push(address.slice(1,),);
+    }
+  }
+  return false;
+}
+
+/**
+ The builds of a package that run before its own tests, in order: its whole build, as its `buildAndTest` target does, with
+ its JavaScript build first when the whole build does not run it, because tests import what that one writes.
+
+ @param folder - the package
+
+ @param targets - what its `BUILD` file declares
+
+ @param exceptions - the packages built another way
+
+ @returns the target names to run, none for a package with no build
+
+ @example
+ ```ts
+ ownBuildsOf({ folder: 'package/a/core', targets: targetsIn(buildText), exceptions: [] }); // ['build']
+ ```
+ */
+export function ownBuildsOf({
   folder,
-  declaresBuild,
+  targets,
   exceptions,
 }: {
   readonly folder: string;
-  readonly declaresBuild: boolean;
+  readonly targets: ReadonlyMap<string, BuildTarget>;
   readonly exceptions: readonly PackageOwnBuild[];
-},): PackageOwnBuild['build'] | 'build' {
-  if (!declaresBuild) return 'none';
-  return exceptions.find(function isOfFolder(exception: PackageOwnBuild,): boolean {
-    return exception.folder === folder;
-  },)
-    ?.build
-    ?? 'build';
+},): readonly OwnBuildTarget[] {
+  /**
+   The way this package is built when it is not the usual one.
+   */
+  const exception = exceptions.find(function isOfFolder(entry: PackageOwnBuild,): boolean {
+    return entry.folder === folder;
+  },);
+  if (exception !== undefined) return exception.build === 'none' ? [] : [exception.build,];
+  if (!targets.has(WHOLE_BUILD,)) return targets.has(JAVASCRIPT_BUILD,) ? [JAVASCRIPT_BUILD,] : [];
+  if ((!targets.has(JAVASCRIPT_BUILD,)) || runsOwnTarget({
+    targets,
+    from: WHOLE_BUILD,
+    to: JAVASCRIPT_BUILD,
+  },)) return [WHOLE_BUILD,];
+  return [
+    JAVASCRIPT_BUILD,
+    WHOLE_BUILD,
+  ];
 }
 
 //endregion The package's own build
@@ -95,7 +175,7 @@ export function ownBuildOf({
 
 /**
  The folders to build before one package's tests, each dependency before the package that imports it and the package
- itself last when its own output is imported. The test loop builds the package itself by {@link ownBuildOf}, whether or
+ itself last when its own output is imported. The test loop builds the package itself by {@link ownBuildsOf}, whether or
  not this list names it.
 
  @param folder - the package whose tests run

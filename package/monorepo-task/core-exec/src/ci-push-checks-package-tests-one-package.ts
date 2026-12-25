@@ -7,10 +7,12 @@
  @module
  */
 
+import type { OxlintProgramAnswer, } from './ci-push-checks-oxlint-program.ts';
+import { textIfPresent, } from './ci-push-checks-oxlint-workspace-packages.ts';
 import {
-  buildTaskNameOf,
-  type OxlintProgramAnswer,
-} from './ci-push-checks-oxlint-program.ts';
+  targetsIn,
+  type BuildTarget,
+} from './ci-push-checks-build-targets.ts';
 import {
   buildLayoutOf,
   type PackageNeedsReader,
@@ -22,6 +24,8 @@ import {
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
+import { join, } from 'node:path';
+
 import {
   NOTHING_FOUND,
   present,
@@ -123,43 +127,41 @@ export type NeededStepRunner = (request: {
 }) => Promise<PackageTestRun>;
 
 /**
- Whether a package declares a build target of its own.
+ Reads what one package's `BUILD` file declares.
  */
-export type BuildDeclarationReader = (request: {
+export type PackageTargetsReader = (request: {
   readonly folder: string;
   readonly cwd: string;
-}) => Promise<boolean>;
+}) => Promise<ReadonlyMap<string, BuildTarget>>;
 
 /**
- Whether one package's `BUILD` file declares a build target.
+ The targets one package's `BUILD` file declares.
 
  @param folder - the package
 
  @param cwd - the checkout root
 
- @returns whether it does
+ @returns its targets, none when it has no `BUILD` file
 
  @example
  ```ts
- await declaresOwnBuild({ folder: 'package/or-throw/core', cwd: process.cwd() });
+ await packageTargetsOf({ folder: 'package/or-throw/core', cwd: process.cwd() });
  ```
  */
-export async function declaresOwnBuild({
+export async function packageTargetsOf({
   folder,
   cwd,
 }: {
   readonly folder: string;
   readonly cwd: string;
-},): Promise<boolean> {
-  /**
-   The build task the package would run.
-   */
-  const name = await buildTaskNameOf({
-    folder,
-    cwd,
-    useFullBuild: true,
-  },);
-  return name.present;
+},): Promise<ReadonlyMap<string, BuildTarget>> {
+  return targetsIn(await textIfPresent({
+    path: join(
+      cwd,
+      folder,
+      'BUILD',
+    ),
+  },),);
 }
 
 /**
@@ -179,9 +181,9 @@ export type ShardTools = {
    */
   readonly build: (folder: string,) => Promise<OxlintProgramAnswer>;
   /**
-   Builds one folder before its own tests, or does nothing when it declares no build or needs none.
+   Runs, in order, the builds of one package that come before its own tests.
    */
-  readonly buildOwn: (folder: string,) => Promise<OxlintProgramAnswer>;
+  readonly ownBuildsOf: (folder: string,) => Promise<readonly (() => Promise<OxlintProgramAnswer>)[]>;
   /**
    What one package needs done before its tests.
    */
@@ -264,12 +266,15 @@ export async function outcomeOf({
           },);
         };
       },),
-    async function buildSelf(): Promise<Absence<BuildRefusal>> {
-      return buildRefusalOf({
-        built: await tools.buildOwn(folder,),
-        named: 'its build',
-      },);
-    },
+    ...(await tools.ownBuildsOf(folder,))
+      .map(function own(build: () => Promise<OxlintProgramAnswer>,) {
+        return async function buildSelf(): Promise<Absence<BuildRefusal>> {
+          return buildRefusalOf({
+            built: await build(),
+            named: 'its build',
+          },);
+        };
+      },),
   ];
   /* oxlint-disable eslint/no-await-in-loop -- a build may import the one before it, so they run in order. */
   for (const step of steps) {

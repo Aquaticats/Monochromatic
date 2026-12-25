@@ -34,8 +34,9 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'locked:dprint',
       'rust:rustfmt',
       'task://package/forbidden-strings/cli:build',
+      'task://package/terminal-recording/recorder:build',
     ],
-    reason: 'its tests replay past commits of main, format with dprint and the locked rustfmt, and run the built scanner',
+    reason: 'its tests replay past commits of main, format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
   },
   {
     folder: 'package/music-player/readme-gallery',
@@ -81,6 +82,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests read and write a sops-encrypted configuration',
   },
   {
+    folder: 'package/wg/cli-quicker',
+    needs: ['task://package/logger/core:build',],
+    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees',
+  },
+  {
     folder: 'package/vmsync/cli',
     needs: ['apt:qemu-utils',],
     reason: 'its tests make disk images with qemu-img',
@@ -92,6 +98,16 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
  built by it first, as its `buildAndTest` target does.
  */
 export const PACKAGE_TEST_OWN_BUILDS: readonly PackageOwnBuild[] = [
+  {
+    folder: 'package/music-player/design',
+    build: 'none',
+    reason: 'its build target checks accepted design captures, which no unit test reads',
+  },
+  {
+    folder: 'package/ssg/aquati.cat',
+    build: 'build.js',
+    reason: 'its build target renders the whole site and asks GitHub for commit history, which needs a token',
+  },
   {
     folder: 'package/config/pnpr',
     build: 'build.js',
