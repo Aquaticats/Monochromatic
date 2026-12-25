@@ -48,6 +48,32 @@ use std::path::Component;
 #[cfg(any(target_os = "macos", windows))]
 use std::ffi::OsString;
 
+/// Import the borrowed operating-system string on macOS.
+/// What:
+///     `OsStr` is a borrowed operating-system string.
+/// Why:
+///     Matching a folder entry against the wanted name compares both as strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OsStr = string;
+/// ```
+#[cfg(target_os = "macos")]
+use std::ffi::OsStr;
+
+/// Import the Unicode normalization iterator on macOS.
+/// What:
+///     `UnicodeNormalization::nfc` turns decomposed letters into their composed form.
+/// Why:
+///     An exFAT folder lists decomposed letters while a named path may hold them composed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: 'ü'.normalize('NFC').
+/// ```
+#[cfg(target_os = "macos")]
+use unicode_normalization::UnicodeNormalization;
+
 /// The macOS reader of one stored name.
 #[cfg(target_os = "macos")]
 #[path = "macos.rs"]
@@ -150,6 +176,13 @@ pub struct StoredNames {
     /// That parent folder with every part as the disk stores it.
     #[cfg(any(target_os = "macos", windows))]
     last_parent_stored: Option<PathBuf>,
+    /// The folder whose listed entry names were read last on macOS.
+    #[cfg(target_os = "macos")]
+    last_listed_parent: Option<PathBuf>,
+    /// Those listed entry names on macOS,
+    /// as the folder listing gives them.
+    #[cfg(target_os = "macos")]
+    last_listed_entries: Option<Vec<OsString>>,
 }
 
 /// What:
@@ -186,6 +219,10 @@ impl StoredNames {
             last_parent: None,
             #[cfg(any(target_os = "macos", windows))]
             last_parent_stored: None,
+            #[cfg(target_os = "macos")]
+            last_listed_parent: None,
+            #[cfg(target_os = "macos")]
+            last_listed_entries: None,
         };
     }
 
@@ -231,10 +268,65 @@ impl StoredNames {
             Some(stored_part) => stored_part,
             None => return candidate,
         };
+        // On macOS an exFAT folder lists decomposed letters while `getattrlist` may answer composed ones.
+        #[cfg(target_os = "macos")]
+        if found_name.as_os_str() != name {
+            if self.last_listed_parent.as_deref() != Some(stored_parent.as_path()) {
+                let mut listed: Vec<OsString> = Vec::new();
+                if let Ok(entries) = std::fs::read_dir(&stored_parent) {
+                    for entry in entries {
+                        if let Ok(entry) = entry {
+                            listed.push(entry.file_name());
+                        }
+                    }
+                }
+                self.last_listed_parent = Some(stored_parent.clone());
+                self.last_listed_entries = Some(listed);
+            }
+            if let Some(entries) = self.last_listed_entries.as_ref()
+                && let Some(listed_name) = listed_name_matching(entries, name)
+            {
+                return stored_parent.join(listed_name);
+            }
+        }
         return stored_parent.join(found_name);
     }
 
-    /// The path itself is the stored spelling on the usual Linux file systems;
+    /// Normalize a name so composed and decomposed spellings and letter case compare equal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const key = (name: string): string => name.normalize('NFC').toLowerCase();
+/// ```
+#[cfg(target_os = "macos")]
+fn matching_key(name: &OsStr) -> Option<String> {
+    let text: &str = name.to_str()?;
+    let composed: String = text.nfc().collect();
+    return Some(composed.to_lowercase());
+}
+
+/// Find the listed entry of a folder that matches `wanted` up to normalization and case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listedNameMatching(entries: string[], wanted: string): string | undefined
+/// ```
+#[cfg(target_os = "macos")]
+fn listed_name_matching(
+    entries: &[OsString],
+    wanted: &OsStr,
+) -> Option<OsString> {
+    let wanted_key: String = matching_key(wanted)?;
+    for entry in entries {
+        let entry_key: Option<String> = matching_key(entry.as_os_str());
+        if entry_key.as_deref() == Some(wanted_key.as_str()) {
+            return Some(entry.clone());
+        }
+    }
+    return None;
+}
+
+/// The path itself is the stored spelling on the usual Linux file systems;
     /// a FAT,
     /// exFAT,
     /// NTFS or share volume mounted here may store another case,
