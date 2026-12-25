@@ -136,8 +136,6 @@ pub fn parse_config_text(
 /// ```
 pub fn load_config_file(path: &Path) -> Result<ConfigDocument, Diagnostic> {
     let display_path = path.display().to_string();
-    // Planted fault: one extra read of the config file.
-    let _ = std::fs::read(path);
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(error) => {
