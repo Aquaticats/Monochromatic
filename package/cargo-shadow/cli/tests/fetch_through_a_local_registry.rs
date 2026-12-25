@@ -159,6 +159,11 @@ const PASSING_HISTORY: &str =
 /// so it ends with a check that could not be made.
 const REFUSING_HISTORY: &str = r#"[{"num":"0.9.0","createdAt":"2020-01-01T00:00:00Z","trustpubRepository":"owner/repo"},{"num":"1.0.1","createdAt":"2020-02-01T00:00:00Z","publisherId":"1"}]"#;
 
+/// A release published after the current day,
+/// so it is too young under any positive minimum release age.
+const TOO_YOUNG_HISTORY: &str =
+    r#"[{"num":"1.0.1","createdAt":"2027-01-01T00:00:00Z","publisherId":"1"}]"#;
+
 /// What:
 /// `struct World` is one case's folders and its registry.
 /// Why:
@@ -336,6 +341,16 @@ fn make_world(history: Option<&str>) -> World {
         write_history(&world, text);
     }
     return world;
+}
+
+/// Sets a release-age floor in the catalog,
+/// so a version published today is too young.
+fn set_minimum_release_age(world: &World) {
+    std::fs::write(
+        world.root.join("repository/rust-catalog.toml"),
+        "trustPolicy = \"no-downgrade\"\nminimumReleaseAge = 1440\n\n[catalog]\n",
+    )
+    .expect("catalog");
 }
 
 /// Puts the release history where the policy check reads it.
@@ -538,7 +553,8 @@ fn a_lock_written_by_offline_metadata_is_judged_before_the_next_build() {
     let written: Output = run(&world, &["metadata", "--offline", "--format-version", "1"]);
     let text: String = said(&written);
     assert!(written.status.success(), "{text}");
-    assert!(lock(&world).contains(DEPENDENCY), "{text}");
+    assert_eq!(lock(&world), STALE_LOCK, "{text}");
+    assert!(text.contains("put back"), "{text}");
 
     write_history(&world, REFUSING_HISTORY);
     let built: Output = run(&world, &["check", "--offline"]);
@@ -563,7 +579,8 @@ fn a_lock_a_fetch_wrote_without_a_check_is_not_built_until_the_check_answers() {
     let text: String = said(&fetched);
     assert!(fetched.status.success(), "{text}");
     assert!(text.contains("runs as typed"), "{text}");
-    assert!(lock(&world).contains(DEPENDENCY), "{text}");
+    assert_eq!(lock(&world), STALE_LOCK, "{text}");
+    assert!(text.contains("put back"), "{text}");
     assert!(!build_script_ran(&world), "{text}");
 
     let output: Output = run(&world, &["check"]);
@@ -604,7 +621,7 @@ fn an_offline_build_does_not_take_a_lock_written_without_a_check() {
         let output: Output = run(&world, &["check", word]);
         let text: String = said(&output);
         assert!(!output.status.success(), "{word}: {text}");
-        assert!(text.contains("written by `cargo fetch`"), "{word}: {text}");
+        assert_eq!(lock(&world), STALE_LOCK, "{word}: {text}");
         assert!(!build_script_ran(&world), "{word}: {text}");
     }
 
@@ -612,6 +629,52 @@ fn an_offline_build_does_not_take_a_lock_written_without_a_check() {
     write_history(&world, PASSING_HISTORY);
     let built: Output = run(&world, &["check"]);
     assert!(built.status.success(), "{}", said(&built));
+}
+
+/// `cargo add` refuses a too-young release and leaves manifest and lockfile as they were;
+/// an old-enough release stays,
+/// and `cargo remove` takes it out under the policy.
+#[test]
+fn cargo_add_and_remove_are_judged_and_leave_their_files_as_before_on_refusal() {
+    let too_young: World = make_world(Some(TOO_YOUNG_HISTORY));
+    set_minimum_release_age(&too_young);
+    let manifest: PathBuf = too_young.crate_root.join("Cargo.toml");
+    let before_manifest: String = std::fs::read_to_string(&manifest).expect("read manifest");
+    let added: Output = run(&too_young, &["add", DEPENDENCY]);
+    let text: String = said(&added);
+    assert!(!added.status.success(), "{text}");
+    assert_eq!(
+        std::fs::read_to_string(&manifest).expect("read manifest"),
+        before_manifest,
+        "the refused add changed the manifest: {text}"
+    );
+    assert_eq!(lock(&too_young), STALE_LOCK, "{text}");
+    assert!(!build_script_ran(&too_young), "{text}");
+
+    let old_enough: World = make_world(Some(PASSING_HISTORY));
+    set_minimum_release_age(&old_enough);
+    let manifest: PathBuf = old_enough.crate_root.join("Cargo.toml");
+    let added: Output = run(&old_enough, &["add", DEPENDENCY]);
+    let text: String = said(&added);
+    assert!(added.status.success(), "{text}");
+    assert!(
+        std::fs::read_to_string(&manifest)
+            .expect("read manifest")
+            .contains(DEPENDENCY),
+        "{text}"
+    );
+    assert!(lock(&old_enough).contains(DEPENDENCY), "{text}");
+
+    let removed: Output = run(&old_enough, &["remove", DEPENDENCY]);
+    let text: String = said(&removed);
+    assert!(removed.status.success(), "{text}");
+    assert!(
+        !std::fs::read_to_string(&manifest)
+            .expect("read manifest")
+            .contains(DEPENDENCY),
+        "{text}"
+    );
+    assert!(!lock(&old_enough).contains(DEPENDENCY), "{text}");
 }
 
 /// A typed `--locked`,

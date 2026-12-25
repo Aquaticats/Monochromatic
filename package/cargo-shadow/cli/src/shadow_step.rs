@@ -983,29 +983,59 @@ mod shadow_step_ignore_guard_tests;
 #[path = "shadow_step_tests.rs"]
 mod shadow_step_tests;
 
-/// The lockfile as it stood before `cargo add` or `cargo remove` runs,
-/// so a lockfile that command changed can be brought under the policy.
+/// The files as they stood before a command that edits the manifest and resolves.
 pub struct ManifestChangeLock {
     /// The lockfile path.
     pub lock: PathBuf,
     /// Its bytes before the command,
     /// or `None` when it did not exist.
     pub before: Option<Vec<u8>>,
+    /// The manifests the command may edit and their bytes before it.
+    pub manifests: Vec<(PathBuf, Option<Vec<u8>>)>,
 }
 
-/// Snapshots the lockfile before a command that edits the manifest and resolves.
+/// Writes one snapshot back,
+/// removing the file when it was absent.
+fn restore_snapshot(
+    path: &Path,
+    before: &Option<Vec<u8>>,
+) -> Result<(), String> {
+    return match before {
+        Some(bytes) => std::fs::write(path, bytes).map_err(|error| return error.to_string()),
+        None => {
+            let _ = std::fs::remove_file(path);
+            Ok(())
+        }
+    };
+}
+
+/// Snapshots the lockfile and the manifests before a command that edits the manifest and resolves.
 pub fn snapshot_manifest_change_lock(arguments: &[OsString]) -> Option<ManifestChangeLock> {
     let prepared: Prepared = prepare(arguments).ok().flatten()?;
     let crate_dir: &String = prepared.crate_dir.as_ref()?;
     let lock: PathBuf = prepared.catalog_root.join(crate_dir).join(LOCKFILE_NAME);
     let before: Option<Vec<u8>> = std::fs::read(&lock).ok();
+    let cargo_root: PathBuf = find_cargo_root(&prepared.start)?;
+    let mut manifest_paths: Vec<PathBuf> = vec![cargo_root.join(MANIFEST_NAME)];
+    let start_manifest: PathBuf = prepared.start.join(MANIFEST_NAME);
+    if !manifest_paths.contains(&start_manifest) {
+        manifest_paths.push(start_manifest);
+    }
+    let manifests: Vec<(PathBuf, Option<Vec<u8>>)> = manifest_paths
+        .into_iter()
+        .map(|path| {
+            let bytes: Option<Vec<u8>> = std::fs::read(&path).ok();
+            return (path, bytes);
+        })
+        .collect();
     return Some(ManifestChangeLock {
         lock,
         before,
+        manifests,
     });
 }
 
-/// Puts the old lockfile back when the command changed it,
+/// Puts the old lockfile and manifests back when the command changed the lockfile,
 /// and runs the install step over the new manifest so the shadow writes the lockfile under the policy.
 pub fn restore_and_recheck_manifest_change(
     arguments: &[OsString],
@@ -1015,16 +1045,64 @@ pub fn restore_and_recheck_manifest_change(
     if now == snapshot.before {
         return Ok(());
     }
-    match &snapshot.before {
-        Some(bytes) => {
-            std::fs::write(&snapshot.lock, bytes).map_err(|error| return error.to_string())?;
-        }
-        None => {
-            let _ = std::fs::remove_file(&snapshot.lock);
-        }
-    }
-    return match before_cargo(arguments) {
+    restore_snapshot(&snapshot.lock, &snapshot.before)?;
+    let outcome = before_cargo(arguments);
+    return match outcome {
         None | Some(Preflight::Locked) => Ok(()),
-        Some(Preflight::Refused(message)) | Some(Preflight::Failed(message)) => Err(message),
+        Some(Preflight::Refused(message)) | Some(Preflight::Failed(message)) => {
+            restore_snapshot(&snapshot.lock, &snapshot.before)?;
+            for (path, before) in &snapshot.manifests {
+                restore_snapshot(path, before)?;
+            }
+            Err(message)
+        }
     };
+}
+
+/// A lockfile snapshot for a command that runs as typed after a failed install step
+/// (`cargo fetch` and `cargo metadata --offline`),
+/// so what it writes can be put back after fetching.
+pub struct UncheckedRunLock {
+    /// The lockfile path.
+    pub lock: PathBuf,
+    /// Its bytes before the run,
+    /// or `None` when it did not exist.
+    pub before: Option<Vec<u8>>,
+    /// The repo-relative crate directory for the message.
+    pub crate_dir: String,
+}
+
+/// Snapshots the lockfile before a command that runs as typed after a failed step.
+pub fn snapshot_unchecked_run_lock(arguments: &[OsString]) -> Option<UncheckedRunLock> {
+    let current: PathBuf = std::env::current_dir().ok()?;
+    let start: PathBuf = start_dir(arguments, &current);
+    let catalog_root: PathBuf = find_catalog_root(&start)?;
+    let cargo_root: PathBuf = find_cargo_root(&start)?;
+    let crate_dir: String = relative_crate_dir(&catalog_root, &cargo_root)?;
+    let lock: PathBuf = cargo_root.join(LOCKFILE_NAME);
+    let before: Option<Vec<u8>> = std::fs::read(&lock).ok();
+    return Some(UncheckedRunLock {
+        lock,
+        before,
+        crate_dir,
+    });
+}
+
+/// Puts the lockfile away when an unchecked run changed it,
+/// with one line naming the next step.
+pub fn restore_unchecked_run_lock(snapshot: &UncheckedRunLock) -> Option<String> {
+    let now: Option<Vec<u8>> = std::fs::read(&snapshot.lock).ok();
+    if now == snapshot.before {
+        return None;
+    }
+    if let Err(error) = restore_snapshot(&snapshot.lock, &snapshot.before) {
+        return Some(format!(
+            "{WARNING_LEAD}the lockfile {} could not be put back after the unchecked run: {error}",
+            snapshot.lock.display()
+        ));
+    }
+    return Some(format!(
+        "cargo-shadow: {}/{} was put back to what it was before the unchecked run; the next cargo command writes it under the policy",
+        snapshot.crate_dir, LOCKFILE_NAME
+    ));
 }

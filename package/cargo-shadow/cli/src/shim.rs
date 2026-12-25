@@ -374,6 +374,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     } else {
         None
     };
+    let mut unchecked_run_lock: Option<crate::shadow_step::UncheckedRunLock> = None;
     if hops == 0
         && treatment == Treatment::InstallStep
         // `Some`: the present or the absent value of an `Option`.
@@ -411,6 +412,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             // `cargo fetch` and `cargo metadata --offline` run as typed: writing the lockfile is what they are run for,
             // and neither builds anything (`verb.rs`, `runs_without_added_lock`).
             if runs_without_added_lock(&arguments) && !asserts_lock(&arguments) {
+                unchecked_run_lock = crate::shadow_step::snapshot_unchecked_run_lock(&arguments);
                 eprintln!(
                     "{WARNING_LEAD}the install step did not complete and your cargo command runs as typed; the policy has not checked what it writes to Cargo.lock, and the next command that resolves dependencies checks it"
                 );
@@ -539,6 +541,11 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
                     return INSTALL_FAILED_EXIT_CODE;
                 }
                 warn_after_cargo(&arguments, &mut std::io::stderr());
+            }
+            if let Some(snapshot) = &unchecked_run_lock {
+                if let Some(line) = crate::shadow_step::restore_unchecked_run_lock(snapshot) {
+                    eprintln!("{line}");
+                }
             }
             // Like hub after git's version: only after a successful top-level `--version` or `--help` of cargo itself,
             // so the notice follows cargo's own text on standard error and never adds to standard output. A closed

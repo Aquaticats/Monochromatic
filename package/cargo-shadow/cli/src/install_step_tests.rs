@@ -409,6 +409,43 @@ fn a_refused_new_version_in_a_missing_lockfile_is_refused_and_leaves_no_lockfile
     );
 }
 
+/// A virtual workspace at the catalog root with no lockfile gets one written under the policy,
+/// and the next call takes the fast path.
+#[test]
+fn a_virtual_workspace_at_the_catalog_root_without_a_lockfile_is_written_under_the_policy() {
+    let root = scratch();
+    fs::write(root.path().join("rust-catalog.toml"), CATALOG).expect("catalog");
+    fs::write(
+        root.path().join("Cargo.toml"),
+        format!("[workspace]\nmembers = [\"{MEMBER_DIR}\"]\n"),
+    )
+    .expect("workspace manifest");
+    let member: PathBuf = root.path().join(MEMBER_DIR);
+    fs::create_dir_all(member.join("src")).expect("member folder");
+    fs::write(member.join("Cargo.toml"), MANIFEST_OF_THE_MEMBER).expect("member manifest");
+    fs::write(member.join("src/lib.rs"), "").expect("member source");
+    let runner: FakeCargo = cargo(SATISFIED);
+
+    let outcome: StepOutcome = step(root.path(), false, &runner, &registry());
+
+    assert_eq!(
+        outcome,
+        StepOutcome::Updated {
+            crate_dir: CATALOG_ROOT_CRATE_DIR.to_string(),
+            added: Vec::new(),
+        },
+        "a virtual workspace at the catalog root was not updated through its root lockfile"
+    );
+    assert_eq!(
+        fs::read_to_string(root.path().join("Cargo.lock")).expect("root lockfile"),
+        SATISFIED
+    );
+    assert_eq!(
+        step(root.path(), false, &runner, &registry()),
+        StepOutcome::FastPath
+    );
+}
+
 /// A catalog repository whose crate IS the catalog root:
 /// `rust-catalog.toml`,
 /// `Cargo.toml` and `Cargo.lock` in one folder.
