@@ -127,8 +127,9 @@ export const NEXTEST_TARBALL_SHA256 = '4168dffaa1d41dd9490c7027e4f59fe654d0a139c
 /**
  Ubuntu packages the recipe installs: the union of the rented machine's
  `RENTED_MACHINE_PACKAGES`, the ZFS guest's `UBUNTU_GUEST_PACKAGES`, the C
- compiler packages `run-commit` needs, and `ca-certificates`, `curl` and
- `uidmap` for the downloads, TLS and rootless Podman. The apt `git-lfs` package
+ compiler packages `run-commit` needs, `ca-certificates`, `curl` and
+ `uidmap` for the downloads, TLS and rootless Podman, and `zip` for the
+ Android invented-library test tool's APK assembly. The apt `git-lfs` package
  stays out because the recipe installs its pinned release and that package's
  post-install `git config --system` fails inside a rootless Podman build.
  */
@@ -179,6 +180,7 @@ export const DEV_TOOLS_PACKAGES: readonly string[] = [
   'uuid-dev',
   'xz-utils',
   'zlib1g-dev',
+  'zip',
   'zsh',
 ];
 
@@ -234,6 +236,7 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'util-linux-libs',
   'xz',
   'zlib-ng-compat',
+  'zip',
   'zsh',
   'zstd',
 ];
