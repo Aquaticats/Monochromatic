@@ -29,7 +29,6 @@ import {
 import { join, } from 'node:path';
 
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
-import type { TimeAgainstControl, } from '@monochromatic-dev/test-harness-core-expect/ts';
 import { expectWithinTimesOfControl, } from '@monochromatic-dev/test-harness-core/ts/time-against-control-with-report.ts';
 
 import {
@@ -168,8 +167,6 @@ export type FirstUseWithinTimesOfAnEmptyWindowOptions = {
 
  @param electron - Electron's program, defaulting to the installed one
 
- @returns what was measured, when the bound holds
-
  @throws Error on a system that is not Linux, or when an app never answers its first use
 
  @throws TimeAgainstControlError when the app stays over the bound
@@ -199,7 +196,7 @@ export async function expectFirstUseWithinTimesOfAnEmptyWindow(
     nestedWaylandBinary = defaultNestedWaylandBinary({ repoRoot, },),
     electron = electronBinaryPath(),
   }: FirstUseWithinTimesOfAnEmptyWindowOptions,
-): Promise<TimeAgainstControl> {
+): Promise<void> {
   if (process.platform !== 'linux')
     throw new Error('The first-use speed test only runs on Linux.',);
   await assertPathAccessible({
@@ -345,7 +342,7 @@ export async function expectFirstUseWithinTimesOfAnEmptyWindow(
         .write(`FIRST USE TURNS | ${what} | processor ms ${JSON.stringify(turns.app,)} against ${JSON.stringify(turns.emptyWindow,)} (the first of each is a warm-up and is not counted)\n`,);
     },
   };
-  return await expectWithinTimesOfControl({
+  await expectWithinTimesOfControl({
     what: `the first use of ${what}`,
     subject: appTurn,
     control: emptyWindowTurn,
