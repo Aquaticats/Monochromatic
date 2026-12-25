@@ -57,7 +57,7 @@ use crate::ui_screen_scroll::row_offset_px;
 /// ```
 fn current_menu_actions() -> &'static [TrackMenuAction] {
     let target = read_screen().menu_target();
-    return crate::ui_menu::menu_actions_for_target(target.as_ref().map(|one| one.2.as_path()));
+    return crate::ui_menu::menu_actions_for_target(target.as_ref().map(|one| return one.2.as_path()));
 }
 
 /// What:
@@ -137,7 +137,7 @@ fn run_chord_on_row(
     }
     let target = read_screen().menu_target();
     let actions =
-        crate::ui_menu::menu_actions_for_target(target.as_ref().map(|one| one.2.as_path()));
+        crate::ui_menu::menu_actions_for_target(target.as_ref().map(|one| return one.2.as_path()));
     if !actions.contains(&action) {
         tracing::debug!(?action, "the action is not offered for this track");
         return;

@@ -44,6 +44,7 @@ use crate::ui_host::Host;
 use crate::ui_menu_model::{
     copied_text,
     human_size,
+    menu_items,
     menu_items_for_actions,
     moved_to_trash_text,
     shown_in_file_manager_text,
@@ -104,7 +105,7 @@ pub(crate) fn wire(
                 Ok(at) => {
                     let target = read_screen().menu_target();
                     let actions =
-                        menu_actions_for_target(target.as_ref().map(|one| one.2.as_path()));
+                        menu_actions_for_target(target.as_ref().map(|one| return one.2.as_path()));
                     actions.get(at).copied()
                 }
                 Err(_error) => None,
@@ -157,11 +158,19 @@ fn fill_menu(
     let Some((_index, name, path)) = target else {
         return;
     };
-    let actions = menu_actions_for_target(Some(path.as_path()));
     // The size when the drive has it at once; a later answer fills its row by itself.
     let size = crate::ui_menu_size::ask(window, &path);
+    let menu_rows = if is_lent_target(&path) {
+        menu_items_for_actions(
+            size.as_deref(),
+            crate::ui_keys::platform(),
+            track_menu_actions_for_lent_song(),
+        )
+    } else {
+        menu_items(size.as_deref(), crate::ui_keys::platform())
+    };
     let mut rows: Vec<TrackMenuItem> = Vec::new();
-    for row in menu_items_for_actions(size.as_deref(), crate::ui_keys::platform(), actions) {
+    for row in menu_rows {
         rows.push(TrackMenuItem {
             label: row.label.as_str().into(),
             label_before: row.label_before.as_str().into(),
