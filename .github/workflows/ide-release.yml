@@ -97,9 +97,9 @@ jobs:
         REPO_URL: ${{ github.server_url }}/${{ github.repository }}
       run: node package/monorepo-task/core-exec/src/detect-release-from-cargo-version.ts
 
-  # The push checks have passed the released commit's suites, or this job has them run. Nothing public or immutable is made
-  # before it succeeded: the builds run beside it, and the jobs that attest and publish need it. A dry run does the same,
-  # so it shows what a real release would do. The log and the run's summary name the runs that proved the commit
+  # The push checks have passed the released commit's suites, or this job has them run. Nothing is attested, tagged or
+  # released before it succeeded: the builds run beside it, their files are workflow artifacts meanwhile, and the jobs
+  # that attest and publish need it. A dry run does the same, so it shows what a real release would do. The log and the run's summary name the runs that proved the commit
   # (doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
   proof:
     needs: detect

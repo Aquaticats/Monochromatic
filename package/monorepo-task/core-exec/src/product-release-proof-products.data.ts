@@ -23,7 +23,8 @@ export type ReleasedProduct = {
   readonly title: string;
   /**
    The crate folders its released files are built from. The Rust tests check must have passed them and every crate they
-   reach through `path =` entries, because all of that code is in the files.
+   reach through `path =` entries. Most of that code is in the files; a crate only tests use is among them too, because
+   when a test helper is red, what it helped to prove is in doubt.
    */
   readonly crateRoots: readonly string[];
   /**
