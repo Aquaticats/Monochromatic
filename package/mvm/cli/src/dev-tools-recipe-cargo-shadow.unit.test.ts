@@ -158,7 +158,7 @@ function runLines({
     },
   );
   return {
-    status: answer.status ?? -1,
+    status: (answer.status ?? -1),
     stderr: answer.stderr,
   };
 }
@@ -179,7 +179,9 @@ async function linkTargetOf(path: string,): Promise<string> {
   try {
     return await readlink(path,);
   }
-  catch {
+  catch (error) {
+    if (!(error instanceof Error))
+      throw error;
     return '';
   }
 }
@@ -230,7 +232,8 @@ await describe({
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('could not be fetched',);
         expect(run.stderr,).toContain('the command is not started and no bare cargo runs',);
-        expect(await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),).toBe('',);
+        const target = await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),);
+        expect(target,).toBe('',);
       },
     },),
     it({
@@ -252,7 +255,8 @@ await describe({
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('different checksum than chromapm.lock.json names',);
         expect(run.stderr,).toContain('the command is not started and no bare cargo runs',);
-        expect(await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),).toBe('',);
+        const target = await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),);
+        expect(target,).toBe('',);
       },
     },),
     it({
@@ -315,7 +319,7 @@ await describe({
         const otherCargo = join(otherBin, 'cargo',);
         await writeFile(otherCargo, '#!/bin/sh\n', { mode: 0o755, },);
         const answer = spawnSync(
-          'sh',
+          '/bin/sh',
           ['-eu', '-c', scriptInHome({ home, lines: cargoShadowReadyLinesOf(), },),],
           {
             encoding: 'utf8',
@@ -332,7 +336,7 @@ await describe({
       fn: async () => {
         const { home, } = await homeWithStandInCurl();
         const answer = spawnSync(
-          'sh',
+          '/bin/sh',
           ['-eu', '-c', scriptInHome({ home, lines: cargoShadowReadyLinesOf(), },),],
           {
             encoding: 'utf8',
