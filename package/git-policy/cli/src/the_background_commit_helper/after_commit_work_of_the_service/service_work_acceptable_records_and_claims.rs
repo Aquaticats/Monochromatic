@@ -87,15 +87,16 @@ pub(crate) fn settle_all(
         }
         match held.settle(work_dir, item.id.as_str(), state) {
             Ok(()) => {
-                // What: the answer written into a failed relink's record, when this settlement has one.
-                // Why:  the record is what remains after the sidecar reason and the worktree's notice are gone.
-                // In TS: `if (state === FAILED && lastFailure && item.kind === 'relink') nameTheLastFailure(...)`
-                if let Some(reason) = last_failure
-                    && state == FAILED
-                    && item.item.kind == WorkKind::Relink
-                    && let Err(problem) = name_the_last_failure(work_dir, &item.item, reason)
-                {
-                    warn(problem.as_str());
+                // What: the answer and time written into every failed record, when this settlement has an answer.
+                // Why:  the record is what remains after the sidecar reason and the worktree's notice are gone,
+                //       and a record the service refused to run says why even when no handler gave words.
+                // In TS: `if (state === FAILED) nameTheLastFailure(workDir, item, lastFailure ?? UNACCEPTABLE_REASON);`
+                if state == FAILED {
+                    let reason: &str = last_failure
+                        .unwrap_or(crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::UNACCEPTABLE_REASON);
+                    if let Err(problem) = name_the_last_failure(work_dir, &item.item, reason) {
+                        warn(problem.as_str());
+                    }
                 }
             }
             Err(reason) => warn(format!("{reason}").as_str()),

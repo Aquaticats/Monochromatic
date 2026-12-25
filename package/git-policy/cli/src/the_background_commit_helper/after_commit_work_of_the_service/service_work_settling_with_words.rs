@@ -118,20 +118,15 @@ pub(crate) async fn settle_with_the_words(
         Verdict::Failed(reason) => {
             say_it_failed(kind, &item, reason.as_str());
             forget_the_reason(kind, &item);
-            // What: the answer the failed record keeps, for a relink only.
-            // Why:  a person who later finds the record in `failed` needs to see what the handler gave up on.
-            // In TS: `const named = kind === 'relink' ? reason : undefined;`
-            let named: Option<&str> = if kind == "relink" {
-                Some(reason.as_str())
-            } else {
-                None
-            };
+            // What: the answer every failed record keeps, so a reader learns what the handler gave up on.
+            // Why:  a person who later finds the record in `failed` sees the last words of the failure.
+            // In TS: `return settleAllAwaitingWithLastFailure(held, workDir, [item], FAILED, reason);`
             return settle_all_awaiting_with_last_failure(
                 held,
                 work_dir,
                 vec![item],
                 FAILED,
-                named,
+                Some(reason.as_str()),
             )
             .await;
         }
@@ -142,13 +137,19 @@ pub(crate) async fn settle_with_the_words(
             // Only a push answers this, and a push is settled by `settle_after_the_push`, which writes the record that names
             //  the address. A kind that answers in words reaches it only if a handler is given a push's verdict shape, which
             //  this module cannot make: the failure and the address are said, so nothing is dropped.
-            say_it_failed(
-                kind,
-                &item,
-                format!("the push went to `{address}`, which holds no repository: {said}").as_str(),
+            let reason: String = format!(
+                "the push went to `{address}`, which holds no repository: {said}"
             );
+            say_it_failed(kind, &item, reason.as_str());
             forget_the_reason(kind, &item);
-            return settle_all_awaiting(held, work_dir, vec![item], FAILED).await;
+            return settle_all_awaiting_with_last_failure(
+                held,
+                work_dir,
+                vec![item],
+                FAILED,
+                Some(reason.as_str()),
+            )
+            .await;
         }
         Verdict::Retry(reason) => {
             keep_the_reason(kind, &item, reason.as_str());

@@ -72,15 +72,15 @@ pub fn settle(
 }
 
 /// What:
-///  Write `reason` into the failed record of `item` as `lastFailure`,
+///  Write `reason` and the moment into the failed record of `item` as `lastFailure` and `failedAt`,
 ///  replacing the file's bytes in one rename.
 /// Why:
 ///   A failed record is read after the worktree's notice and the reason beside the queue are gone,
-///  so its own bytes must say why the wrapper gave up.
+///  so its own bytes must say why the wrapper gave up and when.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nameTheLastFailure = (workDir, item, reason) => replaceFileSync(join(workDir, 'failed', item.id()), item.encodeWithLastFailure(reason));
+/// const nameTheLastFailure = (workDir, item, reason) => replaceFileSync(join(workDir, 'failed', item.id()), item.encodeFailed(reason, nowIso()));
 /// ```
 pub(crate) fn name_the_last_failure(
     work_dir: &Path,
@@ -91,10 +91,11 @@ pub(crate) fn name_the_last_failure(
     // Why:  every state directory files a record under the id its name carries.
     // In TS: `const path = join(workDir, FAILED, item.id());`
     let path: PathBuf = state_directory(work_dir, FAILED).join(item.id());
-    // What: the record encoded with the reason in its own field.
-    // Why:  the bytes a reader sees after the move name the last try's answer.
-    // In TS: `const bytes = item.encodeWithLastFailure(reason);`
-    let bytes: String = item.encode_with_last_failure(Some(reason));
+    // What: the record encoded with the reason and the time in its own fields.
+    // Why:  the bytes a reader sees after the move name the last try's answer and how lately it failed.
+    // In TS: `const bytes = item.encodeFailed(reason, nowIso());`
+    let failed_at: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
+    let bytes: String = item.encode_failed(reason, failed_at.as_str());
     // What: whether the rewritten record could be published over the failed one.
     // Why:  a refusal is said by the service and leaves the failed record as it was, still naming no reason.
     // In TS: `const refused = replaceFileSync(path, bytes); if (refused) return refused.message;`

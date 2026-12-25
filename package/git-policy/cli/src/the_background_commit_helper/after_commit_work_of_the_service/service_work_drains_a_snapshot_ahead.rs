@@ -64,11 +64,12 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
         };
     for item in mine {
         if !is_acceptable(&item.item, item.item.git_dir.as_path()) {
-            back = settle(back, work_dir, item, FAILED).await?;
+            back = settle(back, work_dir, item, FAILED, None).await?;
             continue;
         }
         let verdict: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict =
             handlers.snapshot_ahead_awaiting(&item.item).await;
+        let mut failure_reason: Option<String> = None;
         let settle_as: Option<&'static str> = match &verdict {
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::Done
             | crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict::DoneWithNote(_)
@@ -83,6 +84,10 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
                     "the snapshot ahead of {} could not be made: {reason}",
                     item.item.repository.display()
                 ).as_str());
+                failure_reason = Some(format!(
+                    "the snapshot ahead of {} could not be made: {reason}",
+                    item.item.repository.display()
+                ));
                 Some(FAILED)
             }
             // Only a push answers this, and nothing of this kind's work is a push, so its words are said and the record is
@@ -95,6 +100,10 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
                     "the snapshot ahead of {} could not be made: a push of it went to `{address}`, which holds no repository: {said}",
                     item.item.repository.display()
                 ).as_str());
+                failure_reason = Some(format!(
+                    "the snapshot ahead of {} could not be made: a push of it went to `{address}`, which holds no repository: {said}",
+                    item.item.repository.display()
+                ));
                 Some(FAILED)
             }
             // The copy could not be made for a reason that can pass, so nothing is settled: the claim keeps its lease,
@@ -110,7 +119,7 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
             }
         };
         if let Some(state) = settle_as {
-            back = settle(back, work_dir, item, state).await?;
+            back = settle(back, work_dir, item, state, failure_reason.as_deref()).await?;
         }
     }
     return Some(back);
@@ -132,12 +141,14 @@ async fn settle(
     work_dir: &Path,
     item: Claimed,
     state: &'static str,
+    last_failure: Option<&str>,
 ) -> Option<HeldClaims> {
-    return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting(
+    return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting_with_last_failure(
         held,
         work_dir,
         vec![item],
         state,
+        last_failure,
     )
     .await;
 }

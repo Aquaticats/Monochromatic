@@ -36,6 +36,9 @@ pub const VERSION: u64 = 1;
 /// The field of a failed record that names the last try's answer.
 const LAST_FAILURE_FIELD: &str = "lastFailure";
 
+/// The field of a failed record that names the moment the failure was recorded.
+const FAILED_AT_FIELD: &str = "failedAt";
+
 /// The field of a finished record that keeps the note its handler left.
 const NOTE_FIELD: &str = "note";
 
@@ -218,6 +221,45 @@ impl WorkItem {
         last_failure: Option<&str>,
         note: Option<&str>,
     ) -> String {
+        return self.encode_with_failure_answer(last_failure, None, note);
+    }
+
+    /// What:
+    ///  The record's one JSON line for a record that failed for good,
+    ///  naming `reason` in `lastFailure` and the moment in `failedAt`.
+    /// Why:
+    ///   A failed record is read after its worktree and notices are gone,
+    ///   so its own bytes carry why it gave up and when.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const encodeFailed = (item, reason, failedAt) => JSON.stringify({ ...item, lastFailure: reason, failedAt });
+    /// ```
+    pub(crate) fn encode_failed(
+        &self,
+        reason: &str,
+        failed_at: &str,
+    ) -> String {
+        return self.encode_with_failure_answer(Some(reason), Some(failed_at), None);
+    }
+
+    /// What:
+    ///  The one encoder of a record,
+    ///  with its failed answer,
+    ///  failure time and finished note written when each is given.
+    /// Why:
+    ///   Every reader and writer shares one field order and one set of field names.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const encode = (item, lastFailure, failedAt, note) => JSON.stringify({ ...item, lastFailure, failedAt, note });
+    /// ```
+    fn encode_with_failure_answer(
+        &self,
+        last_failure: Option<&str>,
+        failed_at: Option<&str>,
+        note: Option<&str>,
+    ) -> String {
         let mut fields: Map<String, Value> = Map::new();
         fields.insert(String::from("v"), Value::from(VERSION));
         fields.insert(String::from("tries"), Value::from(self.tries));
@@ -245,6 +287,12 @@ impl WorkItem {
         if let Some(reason) = last_failure {
             fields.insert(String::from(LAST_FAILURE_FIELD), Value::from(reason));
         }
+        // What: the moment the failure was recorded, when the record is a failed one.
+        // Why:  a reader of failed records judges how lately one failed from the record itself.
+        // In TS: `if (failedAt !== undefined) fields.failedAt = failedAt;`
+        if let Some(at) = failed_at {
+            fields.insert(String::from(FAILED_AT_FIELD), Value::from(at));
+        }
         // What: the note a finished run leaves, when there is one.
         // Why:  a relink that fetched missing metadata once says so and names the package after its worktree is gone.
         // In TS: `if (note !== undefined) fields.note = note;`
@@ -252,6 +300,31 @@ impl WorkItem {
             fields.insert(String::from(NOTE_FIELD), Value::from(said));
         }
         return format!("{}\n", Value::Object(fields));
+    }
+
+    /// What:
+    ///  The last answer and failure time a failed record's own text carries.
+    /// Why:
+    ///   A failed record is read by the doctor and the sweep without changing it into a work item,
+    ///   and both fields are optional because an earlier release wrote records without them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const failureFields = (text) => { const parsed = JSON.parse(text); return { lastFailure: parsed.lastFailure, failedAt: parsed.failedAt }; };
+    /// ```
+    pub(crate) fn failure_fields_of(
+        text: &str,
+    ) -> Option<(Option<String>, Option<String>)> {
+        let value: Value = serde_json::from_str(text).ok()?;
+        let last_failure: Option<String> = value
+            .get(LAST_FAILURE_FIELD)
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let failed_at: Option<String> = value
+            .get(FAILED_AT_FIELD)
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        return Some((last_failure, failed_at));
     }
 
     /// Read a record;

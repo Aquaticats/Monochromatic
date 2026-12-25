@@ -460,11 +460,18 @@ fn recover(
             } else {
                 None
             };
-            if std::fs::write(
-                rewritten.as_path(),
-                item.encode_with_last_failure(last_failure.as_deref()),
-            )
-            .is_err()
+            // What: the failed record's own bytes, with the reason and time a reader needs after the worktree is gone.
+            // Why:  every record given up on keeps why it stopped and when, even when no tool supplied words.
+            // In TS: `const bytes = destination === FAILED ? item.encodeFailed(lastFailure ?? GAVE_UP_REASON, nowIso()) : item.encode();`
+            let bytes: String = if destination == FAILED {
+                let reason: String = last_failure
+                    .unwrap_or_else(|| String::from(crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::GAVE_UP_REASON));
+                let failed_at: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
+                item.encode_failed(reason.as_str(), failed_at.as_str())
+            } else {
+                item.encode()
+            };
+            if std::fs::write(rewritten.as_path(), bytes.as_str()).is_err()
                 || std::fs::rename(rewritten.as_path(), owned.as_path()).is_err()
             {
                 return None;

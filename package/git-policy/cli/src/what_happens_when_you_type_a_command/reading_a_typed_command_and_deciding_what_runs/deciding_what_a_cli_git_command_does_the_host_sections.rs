@@ -161,6 +161,27 @@ pub fn host_owed_index_records_section(viewpoint: &CheckoutViewpoint<'_>) -> Str
 }
 
 /// What:
+///  The doctor's lines about failed work records:
+///  one line for each kind with how many failed lately and the most frequent reason.
+/// Why:
+///   The work queue's `failed` folder is written by the service and read by no drain;
+///   a person asking what is failing reads one line per kind rather than every record.
+///   The report changes nothing of those records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostFailedWorkSection(viewpoint: CheckoutViewpoint): string {
+///   return failedWorkLines(viewpoint.gitDir, new Date());
+/// }
+/// ```
+pub fn host_failed_work_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::failed_work_lines(
+        viewpoint.git_dir,
+        std::time::SystemTime::now(),
+    );
+}
+
+/// What:
 ///  One path quoted the way a shell reads it,
 ///  for a printed command a person can copy.
 /// Why:

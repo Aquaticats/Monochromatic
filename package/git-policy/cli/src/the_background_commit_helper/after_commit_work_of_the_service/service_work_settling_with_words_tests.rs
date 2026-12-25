@@ -346,6 +346,47 @@ fn the_other_verdicts_keep_the_state_they_had() {
 }
 
 /// What:
+///  A failure the handler settles at once keeps its reason and time in the record,
+///  for a kind other than relink as well.
+/// Why:
+///   Every kind's record in `failed` is read after its worktree is gone,
+///   so every one of them must carry the last words and the moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const q = queued('failed-keeps-words-and-time', () => Failed('the destroy was refused')); drained(q);
+/// const parsed = JSON.parse(readFile(join(q.work, 'failed', q.id))); assert(parsed.lastFailure === 'the destroy was refused'); assert(parsed.failedAt);
+/// ```
+#[test]
+fn a_failure_settled_by_a_handler_keeps_the_reason_and_the_time() {
+    let reason: &str = "the destroy was refused";
+    let queued: Queued = queued("settling-failed-keeps-words-and-time", move |_attempt: u32| {
+        return Verdict::Failed(String::from(reason));
+    });
+    drained(&queued);
+    assert_eq!(
+        settled_in(queued.work.as_path(), queued.id.as_str()),
+        FAILED
+    );
+    let text: String = std::fs::read_to_string(
+        state_directory(queued.work.as_path(), FAILED)
+            .join(queued.id.as_str())
+            .as_path(),
+    )
+    .expect("the failed record");
+    let parsed: serde_json::Value = serde_json::from_str(text.as_str()).expect("JSON");
+    assert_eq!(parsed["lastFailure"], reason, "{text}");
+    assert!(
+        parsed["failedAt"]
+            .as_str()
+            .and_then(crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso)
+            .is_some(),
+        "the failed record carries the moment: {text}"
+    );
+    remove(queued.root.as_path());
+}
+
+/// What:
 ///  A relink the service gives up on leaves a notice in the worktree's own Git directory,
 ///  and the notice names the command that finishes the job.
 /// Why:
@@ -587,6 +628,13 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
     assert_eq!(
         failed_value["lastFailure"], "pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE",
         "the failed record does not name the last try's answer: {failed_text}"
+    );
+    assert!(
+        failed_value["failedAt"]
+            .as_str()
+            .and_then(crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso)
+            .is_some(),
+        "the failed record does not carry the moment it failed: {failed_text}"
     );
     remove(root.as_path());
 }
