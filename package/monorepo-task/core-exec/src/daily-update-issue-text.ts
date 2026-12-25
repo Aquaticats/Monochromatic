@@ -1,18 +1,15 @@
 /**
- The text of the issue the daily update opens for a package it broke, and of the comment that stands in for it.
+ The text of the issue the daily update opens for a package that turned red on GitHub after its commits, and of the
+ comment that stands in for it.
 
  @module
  */
 
-import { causeOf, } from './daily-update-first-error.ts';
-import {
-  reproduceCommands,
-} from './daily-update-package-check-discovery.ts';
+import { PUSH_CHECKS_WORKFLOW, } from './daily-update-github-checks.ts';
 import type {
-  FirstError,
+  GithubCheckId,
   LockMove,
   MoveSource,
-  PackageCheck,
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
 import type { LandedCommit, } from './daily-update-run-types.ts';
@@ -34,11 +31,6 @@ export const REPORT_LABEL = 'needs-triage';
  Words that appear in every report body, which is what a later run searches for before it compares markers.
  */
 export const REPORT_SEARCH_PHRASE = 'toolchain daily update report';
-
-/**
- Characters of a message shown in a title.
- */
-const TITLE_MESSAGE_CHARACTERS = 60;
 
 /**
  One moved version with the lock it moved in and whether the first error names it.
@@ -67,13 +59,13 @@ type MoveEntry = {
 
  @param task - check task
 
- @param cause - cause, from `causeOf`
+ @param cause - what names the cause
 
  @returns the marker
 
  @example
  ```ts
- issueMarker({ package: 'package/a/b', task: 'lint:clippy', cause: 'E0433', },);
+ issueMarker({ package: 'package/a/b', task: 'rust-lint', cause: 'red-on-github', },);
  ```
  */
 export function issueMarker({
@@ -238,26 +230,6 @@ export function movesSection({
 }
 
 /**
- Short statement of a first error for a title.
-
- @param error - the first error
-
- @returns the code, or the start of the message
-
- @example
- ```ts
- titleCauseOf({ code: 'E0433', message: 'm', excerpt: '', },); // 'E0433'
- ```
- */
-export function titleCauseOf(error: FirstError,): string {
-  return error.code === '' ? error.message
-    .slice(
-    0,
-    TITLE_MESSAGE_CHARACTERS,
-    ) : error.code;
-}
-
-/**
  Writes a list of commits as code spans with their subjects, for a report line.
 
  @param commits - commits that landed during the run
@@ -277,21 +249,52 @@ export function landedCommitsText(commits: readonly LandedCommit[],): string {
 }
 
 /**
- Writes the issue for a package the update broke.
+ The commands that run one check again for one package on GitHub, so nothing is built here.
 
- @param check - the check that newly fails
+ @param check - the check
 
- @param firstError - its first error
+ @param package - the package folder
 
- @param updateCommits - commits the update made, none when only the machine-global toolchain moved
+ @returns the command line
 
- @param baselineCommit - the commit the repository was at before the update, where the check passed
+ @example
+ ```ts
+ rerunCommand({ check: 'package-tests', package: 'package/a/b', },);
+ ```
+ */
+export function rerunCommand({
+  check,
+  package: packageDirectory,
+}: {
+  readonly check: GithubCheckId;
+  readonly package: string;
+},): string {
+  // The workflow takes a package list for every check the update reads except the Rust lint.
+  /**
+   The package input, empty for the check that takes none.
+   */
+  const packages = check === 'rust-lint' ? '' : ` --field packages=${packageDirectory}`;
+  return `gh workflow run ${PUSH_CHECKS_WORKFLOW} --ref main --field checks=${check}${packages}`;
+}
+
+/**
+ Writes the issue for a package that turned red after the update's commits.
+
+ @param check - the check that fails
+
+ @param package - the package folder
+
+ @param resultCommit - the commit GitHub's result covers
+
+ @param logLines - the lines of the job's log that name the failure
+
+ @param updateCommits - commits the update made
+
+ @param baselineCommit - the commit the repository was at before them
 
  @param moves - what moved, per lock
 
- @param buildFailed - whether the build that runs before the check is what stopped working, so the check never ran
-
- @param landedCommits - commits that landed on the branch during the run, not made by the update
+ @param landedCommits - commits on the branch since then that the update did not make
 
  @param historyUnavailable - prevents missing history from implying a verified absence of other changes
 
@@ -299,25 +302,27 @@ export function landedCommitsText(commits: readonly LandedCommit[],): string {
 
  @example
  ```ts
- const issue = renderIssue({ check, firstError, updateCommits: ['d61dc1934a',], baselineCommit: 'c0ffee0001', moves: [], },);
+ const issue = renderIssue({ check: 'rust-lint', package: 'package/a/b', resultCommit: 'd', logLines: [], updateCommits: ['d',], baselineCommit: 'c', moves: [], },);
  ```
  */
 export function renderIssue({
   check,
-  firstError,
+  package: packageDirectory,
+  resultCommit,
+  logLines,
   updateCommits,
   baselineCommit,
   moves,
-  buildFailed = false,
   landedCommits = [],
   historyUnavailable = false,
 }: {
-  readonly check: PackageCheck;
-  readonly firstError: FirstError;
+  readonly check: GithubCheckId;
+  readonly package: string;
+  readonly resultCommit: string;
+  readonly logLines: readonly string[];
   readonly updateCommits: readonly string[];
   readonly baselineCommit: string;
   readonly moves: readonly MoveSource[];
-  readonly buildFailed?: boolean;
   readonly landedCommits?: readonly LandedCommit[];
   readonly historyUnavailable?: boolean;
 },): RenderedIssue {
@@ -325,108 +330,71 @@ export function renderIssue({
    The hidden line later runs search for.
    */
   const marker = issueMarker({
-    package: check.package,
-    task: check.task,
-    cause: causeOf(firstError,),
+    package: packageDirectory,
+    task: check,
+    cause: 'red-on-github',
   },);
   /**
    Commits of the update, written for a list line.
    */
-  const commits = updateCommits.length === 0
-    ? 'no commit: only the machine-global toolchain moved, and it lives outside the repository'
-    : updateCommits.map(function quoted(commit,) {
-      return `\`${commit}\``;
-    },)
-      .join(', ',);
-  /**
-   Words that say what the first error is.
-   */
-  const errorHeading = firstError.code === '' ? 'No error code' : `Code: \`${firstError.code}\``;
-  /**
-   Originals a fuzz test package's fork is compared with that moved in this update, none for every other check.
-   */
-  const movedOriginals = check.originalPackages ?? [];
-  /**
-   Whether the check is a unit test suite the update ran because its original moved.
-   */
-  const isForkTest = movedOriginals.length > 0;
-  /**
-   The moved original packages as code spans.
-   */
-  const originals = movedOriginals.map(function backtick(name,) {
-    return `\`${name}\``;
+  const commits = updateCommits.map(function quoted(commit,) {
+    return `\`${commit}\``;
   },)
     .join(', ',);
   /**
-   Words that name what stopped working: the check itself, or the build that runs before it.
-   */
-  const subject = buildFailed
-    ? `the build that runs before the check \`${check.task}\` of \`${check.package}\``
-    : `the check \`${check.task}\` of \`${check.package}\``;
-  /**
-   What the body says about how the check came to fail.
-   */
-  const brokeLine = buildFailed
-    ? 'the build passed before the update and fails after it, so the check did not run.'
-    : isForkTest
-      ? `its ${movedOriginals.length === 1 ? 'original' : 'originals'} ${originals} moved in this update, and the unit test suite that compares the fork against ${movedOriginals.length === 1 ? 'it' : 'them'} fails now.`
-      : 'it passed before the update and fails after it.';
-  /**
-   Where the repository stood when the check passed, or before the update for a suite that had no earlier run.
-   */
-  const baselineLine = isForkTest
-    ? `- The repository was at \`${baselineCommit}\` before the update.`
-    : `- The repository was at \`${baselineCommit}\` when the check last passed, before the update.`;
-  /**
-   Line naming other commits that landed during the run, so the check is not blamed on the update alone.
+   Line naming other commits, so the package is not blamed on the update alone.
    */
   const landedLines = landedCommits.length === 0 ? [] : [
-    `- Commits that landed on the branch during the run, not made by the update: ${landedCommitsText(landedCommits,)}.`,
+    `- Other commits on the branch since then, not made by the update: ${landedCommitsText(landedCommits,)}.`,
   ];
+  /**
+   The log's lines, or that none names the failure.
+   */
+  const excerpt = logLines.length === 0 ? 'No line of the job log names this package.' : logLines.join('\n',);
+  /**
+   How to run the check again.
+   */
+  const rerun = rerunCommand({
+    check,
+    package: packageDirectory,
+  },);
   /**
    Lines of the body.
    */
   const body = [
-    `The daily toolchain and dependency update broke ${subject}:`,
-    brokeLine,
+    `The GitHub check \`${check}\` of \`${packageDirectory}\` turned red after the daily toolchain and dependency update.`,
     'The update is kept, and this issue is the fix-forward report',
     '(`doc/planning/toolchain-always-latest.md`, section "Checking every package after the update").',
     '',
     '## Update',
     '',
     `- Update commits: ${commits}.`,
-    baselineLine,
+    `- The repository was at \`${baselineCommit}\` before them.`,
+    `- The result is of \`${resultCommit}\`.`,
     ...landedLines,
-    ...(historyUnavailable ? ['- The daily update could not check for other commits during the run.',] : []),
+    ...(historyUnavailable ? ['- The daily update could not check for other commits.',] : []),
     '',
     '## What moved',
     '',
     ...movesSection({
       moves,
-      errorText: firstError.excerpt,
+      errorText: excerpt,
     },),
     '',
-    buildFailed ? '## First error of the build' : '## First error',
-    '',
-    errorHeading,
+    '## What the job said',
     '',
     '```text',
-    firstError.excerpt,
+    excerpt,
     '```',
     '',
-    '## Reproduce',
-    '',
-    'From the repository root, on the update commit:',
+    '## Run the check again on GitHub',
     '',
     '```sh',
-    ...reproduceCommands({
-      check,
-      buildFailed,
-    },),
+    rerun,
     '```',
     '',
     `This is a ${REPORT_SEARCH_PHRASE}.`,
-    'A check that was already failing before the update is never reported, and a package that stays broken adds no comment.',
+    'A check that was already red before the update is never reported, and a package that stays red adds no comment.',
     '',
     marker,
   ].join('\n',);
@@ -434,34 +402,21 @@ export function renderIssue({
    Text of the comment for an open issue with the same marker.
    */
   const comment = [
-    buildFailed
-      ? `The same build before \`${check.task}\` broke again after a daily update, for the same cause (${titleCauseOf(firstError,)}).`
-      : `The same check (\`${check.task}\`) broke again after a daily update, for the same cause (${titleCauseOf(firstError,)}).`,
+    `The same GitHub check (\`${check}\`) turned red again after a daily update.`,
     '',
     `- Update commits: ${commits}.`,
-    isForkTest
-      ? `- The repository was at \`${baselineCommit}\` before the update.`
-      : `- The repository was at \`${baselineCommit}\` when the check last passed.`,
+    `- The repository was at \`${baselineCommit}\` before them.`,
     ...landedLines,
     '',
     '```text',
-    firstError.excerpt,
+    excerpt,
     '```',
     '',
-    `Reproduce: ${reproduceCommands({
-      check,
-      buildFailed,
-    },)
-      .map(function backticked(command,) {
-        return `\`${command}\``;
-      },)
-      .join(', then ',)}`,
+    `Run it again: \`${rerun}\``,
   ].join('\n',);
   return {
     marker,
-    title: buildFailed
-      ? `${check.package}: the build before ${check.task} fails after the daily update (${titleCauseOf(firstError,)})`
-      : `${check.package}: ${check.task} fails after the daily update (${titleCauseOf(firstError,)})`,
+    title: `${packageDirectory}: the GitHub check ${check} fails after the daily update`,
     body,
     comment,
     labels: [REPORT_LABEL,],

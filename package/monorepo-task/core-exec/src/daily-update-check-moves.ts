@@ -1,46 +1,50 @@
 /**
- Reading what moved in the locks that bear on one check, for the issue that check's failure opens.
+ Reading what moved in the locks that bear on one package, for the issue that package's failure opens.
 
  @module
  */
 
-import { linterMoveSourceFor, } from './daily-update-linter-move.ts';
 import {
   cargoLockMoves,
   pnpmImporterMoves,
+  PNPM_LOCK_FILE,
 } from './daily-update-lock-moves.ts';
 import type {
   CheckEffects,
+  GithubCheckId,
   MoveSource,
-  PackageCheck,
 } from './daily-update-package-check-types.ts';
 
 /**
- Reads what moved in the locks that bear on one check.
+ Reads what moved in the locks that bear on one package.
 
- @param checkEffects - the outside world of the checks
+ @param checkEffects - the outside world of the report
 
- @param check - the newly red check
+ @param check - the check that fails
+
+ @param package - the package folder
 
  @param commits - the commit before the update and the last commit of the update
 
- @param shared - moves that bear on every check (the repository and machine-global toolchains)
+ @param shared - moves that bear on every package
 
  @returns the moves per lock, leaving out locks where nothing moved
 
  @example
  ```ts
- const moves = await movesFor({ checkEffects, check, commits, shared: [], },);
+ const moves = await movesFor({ checkEffects, check: 'rust-lint', package: 'package/a/b', commits, shared: [], },);
  ```
  */
 export async function movesFor({
   checkEffects,
   check,
+  package: folder,
   commits,
   shared,
 }: {
   readonly checkEffects: CheckEffects;
-  readonly check: PackageCheck;
+  readonly check: GithubCheckId;
+  readonly package: string;
   readonly commits: {
     readonly before: string;
     readonly after: string
@@ -48,9 +52,9 @@ export async function movesFor({
   readonly shared: readonly MoveSource[];
 },): Promise<readonly MoveSource[]> {
   /**
-   The lock that holds this kind of package's versions.
+   The lock that holds this package's versions.
    */
-  const path = check.kind === 'rust' ? `${check.package}/Cargo.lock` : 'pnpm-lock.yaml';
+  const path = check === 'rust-lint' ? `${folder}/Cargo.lock` : PNPM_LOCK_FILE;
   // The two texts do not depend on each other, so they are read side by side.
   /**
    The lock before and after the update.
@@ -68,7 +72,7 @@ export async function movesFor({
   return [
     {
       source: path,
-      moves: check.kind === 'rust'
+      moves: check === 'rust-lint'
         ? cargoLockMoves({
           before,
           after,
@@ -76,14 +80,9 @@ export async function movesFor({
         : pnpmImporterMoves({
           before,
           after,
-          importer: check.package,
+          importer: folder,
         },),
     },
-    ...await linterMoveSourceFor({
-      check,
-      checkEffects,
-      commits,
-    },),
     ...shared,
   ].filter(function hasMoves(source,) {
     return source.moves

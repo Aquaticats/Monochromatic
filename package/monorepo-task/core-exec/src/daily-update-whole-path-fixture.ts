@@ -3,8 +3,8 @@
  over them.
 
  The update's own commands (`chromapm:update`, `cargo-shadow update` and the rest) are replaced by small scripts that
- move a lock the way the real ones do, and two crates and one TypeScript package are checked through stand-in Pants
- targets. Everything else is real: `git`, the process groups, the run lock, the pending file and the `gh` call path.
+ move a lock the way the real ones do, and two crates and one TypeScript package declare check targets the update must
+ start none of, and compiler stand-ins record being started. Everything else is real: `git`, the process groups, the run lock, the pending file and the `gh` call path.
  The repository has no remote and the stand-in `gh` is first on `PATH`, so no real issue can be opened. The
  notification step runs the stand-in notifier the environment names, so no desktop notification is sent.
 
@@ -60,11 +60,14 @@ import {
 } from './daily-update-whole-path-recorded-state-fixture.ts';
 import {
   layOutRepository,
+  layOutUpdateOfLastNight,
   put,
   putExecutable,
 } from './daily-update-whole-path-repository-fixture.ts';
 import {
+  COMPILER_STAND_IN_NAMES,
   FAKE_CARGO_SHADOW,
+  FAKE_COMPILER,
   FAKE_PANTS,
   FAKE_PNPM,
 } from './daily-update-whole-path-scripts-fixture.ts';
@@ -167,6 +170,20 @@ export async function runWholePath({
     'gh-calls.jsonl',
   );
   /**
+   The file the stand-in `pants` records its calls in.
+   */
+  const pantsLog = join(
+    base,
+    'pants-calls.jsonl',
+  );
+  /**
+   The file the compiler stand-ins record being started in.
+   */
+  const compilerLog = join(
+    base,
+    'compiler-calls.txt',
+  );
+  /**
    The machine-global lock the update changes.
    */
   const globalLock = join(
@@ -247,6 +264,8 @@ export async function runWholePath({
     ),
     FIXTURE_NOTIFY_LOG: notificationLog,
     FIXTURE_GH_LOG: ghLog,
+    FIXTURE_PANTS_LOG: pantsLog,
+    FIXTURE_COMPILER_LOG: compilerLog,
     FIXTURE_GH_EXIT: String(ghExitCode,),
     FIXTURE_PNPM_SKIPS_LOCKFILE_WRITE: pnpmSkipsLockfileWrite ? '1' : '0',
     FIXTURE_CARGO_SHADOW_SKIPS_LOCK_WRITE: cargoShadowSkipsLockWrite ? '1' : '0',
@@ -267,6 +286,13 @@ export async function runWholePath({
     ),
   );
   await Promise.all([
+    ...COMPILER_STAND_IN_NAMES.map(function putsCompiler(name,) {
+      return putExecutable({
+        directory: bin,
+        name,
+        content: FAKE_COMPILER,
+      },);
+    },),
     putExecutable({
       directory: bin,
       name: 'pants',
@@ -310,9 +336,14 @@ export async function runWholePath({
     root,
     environment,
   },);
-  // The fixture starts with the red crate already on the recorded failed list and a recent full Rust pass, so the run
-  // selects the crate the update broke and the crate that was already red, and no crate merely because the compiler
-  // moved.
+  /**
+   The commit of the update of the night before and the one it started from.
+   */
+  const { before, commit: checked, } = await layOutUpdateOfLastNight({
+    root,
+    environment,
+  },);
+  // The night before left one crate already red and its own commit waiting for GitHub's results.
   await put({
     path: join(
       root,
@@ -320,8 +351,15 @@ export async function runWholePath({
     ),
     content: `${JSON.stringify(
       {
-        failedPackages: ['package/c/red-crate',],
-        lastFullRustPassAt: new Date().toISOString(),
+        redPackages: {
+          'oxlint-packages': [],
+          'package-tests': [],
+          'rust-lint': ['package/c/red-crate',],
+        },
+        awaiting: {
+          before,
+          commits: [checked,],
+        },
       },
       undefined,
       2,
@@ -343,7 +381,10 @@ export async function runWholePath({
       globalLock,
     ],
     directory: root,
-    environment,
+    environment: {
+      ...environment,
+      FIXTURE_CHECKED_COMMIT: checked,
+    },
   },);
   /**
    Every commit with the paths it landed, newest first.
@@ -400,6 +441,23 @@ export async function runWholePath({
     pendingText,
     globalLockExists: globalLockAfter !== undefined,
     globalPlanExists: globalPlanAfter !== undefined,
+    pantsCalls: (await readTextOrEmpty(pantsLog,))
+      .split('\n',)
+      .filter(function nonEmpty(line,) {
+        return line !== '';
+      },)
+      .map(function parseCall(line,): readonly string[] {
+        return JSON.parse(line,) as readonly string[];
+      },),
+    compilerCalls: (await readTextOrEmpty(compilerLog,))
+      .split('\n',)
+      .filter(function nonEmpty(line,) {
+        return line !== '';
+      },),
+    checkStateText: await readTextOrEmpty(join(
+      root,
+      FAILED_PACKAGES_PATH,
+    ),),
     mvmCalls: parseMvmCalls(await readTextOrEmpty(mvmFixture.mvmLog,),),
     systemdRunCalls: parseSystemdRunCalls(await readTextOrEmpty(mvmFixture.systemdRunLog,),),
   };

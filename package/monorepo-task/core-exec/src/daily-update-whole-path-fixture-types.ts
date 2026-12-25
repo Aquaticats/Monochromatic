@@ -127,6 +127,18 @@ export type WholePathResult = {
    */
   readonly globalPlanExists: boolean;
   /**
+   Arguments of every call of the stand-in `pants`, in order.
+   */
+  readonly pantsCalls: readonly (readonly string[])[];
+  /**
+   Every start of a compiler or linter stand-in.
+   */
+  readonly compilerCalls: readonly string[];
+  /**
+   Text of the check state file after the run.
+   */
+  readonly checkStateText: string;
+  /**
    Calls the stand-in `mvm` received, in order.
    */
   readonly mvmCalls: readonly RecordedMvmCall[];

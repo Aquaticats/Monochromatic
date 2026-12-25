@@ -1,10 +1,9 @@
 /**
- The daily update's check state: the packages whose checks last failed on this machine and the time of the last full
- Rust pass.
+ What the daily update keeps of GitHub's push checks between two runs: the packages each check last found red, and the
+ commits the update made that no result of every check includes yet.
 
- A missing or unreadable state is not an error: the caller rebuilds it with one full pass, the same rule the push checks
- follow when their record is lost. The file holds only the red set, as the push-check record does, so unchanged packages
- that passed are not written down and are not checked again until something they read moves.
+ A missing or unreadable state is not an error: the run that finds none records what GitHub says now and opens no issue,
+ because nothing tells which of the red packages were red before.
 
  The file is written by renaming a fresh file into place, so a reader sees either the whole old file or the whole new
  one and no lock is needed (`AGENTS.md` rule `NLK`).
@@ -22,42 +21,19 @@ import {
 } from 'node:fs/promises';
 import { dirname, } from 'node:path';
 
-import { isPackageFolder, } from './ci-push-checks-oxlint-record-state.ts';
-
 /**
- Milliseconds in one second.
+ The update's commits that wait for results.
  */
-const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
- Seconds in one minute.
- */
-const SECONDS_PER_MINUTE = 60;
-
-/**
- Minutes in one hour.
- */
-const MINUTES_PER_HOUR = 60;
-
-/**
- Hours in one day.
- */
-const HOURS_PER_DAY = 24;
-
-/**
- Days between two full Rust check passes.
- The owner chose "Nightly only moved crates, weekly all" on 2026-12-20 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`, section "The daily update checks only what it moved, and the design is to be built").
- */
-export const RUST_FULL_PASS_INTERVAL_DAYS = 7;
-
-/**
- Milliseconds between two full Rust check passes.
- */
-export const RUST_FULL_PASS_INTERVAL_MS: number = RUST_FULL_PASS_INTERVAL_DAYS
-  * HOURS_PER_DAY
-  * MINUTES_PER_HOUR
-  * SECONDS_PER_MINUTE
-  * MILLISECONDS_PER_SECOND;
+export type AwaitingCommits = {
+  /**
+   Commit the repository was at before the first of them.
+   */
+  readonly before: string;
+  /**
+   The update's commits, oldest first, never empty.
+   */
+  readonly commits: readonly string[];
+};
 
 /**
  What the state file says, as far as one read can tell.
@@ -65,27 +41,27 @@ export const RUST_FULL_PASS_INTERVAL_MS: number = RUST_FULL_PASS_INTERVAL_DAYS
 export type CheckState =
   | {
     /**
-     A readable state with its red packages and last full Rust pass.
+     A readable state.
      */
     readonly kind: 'present';
     /**
-     Package folders whose checks failed in an earlier run, ordered.
+     Package folders each check last found red, by check id.
      */
-    readonly failedPackages: readonly string[];
+    readonly redPackages: Readonly<Record<string, readonly string[]>>;
     /**
-     ISO 8601 time of the last pass that ran every Rust check.
+     The commits waiting for results, absent when none waits.
      */
-    readonly lastFullRustPassAt: string;
+    readonly awaiting?: AwaitingCommits;
   }
     | {
       /**
-       No state file is there, so one full pass builds it.
+       No state file is there.
        */
       readonly kind: 'missing';
     }
     | {
       /**
-       The state file is there and cannot be read as state, so one full pass rebuilds it.
+       The state file is there and cannot be read as state.
        */
       readonly kind: 'unreadable';
       /**
@@ -95,18 +71,22 @@ export type CheckState =
     };
 
 /**
- The state written after a run.
+ Whether a value is a list of texts.
+
+ @param value - a parsed value
+
+ @returns whether it is
+
+ @example
+ ```ts
+ isTextList(['a',],); // true
+ ```
  */
-export type WrittenCheckState = {
-  /**
-   Package folders whose checks failed, ordered.
-   */
-  readonly failedPackages: readonly string[];
-  /**
-   ISO 8601 time of the last pass that ran every Rust check.
-   */
-  readonly lastFullRustPassAt: string;
-};
+function isTextList(value: unknown,): value is readonly string[] {
+  return Array.isArray(value,) && value.every(function isText(entry: unknown,): boolean {
+    return (typeof entry) === 'string';
+  },);
+}
 
 /**
  The JSON text one state file holds.
@@ -117,48 +97,18 @@ export type WrittenCheckState = {
 
  @example
  ```ts
- const text = encodeCheckState({ failedPackages: ['package/a/b',], lastFullRustPassAt: '2026-12-21T00:14:00.000Z', });
+ const text = encodeCheckState({ kind: 'present', redPackages: { 'rust-lint': ['package/a/b',], }, },);
  ```
  */
-export function encodeCheckState(state: WrittenCheckState,): string {
-  /**
-   Distinct failed package folders, ordered so one state always spells the same way.
-   */
-  const failedPackages = [...new Set(state.failedPackages,),].toSorted(function byPath(
-    left: string,
-    right: string,
-  ): number {
-    return left.localeCompare(right,);
-  },);
+export function encodeCheckState(state: Extract<CheckState, { readonly kind: 'present' }>,): string {
   return `${JSON.stringify(
     {
-      failedPackages,
-      lastFullRustPassAt: state.lastFullRustPassAt,
+      redPackages: state.redPackages,
+      ...(state.awaiting === undefined ? {} : { awaiting: state.awaiting, }),
     },
     undefined,
     2,
   )}\n`;
-}
-
-/**
- Whether a value is a state object's failed package list, ordered as written.
-
- @param value - parsed failedPackages value
-
- @returns whether every entry is a package folder path
-
- @example
- ```ts
- isFailedPackageList(['package/a/b',],); // true
- ```
- */
-function isFailedPackageList(value: unknown,): value is readonly string[] {
-  if (!Array.isArray(value,)) return false;
-  for (const entry of value) {
-    if ((typeof entry) !== 'string') return false;
-    if (!isPackageFolder(entry,)) return false;
-  }
-  return true;
 }
 
 /**
@@ -170,7 +120,7 @@ function isFailedPackageList(value: unknown,): value is readonly string[] {
 
  @example
  ```ts
- decodeCheckState('{"failedPackages":[],"lastFullRustPassAt":"2026-12-21T00:14:00.000Z"}');
+ decodeCheckState('{"redPackages":{}}');
  ```
  */
 export function decodeCheckState(text: string,): CheckState {
@@ -179,68 +129,75 @@ export function decodeCheckState(text: string,): CheckState {
      The parsed text.
      */
     const parsed: unknown = JSON.parse(text,);
-    if (((typeof parsed) !== 'object') || (parsed === null)) {
+    if (((typeof parsed) !== 'object') || (parsed === null) || (!('redPackages' in parsed))) {
       return {
         kind: 'unreadable',
-        reason: 'it is not a JSON object',
+        reason: 'it holds no redPackages object',
       };
     }
     /**
-     The parsed object's named fields, narrowed to unknown values before each is checked.
+     The red packages by check, narrowed below.
      */
-    const record = parsed as {
-      readonly failedPackages?: unknown;
-      readonly lastFullRustPassAt?: unknown;
-    };
-    /**
-     The parsed object's failed package list.
-     */
-    const failed = record.failedPackages;
-    if (!isFailedPackageList(failed,)) {
+    const { redPackages, } = parsed;
+    if (((typeof redPackages) !== 'object') || (redPackages === null)
+      || (!Object.values(redPackages,)
+        .every(isTextList,))) {
       return {
         kind: 'unreadable',
-        reason: 'it has no failedPackages list of package folders',
+        reason: 'its redPackages is not a list of folders for each check',
       };
     }
     /**
-     The parsed object's last full Rust pass time.
+     The red packages, known to be lists of folders.
      */
-    const lastPass = record.lastFullRustPassAt;
-    if (((typeof lastPass) !== 'string') || Number.isNaN(Date.parse(lastPass,))) {
+    const red = redPackages as Readonly<Record<string, readonly string[]>>;
+    /**
+     The commits that wait, absent when none does.
+     */
+    const awaiting: unknown = 'awaiting' in parsed ? parsed.awaiting : undefined;
+    if (awaiting === undefined) {
+      return {
+        kind: 'present',
+        redPackages: red,
+      };
+    }
+    if (((typeof awaiting) !== 'object') || (awaiting === null)
+      || (!('before' in awaiting)) || ((typeof awaiting.before) !== 'string')
+      || (!('commits' in awaiting)) || (!isTextList(awaiting.commits,))
+      || (awaiting.commits
+        .length === 0)) {
       return {
         kind: 'unreadable',
-        reason: 'it has no valid lastFullRustPassAt time',
+        reason: 'its awaiting is not a commit with a list of commits',
       };
     }
     return {
       kind: 'present',
-      failedPackages: [...new Set(failed,),].toSorted(function byPath(
-        left: string,
-        right: string,
-      ): number {
-        return left.localeCompare(right,);
-      },),
-      lastFullRustPassAt: lastPass,
+      redPackages: red,
+      awaiting: {
+        before: awaiting.before,
+        commits: awaiting.commits,
+      },
     };
   }
   catch (error) {
     return {
       kind: 'unreadable',
-      reason: `it is not valid JSON: ${String(error,)}`,
+      reason: `it is not JSON: ${String(error,)}`,
     };
   }
 }
 
 /**
- Reads the check state from disk.
+ Reads the state file.
 
- @param path - absolute path of the state file
+ @param path - absolute path of the file
 
- @returns the state, with a missing or unreadable file reported as what it is
+ @returns the state, missing when no file is there, unreadable when it cannot be read
 
  @example
  ```ts
- const state = await readCheckState('/repo/.cache/chromapm-daily-update-failed-packages.json',);
+ const state = await readCheckState('/r/.cache/chromapm-daily-update-failed-packages.json',);
  ```
  */
 export async function readCheckState(path: string,): Promise<CheckState> {
@@ -251,30 +208,25 @@ export async function readCheckState(path: string,): Promise<CheckState> {
     ),);
   }
   catch (error) {
-    if (Error.isError(error,)
-      && ('code' in error)
-      && (error.code === 'ENOENT')) {
+    if ((Error.isError(error,)) && ('code' in error) && (error.code === 'ENOENT'))
       return { kind: 'missing', };
-    }
     return {
       kind: 'unreadable',
-      reason: `it could not be read: ${String(error,)}`,
+      reason: String(error,),
     };
   }
 }
 
 /**
- Writes the check state by renaming a fresh file into place, so no reader sees half a file and no lock is needed.
+ Writes the state file by renaming a fresh file into place.
 
- @param path - absolute path of the state file
+ @param path - absolute path of the file
 
  @param state - the state to write
 
- @throws Error when the fresh file cannot be written or renamed into place
-
  @example
  ```ts
- await writeCheckState({ failedPackages: [], lastFullRustPassAt: '2026-12-21T00:14:00.000Z', path: '/repo/.cache/chromapm-daily-update-failed-packages.json', });
+ await writeCheckState({ path: '/r/.cache/state.json', state: { kind: 'present', redPackages: {}, }, },);
  ```
  */
 export async function writeCheckState({
@@ -282,31 +234,30 @@ export async function writeCheckState({
   state,
 }: {
   readonly path: string;
-  readonly state: WrittenCheckState;
+  readonly state: Extract<CheckState, { readonly kind: 'present' }>;
 },): Promise<void> {
   await mkdir(
     dirname(path,),
     { recursive: true, },
   );
   /**
-   Path of the fresh file written beside the state file, in the same folder so the rename stays on one filesystem.
+   Temporary path in the same folder.
    */
-  const fresh = `${path}.${randomUUID()}.tmp`;
+  const temporary = `${path}.${randomUUID()}.tmp`;
   try {
     await writeFile(
-      fresh,
+      temporary,
       encodeCheckState(state,),
     );
     await rename(
-      fresh,
+      temporary,
       path,
     );
   }
-  catch (error) {
+  finally {
     await rm(
-      fresh,
+      temporary,
       { force: true, },
     );
-    throw error;
   }
 }

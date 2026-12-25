@@ -1,41 +1,41 @@
 /**
- The check pass of the daily update after its commits: only the checks the update moved, the packages that depend on
- them, the packages on the recorded failed list and the weekly full Rust pass run, each newly red check gets an issue,
- and what could not be told is listed for the owner.
+ The report of GitHub's push checks after the daily update's commits: which packages turned red on the commits the update
+ made, an issue for each, and what GitHub has not checked yet.
+
+ The update runs no build and no test here. The push of its commits starts GitHub's checks, which finish after this run
+ has ended, so a run reports what the update's earlier commits came to.
 
  @module
  */
 
-import { errorOf, } from './daily-update-error-for-issue.ts';
-import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
-import { compareAfterUpdate, } from './daily-update-check-failed-packages.ts';
-import {
-  selectChecksForUpdate,
-} from './daily-update-check-selection.ts';
-import {
-  logSelection,
-  selectionNotice,
-} from './daily-update-check-selection-notice.ts';
-import { readExternal, } from './daily-update-check-before-update.ts';
-import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
-import { runChecks, } from './daily-update-check-run.ts';
-import {
-  landedCommitsLogLines,
-  historyForReport,
-} from './daily-update-landed-commits.ts';
-import { forkTestComparisons, } from './daily-update-fork-test-issues.ts';
-import { publishIssues, } from './daily-update-issue-publish.ts';
-import { problemsOf, } from './daily-update-check-outcome-words.ts';
 import { movesFor, } from './daily-update-check-moves.ts';
-import { linterMoveComparisons, } from './daily-update-linter-move.ts';
+import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
+import { problemsOf, } from './daily-update-check-outcome-words.ts';
+import type { AwaitingCommits, } from './daily-update-check-state.ts';
+import {
+  GITHUB_CHECK_IDS,
+  type GithubVerdict,
+  packageLinesOf,
+  PUSH_CHECKS_WORKFLOW,
+  readCheckLog,
+  readGithubVerdicts,
+} from './daily-update-github-checks.ts';
+import { publishIssues, } from './daily-update-issue-publish.ts';
 import { renderIssue, } from './daily-update-issue-text.ts';
-import { toolchainMoves, } from './daily-update-lock-moves.ts';
+import { knownRedOxlintPackageOf, } from './known-red-oxlint-packages.ts';
+import { historyForReport, } from './daily-update-landed-commits.ts';
+import {
+  pnpmImporterMoves,
+  PNPM_LOCK_FILE,
+  toolchainMoves,
+} from './daily-update-lock-moves.ts';
 import type {
-  BeforeUpdate,
-  CheckComparison,
   CheckEffects,
   CheckReport,
-  CheckVerdict,
+  GithubCheckId,
+  MoveSource,
+  RedPackage,
+  RenderedIssue,
 } from './daily-update-package-check-types.ts';
 import type {
   DailyUpdateEffects,
@@ -44,267 +44,355 @@ import type {
 
 export {
   LISTED_ISSUE_LINES,
-  LISTED_UNKNOWN_CHECKS,
   numberWords,
   outcomeWords,
   problemsOf,
 } from './daily-update-check-outcome-words.ts';
 
 /**
- The report of a run that did not compare anything.
+ What the journal says on every run about where the packages are checked.
+ */
+export const WHERE_CHECKS_RUN = `Package checks run on GitHub, in the workflow ${PUSH_CHECKS_WORKFLOW} on the push of each commit to main; this update builds and tests no package on this computer.`;
+
+/**
+ The report of a run that could not read anything.
  */
 export const NO_CHECK_REPORT: CheckReport = {
-  ran: false,
-  fullPass: false,
-  selected: [],
-  skipped: [],
-  rustFullPass: false,
-  lastFullRustPassAtBefore: '',
-  lastFullRustPassAt: '',
-  notice: '',
-  comparisons: [],
   newlyRed: [],
-  alreadyRed: [],
-  unknown: [],
-  recovered: [],
+  unsettled: [],
   outcomes: [],
+  notice: WHERE_CHECKS_RUN,
 };
 
 /**
- Checks what the update moved after it commits, compares against the recorded failed packages and publishes an issue for
- each newly red check.
+ Characters of a commit the notice names.
+ */
+const SHORT_COMMIT_LENGTH = 11;
 
- @param effects - the outside world of the update
+/**
+ One red package that gets an issue, with the lines that say why.
+ */
+type Broken = RedPackage & {
+  /**
+   The commit the result covers.
+   */
+  readonly commit: string;
+  /**
+   The failing lines of the log.
+   */
+  readonly lines: readonly string[];
+};
 
- @param checkEffects - the outside world of the checks
+/**
+ What one check's verdict comes to beside the record of the run before.
+ */
+type Judged = {
+  /**
+   The packages to remember as red, absent when the check has no result and none was remembered.
+   */
+  readonly red?: readonly string[];
+  /**
+   The packages that get an issue.
+   */
+  readonly broken: readonly Broken[];
+  /**
+   Whether a later run must look at the update's commits again for this check.
+   */
+  readonly unsettled: boolean;
+};
 
- @param before - what was read before the update
+/**
+ Judges one check: which red packages are new since the record and broke on the update's commits.
 
- @param reports - what the groups did
+ A package the job had no time left to look at is red on GitHub without having been looked at; it is neither remembered
+ nor reported, so a later run judges it again.
+
+ @param checkEffects - the outside world of the report
+
+ @param verdict - what the check says
+
+ @param remembered - the red packages of the record, absent when it holds none of this check
+
+ @param awaiting - the update's commits waiting for results, absent when none waits
 
  @param problems - where problems for the owner are collected
 
- @param startHead - commit the run started at, where commits that landed during the run are counted from
-
- @param prepareRust - settles once the crates of the changed Cargo locks are fetched; Rust checks wait for it
-
- @returns what the checks found
+ @returns the red packages to remember, the ones to report, and whether to look again
 
  @example
  ```ts
- const report = await checkAfterUpdate({ effects, checkEffects, before, reports, problems: [], prepareRust, },);
+ const judged = await judgeCheck({ checkEffects, verdict, remembered: [], awaiting, problems: [], },);
  ```
  */
-export async function checkAfterUpdate({
+async function judgeCheck({
+  checkEffects,
+  verdict,
+  remembered,
+  awaiting,
+  problems,
+}: {
+  readonly checkEffects: CheckEffects;
+  readonly verdict: GithubVerdict;
+  readonly remembered: readonly string[] | undefined;
+  readonly awaiting: AwaitingCommits | undefined;
+  readonly problems: string[];
+},): Promise<Judged> {
+  if (!verdict.found) {
+    return {
+      ...(remembered === undefined ? {} : { red: remembered, }),
+      broken: [],
+      unsettled: awaiting !== undefined,
+    };
+  }
+  /**
+   Whether the result covers every commit that waits.
+   */
+  const covers = (awaiting === undefined) || await checkEffects.isAncestor({
+    ancestor: awaiting.commits
+      .at(-1,) ?? '',
+    descendant: verdict.commit,
+  },);
+  /**
+   Whether the result is of a tree that holds any of the update's commits, so a new red one can be the update's.
+   */
+  const afterTheUpdate = (awaiting !== undefined) && await checkEffects.isAncestor({
+    ancestor: awaiting.commits[0] ?? '',
+    descendant: verdict.commit,
+  },);
+  /**
+   The red packages that were not red before, leaving out those already known to fail the linter.
+   */
+  const candidates = afterTheUpdate && (remembered !== undefined)
+    ? verdict.red
+      .filter(function isNew(folder: string,): boolean {
+        return (!remembered.includes(folder,)) && (!((verdict.check === 'oxlint-packages')
+          && knownRedOxlintPackageOf(folder,)
+            .present));
+      },)
+    : [];
+  if (candidates.length === 0) {
+    return {
+      red: verdict.red,
+      broken: [],
+      unsettled: !covers,
+    };
+  }
+  try {
+    /**
+     The log of the job that wrote the record.
+     */
+    const log = await readCheckLog({
+      checkEffects,
+      check: verdict.check,
+      commit: verdict.commit,
+    },);
+    /**
+     Each new red package with what the log says of it.
+     */
+    const read = candidates.map(function linesOf(folder: string,) {
+      return {
+        folder,
+        ...packageLinesOf({
+          log,
+          folder,
+        },),
+      };
+    },);
+    /**
+     The packages the job did not look at.
+     */
+    const notLookedAt = new Set(read.filter(function unseen({ notLookedAt: unseenOne, },): boolean {
+      return unseenOne;
+    },)
+      .map(function folderOf({ folder, },): string {
+        return folder;
+      },),);
+    return {
+      red: verdict.red
+        .filter(function wasSeen(folder: string,): boolean {
+          return !notLookedAt.has(folder,);
+        },),
+      broken: read.filter(function wasSeen({ folder, },): boolean {
+        return !notLookedAt.has(folder,);
+      },)
+        .map(function brokenOne({
+          folder,
+          lines,
+        },): Broken {
+          return {
+            check: verdict.check,
+            package: folder,
+            commit: verdict.commit,
+            lines,
+          };
+        },),
+      unsettled: (!covers) || (notLookedAt.size > 0),
+    };
+  }
+  catch (error) {
+    problems.push(`The log of GitHub's ${verdict.check} check could not be read, so its new red packages wait for the next run: ${String(error,)}`,);
+    return {
+      red: remembered ?? [],
+      broken: [],
+      unsettled: true,
+    };
+  }
+}
+
+/**
+ The line of the notice for one check.
+
+ @param verdict - what the check says
+
+ @returns the line
+
+ @example
+ ```ts
+ noticeLine({ found: false, check: 'rust-lint', reason: 'no run', },);
+ ```
+ */
+function noticeLine(verdict: GithubVerdict,): string {
+  return verdict.found
+    ? `${verdict.check}: ${verdict.red
+      .length} red at ${verdict.commit
+        .slice(
+        0,
+        SHORT_COMMIT_LENGTH,
+      )}`
+    : `${verdict.check}: no result (${verdict.reason})`;
+}
+
+/**
+ Reads GitHub's results, compares them with what an earlier run recorded and publishes an issue for each package that
+ turned red on the update's commits.
+
+ @param effects - the outside world of the update
+
+ @param checkEffects - the outside world of the report
+
+ @param reports - what the update's groups did
+
+ @param headBefore - commit the repository was at before the groups ran
+
+ @param problems - where problems for the owner are collected
+
+ @returns what was found
+
+ @example
+ ```ts
+ const report = await reportGithubChecks({ effects, checkEffects, reports, headBefore, problems: [], },);
+ ```
+ */
+export async function reportGithubChecks({
   effects,
   checkEffects,
-  before,
   reports,
+  headBefore,
   problems,
-  startHead = before.headBefore,
-  prepareRust,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly checkEffects: CheckEffects;
-  readonly before: BeforeUpdate;
   readonly reports: readonly GroupReport[];
+  readonly headBefore: string;
   readonly problems: string[];
-  readonly startHead?: string;
-  readonly prepareRust: () => Promise<void>;
 },): Promise<CheckReport> {
+  effects.log(WHERE_CHECKS_RUN,);
   /**
-   Commits the update made.
+   What an earlier run recorded.
    */
-  const updateCommits = reports.map(function commitOf(report,) {
+  const state = await checkEffects.readCheckState();
+  if (state.kind === 'unreadable')
+    problems.push(`The record of GitHub's checks could not be read (${state.reason}), so this run records it anew and opens no issue.`,);
+  /**
+   The commits of an earlier run that no result of every check includes yet.
+   */
+  const awaiting = state.kind === 'present' ? state.awaiting : undefined;
+  /**
+   What each check says now.
+   */
+  const verdicts = await readGithubVerdicts({
+    checkEffects,
+    headCommit: await effects.headCommit(),
+  },);
+  /**
+   Each check's judgment, in the order of the verdicts.
+   */
+  const judged = await Promise.all(verdicts.map(async function judge(verdict,) {
+    return await judgeCheck({
+      checkEffects,
+      verdict,
+      remembered: state.kind === 'present' ? state.redPackages[verdict.check] : undefined,
+      awaiting,
+      problems,
+    },);
+  },),);
+  /**
+   The checks a later run must look at again.
+   */
+  const unsettled: readonly GithubCheckId[] = GITHUB_CHECK_IDS.filter(function waits(
+    _check,
+    at,
+  ): boolean {
+    return judged[at]?.unsettled ?? false;
+  },);
+  /**
+   The commits this run made.
+   */
+  const made = reports.map(function commitOf(report,) {
     return report.commit;
   },)
     .filter(function exists(commit,) {
       return commit !== '';
     },);
   /**
-   Last commit of the update, where the repository's own locks are read.
+   The commits that wait for the next run.
    */
-  const commits = {
-    before: before.headBefore,
-    after: updateCommits.at(-1,) ?? before.headBefore,
-  };
-  /**
-   Files outside the repository, as they are after.
-   */
-  const externalAfter = await readExternal({
-    effects,
-    paths: [...before.externalBefore
-      .keys(),],
-  },);
-  /**
-   How the toolchain locks moved, used in issue text.
-   */
-  const shared = await toolchainMoves({
-    checkEffects,
-    commits,
-    externalBefore: before.externalBefore,
-    externalAfter,
-  },);
-  /**
-   ISO 8601 wall-clock time of this run.
-   */
-  const nowIso = new Date(checkEffects.wallNow(),).toISOString();
-  /**
-   What this run selects and why.
-   */
-  const selection = await selectChecksForUpdate({
-    checks: before.checks,
-    checkEffects,
-    state: before.checkState,
-    commits,
-    nowIso,
-  },);
-  logSelection({
-    effects,
-    selection,
-  },);
-  /**
-   What the report holds whatever the run does with the selected checks.
-   */
-  const reportBase = {
-    fullPass: selection.fullPass,
-    selected: selection.selected,
-    skipped: selection.skipped,
-    rustFullPass: selection.rustFullPass,
-    lastFullRustPassAtBefore: selection.lastFullRustPassAtBefore,
-    lastFullRustPassAt: selection.lastFullRustPassAt,
-    notice: selectionNotice(selection,),
-  } as const;
-  /**
-   The checks this run selected.
-   */
-  const { selectedChecks, } = selection;
-  if (selectedChecks.length === 0)
-    effects.log('no package check is selected, so the main check pass runs nothing',);
-  /**
-   Results of the selected checks, none when the run selected none.
-   */
-  const results = selectedChecks.length === 0 ? [] : await runChecks({
-    effects: checkEffects,
-    checks: selectedChecks,
-    prepareRust,
-    deadlineAt: checkEffects.now() + CHECK_PASS_DEADLINE_MS,
-    log: effects.log,
-  },);
-  /**
-   Comparisons against the failed list and the failed list for the next run.
-   */
-  const priorState = before.checkState;
-  /**
-   The failed packages recorded before this run.
-   */
-  const failedBefore = priorState.kind === 'present' ? priorState.failedPackages : [];
-  /**
-   This run's comparisons and the failed list for the next run.
-   */
-  const compared = compareAfterUpdate({
-    results,
-    failedPackages: failedBefore,
-  },);
-  if ((selection.fullPass) || (selectedChecks.length > 0)) {
-    try {
-      await checkEffects.writeCheckState({
-        failedPackages: compared.failedPackages,
-        lastFullRustPassAt: selection.lastFullRustPassAt,
-      },);
-    }
-    catch (error) {
-      effects.log(`the check state could not be written: ${String(error,)}`,);
-      problems.push(`The check state could not be written: ${String(error,)}`,);
-    }
-  }
-  /**
-   Every check compared across the update, the moved-original fuzz suites last.
-   */
-  const comparisons: readonly CheckComparison[] = [
-    ...compared.comparisons,
-    ...await forkTestComparisons({
-      effects,
-      checkEffects,
-      before,
-      reports,
-      problems,
-    },),
-    ...await linterMoveComparisons({
-      effects,
-      checkEffects,
-      before,
-      reports,
-      problems,
-    },),
+  const commits = [
+    ...(unsettled.length === 0 ? [] : awaiting?.commits ?? []),
+    ...made,
   ];
-  /**
-   Comparisons with a verdict.
-
-   @param verdict - the verdict
-
-   @returns the comparisons that have it
-   */
-  function withVerdict(verdict: CheckVerdict,): readonly CheckComparison[] {
-    return comparisons.filter(function has(comparison,) {
-      return comparison.verdict === verdict;
-    },);
-  }
-  // The journal names every unknown check and its cause on every run, whether a notification fires or not.
-  for (const comparison of withVerdict('unknown',)) {
-    /**
-     The check that could not be judged.
-     */
-    const { check, } = comparison;
-    /**
-     The package folder of that check.
-     */
-    const { package: checkPackage, } = check;
-    /**
-     The task name of that check.
-     */
-    const { task: checkTask, } = check;
-    effects.log(`unknown check ${checkPackage} ${checkTask}: ${comparison.reason}`,);
-  }
-  /**
-   Commits that landed on the branch during the run, not made by the update, read before the issues are written.
-   */
-  const {
-    landedCommits,
-    historyUnavailable,
-  } = await historyForReport({
-    effects,
-    problems,
-    startHead,
-    updateCommits,
-  },);
-  for (const line of landedCommitsLogLines(landedCommits,))
-    effects.log(line,);
-  /**
-   The issue for each newly red check.
-   */
-  const issues = await Promise.all(withVerdict('newly-red',)
-    .map(async function issueFor(comparison,) {
+  await checkEffects.writeCheckState({
+    kind: 'present',
+    redPackages: Object.fromEntries(GITHUB_CHECK_IDS.flatMap(function remembered(
+      check,
+      at,
+    ) {
       /**
-       The check's result after the update.
+       The red packages of this check.
        */
-      const { after, } = comparison;
-      return renderIssue({
-        check: comparison.check,
-        firstError: errorOf(after,),
-        updateCommits,
-        baselineCommit: before.headBefore,
-        buildFailed: after.status === 'build-failed',
-        landedCommits,
-        historyUnavailable,
-        moves: await movesFor({
-          checkEffects,
-          check: comparison.check,
-          commits,
-          shared,
-        },),
-      },);
-    },),);
+      const red = judged[at]?.red;
+      return red === undefined ? [] : [[
+        check,
+        red,
+      ] as const,];
+    },),),
+    ...(commits.length === 0 ? {} : {
+      awaiting: {
+        before: (unsettled.length === 0 ? undefined : awaiting?.before) ?? headBefore,
+        commits,
+      },
+    }),
+  },);
+  if ((awaiting !== undefined) && (unsettled.length > 0)) {
+    problems.push(`GitHub has no full result yet for the update's commit ${awaiting.commits
+      .at(-1,) ?? ''} from: ${unsettled.join(', ',)}. A later run reads it; if this repeats, look at the runs of ${PUSH_CHECKS_WORKFLOW} and whether the commit was pushed.`,);
+  }
+  /**
+   Every package that gets an issue.
+   */
+  const broken = judged.flatMap(function brokenOf(one,) {
+    return one.broken;
+  },);
+  /**
+   What the issues name beside the update's commits.
+   */
+  const issues = broken.length === 0 || awaiting === undefined ? [] : await issuesFor({
+    effects,
+    checkEffects,
+    broken,
+    awaiting,
+    problems,
+  },);
   /**
    What came of publishing them.
    */
@@ -334,18 +422,131 @@ export async function checkAfterUpdate({
       }${outcome.reason === '' ? '' : ` (${outcome.reason})`}`,
     );
   }
-  problems.push(...problemsOf({
-    comparisons,
-    outcomes,
-  },),);
+  problems.push(...problemsOf({ outcomes, },),);
+  /**
+   Where the checks ran and what they say.
+   */
+  const notice = [
+    WHERE_CHECKS_RUN,
+    ...verdicts.map(noticeLine,),
+    ...(state.kind === 'present' ? [] : ['There was no earlier record, so the red packages are recorded and no issue is opened for them.',]),
+  ].join('\n',);
+  effects.log(notice,);
   return {
-    ran: (selectedChecks.length > 0) || (comparisons.length > 0),
-    ...reportBase,
-    comparisons,
-    newlyRed: withVerdict('newly-red',),
-    alreadyRed: withVerdict('already-red',),
-    unknown: withVerdict('unknown',),
-    recovered: withVerdict('recovered',),
+    newlyRed: broken.map(function redOne({
+      check,
+      package: folder,
+    },): RedPackage {
+      return {
+        check,
+        package: folder,
+      };
+    },),
+    unsettled,
     outcomes,
+    notice,
   };
+}
+
+/**
+ Writes the issue of each package that broke.
+
+ @param effects - the outside world of the update
+
+ @param checkEffects - the outside world of the report
+
+ @param broken - the packages
+
+ @param awaiting - the update's commits the results cover
+
+ @param problems - where problems for the owner are collected
+
+ @returns the issues
+
+ @example
+ ```ts
+ const issues = await issuesFor({ effects, checkEffects, broken: [], awaiting, problems: [], },);
+ ```
+ */
+async function issuesFor({
+  effects,
+  checkEffects,
+  broken,
+  awaiting,
+  problems,
+}: {
+  readonly effects: DailyUpdateEffects;
+  readonly checkEffects: CheckEffects;
+  readonly broken: readonly Broken[];
+  readonly awaiting: AwaitingCommits;
+  readonly problems: string[];
+},): Promise<readonly RenderedIssue[]> {
+  /**
+   The commits the moves are read between.
+   */
+  const commits = {
+    before: awaiting.before,
+    after: awaiting.commits
+      .at(-1,) ?? awaiting.before,
+  };
+  /**
+   How the repository's toolchain lock moved; the machine-global toolchain is not on GitHub.
+   */
+  const toolchain = await toolchainMoves({
+    checkEffects,
+    commits,
+    externalBefore: new Map(),
+    externalAfter: new Map(),
+  },);
+  /**
+   How the repository root's own dependencies moved, the compiler and the linter among them.
+   */
+  const root: MoveSource = {
+    source: `${PNPM_LOCK_FILE} root importer`,
+    moves: pnpmImporterMoves({
+      before: await checkEffects.fileAt({
+        commit: commits.before,
+        path: PNPM_LOCK_FILE,
+      },),
+      after: await checkEffects.fileAt({
+        commit: commits.after,
+        path: PNPM_LOCK_FILE,
+      },),
+      importer: '.',
+    },),
+  };
+  /**
+   Commits that landed beside the update's, which can be the cause as well.
+   */
+  const { landedCommits, historyUnavailable, } = await historyForReport({
+    effects,
+    problems,
+    startHead: commits.before,
+    updateCommits: awaiting.commits,
+  },);
+  return await Promise.all(broken.map(async function issueFor(one,) {
+    return renderIssue({
+      check: one.check,
+      package: one.package,
+      resultCommit: one.commit,
+      logLines: one.lines,
+      updateCommits: awaiting.commits,
+      baselineCommit: commits.before,
+      landedCommits,
+      historyUnavailable,
+      moves: await movesFor({
+        checkEffects,
+        check: one.check,
+        package: one.package,
+        commits,
+        shared: [
+          ...toolchain,
+          ...(one.check === 'rust-lint' ? [] : [root,]),
+        ].filter(function hasMoves(source,) {
+          return source.moves
+            .length > 0;
+        },),
+      },),
+    },);
+  },),);
 }

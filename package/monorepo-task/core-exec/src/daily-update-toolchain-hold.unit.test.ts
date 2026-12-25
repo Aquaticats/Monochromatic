@@ -32,7 +32,6 @@ import {
   fixture,
   FIXTURE_GLOBAL_LOCK,
   type FixtureWorld,
-  PASSES,
 } from './daily-update-checks-fixture.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
 import {
@@ -48,12 +47,6 @@ import {
 } from './daily-update-toolchain-hold-fixture.ts';
 
 //region The repository a night runs in
-
-/**
- The one package check every night runs, which passes before and after the update; a package directory is the three
- segments `package/<category>/<name>`, which is what the discovery reads a task name for.
- */
-const CHECK = '//package/a/b:lint:types';
 
 /**
  The lock as the night found it.
@@ -149,7 +142,7 @@ type Night = {
    */
   readonly logLines: readonly string[];
   /**
-   Runs the whole daily update, its package checks included.
+   Runs the whole daily update, its report of GitHub's checks included.
    */
   readonly run: () => Promise<UpdateWithChecksResult>;
 };
@@ -172,11 +165,10 @@ function scriptedNight({
   gh,
 }: NightOptions,): Night {
   /**
-   The package's fixture: the repository in memory, the scripted checks and the stand-in for `gh`.
+   The package's fixture: the repository in memory and the stand-in for `gh`.
    */
   const packageFixture = fixture({
     tracked: TRACKED,
-    checks: { [CHECK]: { before: PASSES, after: PASSES, }, },
     edits,
     ...(gh === undefined ? {} : { gh, }),
   },);
@@ -190,7 +182,7 @@ function scriptedNight({
   const effects: DailyUpdateEffects = {
     ...packageFixture.effects,
     runCommand: async function runScripted(command: UpdateCommand,): Promise<CommandOutcome> {
-      // The fixture's own runner first, which applies this command's edits and marks the pass the checks are in.
+      // The fixture's own runner first, which applies this command's edits.
       /**
        What the fixture answers for this command.
        */
@@ -402,7 +394,7 @@ await describe({
   children: [
     //region The night that lands
     it({
-      name: 'lands the lock the held step wrote, runs the checks after it, and counts the night as landed',
+      name: 'lands the lock the held step wrote, reads GitHub after it, and counts the night as landed',
       fn: async () => {
         const night = scriptedNight({
           answers: { [UPDATE]: updateAnswer({ report: REPORT_ONE_HELD_REST_MOVED, }), },
@@ -420,9 +412,8 @@ await describe({
         // The night is not a failure: nothing is counted failed and the exit status is the clean one.
         expect(result.exitCode,).toBe(0,);
         expect(result.reports.filter((report,) => report.outcome === 'failed',),).toEqual([],);
-        // The second pass of the package checks runs, which a night that failed would not have reached.
-        expect(night.world.checksRun.filter((run,) => run.pass === 'after',),).toHaveLength(1,);
-        expect(result.checks.ran,).toBe(true,);
+        // The report of GitHub's checks is read, which a night that failed would not have reached.
+        expect(night.world.apiCalls.length,).toBeGreaterThan(0,);
       },
     },),
     //endregion The night that lands
@@ -655,8 +646,8 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(night.world.notifications,).toEqual([],);
         expect(callsOf(night,),).toEqual([],);
-        // The checks after the update still run, as they did before this reading existed.
-        expect(night.world.checksRun.filter((run,) => run.pass === 'after',),).toHaveLength(1,);
+        // GitHub's checks are still read.
+        expect(night.world.apiCalls.length,).toBeGreaterThan(0,);
       },
     },),
     //endregion The nights nothing was held

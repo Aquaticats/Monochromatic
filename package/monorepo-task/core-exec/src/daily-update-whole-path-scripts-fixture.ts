@@ -240,8 +240,9 @@ if (drifted.length > 0) {
  */
 export const FAKE_PANTS: string = `#!/usr/bin/env node
 const { spawnSync } = require('node:child_process');
-const { readFileSync } = require('node:fs');
+const { appendFileSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
+appendFileSync(process.env.FIXTURE_PANTS_LOG, JSON.stringify(process.argv.slice(2)) + '\\n');
 const fixture = JSON.parse(readFileSync(join(process.cwd(), 'pants-fixture.json'), 'utf8'));
 const args = process.argv.slice(2).filter((word) => word !== '--no-pantsd');
 const goal = args[0];
@@ -280,6 +281,26 @@ if (goal === 'export-codegen') {
 }
 process.stderr.write('pants: unsupported fixture goal ' + String(goal) + '\\n'); process.exit(2);
 `;
+
+/**
+ A stand-in for a compiler or a linter on `PATH`: it records that it was started and does nothing.
+ */
+export const FAKE_COMPILER: string = `#!/usr/bin/env node
+const { appendFileSync } = require('node:fs');
+appendFileSync(process.env.FIXTURE_COMPILER_LOG, process.argv.slice(1).join(' ') + '\\n');
+`;
+
+/**
+ Names a compile or a check would start by.
+ */
+export const COMPILER_STAND_IN_NAMES: readonly string[] = [
+  'cargo',
+  'go',
+  'node-gyp',
+  'oxlint',
+  'rustc',
+  'tsrs',
+];
 
 /**
  The stand-in environment launcher: runs the program after `exec --` with the fixture's own environment.

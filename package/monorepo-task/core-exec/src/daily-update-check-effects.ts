@@ -1,6 +1,6 @@
 /**
- The real effects of the daily update's package checks: the task listing, the checks themselves, file texts at a commit,
- `gh`, the list of issues kept for the next run, and the clock.
+ The real effects of the daily update's report of GitHub's checks: file texts at a commit, history questions, `gh`, the
+ record of the run before and the list of issues kept for the next run.
 
  @module
  */
@@ -18,40 +18,22 @@ import {
   join,
 } from 'node:path';
 
-import {
-  CARGO_BUILD_JOBS_PER_CHECK,
-  GH_CALL_TIMEOUT_MS,
-} from './daily-update-check-bounds.ts';
-import { runCheckBounded, } from './daily-update-check-command.ts';
+import { GH_CALL_TIMEOUT_MS, } from './daily-update-check-bounds.ts';
 import {
   type CheckState,
   readCheckState,
-  type WrittenCheckState,
   writeCheckState,
 } from './daily-update-check-state.ts';
-import type { ManifestFile, } from './ci-push-checks-manifests.ts';
-import { listPantsTasks, } from './daily-update-pants-tasks.ts';
 import {
   FAILED_PACKAGES_PATH,
   PENDING_ISSUES_PATH,
 } from './cache-folder-paths.ts';
-import {
-  changedPathsBetweenCommits,
-  readManifestsAtCommit,
-} from './daily-update-workspace-manifests.ts';
 import type {
   CheckEffects,
-  CheckOutcome,
   GhRequest,
   GhResult,
-  ListedTask,
-  PackageSources,
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
-import {
-  readPackageDeclaration,
-  readPackageSources,
-} from './daily-update-package-sources.ts';
 
 /**
  Repository-relative path of the file that keeps the issues an earlier run could not publish.
@@ -59,21 +41,9 @@ import {
 export { PENDING_ISSUES_PATH, } from './cache-folder-paths.ts';
 
 /**
- Repository-relative path of the file that keeps the failed packages and last full Rust pass.
+ Repository-relative path of the file that keeps what the run before read of GitHub's checks.
  */
 export { FAILED_PACKAGES_PATH, } from './cache-folder-paths.ts';
-
-export { taskCommandOf, } from './daily-update-pants-tasks.ts';
-
-/**
- Environment every check runs with: no colors, so the first error is plain text, and a bound on Cargo's own compile
- fan-out so checks that run side by side do not each start a compiler per core.
- */
-export const CHECK_ENVIRONMENT: Readonly<Record<string, string>> = {
-  NO_COLOR: '1',
-  CARGO_TERM_COLOR: 'never',
-  CARGO_BUILD_JOBS: String(CARGO_BUILD_JOBS_PER_CHECK,),
-};
 
 /**
  Environment `gh` runs with: it reads its own credentials, never asks a question, and never looks for an update.
@@ -85,26 +55,6 @@ export const GH_ENVIRONMENT: Readonly<Record<string, string>> = {
   GIT_ASKPASS: '',
   GIT_TERMINAL_PROMPT: '0',
 };
-
-/**
- Every check, build and test target of every package, with what it runs.
-
- @param repository - absolute repository path
-
- @returns task names such as `//package/a/b:lint:clippy`, each with its command and task dependencies
-
- @throws SubprocessError when `pants list` or `pants peek` fails or runs past its bound
-
- @throws Error when Pants prints something other than a JSON list
-
- @example
- ```ts
- const tasks = await listTasks('~/Monochromatic',);
- ```
- */
-export function listTasks(repository: string,): Promise<readonly ListedTask[]> {
-  return listPantsTasks(repository,);
-}
 
 /**
  Runs `gh` with a time bound, sending a text on standard input.
@@ -147,9 +97,7 @@ export async function runGh({
         ...(destination === '' ? {} : { GH_REPO: destination, }),
       },
       stdio: [
-        'pipe',
-        'pipe',
-        'pipe',
+        'pipe', (x3 repeated lines)
       ],
       timeout: GH_CALL_TIMEOUT_MS,
       killSignal: 'SIGKILL',
@@ -260,20 +208,6 @@ export async function readPending(path: string,): Promise<readonly RenderedIssue
 }
 
 /**
- Milliseconds on a clock that never goes backwards.
-
- @returns the time
-
- @example
- ```ts
- const startedAt = clockNow();
- ```
- */
-export function clockNow(): number {
-  return performance.now();
-}
-
-/**
  Reads the text of a repository file at a commit.
 
  @param repository - absolute repository path
@@ -318,21 +252,54 @@ export async function fileAtCommit({
 }
 
 /**
- Milliseconds since the Unix epoch, the wall-clock time the state keeps.
+ Whether one commit is in the history of another, or is that commit.
 
- @returns the current time in milliseconds
+ @param repository - absolute repository path
+
+ @param ancestor - the commit asked about
+
+ @param descendant - the commit whose history is asked
+
+ @returns true when it is; false when it is not, or the repository holds no such commit
 
  @example
  ```ts
- const now = wallClockNow();
+ await isAncestorCommit({ repository: '/r', ancestor: 'a', descendant: 'b', },);
  ```
  */
-function wallClockNow(): number {
-  return Date.now();
+export async function isAncestorCommit({
+  repository,
+  ancestor,
+  descendant,
+}: {
+  readonly repository: string;
+  readonly ancestor: string;
+  readonly descendant: string;
+},): Promise<boolean> {
+  try {
+    await spawn(
+      'git',
+      [
+        '-C',
+        repository,
+        'merge-base',
+        '--is-ancestor',
+        ancestor,
+        descendant,
+      ],
+    );
+    return true;
+  }
+  catch (error) {
+    // Git answers "no" with status 1 and an unknown commit with 128; neither is a commit this history holds.
+    process.stderr
+      .write(`daily-update: ${ancestor} is not in the history of ${descendant}: ${String(error,)}\n`,);
+    return false;
+  }
 }
 
 /**
- Builds the real effects of the checks for a repository.
+ Builds the real effects of the report for a repository.
 
  @param repository - absolute repository path
 
@@ -359,28 +326,6 @@ export function realCheckEffects(repository: string,): CheckEffects {
     FAILED_PACKAGES_PATH,
   );
   return {
-    listTasks: function listTasksEffect(): Promise<readonly ListedTask[]> {
-      return listTasks(repository,);
-    },
-    readPackage: function readPackageEffect(directory,): Promise<PackageSources> {
-      return readPackageSources({
-        repository,
-        directory,
-      },);
-    },
-    readDeclaration: function readDeclarationEffect(directory,): Promise<string> {
-      return readPackageDeclaration({
-        repository,
-        directory,
-      },);
-    },
-    runCheck: function runCheck(check,): Promise<CheckOutcome> {
-      return runCheckBounded({
-        repository,
-        check,
-        environment: CHECK_ENVIRONMENT,
-      },);
-    },
     fileAt: function fileAt({
       commit,
       path,
@@ -391,34 +336,25 @@ export function realCheckEffects(repository: string,): CheckEffects {
         path,
       },);
     },
-    changedPaths: function changedPaths({
-      before,
-      after,
-    },): Promise<readonly string[]> {
-      return before === after
-        ? Promise.resolve([],)
-        : changedPathsBetweenCommits({
-          repository,
-          before,
-          after,
-        },);
-    },
-    manifestsAt: function manifestsAt(commit: string,): Promise<readonly ManifestFile[]> {
-      return readManifestsAtCommit({
+    isAncestor: function isAncestor({
+      ancestor,
+      descendant,
+    },): Promise<boolean> {
+      return isAncestorCommit({
         repository,
-        commit,
+        ancestor,
+        descendant,
       },);
     },
     readCheckState: function readCheckStateEffect(): Promise<CheckState> {
       return readCheckState(statePath,);
     },
-    writeCheckState: function writeCheckStateEffect(state: WrittenCheckState,): Promise<void> {
+    writeCheckState: function writeCheckStateEffect(state,): Promise<void> {
       return writeCheckState({
         path: statePath,
         state,
       },);
     },
-    wallNow: wallClockNow,
     gh: function gh(request,): Promise<GhResult> {
       return runGh({
         request,
@@ -442,6 +378,5 @@ export function realCheckEffects(repository: string,): CheckEffects {
         )}\n`,
       );
     },
-    now: clockNow,
   };
 }

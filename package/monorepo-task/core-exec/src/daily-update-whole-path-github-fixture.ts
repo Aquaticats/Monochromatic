@@ -1,5 +1,5 @@
 /**
- A prompt-free tracker stand-in for the complete daily update command, and the
+ A prompt-free stand-in for GitHub, the push checks' results and the issue tracker, for the complete daily update command, and the
  reader for the calls it recorded.
 
  @module
@@ -15,11 +15,29 @@ import type {
 export const FAKE_GH: string = `#!/usr/bin/env node
 const { appendFileSync, readFileSync } = require('node:fs');
 const stdin = process.stdin.isTTY ? '' : readFileSync(0, 'utf8');
+const args = process.argv.slice(2);
 const names = ['GIT_ASKPASS', 'GIT_TERMINAL_PROMPT', 'GH_PROMPT_DISABLED', 'GH_REPO'];
 const environment = Object.fromEntries(names.map((name) => [name, process.env[name] === undefined ? '(unset)' : process.env[name]]));
-appendFileSync(process.env.FIXTURE_GH_LOG, JSON.stringify({ args: process.argv.slice(2), stdin, environment }) + '\\n');
+appendFileSync(process.env.FIXTURE_GH_LOG, JSON.stringify({ args, stdin, environment }) + '\\n');
 const exitCode = Number(process.env.FIXTURE_GH_EXIT ?? '0');
 if (exitCode !== 0) { process.stderr.write('error connecting to api.github.com\\n'); process.exit(exitCode); }
+if (args[0] === 'api') {
+  const path = args[args.length - 1];
+  const head = process.env.FIXTURE_CHECKED_COMMIT;
+  if (/\\/jobs\\/1\\/logs/.test(path)) {
+    process.stdout.write('##[error]package/a/broken-crate failed the Rust lint: //package/a/broken-crate:lint:clippy ended with exit status 101\\n');
+  } else if (/\\/runs\\/1\\/jobs/.test(path)) {
+    const records = [
+      'record rust-lint ci-push-checks-rust-lint-v1 state=2:package/a/broken-crate,package/c/red-crate',
+      'record package-tests ci-push-checks-package-tests-v2 state=0',
+      'record oxlint-packages ci-push-checks-oxlint-packages-v5 state=0',
+    ];
+    process.stdout.write(JSON.stringify({ jobs: [{ id: 1, steps: records.map((name) => ({ name, conclusion: 'success' })) }] }));
+  } else {
+    process.stdout.write(JSON.stringify({ total_count: 1, workflow_runs: [{ id: 1, head_sha: head, created_at: '2026-12-20T00:00:00Z', conclusion: 'failure' }] }));
+  }
+  process.exit(0);
+}
 const verb = process.argv[3];
 if (verb === 'view' && process.argv[2] === 'repo') process.stdout.write('github.com/example/fixture\\n');
 if (verb === 'list') process.stdout.write('[]');
