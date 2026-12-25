@@ -34,7 +34,7 @@ on:
       packages:
         description: >-
           Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. Those
-          checks must be package-tests, oxlint-packages or closure-rust.
+          checks must be package-tests, browser-tests, oxlint-packages or closure-rust.
         required: false
         type: string
         default: ''
@@ -201,6 +201,14 @@ jobs:
       check-package-tests-carry: ${{ steps.plan.outputs.check-package-tests-carry }}
       check-package-tests-fail: ${{ steps.plan.outputs.check-package-tests-fail }}
       check-package-tests-reason: ${{ steps.plan.outputs.check-package-tests-reason }}
+      check-browser-tests-runs: ${{ steps.plan.outputs.check-browser-tests-runs }}
+      check-browser-tests-since: ${{ steps.plan.outputs.check-browser-tests-since }}
+      check-browser-tests-packages: ${{ steps.plan.outputs.check-browser-tests-packages }}
+      check-browser-tests-matrix: ${{ steps.plan.outputs.check-browser-tests-matrix }}
+      check-browser-tests-record: ${{ steps.plan.outputs.check-browser-tests-record }}
+      check-browser-tests-carry: ${{ steps.plan.outputs.check-browser-tests-carry }}
+      check-browser-tests-fail: ${{ steps.plan.outputs.check-browser-tests-fail }}
+      check-browser-tests-reason: ${{ steps.plan.outputs.check-browser-tests-reason }}
       check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
       check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
       check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
@@ -441,6 +449,9 @@ jobs:
       - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.plan.outputs.check-package-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-package-tests-carry != '' }}
         run: echo package-tests carried forward its last pass at this commit
+      - name: record browser-tests ci-push-checks-browser-tests-v1 ${{ steps.plan.outputs.check-browser-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-browser-tests-carry != '' }}
+        run: echo browser-tests carried forward its last pass at this commit
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-closure-rust-carry != '' }}
         run: echo closure-rust carried forward its last pass at this commit
@@ -748,6 +759,64 @@ jobs:
       - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.package-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-record != 'never' && needs.quick.outputs.check-package-tests-runs == 'true' && steps.package-tests.outputs.record-state != '' }}
         run: echo The package tests check recorded its state at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  browser-tests:
+    name: browser tests (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: quick
+# Each selected package's *.browser.test.ts files in the three browsers, after what their pages load is built. A job of
+# its own, because it pulls an image of several gigabytes that the unit tests must not wait for.
+    if: ${{ !cancelled() && needs.quick.outputs.check-browser-tests-runs == 'true' }}
+    runs-on: ubuntu-latest
+# The plan sizes the shards from each suite's measured time (ci-push-checks-browser-tests-times.data.ts). A leg stops
+# starting packages after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs well
+# inside this limit even when the last package's builds and tests each hang to their task's own timeout.
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.check-browser-tests-matrix) }}
+    outputs:
+      browser-tests-outcome: ${{ steps.browser-tests.outcome }}
+    env:
+# Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused there
+# (run 42447009237 of music-player-release.yml, whose log reads `crun: opening file 'io.weight' for writing: No such
+# file or directory`); this tells package/container-limit/core to leave it out.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the repository tool the preparation runs
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: file-enforcer
+      - name: Prepare the pnpm dependencies and the gitignored local outputs
+        run: pants --no-pantsd export-codegen //:prepare.pnpm
+      - name: Pull the Playwright image
+        run: node package/monorepo-task/core-exec/src/playwright-image.ts
+      - name: Build what the selected browser tests load and run them
+        id: browser-tests
+        if: ${{ !cancelled() && needs.quick.outputs.check-browser-tests-runs == 'true' }}
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-browser-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          START_LIMIT_MINUTES: '30'
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-browser-tests-changed.ts
+# As with the package tests check, the record step runs whenever the test step wrote its state, red packages included,
+# and the plan reads the record only when every shard's part is present.
+      - name: record browser-tests ci-push-checks-browser-tests-v1 ${{ steps.browser-tests.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-browser-tests-record != 'never' && needs.quick.outputs.check-browser-tests-runs == 'true' && steps.browser-tests.outputs.record-state != '' }}
+        run: echo The browser tests check recorded its state at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -1550,6 +1619,7 @@ jobs:
       - oxlint-packages
       - closure-rust
       - package-tests
+      - browser-tests
       - rust-lint
       - fs-id-macos
       - fs-id-windows
@@ -1585,6 +1655,8 @@ jobs:
           CLOSURE_RUST_OUTPUTS: ${{ toJSON(needs.closure-rust.outputs) }}
           PACKAGE_TESTS_RESULT: ${{ needs.package-tests.result }}
           PACKAGE_TESTS_OUTPUTS: ${{ toJSON(needs.package-tests.outputs) }}
+          BROWSER_TESTS_RESULT: ${{ needs.browser-tests.result }}
+          BROWSER_TESTS_OUTPUTS: ${{ toJSON(needs.browser-tests.outputs) }}
           RUST_LINT_RESULT: ${{ needs.rust-lint.result }}
           RUST_LINT_OUTPUTS: ${{ toJSON(needs.rust-lint.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
