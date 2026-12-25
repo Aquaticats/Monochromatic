@@ -356,7 +356,12 @@ impl Controller {
             Command::OpenPath {
                 path,
                 play,
-            } => self.open_path(path, play),
+                volume,
+                playback_mode,
+            } => {
+                self.take_saved_settings(volume, playback_mode);
+                self.open_path(path, play);
+            }
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}
             Command::WindowLostFront => self.flush_listening_state_now(),

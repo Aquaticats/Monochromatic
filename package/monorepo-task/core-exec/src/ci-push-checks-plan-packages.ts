@@ -22,7 +22,17 @@ import {
   RUST_LINT_CHECK_ID,
 } from './ci-push-checks-rust-lint-check.ts';
 import { rustLintShardMatrixOf, } from './ci-push-checks-rust-lint-shards.ts';
+import {
+  decideRustTestsCheck,
+  RUST_TESTS_CHECK_ID,
+} from './ci-push-checks-rust-tests-check.ts';
+import { rustTestsShardMatrixOf, } from './ci-push-checks-rust-tests-shards.ts';
+import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import {
+  decideWindowsFirewallCheck,
+  WINDOWS_FIREWALL_CHECK_ID,
+} from './ci-push-checks-windows-firewall-selection.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
@@ -109,6 +119,20 @@ export function nothingToRead(): Promise<string> {
 }
 
 /**
+ The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
+
+ @returns the matrix
+
+ @example
+ ```ts
+ oneShardMatrix();
+ ```
+ */
+function oneShardMatrix(): string {
+  return shardMatrixOf({ shards: 1, },);
+}
+
+/**
  How one check that decides package by package is planned.
  */
 export type PackagePlanner = {
@@ -141,6 +165,8 @@ export type PackagePlanner = {
 
  @param testable - what the package tests check can test
 
+ @param crates - what the Rust tests check can test
+
  @param headCommit - the commit under test
 
  @param textAt - reads one file at one commit
@@ -149,7 +175,7 @@ export type PackagePlanner = {
 
  @example
  ```ts
- packagePlannerOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable, headCommit, textAt });
+ packagePlannerOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable, crates, headCommit, textAt });
  ```
  */
 export function packagePlannerOf({
@@ -161,6 +187,7 @@ export function packagePlannerOf({
   graph,
   cargoFolders,
   testable,
+  crates,
   headCommit,
   textAt,
 }: {
@@ -172,6 +199,7 @@ export function packagePlannerOf({
   readonly graph: DependencyGraph;
   readonly cargoFolders: ReadonlySet<string>;
   readonly testable: TestablePackages;
+  readonly crates: TestableCrates;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Absence<PackagePlanner> {
@@ -228,6 +256,32 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: rustLintShardMatrixOf,
+    },);
+  }
+  if (id === WINDOWS_FIREWALL_CHECK_ID) {
+    return present({
+      decision: async function decideWindows(): Promise<PackageDecision> {
+        return await decideWindowsFirewallCheck({
+          ...run,
+          cargoFolders,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: oneShardMatrix,
+    },);
+  }
+  if (id === RUST_TESTS_CHECK_ID) {
+    return present({
+      decision: async function decideCrateTests(): Promise<PackageDecision> {
+        return await decideRustTestsCheck({
+          ...run,
+          testable: crates,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: rustTestsShardMatrixOf,
     },);
   }
   return NOTHING_FOUND;

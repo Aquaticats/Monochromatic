@@ -313,9 +313,12 @@ export const detectProgramPath = 'package/crate-release/cli/bin/detect-publish-s
  jobs have one output per stage, the prefix and the stage counted from one.
  */
 export const planOutputFields = {
+  tests: 'crate_tests',
   publishStagePrefix: 'publish_stage_',
+  alphaPublishes: 'publish_alpha',
   builds: 'build_binaries',
   releases: 'releases',
+  alphaReleases: 'releases_alpha',
   speedChecks: 'speed_checks',
 } as const;
 

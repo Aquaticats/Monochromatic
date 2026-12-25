@@ -97,7 +97,9 @@ async fn git_out(
         environment: environment(root, false, None).to_pairs(),
         allow_failure: false,
     };
-    let outcome = run_command(&request).await.expect("fixture Git command runs");
+    let outcome = run_command(&request)
+        .await
+        .expect("fixture Git command runs");
     return outcome.stdout;
 }
 
@@ -141,7 +143,9 @@ async fn sample_edits_errors_match_captured_cases() {
         let temp = fixture_directory("measure-git-edit-error-");
         let root = temp.path().join("root");
         make_root_dirs(root.as_path());
-        let repo = repository(root.as_path(), "repo").await.expect("fixture repository is made");
+        let repo = repository(root.as_path(), "repo")
+            .await
+            .expect("fixture repository is made");
         let input: &JsonValue = field(case, "input");
         let files = optional_string(input, "files");
         let added = optional_string(input, "added");
@@ -184,7 +188,9 @@ async fn sample_edits_paths_match_captured_cases() {
         let temp = fixture_directory("measure-git-edit-paths-");
         let root = temp.path().join("root");
         make_root_dirs(root.as_path());
-        let repo = repository(root.as_path(), "repo").await.expect("fixture repository is made");
+        let repo = repository(root.as_path(), "repo")
+            .await
+            .expect("fixture repository is made");
         let input: &JsonValue = field(case, "input");
         let files = optional_string(input, "files");
         let added = optional_string(input, "added");
@@ -229,7 +235,9 @@ async fn sample_edits_prepare_matches_captured_case() {
         let temp = fixture_directory("measure-git-edit-prepare-");
         let root = temp.path().join("root");
         make_root_dirs(root.as_path());
-        let repo = repository(root.as_path(), "prepare-repo").await.expect("fixture repository is made");
+        let repo = repository(root.as_path(), "prepare-repo")
+            .await
+            .expect("fixture repository is made");
         let input: &JsonValue = field(case, "input");
         let files = optional_string(input, "files");
         let added = optional_string(input, "added");
@@ -268,7 +276,12 @@ async fn sample_edits_prepare_matches_captured_case() {
         )
         .await;
         let expected = expected_value(case);
-        assert_eq!(status, string_value(field(expected, "status")), "{}", case_id(case));
+        assert_eq!(
+            status,
+            string_value(field(expected, "status")),
+            "{}",
+            case_id(case)
+        );
         let expected_files: BTreeMap<String, String> = from_json(field(expected, "files"));
         // What: Read each expected changed file from the fixture repository.
         // Why:  the captured map pins every edited and staged byte.

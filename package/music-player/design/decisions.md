@@ -5858,6 +5858,28 @@ such as playing the song it hits,
 and a scroll closes it and moves the list.
 The desktop and the Android app are built at the same time.
 
+The owner on the built button and its recording (2026-12-24T21:38:43-05:00):
+
+- The upper right quarter shows "Always the very first character" of the track,
+  also when that is a digit of its number.
+- "56px is enough.
+  You can in fact check the math.
+  assume 16px font size."
+  The math:
+  in a circle of 56 pixels a square of 16 fits into each quarter,
+  with 2 pixels to the middle and 2 to the edge.
+  So letters and marks are 16 pixels,
+  a size of the catalog.
+- The opened controls stand "At the bottom".
+- "No lines between the quarters.
+  Approve everything else."
+  Approved with that:
+  for the mode the marks of what gets played
+  (a numbered list,
+  a folder with the shuffle arrows and so on),
+  sound bars for playing and two bars for paused,
+  a shadow with a thin edge in place of darkening.
+
 Turned down with it:
 a smallest window height,
 title lines that give way first,
@@ -6014,3 +6036,64 @@ How the rest is read (**Written by Claude**):
 - The permission for the music of the device is still asked for only on a press (D151).
 - As no system that asks shows a reason today,
   the snackbar is the way on Android and on the Mac.
+
+### D171. Songs are opened from a file manager, never from inside the app (2026-12-24T22:06:32-05:00)
+
+The owner:
+"Avoid supporting opening a file or multiple files from a file manager from inside the app,
+ever;
+still properly support opening a file or multiple files from a file manager by clicking inside a file manager invoking our app;
+in situations where we'd have full control of the dir we open the most common parent dir;
+in situations where we'd not have full control of the dir and only have visibility into the opened files,
+we call it a virtual folder."
+
+What this replaces:
+until this day only Linux offered the player for songs,
+several songs at once ended it with "unexpected argument",
+and a song that was opened was selected but not played.
+From inside,
+both apps offer only folders,
+and that stays so.
+
+How the rest is read (**Written by Claude**):
+
+- It holds for Linux,
+  the Flatpak,
+  Windows,
+  the Mac and Android.
+  A virtual folder is what the Flatpak and Android get when the system hands over songs and not their folder.
+- The most common parent is the deepest folder that holds all the opened songs;
+  for one song it is the song's own folder.
+  It is opened like a folder a person chose,
+  except for the next start.
+- The owner on the next ordinary start (2026-12-24T22:42:09-05:00),
+  between "My own folder again" and "The folder of that song":
+  "My own folder again".
+  So what comes in from outside is a visit:
+  the next start shows the folder the person chose with "Open folder",
+  at the place where they stopped there.
+  It holds for a real folder,
+  a virtual one and songs from several drives alike.
+  A folder or song named on the command line comes in the same way and is a visit too
+  (**Written by Claude**).
+- The first of the opened songs is selected,
+  and "Auto-play on select" in Settings decides whether it plays
+  (D129,
+  on by default since D133),
+  as for a song clicked in the list.
+  The owner pointed to that setting (2026-12-24T22:07:18-05:00).
+  Until then the desktop passed it over:
+  only `--start-playing` on the command line made a named song play.
+- A virtual folder lists the opened songs and nothing else.
+  Nothing is written beside them;
+  their levels go to the private cache.
+- A song can be moved to the trash from there only where Undo can put it back:
+  yes for ordinary files on several drives,
+  no for songs the Flatpak or Android was only lent.
+- A player that already runs takes the songs,
+  and no second one starts.
+- Songs from different drives have no folder in common that anybody means,
+  so they make a virtual folder too.
+- The documents used "virtual folder" for the pages named by a letter;
+  those get another word,
+  so the term means one thing.

@@ -1067,10 +1067,16 @@ function invocationsOf({
       /**
        Every word written after `--`.
        */
-      const words = wordsOf({ text: line.slice(runAt + RUN_NODE_PREFIX.length,).trim(), },)
+      const written = wordsOf({ text: line.slice(runAt + RUN_NODE_PREFIX.length,).trim(), },)
         .map(function withoutQuotes(word,) {
           return unquoted(word,);
         },);
+      /**
+       The same without the runtime's own flags, which stand before the script: a test file is started with a preload.
+       */
+      const words = written.slice(written.findIndex(function isNotRuntimeFlag(word,) {
+        return !word.startsWith('--',);
+      },),);
       /**
        The script word, which runs to the first space.
        */
@@ -1332,7 +1338,11 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
     const args = quotedStringsIn(argsText,);
     // A sandboxed target runs the sandbox setup first, and its own program stands after `-- node`.
     const sandboxed = args.indexOf('--',);
-    const firstArg = args[sandboxed === (-1) ? 0 : sandboxed + 2] ?? '';
+    // The runtime's own flags, as the preload of a test file, stand before the script.
+    const firstArg = args.slice(sandboxed === (-1) ? 0 : sandboxed + 2,)
+      .find(function isNotRuntimeFlag(word,) {
+        return !word.startsWith('--',);
+      },) ?? '';
     if ((runnable === '//:node') && firstArg.endsWith('.ts',))
       declaration.run = `node ${firstArg}`;
     let commandWords = command.split(' ').filter(function isWord(word: string,): boolean {

@@ -18,7 +18,7 @@ export type PackageRunnerNeed = {
   readonly folder: string;
   /**
    One of `user-manager`, `user-namespaces`, `history`, `tool:<name>`, `rust:<component>`,
-   `apt:<package>`, `task:<Pants address>` or `image:<container image>`.
+   `apt:<package>`, `task:<Pants address>`, `image:<container image>` or `lfs:<include patterns>`.
    */
   readonly needs: readonly string[];
   /**
@@ -95,7 +95,7 @@ const NAMED_NEEDS = [
 
 /**
  The mark of each need the test loop meets itself, right before the package's tests, so that a failure is that package's
- alone: a Pants task it runs, or a container image it pulls.
+ alone: a Pants task it runs, a container image it pulls, or Git LFS files it fetches.
  */
 const STEP_NEEDS = [
   [
@@ -106,6 +106,10 @@ const STEP_NEEDS = [
     'image:',
     'image',
   ],
+  [
+    'lfs:',
+    'lfs',
+  ],
 ] as const;
 
 /**
@@ -113,11 +117,11 @@ const STEP_NEEDS = [
  */
 export type NeededStep = {
   /**
-   Whether it is a Pants task to run or a container image to pull.
+   Whether it is a Pants task to run, a container image to pull or Git LFS files to fetch.
    */
   readonly kind: (typeof STEP_NEEDS)[number][1];
   /**
-   The task's address or the image's reference.
+   The task's address, the image's reference, or the files' include patterns as `git lfs pull --include` takes them.
    */
   readonly target: string;
 };

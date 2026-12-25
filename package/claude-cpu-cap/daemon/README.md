@@ -765,6 +765,9 @@ so they are not in the repo:
 - `~/.config/claude-cpu-cap/threads`:
   the current thread cap,
   one integer from 1 to 32.
+  When it is absent or holds anything else,
+  the cap is all of the machine's threads but two,
+  and at least one.
 - `~/.local/share/claude-cpu-cap/samples/`:
   the CSV sample log,
   14 days kept.

@@ -518,8 +518,14 @@ What was enough:
   a setting,
   on all three.
 - `gh`:
-  a setting on macOS and Windows;
-  on Linux only the system's trusted list.
+  a setting,
+  on all three.
+  On Linux it first seemed to need the system's trusted list.
+  The cause was the AppArmor rule set for `gh` on the owner's computer,
+  which did not let it read the certificate's folder.
+  In `/usr/local/share/ca-certificates`,
+  which that rule set allows,
+  the setting was enough.
 - `hcloud` on Linux:
   a setting.
 - `curl`:
@@ -535,6 +541,136 @@ What was enough:
   once the certificate named the authority key that signed it.
 - Adding the certificate to a Mac's own list was refused without a person at the screen,
   so that would be a step at installation.
+
+#### Recorded in use
+
+[A page with recordings](the-secret-store-without-sops-recorded-in-use.html)
+shows a prototype with commands to type,
+made by Claude on 2026-12-24 because the owner asked for asciinema recordings
+when offered a small real version to try.
+Trying that version has not been answered yet.
+
+The prototype's rules file names each secret,
+the sites it may go to,
+the header it is sent in,
+and other names programs know it by,
+such as `TF_VAR_hcloud_token` for the token `hcloud` calls `HCLOUD_TOKEN`.
+Stand-ins exist only in a shell opened with `secret shell`,
+and stop counting when that shell ends.
+
+#### What Gemini Neon found
+
+The owner asked on 2026-12-24 for Gemini Neon,
+through the `agy` command,
+to look at the page.
+It read the page,
+its pictures and every recording.
+Its verdict was no:
+it would not replace sops with this as shown.
+Claude repeated its attacks on the prototype the same evening.
+
+Right,
+and changed in the prototype:
+
+- The service replaced the stand-in in every header and in the address.
+  A site that repeats one of them back gave out the real key.
+  Now it replaces only in the header,
+  or the part of the address,
+  that the rules name for that secret.
+- Stand-ins could be guessed,
+  so programs outside the shell could use them.
+  Now each carries the shell it was made for and a proof from the key,
+  and counts only while that shell runs.
+  This does not stop a program of the same person from opening such a shell itself.
+- `sudo secret show` did not ask again after one confirmation.
+  A `sudo` rule for `secret` now makes it ask each time.
+- The page said that app passwords exist only in two recordings,
+  which a third contradicted,
+  and several sentences claimed more than was shown.
+
+Right,
+and still true:
+
+- A thief can do anything the key allows while it runs on the computer,
+  such as deleting a server or adding a key of its own to the account.
+  Only a key with fewer rights limits that.
+- Programs with a built-in list of certificates refuse the service.
+  A small Rust program did,
+  and 7 `Cargo.lock` files in this repository contain such a list (`webpki-roots`).
+- The key has to lie on the computer where the service can read it.
+  Encryption then protects copies and backups,
+  not against the administrator.
+- Nothing has been tried against real sites.
+
+Not so:
+
+- The rules do match the whole name of a site.
+  A look-alike site and a request that only claimed to be for GitHub got the stand-in,
+  also before the changes.
+- Starting when needed is not tied to systemd;
+  it was tried on Alpine and on a Mac.
+- Python's `requests` worked with a setting.
+
+#### AppArmor and SELinux
+
+After the recordings the owner said on 2026-12-24:
+"My impression:
+We should integrate (word used broadly) with apparmor/selinux when they are there,"
+and "Other apps storing their own app passwords could benefit from apparmor/selinux too."
+
+Tried by Claude the same day,
+in virtual machines with Ubuntu 24.04 and Fedora 43.
+What follows for the design is Claude's reading,
+not decided.
+
+Both put a label on a program when it starts,
+and a service can ask the kernel for the label of whoever connects.
+
+- **They tell two scripts of one interpreter apart.**
+  A listed Python script got the secret and another one was refused,
+  on both systems.
+  Until now `secret` only saw `python` or `node`.
+  The script has to be started directly:
+  as `python3 script.py` it had no label of its own.
+  Two Node.js scripts were told apart the same way when this was recorded for
+  [the page](the-secret-store-without-sops-recorded-in-use.html#labels).
+- **SELinux keeps the app password for its app.**
+  Another program of the same person could not read the password file,
+  look at it or move it.
+  AppArmor cannot do that:
+  it only limits programs that have a rule set,
+  so any other program still read the file.
+- **A rule set that only names an app is not enough.**
+  Code planted through the environment ran with the app's label on both.
+  A rule set that also restricts the app stopped that.
+- **With restricting rules,
+  every attack that was tried failed on SELinux.**
+- **AppArmor needs two more things.**
+  Any program without a rule set could claim the app's label,
+  until `kernel.apparmor_restrict_unprivileged_unconfined` was set to 1.
+  A private view of the disk also gave a thief's script the label,
+  so the service has to refuse those.
+  With all of it in place the attacks failed there too.
+
+On the owner's computer AppArmor is on,
+with the `apparmor.d` collection of rule sets,
+and an ordinary program can claim another label:
+`aa-exec` did it without any extra right.
+
+What this does not change:
+
+- It does not help for `gh`,
+  `hcloud` or `tofu`.
+  A thief can start those itself,
+  and they then carry the right label.
+  Stand-ins stay the answer for them.
+- Alpine without a rule set,
+  macOS and Windows have to work without it.
+
+The owner also allowed on that day to widen the AppArmor rules on their computer
+if Claude finds it appropriate.
+Nothing was changed:
+`gh` only needed the certificate in a folder its rule set already allows.
 
 #### What stand-ins cannot cover
 

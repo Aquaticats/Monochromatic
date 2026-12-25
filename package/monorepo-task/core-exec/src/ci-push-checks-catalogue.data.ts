@@ -18,6 +18,7 @@
  */
 
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
+import { WINDOWS_FIREWALL_JOB_INPUT_PATTERNS, } from './ci-push-checks-windows-firewall-job-inputs.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
 
 //region The shared inputs every check reads
@@ -561,6 +562,35 @@ const RUST_LINT_CHECKS: readonly PushCheck[] = [
 
 //endregion The Rust lint check
 
+//region The Rust tests check
+
+/**
+ The tests of every Rust crate, found from the crates' own `BUILD` files.
+
+ Its crates are selected one by one, so its `reads` names every package folder and the files every crate reads, and the
+ plan's own selection decides the rest; it runs in its own job, which the plan splits into shards.
+ */
+const RUST_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'rust-tests',
+    title: 'run the tests of the changed Rust crates',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'rust-tests',
+    marker: `${MARKER_MASTHEAD}-rust-tests-v1`,
+    reads: [
+      'package/',
+      '.cargo/config.toml',
+      'chromapm.lock.json',
+      'pants.toml',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+];
+
+//endregion The Rust tests check
+
 //region The heavy checks on Linux
 
 /**
@@ -861,6 +891,10 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+  // The unit test runner starts every file with the preload that refuses a file that ran no test.
+  'package/test-harness/core/src/async-failure-runtime-key.ts',
+  'package/test-harness/core/src/mark-the-process-of-a-test-file.ts',
+  'package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts',
   'package/monorepo-task/core-exec/src/rust-closure-preparation-repository.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-types.ts',
   'chromapm.plan.jsonc',
@@ -948,6 +982,35 @@ const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
 
 //endregion The Kotlin linter
 
+//region The Windows firewall crates
+
+/**
+ The tests of the crates of `package/windows-firewall` on Windows, in a job of their own, because their Windows code
+ compiles and runs nowhere else.
+
+ The plan selects the crates one by one (`ci-push-checks-windows-firewall-selection.ts`), so a push starts the job
+ although it runs on Windows, and the daily run does not. The job takes many minutes of a Windows runner, so the job's own
+ parts stand in place of the shared inputs, and of the workflow and the tool lock only what the job reads counts.
+ */
+const WINDOWS_FIREWALL_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'windows-firewall-tests',
+    title: 'run the tests of the changed Windows firewall crates on Windows',
+    tier: 'heavy',
+    platform: 'windows',
+    job: 'windows-firewall-tests',
+    marker: `${MARKER_MASTHEAD}-windows-firewall-tests-v1`,
+    reads: [
+      'package/windows-firewall/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
+  },
+];
+
+//endregion The Windows firewall crates
+
 //region The catalogue
 
 /**
@@ -961,6 +1024,7 @@ const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
 export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...QUICK_CHECKS,
   ...PACKAGE_TEST_CHECKS,
+  ...RUST_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,
@@ -968,6 +1032,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...ANDROID_APP_CHECKS,
   ...RUST_LINT_CHECKS,
   ...LINTER_KOTLIN_CHECKS,
+  ...WINDOWS_FIREWALL_CHECKS,
 ].toSorted(function byId(
   left: PushCheck,
   right: PushCheck,

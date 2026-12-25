@@ -8486,6 +8486,23 @@ no dismissal records anywhere."
 So the brief that turns both on again stays held,
 and neither the hook entries nor the Pi extension come back until the owner says so.
 
+The answer named two of the three writers of that log.
+On 2026-12-24 the owner was asked about the third:
+"Should the cost-dismissal plugin for DeepSeek Harness (DSH) keep writing to the shared log?"
+The owner chose "Turn it off (Recommended)".
+The option's text,
+quoted:
+"I take the plugin out of the DSH web profile;
+its code stays in the repository.
+Pro:
+all three writers are off,
+as you chose for two of them,
+and the log cannot grow.
+Con:
+no dismissal is recorded anywhere.
+Ranks first because it follows your earlier answer."
+It was removed that day with `dsh plugin --profile web remove @monochromatic-dev/dsh-plugin-cost-dismissal`.
+
 ### The shadow log keeps only records with a new hit, under a size bound
 
 The question,

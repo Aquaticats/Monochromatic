@@ -10,6 +10,10 @@ import {
   runProgramOrEnd,
   StepExitError,
 } from './github-actions-step-support.ts';
+import {
+  DOWNLOAD_ARGUMENTS,
+  releaseAddressOf,
+} from './windows-nextest-install.ts';
 
 /**
  Downloads a cargo-nextest archive into a folder, checks its SHA-256 and unpacks it there; an archive whose SHA-256
@@ -62,16 +66,13 @@ export async function downloadNextestArchive(
   await runProgramOrEnd({
     file: 'curl',
     args: [
-      '--proto',
-      '=https',
-      '--tlsv1.2',
-      '--location',
-      '--silent',
-      '--show-error',
-      '--fail',
+      ...DOWNLOAD_ARGUMENTS,
       '--output',
       `${destination}/${archive}`,
-      `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${version}/${archive}`,
+      releaseAddressOf({
+        version,
+        file: archive,
+      },),
     ],
     cwd: process.cwd(),
   },);

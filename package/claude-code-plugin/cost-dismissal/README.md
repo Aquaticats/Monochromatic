@@ -110,9 +110,10 @@ tool calls and turn end.
 Its default export `piCostDismissal` at `:213` registers nothing today,
 so turning that writer on is calling `recordCostDismissals` from it.
 
-A third package writes the same file,
+A third package holds a writer of the same file,
 `package/dsh-plugin/cost-dismissal`,
-whose tracked `index.js` now reads the log's tail and takes the same
+which is in no DSH profile and writes nothing today.
+Its tracked `index.js` reads the log's tail and takes the same
 `<log>.lock` around every append;
 neither log counted below holds a record of
 its events.
@@ -121,10 +122,16 @@ All three writers use the same lock protocol.
 The lock directory holds an `owner.json` record naming the process that took it,
 and a lock is taken over only when that recorded process is proven gone,
 never because its age passed a bound.
-A removal renames the lock directory aside and compares its inode and owner
-record with the one judged gone before discarding it,
+A removal renames the lock directory aside and compares its inode,
+modification time and owner record with the one judged gone before discarding it,
 so a peer's freshly taken
 lock is put back rather than deleted.
+The modification time is compared because a file system such as ext4 gives a new directory
+the inode number of one just removed,
+and a lock that has no owner record yet then reads as the removed one.
+The Claude Code handler and the Pi writer run one module,
+`package/claude-code-plugin/source/src/handler/cost-dismissal/log-lock.ts`.
+The DeepSeek Harness plugin is loaded without a build and holds its own copy.
 
 ### What one record costs
 
@@ -249,8 +256,7 @@ rg --line-number --no-heading \
   package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-log-trim.ts \
   package/claude-code-plugin/source/src/handler/cost-dismissal/log-lock.ts \
   package/pi-plugin/cost-dismissal/src/index.ts \
-  package/pi-plugin/cost-dismissal/src/shadow-log-trim.ts \
-  package/pi-plugin/cost-dismissal/src/shadow-log-lock.ts
+  package/pi-plugin/cost-dismissal/src/shadow-log-trim.ts
 ```
 
 Every hit finds a writer's `mkdir` of the folder and its `appendFile` of one line,

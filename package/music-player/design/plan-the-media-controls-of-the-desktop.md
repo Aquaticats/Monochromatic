@@ -4,9 +4,11 @@ This page is what to build for D160 in [decisions.md](decisions.md):
 the desktop player answers media keys and the system's media controls on Linux,
 macOS and Windows.
 **Written by Claude.**
-It is unapproved and non-final:
-nothing of it is built,
+It is unapproved and non-final,
 and the owner has said nothing about it.
+Steps 1 to 3 are built and tested on Linux,
+and step 5 on a Windows 11 laptop;
+steps 4 and 6 are open.
 
 ## Recommendation
 
@@ -209,8 +211,11 @@ and a paused player sends none.
 ## In the app
 
 A new `src/media_controls_feed.rs`,
-called on the window thread after each controller `Update` is applied
-(where `main.rs` calls `ui_progress::apply_update_with_progress_debounce`).
+called on the window thread at the end of `ui_screen::apply_update`,
+where every engine message leaves the deck as it now shows
+(no press changes the deck's title,
+folder or position by itself),
+and which window tests drive without an engine.
 It reads what the window now shows and publishes it,
 so panel and player never disagree.
 **Written by Claude.**
@@ -288,16 +293,19 @@ so a key does what a click does:
   A signed bundle,
   an unsigned one and `cargo run` are all unseen.
 - Windows:
-  pass `identity::WINDOWS_APP_USER_MODEL_ID`.
-  Our registry key names the toasts;
-  whether the media panel reads it too is unknown.
+  the player passes `identity::WINDOWS_APP_USER_MODEL_ID` and the window handle (`window_handle` in `ui_progress.rs`),
+  and starts the package at the first publication that has a handle.
+  Measured on a Windows 11 laptop:
+  the entry's source AppUserModelId is the program's file name,
+  not the id passed,
+  and Windows has no display name for it
+  (`AppInfo` finds none and `shell:AppsFolder` has no such entry),
+  so the panel is expected to say "Unknown app";
+  the panel itself was not looked at.
+  A process that calls `SetCurrentProcessExplicitAppUserModelID` first is listed under that id instead.
   Apps without a Start menu shortcut
   [have shown as "Unknown app"](https://forum.obsidian.md/t/windows-media-controls-show-obsidian-as-unknown-app/119966),
   and [a shortcut with the id named one](https://stackoverflow.com/questions/79081153/how-does-the-windows-action-center-get-the-name-and-icon-of-an-application-playi).
-  Signing is not expected to matter;
-  unseen.
-  The window handle comes from `window_hwnd` in `ui_progress.rs`;
-  start the package at the first publication that has one.
 
 ## Flatpak
 
@@ -318,8 +326,10 @@ A test or tool that starts the real player (`desktop-e2e`,
 a Flatpak trial),
 must point `DBUS_SESSION_BUS_ADDRESS` at a private bus,
 or the run takes the person's media keys.
-`desktop-e2e` passes the variable through today,
-so step 3 checks each such starter.
+Step 3 checked each such starter:
+the nested compositor hands its client a private bus whenever it starts one,
+and only the `mcp` task let the person's bus through
+([how a trial does it](../desktop-app/README.md#a-trial-never-takes-the-persons-media-keys)).
 
 - Every system:
   the publication rules and request mapping,
@@ -338,9 +348,10 @@ so step 3 checks each such starter.
   window tests give updates and check what is published.
 - Windows:
   build and the shared tests on CI or a guest.
-  A signed-in guest may read and press the controls through
-  [`GlobalSystemMediaTransportControlsSessionManager`](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager);
-  not tried.
+  In a signed-in session,
+  the package's ignored tests read and press the controls from a second process through
+  [`GlobalSystemMediaTransportControlsSessionManager`](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager)
+  ([how to run them](../../media-controls/core-rust/README.md#checks)).
 - macOS:
   build and shared tests on CI.
   An app reads only its own Now Playing entry,
@@ -403,7 +414,19 @@ Mac:
 
 ## Open for the owner
 
-If Windows shows "Unknown app",
-naming it takes a Start menu shortcut written on the person's computer.
+Windows has no name for the player's entry (see "Name and icon").
+The known way to name it has two parts:
+
+- the player calls `SetCurrentProcessExplicitAppUserModelID("Monochromatic.MusicPlayer")` at start,
+  which stores nothing;
+- a shortcut `Music Player.lnk` under `%APPDATA%\Microsoft\Windows\Start Menu\Programs`,
+  pointing at `music-player.exe`,
+  with its `System.AppUserModel.ID` property set to the same id.
+
 D160 says nothing is stored,
-so that needs the owner's yes.
+so the shortcut needs the owner's yes.
+Untried and cheaper:
+the player's notifications already write a registry key,
+`HKCU\Software\Classes\AppUserModelId\Monochromatic.MusicPlayer`,
+with a display name and icon,
+and the first part alone may be enough for the panel to read it.
