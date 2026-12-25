@@ -541,6 +541,13 @@ def main():
             note("Default apps page did not list Music Player in the read text")
     close_player()
 
+    # The same setup installed over itself keeps settings and cache
+    over_code = install_silently(SETUP_EXE)
+    check(over_code == 0, f"setup over itself exit code 0 (read {over_code})")
+    check(installed_version() == VERSION, f"setup over itself kept version {VERSION} (read {installed_version()})")
+    check(sentinel_bytes(SETTINGS_SENTINEL) == settings_before, "setup over itself kept settings")
+    check(sentinel_bytes(CACHE_SENTINEL) == cache_before, "setup over itself kept cache")
+
     # Newer over older and older over newer keep settings and cache
     update_output = RUNNER_TEMP / "update-setups"
     update_output.mkdir(exist_ok=True)
