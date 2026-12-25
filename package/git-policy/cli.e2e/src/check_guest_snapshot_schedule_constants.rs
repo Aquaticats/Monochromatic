@@ -26,6 +26,19 @@
 /// ```
 pub const CRATE_DIR: &str = "/opt/git-policy-cli-sanoid-coverage";
 
+/// Import the export lines that set a guest build's jobs and codegen units.
+/// What:
+///  `guest_build_export_lines()` computes the job count and codegen units from the guest's own processors and memory;
+///  its sibling fixed `CARGO_BUILD_JOBS=2` kept a large guest on two processors.
+/// Why:
+///  both the build script and the arm script export those values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBuildExportLines } from './guest-build-shell-words.ts';
+/// ```
+use crate::guest_build_shell_words::guest_build_export_lines;
+
 /// What:
 ///  The guest variable the arm reads to confirm it runs in the named guest.
 ///  `&'static str` avoids allocating one constant.
@@ -305,20 +318,22 @@ pub fn build_script() -> String {
     // ```ts
     // const script = ['set -eu'].join('\n');
     // ```
-    let lines: [&str; 12] = [
-        "set -eu",
-        "if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi",
-        "rm --recursive --force /opt/git-policy-cli-sanoid-coverage",
-        "mkdir --parents /opt/git-policy-cli-sanoid-coverage",
-        "tar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage",
-        "cd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli",
-        "export PATH=/root/.cargo/bin:$PATH",
-        "export CARGO_BUILD_JOBS=2",
-        "if cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi",
-        "grep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true",
-        "tail --lines=5 /root/sanoid-coverage-build.log",
-        "exit $status",
+    let mut lines: Vec<String> = vec![
+        String::from("set -eu"),
+        String::from("if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi"),
+        String::from("rm --recursive --force /opt/git-policy-cli-sanoid-coverage"),
+        String::from("mkdir --parents /opt/git-policy-cli-sanoid-coverage"),
+        String::from("tar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-sanoid-coverage"),
+        String::from("cd /opt/git-policy-cli-sanoid-coverage/package/git-policy/cli"),
+        String::from("export PATH=/root/.cargo/bin:$PATH"),
     ];
+    lines.extend(guest_build_export_lines());
+    lines.extend([
+        String::from("if cargo build --locked --test native_binary > /root/sanoid-coverage-build.log 2>&1; then status=0; else status=$?; fi"),
+        String::from("grep --extended-regexp \"^(error|warning)\" --after-context=6 /root/sanoid-coverage-build.log | tail --lines=80 || true"),
+        String::from("tail --lines=5 /root/sanoid-coverage-build.log"),
+        String::from("exit $status"),
+    ]);
     return lines.join("\n");
 }
 
@@ -349,21 +364,23 @@ pub fn arm_script(guest_hostname: &str) -> String {
     // ```ts
     // const script = [ ...lines, guestLine, ... ].join('\n');
     // ```
-    let lines: Vec<String> = vec![
+    let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         format!("cd {CRATE_DIR}/package/git-policy/cli"),
         String::from(
             "export PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:$PATH",
         ),
         String::from("export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib"),
-        String::from("export CARGO_BUILD_JOBS=2"),
         guest_line,
+    ];
+    lines.extend(guest_build_export_lines());
+    lines.extend([
         String::from(
             "if /root/.cargo/bin/cargo nextest run --locked --test native_binary --no-capture --status-level all --filterset \"test(zfs_sanoid_coverage_guest)\" > /root/sanoid-coverage-arm.log 2>&1; then status=0; else status=$?; fi",
         ),
         String::from("cat /root/sanoid-coverage-arm.log"),
         String::from("exit $status"),
-    ];
+    ]);
     return lines.join("\n");
 }
 

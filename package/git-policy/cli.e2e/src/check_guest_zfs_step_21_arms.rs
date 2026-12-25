@@ -47,6 +47,18 @@ use crate::check_guest_zfs_step_21_constants::{
 /// import { SWAP_GIBIBYTES } from './mvm-guest-bounds.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
+/// Import the shell words that set a guest build's jobs and codegen units.
+/// What:
+///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
+///     its sibling fixed `CARGO_BUILD_JOBS=1` kept a large guest on one processor.
+/// Why:
+///     the build script prefixes those words to its compiler command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBuildWords } from './guest-build-shell-words.ts';
+/// ```
+use crate::guest_build_shell_words::guest_build_words;
 
 /// The guest tool install script.
 /// What:
@@ -174,7 +186,10 @@ pub fn build_guest_script(digest: &str) -> String {
         String::from("free"),
         swap_line,
         String::from("free"),
-        String::from("CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step21-build.log 2>&1"),
+        format!(
+            "{} cargo build --release --test native_binary --locked > /root/step21-build.log 2>&1",
+            guest_build_words()
+        ),
         String::from("tail --lines=3 /root/step21-build.log"),
     ]
     .join("\n");

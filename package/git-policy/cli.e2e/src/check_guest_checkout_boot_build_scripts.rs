@@ -42,6 +42,18 @@ use crate::check_guest_checkout_boot_constants::{
 /// import { swapGibibytes } from '../../bin/mvm-guest-bounds.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
+/// Import the shell words that set a guest build's jobs and codegen units.
+/// What:
+///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
+///     its sibling fixed `CARGO_BUILD_JOBS=1` kept a large guest on one processor.
+/// Why:
+///     both build scripts prefix those words to their compiler commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBuildWords } from './guest-build-shell-words.ts';
+/// ```
+use crate::guest_build_shell_words::guest_build_words;
 
 /// The log the guest's build writes inside the shared folder.
 pub const BUILD_LOG: &str = "guest-step19-build.log";
@@ -68,16 +80,19 @@ pub fn build_guest_script(fresh: bool) -> String {
         format!(
             "if ! swapon --show | grep --quiet /swapfile; then fallocate --length {SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi"
         ),
-        String::from(
-            "CARGO_BUILD_JOBS=1 cargo build --release --locked --bins > /root/step19-release-build.log 2>&1",
+        format!(
+            "{} cargo build --release --locked --bins > /root/step19-release-build.log 2>&1",
+            guest_build_words()
         ),
         String::from("tail --lines=3 /root/step19-release-build.log"),
-        String::from(
-            "CARGO_BUILD_JOBS=1 cargo test --release --locked --lib --features test-only-switches --no-run > /root/step19-test-build.log 2>&1",
+        format!(
+            "{} cargo test --release --locked --lib --features test-only-switches --no-run > /root/step19-test-build.log 2>&1",
+            guest_build_words()
         ),
         String::from("tail --lines=3 /root/step19-test-build.log"),
-        String::from(
-            "CARGO_BUILD_JOBS=1 cargo test --release --locked --test native_binary --features test-only-switches --no-run > /root/step19-binary-test-build.log 2>&1",
+        format!(
+            "{} cargo test --release --locked --test native_binary --features test-only-switches --no-run > /root/step19-binary-test-build.log 2>&1",
+            guest_build_words()
         ),
         String::from("tail --lines=3 /root/step19-binary-test-build.log"),
         format!(
@@ -102,8 +117,9 @@ pub fn harness_guest_script() -> String {
         format!(
             "if ! swapon --show | grep --quiet /swapfile; then fallocate --length {SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi"
         ),
-        String::from(
-            "CARGO_BUILD_JOBS=1 cargo test --release --locked --lib --features test-only-switches --no-run > /root/step19-test-build.log 2>&1",
+        format!(
+            "{} cargo test --release --locked --lib --features test-only-switches --no-run > /root/step19-test-build.log 2>&1",
+            guest_build_words()
         ),
         String::from("tail --lines=3 /root/step19-test-build.log"),
     ]

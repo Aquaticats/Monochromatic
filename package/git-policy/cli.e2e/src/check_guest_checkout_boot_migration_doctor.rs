@@ -87,6 +87,18 @@ use crate::check_guest_checkout_boot_migration_step::MigrationStep;
 /// throw new Error("'no-such-fault' names no fault this reading can plant; it plants ...");
 /// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the shell words that set a guest build's jobs and codegen units.
+/// What:
+///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
+///     its sibling fixed `CARGO_BUILD_JOBS=1` kept a large guest on one processor.
+/// Why:
+///     the planted-fault rebuild prefixes these words to its compiler command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBuildWords } from './guest-build-shell-words.ts';
+/// ```
+use crate::guest_build_shell_words::guest_build_words;
 
 /// What:
 ///     `fn release_rebuild() -> Vec<String>` answers the guest shell lines that rebuild only the release binary in
@@ -105,8 +117,9 @@ fn release_rebuild() -> Vec<String> {
     return vec![
         format!("cd {CRATE_PACKAGE}"),
         String::from("export PATH=/root/.cargo/bin:$PATH"),
-        String::from(
-            "CARGO_BUILD_JOBS=1 cargo build --release --locked --bins > /root/step19-fault-release-build.log 2>&1",
+        format!(
+            "{} cargo build --release --locked --bins > /root/step19-fault-release-build.log 2>&1",
+            guest_build_words()
         ),
         String::from("tail --lines=3 /root/step19-fault-release-build.log"),
         format!(

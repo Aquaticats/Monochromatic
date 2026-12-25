@@ -40,6 +40,18 @@ use crate::check_guest_checkout_boot_build_scripts::arm_environment;
 /// ```ts
 /// import { checkoutDataset, checkoutPath, containerDataset, cratePackage, installedProgram, openZfsLibrary, openZfsPath, openZfsSbin, pool, releaseBinary } from './fixture.ts';
 /// ```
+/// Import the shell words that set a guest build's jobs and codegen units.
+/// What:
+///     `guest_build_words()` computes the job count and codegen units from the guest's own processors and memory;
+///     its sibling fixed `CARGO_BUILD_JOBS=1` kept a large guest on one processor.
+/// Why:
+///     the nextest runs below prefix those words to their cargo command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBuildWords } from './guest-build-shell-words.ts';
+/// ```
+use crate::guest_build_shell_words::guest_build_words;
 use crate::check_guest_checkout_boot_constants::{
     CHECKOUT_DATASET,
     CHECKOUT_PATH,
@@ -125,7 +137,8 @@ pub fn enclosed_unit_script(hostname: &str) -> String {
         format!("export LD_LIBRARY_PATH={OPEN_ZFS_LIBRARY}"),
         format!("cd {CRATE_PACKAGE}"),
         format!(
-            "if CARGO_BUILD_JOBS=1 cargo nextest run --release --locked --test native_binary --features test-only-switches --no-capture --no-fail-fast --status-level pass --filterset 'test({ENCLOSED_UNIT_TEST})' > /root/{log} 2>&1; then status=0; else status=$?; fi"
+            "if {} cargo nextest run --release --locked --test native_binary --features test-only-switches --no-capture --no-fail-fast --status-level pass --filterset 'test({ENCLOSED_UNIT_TEST})' > /root/{log} 2>&1; then status=0; else status=$?; fi",
+            guest_build_words()
         ),
         format!("tail --lines=200 /root/{log}"),
         String::from("test \"$status\" = 0"),
@@ -144,7 +157,8 @@ pub fn refused_removal_script(hostname: &str) -> String {
         format!("export LD_LIBRARY_PATH={OPEN_ZFS_LIBRARY}"),
         format!("cd {CRATE_PACKAGE}"),
         format!(
-            "if CARGO_BUILD_JOBS=1 cargo nextest run --release --locked --test native_binary --features test-only-switches --no-capture --no-fail-fast --status-level pass --filterset 'test(zfs_refused_removal_guest_the_ended_command_leaves_the_worktree_mounted) | test(zfs_refused_removal_guest_the_killed_command_leaves_the_worktree_mounted)' > /root/{log} 2>&1; then status=0; else status=$?; fi"
+            "if {} cargo nextest run --release --locked --test native_binary --features test-only-switches --no-capture --no-fail-fast --status-level pass --filterset 'test(zfs_refused_removal_guest_the_ended_command_leaves_the_worktree_mounted) | test(zfs_refused_removal_guest_the_killed_command_leaves_the_worktree_mounted)' > /root/{log} 2>&1; then status=0; else status=$?; fi",
+            guest_build_words()
         ),
         format!("tail --lines=200 /root/{log}"),
         String::from("test \"$status\" = 0"),
@@ -216,7 +230,8 @@ pub fn stop_phase_script(
     lines.extend(stop_environment(phase));
     lines.extend([
         format!(
-            "if CARGO_BUILD_JOBS=1 cargo nextest run --release --locked --test native_binary --features test-only-switches --no-fail-fast --no-capture {STOP_TEST} > /root/{log} 2>&1; then status=0; else status=$?; fi"
+            "if {} cargo nextest run --release --locked --test native_binary --features test-only-switches --no-fail-fast --no-capture {STOP_TEST} > /root/{log} 2>&1; then status=0; else status=$?; fi",
+            guest_build_words()
         ),
         format!("tail --lines=200 /root/{log}"),
         String::from("test \"$status\" = 0"),
