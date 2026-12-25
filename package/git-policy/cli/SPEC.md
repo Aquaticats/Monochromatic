@@ -16160,7 +16160,7 @@ in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_wait
   80 times the slowest of 2,000 measured connects (15 us at the median,
   156 us at the 99th percentile,
   62.6 ms at the slowest),
-  and the silence a service that is working may keep (`HEARTBEAT_SILENCE`).
+  and the silence after which a client looks at its service (`HEARTBEAT_SILENCE`).
 - `REQUEST_WRITE_SILENCE` 5 seconds:
   how long the write of a request may take no byte at all before the service is taken for one that stopped reading.
   A request line is at most `MAX_LINE_BYTES` (one mebibyte),
@@ -17147,7 +17147,8 @@ now inside these bounds:
   the connect at `CONNECT_CEILING`,
   the write of the request at `REQUEST_WRITE_SILENCE` and `REQUEST_WRITE_CEILING`,
   the greeting at the start wait the client was given,
-  and the answer at `HEARTBEAT_SILENCE` and `ANSWER_CEILING`.
+  and the answer at `ANSWER_CEILING`,
+  or earlier where the service is shown unable to answer.
   The write waits on progress and not on a clock:
   the silence window starts again with every byte the kernel takes,
   so a service that reads slowly but reads is waited for,
@@ -17175,17 +17176,44 @@ now inside these bounds:
   after an attempt that did,
   a give-up ends with the "not known" failure,
   whose commit's scratch tree stays with the service's claim on it.
-  The failure that says the branch holds no commit of this command's yet does not say a waking service drops it:
+  The failure that says the branch holds no commit of this command's does not say a waking service drops it:
   the landing's client-gone check races the connection writer's heartbeat,
-  so that message says the service may still land it and names `git log -1`.
-- The service sends a heartbeat every second (`HEARTBEAT_EVERY`) to a client whose request is queued or landing;
-  a client that hears nothing for `HEARTBEAT_SILENCE` (5 seconds) asks again with the same request identity,
-  and ends with the "stopped answering" failure when the service greets nothing.
-  The connection made again is what tells a service that stopped from one whose beats were late:
-  a service that still runs greets a new connection at once,
-  however busy its landing is,
-  and a service that stopped greets nothing,
-  which ends the command at that bound.
+  so that message says the service may still land it,
+  and that running the same commit again makes it once.
+- The service sends a heartbeat every second (`HEARTBEAT_EVERY`) to a client whose request is queued or landing.
+  The greeting and the beats are written by a thread of the service that does none of its disk work
+  (`service_server_accept_connections_as_tasks.rs`),
+  so work that waits on the disk delays no beat.
+- A client that hears nothing for `HEARTBEAT_SILENCE` (5 seconds),
+  or that could not reach the service again,
+  looks at the service's process,
+  which the note beside the service's address names,
+  and says what it found
+  (`service_client_what_a_silent_service_is_doing.rs`).
+  A service that works is waited for,
+  and the command says so in every such interval,
+  until `ANSWER_CEILING`;
+  a command that waits for an answer also says that it is still waiting,
+  once in each notice wait and never more often than once in each silence bound.
+  A service works when a thread of it waits for the disk or a processor,
+  or one of its threads has run since the look before.
+  It is stuck when neither holds,
+  stopped when a signal or a debugger holds it,
+  and ended when the process the note names is gone.
+  A stuck,
+  stopped or ended service gets the same request once more under the same identity,
+  and the command ends with the "stopped answering" failure when that brings nothing.
+  Where a manager can start a successor of an ended service,
+  the successor is waited for up to `START_CEILING`.
+  An address that is an abstract name has no note,
+  so nothing can be shown there,
+  and such a client ends on the silence alone.
+- A command that ends this way reads the branch itself:
+  the commit it prepared,
+  or,
+  where the service makes the commit,
+  whether the branch still ends at the commit's base.
+  It asks the person to read the branch only where neither settles it.
   Each interval of a client's wait asks for its note as it opens and ends with its beat,
   the words that note's read answers with are written when it answers,
   the beat is written at its own instant whatever that read is doing,
