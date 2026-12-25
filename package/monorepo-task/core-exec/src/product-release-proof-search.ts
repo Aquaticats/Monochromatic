@@ -143,10 +143,14 @@ function wasMadeBefore({
   readonly run: unknown;
   readonly moment: number;
 },): boolean {
-  return Date.parse(String(answerField({
+  /**
+   When it was made, as the API spells it.
+   */
+  const made = String(answerField({
     value: run,
     key: 'created_at',
-  },),),) < moment;
+  },),);
+  return Date.parse(made,) < moment;
 }
 
 /**
@@ -370,7 +374,7 @@ type UndecidedRun = {
 /**
  Whether an undecided run still has a job to end.
 
- @param undecided - the run with what it lacks
+ @param run - run of the entry that is asked about
 
  @returns whether it has
 
