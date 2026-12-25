@@ -1,6 +1,7 @@
 /**
  Which kind an AWS `run-commit` create failure is, in the words the combined
- provider reads: capacity, quota or outage, and a name already taken.
+ provider reads: capacity, quota or outage, a name already taken, and a signal
+ that interrupted the create.
 
  The kinds come from the AWS create's own tagged failures
  (`./refusal-kinds.ts`), so a caller can move the job to the next provider
@@ -18,6 +19,7 @@ import { kindOfAwsCreateFailure, } from './refusal-kinds.ts';
  */
 export type AwsRunCommitFailureKind =
   | 'capacity'
+    | 'interrupted'
     | 'name-taken'
     | 'outage'
     | 'quota';
@@ -50,13 +52,15 @@ export function kindOfAwsRunCommitFailure(error: unknown,): AwsRunCommitFailureK
     return 'quota';
   if (kind === 'name-taken')
     return 'name-taken';
+  if (kind === 'interrupted')
+    return 'interrupted';
   return 'outage';
 }
 
 /**
  Whether one `run-commit` create refusal may move the run to the next offer: a
  lack of room, a full quota of the account, or an outage. A name another machine
- holds and a missing sign-in end the run instead.
+ holds, a missing sign-in and a signal end the run instead.
 
  @param error - what the create threw
 
