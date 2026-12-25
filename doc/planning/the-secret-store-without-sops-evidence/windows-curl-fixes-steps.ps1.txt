@@ -1,0 +1,8 @@
+$D='C:\secret-trial-2026-12-24'; Set-Location $D; New-Item -ItemType Directory store,notes,curl-settings | Out-Null; [IO.File]::WriteAllText("$D\store\TRIAL_KEY",'trial-REAL-7f3a91'); [IO.File]::WriteAllText("$D\store\GH_TOKEN",'ghp-REAL-5c0e'); [IO.File]::WriteAllText("$D\curl-settings\.curlrc","ssl-revoke-best-effort")
+$env:STORE="$D\store"; $env:NOTES="$D\notes\between.txt"; $env:PORT='8899'; $a=Start-Process node services.mjs -NoNewWindow -PassThru; $b=Start-Process node "$D\between.mjs" -NoNewWindow -PassThru; $c=Start-Process node crl.mjs -NoNewWindow -PassThru; Start-Sleep 2
+certutil -addstore Root c\local-ca.crt | Select-Object -Last 1; $env:HTTPS_PROXY='http://127.0.0.1:8899'
+function Ask($h,$k) { cmd /c "C:\Windows\System32\curl.exe -sS -H `"x-api-key: stand-in-for-$k`" https://$h.secret-trial.test/ 2>&1" | Select-Object -First 1 }
+'# certificate that names no place to ask'; Ask github GH_TOKEN
+'# the same, with a curl setting that tolerates no answer'; $env:CURL_HOME="$D\curl-settings"; Ask github GH_TOKEN; Remove-Item Env:CURL_HOME
+'# certificate that names the go-between as the place to ask'; Ask api TRIAL_KEY; Ask api TRIAL_KEY; "times Windows asked: " + (cmd /c 'C:\Windows\System32\curl.exe -s --noproxy * http://127.0.0.1:8898/count')
+cmd /c 'C:\Windows\System32\curl.exe --version' | Select-Object -First 1; Stop-Process -Id $a.Id,$b.Id,$c.Id -Force; certutil -urlcache http://127.0.0.1:8898/local.crl delete | Select-Object -Last 1

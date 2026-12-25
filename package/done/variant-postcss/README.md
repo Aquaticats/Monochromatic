@@ -100,6 +100,24 @@ Single h3 server process handling both page routes (HTML) and API routes (JSON).
     reads server-embedded JSON from `<script id="page-data">`,
     builds DOM imperatively
 
+## Browser test
+
+`src/page.browser.test.ts` starts the server against a disposable database
+and uses the built pages in a browser.
+It checks what the mixins are meant to produce
+(sidebar and phone drawer,
+touch targets,
+light and dark)
+and the task flows.
+Build first,
+then run it in the Playwright container:
+
+```sh
+# from the repository root
+pants --no-pantsd export-codegen //package/done/variant-postcss:build
+pants --no-pantsd run //:test.browser -- package/done/variant-postcss/src/page.browser.test.ts
+```
+
 ## Mount prefix
 
 This variant mirrors the canonical package's mount prefix contract:

@@ -31,7 +31,8 @@ use std::path::Path;
 /// serves each worktree under the instance name and socket the wrapper derives,
 /// and stops them all.
 #[tokio::test]
-async fn serves_each_worktree_under_the_instance_name_and_socket_the_wrapper_derives_and_stops_them_all() {
+async fn serves_each_worktree_under_the_instance_name_and_socket_the_wrapper_derives_and_stops_them_all()
+ {
     // What: Build two worktree Git directories, a fake service and a short sockets parent.
     // Why:  serve must record the exact arguments for each derived instance socket.
     //
@@ -61,7 +62,10 @@ async fn serves_each_worktree_under_the_instance_name_and_socket_the_wrapper_der
     )
     .expect("service factory succeeds");
     service.serve(first.as_path()).await.expect("first serves");
-    service.serve(second.as_path()).await.expect("second serves");
+    service
+        .serve(second.as_path())
+        .await
+        .expect("second serves");
     let first_name: String = instance_of(first.as_path());
     let second_name: String = instance_of(second.as_path());
     assert_ne!(first_name, second_name);
@@ -82,7 +86,10 @@ async fn serves_each_worktree_under_the_instance_name_and_socket_the_wrapper_der
             .join(format!("{}.sock", names[index]));
         assert!(UnixStream::connect(socket.as_path()).is_ok());
         let recorded: Vec<String> = serde_json::from_str(
-            read_text(Path::new(format!("{}.arguments", socket.to_string_lossy()).as_str())).as_str(),
+            read_text(Path::new(
+                format!("{}.arguments", socket.to_string_lossy()).as_str(),
+            ))
+            .as_str(),
         )
         .expect("service arguments are JSON");
         let expected: Vec<String> = vec![
@@ -133,7 +140,11 @@ async fn fails_naming_the_worktree_when_its_service_ends_without_listening() {
         .serve(git_dir.as_path())
         .await
         .expect_err("failing service refuses to listen");
-    assert!(error.to_string().contains(git_dir.to_string_lossy().as_ref()));
+    assert!(
+        error
+            .to_string()
+            .contains(git_dir.to_string_lossy().as_ref())
+    );
     service.stop().await.expect("service stops");
 }
 
@@ -156,13 +167,8 @@ async fn fails_before_starting_a_service_whose_socket_path_a_socket_cannot_bind(
     let deep = root.join("x".repeat(100));
     std::fs::create_dir_all(deep.as_path()).expect("deep dir exists");
     let fake = link_helper(temp.path().join("programs").as_path(), "fake-service");
-    let mut service = make_service(
-        fake.as_path(),
-        root.as_path(),
-        deep.as_path(),
-        None,
-    )
-    .expect("service factory succeeds");
+    let mut service = make_service(fake.as_path(), root.as_path(), deep.as_path(), None)
+        .expect("service factory succeeds");
     let error = service
         .serve(git_dir.as_path())
         .await
@@ -175,7 +181,8 @@ async fn fails_before_starting_a_service_whose_socket_path_a_socket_cannot_bind(
 /// passes when the wrapper reports that the worktree service answers,
 /// and asks with the run runtime directory.
 #[tokio::test]
-async fn passes_when_the_wrapper_reports_that_the_worktree_service_answers_and_asks_with_the_run_runtime_directory() {
+async fn passes_when_the_wrapper_reports_that_the_worktree_service_answers_and_asks_with_the_run_runtime_directory()
+ {
     // What: Install a succeeding wrapper stand-in that requires XDG_RUNTIME_DIR.
     // Why:  a missing runtime directory makes the stand-in exit 98 and fail this control.
     //

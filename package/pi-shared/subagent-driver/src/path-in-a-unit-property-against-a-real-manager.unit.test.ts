@@ -4,8 +4,8 @@
  The encoding in `path-in-a-unit-property.ts` decides whether a start happens at all when a checkout or a worktree path carries an
  awkward character, and only a real unit can answer that: this test asks for one capped transient unit per awkward name, with the
  property words this package builds, and checks that the writable folder inside the read-only root is writable and the root's own
- file is not. A machine with no user manager to answer is skipped with the reason it gave, so the test says something there rather
- than failing.
+ file is not. A machine with no user manager to answer fails here with what it answered, and is passed over only when the run
+ states that it knows, through the variable of `fail-or-skip-a-test-whose-need-is-absent-fixture.ts`.
 
  @module
  */
@@ -24,6 +24,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -31,6 +33,10 @@ import {
   fileSystemPropertiesOf,
   makeTheFoldersAToolMakesIn,
 } from '../dist/final/node/index.mjs';
+import {
+  USER_MANAGER_ABSENT_VARIABLE,
+  howToGoOnWithoutAnAbsentNeed,
+} from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -197,21 +203,21 @@ const asked: { count: number } = { count: 0, };
 function nextUnitName(): string {
   asked.count += 1;
   // The process's own number is part of the name: two runs of this file at once (two worktrees, two agents) would otherwise ask for
-  // the same unit name, and the second `systemd-run` failing reads as "no manager answered", which skips the whole file.
+  // the same unit name, and the second `systemd-run` failing reads as "no manager answered", which fails the whole file.
   return `probe-encoding-${String(process.pid,)}-${String(asked.count,)}`;
 }
 
 /**
  Asks this machine's manager whether it answers at all, which is what a test here needs before it asks for a unit.
 
- @returns what it said when it does not answer, or nothing when it does
+ @returns the lack of a manager when it does not answer, or nothing when it does
 
  @example
  ```ts
- const { reason, } = await noManagerReason();
+ const { lack, } = await probeTheManager();
  ```
  */
-async function noManagerReason(): Promise<{ readonly reason?: string }> {
+async function probeTheManager(): Promise<NeedProbe> {
   /**
    What the manager answered to a unit that does nothing.
    */
@@ -223,7 +229,12 @@ async function noManagerReason(): Promise<{ readonly reason?: string }> {
   if (manager.status === 0) {
     return {};
   }
-  return { reason: `no user manager answered ${JSON.stringify(manager.stderr,)}, so no unit can be asked for here`, };
+  return {
+    lack: {
+      reason: `no systemd user manager answered systemd-run --user: ${JSON.stringify(manager.stderr,)}`,
+      variable: USER_MANAGER_ABSENT_VARIABLE,
+    },
+  };
 }
 
 /**
@@ -300,9 +311,9 @@ async function askOneAwkwardPath({
 }
 
 /**
- Why every test here is skipped when this machine's manager does not answer, which is asked once for the whole file.
+ Whether this machine's manager answers, which every test here needs, asked once for the whole file.
  */
-const { reason: NO_MANAGER_REASON, } = await noManagerReason();
+const MANAGER = await probeTheManager();
 
 await describe({
   name: '',
@@ -313,27 +324,19 @@ await describe({
         ...AWKWARD_NAMES.map(function aTestForOneName([caseName, insideName,],) {
           return it({
             name: `starts one capped unit for a checkout path whose writable folder carries a ${caseName}, and the unit writes there and not in the checkout`,
-            fn: async () => {
-              if (NO_MANAGER_REASON !== undefined) {
-                console.log(`[the paths a unit is given on this machine] ${caseName}: skipped: ${NO_MANAGER_REASON}`,);
-                return;
-              }
+            ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
               await using folder = await makeFolder();
               await askOneAwkwardPath({
                 folder: folder.path,
                 caseName,
                 insideName,
               },);
-            },
+            }, },),
           },);
         },),
         it({
           name: 'starts a unit for a checkout whose cache folder a tool makes, which the launcher makes first so the unit can write in it',
-          fn: async () => {
-            if (NO_MANAGER_REASON !== undefined) {
-              console.log(`[the paths a unit is given on this machine] absent-cache: skipped: ${NO_MANAGER_REASON}`,);
-              return;
-            }
+          ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              The checkout the run works from, which has no cache folder yet.
@@ -420,7 +423,7 @@ await describe({
             expect(ended.status,).toBe(0,);
             expect(await readFile(join(insideTheCache, 'tool',), 'utf8',),).toBe('installed\n',);
             expect(await readFile(protectedFile, 'utf8',),).toBe('seed\n',);
-          },
+          }, },),
         },),
       ],
     },),

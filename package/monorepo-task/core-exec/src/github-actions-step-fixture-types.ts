@@ -100,7 +100,7 @@ export type StepFixture = {
    */
   readonly writeLock: (lock: unknown,) => Promise<void>;
   /**
-   Packs a gzip or xz archive of fake programs under one top folder into the served folder.
+   Packs a gzip tarball, xz tarball or zip file of fake programs under one top folder into the served folder.
    */
   readonly makeArchive: (request: ArchiveRequest,) => Promise<ArchiveResult>;
   /**
@@ -134,9 +134,10 @@ export type ArchiveRequest = {
    */
   readonly members: Readonly<Record<string, string>>;
   /**
-   Compression of the archive, gzip unless an xz archive is asked for.
+   How the members are packed: a gzip tarball unless an xz tarball or a zip file is asked for. The name does not decide
+   it, so a test whose stand-in unpacks with `tar` can serve a tarball under a `.zip` name, as GNU `tar` reads no zip.
    */
-  readonly compression?: 'gzip' | 'xz';
+  readonly compression?: 'gzip' | 'xz' | 'zip';
 };
 
 /**

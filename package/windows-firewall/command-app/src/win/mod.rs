@@ -283,8 +283,11 @@ pub fn run_program(args: &[String]) -> i32 {
     }
     let is_uninstall: bool = args.iter().skip(1).any(|word| return word == "uninstall");
     // A double click or the Run box gives wfwc a window of its own, which closes with it.
-    let own_console: bool =
-        crate::own_window::waits_before_its_window_closes(args) && console::owns_console();
+    // A program that starts wfwc out of sight gives it a console too, but nobody can press Enter there;
+    // its input and output are then not a terminal.
+    let own_console: bool = crate::own_window::waits_before_its_window_closes(args)
+        && console::is_terminal()
+        && console::owns_console();
     if own_console {
         let title: &str = if is_uninstall {
             "wfwc uninstall"

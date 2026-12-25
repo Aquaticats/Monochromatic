@@ -1,0 +1,8 @@
+P=/home/you/.config/secret/protected; H=/home/you/.config/secret
+scene() { echo "@@$1"; }
+variant() { echo "$1" > /srv/variant; }
+you() { HOME=/home/you setpriv --reuid 1000 --regid 1000 --clear-groups bash -c "cd ~; $1" < /dev/null; }
+show() { echo "\$ ${2:-$1}"; you "$1" 2>&1 | head -n 9 | cut -c1-150; }
+admin() { echo "\$ sudo $1"; bash -c "$1" 2>&1 | head -n 9 | cut -c1-150; }
+note() { echo "# $1"; }
+use() { install -o 0 -g 990 -m 0640 "$1" $P/rules.jsonc; install -o 1000 -g 1000 -m 0644 "$1" $H/rules.jsonc; }

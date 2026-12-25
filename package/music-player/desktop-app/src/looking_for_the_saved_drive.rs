@@ -313,7 +313,7 @@ impl Search {
         // `match` as a value: the candidates come from the identity when there is one.
         let points: Vec<PathBuf> = match identity.as_deref() {
             Some(text) => self.drives.mounted_with(text),
-            None => self.drives.mounts(),
+            None => self.drives.mounts().into_iter().map(crate::drive_of_the_folder::mount_point_of).collect(),
         };
         let mut found: Vec<PathBuf> = Vec::new();
         for point in points {
@@ -408,7 +408,7 @@ fn add_unless_already_there(
 /// const isTheSameFolder = (a: string, b: string): boolean => statSync(a).ino === statSync(b).ino && sameDevice;
 /// ```
 #[cfg(unix)]
-fn is_the_same_folder(
+pub(crate) fn is_the_same_folder(
     one: &Path,
     other: &Path,
 ) -> bool {
@@ -429,7 +429,7 @@ fn is_the_same_folder(
 /// const isTheSameFolder = (a: string, b: string): boolean => realpathSync(a) === realpathSync(b);
 /// ```
 #[cfg(not(unix))]
-fn is_the_same_folder(
+pub(crate) fn is_the_same_folder(
     one: &Path,
     other: &Path,
 ) -> bool {

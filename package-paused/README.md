@@ -38,16 +38,16 @@ Verify with a reverse-dependency search before moving one in.
    (or move a whole `<category>` directory at once).
 3. Remove any root-level convenience tasks, env entries, or deploy config that
    reference the moved package, then regenerate derived files
-   (`mise run prepare:pnpm:install` to reconcile the lockfile,
-   `mise run sync:files` to regenerate `mise.toml` and `CLAUDE.md`).
+   (`pants --no-pantsd export-codegen //:prepare.pnpm.install` to reconcile the lockfile,
+   `file-enforcer write` to regenerate the files it manages).
 
 ## How to un-pause a package
 
 1. `git mv package-paused/<category>/<name> package/<category>/<name>`.
 2. Recreate any root-level convenience tasks that were removed when it was paused
    (for example the `forge:*` and `prepare:garage` tasks for `webapp-forge`).
-3. `mise run prepare:pnpm:install` to relink it as a workspace member,
-   then `mise run sync:files`.
+3. `pants --no-pantsd export-codegen //:prepare.pnpm.install` to relink it as a workspace member,
+   then `file-enforcer write`.
 
 ## How to verify a change without un-pausing
 

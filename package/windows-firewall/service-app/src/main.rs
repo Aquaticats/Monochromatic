@@ -31,8 +31,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         // `eprintln!` writes the one refusal line to standard error on non-Windows builds.
         eprintln!("wfwc-svc runs on Windows only");
-        // `Ok(())` returns success after printing the non-Windows refusal.
-        return Ok(());
+        // `exit(1)` ends the program with a failure, so nobody takes the refusal for a success.
+        std::process::exit(1);
     }
 }
 

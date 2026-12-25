@@ -237,6 +237,16 @@ internal val LocalTrackRowLines: ProvidableCompositionLocal<TrackRowLineSource?>
 /** Composition local holding the playing track's library index, or null when no track is loaded. */
 internal val LocalPlayingIndex: ProvidableCompositionLocal<Int?> = compositionLocalOf { null }
 
+// What:     `LocalKeptInView` carries the row to keep on screen from the host to the list.
+// Why:      the list alone knows where on the screen that row stands.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalKeptInView = createContext<KeptInView | null>(null);
+// ```
+/** Composition local holding the row the list keeps where it is, or null. */
+internal val LocalKeptInView: ProvidableCompositionLocal<KeptInView?> = compositionLocalOf { null }
+
 /** Composition local holding the library index of the track being opened behind the playing one, or null. */
 internal val LocalOpeningIndex: ProvidableCompositionLocal<Int?> = compositionLocalOf { null }
 
@@ -321,6 +331,7 @@ fun trackListPane(
     val listState = rememberLazyListState()
     /** Source of each row's supporting line, or null when the entries already carry theirs. */
     val rowLines: TrackRowLineSource? = LocalTrackRowLines.current
+    keepRowInPlace(listState = listState, entries = entries)
     /** Library index of the playing track, which the entries do not carry so that a track change keeps them. */
     val playingIndex: Int? = LocalPlayingIndex.current
     /** Position of the playing row among the entries, or null when no row in this list is playing. */

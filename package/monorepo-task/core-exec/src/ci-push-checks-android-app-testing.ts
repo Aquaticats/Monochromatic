@@ -1,0 +1,68 @@
+/**
+ Built testing seam for the two checks of the Android app's job in the push checks: the app's and the Kotlin linter's.
+
+ Like `ci-push-checks-testing.ts`, this sub-entry exists only so package tests exercise bundled code: the workflow runs the
+ programs from source, and nothing imports this seam but the tests beside it.
+
+ @module
+ */
+
+export {
+  decodedXmlText,
+  xmlTagsOf,
+  type XmlTag,
+} from './ci-push-checks-android-app-xml.ts';
+export {
+  ANDROID_APP_JUNIT_FOLDER,
+  ANDROID_APP_TEST_FOLDER,
+  junitSuiteOf,
+  junitSuitesIn,
+  suiteEvidenceOf,
+  testFilesIn,
+  type JunitSuite,
+} from './ci-push-checks-android-app-junit.ts';
+export {
+  ANDROID_APP_ABIS,
+  clippyEvidenceOf,
+  detektEvidenceOf,
+  nativeTestEvidenceOf,
+  typeScriptTestEvidenceOf,
+} from './ci-push-checks-android-app-output-evidence.ts';
+export {
+  aapt2PathOf,
+  ANDROID_APP_APK,
+  ANDROID_APP_DEVICE_TEST_APK,
+  ANDROID_APP_LINT_REPORT,
+  apkEvidenceOf,
+  lintReportEvidenceOf,
+  type CapturedRun,
+} from './ci-push-checks-android-app-file-evidence.ts';
+export {
+  REFUSED_DOWNLOAD_RECORD,
+  refusedDownloadsOf,
+} from './ci-push-checks-android-app-refusal.ts';
+export {
+  ANDROID_APP_TASKS,
+  clearBefore,
+  type AndroidAppTask,
+} from './ci-push-checks-android-app-tasks.ts';
+export {
+  checkAndroidApp,
+  checkTask,
+  FAILING_LINE_LIMIT,
+  failingLinesOf,
+  refusalLineOf,
+  summaryLinesOf,
+  watchedRun,
+  type AndroidAppResult,
+  type WatchedRun,
+} from './ci-push-checks-android-app-run.ts';
+export {
+  ANDROID_APP_TOOLS,
+  installAndroidAppToolchain,
+  planOfTools,
+} from './ci-push-checks-android-app-toolchain-logic.ts';
+export {
+  gradleTestsOf,
+  linterKotlinReportOf,
+} from './ci-push-checks-linter-kotlin-logic.ts';

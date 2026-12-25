@@ -61,27 +61,18 @@ class PackedTracksCostTest {
         return builder.snapshot()
     }
 
-    private fun heapInUse(): Long {
-        repeat(4) {
-            System.gc()
-            Thread.sleep(50L)
-        }
-        val runtime: Runtime = Runtime.getRuntime()
-        return runtime.totalMemory() - runtime.freeMemory()
-    }
-
     /** The whole list, every row's levels set, takes at most [BYTES_PER_TRACK_CEILING] a track. */
     private fun heapStaysUnderTheCeiling(kind: String, idText: Int = 0, uriOf: (Int) -> String) {
         /** An id that has to be held is held once, on top of everything else. */
         val ceiling: Long = BYTES_PER_TRACK_CEILING + idText
         // Once before counting, so classes and caches the first build loads are not counted.
         packed(uriOf)
-        val before: Long = heapInUse()
+        val before: Long = liveHeapBytes()
         val list: PackedTracks = packed(uriOf)
         for (position in 0 until list.size) {
             list.setKnown(position, KnownTrack(gain = 0.5f, kind = 2, peak = 0.9f, seconds = 200.5))
         }
-        val perTrack: Long = (heapInUse() - before) / TRACKS
+        val perTrack: Long = (liveHeapBytes() - before) / TRACKS
         println("packed heap per track, $kind: $perTrack bytes")
         assertTrue("one track takes $perTrack bytes of heap ($kind)", perTrack <= ceiling)
         assertEquals(TRACKS, list.size)

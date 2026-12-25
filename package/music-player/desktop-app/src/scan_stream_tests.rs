@@ -256,3 +256,19 @@ fn the_walk_lists_numbered_names_in_natural_order() {
     );
     std::fs::remove_dir_all(&root).expect("the fixture is removed");
 }
+
+#[test]
+fn held_songs_are_due_after_the_first_wait_and_later_further_apart_as_the_list_grows() {
+    let started: Instant = Instant::now();
+    let last: Instant = started + Duration::from_secs(60);
+    assert_eq!(held_songs_due_at(started, last, 0, 0), None, "nothing is held");
+    assert_eq!(held_songs_due_at(started, last, 7, 7), None, "everything is reported");
+    assert_eq!(held_songs_due_at(started, last, 0, 7), Some(started + FIRST_BATCH_AFTER));
+    assert_eq!(held_songs_due_at(started, last, 1, 7), Some(last + LATER_BATCH_AFTER + LATER_BATCH_PER_SONG));
+    let million: usize = 1_000_000;
+    let songs: u32 = u32::try_from(million).expect("small");
+    assert_eq!(
+        held_songs_due_at(started, last, million, million + 1),
+        Some(last + LATER_BATCH_AFTER + LATER_BATCH_PER_SONG * songs)
+    );
+}

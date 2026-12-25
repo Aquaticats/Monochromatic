@@ -157,7 +157,7 @@ function reportChangedFiles({
 
  @param printError - prints a line of the check's failures
 
- @returns 0 when every discovered bundle matches its source, and 1 when one failed or differs
+ @returns 0 when every discovered bundle matches its source, and 1 when one failed or differs, or none is tracked
 
  @example
  ```ts
@@ -200,8 +200,13 @@ export async function checkCommittedPluginBundles({
    */
   const bundles = committedPluginBundlesOf({ trackedPaths, },);
   if (bundles.length === 0) {
-    print('No committed plugin bundle is tracked in this checkout; nothing to build.',);
-    return AGREEMENT_STATUS;
+    printError(
+      '::error::No committed plugin bundle is tracked in this checkout: no tracked file sits under a package\'s '
+        + 'bundle/node/ or dist/ folder, so the check would pass having built nothing. If the bundles moved, teach '
+        + 'ci-push-checks-plugin-bundles-discovery.ts their folder. If the repository commits none any more, remove the '
+        + 'plugin-bundles check from the catalogue and the workflow.',
+    );
+    return DISAGREEMENT_STATUS;
   }
   if (since !== WHOLE_TREE_START) {
     /**

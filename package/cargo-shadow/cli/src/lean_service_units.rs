@@ -51,22 +51,28 @@ use std::{
     },
 };
 
-/// Re-exports the manager's absent-unit answer under the name the service unit tests use.
-pub(crate) use crate::lean_manager_commands::absent_unit;
-/// Imports the reload-free manager commands this file uses.
-use crate::lean_manager_commands::{
-    held_units,
-    reset_the_last_run,
-    stop_unit,
-    systemctl,
-    the_lingering_answer_of,
-    the_service_runs_with_the_older_words,
-    wait_for_the_manager_to_let_go,
-};
+/// Imports how this program runs a manager command.
+use crate::lean_manager_commands::run_for_the_install;
 /// Imports the names this file uses from `crate::lean_policy`.
 use crate::lean_policy::{
     PAUSE_BETWEEN_PASSES_SECONDS,
     RUN_DEADLINE_SECONDS,
+};
+/// Re-exports the manager's absent-unit answer under the name the service unit tests use.
+pub(crate) use monochromatic_installing_a_user_unit::manager_commands::absent_unit;
+/// Imports the reload-free manager steps this file uses,
+/// which `podman-lean` uses too.
+use monochromatic_installing_a_user_unit::{
+    manager_commands::{
+        held_units,
+        make_the_manager_let_go,
+        systemctl,
+    },
+    older_words::{
+        WhatRuns,
+        the_lingering_answer_of,
+        the_older_words_sentence,
+    },
 };
 
 /// The service unit's file name.
@@ -148,7 +154,10 @@ pub fn render_service(
 /// function stopOldTimer(): string  // throws
 /// ```
 fn stop_old_timer() -> Result<String, String> {
-    return match systemctl(&["disable", "--no-reload", "--now", TIMER_NAME]) {
+    return match systemctl(
+        run_for_the_install,
+        &["disable", "--no-reload", "--now", TIMER_NAME],
+    ) {
         Ok(_) => Ok(format!("stopped and disabled {TIMER_NAME}")),
         Err(reason) if absent_unit(&reason) => Ok(format!(
             "{TIMER_NAME} was not enabled in the user manager, so there was nothing to stop"
@@ -230,7 +239,7 @@ pub fn install_service_outcome(
         Err(error) => return Err(format!("{}: {error}", timer.display())),
     }
     if enable {
-        let held: Vec<String> = match held_units(&[SERVICE_NAME]) {
+        let held: Vec<String> = match held_units(run_for_the_install, &[SERVICE_NAME]) {
             Ok(held) => held,
             Err(reason) => {
                 return Err(format!(
@@ -242,35 +251,49 @@ pub fn install_service_outcome(
         let still_held: Vec<String> = if held.is_empty() {
             held
         } else {
-            reset_the_last_run(SERVICE_NAME)?;
-            stop_unit(SERVICE_NAME)?;
-            wait_for_the_manager_to_let_go(&[SERVICE_NAME])?
+            make_the_manager_let_go(
+                run_for_the_install,
+                SERVICE_NAME,
+                SERVICE_NAME,
+                &[SERVICE_NAME],
+            )?
         };
         if !still_held.is_empty() {
-            let lingering = the_lingering_answer_of();
-            if let Err(reason) = systemctl(&["start", SERVICE_NAME]) {
+            let lingering = the_lingering_answer_of(run_for_the_install);
+            if let Err(reason) = systemctl(run_for_the_install, &["start", SERVICE_NAME]) {
                 return Err(format!(
                     "could not start {SERVICE_NAME} with the words the manager holds, so the service is stopped and the file {} is written: {reason}",
                     service.display()
                 ));
             }
-            lines.push(the_service_runs_with_the_older_words(
-                &still_held,
-                lingering,
-            ));
+            // The parts of the shared sentence that are this program's own.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const runs = { now: '...', consequence: '...', written: '...' };
+            // ```
+            let runs = WhatRuns {
+                now: "the service runs again, with the OLDER words the manager holds as it read them",
+                consequence: "the cleanup keeps running under those words",
+                written: "the file this install wrote is read",
+            };
+            lines.push(the_older_words_sentence(&runs, &still_held, lingering));
             return Ok(ServiceInstallOutcome {
                 lines,
                 complete: false,
             });
         }
-        if let Err(reason) = systemctl(&["enable", "--no-reload", "--now", SERVICE_NAME]) {
+        if let Err(reason) = systemctl(
+            run_for_the_install,
+            &["enable", "--no-reload", "--now", SERVICE_NAME],
+        ) {
             return Err(format!(
                 "could not enable {SERVICE_NAME}, so the units are written in {} and {SERVICE_NAME} is stopped, and no pass runs until you start it with `systemctl --user start {SERVICE_NAME}`: {reason}",
                 unit_directory.display()
             ));
         }
         lines.push(format!("enabled {SERVICE_NAME}: a pass runs now, each pass ends on its own deadline, and the next starts {PAUSE_BETWEEN_PASSES_SECONDS} s after it"));
-        if let Ok(state) = systemctl(&["is-active", SERVICE_NAME]) {
+        if let Ok(state) = systemctl(run_for_the_install, &["is-active", SERVICE_NAME]) {
             let answer: &str = state.trim();
             if !answer.is_empty() {
                 lines.push(format!("{SERVICE_NAME} is {answer}"));

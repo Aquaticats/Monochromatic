@@ -203,7 +203,9 @@ pub async fn shaped_repository(
             present.push(found_entry.file_name().to_string_lossy().into_owned());
         }
         for hook in SHAPED_HOOKS {
-            if present.iter().any(|present_name| { return present_name == hook; }) {
+            if present.iter().any(|present_name| {
+                return present_name == hook;
+            }) {
                 // What: Copy one existing policy hook into the fixture's hooks folder.
                 // Why:  a commit or status command then meets the same hook set as the imitated repository.
                 //
@@ -344,9 +346,7 @@ pub async fn make_fixture(
     // return shape === undefined ? repository({ root, name }) : shapedRepository({ root, name, shape, hooksFrom });
     // ```
     return match shape {
-        Some(shape_repository) => {
-            shaped_repository(root, name, shape_repository, hooks_from).await
-        }
+        Some(shape_repository) => shaped_repository(root, name, shape_repository, hooks_from).await,
         None => repository(root, name).await,
     };
 }

@@ -8,7 +8,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // const answer = await podman(gitReleaseQuestionOf(image));
+//! // const answer = await podman(gitReleaseQuestionOf({ image, limits }));
 //! // console.log(gateGitLineOf({ image, answer }));
 //! ```
 
@@ -34,24 +34,32 @@ use git_policy_cli::running_the_real_git_program::the_word_a_typed_line_names_an
 pub const GATE_GIT_MARK: &str = "GATE-GIT=";
 
 /// What:
-///  the `podman` words that ask a container of `image` for its Git release.
+///  the `podman` words that ask a container of `image` for its Git release,
+///  bounded by `limits`,
+///  the words a gate container starts under (`--rm` and `--network=none` among them).
+///  `&[String]` borrows the caller's list;
+///  its sibling `Vec<String>` would take it away.
 /// Why:
 ///  The container takes the image's own user and `PATH`,
-///  so the `git` that answers is the one the tests call.
+///  so the `git` that answers is the one the tests call,
+///  and it starts under the bounds the tests' containers start under.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const words = ['run', '--rm', '--network=none', image, 'git', '--version'];
+/// const words = ['run', ...limits, image, 'git', '--version'];
 /// ```
-pub fn git_release_question_of(image: &str) -> Vec<String> {
-    return vec![
-        String::from("run"),
-        String::from("--rm"),
-        String::from("--network=none"),
+pub fn git_release_question_of(
+    image: &str,
+    limits: &[String],
+) -> Vec<String> {
+    let mut words: Vec<String> = vec![String::from("run")];
+    words.extend(limits.iter().cloned());
+    words.extend([
         image.to_string(),
         String::from("git"),
         String::from("--version"),
-    ];
+    ]);
+    return words;
 }
 
 /// What:

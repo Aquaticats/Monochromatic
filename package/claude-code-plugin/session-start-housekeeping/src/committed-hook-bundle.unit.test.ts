@@ -21,6 +21,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
@@ -159,7 +163,7 @@ async function writeInWorkFolder(
 }
 
 /**
- Runs `git` in the work folder, with the fixture's own `HOME` and settings.
+ Runs `git` in the work folder, with the environment every throwaway repository of a test gets.
 
  @param fixture - fixture that holds the work folder
 
@@ -185,11 +189,11 @@ function gitInWorkFolder(
    What Git left.
    */
   const run = spawnSync(
-    'git',
+    standingGitProgram,
     [...words,],
     {
       cwd: fixture.workFolder,
-      env: fixture.environment,
+      env: fixtureGitEnvironment(),
       encoding: 'utf8',
     },
   );
