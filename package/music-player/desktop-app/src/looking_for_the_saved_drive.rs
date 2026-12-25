@@ -206,14 +206,8 @@ impl Search {
     /// look(): Looked
     /// ```
     pub(crate) fn look(&mut self) -> Looked {
-        // What:     `stored_names(&self.record.folder)` gives the saved folder the names its disk stores.
-        // Why:      A session may spell the folder differently from its listing,
-        //           and the folder it opens has to match a visit's named path byte for byte.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const saved = storedNames(self.record.folder);
-        // ```
-        let saved: PathBuf = monochromatic_disk_stored_names::stored_names(&self.record.folder);
+        // `.clone()` copies the path, so that `self` can be changed while it is used.
+        let saved: PathBuf = self.record.folder.clone();
         // This list asks no volume, so every look reads it, and it decides whether anything else is read.
         let mounted: Vec<u8> = self.drives.what_is_mounted();
         let at_path: AtPath = if self.refused.as_ref() == Some(&mounted) {
@@ -384,13 +378,8 @@ impl Search {
         };
         let mut found: Vec<PathBuf> = Vec::new();
         for point in points {
-            // What:     `stored_names(&point.join(&below))` gives the candidate its stored spelling too.
-            // Why:      The found folder is what the player opens, so it must match a visit's named path.
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const candidate = storedNames(join(point, below));
-            // ```
-            let candidate: PathBuf = monochromatic_disk_stored_names::stored_names(&point.join(&below));
+            // `join` puts the folder's place below this mount point.
+            let candidate: PathBuf = point.join(&below);
             if candidate == saved || !is_a_folder(&candidate) {
                 continue;
             }

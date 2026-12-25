@@ -216,3 +216,32 @@ fn linux_answers_a_path_unchanged() {
     let asked: PathBuf = PathBuf::from("/music/MUSIC/Lied f\u{fc}r Tokyo.flac");
     assert_eq!(stored_names(&asked), asked);
 }
+
+#[cfg(any(target_os = "macos", windows))]
+#[test]
+fn a_hundred_songs_of_one_folder_ask_its_parent_once() {
+    for base in bases() {
+        let scratch: Scratch = Scratch::new(&base, "hundred");
+        let folder: PathBuf = scratch.path("one/two/three/four/five/Music");
+        std::fs::create_dir_all(&folder).expect("the folder is made");
+        let mut parent_parts: usize = 0;
+        for component in folder.components() {
+            if matches!(component, Component::Normal(_)) {
+                parent_parts += 1;
+            }
+        }
+        forget_questions();
+        let mut names: StoredNames = StoredNames::new();
+        for index in 0..100 {
+            let name: String = format!("song-{index:03}.flac");
+            let path: PathBuf = folder.join(&name);
+            std::fs::write(&path, b"x").expect("the song is written");
+            assert_eq!(names.stored_names(&path), path);
+        }
+        assert_eq!(
+            questions_asked(),
+            parent_parts + 100,
+            "the parent folder once and each song's own part once"
+        );
+    }
+}

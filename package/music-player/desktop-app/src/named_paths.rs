@@ -243,17 +243,27 @@ fn ask_each(
         let answers = send.clone();
         let asked = Arc::clone(ask);
         std::thread::spawn(move || {
+            // What:     `StoredNames::new()` keeps the last parent folder's answer while the songs on this
+            //           drive are asked.
+            // Why:      The songs of one folder name the same parent, and on a distant share each part asked
+            //           costs a round trip.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const names = new StoredNames();
+            // ```
+            let mut names: monochromatic_disk_stored_names::StoredNames =
+                monochromatic_disk_stored_names::StoredNames::new();
             for (place, path) in on_it {
                 let whole: PathBuf = without_climbing(path);
-                // What:     `monochromatic_disk_stored_names::stored_names(&whole)` gives each path part the
-                //           spelling its folder stores, once, before the drive is asked about it.
+                // What:     `names.stored_names(&whole)` gives each path part the spelling its folder stores,
+                //           once, before the drive is asked about it.
                 // Why:      Finder may spell a letter in another normalization than the disk stores,
                 //           and a folder listing compares the bytes it got from the disk.
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // whole = storedNames(whole);
+                // whole = names.storedNames(whole);
                 // ```
-                let stored: PathBuf = monochromatic_disk_stored_names::stored_names(&whole);
+                let stored: PathBuf = names.stored_names(&whole);
                 let kind: Kind = asked(&stored);
                 // A receiver that stopped listening is no failure: the opening went on without this drive.
                 if answers.send((place, stored, kind)).is_err() {

@@ -1,129 +1,178 @@
 //! Asking Windows for the name a folder stores for one path part.
-//! A folder's listing gives each entry's name as stored,
-//! so the entry matching without regard to case gives the stored case back.
-//! The entry itself is read,
-//! so a symbolic link or junction keeps its own name.
+//! `FindFirstFileW` with the exact name answers with `WIN32_FIND_DATAW.cFileName`,
+//! which is the name the folder stores,
+//! without following a symbolic link.
 
 /// Import the owned operating-system string.
 /// What:
-///     `OsString` holds one path part after it was read from the folder listing.
+///     `OsString` holds one path part as Windows returned it.
 /// Why:
-///     A stored name is moved from the listing into the built path.
+///     A stored name is moved from the system answer into the built path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type OsString = string;
 /// ```
-use std::ffi::{
-    OsStr,
-    OsString,
-};
+use std::ffi::OsString;
 
-/// Import the borrowed and owned path types.
+/// Import the borrowed path type.
 /// What:
-///     `Path` borrows a path and `PathBuf` owns one,
-///     the two path types of the standard library.
+///     `Path` borrows a path,
+///     the sibling of the owned `PathBuf`.
 /// Why:
-///     The function reads the named path and builds the answer part by part.
+///     The function reads the named path and does not take it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Path = string;
-/// type PathBuf = string;
 /// ```
-use std::path::{
-    Component,
-    Path,
-    PathBuf,
+use std::path::Path;
+
+/// Import the wide-character views of an operating-system string.
+/// What:
+///     `OsStrExt` lends an `OsStr` as UTF-16 code units;
+///     `OsStringExt` builds an `OsString` from owned UTF-16 code units.
+/// Why:
+///     Windows paths and `FindFirstFileW` are UTF-16.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JS strings are UTF-16.
+/// ```
+use std::os::windows::ffi::{
+    OsStrExt,
+    OsStringExt,
 };
 
-/// A name to compare without regard to the case Windows ignores.
+/// Import the question counter used by the tests.
+/// What:
+///     `AtomicUsize` is a number changed and read from any thread without a lock,
+///     and `Ordering` names the memory order of an access.
+/// Why:
+///     Test threads count the `FindFirstFileW` questions together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const foldCase = (name: string): string => name.toLowerCase();
+/// // Built in on the main thread only; a test is single-threaded by default.
 /// ```
-fn folded_case(name: &OsStr) -> String {
-    return name.to_string_lossy().to_lowercase();
+#[cfg(test)]
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
+
+/// Import the find-file call,
+/// its result record and its close call.
+/// What:
+///     `FindFirstFileW` answers with a handle and fills `WIN32_FIND_DATAW`;
+///     `FindClose` releases the handle.
+/// Why:
+///     One question for an exact name gives the stored name without listing the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FindFirstFileW, FindClose } from 'win32';
+/// ```
+use windows_sys::Win32::Storage::FileSystem::{
+    FindClose,
+    FindFirstFileW,
+    WIN32_FIND_DATAW,
+};
+
+/// Import the invalid handle value.
+/// What:
+///     `INVALID_HANDLE_VALUE` is what `FindFirstFileW` returns when the name is not there.
+/// Why:
+///     The call reports failure through the handle and not a status code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INVALID_HANDLE_VALUE = -1;
+/// ```
+use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+
+/// How many `FindFirstFileW` questions the tests have asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let questions = 0;
+/// ```
+#[cfg(test)]
+static QUESTIONS: AtomicUsize = AtomicUsize::new(0);
+
+/// How many parts the tests asked the system about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function questionsAsked(): number { return questions; }
+/// ```
+#[cfg(test)]
+pub(crate) fn questions_asked() -> usize {
+    return QUESTIONS.load(Ordering::Relaxed);
 }
 
-/// Find the entry of `parent` whose name matches `wanted` without regard to case.
+/// Forget the parts the tests asked about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function storedNameUnder(parent: string, wanted: string): string | undefined
+/// function forgetQuestions(): void { questions = 0; }
 /// ```
-fn stored_name_under(
-    parent: &Path,
-    wanted: &OsStr,
-) -> Option<OsString> {
-    // A relative first part is listed from the current folder.
-    let folder: &Path = if parent.as_os_str().is_empty() {
-        Path::new(".")
-    } else {
-        parent
-    };
-    // The system refuses to list the folder or it is gone: the name stays as it was given.
-    let entries = std::fs::read_dir(folder).ok()?;
-    let wanted_folded: String = folded_case(wanted);
-    // A match differing only in case is kept until an exact one is seen.
-    let mut folded_match: Option<OsString> = None;
-    for entry in entries {
-        let Ok(entry) = entry else {
-            continue;
-        };
-        let stored_name: OsString = entry.file_name();
-        if stored_name.as_os_str() == wanted {
-            return Some(stored_name);
-        }
-        if folded_match.is_none() && folded_case(&stored_name) == wanted_folded {
-            folded_match = Some(stored_name);
-        }
-    }
-    return folded_match;
+#[cfg(test)]
+pub(crate) fn forget_questions() {
+    QUESTIONS.store(0, Ordering::Relaxed);
 }
 
-/// Ask each part of `path` for its stored name and put the answers back into one path.
+/// Read the name in a find-file record up to its NUL terminator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function storedNames(path: string): string
+/// function nameOf(data: WIN32_FIND_DATAW): string {
+///   const at = data.cFileName.indexOf(0);
+///   return String.fromCharCode(...data.cFileName.slice(0, at < 0 ? undefined : at));
+/// }
 /// ```
-pub(crate) fn stored_names(path: &Path) -> PathBuf {
-    // The path built so far with stored names.
-    let mut stored: PathBuf = PathBuf::new();
-    // The same path with stored names, used to ask the next folder.
-    let mut asked: PathBuf = PathBuf::new();
-    for part in path.components() {
-        match part {
-            // A drive or share prefix is copied as it is and is not an entry a folder lists.
-            Component::Prefix(prefix) => {
-                stored.push(prefix.as_os_str());
-                asked.push(prefix.as_os_str());
-            }
-            Component::RootDir => {
-                let root: &Path = Path::new(std::path::MAIN_SEPARATOR_STR);
-                stored.push(root);
-                asked.push(root);
-            }
-            // A `.` or `..` is kept and Windows resolves it while asking about the parts after it.
-            Component::CurDir => {
-                stored.push(".");
-                asked.push(".");
-            }
-            Component::ParentDir => {
-                stored.push("..");
-                asked.push("..");
-            }
-            Component::Normal(name) => {
-                let found: OsString = match stored_name_under(&asked, name) {
-                    Some(stored_part) => stored_part,
-                    None => name.to_os_string(),
-                };
-                stored.push(&found);
-                asked.push(&found);
-            }
+fn name_of(data: &WIN32_FIND_DATAW) -> OsString {
+    let mut length: usize = 0;
+    while length < data.cFileName.len() && data.cFileName[length] != 0 {
+        length += 1;
+    }
+    return OsString::from_wide(&data.cFileName[..length]);
+}
+
+/// Ask Windows for the name the folder stores for `path`'s last part.
+/// `None` when the name holds a wildcard,
+/// is not there or the drive does not answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storedPart(path: string): string | undefined
+/// ```
+pub(crate) fn stored_part(path: &Path) -> Option<OsString> {
+    // A wildcard would make the call read the whole folder as a pattern.
+    for character in path.as_os_str().encode_wide() {
+        if character == u16::from(b'*') || character == u16::from(b'?') {
+            return None;
         }
     }
-    return stored;
+    #[cfg(test)]
+    QUESTIONS.fetch_add(1, Ordering::Relaxed);
+    // The path becomes NUL-terminated UTF-16 for the C call.
+    let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
+    wide.push(0);
+    // The record is zeroed before the call fills it.
+    let mut data: WIN32_FIND_DATAW = unsafe { std::mem::zeroed() };
+    // The call answers a handle; failure is `INVALID_HANDLE_VALUE`.
+    let handle = unsafe { FindFirstFileW(wide.as_ptr(), &mut data) };
+    if handle == INVALID_HANDLE_VALUE {
+        return None;
+    }
+    // The handle is closed whether or not the record is usable.
+    unsafe {
+        FindClose(handle);
+    }
+    let found: OsString = name_of(&data);
+    if found.is_empty() {
+        return None;
+    }
+    return Some(found);
 }

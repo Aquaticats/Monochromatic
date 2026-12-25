@@ -28,6 +28,9 @@ assert_eq!(on_disk.file_name().unwrap(), "Lied f\u{fc}r Tokyo.flac");
 
 ## What holds
 
+`StoredNames` keeps the last parent folder's answer,
+so the songs of one folder ask that folder's parts once and only each song's own part after that.
+
 - A path part that answers is replaced by the name the folder stores.
 - A part that does not answer keeps the spelling it was named with,
   and the rest of the path is still asked with the parts already answered.
@@ -37,4 +40,9 @@ assert_eq!(on_disk.file_name().unwrap(), "Lied f\u{fc}r Tokyo.flac");
 - On macOS `getattrlist` with `ATTR_CMN_NAME` and `FSOPT_NOFOLLOW` answers one name at a time;
   the case and Unicode normalization the volume stores are returned.
 - On Windows each folder is listed and the entry that matches without regard to case gives its stored name.
-- On Linux and other systems the path is returned unchanged.
+- On Linux and other systems the path is returned unchanged:
+  that holds for the usual Linux file systems,
+  while a FAT,
+  exFAT,
+  NTFS or share volume mounted there may find a name in another case,
+  and file managers hand over the names they read.

@@ -188,7 +188,24 @@ impl Waiting {
         // ```
         thread::spawn(move || {
             loop {
-                let found: Looked = look();
+                // What:     `stored_names(&root)` gives a found folder the names its disk stores before it leaves
+                //           this looking thread.
+                // Why:      A saved folder or a system music folder may be spelled in another normalization or case,
+                //           and the player recognizes the folder a visit names only by the stored names.
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // found = found.kind === 'found' ? { ...found, root: storedNames(found.root) } : found;
+                // ```
+                let found: Looked = match look() {
+                    Looked::Found {
+                        root,
+                        select,
+                    } => Looked::Found {
+                        root: monochromatic_disk_stored_names::stored_names(&root),
+                        select,
+                    },
+                    other => other,
+                };
                 // `matches!(x, A | B)` is true when the value is one of the cases.
                 let is_away: bool =
                     matches!(found, Looked::Away | Looked::Denied | Looked::TwoFit);
@@ -280,26 +297,17 @@ pub fn look_at_saved_folder(
     root: &Path,
     holds_a_place: bool,
 ) -> Looked {
-    // What:     `stored_names(root)` gives the saved folder the names its disk stores for its parts.
-    // Why:      A session may spell the folder differently from its listing;
-    //           the player recognizes the same folder only by the stored names.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const stored = storedNames(root);
-    // ```
-    let stored: PathBuf = monochromatic_disk_stored_names::stored_names(root);
-    let folder: &Path = stored.as_path();
-    // What:     `std::fs::metadata(folder)` asks for the entry's kind, following links.
+    // What:     `std::fs::metadata(root)` asks for the entry's kind, following links.
     //           `match` picks by the answer; `Ok` carries it and `Err` the refusal.
     // Why:      A missing entry and a dead mount both answer `Err`.
     // In TS you'd write (pseudocode):
     // ```ts
     // try { stats = statSync(root); } catch (error) { ... }
     // ```
-    let is_there: bool = match std::fs::metadata(folder) {
+    let is_there: bool = match std::fs::metadata(root) {
         Ok(metadata) => metadata.is_dir(),
         Err(error) => {
-            tracing::debug!(?error, root = %folder.display(), "the saved folder does not answer as a folder");
+            tracing::debug!(?error, root = %root.display(), "the saved folder does not answer as a folder");
             // A folder above it that may not be searched is a denial too.
             if error.kind() == std::io::ErrorKind::PermissionDenied {
                 return Looked::Denied;
@@ -307,14 +315,14 @@ pub fn look_at_saved_folder(
             false
         }
     };
-    if is_there && monochromatic_drive_answer::system_denies_listing(folder) {
+    if is_there && monochromatic_drive_answer::system_denies_listing(root) {
         return Looked::Denied;
     }
-    if !is_there || (holds_a_place && is_empty_folder(folder)) {
+    if !is_there || (holds_a_place && is_empty_folder(root)) {
         return Looked::Away;
     }
     return Looked::Found {
-        root: stored,
+        root: root.to_path_buf(),
         select: None,
     }
 }

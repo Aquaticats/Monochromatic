@@ -39,22 +39,34 @@ use std::os::unix::ffi::{
     OsStringExt,
 };
 
-/// Import the borrowed and owned path types.
+/// Import the borrowed path type.
 /// What:
-///     `Path` borrows a path and `PathBuf` owns one,
-///     the two path types of the standard library.
+///     `Path` borrows a path,
+///     the sibling of the owned `PathBuf`.
 /// Why:
-///     The function reads the named path and builds the answer part by part.
+///     The function reads the named path and does not take it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Path = string;
-/// type PathBuf = string;
 /// ```
-use std::path::{
-    Component,
-    Path,
-    PathBuf,
+use std::path::Path;
+
+/// Import the question counter used by the tests.
+/// What:
+///     `AtomicUsize` is a number changed and read from any thread without a lock,
+///     and `Ordering` names the memory order of an access.
+/// Why:
+///     Test threads count the `getattrlist` questions together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in on the main thread only; a test is single-threaded by default.
+/// ```
+#[cfg(test)]
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
 };
 
 /// The size of the attribute buffer given to `getattrlist`.
@@ -67,14 +79,67 @@ use std::path::{
 /// ```
 const ATTRIBUTE_BUFFER_BYTES: usize = 4096;
 
+/// How many `getattrlist` questions the tests have asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let questions = 0;
+/// ```
+#[cfg(test)]
+static QUESTIONS: AtomicUsize = AtomicUsize::new(0);
+
+/// How many parts the tests asked the system about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function questionsAsked(): number { return questions; }
+/// ```
+#[cfg(test)]
+pub(crate) fn questions_asked() -> usize {
+    return QUESTIONS.load(Ordering::Relaxed);
+}
+
+/// Forget the parts the tests asked about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetQuestions(): void { questions = 0; }
+/// ```
+#[cfg(test)]
+pub(crate) fn forget_questions() {
+    QUESTIONS.store(0, Ordering::Relaxed);
+}
+
+/// Find the first NUL byte of a name's raw bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function beforeNul(raw: Uint8Array): Uint8Array {
+///   const at = raw.indexOf(0);
+///   return at < 0 ? raw : raw.slice(0, at);
+/// }
+/// ```
+fn name_before_nul(raw: &[u8]) -> &[u8] {
+    let mut index: usize = 0;
+    while index < raw.len() {
+        if raw[index] == 0 {
+            return &raw[..index];
+        }
+        index += 1;
+    }
+    return raw;
+}
+
 /// Ask macOS for the name the folder stores for `path`'s last part.
 /// `None` when the drive does not answer or the answer is not a usable name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stored_name(path: string): string | undefined
+/// function storedPart(path: string): string | undefined
 /// ```
-fn stored_name(path: &Path) -> Option<OsString> {
+pub(crate) fn stored_part(path: &Path) -> Option<OsString> {
+    #[cfg(test)]
+    QUESTIONS.fetch_add(1, Ordering::Relaxed);
     // The path bytes become a C string so the C call can read them.
     let c_path: CString = CString::new(path.as_os_str().as_bytes()).ok()?;
     // The request says which attribute group is wanted and that it is the name.
@@ -117,66 +182,10 @@ fn stored_name(path: &Path) -> Option<OsString> {
         return None;
     }
     // The name ends at its NUL byte when the system writes one before `attr_length`.
-    let raw: &[u8] = &answer[start..end];
-    let bytes: &[u8] = match raw.iter().position(|byte| *byte == 0) {
-        Some(nul) => &raw[..nul],
-        None => raw,
-    };
+    let bytes: &[u8] = name_before_nul(&answer[start..end]);
     if bytes.is_empty() {
         return None;
     }
     // The answer bytes become an operating-system string again.
     return Some(OsString::from_vec(bytes.to_vec()));
-}
-
-/// Ask each part of `path` for its stored name and put the answers back into one path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function storedNames(path: string): string {
-///   let built = ""; let asked = "";
-///   for (const part of parts(path)) { ... }
-///   return built;
-/// }
-/// ```
-pub(crate) fn stored_names(path: &Path) -> PathBuf {
-    // The path built so far with stored names.
-    let mut stored: PathBuf = PathBuf::new();
-    // The same path with stored names, used to ask the next part.
-    let mut asked: PathBuf = PathBuf::new();
-    for part in path.components() {
-        match part {
-            // A root or drive prefix is copied as it is and is not an entry a folder can list.
-            Component::Prefix(prefix) => {
-                stored.push(prefix.as_os_str());
-                asked.push(prefix.as_os_str());
-            }
-            Component::RootDir => {
-                stored.push(Path::new("/"));
-                asked.push(Path::new("/"));
-            }
-            // A `.` or `..` is kept and the drive resolves it while asking about the parts after it.
-            Component::CurDir => {
-                stored.push(".");
-                asked.push(".");
-            }
-            Component::ParentDir => {
-                stored.push("..");
-                asked.push("..");
-            }
-            Component::Normal(name) => {
-                asked.push(name);
-                // A part the drive does not answer keeps the name it was given.
-                let found: OsString = match stored_name(&asked) {
-                    Some(stored_part) => stored_part,
-                    None => name.to_os_string(),
-                };
-                stored.push(&found);
-                // The next question uses the stored name so later parts see the same folder.
-                asked.pop();
-                asked.push(&found);
-            }
-        }
-    }
-    return stored;
 }
