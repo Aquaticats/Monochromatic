@@ -38,6 +38,15 @@ import androidx.test.core.app.ApplicationProvider
 // ```
 import dev.monochromatic.musicplayer.core.Session
 
+// What:     `PlaybackMode` is the four-state playback setting the latest capture changes.
+// Why:      The replacement case tells the newest capture apart by a stored field that remains in the session.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PlaybackMode } from "./core/PlaybackMode";
+// ```
+import dev.monochromatic.musicplayer.core.PlaybackMode
+
 // What:     `import java.util.concurrent.CountDownLatch` lets one thread signal that the sealing hook was entered.
 // Why:      the cases need to know the writer is inside the slow seal before they check the save returned.
 //
@@ -186,10 +195,13 @@ class SessionStoreBackgroundSaveTest {
                 context,
                 Session(selected = SECOND_URI, positionSecs = SECOND_POSITION),
             )
-            SessionStore.save(context, Session(selected = null, positionSecs = 0.0, volume = NEWEST_VOLUME))
+            SessionStore.save(
+                context,
+                Session(selected = null, positionSecs = 0.0, playbackMode = NEWEST_MODE),
+            )
             assertTrue(
                 "the newest capture is in memory before the older seal returns",
-                SessionStore.read(context).session.volume == NEWEST_VOLUME,
+                SessionStore.read(context).session.playbackMode == NEWEST_MODE,
             )
             releaseSeal.countDown()
             assertTrue("the background writer finished", SessionStore.awaitPendingSaves(limitMs = 5_000L))
@@ -200,7 +212,7 @@ class SessionStoreBackgroundSaveTest {
                 0.0,
             )
             assertEquals("the older seal did not restore its selection", null, SessionStore.read(context).sealedSelection)
-            assertEquals(NEWEST_VOLUME, SessionStore.load(context).volume, 0.0f)
+            assertEquals(NEWEST_MODE, SessionStore.load(context).playbackMode)
         } finally {
             releaseSeal.countDown()
             SessionStore.sealBytes = previousSeal
@@ -323,8 +335,8 @@ class SessionStoreBackgroundSaveTest {
         /** Resume position of the newer capture, in seconds. */
         const val SECOND_POSITION: Double = 99.25
 
-        /** Volume of the newest capture of the replacement case. */
-        const val NEWEST_VOLUME: Float = 0.375f
+        /** Playback mode of the newest capture of the replacement case. */
+        val NEWEST_MODE: PlaybackMode = PlaybackMode.SHUFFLE_PAGE
 
         /** Preference key of the sealed selected track. */
         const val KEY_SELECTED_SEALED: String = "selected_sealed"

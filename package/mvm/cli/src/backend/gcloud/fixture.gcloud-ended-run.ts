@@ -41,7 +41,7 @@ import {
 } from './fixture.gcloud-world.ts';
 import {
   LAST_RESORT_MS,
-} from '../../fixture.test-limits.ts';
+} from '../../fixture.test-limits-values.ts';
 import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 /**

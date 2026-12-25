@@ -15,6 +15,8 @@ import { createHash, } from 'node:crypto';
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import {
   downloadInLock,
   envValueInLock,
@@ -177,6 +179,54 @@ export type ReadToolchainPins = {
 //region Reading
 
 /**
+ Reads the repository's lock file from one folder.
+
+ @param root - folder holding `chromapm.lock.json`
+
+ @returns the lock file's text
+
+ @throws Error naming the file and path when it cannot be read, and saying in words when it does not exist
+
+ @example
+ ```ts
+ const text = await repositoryLockTextOf('/work/monochromatic');
+ ```
+ */
+async function repositoryLockTextOf(root: string,): Promise<string> {
+  /**
+   Path of the lock file in the folder the recipe was read from.
+   */
+  const lockPath = join(
+    root,
+    TOOLCHAIN_LOCK_FILE_NAME,
+  );
+  try {
+    return await readFile(
+      lockPath,
+      'utf8',
+    );
+  }
+  catch (error: unknown) {
+    /**
+     Whether the file is absent rather than unreadable.
+     */
+    const missing = Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT');
+    /**
+     What the failure says about the file.
+     */
+    const reason = missing
+      ? `the file ${lockPath} does not exist`
+      : `reading ${lockPath} failed: ${caughtValueText(error,)}`;
+    throw new Error(
+      `could not read the toolchain lock file: ${reason}`,
+      { cause: error, },
+    );
+  }
+}
+
+/**
  Reads the toolchain pins from one worktree's lock file.
 
  @param root - worktree holding `chromapm.lock.json`
@@ -202,13 +252,7 @@ export async function readToolchainPins({
   /**
    The lock's own text.
    */
-  const lockText = givenLockText ?? await readFile(
-    join(
-      root,
-      TOOLCHAIN_LOCK_FILE_NAME,
-    ),
-    'utf8',
-  );
+  const lockText = givenLockText ?? await repositoryLockTextOf(root,);
   /**
    Parsed lock value.
    */
