@@ -345,13 +345,13 @@ const EVERY_COMMAND: readonly string[] = [
   'pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps',
   'launcher exec -- pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=',
   'pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-image-pin',
-  'launcher exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --config.referenceTime=',
+  'launcher exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --reporter=ndjson --config.referenceTime=',
 ];
 
 /**
  Whether the label a night logged is the one a baseline entry names.
 
- The plan's two metadata-mirror commands carry the instant the plan was built as their fixed reference time, so their
+ The two metadata-mirror commands are given the instant their step starts as their fixed reference time, so their
  labels differ on every night by the clock and no written-down label can equal one. The entry for those two stops at
  `--config.referenceTime=`, and a logged label that begins with it is that command.
 
@@ -1042,6 +1042,28 @@ await describe({
             expect(reports[0]?.outcome,).toBe('failed',);
             expect(world.files.get(`${REPOSITORY}/chromapm.lock.json`,),).toBe('lock-after',);
             expect(world.notifications[0]?.body,).toContain('commit failed',);
+          },
+        },),
+        it({
+          name: 'writes why a group failed into the journal before the next group starts',
+          fn: async () => {
+            const { effects, world, } = fakeWorld({
+              tracked: TRACKED,
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': 'lock-after', }, },
+              commitFails: true,
+            },);
+            await runDailyUpdate({ effects, groups: GROUPS, },);
+            /**
+             Where the journal says why the first group failed, or -1 when it does not.
+             */
+            const reason = world.logLines.findIndex(line => line.includes('commit refused',));
+            /**
+             Where the second group starts.
+             */
+            const nextGroup = world.logLines.indexOf(`group: ${GROUPS[1]?.name ?? ''}`,);
+            // The run of 2026-12-25 was stopped before its end, and the reason its first group failed was lost with it.
+            expect(reason,).toBeGreaterThan(-1,);
+            expect(nextGroup,).toBeGreaterThan(reason,);
           },
         },),
       ],
