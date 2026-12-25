@@ -36,7 +36,8 @@ jobs:
       - name: Install zsh and fish
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends zsh fish
+          sudo apt-get install --yes --no-install-recommends zsh fish strace
+          fish --version
 
       - name: Install the Rust toolchain chromapm.lock.json names
         uses: ./.github/actions/rust-toolchain-setup
@@ -73,4 +74,4 @@ jobs:
         working-directory: package/async-prompt/cli
         env:
           ASYNC_PROMPT_SPEED_BASELINE: ${{ github.workspace }}/last-release/async-prompt
-        run: cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture --test how_fast_a_prompt_is
+        run: cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture --test how_fast_a_prompt_is diagnose_fish

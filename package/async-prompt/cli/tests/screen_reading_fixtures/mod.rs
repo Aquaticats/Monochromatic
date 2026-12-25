@@ -1573,7 +1573,19 @@ impl ScreenReadingScratch {
         let controlling_number: i32 = controlling_slave.as_raw_fd();
         // `Command::new(&program)` describes starting the chosen shell.
         let program: PathBuf = shell.program();
-        let mut command: Command = Command::new(&program);
+        // DIAGNOSIS, not to be merged: a marker file runs the shell under strace.
+        let mut command: Command = if self.root().join("strace-here").is_file() {
+            let mut traced: Command = Command::new("/usr/bin/strace");
+            traced
+                .args(["-f", "-ttt", "-T", "-s", "60", "-o"])
+                .arg(self.root().join("strace.txt"))
+                .arg("-e")
+                .arg("trace=execve,clone,clone3,vfork,wait4,waitid,poll,ppoll,select,pselect6,epoll_wait,epoll_pwait,nanosleep,clock_nanosleep,read,write,openat,kill,tgkill,exit_group,fcntl,flock,fsync,fdatasync,rename,mknodat")
+                .arg(&program);
+            traced
+        } else {
+            Command::new(&program)
+        };
         command.args(shell.arguments());
         command.env_clear();
         command.envs(&self.environment);

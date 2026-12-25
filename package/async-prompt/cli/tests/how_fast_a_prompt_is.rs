@@ -762,3 +762,108 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
         "without a known name the late parts took {waited:.0} ms, and one wait for the whole prompt allows {longest:.0} ms"
     );
 }
+
+/// DIAGNOSIS,
+/// not to be merged:
+/// where a fish prompt's time goes.
+#[test]
+#[ignore = "diagnosis"]
+fn diagnose_fish() {
+    let shell: ShellOnScreen = ShellOnScreen::Fish;
+    let now = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("after 1970").as_secs_f64();
+    let mut hooked: RunningArm = start(
+        Arm { label: "hooked", program: last_release(), forced_wait_channel: None },
+        shell,
+    );
+    let mut bare_scratch: ScreenReadingScratch = ScreenReadingScratch::new("diagnose-bare");
+    bare_scratch.use_program(&last_release());
+    let mut bare: ScreenSession = bare_scratch.start_shell(shell, 300);
+    bare.wait_for_screen("the shell's own first prompt", WAIT_LIMIT, |screen| {
+        return screen.rows.iter().any(|row| return row.contains(screen_reading_fixtures::INITIAL_PROMPT_MARKER));
+    });
+    bare.send_line("function fish_prompt; printf '%s\\n❯ ' (prompt_pwd); end");
+    bare.wait_for_screen("the bare prompt", WAIT_LIMIT, |screen| {
+        return screen.rows.get(screen.cursor_row).is_some_and(|row| return row.contains('❯'));
+    });
+    let mut traced_scratch: ScreenReadingScratch = ScreenReadingScratch::new("diagnose-traced");
+    traced_scratch.use_program(&last_release());
+    traced_scratch.write_file(&traced_scratch.root().join("strace-here"), "");
+    let mut traced: ScreenSession = traced_scratch.start_shell(shell, 300);
+    traced.wait_for_screen("the shell's own first prompt", WAIT_LIMIT, |screen| {
+        return screen.rows.iter().any(|row| return row.contains(screen_reading_fixtures::INITIAL_PROMPT_MARKER));
+    });
+    traced.send_line(&shell.source_hook_command(&traced_scratch.hook_file(shell)));
+    traced.wait_for_screen("the first prompt of the hook", WAIT_LIMIT, |screen| {
+        return screen.rows.get(screen.cursor_row).is_some_and(|row| return row.contains('❯'));
+    });
+    let mut spans_of_traced: Vec<(f64, f64, f64)> = Vec::new();
+    for round_number in 0..40 {
+        let round: String = format!("round{round_number:03}");
+        fs::write(&hooked.round_file, format!("{round}\n")).expect("write the round's name");
+        for which in 0..3 {
+            let session: &mut ScreenSession = match (round_number + which) % 3 {
+                0 => &mut hooked.session,
+                1 => &mut bare,
+                _ => &mut traced,
+            };
+            let label: &str = match (round_number + which) % 3 {
+                0 => "hooked",
+                1 => "bare",
+                _ => "traced",
+            };
+            session.collect_for(PAUSE_BETWEEN_TURNS);
+            let line: String = line_that_does_nothing(shell, &round);
+            let before_typing: usize = session.collected().len();
+            let typed_at: Instant = Instant::now();
+            session.send(&line);
+            session.wait_for_screen("the typed line", WAIT_LIMIT, |screen| {
+                return screen.rows.get(screen.cursor_row).is_some_and(|row| return row.contains(&line));
+            });
+            let typed_took: f64 = typed_at.elapsed().as_secs_f64() * 1000.0;
+            let mut seen: usize = session.collected().len();
+            let typed_bytes: usize = seen - before_typing;
+            let entered_wall: f64 = now();
+            let entered: Instant = Instant::now();
+            session.send("\r");
+            let mut timeline: String = String::new();
+            loop {
+                session.collect_for(Duration::from_micros(500));
+                let all: usize = session.collected().len();
+                if all > seen {
+                    let new: String = String::from_utf8_lossy(&session.collected()[seen..]).chars().take(48).collect();
+                    timeline.push_str(&format!(" [{:.1} +{} {:?}]", entered.elapsed().as_secs_f64() * 1000.0, all - seen, new));
+                    seen = all;
+                }
+                let screen: ScreenSnapshot = session.snapshot();
+                if prompt_waits_below(&screen, &round) {
+                    break;
+                }
+                if entered.elapsed() > WAIT_LIMIT {
+                    panic!("no prompt");
+                }
+            }
+            let took: f64 = entered.elapsed().as_secs_f64() * 1000.0;
+            println!("DIAG {label} {round} took {took:.1} ms, typing {typed_took:.1} ms {typed_bytes} B |{timeline}");
+            if label == "traced" {
+                spans_of_traced.push((took, entered_wall, now()));
+            }
+        }
+    }
+    traced.collect_for(Duration::from_secs(2));
+    let trace: String = fs::read_to_string(traced_scratch.root().join("strace.txt")).expect("read the trace");
+    spans_of_traced.sort_by(|a, b| return a.0.total_cmp(&b.0));
+    let last: usize = spans_of_traced.len() - 1;
+    for place in [0, last / 2, last - 1, last] {
+        let (took, from, to) = spans_of_traced[place];
+        println!("TRACE of a traced prompt that took {took:.1} ms, from {from:.6}");
+        for entry in trace.lines() {
+            let mut fields = entry.split_whitespace();
+            let process: &str = fields.next().unwrap_or("");
+            let at: f64 = fields.next().and_then(|text| return text.parse().ok()).unwrap_or(0.0);
+            if at >= from - 0.002 && at <= to {
+                let rest: String = fields.collect::<Vec<&str>>().join(" ").chars().take(220).collect();
+                println!("T {process} +{:.1} {rest}", (at - from) * 1000.0);
+            }
+        }
+    }
+}
