@@ -78,7 +78,7 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
     samples.extend(vec![SECOND; second]);
     let track = wav_track(&samples);
 
-    engine.load(track.as_raw_fd(), true, 0.5).expect("the load is queued");
+    engine.load_with_token(0, track.as_raw_fd(), true, 0.5).expect("the load is queued");
     let at_start = next_sound(&speaker, |_| return true);
     assert_eq!(at_start, 0.25);
     assert!(engine.is_playing());
@@ -116,7 +116,7 @@ fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
 
     assert_eq!(engine.failed_load(), 0);
     let nothing = std::fs::File::open("/dev/null").expect("an empty file");
-    engine.load(nothing.as_raw_fd(), true, 1.0).expect("the load is queued");
+    engine.load_with_token(0, nothing.as_raw_fd(), true, 1.0).expect("the load is queued");
     wait_for("the failed load", || return (engine.failed_load() == 2).then_some(()));
     assert!(!engine.is_playing());
 }
@@ -126,7 +126,7 @@ fn a_disconnected_output_is_opened_again_and_a_refused_one_at_the_next_play() {
     let speaker = FakeSpeaker::default();
     let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
     let track = wav_track(&[FIRST; 64]);
-    engine.load(track.as_raw_fd(), false, 1.0).expect("the load is queued");
+    engine.load_with_token(0, track.as_raw_fd(), false, 1.0).expect("the load is queued");
     wait_for("the first output", || return (speaker.opened().len() == 1).then_some(()));
     speaker.disconnect();
     wait_for("the second output", || return (speaker.opened().len() == 2).then_some(()));
@@ -154,10 +154,10 @@ fn a_pause_given_while_a_load_is_still_waiting_is_not_overwritten_by_it() {
     let first = wav_track(&[FIRST; 64]);
     let second = wav_track(&[SECOND; 64]);
     speaker.hold_openings();
-    engine.load(first.as_raw_fd(), false, 1.0).expect("the load is queued");
+    engine.load_with_token(0, first.as_raw_fd(), false, 1.0).expect("the load is queued");
     wait_for("the worker inside the first opening", || return speaker.is_opening().then_some(()));
     // The worker is busy, so it reaches the second load only after the pause.
-    engine.load(second.as_raw_fd(), true, 1.0).expect("the load is queued");
+    engine.load_with_token(0, second.as_raw_fd(), true, 1.0).expect("the load is queued");
     engine.pause();
     speaker.release_openings();
     wait_for("both loads", || return (speaker.opened().len() == 2 && !speaker.is_opening()).then_some(()));
@@ -173,7 +173,7 @@ fn an_output_that_stays_away_is_told_and_a_play_tries_it_without_waiting() {
     let speaker = FakeSpeaker::default();
     let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
     let track = wav_track(&[FIRST; 64]);
-    engine.load(track.as_raw_fd(), true, 1.0).expect("the load is queued");
+    engine.load_with_token(0, track.as_raw_fd(), true, 1.0).expect("the load is queued");
     wait_for("the first output", || return (speaker.opened().len() == 1).then_some(()));
     speaker.refuse_openings();
     speaker.disconnect();
@@ -199,7 +199,7 @@ fn a_track_in_memory_whole_needs_its_folder_no_more_and_plays_to_its_end() {
     let folder = path.parent().expect("a folder").to_path_buf();
     assert!(!engine.needs_files_under(&folder), "nothing is loaded");
 
-    engine.load(track.as_raw_fd(), true, 0.5).expect("the load is queued");
+    engine.load_with_token(0, track.as_raw_fd(), true, 0.5).expect("the load is queued");
     drop(track);
     next_sound(&speaker, |_| return true);
     wait_for("the file to be let go of", || {
@@ -230,7 +230,7 @@ fn a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_appli
     let track = wav_track(&samples);
     // The worker holds the output opening inside the load, so the load is not taken yet.
     speaker.hold_openings();
-    engine.load(track.as_raw_fd(), false, 1.0).expect("the load is queued");
+    engine.load_with_token(0, track.as_raw_fd(), false, 1.0).expect("the load is queued");
     wait_for("the worker inside the opening", || return speaker.is_opening().then_some(()));
     engine.seek_to(1.5);
     // Read while the opening is held, then let it go so a failing assertion ends without a blocked worker drop.

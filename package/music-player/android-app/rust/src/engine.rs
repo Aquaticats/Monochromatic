@@ -1100,9 +1100,10 @@ impl Engine {
     }
 
     /// What:
-    ///      `pub fn load(&mut self, fd: RawFd, play: bool, starting_gain: f32) -> Result<(), PlayerError>`.
+    ///      `pub(crate) fn load_with_token(&mut self, token: u64, fd: RawFd, play: bool, starting_gain: f32) -> Result<(), PlayerError>`.
     ///           `&mut self` is a MUTABLE BORROW of the engine (this method may change its fields,
     ///  here `play_intent`).
+    ///  `token: u64` is the number the caller knows the track by;
     ///  `fd: RawFd` is the raw OS file-descriptor integer Kotlin passed over JNI;
     ///  `play: bool` says whether to start playing;
     ///  `starting_gain: f32` is the gain the new track begins at (32-bit float,
@@ -1123,17 +1124,7 @@ impl Engine {
     /// ```ts
     /// load(fd: number, play: boolean, startingGain: number): void { /* throws PlayerError on worker-gone */ }
     /// ```
-    pub fn load(
-        &mut self,
-        fd: RawFd,
-        play: bool,
-        starting_gain: f32,
-    ) -> Result<(), PlayerError> {
-        return self.load_with_token(0, fd, play, starting_gain);
-    }
-
-    /// The same as [`Engine::load`],
-    /// with the token the caller knows the track by,
+    /// Loads the track at `fd` under `token`,
     /// so the bytes held for that track ahead can become the playing ones.
     pub(crate) fn load_with_token(
         &mut self,
