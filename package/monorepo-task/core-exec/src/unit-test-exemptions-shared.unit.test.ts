@@ -1,4 +1,4 @@
-/** Checks that the `test:unit` runner reads one shared exemption list. @module */
+/** Checks that the `test:unit` runner and the package test kinds check read one shared list. @module */
 
 import { readFile, } from 'node:fs/promises';
 
@@ -8,13 +8,13 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-/**
- The repository-root JSON file that holds every unit-test exemption with its reason.
- */
-const EXEMPTION_LIST_NAME = 'unit_test_exempt_packages.json';
+import {
+  EXCUSE_LIST,
+  excuseListOf,
+} from '../dist/final/node/package-test-kinds-testing.mjs';
 
 /**
- The unit-test discovery source the root `test:unit` target runs, which reads the exemption list.
+ The unit-test discovery source the root `test:unit` target runs, which reads the list.
  */
 const discoveryText = await readFile(
   new URL('root-unit-test-discovery.ts', import.meta.url,),
@@ -22,30 +22,32 @@ const discoveryText = await readFile(
 );
 
 /**
- The parsed repository exemption map.
+ The repository's list as the check reads it.
  */
-const exemptions = JSON.parse(
-  await readFile(
-    new URL(`../../../../${EXEMPTION_LIST_NAME}`, import.meta.url,),
+const list = excuseListOf({
+  text: await readFile(
+    new URL(`../../../../${EXCUSE_LIST}`, import.meta.url,),
     'utf8',
   ),
-) as Record<string, string>;
+},);
 
 await describe({
   name: 'shared unit-test exemptions',
   children: [
     it({
-      name: 'the test:unit discovery reads the single repository-root exemption list',
+      name: 'the test:unit discovery reads the single repository-root list, and every entry of it is understood',
       fn: async (): Promise<void> => {
         /** A runner that stopped reading the shared file would leave its exemptions unread and silent. */
-        expect(discoveryText,).toContain(EXEMPTION_LIST_NAME,);
-        expect(Object.keys(exemptions,).length,).toBeGreaterThan(0,);
-        for (const [packagePath, reason,] of Object.entries(exemptions,)) {
-          expect(packagePath.startsWith('package/',),).toBe(true,);
-          expect(reason,).not.toBe('',);
+        expect(discoveryText,).toContain('ownTestsExcuseOf',);
+        expect(list.problems,).toEqual([],);
+        expect(list.excuses
+          .length,).toBeGreaterThan(0,);
+        for (const excuse of list.excuses) {
+          expect(excuse.folder
+            .startsWith('package/',),).toBe(true,);
           /** The list belongs in the shared file alone, never copied into the runner source. */
-          expect(discoveryText,).not.toContain(`'${packagePath}'`,);
-          expect(discoveryText,).not.toContain(`"${packagePath}"`,);
+          expect(discoveryText,).not.toContain(`'${excuse.folder}'`,);
+          expect(discoveryText,).not.toContain(`"${excuse.folder}"`,);
         }
       },
     },),
@@ -58,7 +60,9 @@ await describe({
           'utf8',
         );
         expect(autoModeBuild,).toContain('    name="test.unit",\n',);
-        expect(exemptions['package/pi-plugin/auto-mode'],).toContain('placeholder',);
+        expect(list.excuses
+          .find((excuse,) => excuse.folder === 'package/pi-plugin/auto-mode')
+          ?.why,).toContain('placeholder',);
       },
     },),
   ],

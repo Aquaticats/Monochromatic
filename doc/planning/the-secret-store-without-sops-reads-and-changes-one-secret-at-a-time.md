@@ -27,8 +27,13 @@ and the base for everything explored next.
 - A rules file at the user profile location that controls everything,
   for example which app passwords apply to which apps,
   and which app passwords have which privileges.
-- A folder of encrypted app passwords at the user profile location,
-  which the key file decrypts.
+- A folder for app passwords at the user profile location.
+  First drawn as encrypted app passwords that the key file decrypts,
+  then changed:
+  "we only store what's necessary for proving an app password used is in fact an approved and correct app password."
+- "Each app should store its app password yourself",
+  given as an impression;
+  Claude agrees.
 - Working without a system keystore is paramount.
 - Working without a person having to act,
   in normal use,
@@ -88,7 +93,9 @@ keystore or session bus:
 - An app listed in the rules worked,
   because `secret` started it and gave it its app password,
   so the app stored nothing.
-  This corrects Claude's earlier claim that app passwords protect no better than keeping the secret in the app.
+  That protects no better,
+  as the memory trial shows,
+  and the owner called the new password for each start "security theater".
 - An app that is not listed,
   a missing or made-up app password,
   and an app password used for a secret outside its privileges were refused.
@@ -101,6 +108,33 @@ keystore or session bus:
 - A program of the same short name placed first on the search path was refused,
   because the rules are compared with the full path after links are followed.
 - An app listed by two app passwords was given both.
+- A program that started the listed app itself,
+  through `secret run`,
+  read the secret from that app's memory.
+  This computer lets a program read the memory of programs it started
+  (`ptrace_scope` is 1).
+- An app that kept its own app password and started as usual got its secret.
+  A copied app password was refused when an unlisted program used it,
+  because `secret` also checked which program was asking.
+  The first version of that check believed the program's own arguments,
+  and a program that named the listed app there got the secret.
+  Looking at the program file itself stopped it.
+  `secret` has to put its extra group right down for that look,
+  or Linux hides the file from it.
+  For a script it still sees only the interpreter,
+  and has to believe which script is running.
+  Code planted in the listed app through its environment still got the secret.
+- With only a hash of each app password kept,
+  `secret` cannot hand out a stored one,
+  so it made a new random one for each start,
+  kept its hash while the app ran,
+  and removed the hash when the app ended.
+  A leaked app password was refused after that,
+  a hash used as an app password was refused,
+  and another program could not add a hash of its own.
+- A plain fast hash is enough as long as `secret` makes the app passwords itself,
+  long and random.
+  One chosen by a person would need a deliberately slow hash.
 - `~/` worked in a plain path and in a pattern.
   It has to mean the home folder recorded for the account:
   a program that changed `HOME` to point at a folder of its own was refused.
@@ -115,10 +149,10 @@ the trials are in
 [the evidence folder](the-secret-store-without-sops-evidence/README.md).
 None is decided.
 
-- How an app gets its app password:
-  `secret` starts it and hands it over,
-  recognises it,
-  or the app keeps a copy.
+- How `secret` recognises a tool that runs inside an interpreter such as Node.js,
+  whatever way it was started.
+- How an app password works from a container or another computer,
+  where `secret` cannot see which program is asking.
 - How the rules change:
   edited freely and approved with `sudo`,
   edited only with `sudo`,
