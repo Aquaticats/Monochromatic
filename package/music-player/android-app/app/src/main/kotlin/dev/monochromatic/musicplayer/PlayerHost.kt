@@ -1692,6 +1692,12 @@ fun playerHost(
             val folderNotThere: String? = withContext(Dispatchers.IO) {
                 nameOfFolderNotThere(context, loadFailure.uri)
             }
+            // A slow folder answers after seconds: a failure the person has meanwhile answered with Play or a tap on
+            // the same track is not told over the new attempt, which tells its own failure.
+            if (controller.askedAgainSince(loadFailure)) {
+                Log.i(LOG_TAG, "load failure not shown: the track was asked for again since")
+                return@LaunchedEffect
+            }
             feedback.showFeedback(
                 trackLoadFailureMessage(
                     reason = loadFailure.reason,

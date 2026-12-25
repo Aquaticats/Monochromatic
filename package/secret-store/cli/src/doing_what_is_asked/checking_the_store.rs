@@ -45,14 +45,14 @@ use crate::telling_the_person::lines_for_a_person::say;
 
 /// What:
 /// What there is and what the rules say,
-and the mark of a `secret shell`.
+/// and the mark of a `secret shell`.
 /// Why:
 /// Both are compared with each other here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { look, ruleFor } from './looking_at_the_store.ts';
-import { MARK } from './starting_a_shell.ts';
+/// import { MARK } from './starting_a_shell.ts';
 /// ```
 use crate::doing_what_is_asked::{
     looking_at_the_store::{

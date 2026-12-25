@@ -1,3 +1,4 @@
+import type { NotificationChannel, } from '@monochromatic-dev/desktop-notification-core/ts';
 import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 import type { HookRunMember, } from './hook-run-counters.ts';
 import type { ProcessEntry, } from './process-table.ts';
@@ -502,9 +503,9 @@ export type NotifyDesktop = (notification: Readonly<{
   title: string;
   body: string;
   /**
-   Kind of notification the person can switch apart from the others; absent for one that has no switches of its own.
+   Kind of notification this is, which the person can switch apart from the others.
    */
-  channel?: string;
+  channel: NotificationChannel;
 }>) => void;
 
 /**

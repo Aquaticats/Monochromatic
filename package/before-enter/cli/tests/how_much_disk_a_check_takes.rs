@@ -120,6 +120,11 @@ fn a_check_reads_each_rule_file_once_and_starts_nothing() {
         .env("HOME", &home)
         .env("XDG_CONFIG_HOME", home.join("config"))
         .env("XDG_STATE_HOME", home.join("state"))
+        // A rule with `notify` would post here, where nothing listens, and not to the desktop of whoever runs this.
+        .env(
+            "DBUS_SESSION_BUS_ADDRESS",
+            format!("unix:path={}", home.join("no-session-bus").display()),
+        )
         .current_dir(&home)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

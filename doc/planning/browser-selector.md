@@ -226,8 +226,9 @@ All runs used hidden sessions while other work loaded the machine.
 ### Design
 
 - **Client**:
-  a small static program,
+  a small program,
   started fresh for each link.
+  It loads only the C library and the compiler's runtime library.
   It sends the link to the server.
   As Bazel's client does,
   it starts the server when none is running or when the running one has another version.
@@ -249,8 +250,11 @@ All runs used hidden sessions while other work loaded the machine.
   plainly where there is none,
   then waiting until it answers) is one call of the library `starting-and-watching-programs`.
   The Git wrapper starts its commit service through the same call.
-- The server keeps the client's file in memory,
-  so that starting the client does not wait for the disk.
+- The server keeps in memory what a link needs:
+  its own pages and the client's file with the libraries it loads,
+  so that neither program waits for the disk,
+  also after hours without a link.
+  This is not built yet.
 - **Other systems**:
   Windows and macOS come later and are not built yet.
   What is only for Linux stands behind functions whose names and types do not say Linux:
@@ -272,8 +276,18 @@ All runs used hidden sessions while other work loaded the machine.
   client and server together,
   has not been measured.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
-- Under memory pressure the idle server can be swapped out;
-  its effect has not been measured.
+- An idle server does not stay in memory on this machine by itself.
+  On 2026-12-25T03:35-05:00,
+  170 of the 300 programs of 8 to 120 MB in the owner's session were more than half swapped out,
+  an idle tray program by 89%.
+  The control groups of the session protect no memory,
+  and a program may lock at most 8 MiB.
+  What this costs the first link after a pause has not been measured.
+- A server that takes a link and then hangs leaves the link without a window:
+  the client waits for its answer without a limit.
+  No run has met this.
+- The installed desktop entry starts the client through `/bin/sh`,
+  which adds a program start to each link.
 - The waiting probe held 24 MB,
   5.6 MB of it private.
   The real server also holds the browser list.

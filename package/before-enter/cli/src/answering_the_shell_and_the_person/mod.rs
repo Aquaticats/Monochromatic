@@ -11,6 +11,7 @@
 //! each using only files listed before it:
 //!
 //! - `answer_for_the_hook.rs`
+//! - `folder_for_remembered_things.rs`
 //! - `desktop_notification.rs`
 //! - `mistakes_already_shown.rs`
 //! - `fitting_text_into_rows.rs`
@@ -26,6 +27,7 @@
 //! ```ts
 //! // index.ts
 //! export * from './answer_for_the_hook';
+//! export * from './folder_for_remembered_things';
 //! export * from './desktop_notification';
 //! export * from './mistakes_already_shown';
 //! export * from './fitting_text_into_rows';
@@ -40,6 +42,9 @@
 
 /// Writes the answer in the layout the hook reads.
 pub mod answer_for_the_hook;
+
+/// Gives the folder for what has to be remembered between two runs.
+pub mod folder_for_remembered_things;
 
 /// Shows a warning on the desktop.
 pub mod desktop_notification;
@@ -70,5 +75,6 @@ pub mod telling_where_the_rules_are;
 
 /// Runs `init`,
 /// `check`,
-/// `explain` and `info`.
+/// `explain`,
+/// `info` and `post-notification`.
 pub mod running_the_command_line;

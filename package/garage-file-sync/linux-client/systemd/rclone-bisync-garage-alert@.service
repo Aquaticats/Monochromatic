@@ -9,8 +9,8 @@ Documentation=file://%h/Monochromatic/package/garage-file-sync/linux-client/READ
 # "multiple trigger source candidates for exit status propagation" and skips them;
 # measured on this PC's user manager, 2026-11-25), and the --trigger option tells the
 # entry which dependency started it even if the variables are missing.
-# The handler calls notify-send, which needs the graphical session's notification server,
-# so a failure while logged out is not shown; the next run fails again and alerts then.
+# The notice needs the graphical session's notification server, so a failure while logged
+# out is not shown; the next run fails again and alerts then.
 
 [Service]
 Type=oneshot
@@ -18,8 +18,11 @@ Type=oneshot
 # extend, and node runs the TypeScript entry straight from this checkout the way
 # claude-cpu-watch.service runs its own source. The entry writes its per-unit alert
 # streak under ~/.local/state/rclone-bisync-garage-alert/, so it has to be the same file
-# the repository holds, never a copy.
+# the repository holds, never a copy. It posts through the library that
+# //package/desktop-notification/core:build makes in this checkout, which the package's
+# install task runs.
 ExecStart=/usr/bin/env node %h/Monochromatic/package/garage-file-sync/linux-client/src/alert.ts %i --trigger=unit-failed
-# notify-send waits up to 25 s for a reply from the notification server (GLib default);
-# the entry gives journalctl and notify-send 30 s each.
-TimeoutStartSec=90
+# The entry gives journalctl 30 s. The notification package ends each of its waits on the session bus within
+# 3 s: the connection, its proxy, the channel's creation (all its waits together), the server's capabilities and
+# the Notify call, 15 s at the most. The other 30 s are for Node's start and the entry's own files.
+TimeoutStartSec=75

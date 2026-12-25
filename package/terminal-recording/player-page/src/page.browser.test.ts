@@ -336,15 +336,12 @@ async function checkNormalPage({
   expect(await terminalText(page,),).not.toContain('one-second line',);
 
   await focusTerminalWithKeyboard(page,);
-  const controlOpacity = await page.evaluate(() => {
-    const bar = document.querySelector<HTMLElement>('.ap-control-bar');
-    return bar === null ? '' : getComputedStyle(bar,).opacity;
-  },);
+  // The controls fade in over the player's own transition, so the opacity is waited for, not read once.
+  await expect(page.locator('.ap-control-bar',),).toHaveCSS('opacity', '1',);
   const focusOutline = await page.evaluate(() => {
     const pre = document.querySelector<HTMLElement>('pre.ap-term-text');
     return pre === null ? '' : getComputedStyle(pre,).outlineStyle;
   },);
-  expect(controlOpacity,).toBe('1',);
   expect(focusOutline,).toBe('solid',);
 
   await page.keyboard.press('5',);

@@ -194,3 +194,21 @@ how a bake runs,
 what a create pays,
 and whether `beam-container` can start from our own image are in
 [What a baked dev-tools template on Beam is](what-a-baked-dev-tools-template-on-beam-is.md).
+
+## A machine with a graphics card has no KVM
+
+Measured on 2026-12-25 at 02:26 with one machine
+(`beam vm new --gpu RTX4090 --no-desktop --cpu 4 --memory 8192`),
+which was removed right after:
+
+- `nvidia-smi` named an NVIDIA GeForce RTX 4090 with 24,564 MiB and driver 580.126.18,
+  and the driver's EGL and GLX libraries were there.
+- `/dev/dri/renderD128` was there,
+  `/dev/kvm` was not,
+  and the processor showed neither `vmx` nor `svm`.
+- The kernel was 6.18.64.
+
+So a program can draw on the card there,
+and a virtual machine inside,
+such as the Android emulator with an x86_64 image,
+has no hardware help.

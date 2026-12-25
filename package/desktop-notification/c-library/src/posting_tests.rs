@@ -19,6 +19,16 @@ use monochromatic_desktop_notification::linux::dbus_step_bound::DBUS_STEP_BOUND;
 /// ```
 use monochromatic_desktop_notification::linux::recording_server::PrivateBus;
 /// What:
+///     `PathBuf` is an owned path.
+/// Why:
+///     The test's own folders are paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string.
+/// ```
+use std::path::PathBuf;
+/// What:
 ///     `Arc` is a shared pointer:
 ///     every holder keeps the value alive.
 /// Why:
@@ -29,16 +39,6 @@ use monochromatic_desktop_notification::linux::recording_server::PrivateBus;
 /// // Built in: every object is shared.
 /// ```
 use std::sync::Arc;
-/// What:
-///     `PathBuf` is an owned path.
-/// Why:
-///     The test's own folders are paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // A string.
-/// ```
-use std::path::PathBuf;
 /// A length of time,
 /// for a service that answers at once.
 use std::time::Duration;
