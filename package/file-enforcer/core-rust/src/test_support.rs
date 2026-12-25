@@ -358,3 +358,84 @@ pub(crate) fn reach_watch_gap(root: &Path) {
     let _ = gap.reached.send(());
     let _ = gap.resume.recv_timeout(Duration::from_secs(10));
 }
+
+/// What:
+///  Counts how often each named watch step ran in this test process,
+/// so a planted delay can pick one occurrence.
+/// Why:
+///  The delay has to land on the exact round being studied
+///  without making the computer busy or repeating the whole suite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let watchStepCounts: Map<string, number> = new Map();
+/// ```
+static WATCH_STEP_COUNTS: Mutex<Vec<(String, usize)>> = Mutex::new(Vec::new());
+
+/// What:
+///  Hold a named watch step for a test-only number of milliseconds.
+/// Why:
+///  A slow machine can be simulated by sleeping at one chosen step
+///  instead of loading the machine;
+///  with no delay variable set this returns at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function delayWatchStep(step: string): void {
+///   const delayMs = Number(process.env.FILE_ENFORCER_TEST_WATCH_DELAY_MS ?? 0);
+///   if (!process.env.FILE_ENFORCER_TEST_WATCH_TRACE && !delayMs) return;
+///   const occurrence = bump(pathCounts, step);
+///   if (process.env.FILE_ENFORCER_TEST_WATCH_TRACE) console.error(`watch step ${step} occurrence ${occurrence}`);
+///   if (step === process.env.FILE_ENFORCER_TEST_WATCH_DELAY_STEP
+///       && occurrence === Number(process.env.FILE_ENFORCER_TEST_WATCH_DELAY_OCCURRENCE ?? 1)) {
+///     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delayMs);
+///   }
+/// }
+/// ```
+pub(crate) fn delay_watch_step(step: &str) {
+    // What: Whether to print each watched step occurrence.
+    // Why: The trace names the occurrence the delay must select.
+    let trace = std::env::var_os("FILE_ENFORCER_TEST_WATCH_TRACE").is_some();
+    // What: Read which step and how long to hold it.
+    // Why: The command line hands the planted slow step to the test binary.
+    let configured_step = std::env::var("FILE_ENFORCER_TEST_WATCH_DELAY_STEP").ok();
+    let delay_ms = std::env::var("FILE_ENFORCER_TEST_WATCH_DELAY_MS")
+        .ok()
+        .and_then(|text| return text.parse::<u64>().ok())
+        .unwrap_or(0);
+    if !trace && (configured_step.is_none() || delay_ms == 0) {
+        return;
+    }
+    // What: Count this call for this step name.
+    // Why: One run can pass a step many times, and the delay belongs to one chosen pass.
+    let occurrence = {
+        let mut counts = match WATCH_STEP_COUNTS.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        let found = counts.iter_mut().find(|(name, _)| return name == step);
+        match found {
+            Some(entry) => {
+                entry.1 += 1;
+                entry.1
+            }
+            None => {
+                counts.push((step.to_string(), 1));
+                1
+            }
+        }
+    };
+    if trace {
+        eprintln!("watch step {step} occurrence {occurrence}");
+    }
+    if configured_step.as_deref() == Some(step) && delay_ms > 0 {
+        let configured_occurrence = std::env::var("FILE_ENFORCER_TEST_WATCH_DELAY_OCCURRENCE")
+            .ok()
+            .and_then(|text| return text.parse::<usize>().ok())
+            .unwrap_or(1);
+        if occurrence == configured_occurrence {
+            eprintln!("watch step {step} occurrence {occurrence} sleeping {delay_ms} ms");
+            std::thread::sleep(Duration::from_millis(delay_ms));
+        }
+    }
+}
