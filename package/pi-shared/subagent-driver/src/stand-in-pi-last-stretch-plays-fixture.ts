@@ -8,6 +8,7 @@
  @module
  */
 
+import { setTimeout as wait, } from 'node:timers/promises';
 import type { PiRecord, } from '../dist/final/node/index.mjs';
 import {
   scenario,
@@ -37,6 +38,41 @@ export const CUT_CALL_THEN_REPORTS_SCENARIO = 'cut-call-then-reports';
 export const CUT_CALL_THEN_SILENT_SCENARIO = 'cut-call-then-silent';
 
 /**
+ The scenario whose run hears the turn-cap steering message and then writes its report.
+ */
+export const HEARS_TURN_STRETCH_SCENARIO = 'hears-turn-stretch';
+
+/**
+ The scenario whose run writes its report and settles inside the turn cap's last stretch, before the driver looks.
+ */
+export const SETTLES_IN_THE_TURN_STRETCH_SCENARIO = 'settles-in-the-turn-stretch';
+
+/**
+ The scenario whose run reaches its turn cap with a call open, has it cut, and writes the report the cap asks for.
+ */
+export const REPORTS_AT_TURN_CAP_SCENARIO = 'reports-at-turn-cap';
+
+/**
+ The scenario whose run reaches its turn cap and stays silent to the report prompt.
+ */
+export const SILENT_AT_TURN_CAP_SCENARIO = 'silent-at-turn-cap';
+
+/**
+ The scenario whose run hears the turn-cap message first and the wall-clock message later.
+ */
+export const TURN_NOTICE_THEN_CLOCK_SCENARIO = 'turn-notice-then-clock';
+
+/**
+ The scenario whose run hears the wall-clock message first and the turn-cap message later.
+ */
+export const CLOCK_NOTICE_THEN_TURN_SCENARIO = 'clock-notice-then-turn';
+
+/**
+ The scenario whose run has no call open at the reserve and starts a long call just after it.
+ */
+export const LATE_CALL_AFTER_RESERVE_SCENARIO = 'late-call-after-reserve';
+
+/**
  The tool call the cut scenarios leave open.
  */
 const CUT_CALL_ID = 'call-cut-1';
@@ -45,6 +81,29 @@ const CUT_CALL_ID = 'call-cut-1';
  The command the open call runs, as a real long build was recorded in the measured runs.
  */
 const CUT_CALL_COMMAND = 'cargo build --release';
+
+/**
+ How many turns a turn-stretch stand-in writes before it waits for the steering message, six, which at a cap of eight leaves two
+ turns.
+ */
+const TURNS_BEFORE_THE_TURN_STRETCH = 6;
+
+/**
+ How many turns a turn-cap stand-in writes at once, four, which is the cap the cap scenarios pass.
+ */
+const TURNS_TO_THE_TURN_CAP = 4;
+
+/**
+ Milliseconds after the wall-clock steering message at which the late-call scenario starts its long call, so the reserve at two
+ seconds before a twelve-second wall clock has passed by the time the call opens.
+ */
+const LATE_CALL_DELAY_MILLISECONDS = 3_500;
+
+/**
+ Milliseconds the clock-first scenario waits before writing its turns, after a wall-clock steering message at seven seconds of a
+ twelve-second clock has gone.
+ */
+const CLOCK_FIRST_DELAY_MILLISECONDS = 7_500;
 
 /**
  Answers a prompt as Pi answers one queued into a running turn: the command is taken at once, and the turn goes on to its end.
@@ -150,6 +209,113 @@ export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean
    The message's text.
    */
   const message = ((typeof command.message) === 'string') ? command.message : '';
+  if (scenario === HEARS_TURN_STRETCH_SCENARIO) {
+    answer({ id, },);
+    if (seen.prompts === 1) {
+      emit({ type: 'agent_start', },);
+      for (let turn = 0; turn < TURNS_BEFORE_THE_TURN_STRETCH; turn += 1) {
+        emit({ type: 'turn_start', },);
+      }
+      return true;
+    }
+    await writeLogLine(`marker took ${message}`,);
+    finishRun('the report written after the turn notice',);
+    return true;
+  }
+  if (scenario === SETTLES_IN_THE_TURN_STRETCH_SCENARIO) {
+    answer({ id, },);
+    if (seen.prompts > 1) {
+      finishRun('an answer to a message nobody needed',);
+      return true;
+    }
+    emit({ type: 'agent_start', },);
+    for (let turn = 0; turn < TURNS_BEFORE_THE_TURN_STRETCH; turn += 1) {
+      emit({ type: 'turn_start', },);
+    }
+    finishRun('the report of a run that needs no notice',);
+    return true;
+  }
+  if (scenario === REPORTS_AT_TURN_CAP_SCENARIO) {
+    answer({ id, },);
+    if (seen.prompts === 1) {
+      emit({ type: 'agent_start', },);
+      for (let turn = 0; turn < TURNS_TO_THE_TURN_CAP; turn += 1) {
+        emit({ type: 'turn_start', },);
+      }
+      startTheOpenCall();
+      return true;
+    }
+    await writeLogLine(`marker took ${message}`,);
+    finishRun('the report written at the turn cap',);
+    return true;
+  }
+  if (scenario === SILENT_AT_TURN_CAP_SCENARIO) {
+    answer({ id, },);
+    if (seen.prompts === 1) {
+      emit({ type: 'agent_start', },);
+      for (let turn = 0; turn < TURNS_TO_THE_TURN_CAP; turn += 1) {
+        emit({ type: 'turn_start', },);
+      }
+      return true;
+    }
+    await writeLogLine(`marker took ${message}`,);
+    // The report prompt starts a turn that never replies, so the cap report wait's bound is what ends the run.
+    emit({ type: 'agent_start', },);
+    emit({ type: 'turn_start', },);
+    return true;
+  }
+  if (scenario === TURN_NOTICE_THEN_CLOCK_SCENARIO) {
+    answer({ id, },);
+    if (seen.prompts === 1) {
+      emit({ type: 'agent_start', },);
+      for (let turn = 0; turn < TURNS_BEFORE_THE_TURN_STRETCH; turn += 1) {
+        emit({ type: 'turn_start', },);
+      }
+      return true;
+    }
+    await writeLogLine(`marker took ${message}`,);
+    if (seen.prompts === 2) {
+      return true;
+    }
+    finishRun('the report written after both notices',);
+    return true;
+  }
+  if (scenario === CLOCK_NOTICE_THEN_TURN_SCENARIO) {
+    answer({ id, },);
+    if (seen.prompts === 1) {
+      emit({ type: 'agent_start', },);
+      void (async function writeTurnsLater(): Promise<void> {
+        await wait(CLOCK_FIRST_DELAY_MILLISECONDS,);
+        for (let turn = 0; turn < TURNS_BEFORE_THE_TURN_STRETCH; turn += 1) {
+          emit({ type: 'turn_start', },);
+        }
+      })();
+      return true;
+    }
+    await writeLogLine(`marker took ${message}`,);
+    if (seen.prompts === 2) {
+      return true;
+    }
+    finishRun('the report written after both notices',);
+    return true;
+  }
+  if (scenario === LATE_CALL_AFTER_RESERVE_SCENARIO) {
+    answer({ id, },);
+    if (seen.prompts === 1) {
+      emit({ type: 'agent_start', },);
+      emit({ type: 'turn_start', },);
+      return true;
+    }
+    if (seen.prompts === 2) {
+      await writeLogLine(`marker took ${message}`,);
+      await wait(LATE_CALL_DELAY_MILLISECONDS,);
+      startTheOpenCall();
+      return true;
+    }
+    await writeLogLine(`marker took ${message}`,);
+    finishRun('the report after the late call was cut',);
+    return true;
+  }
   if (scenario === REPORTS_AFTER_LAST_STRETCH_SCENARIO) {
     if (seen.prompts === 1) {
       answer({ id, },);
@@ -209,7 +375,12 @@ export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean
  ```
  */
 export async function playLastStretchAbort(command: PiRecord,): Promise<boolean> {
-  if ((scenario !== CUT_CALL_THEN_REPORTS_SCENARIO) && (scenario !== CUT_CALL_THEN_SILENT_SCENARIO)) {
+  if (
+    (scenario !== CUT_CALL_THEN_REPORTS_SCENARIO)
+      && (scenario !== CUT_CALL_THEN_SILENT_SCENARIO)
+      && (scenario !== REPORTS_AT_TURN_CAP_SCENARIO)
+      && (scenario !== LATE_CALL_AFTER_RESERVE_SCENARIO)
+  ) {
     return false;
   }
   // Pi's `abort` ends the open call and waits for the session to become idle before it answers.

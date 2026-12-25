@@ -20,6 +20,7 @@ import {
 import { constants as fileConstants, } from 'node:fs';
 import { join, } from 'node:path';
 
+import { aptGetUpdateArgumentsForUbuntuPackageLists, } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
 import { writeScript, } from './github-actions-step-fixture-process.ts';
 import { createStepFixture, type StepRun, } from './github-actions-step-fixture.ts';
@@ -339,7 +340,7 @@ await describe({
         const run = await runDesktop({ fixture, step: 'system-libraries', },);
         expect(run.status,).toBe(0,);
         const calls = await recordsOf(fixture, 'sudo',);
-        expect(calls[0],).toEqual(['apt-get', 'update',],);
+        expect(calls[0],).toEqual(['apt-get', ...aptGetUpdateArgumentsForUbuntuPackageLists(),],);
         expect(calls[1],).toEqual([
           'apt-get',
           'install',
