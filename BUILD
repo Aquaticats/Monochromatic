@@ -1547,6 +1547,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_cpu-temperature_cli",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_file-manager_app",
     sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
 )

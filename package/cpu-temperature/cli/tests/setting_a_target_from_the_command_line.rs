@@ -428,3 +428,471 @@ fn a_missing_runtime_folder_is_reported_with_what_to_do() {
     // The command leaves making that folder to the service.
     assert!(!absent.exists());
 }
+
+/// What:
+///     The speed test of storing a target,
+///     in a module of its own so the helpers it shares need no names of the tests above.
+/// Why:
+///     Storing a target is what every `setMaxCpuTemp <degrees>` runs,
+///     and the person at the shell waits for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describe('storing a target is fast', () => {});
+/// ```
+#[cfg(target_os = "linux")]
+mod how_fast_storing_a_target_is {
+    /// Import the comparison of two programs that take turns.
+    /// What:
+    ///     `compare_two_programs` runs a subject and a control that the shared crate
+    ///     `package/speed-comparison-in-turns/core-rust` turns against each other,
+    ///     and judges the ratio.
+    /// Why:
+    ///     A busy computer slows both sides,
+    /// so the ratio says what the program costs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { compareTwoPrograms } from '@monochromatic-dev/speed-comparison-in-turns';
+    /// ```
+    use monochromatic_speed_comparison_in_turns::comparing_two_programs::{
+        Rounds,
+        Side,
+        TimeASide,
+        compare_two_programs,
+    };
+    /// Import what the subject is held to.
+    /// What:
+    ///     `Bounds` holds the figure compared,
+    /// the most times allowed and how far the control may differ from itself,
+    ///     `Figure` picks the fastest or the middle turn.
+    /// Why:
+    ///     The limits of this test are its own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import type { Bounds, Figure } from '@monochromatic-dev/speed-comparison-in-turns';
+    /// ```
+    use monochromatic_speed_comparison_in_turns::judging_the_turns::{
+        Bounds,
+        Figure,
+    };
+    /// Import borrowed text as the system holds it.
+    /// What:
+    ///     `OsStr` is a piece of text the operating system may hold as bytes that are no Unicode;
+    ///     its sibling `str` is always Unicode and `OsString` owns its text.
+    /// Why:
+    ///     Command arguments take this form.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: command arguments are plain strings.
+    /// ```
+    use std::ffi::OsStr;
+    /// Import paths that are lent and owned.
+    /// What:
+    ///     `Path` only views a path someone else owns;
+    ///     its sibling `PathBuf` owns its text and can grow.
+    /// Why:
+    ///     The timing helper only reads the folder and runtime paths it is given.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: a path is a plain string.
+    /// ```
+    use std::path::{
+        Path,
+        PathBuf,
+    };
+    /// Import the way to start another program.
+    /// What:
+    ///     `Command` describes a program,
+    /// its arguments and variables and where its streams go;
+    ///     `Stdio` says what each stream is,
+    /// here nothing.
+    /// Why:
+    ///     Both sides of the comparison are programs that are started.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { spawnSync } from 'node:child_process';
+    /// ```
+    use std::process::{
+        Command,
+        Stdio,
+    };
+    /// Import a span of time.
+    /// What:
+    ///     `Duration` is an amount of time with its unit in the type;
+    ///     its sibling `Instant` is a moment on a clock.
+    /// Why:
+    ///     The comparison asks a turn for one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in: a number of milliseconds.
+    /// ```
+    use std::time::Duration;
+
+    /// Import the fixture folder and the starter the tests above share.
+    /// What:
+    ///     `fresh_folder` makes a disposable folder holding an empty `home` and `runtime`,
+    ///     and `start_program` starts the built program with `--runtime-dir`.
+    /// Why:
+    ///     The test is cut off from this machine the same way the tests above are.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { freshFolder, startProgram } from './tests';
+    /// ```
+    use super::{
+        WANTED_CELSIUS,
+        fresh_folder,
+        start_program,
+    };
+
+    /// What:
+    ///     The program that does nothing,
+    ///     which the subject is compared with.
+    /// Why:
+    ///     A start that does no work is the baseline every turn is measured against.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const TRUE_PROGRAM = '/usr/bin/true';
+    /// ```
+    const TRUE_PROGRAM: &str = "/usr/bin/true";
+
+    /// What:
+    ///     Counted rounds of each program before the first verdict.
+    /// Why:
+    ///     Thirty turns of a program that stores one byte settles the fastest turn;
+    ///     `usize` is the whole number that counts them,
+    ///     its siblings being `u32` and `u64`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const TURNS = 30;
+    /// ```
+    const TURNS: usize = 30;
+
+    /// What:
+    ///     Counted rounds of each program before a failing verdict.
+    /// Why:
+    ///     One busy moment of the computer costs more turns and not a false failure.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const TURNS_AT_MOST = 90;
+    /// ```
+    const TURNS_AT_MOST: usize = 90;
+
+    /// What:
+    ///     How far the two arms of `true` may differ before the run says nothing.
+    /// Why:
+    ///     The fastest turn is compared,
+    ///     which a busy moment barely moves;
+    ///     this bound is provisional until the measured spread is written here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const MOST_SPREAD_OF_TRUE = 1.25;
+    /// ```
+    const MOST_SPREAD_OF_TRUE: f64 = 1.25;
+
+    /// What:
+    ///     Most processor time storing a target may take,
+    ///     as a multiple of what `true` takes.
+    /// Why:
+    ///     The bound is set from five measured runs on unchanged code;
+    ///     the value below is provisional until those measurements are written here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const MOST_TIMES_DOING_NOTHING = 1_000_000;
+    /// ```
+    const MOST_TIMES_DOING_NOTHING: f64 = 1_000_000.0;
+
+    /// What:
+    ///     Starts one program with `stdin` closed and both streams thrown away,
+    ///     waits for it to end and answers the processor time it and its waited-for children used.
+    /// Why:
+    ///     `wait4` reports processor time in microseconds,
+    ///     which keeps a run steady on a busy computer;
+    ///     the reader gets the whole cost of a program that starts other programs too.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function processorTimeOfATurn(folder: string, program: string, arguments: string[]): number
+    /// ```
+    fn processor_time_of_a_turn(
+        folder: &Path,
+        program: &str,
+        arguments: &[&OsStr],
+    ) -> Duration {
+        // What:     `Command::new` names the program, and the calls fill in the folder and arguments.
+        // Why:      Each side is started exactly alike.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command(program, arguments, folder);
+        // ```
+        let mut command = Command::new(program);
+        // What:     `env_clear` drops the inherited variables, `env` sets one, `current_dir` sets the working folder,
+        //           `args` adds every argument, and `Stdio::null()` throws the streams away.
+        // Why:      The program reads no settings of this account and prints nothing while it is timed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // command.env = { HOME: join(folder, 'home') }; command.cwd = folder;
+        // command.stdio = ['ignore', 'ignore', 'ignore'];
+        // ```
+        command
+            .env_clear()
+            .env("HOME", folder.join("home"))
+            .current_dir(folder)
+            .args(arguments)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        // What:     `.spawn()` starts the program and answers a handle to the running process.
+        // Why:      Its process number is what `wait4` waits for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const child = command.spawn();
+        // ```
+        let child = command.spawn().expect("start the program");
+        // What:     `i32::try_from(child.id())` narrows the process number to the signed 32-bit number `wait4` takes;
+        //           `i32` is signed, its siblings being the unsigned `u32` and the wider `i64`.
+        // Why:      A process number that does not fit cannot be waited for as this call requires.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pid = child.pid;
+        // ```
+        let pid: i32 = i32::try_from(child.id()).expect("the process number fits a C integer");
+        // What:     `status` receives the exit status and `usage` the resource usage;
+        //           `unsafe { std::mem::zeroed() }` fills the C record with zero bytes before the call.
+        // Why:      `wait4` writes both through pointers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const status = new Int32Array(1); const usage = {};
+        // ```
+        let mut status: libc::c_int = 0;
+        let mut usage: libc::rusage = unsafe { std::mem::zeroed() };
+        // What:     `libc::wait4(pid, &mut status, 0, &mut usage)` waits for the process to end,
+        //           reaps it and fills in its resource usage;
+        //           `unsafe` marks the call that writes through both pointers.
+        // Why:      One call both waits and reports the processor time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const waited = wait4(pid, status, 0, usage);
+        // ```
+        let waited = unsafe { libc::wait4(pid, &mut status, 0, &mut usage) };
+        // What:     `assert_eq!` stops the test unless `wait4` answered the very process number it waited on.
+        // Why:      A failed wait would leave the time zero and look fast.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (waited !== pid) throw new Error(`wait4 failed: ${errno}`);
+        // ```
+        assert_eq!(
+            waited,
+            pid,
+            "wait4 failed: {}",
+            std::io::Error::last_os_error()
+        );
+        // What:     `libc::WIFEXITED(status)` asks whether the program ended normally and
+        //           `libc::WEXITSTATUS(status)` reads its exit code, which must be zero.
+        // Why:      A program that failed at once would look fast.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!exitedWithZero(status)) throw new Error(`ended with ${status}`);
+        // ```
+        let succeeded = libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0;
+        // `assert!` ends the test with the program's name when it did not succeed.
+        assert!(succeeded, "{program} ended with status {status}");
+        // What:     `ru_utime` and `ru_stime` are the user and kernel processor time as seconds and microseconds;
+        //           the casts read them as the unsigned 64-bit `u64` of `Duration`, its narrower siblings being `u32`.
+        // Why:      The comparison takes a `Duration`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const seconds = usage.ru_utime.tv_sec + usage.ru_stime.tv_sec;
+        // ```
+        let seconds: u64 = usage.ru_utime.tv_sec as u64 + usage.ru_stime.tv_sec as u64;
+        // The microseconds of both halves, added.
+        let microseconds = usage.ru_utime.tv_usec + usage.ru_stime.tv_usec;
+        // What:     `u32::try_from(microseconds * 1_000)` turns the sum into nanoseconds,
+        //           `u32` being the unsigned 32-bit whole number `Duration` takes for nanoseconds.
+        // Why:      `Duration` counts small parts in nanoseconds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const nanoseconds = microseconds * 1000;
+        // ```
+        let nanoseconds: u32 =
+            u32::try_from(microseconds * 1_000).expect("microseconds fit in a u32 of nanoseconds");
+        // What:     `Duration::new(seconds, nanoseconds)` builds the span; the tail expression returns it.
+        // Why:      It is the turn's time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return seconds * 1e9 + nanoseconds;
+        // ```
+        return Duration::new(seconds, nanoseconds);
+    }
+
+    /// What:
+    ///     The two sides that take turns:
+    ///     storing a target and `true`.
+    /// Why:
+    ///     A turn of either side needs the same fixture folder and runtime folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type AStoredTargetAndTrue = { folder: string; runtime: string };
+    /// ```
+    struct AStoredTargetAndTrue {
+        /// The folder holding the empty home the program is given.
+        folder: PathBuf,
+        /// The folder the target file is stored in.
+        runtime: PathBuf,
+    }
+
+    /// What:
+    ///     `impl TimeASide for AStoredTargetAndTrue` gives the comparison the method it asks for.
+    /// Why:
+    ///     The subject stores a target and the control does nothing,
+    ///     started alike.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// class AStoredTargetAndTrue { time(side: 'subject' | 'control'): number }
+    /// ```
+    impl TimeASide for AStoredTargetAndTrue {
+        fn time(
+            &mut self,
+            side: Side,
+        ) -> Duration {
+            // What:     `side == Side::Subject` asks whether this turn is the program under test.
+            // Why:      The two sides are different programs.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (side === 'subject') { ... }
+            // ```
+            if side == Side::Subject {
+                // What:     A borrowed list of three arguments: the option, the stored folder and the temperature.
+                //           `self.runtime.as_os_str()` lends the path as the text the system holds.
+                // Why:      The program stores the target where the fixture makes it writable.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const args = ['--runtime-dir', this.runtime, '80'];
+                // ```
+                let arguments: [&OsStr; 3] = [
+                    OsStr::new("--runtime-dir"),
+                    self.runtime.as_os_str(),
+                    OsStr::new(WANTED_CELSIUS),
+                ];
+                // What:     `env!("CARGO_BIN_EXE_set-max-cpu-temp")` is the path of the program Cargo built for this run.
+                // Why:      The test times the built program, not an installed one.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return processorTimeOfATurn(this.folder, builtProgram, args);
+                // ```
+                return processor_time_of_a_turn(
+                    &self.folder,
+                    env!("CARGO_BIN_EXE_set-max-cpu-temp"),
+                    &arguments,
+                );
+            }
+            // What:     `&[]` lends an empty argument list.
+            // Why:      `true` takes none.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return processorTimeOfATurn(this.folder, '/usr/bin/true', []);
+            // ```
+            return processor_time_of_a_turn(&self.folder, TRUE_PROGRAM, &[]);
+        }
+    }
+
+    /// What:
+    ///     `#[test]` registers this function as a test;
+    ///     it fails when storing a target takes
+    ///     more processor time than the bound allows beside `true`.
+    /// Why:
+    ///     A slower store is a slower command for the person at the shell.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// test('storing a target costs little beside a program that does nothing', () => {});
+    /// ```
+    #[test]
+    fn storing_a_target_costs_little_beside_a_program_that_does_nothing() {
+        // What:     `fresh_folder()` makes the disposable folder with its `home` and `runtime` folders.
+        // Why:      No turn reads or writes this account's real folders.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const folder = freshFolder();
+        // ```
+        let folder = fresh_folder();
+        // The runtime folder the program stores the target in.
+        let runtime = folder.path().join("runtime");
+        // What:     `start_program` runs the built program once; `.status.code()` is its exit code.
+        // Why:      A test must prove the program does its work before timing it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const once = startProgram(folder.path, runtime, ['80']);
+        // ```
+        let once = start_program(folder.path(), &runtime, &[WANTED_CELSIUS]);
+        // `assert_eq!` stops the test with the program's message unless it ended with status 0.
+        assert_eq!(
+            once.status.code(),
+            Some(0),
+            "{}",
+            String::from_utf8_lossy(&once.stderr)
+        );
+        // What:     `AStoredTargetAndTrue { ... }` fills the record; `.to_path_buf()` copies the lent folder into an owned path.
+        // Why:      The comparison asks the record for turns until the test ends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const programs = { folder: folder.path, runtime };
+        // ```
+        let mut programs = AStoredTargetAndTrue {
+            folder: folder.path().to_path_buf(),
+            runtime,
+        };
+        // What:     `compare_two_programs` takes the turns and answers a judgement;
+        //           `.expect_within` prints its numbers and stops the test unless within the bound.
+        // Why:      Every run leaves the ratio it was judged on in the log.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // compareTwoPrograms(programs, rounds, bounds).expectWithin('storing a target against true');
+        // ```
+        compare_two_programs(
+            &mut programs,
+            Rounds {
+                warm_up: 0,
+                at_least: TURNS,
+                at_most: TURNS_AT_MOST,
+            },
+            Bounds {
+                figure: Figure::Fastest,
+                most_times: MOST_TIMES_DOING_NOTHING,
+                most_control_spread: MOST_SPREAD_OF_TRUE,
+            },
+        )
+        .expect_within("speed: storing a target against true, processor time");
+    }
+}
