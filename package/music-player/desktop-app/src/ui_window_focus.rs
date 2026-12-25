@@ -192,7 +192,7 @@ fn focus_window_now(window: &winit::window::Window) {
 fn activate_stored_token(window: &winit::window::Window) -> Result<(), String> {
     // `take` leaves `None` in the slot while borrowing the token for this call.
     let token: String = TOKEN_FOR_ACTIVATION
-        .with(|slot| slot.borrow_mut().take())
+        .with(|slot| return slot.borrow_mut().take())
         .unwrap_or_default();
     return crate::wayland_activation::activate_standing_window(window, &token);
 }

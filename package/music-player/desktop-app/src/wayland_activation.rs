@@ -60,7 +60,6 @@ use wayland_backend::client::{
 /// Import the Wayland client protocol helpers.
 /// What:
 ///     `Connection` is one client connection to a compositor;
-///     `EventQueue` holds events of a set of objects;
 ///     `Dispatch` receives those events;
 ///     `Proxy` is implemented by every protocol object;
 ///     `QueueHandle` names the queue events go to;
@@ -78,7 +77,6 @@ use wayland_backend::client::{
 use wayland_client::{
     Connection,
     Dispatch,
-    EventQueue,
     Proxy,
     QueueHandle,
     globals::{
@@ -240,7 +238,7 @@ pub(crate) fn activate_standing_window(
         // ```
         window
             .display_handle()
-            .map_err(|error| error.to_string())?
+            .map_err(|error| return error.to_string())?
             .as_raw(),
         // What:     `window.window_handle()` hands the window handle; `.as_raw()` views it as the raw enum.
         // Why:      The Wayland surface pointer is the second field of the pair.
@@ -251,7 +249,7 @@ pub(crate) fn activate_standing_window(
         // ```
         window
             .window_handle()
-            .map_err(|error| error.to_string())?
+            .map_err(|error| return error.to_string())?
             .as_raw(),
     ) else {
         // What:     `return Err("window is not on Wayland".to_string());` leaves with an owned error text.
@@ -291,7 +289,7 @@ pub(crate) fn activate_standing_window(
     // const { globals, queue } = registryQueueInit(connection);
     // ```
     let (globals, queue) =
-        registry_queue_init::<QueueState>(&connection).map_err(|error| error.to_string())?;
+        registry_queue_init::<QueueState>(&connection).map_err(|error| return error.to_string())?;
     // What:     `queue.handle()` borrows the queue's handle.
     // Why:      `globals.bind` needs the queue handle that receives the new object's events.
     //
@@ -310,7 +308,7 @@ pub(crate) fn activate_standing_window(
     // ```
     let activation = globals
         .bind::<XdgActivationV1, _, _>(&queue_handle, 1..=1, ())
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| return error.to_string())?;
 
     // What:     `unsafe { ObjectId::from_ptr(WlSurface::interface(), handle.surface.as_ptr().cast()) }`
     //           names the existing one-wayland-object identity of winit's surface from its pointer.
@@ -322,7 +320,7 @@ pub(crate) fn activate_standing_window(
     // const id = ObjectId.fromPtr(WlSurface.interface, handle.surface);
     // ```
     let id = unsafe { ObjectId::from_ptr(WlSurface::interface(), handle.surface.as_ptr().cast()) }
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| return error.to_string())?;
     // What:     `WlSurface::from_id(&connection, id)` wraps that id into a `wl_surface` proxy.
     // Why:      `activate` takes a proxy surface.
     //
@@ -330,7 +328,7 @@ pub(crate) fn activate_standing_window(
     // ```ts
     // const surface = WlSurface.fromId(connection, id);
     // ```
-    let surface = WlSurface::from_id(&connection, id).map_err(|error| error.to_string())?;
+    let surface = WlSurface::from_id(&connection, id).map_err(|error| return error.to_string())?;
 
     // What:     `activation.activate(token.to_string(), &surface)` sends the activation request.
     //           `.to_string()` copies the borrowed token into the owned string the protocol takes;
@@ -349,5 +347,5 @@ pub(crate) fn activate_standing_window(
     // ```ts
     // connection.flush();
     // ```
-    return connection.flush().map_err(|error| error.to_string());
+    return connection.flush().map_err(|error| return error.to_string());
 }

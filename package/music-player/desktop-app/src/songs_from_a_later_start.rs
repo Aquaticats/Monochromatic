@@ -91,10 +91,9 @@ use music_player::engine::CommandSender;
 /// ```
 use music_player::session::Session;
 
-/// Import Slint's weak window handle and component trait.
+/// Import Slint's weak window handle.
 /// What:
-///     `slint::Weak<AppWindow>` is a reference to the window that does not keep it alive;
-///     `ComponentHandle` gives the window handle its `as_weak` and event-loop delivery methods.
+///     `slint::Weak<AppWindow>` is a reference to the window that does not keep it alive.
 /// Why:
 ///     The bus callback runs on zbus's helper thread,
 ///     and bringing the window forward must happen on the window's own thread.
@@ -103,10 +102,7 @@ use music_player::session::Session;
 /// ```ts
 /// import { Weak } from 'slint';
 /// ```
-use slint::{
-    ComponentHandle,
-    Weak,
-};
+use slint::Weak;
 /// Import the desktop window type.
 /// What:
 ///     `AppWindow` is Slint's generated window handle;
