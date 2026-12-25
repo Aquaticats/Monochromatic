@@ -2606,7 +2606,12 @@ async function computeSsh({
        */
       const chunks: Buffer[] = [];
       for await (const chunk of process.stdin) {
-        chunks.push(Buffer.from(chunk as Uint8Array,),);
+        if (chunk instanceof Uint8Array)
+          chunks.push(Buffer.from(chunk,),);
+        else if (typeof chunk === 'string')
+          chunks.push(Buffer.from(chunk,),);
+        else
+          throw new Error('standard input carried a value that is no bytes and no text',);
       }
       await answerStandInGuestCommand({
         command,

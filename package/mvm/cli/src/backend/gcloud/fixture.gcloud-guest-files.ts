@@ -264,7 +264,7 @@ export async function prepareStandInGuest({
       },),
   ],);
   /**
-   The guest's closed folder.
+   The login account's home on the guest.
    */
   await mkdir(
     join(
@@ -274,6 +274,9 @@ export async function prepareStandInGuest({
     ),
     { recursive: true, },
   );
+  /**
+   The guest's closed folder.
+   */
   const root = join(
     folder,
     'root',
@@ -457,7 +460,7 @@ export async function answerStandInGuestPush({
    Path asked for, after the colon that ends the machine's name.
    */
   const guestPath = destination.slice(destination.indexOf(':',) + 1,);
-  if (guestPath.startsWith(GUEST_ROOT_PREFIX,)) {
+  if (guestPath.startsWith(GUEST_ROOT_PREFIX,) && (!guestPath.startsWith(`${folder}/`,))) {
     process.stderr
       .write(`scp: dest open "${guestPath}": Permission denied\n`,);
     process.exitCode = 1;
