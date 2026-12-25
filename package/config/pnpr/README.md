@@ -120,45 +120,54 @@ so it never publishes itself.
 ## Publishing
 
 `.github/workflows/pnpr-publish.yml` publishes every configured version pnpr lacks,
-on pushes to `main` that change a manifest,
-`config.yaml`,
-the publish programs,
-or the workflow.
+once the push checks passed its type check and tests at a commit of `main`
+([decision](../../../doc/decision/a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md)).
+`.github/workflows/push-checks.yml` starts it for every push to `main`:
+after the package tests,
+or,
+when the push also ran a check of a package those tests leave to others
+(`logger-core`,
+`upstream-fork-p-map`,
+`toml-edit-core`,
+`env-local-json-core`),
+after the jobs of those checks.
 An enabled `mono/changed-package-version-bump` policy writes raised versions into registry package manifests on `main`,
-which triggers this same workflow,
 so no separate automatic-version path is needed.
-The concurrency group keeps one publish running and lets a newer push replace an older queued run;
-the latest run reads every manifest and publishes every missing version.
+The concurrency group keeps one publish running and lets a newer one replace an older queued run;
+each run compares its whole commit with the registry,
+so a version a replaced run never published comes with the next.
 
 The workflow has three jobs.
 Only the last one may ask GitHub for an ID token.
 
-1.  `plan` runs `src/plan-publish.ts`:
-    it reads the trusted names from `config.yaml` and each package's published versions anonymously,
-    and passes on the versions the registry lacks.
-2.  `test`,
-    in as many shards as the push checks would size for those packages,
-    runs `package/monorepo-task/core-exec/src/ci-pnpr-publish-package-tests.ts`
-    (see "Tests before upload") and hands on one tarball per green package with its results.
+1.  `plan` picks the push checks run and checks its commit out,
+    reads from the run's record steps what passed
+    (`package/monorepo-task/core-exec/src/ci-push-checks-passed-packages.ts`),
+    and runs `src/plan-publish.ts`,
+    which reads the trusted names from `config.yaml` and each package's published versions anonymously,
+    and marks every missing version clear,
+    held or waiting.
+2.  `pack` builds and packs the clear ones at that commit.
 3.  `publish` installs only this package's dependencies,
     builds nothing,
-    and runs `src/publish-tested-versions.ts`:
-    it probes each green package name in the running registry before any upload
+    and runs `src/publish-packed-versions.ts`:
+    it probes each package name with a tarball in the running registry before any upload
     (a malformed publish body with a workload credential answers HTTP 400 for a name the loaded
     `config.yaml` trusts and HTTP 403 for one it does not;
     a refused name is reported first,
     the other versions publish,
     and the refused name is retried until the redeploy window closes;
     a dry run has no credential and skips the probe),
-    then uploads the tested tarballs in dependency order with a fresh OIDC workload token each,
+    then uploads the tarballs in dependency order with a fresh OIDC workload token each,
     moving `latest` only forward (older versions get `backfill`).
 
-`src/pack-tested-package.ts` packs one package for a `test` shard.
-It first builds it (`pants --no-pantsd export-codegen //<dir>:build` when the committed `BUILD` declares `build`;
+`src/pack-planned-versions.ts` builds and packs each clear version,
+one after another.
+It builds a package first
+(`pants --no-pantsd export-codegen //<dir>:build` when the committed `BUILD` declares `build`;
 the `BUILD` file is read as Starlark to decide that,
 so a package whose `BUILD` does not parse fails with a diagnostic instead of publishing a tarball without its `dist`,
-as does a package whose manifest points at built files while `BUILD` declares no build target),
-unless the package's tests already built it by that target.
+as does a package whose manifest points at built files while `BUILD` declares no build target).
 It packs with pnpm,
 rewrites the packed manifest
 (refusing when every command in `bin` names TypeScript source and none would remain,
@@ -190,28 +199,47 @@ imports each runtime export subpath,
 and runs each bin with `--help`,
 so a tarball that cannot be consumed from outside the workspace fails before upload.
 
-Run a named subset from **Actions**,
+## Publishing by hand
+
+Run the workflow from **Actions**,
 **pnpr-publish**,
 **Run workflow**,
-with a comma-separated **only** input.
-Its `rebuild_check` input runs the same three jobs against an empty disposable registry;
-the last one then only says what it would upload.
+or from a terminal:
 
-Locally,
-the three programs run one after another from the repository root,
+```sh
+# package/config/pnpr/README.md
+# The newest finished push checks run of main decides what publishes.
+gh workflow run pnpr-publish.yml --ref main
+# Only some packages.
+gh workflow run pnpr-publish.yml --ref main --raw-field only=@monochromatic-dev/or-throw-core
+# One commit of main, by its push checks run.
+gh workflow run pnpr-publish.yml --ref main --raw-field commit=<commit>
+```
+
+Nothing publishes a version the push checks failed:
+fix it,
+and the next run publishes it.
+The `rebuild_check` input runs the same three jobs against an empty disposable registry:
+the pack job builds every configured package and the publish job only says what it would upload.
+
+On one machine,
+in a checkout of the commit a run tested,
+the same programs run one after another from the repository root,
 and `PNPR_REGISTRY_ORIGIN`
 and `PNPR_PUBLISH_ONLY` point the plan at a test registry or a few names:
 
 ```sh
 # package/config/pnpr/README.md
-# Prints packages=... and plan=...
-PNPR_PUBLISH_ONLY=@monochromatic-dev/or-throw-core node package/config/pnpr/src/plan-publish.ts
-# PACKAGES is the printed packages value
-PACKAGES='package/or-throw/core' TESTED_DIRECTORY="$HOME/temp/agent/pnpr-tested" \
-  node package/monorepo-task/core-exec/src/ci-pnpr-publish-package-tests.ts
+GITHUB_REPOSITORY=Aquaticats/Monochromatic CHECKS_RUN_ID=<run> RESULTS_FILE="$HOME/temp/agent/pnpr-results.json" \
+  node package/monorepo-task/core-exec/src/ci-push-checks-passed-packages.ts
+# Prints plan=... and pack=...
+PNPR_RESULTS_FILE="$HOME/temp/agent/pnpr-results.json" node package/config/pnpr/src/plan-publish.ts
+# PNPR_PACK is the printed pack value
+PNPR_PACK='package/or-throw/core' PNPR_PACKED_DIRECTORY="$HOME/temp/agent/pnpr-packed" \
+  node package/config/pnpr/src/pack-planned-versions.ts
 # PNPR_PLAN is the printed plan value; --dry-run uploads nothing
-PNPR_PLAN='[...]' PNPR_TESTED_DIRECTORY="$HOME/temp/agent/pnpr-tested" \
-  node package/config/pnpr/src/publish-tested-versions.ts --dry-run
+PNPR_PLAN='[...]' PNPR_PACKED_DIRECTORY="$HOME/temp/agent/pnpr-packed" \
+  node package/config/pnpr/src/publish-packed-versions.ts --dry-run
 ```
 
 `PNPR_PUBLISH_TOKEN` is read from the environment or the repository's encrypted `.env.local.json`
@@ -240,56 +268,36 @@ inspect and smoke invocations ran for `fs-path/core`;
 the npm publish line was not run,
 because it publishes.
 
-## Tests before upload
+## What may publish
 
-A version is uploaded only from a tarball a `test` shard reported green.
-Only packages about to be published are tested,
-and they are tested as a push to `main` tests them:
-the shard calls the push checks' own `testPackages`,
-so the builds are the same,
-the type check runs before `test.unit`,
-and what each package needs of the runner comes from
-`package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts`.
-A publish differs from a push in these ways.
+A check passed at a commit when its run holds the check's record step,
+or a carried pass that names that commit.
+A package publishes when every check that runs its type check or unit tests passed there:
+the package tests record,
+and for a package whose tasks that check leaves to others,
+the checks that run them.
+A package with neither task is published with a warning starting `<package name>: untested:`;
+so is one with only a type check,
+or one `unit_test_exempt_packages.json` excuses from unit tests.
 
--   It also runs the tests a push leaves to another of its checks
-    (`env-local-json-core`,
-    `logger-core`,
-    `toml-edit-core`,
-    `upstream-fork-p-map`).
--   A package with neither a type check nor a unit test task is packed and published,
-    with a warning starting `<package name>: untested:`.
-    So is a package with only a type check,
-    or whose test task runs no test file.
--   The tarball is packed after the builds and before the tests.
-    A test task may build its package again before it runs,
-    and not every build writes the same bytes twice,
-    so a package whose test run left other built files is packed again from those files,
-    with a warning naming them.
-    Nothing tells a test that writes into its own `dist` apart from such a build.
-
-A package whose build,
-type check,
-tests
-or packing fails is not published.
-Neither is any planned package depending on it through `dependencies`,
-`peerDependencies`
-or `optionalDependencies`:
-`pnpm pack` writes the dependency's new version into the dependent's manifest,
-and the registry would not have it.
-Every other package still publishes,
-and the run ends red,
-naming each held-back package and the lines that say what failed.
-A shard holds back the packages it does not reach within `START_LIMIT_MINUTES`,
-and a shard that dies holds back all of its own.
-
-The next run publishes a held-back version once its tests pass.
-A push starts a run only when it changes a manifest,
-`config.yaml`,
-the publish programs
-or the workflow;
-after a fix that changes none of these,
-start the workflow by hand.
+-   A package the push checks failed,
+    or that cannot be built and packed,
+    is held back,
+    with every planned package depending on it through `dependencies`,
+    `peerDependencies`
+    or `optionalDependencies`:
+    `pnpm pack` writes the dependency's new version into the dependent's manifest,
+    and the registry would not have it.
+    Every other package publishes,
+    and the run ends red,
+    naming each held-back package and why.
+-   A package with no passed result yet,
+    because a check or a shard of the package tests did not finish,
+    waits,
+    as do the packages that wait only on it.
+    A warning names them,
+    they do not turn the run red,
+    and a later run publishes them.
 
 ## Pants task environment declarations
 
