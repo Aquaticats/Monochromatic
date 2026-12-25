@@ -776,7 +776,15 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
     client.set_read_limit(DEADLINE).expect("limit each read");
     let request = Request {
         build_id: BUILD_ID.into(),
-        desktop_session: socket_dir.path().join(display_name).into_os_string(),
+        // The server's session is the display's socket and the home `disposable_compositor` gives it; every other
+        // variable (`_`) is not set (`None`).
+        desktop_session: browser_selector_shared_by_client_and_server::desktop_session::desktop_session_named_by(|name| {
+            return match name {
+                "WAYLAND_DISPLAY" => Some(socket_dir.path().join(display_name).into()),
+                "HOME" => Some(run_dir.join("home").into()),
+                _ => None,
+            };
+        }),
         focus_permission: Default::default(),
         current_folder: run_dir.clone().into_os_string(),
         arguments: vec![TARGET_URL.into()],

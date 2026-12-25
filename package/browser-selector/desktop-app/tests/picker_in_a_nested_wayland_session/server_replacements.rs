@@ -37,6 +37,17 @@ use crate::running_client::CLIENT_PROGRAM;
 /// import { writeProgram } from './fixtures.ts';
 /// ```
 use crate::fixtures::write_program;
+/// The name of a server's desktop session.
+/// What:
+///     `desktop_session` names it from the display's socket and the server's home.
+/// Why:
+///     The request this file sends itself has to name the older server's session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { desktopSession } from './fixtures.ts';
+/// ```
+use crate::fixtures::desktop_session;
 /// Wait for a condition that no window shows.
 /// What:
 ///     `wait_without_a_session` asks a closure until it answers true,
@@ -326,7 +337,7 @@ fn a_server_of_another_build_is_replaced_and_the_link_still_gets_its_window() {
     // The control: the copy serves a request of the changed identity, so it is a server of another build.
     let request = Request {
         build_id: identity.into_bytes(),
-        desktop_session: desk.hosting.runtime.join(&desk.display).into_os_string(),
+        desktop_session: desktop_session(&desk.hosting.runtime.join(&desk.display), &desk.hosting.folder.home()),
         focus_permission: Default::default(),
         current_folder: desk.hosting.folder.home().into_os_string(),
         arguments: vec!["https://example.test/open-on-the-older".into()],

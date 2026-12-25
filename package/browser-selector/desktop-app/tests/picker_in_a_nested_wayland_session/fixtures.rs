@@ -227,3 +227,35 @@ pub fn make(home: &Path) -> Fixtures {
         helium_data,
     };
 }
+
+/// What:
+///     The name a client or a server gives its desktop session,
+///     when it draws on the Wayland socket `socket` and has `home` as its home and no other folder variables.
+/// Why:
+///     A test that sends a request itself has to name the server's session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const desktopSession = (socket: string, home: string) =>
+///   desktopSessionNamedBy((name) => ({ WAYLAND_DISPLAY: socket, HOME: home })[name]);
+/// ```
+pub fn desktop_session(
+    socket: &Path,
+    home: &Path,
+) -> std::ffi::OsString {
+    // What:     `match name { ... }` picks by the variable's name; `_` is every other one, and `None` is "not
+    //           set". `.into()` converts the path to the text of a variable.
+    // Why:      The session's rules read the variables they know by name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return desktopSessionNamedBy((name) => ...);
+    // ```
+    return browser_selector_shared_by_client_and_server::desktop_session::desktop_session_named_by(|name| {
+        return match name {
+            "WAYLAND_DISPLAY" => Some(socket.into()),
+            "HOME" => Some(home.into()),
+            _ => None,
+        };
+    });
+}

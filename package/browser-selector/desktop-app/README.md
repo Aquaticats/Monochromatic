@@ -45,7 +45,11 @@ in its own place,
 and says why in one line on standard error,
 when:
 
-- the server shows its windows in another desktop session;
+- the server belongs to another desktop session:
+  another display,
+  or a home,
+  settings or data folder of its own,
+  and with it other browsers and profiles;
 - the server on the address belongs to another user;
 - no server can be started,
   or a started one does not answer within 10 seconds;

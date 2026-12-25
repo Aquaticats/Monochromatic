@@ -695,7 +695,7 @@ impl RunningServer {
         current_folder: &Path,
         arguments: &[&str],
     ) -> Request {
-        // The desktop session is the full path of the display's socket.
+        // The desktop session is the display's socket and the server's home.
         let display = self.display();
         // What:     `.into()` converts to the field's type and `.iter().map(OsString::from).collect()` turns each
         //           argument into operating system text.
@@ -707,7 +707,7 @@ impl RunningServer {
         // ```
         return Request {
             build_id: BUILD_ID.into(),
-            desktop_session: self.runtime.join(&display).into_os_string(),
+            desktop_session: fixtures::desktop_session(&self.runtime.join(&display), &self.folder.home()),
             focus_permission: OsString::new(),
             current_folder: current_folder.into(),
             arguments: arguments.iter().map(OsString::from).collect(),
