@@ -250,7 +250,7 @@ export async function createStepFixture(): Promise<StepFixture> {
       const packed = top === '' ? Object.keys(members,) : [top,];
       // bun and dprint publish zip files; every other tool publishes a tar file.
       await collect({
-        command: name.endsWith('.zip',)
+        command: compression === 'zip'
           ? [
             'zip',
             '--quiet',
@@ -269,7 +269,7 @@ export async function createStepFixture(): Promise<StepFixture> {
             ...packed,
           ],
         env: { PATH: '/usr/bin:/bin', },
-        cwd: name.endsWith('.zip',) ? staging : root,
+        cwd: compression === 'zip' ? staging : root,
       },);
       return {
         path,
