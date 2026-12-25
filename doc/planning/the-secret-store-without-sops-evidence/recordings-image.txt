@@ -1,4 +1,4 @@
 FROM localhost/monochromatic/terminal-recording:latest
 USER root
-RUN pacman --sync --refresh --sysupgrade --noconfirm --needed github-cli hcloud opentofu python openssl sudo procps-ng util-linux
-RUN H="$(openssl passwd -6 my-password)"; grep -v '^recorder:' /etc/shadow > /root/shadow; echo "recorder:$H:20000:0:99999:7:::" >> /root/shadow; cat /root/shadow > /etc/shadow; rm /root/shadow; sed -i 's/^recorder:[^:]*:/recorder:x:/' /etc/passwd; grep -c '^recorder:.6' /etc/shadow; printf 'Defaults lecture=never\nDefaults secure_path=/usr/local/bin:/usr/bin\nrecorder ALL=(ALL) ALL\n' > /etc/sudoers.d/recording; chmod 440 /etc/sudoers.d/recording; ls /etc/sudoers.d
+RUN pacman --sync --refresh --sysupgrade --noconfirm --needed github-cli hcloud opentofu python python-requests openssl sudo procps-ng util-linux
+RUN H="$(openssl passwd -6 my-password)"; echo 'you:x:1001:1001::/home/you:/bin/bash' >> /etc/passwd; echo 'you:x:1001:' >> /etc/group; echo "you:$H:20000:0:99999:7:::" >> /etc/shadow; mkdir -p /home/you; chown 1001:1001 /home/you; printf 'Defaults lecture=never\nDefaults secure_path=/usr/local/bin:/usr/bin\nyou ALL=(ALL) ALL\n' > /etc/sudoers.d/recording; chmod 440 /etc/sudoers.d/recording

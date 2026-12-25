@@ -226,6 +226,7 @@ fn quiet(
         title: title.to_string(),
         body: body.to_string(),
         urgency: Urgency::Low,
+        channel: None,
         sound: Sound::Silent,
         lifetime: Lifetime::UntilWithdrawn,
         buttons: Vec::new(),

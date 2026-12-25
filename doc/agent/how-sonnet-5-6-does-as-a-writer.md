@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### What the Android app held for every song beside its list, 2026-12-24
+
+- **Asked:**
+  about eight places,
+  each with a copy or an object of its own.
+- **Time:**
+  about 73 minutes for the second half,
+  140 tool calls,
+  a history of 99,000 tokens.
+- **Done:**
+  it took a start from 1,215 bytes a song to 138,
+  kept a control for almost every place,
+  and put its numbers beside the older ones in the plan.
+- **Report against diff:**
+  it says plainly that the passing peaks were not met and why.
+- **Found by the session:**
+  two comments that said something false,
+  mended by the session.
+- **Rounds:**
+  one,
+  and it stayed small.
+
 ### A quick quit that lost the place, 2026-12-24
 
 - **Asked:**
@@ -6004,3 +6026,74 @@ which did the same for the container tests.
   Its one call of the `advisor` tool reviewed the coordinating session and not its own work.
   It said so,
   and passed on the one point that needed a look.
+
+### The Pi driver tests pass on a GitHub machine, 2026-12-24
+
+- **Asked:**
+  Make the nine test files of the Pi driver that were red on GitHub pass there,
+  without loosening what they show on this computer.
+- **Time:**
+  104 minutes,
+  471 tool calls.
+- **Done:**
+  Seven commits.
+  Tests that read this computer's own checkout,
+  zone and commit service make their own now,
+  or name what they need.
+  It ran them on GitHub and in a container of an older system,
+  and so found a fourth cause behind the first:
+  a test expected this computer's release of systemd by number.
+  Ten guards broken on purpose,
+  each with the case that fails.
+- **Report against diff:**
+  They agree.
+  It lists what it could not see in the container,
+  and one older test that does not show what its name says.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Its one call of the `advisor` tool was shown the coordinating session's conversation,
+  like two other writers' of this evening:
+  a writer gets no second opinion on its own work that way.
+
+### Channels and a critical urgency in the notification crate, 2026-12-24
+
+- **Asked:**
+  `package/desktop-notification/core-rust` can name a channel and send the critical urgency on Linux,
+  tests first.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the failing tests committed first.
+  It put the channel on the notice and not on the app,
+  and gave the reason.
+- **Report against diff:**
+  the diff bore it out.
+  It said which systems were only type-checked and which not even compiled.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A limit for `notify-send` in the hardware watcher, 2026-12-24
+
+- **Asked:**
+  end a `notify-send` that never answers,
+  tests first.
+- **Time:**
+  14 minutes,
+  ended by itself.
+- **Done:**
+  the limit and its tests,
+  not merged,
+  because the owner deprecated `notify-send` meanwhile.
+- **Found by the writer:**
+  the brief's premise was wrong.
+  Nothing calls the sending code,
+  so the watcher could not hang there and has never shown a finding.
+  It proved that with a run instead of only building what was asked.
+- **Rounds:**
+  one.

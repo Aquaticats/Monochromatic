@@ -158,7 +158,9 @@ pants --no-pantsd export-codegen //:slopo.analyze
 
 1.  Move the programs off `notify-send`,
     in the order the decision gives.
-    Its first step is on the branch `feat/desktop-notification-core-rust-channels-and-critical-urgency`.
+    The Rust crate has channels and a critical urgency.
+    The package for TypeScript programs is on the branch `feat/desktop-notification-core-loads-the-rust-crate-into-node`,
+    and a trial of channels on a real Plasma session is running.
 
 The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
 and it was removed from the `web` profile.
