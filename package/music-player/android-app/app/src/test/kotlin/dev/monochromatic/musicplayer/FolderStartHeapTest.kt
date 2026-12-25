@@ -352,6 +352,8 @@ class FolderStartHeapTest {
         owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
         // The walk has sizes and times the held list lacked, so the player installs its list in place of the first.
         var walked: List<Track>? = walk!!.tracks
+        val oldRef = java.lang.ref.WeakReference(scanned.controller.listedRows()!!.packedRows()!!)
+        val walkRef = java.lang.ref.WeakReference(walked!!.packedRows()!!)
         walk = null
         scanned.search.close()
         scanned = scanListing { onBatch -> walked!!.also { onBatch(it) } }
@@ -361,6 +363,8 @@ class FolderStartHeapTest {
         shadowOf(Looper.getMainLooper()).idle()
         known.adopt(scanned.controller.listedRows()!!.packedRows()!!)
         states.settled("walked")
+        val now = scanned.controller.listedRows()!!.packedRows()!!
+        println("highest 0 DEBUG old=${oldRef.get() != null} walk=${walkRef.get() != null} walkIsInstalled=${walkRef.get() === now} same=${walkRef.get()?.holdsTheSameFiles(now)}")
 
         native.answer(::lookedAnswer)
         val levelled: Long = states.settled("levels known")
