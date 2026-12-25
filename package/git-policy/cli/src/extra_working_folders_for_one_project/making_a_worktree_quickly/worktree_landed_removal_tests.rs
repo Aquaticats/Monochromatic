@@ -2056,10 +2056,7 @@ fn a_network_fetched_commit_does_not_keep_a_landed_worktree() {
     let landed: Landed = a_repository_with_a_worktree("landed-fetch-head-network");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    a_commit_only_a_fetch_head_line_names(
-        &landed,
-        "https://example.invalid/owner/repo.git",
-    );
+    a_commit_only_a_fetch_head_line_names(&landed, "https://example.invalid/owner/repo.git");
     let sweep: LandedSweep = land_feature(&landed);
     assert!(
         sweep.kept.is_empty(),
@@ -2090,10 +2087,7 @@ fn a_local_fetched_commit_keeps_a_landed_worktree() {
     let landed: Landed = a_repository_with_a_worktree("landed-fetch-head-local");
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
-    a_commit_only_a_fetch_head_line_names(
-        &landed,
-        "/a/folder/on/this/computer/remote.git",
-    );
+    a_commit_only_a_fetch_head_line_names(&landed, "/a/folder/on/this/computer/remote.git");
     let sweep: LandedSweep = land_feature(&landed);
     assert_eq!(
         sweep.kept.len(),

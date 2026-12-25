@@ -335,10 +335,8 @@ pub(super) fn names_that_die_with_the_worktree(
     // for (const object of objectsAFetchHeadNames(fetchText, remoteFetchIsNoReason)) held.push([object, fetchHolder]);
     // ```
     let fetch_holder: String = String::from("the record `FETCH_HEAD`");
-    let fetch_text: Vec<u8> = read_a_record_or_nothing(
-        admin.join("FETCH_HEAD").as_path(),
-        fetch_holder.as_str(),
-    )?;
+    let fetch_text: Vec<u8> =
+        read_a_record_or_nothing(admin.join("FETCH_HEAD").as_path(), fetch_holder.as_str())?;
     let fetch_objects: Vec<String> =
         objects_a_fetch_head_names(fetch_text.as_slice(), remote_fetch_is_no_reason)
             .map_err(|reason| return format!("{fetch_holder} {reason}"))?;

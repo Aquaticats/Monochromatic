@@ -235,13 +235,12 @@ fn an_unreadable_line_keeps_the_landed_worktree() {
         format!("{object}\tnot-a-marker\tbranch 'main' of https://example.invalid/repo.git\n"),
         format!("short\t\tbranch 'main' of https://example.invalid/repo.git\n"),
         format!("{object}\t\tbranch 'main' of\n"),
-        format!(
-            "{object}\t\tbranch 'main' of https://{userinfo}@example.invalid/repo.git\n"
-        ),
+        format!("{object}\t\tbranch 'main' of https://{userinfo}@example.invalid/repo.git\n"),
         format!("{object}\t\tbranch 'main' of ext::sh -c secret-password\n"),
     ];
     for text in cases {
-        let refused: Result<Vec<String>, String> = objects_a_fetch_head_names(text.as_bytes(), true);
+        let refused: Result<Vec<String>, String> =
+            objects_a_fetch_head_names(text.as_bytes(), true);
         let reason: String = refused.expect_err("an unreadable line keeps the worktree");
         assert!(
             !reason.contains("secret-password"),
@@ -270,12 +269,7 @@ fn an_ordinary_removal_still_counts_a_network_line_and_a_slashed_colon_is_local(
         Ok(vec![object.clone()]),
         "without the landed exception the fetched object is still a name dying with the worktree"
     );
-    let local_with_colon: String = fetched_line(
-        object.as_str(),
-        "",
-        "",
-        "./folder:with-a-colon",
-    );
+    let local_with_colon: String = fetched_line(object.as_str(), "", "", "./folder:with-a-colon");
     assert_eq!(
         objects_a_fetch_head_names(local_with_colon.as_bytes(), true),
         Ok(vec![object]),

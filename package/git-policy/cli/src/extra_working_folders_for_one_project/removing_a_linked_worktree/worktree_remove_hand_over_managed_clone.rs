@@ -168,7 +168,13 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
         registration: admin,
         common_dir: common,
     };
-    check_clone_contents(look.context, slot, &places, &cleanliness)?;
+    check_clone_contents(
+        look.context,
+        slot,
+        &places,
+        &cleanliness,
+        look.landed_on.is_some(),
+    )?;
 
     // What: read the identity again after the potentially long content check.
     // Why: the removal is allowed only for the registration, binding and lock the merge authorized.
@@ -274,6 +280,7 @@ pub(crate) fn check_clone_contents(
     slot: &str,
     places: &TheSlotToCheck<'_>,
     scan: &dyn TheSlotsCleanliness,
+    remote_fetch_is_no_reason: bool,
 ) -> Result<(), String> {
     match scan.the_slot_is_clean(places) {
         Ok(()) => {}
@@ -293,7 +300,7 @@ pub(crate) fn check_clone_contents(
         places.common_dir,
         places.slot,
         places.registration,
-        state.landed_on.is_some(),
+        remote_fetch_is_no_reason,
     ) {
         return Err(why);
     }

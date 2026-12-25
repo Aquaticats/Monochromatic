@@ -105,9 +105,7 @@ pub(super) fn objects_a_fetch_head_names(
         // const parsed = parseFetchHeadLine(line);
         // ```
         let parsed: ParsedFetchHeadLine = parse_fetch_head_line(line, line_number)?;
-        if remote_fetch_is_no_reason
-            && matches!(parsed.address, AddressKind::NetworkRemote)
-        {
+        if remote_fetch_is_no_reason && matches!(parsed.address, AddressKind::NetworkRemote) {
             continue;
         }
         names.push(parsed.object);
@@ -253,12 +251,7 @@ fn unreadable_line(line_number: usize) -> String {
 /// }
 /// ```
 fn address_after_note(note_and_address: &str) -> Option<&str> {
-    const NOTE_PREFIXES: &[&str] = &[
-        "remote-tracking branch '",
-        "branch '",
-        "tag '",
-        "'",
-    ];
+    const NOTE_PREFIXES: &[&str] = &["remote-tracking branch '", "branch '", "tag '", "'"];
     for prefix in NOTE_PREFIXES {
         if let Some(after_quote) = note_and_address.strip_prefix(prefix) {
             let Some((_, address)) = after_quote.split_once("' of ") else {
@@ -326,9 +319,7 @@ fn kind_of_a_fetch_head_address(address: &str) -> AddressKind {
     if colon_at == 1 {
         let bytes: &[u8] = address.as_bytes();
         let after_colon: Option<u8> = bytes.get(2).copied();
-        if bytes[0].is_ascii_alphabetic()
-            && matches!(after_colon, Some(b'/') | Some(b'\\'))
-        {
+        if bytes[0].is_ascii_alphabetic() && matches!(after_colon, Some(b'/') | Some(b'\\')) {
             return AddressKind::LocalPath;
         }
     }
@@ -349,9 +340,7 @@ fn kind_of_a_fetch_head_address(address: &str) -> AddressKind {
         // ```
         let scheme: String = address[..colon_at].to_ascii_lowercase();
         return match scheme.as_str() {
-            "http" | "https" | "ssh" | "git" | "git+ssh" | "ssh+git" => {
-                AddressKind::NetworkRemote
-            }
+            "http" | "https" | "ssh" | "git" | "git+ssh" | "ssh+git" => AddressKind::NetworkRemote,
             _ => AddressKind::Unknown,
         };
     }

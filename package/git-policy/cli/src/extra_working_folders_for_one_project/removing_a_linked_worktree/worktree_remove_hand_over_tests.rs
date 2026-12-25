@@ -3904,7 +3904,7 @@ fn a_clean_clone_stays_when_its_detached_commit_arrives_during_the_content_proof
         registration: &admin,
         common_dir: &linked.common,
     };
-    let reason = check_clone_contents(&git_context(), "topic", &places, &CommittingScan)
+    let reason = check_clone_contents(&git_context(), "topic", &places, &CommittingScan, false)
         .expect_err("a detached commit made during the scan must keep the clone");
     let head = git_text(&linked.worktree, &["rev-parse", "HEAD"]);
     assert!(reason.contains(&head[..12]), "{reason}");
