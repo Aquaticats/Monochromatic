@@ -175,6 +175,7 @@ export async function packageLinuxTarball(): Promise<void> {
       '-p',
       `${stage}/bin`,
       `${stage}/share/applications`,
+      `${stage}/share/dbus-1/services`,
       `${stage}/share/icons/hicolor/scalable/apps`,
     ],
   },);
@@ -185,6 +186,10 @@ export async function packageLinuxTarball(): Promise<void> {
   await copyOrEnd({
     source: `${app}/share/applications/monochromatic.music-player.desktop`,
     destination: `${stage}/share/applications/`,
+  },);
+  await copyOrEnd({
+    source: `${app}/share/dbus-1/services/monochromatic.music-player.service`,
+    destination: `${stage}/share/dbus-1/services/`,
   },);
   await copyOrEnd({
     source: `${app}/asset/icon.svg`,

@@ -1,4 +1,5 @@
 //! Hands the files named by a second start to a program that already runs,
+//! asks that program to come forward when the start names no file,
 //! or takes the name of the program that runs first and answers later starts.
 //!
 //! On Linux the talk is the session bus and the freedesktop interface `org.freedesktop.Application`:
@@ -11,13 +12,16 @@
 //! - A later start finds the name taken and sends `Open` with the named files as `file:` addresses,
 //!   in the order it named them,
 //!   then ends without becoming a program.
-//! - A later start without files,
-//!   and a start whose `Open` is refused or not answered in time,
+//! - A later start without files finds the name taken and sends `Activate` with its platform data,
+//!   then ends without becoming a program.
+//! - A start whose `Open` or `Activate` is refused or not answered in time
 //!   goes on as a program of its own and serves nobody.
 //! - On every other system the crate compiles and always answers that there is no bus.
 //!
-//! What it hands the program is a list of paths and the activation token the caller forwarded,
-//! a `file:` address's percent escapes decoded back into the path's bytes,
+//! What it hands the program is a list of paths (empty for `Activate`),
+//! the activation token the caller forwarded,
+//! and whether the caller asked to start playing at once.
+//! A `file:` address's percent escapes are decoded back into the path's bytes,
 //! also names that are not UTF-8.
 //! The program decides what those files mean;
 //! nothing here looks at a file or writes one.
@@ -176,18 +180,22 @@ pub use platform::install_macos_open_handler;
 pub const STEP_BOUND: Duration = Duration::from_secs(3);
 
 /// What:
-///     `Opened` is what one `Open` call says the program is to open.
+///     `Opened` is what one `Open` or `Activate` call says the program is to do.
 /// Why:
-///     A holder hands the paths and the activation token to the program as one value.
+///     A holder hands the paths,
+///     the activation token and the play-at-once request
+///     to the program as one value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Opened = { paths: string[]; activationToken?: string };
+/// type Opened = { paths: string[]; activationToken?: string; startPlaying: boolean };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Opened {
     /// The files that were named,
     /// in the order the caller named them.
+    /// Empty when the call was `Activate`,
+    /// which asks only for the window to come forward.
     /// An address that is not a `file:` address is left out and logged.
     pub paths: Vec<PathBuf>,
     /// The activation token the caller forwarded,
@@ -198,6 +206,20 @@ pub struct Opened {
     /// unlike the borrowed `&str`,
     /// so the value survives the call that read it.
     pub activation_token: Option<String>,
+    /// Whether the later start named `--start-playing`.
+    /// What:
+    ///     `bool` is true or false,
+    ///     the sibling of `Option<bool>`,
+    /// which also has an absent third state.
+    /// Why:
+    ///     The running player plays the opened folder at once when the start asked for it.
+    ///     `bool` and not `Option<bool>` because a start either passes the flag or does not.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startPlaying: boolean;
+    /// ```
+    pub start_playing: bool,
 }
 
 /// What:
@@ -211,19 +233,18 @@ pub struct Opened {
 /// type Started = { kind: 'handedOver' } | { kind: 'holding'; holder: Holder } | { kind: 'alone' };
 /// ```
 pub enum Started {
-    /// Another start holds the name and took the files;
+    /// Another start holds the name and took the files or the request to come forward;
     /// this start has nothing left to do.
     HandedOver,
     /// No one held the name;
     /// this start holds it now and serves later starts.
     Holding(
         /// What keeps the name for as long as this start runs,
-        /// and hands over the files later starts send.
+        /// and hands over what later starts send.
         Holder,
     ),
     /// There is no bus,
-    /// or the name was taken and this start had no files to hand over,
-    /// or the holder did not take them;
+    /// or the holder refused or did not answer in time;
     /// this start goes on as a program of its own and serves nobody.
     Alone,
 }
@@ -244,11 +265,14 @@ pub use platform::Holder;
 
 /// What:
 ///     `hand_over_or_serve` asks the session bus for `app_id`,
-///     hands `paths` to whoever holds it,
-///     or takes the name itself and serves later opens.
+///     hands `paths` and `start_playing` to whoever holds it,
+///     asks it to come forward when `paths` is empty,
+///     or takes the name itself and serves later starts.
 ///     `&[PathBuf]` is a borrowed list,
 ///     the sibling of the owned `Vec<PathBuf>`,
 ///     and `&str` is borrowed text.
+///     `start_playing` asks the running player to play the opened folder at once,
+///     and is ignored when no path is named.
 ///     `bound` is the longest any one bus step may take.
 /// Why:
 ///     A start calls this once before it opens a window,
@@ -259,22 +283,23 @@ pub use platform::Holder;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handOverOrServe(appId: string, paths: string[], bound: number): Started
+/// function handOverOrServe(appId: string, paths: string[], startPlaying: boolean, bound: number): Started
 /// ```
 pub fn hand_over_or_serve(
     app_id: &str,
     paths: &[PathBuf],
+    start_playing: bool,
     bound: Duration,
 ) -> Started {
-    // What:     Hands the three arguments to the platform implementation,
+    // What:     Hands the four arguments to the platform implementation,
     //           which returns its `Started` value here.
     // Why:      The Linux and stand-in code share one public entry point and one doc.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return platform.handOverOrServe(appId, paths, bound);
+    // return platform.handOverOrServe(appId, paths, startPlaying, bound);
     // ```
-    return platform::hand_over_or_serve(app_id, paths, bound);
+    return platform::hand_over_or_serve(app_id, paths, start_playing, bound);
 }
 
 /// What:

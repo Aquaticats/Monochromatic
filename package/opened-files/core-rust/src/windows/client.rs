@@ -378,17 +378,18 @@ pub(crate) fn give_foreground_right() -> Result<(), String> {
 
 /// What:
 ///     `send_to_owner` gives the foreground right,
-///     sends `paths` (possibly none) and waits for the running player's one-byte answer before `deadline`.
+///     sends `paths` and `start_playing` (possibly empty paths) and waits for the running player's one-byte answer before `deadline`.
 /// Why:
 ///     A later start hands itself over only when the running player took its request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sendToOwner(handle: OwnedHandle, paths: string[], deadline: Instant): boolean
+/// function sendToOwner(handle: OwnedHandle, paths: string[], startPlaying: boolean, deadline: Instant): boolean
 /// ```
 pub(crate) fn send_to_owner(
     handle: &OwnedHandle,
     paths: &[PathBuf],
+    start_playing: bool,
     deadline: Instant,
 ) -> bool {
     // What:     Gives the running player the right to come forward before sending.
@@ -435,9 +436,9 @@ pub(crate) fn send_to_owner(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // writeRequest(handle.raw(), event, paths, deadline, null);
+    // writeRequest(handle.raw(), event, paths, startPlaying, deadline, null);
     // ```
-    match write_request(handle.raw(), &event, paths, deadline, None) {
+    match write_request(handle.raw(), &event, paths, start_playing, deadline, None) {
         Ok(()) => {}
         Err(failure) => {
             // What:     Logs why the request did not reach the owner.
@@ -534,18 +535,19 @@ pub(crate) enum OwnerAnswer {
 }
 
 /// What:
-///     `try_hand_over` connects once and sends,
+///     `try_hand_over` connects once and sends `paths` and `start_playing`,
 ///     answering whether the owner took it or no pipe existed.
 /// Why:
 ///     Both the first look and the post-create race retry share this flow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tryHandOver(address: PipeAddress, paths: string[], deadline: Instant): OwnerAnswer
+/// function tryHandOver(address: PipeAddress, paths: string[], startPlaying: boolean, deadline: Instant): OwnerAnswer
 /// ```
 pub(crate) fn try_hand_over(
     address: &PipeAddress,
     paths: &[PathBuf],
+    start_playing: bool,
     deadline: Instant,
 ) -> OwnerAnswer {
     // What:     `outcome` is the result of opening the pipe before the deadline.
@@ -562,10 +564,10 @@ pub(crate) fn try_hand_over(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const taken = sendToOwner(handle, paths, deadline);
+            // const taken = sendToOwner(handle, paths, startPlaying, deadline);
             // return taken ? { kind: 'handedOver' } : { kind: 'alone' };
             // ```
-            if send_to_owner(&handle, paths, deadline) {
+            if send_to_owner(&handle, paths, start_playing, deadline) {
                 // What:     Reports the accepted hand-over.
                 // Why:      The later start ends without becoming a program.
                 //

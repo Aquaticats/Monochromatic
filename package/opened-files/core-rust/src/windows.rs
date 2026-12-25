@@ -417,7 +417,7 @@ pub fn install_macos_open_handler() {
 
 /// What:
 ///     `hand_over_or_serve` is the platform entry point:
-///     it connects to the running player's pipe and sends `paths` or none,
+///     it connects to the running player's pipe and sends `paths` and `start_playing` (or none),
 ///     or creates the pipe and serves later starts,
 ///     or goes on alone when no pipe can be used.
 /// Why:
@@ -425,11 +425,12 @@ pub fn install_macos_open_handler() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handOverOrServe(appId: string, paths: string[], bound: Duration): Started
+/// function handOverOrServe(appId: string, paths: string[], startPlaying: boolean, bound: Duration): Started
 /// ```
 pub(crate) fn hand_over_or_serve(
     app_id: &str,
     paths: &[PathBuf],
+    start_playing: bool,
     bound: Duration,
 ) -> Started {
     // What:     `address` is the pipe name and permission list for this app, session and person.
@@ -467,9 +468,9 @@ pub(crate) fn hand_over_or_serve(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = tryHandOver(address, paths, deadline);
+    // const answer = tryHandOver(address, paths, startPlaying, deadline);
     // ```
-    match client::try_hand_over(&address, paths, deadline) {
+    match client::try_hand_over(&address, paths, start_playing, deadline) {
         client::OwnerAnswer::HandedOver => {
             // What:     Logs that the running player took this start's request.
             // Why:      The log names the hand-over and its file count.
@@ -568,6 +569,14 @@ pub(crate) fn hand_over_or_serve(
             // const initial = [...paths];
             // ```
             let initial: Vec<PathBuf> = paths.to_vec();
+            // What:     `initial_start_playing` is the first start's own start-playing flag.
+            // Why:      Its own paths are delivered through the gather, so their playing request rides with them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const initialStartPlaying = startPlaying;
+            // ```
+            let initial_start_playing: bool = start_playing;
             // What:     `stop_raw` is the raw stop-event handle the server thread waits on.
             // Why:      The event stays owned here while the thread uses its handle.
             //
@@ -594,7 +603,15 @@ pub(crate) fn hand_over_or_serve(
             let spawned = thread::Builder::new()
                 .name("opened-files-pipe".to_string())
                 .spawn(move || {
-                    server::serve(pipe, event, initial, thread_delivery, bound, stop_raw);
+                    server::serve(
+                        pipe,
+                        event,
+                        initial,
+                        initial_start_playing,
+                        thread_delivery,
+                        bound,
+                        stop_raw,
+                    );
                 });
             // What:     `thread` is the join handle or an early return when spawning failed.
             // Why:      A failed spawn closes the pipe and starts alone.
@@ -654,10 +671,10 @@ pub(crate) fn hand_over_or_serve(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const retried = tryHandOver(address, paths, deadline);
+            // const retried = tryHandOver(address, paths, startPlaying, deadline);
             // return retried.kind === 'handedOver' ? { kind: 'handedOver' } : { kind: 'alone' };
             // ```
-            match client::try_hand_over(&address, paths, deadline) {
+            match client::try_hand_over(&address, paths, start_playing, deadline) {
                 client::OwnerAnswer::HandedOver => {
                     // What:     Logs the successful raced hand-over.
                     // Why:      The other start won the name and took this one's request.

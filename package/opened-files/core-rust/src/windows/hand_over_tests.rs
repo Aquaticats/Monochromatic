@@ -280,7 +280,7 @@ fn the_first_start_serves_and_a_later_start_hands_its_paths_to_it() {
     // const startedOwner = handOverOrServe(appId, [initial], STEP_BOUND);
     // const owner = startedOwner.kind === 'holding' ? startedOwner.holder : panic();
     // ```
-    let owner: super::Holder = match hand_over_or_serve(&app_id, &[initial.clone()], STEP_BOUND) {
+    let owner: super::Holder = match hand_over_or_serve(&app_id, &[initial.clone()], false, STEP_BOUND) {
         Started::Holding(holder) => holder,
         Started::HandedOver => panic!("the first start must not be handed over"),
         Started::Alone => panic!("the first start must own the pipe"),
@@ -324,7 +324,7 @@ fn the_first_start_serves_and_a_later_start_hands_its_paths_to_it() {
     // ```ts
     // const laterAnswer = handOverOrServe(appId, laterPaths, STEP_BOUND);
     // ```
-    let later_answer: Started = hand_over_or_serve(&app_id, &later_paths, STEP_BOUND);
+    let later_answer: Started = hand_over_or_serve(&app_id, &later_paths, true, STEP_BOUND);
     // What:     Asserts the later start handed its paths over.
     // Why:      One player serves the person and later starts do not become players.
     //
@@ -376,6 +376,9 @@ fn the_first_start_serves_and_a_later_start_hands_its_paths_to_it() {
     // expect(opened.activationToken).toBeUndefined();
     // ```
     assert_eq!(opened.activation_token, None);
+    // What:     Asserts the later start's start-playing flag reached the owner.
+    // Why:      The Windows request carries the flag with its paths.
+    assert!(opened.start_playing, "the later start's start-playing reaches the owner");
 }
 
 #[test]
@@ -395,7 +398,7 @@ fn a_later_start_without_songs_is_handed_over_and_triggers_the_owner() {
     // ```ts
     // const owner = handOverOrServe(appId, [], STEP_BOUND);
     // ```
-    let owner: super::Holder = match hand_over_or_serve(&app_id, &[], STEP_BOUND) {
+    let owner: super::Holder = match hand_over_or_serve(&app_id, &[], false, STEP_BOUND) {
         Started::Holding(holder) => holder,
         _ => panic!("the first start without songs must own the pipe"),
     };
@@ -414,7 +417,7 @@ fn a_later_start_without_songs_is_handed_over_and_triggers_the_owner() {
     // ```ts
     // const answer = handOverOrServe(appId, [], STEP_BOUND);
     // ```
-    let answer: Started = hand_over_or_serve(&app_id, &[], STEP_BOUND);
+    let answer: Started = hand_over_or_serve(&app_id, &[], false, STEP_BOUND);
     // What:     Asserts the later start without songs was handed over.
     // Why:      No second player may start.
     //
@@ -463,6 +466,7 @@ fn a_hung_owner_leaves_a_later_start_alone_within_the_bound() {
     let owner: super::Holder = match hand_over_or_serve(
         &app_id,
         &[PathBuf::from("C:\\Music\\first.flac")],
+        false,
         STEP_BOUND,
     ) {
         Started::Holding(holder) => holder,
@@ -545,6 +549,7 @@ fn a_hung_owner_leaves_a_later_start_alone_within_the_bound() {
     let answer: Started = hand_over_or_serve(
         &app_id,
         &[PathBuf::from("C:\\Music\\late.flac")],
+        false,
         bound,
     );
     // What:     Asserts the later start goes on alone.
@@ -611,7 +616,7 @@ fn twenty_songs_opened_together_arrive_as_one_list_in_a_sensible_order() {
     // ```ts
     // const owner = handOverOrServe(appId, [firstPath], STEP_BOUND);
     // ```
-    let owner: super::Holder = match hand_over_or_serve(&app_id, &[first_path], STEP_BOUND) {
+    let owner: super::Holder = match hand_over_or_serve(&app_id, &[first_path], false, STEP_BOUND) {
         Started::Holding(holder) => holder,
         _ => panic!("the first of twenty starts owns the pipe"),
     };
@@ -670,7 +675,7 @@ fn twenty_songs_opened_together_arrive_as_one_list_in_a_sensible_order() {
             // ```ts
             // const answer = handOverOrServe(appIdForThread, [path], STEP_BOUND);
             // ```
-            let answer: Started = hand_over_or_serve(&app_id_for_thread, &[path], STEP_BOUND);
+            let answer: Started = hand_over_or_serve(&app_id_for_thread, &[path], false, STEP_BOUND);
             // What:     Asserts the later start handed its song over.
             // Why:      No second player starts among the twenty.
             //

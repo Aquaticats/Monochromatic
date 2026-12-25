@@ -1,5 +1,5 @@
-//! The stand-in for every system without this session bus:
-//! macOS and Windows.
+//! The stand-in for every system without Linux's session bus,
+//! macOS's AppKit or Windows's pipe.
 //! It compiles there and always answers that there is no bus,
 //! so a start goes on as a program of its own.
 
@@ -110,18 +110,19 @@ pub fn install_macos_open_handler() {
 /// What:
 ///     `hand_over_or_serve` always answers `Started::Alone`.
 ///     `_app_id`,
-///     `_paths` and `_bound` are the unused inputs of the shared signature.
+///     `_paths`,
+///     `_start_playing` and `_bound` are the unused inputs of the shared signature.
 /// Why:
-///     macOS and Windows have no session bus of this kind;
-///     a start there always goes on as its own program.
+///     A system without this hand-over always goes on as its own program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function handOverOrServe(appId: string, paths: string[], bound: number): Started { return { kind: 'alone' }; }
+/// function handOverOrServe(appId: string, paths: string[], startPlaying: boolean, bound: number): Started { return { kind: 'alone' }; }
 /// ```
 pub(crate) fn hand_over_or_serve(
     _app_id: &str,
     _paths: &[PathBuf],
+    _start_playing: bool,
     _bound: Duration,
 ) -> Started {
     // What:     `Started::Alone` says this start is its own program and serves nobody.

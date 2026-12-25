@@ -130,6 +130,7 @@ use super::pipe_io::{
 /// ```
 use super::wire::{
     ACCEPTED_BYTE,
+    Request,
     read_request,
     sort_paths,
 };
@@ -538,6 +539,8 @@ pub(crate) struct Gather {
     /// Whether a request arrived,
     /// also when it had no paths.
     has_pending: bool,
+    /// Whether any request in this burst asked to start playing at once.
+    start_playing: bool,
     /// When the first request of this burst arrived.
     first: Instant,
     /// When the most recent request of this burst arrived.
@@ -547,15 +550,18 @@ pub(crate) struct Gather {
 /// Methods of `Gather`.
 impl Gather {
     /// What:
-    ///     `new` starts a gather with the owner's own initial paths.
+    ///     `new` starts a gather with the owner's own initial paths and start-playing flag.
     /// Why:
     ///     The first start's own named paths join the later starts of the same burst.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static new(initial: string[]): Gather
+    /// static new(initial: string[], startPlaying: boolean): Gather
     /// ```
-    pub(crate) fn new(initial: Vec<PathBuf>) -> Gather {
+    pub(crate) fn new(
+        initial: Vec<PathBuf>,
+        start_playing: bool,
+    ) -> Gather {
         // What:     `now` is the single arrival time for an initial nonempty path list.
         // Why:      Initial paths start the same quiet window as a client request.
         //
@@ -577,18 +583,19 @@ impl Gather {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return new Gather(initial, hasInitial, now, now);
+        // return new Gather(initial, hasInitial, startPlaying && hasInitial, now, now);
         // ```
         return Gather {
             paths: initial,
             has_pending: has_initial,
+            start_playing: start_playing && has_initial,
             first: now,
             last: now,
         };
     }
 
     /// What:
-    ///     `push` adds one later start's paths to the pending burst,
+    ///     `push` adds one later start's paths and start-playing flag to the pending burst,
     ///     keeping an empty request as a pending open that brings the window forward.
     /// Why:
     ///     A start without songs is handed over too,
@@ -596,12 +603,24 @@ impl Gather {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// push(paths: string[]): void { if (!this.hasPending) this.first = now(); this.hasPending = true; this.paths.push(...paths); this.last = now(); }
+    /// push(paths: string[], startPlaying: boolean): void { if (!this.hasPending) this.first = now(); this.hasPending = true; this.paths.push(...paths); if (startPlaying && paths.length > 0) this.startPlaying = true; this.last = now(); }
     /// ```
     pub(crate) fn push(
         &mut self,
         paths: Vec<PathBuf>,
+        start_playing: bool,
     ) {
+        // What:     `asks_to_play` records a start-playing request that names at least one path.
+        // Why:      An empty activation always carries false, and any one request in the burst turns playing on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const asksToPlay = startPlaying && paths.length > 0;
+        // ```
+        let asks_to_play: bool = start_playing && !paths.is_empty();
+        if asks_to_play {
+            self.start_playing = true;
+        }
         // What:     `now` is this request's arrival time.
         // Why:      Both the longest and quiet deadlines use arrival times.
         //
@@ -708,15 +727,15 @@ impl Gather {
     }
 
     /// What:
-    ///     `take_if_due` takes and sorts the pending paths when their deadline has passed.
+    ///     `take_if_due` takes and sorts the pending paths and start-playing flag when their deadline has passed.
     /// Why:
     ///     The server loop turns a due burst into one opened value.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// takeIfDue(): string[] | undefined
+    /// takeIfDue(): Request | undefined
     /// ```
-    pub(crate) fn take_if_due(&mut self) -> Option<Vec<PathBuf>> {
+    pub(crate) fn take_if_due(&mut self) -> Option<Request> {
         // What:     `deadline` is the burst's due time, or nothing.
         // Why:      The check below compares now with it.
         //
@@ -760,14 +779,23 @@ impl Gather {
         // const paths = this.paths; this.paths = []; this.hasPending = false;
         // ```
         let mut paths: Vec<PathBuf> = std::mem::take(&mut self.paths);
+        // What:     `start_playing` is true only when paths remain and a request asked to play.
+        // Why:      An empty activation carries false and one visit carries the flag of any request in the burst.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const startPlaying = this.startPlaying && paths.length > 0;
+        // ```
+        let start_playing: bool = self.start_playing && !paths.is_empty();
         // What:     Marks the gather empty again.
         // Why:      The next request starts a new burst.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.hasPending = false;
+        // this.hasPending = false; this.startPlaying = false;
         // ```
         self.has_pending = false;
+        self.start_playing = false;
         // What:     Sorts the paths into the stable case-insensitive order.
         // Why:      Explorer's process start order does not decide the list order.
         //
@@ -776,14 +804,17 @@ impl Gather {
         // paths.sort(comparePaths);
         // ```
         sort_paths(&mut paths);
-        // What:     Returns the sorted paths.
+        // What:     Returns the sorted paths and start-playing flag.
         // Why:      The server delivers them as one open.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return paths;
+        // return { paths, startPlaying };
         // ```
-        return Some(paths);
+        return Some(Request {
+            paths,
+            start_playing,
+        });
     }
 }
 
@@ -803,6 +834,7 @@ pub(crate) fn serve(
     pipe: OwnedHandle,
     event: OwnedEvent,
     initial: Vec<PathBuf>,
+    start_playing: bool,
     delivery: Arc<DeliveryState>,
     bound: Duration,
     stop_event: HANDLE,
@@ -812,9 +844,9 @@ pub(crate) fn serve(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const gather = new Gather(initial);
+    // const gather = new Gather(initial, startPlaying);
     // ```
-    let mut gather: Gather = Gather::new(initial);
+    let mut gather: Gather = Gather::new(initial, start_playing);
     // What:     `pending_connect` holds an overlapped connect that is still waiting for a client.
     // Why:      The loop can check gather deadlines and stop without cancelling that connect.
     //
@@ -861,25 +893,26 @@ pub(crate) fn serve(
         // const due = gather.takeIfDue();
         // if (due) { delivery.openReceived({ paths: due, activationToken: undefined }); continue; }
         // ```
-        if let Some(paths) = gather.take_if_due() {
+        if let Some(request) = gather.take_if_due() {
             // What:     `files` records how many paths this open carries for the log.
             // Why:      The log line says what the running player took.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const files = paths.length;
+            // const files = request.paths.length;
             // ```
-            let files: usize = paths.len();
-            // What:     Hands the sorted paths to the delivery state as one open.
+            let files: usize = request.paths.len();
+            // What:     Hands the sorted paths and playing flag to the delivery state as one open.
             // Why:      The program's callback or its waiting queue receives one visit.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // delivery.openReceived({ paths, activationToken: undefined });
+            // delivery.openReceived({ paths: request.paths, activationToken: undefined, startPlaying: request.startPlaying });
             // ```
             delivery.open_received(Opened {
-                paths,
+                paths: request.paths,
                 activation_token: None,
+                start_playing: request.start_playing,
             });
             // What:     Logs the delivered batch.
             // Why:      The trial and a person reading logs see the hand-over.
@@ -1138,23 +1171,23 @@ fn serve_connected(
     // const request = readRequest(pipe.raw(), event, deadline, stopEvent);
     // ```
     match read_request(pipe.raw(), event, deadline, stop_event) {
-        Ok(paths) => {
+        Ok(request) => {
             // What:     `files` records the path count before the list moves into the gather.
             // Why:      The log line names how many paths this client sent.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const files = paths.length;
+            // const files = request.paths.length;
             // ```
-            let files: usize = paths.len();
-            // What:     Adds the paths to the pending burst.
+            let files: usize = request.paths.len();
+            // What:     Adds the paths and playing flag to the pending burst.
             // Why:      The quiet window decides when the program receives them.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // gather.push(paths);
+            // gather.push(request.paths, request.startPlaying);
             // ```
-            gather.push(paths);
+            gather.push(request.paths, request.start_playing);
             // What:     `answer` holds the accepted byte.
             // Why:      The later start reads this one byte to learn the owner took its request.
             //

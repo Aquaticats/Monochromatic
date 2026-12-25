@@ -141,31 +141,39 @@ fn paths_keep_exact_utf16_long_paths_and_lone_surrogates() {
     // ```ts
     // const bytes = encodeRequest(paths);
     // ```
-    let bytes: Vec<u8> = encode_request(&paths);
-    // What:     `decoded` is the decoded path list.
-    // Why:      Comparing exact units proves no lossy conversion happened.
+    let bytes: Vec<u8> = encode_request(&paths, true);
+    // What:     `decoded` is the decoded request.
+    // Why:      Comparing exact units proves no lossy conversion happened, and the playing flag survives.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const decoded = decodeRequest(new Uint8Array(bytes));
     // ```
-    let decoded: Vec<PathBuf> = decode_request(&bytes).expect("the encoded request decodes");
-    // What:     `assert_eq!(decoded.len(), paths.len())` checks both paths arrived.
+    let decoded = decode_request(&bytes).expect("the encoded request decodes");
+    // What:     `assert_eq!(decoded.paths.len(), paths.len())` checks both paths arrived.
     // Why:      A missing path would hide the exactness check.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(decoded.length).toBe(paths.length);
+    // expect(decoded.paths.length).toBe(paths.length);
     // ```
-    assert_eq!(decoded.len(), paths.len());
-    // What:     `for (left, right) in paths.iter().zip(decoded.iter())` compares each path pair.
+    assert_eq!(decoded.paths.len(), paths.len());
+    // What:     Asserts the start-playing flag survived the round trip.
+    // Why:      `--start-playing` reaches the running player through this request.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(decoded.startPlaying).toBe(true);
+    // ```
+    assert!(decoded.start_playing, "the start-playing flag survives the request");
+    // What:     `for (left, right) in paths.iter().zip(decoded.paths.iter())` compares each path pair.
     // Why:      The exact UTF-16 units are what the rule requires.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let i = 0; i < paths.length; i++) expect(units(decoded[i])).toEqual(units(paths[i]));
+    // for (let i = 0; i < paths.length; i++) expect(units(decoded.paths[i])).toEqual(units(paths[i]));
     // ```
-    for (left, right) in paths.iter().zip(decoded.iter()) {
+    for (left, right) in paths.iter().zip(decoded.paths.iter()) {
         // What:     `left_units` and `right_units` collect the two exact unit lists.
         // Why:      Comparing units catches replacement characters.
         //

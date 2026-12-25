@@ -311,6 +311,7 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
     rig.controller
         .handle_command(Command::OpenNamedWithSavedSettings {
             paths: vec![first.clone()],
+            start_playing: false,
         });
     rig.turn_until("the handed-over song was not selected", |controller| {
         return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&first);
@@ -330,6 +331,7 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
     rig.controller
         .handle_command(Command::OpenNamedWithSavedSettings {
             paths: vec![second.clone()],
+            start_playing: false,
         });
     rig.turn_until("the second handed-over song was not selected", |controller| {
         return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&second);
