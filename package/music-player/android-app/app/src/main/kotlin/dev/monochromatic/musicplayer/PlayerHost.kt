@@ -2465,4 +2465,3 @@ fun playerHost(
         }
     }
 }
-bash-output-filter: output passed the filter's 120000-byte bound, forwarding 9169 bytes after it unfiltered
