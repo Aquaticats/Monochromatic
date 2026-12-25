@@ -14,8 +14,7 @@ import { deleteSnapshotQuietly, snapshotLabels, } from './clone-parts.ts';
 import { maskGcloudText, } from './masking.ts';
 import { runCommitDiskLabels, } from './run-commit-disk-owner.ts';
 import { NO_RUN_COMMIT_TEMPLATE_DISK, } from './run-commit-templates.ts';
-import { runGcloud, } from './runner.ts';
-import type { GcloudProject, } from './runner.ts';
+import { runGcloud, type GcloudProject, } from './runner.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import type { GcloudDisk, } from './types.ts';
 
@@ -156,6 +155,9 @@ export async function copyKeptGcloudDisk({
       }${(said === '') ? '' : `: ${said}`}`,
     );
   }
+  /**
+   Guard that removes the temporary snapshot however this copy ends.
+   */
   await using _snapshotCleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
       await deleteSnapshotQuietly({
@@ -262,6 +264,10 @@ export async function prepareRunCommitBootDisk({
    Working copy name this run's machine boots from.
    */
   const workingName = workingDiskNameOf(fullName,);
+  /**
+   When copying the kept template disk into the working disk began.
+   */
+  const copyStartedAt = Date.now();
   await copyKeptGcloudDisk({
     candidate,
     hostMark,
@@ -271,6 +277,7 @@ export async function prepareRunCommitBootDisk({
     templateName,
     workingDiskName: workingName,
   },);
+  rl.info(`copied the kept template disk ${keptDisk.name} into the working disk ${workingName} in ${String(Date.now() - copyStartedAt,)} ms`,);
   return {
     bootDisk: {
       ...keptDisk,

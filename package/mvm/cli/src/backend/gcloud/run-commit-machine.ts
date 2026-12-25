@@ -268,6 +268,7 @@ export async function createGcloudRunCommitMachine({
         rl,
         setup: {
           ...setup,
+          keptDisk: bootDisk,
           ordered,
         },
         state,

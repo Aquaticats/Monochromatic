@@ -260,8 +260,7 @@ await describe({
             fixture.work,
             'file.txt',
           ),
-          'two
-',
+          'two\n',
         );
         const gitEnv = {
           ...fixtureGitEnvironment(),
