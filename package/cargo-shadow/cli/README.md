@@ -5295,8 +5295,7 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   parent's `cgroup.procs`,
   passes the suite's output,
   exit status and six named environment variables through,
-  kills
-  the service when the step is cancelled or times out,
+  kills the service when the step is cancelled or times out,
   and runs the suite directly where no transient service can start.
   With that manager and service all 172 tests that need a delegated control group run and pass on the hosted runner;
   where a machine cannot write or reload the drop-in its step says so in words and the test still names its reason,
