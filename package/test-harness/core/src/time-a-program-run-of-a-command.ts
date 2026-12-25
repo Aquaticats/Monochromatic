@@ -15,8 +15,10 @@ import type { TimeAgainstControl, } from '@monochromatic-dev/test-harness-core-e
 import { mkdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { expectWithinTimesOfControl, } from './time-against-control-with-report.ts';
-import { timeAProgramRun, } from './time-a-program-run.ts';
-import type { TimedProgramRun, } from './time-a-program-run.ts';
+import {
+  timeAProgramRun,
+  type TimedProgramRun,
+} from './time-a-program-run.ts';
 
 //region Errors
 

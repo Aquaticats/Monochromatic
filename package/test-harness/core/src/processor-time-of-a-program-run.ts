@@ -150,8 +150,6 @@ export function processorTimeSamplesOf({
         sampled.reading = true;
         /**
          Reads the processor time once and records it.
-
-         @returns nothing
          */
         async function readOnce(): Promise<void> {
           /**
