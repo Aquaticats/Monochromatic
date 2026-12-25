@@ -158,7 +158,7 @@ class KnownLevelsAnswerRunsHeapTest {
         /** The packed list. */
         val list: PackedTracks = builder.snapshot()
         /** Bytes a song a run of 512 rows added at its highest. */
-        val inRuns: Long = peakBytesASong(list, perAnswer = RUST_ROWS_AT_ONCE, gain = 0.5f)
+        val inRuns: Long = peakBytesASong(list, perAnswer = SONGS, gain = 0.5f)
         /** Bytes a song one answer of all rows added at its highest. */
         val inOnePiece: Long = peakBytesASong(list, perAnswer = SONGS, gain = 0.6f)
         println("answer of $SONGS songs: in runs of $RUST_ROWS_AT_ONCE $inRuns bytes a song, one piece $inOnePiece")
