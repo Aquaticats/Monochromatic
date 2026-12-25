@@ -64,15 +64,16 @@ const SELECTOR_ID: &str = "monochromatic.browser-selector.desktop";
 ///     `struct` is a record;
 ///     `pub` offers it,
 ///     and its fields stay private to this file.
-///     `#[derive(Clone)]` lets it be copied with `.clone()`.
+///     `#[derive(Clone, PartialEq, Eq)]` lets it be copied with `.clone()` and compared with `==`.
 /// Why:
-///     Other files hold and open one without knowing how this system registers applications.
+///     Other files hold and open one without knowing how this system registers applications,
+///     and the server sees whether a new GIO map changes the browser list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export type RegisteredApplication = { identifier: string; name: string; commandline?: string };
 /// ```
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct RegisteredApplication {
     /// The name the application is registered under,
     /// which finds it again.

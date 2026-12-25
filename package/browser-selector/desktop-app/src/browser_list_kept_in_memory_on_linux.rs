@@ -10,25 +10,32 @@
 //! Linux's `inotify` watches folders,
 //! not files,
 //! so a replacement by a rename is still seen and a watch stays on its folder.
-//! GIO has a monitor of its own (`GAppInfoMonitor`),
-//! which needs a running GLib main context to tell anyone;
-//! this file does not use it and watches the application folders itself.
+//! Firefox and Helium sources are followed on the folder watcher,
+//! while the registered applications are followed through GIO's own monitor (`GAppInfoMonitor`),
+//! which needs a running GLib main context to tell anyone.
 //! GIO still uses its own file monitors to forget its cached desktop databases;
 //! those run on GLib's own worker thread.
 
-/// A set of paths with no order,
-/// used to remember watched folders.
+/// Sets and maps kept in path order,
+/// used to remember watched folders and their roles.
 /// What:
 ///     `BTreeSet` keeps its entries in order and finds one quickly.
 ///     Its sibling `HashSet` has no order.
+///     `BTreeMap` keeps values by key in order;
+///     its sibling `HashMap` has no order.
 /// Why:
-///     The same folder is asked about many times in one walk.
+///     The same folder is asked about many times in one walk,
+///     and each followed folder's role decides which of its files count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const told = new Set<string>();
+/// const roles = new Map<string, Set<SourceFolder>>();
 /// ```
-use std::collections::BTreeSet;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// A borrowed path and an owned one.
 /// What:
 ///     `Path` is a path someone else owns and `PathBuf` one this value owns.
@@ -132,6 +139,18 @@ use browser_selector::browser_choices::Choice;
 /// import * as browserDiscovery from '@monochromatic-dev/browser-selector/browser-discovery';
 /// ```
 use browser_selector::browser_discovery;
+/// The desktop's registered browsers,
+/// read through GIO.
+/// What:
+///     `registered_applications` is the library's module for GIO's browser list.
+/// Why:
+///     Its map is kept so a GIO change is told from a change that leaves the browsers the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as registeredApplications from '@monochromatic-dev/browser-selector/registered-applications';
+/// ```
+use browser_selector::registered_applications;
 /// A program's own lines.
 /// What:
 ///     `write_line` writes a line to standard error and never ends the program over it.
@@ -169,6 +188,117 @@ const CANNOT_FOLLOW: &str = "cannot be followed";
 /// const READ_AGAIN = 'browser list read again';
 /// ```
 const READ_AGAIN: &str = "browser list read again";
+
+/// What:
+///     The line the server writes when a burst of changes cannot alter the browser list.
+///     The tests wait for it to see that a quiet change was handled;
+///     a reader of the log sees that the server woke and read nothing.
+/// Why:
+///     One constant keeps the log and the tests from drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CHANGE_IGNORED = 'browser list change ignored';
+/// ```
+const CHANGE_IGNORED: &str = "browser list change ignored";
+
+/// What:
+///     How long GIO's change waits before the reading thread asks GIO again.
+///     It is the same half second as the folder watcher's quiet time
+///     (`package/debounced-folder-watch/core-rust/src/watch.rs`,
+///     `DEBOUNCE_MS`).
+/// Why:
+///     GIO's monitors for several folders can fire for one burst of desktop changes;
+///     waiting lets one reading see all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const QUIET_AFTER_GIO_CHANGE = Duration.fromMillis(500);
+/// ```
+const QUIET_AFTER_GIO_CHANGE: Duration = Duration::from_millis(500);
+
+/// What:
+///     The reason a change wakes the reading thread:
+///     a folder burst that matters,
+///     a burst that changed no source,
+///     or GIO's list having been emptied.
+/// Why:
+///     Each wakes the reading thread for a different decision,
+///     and only the first two come from the folder watcher.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ChangeToRead = 'folder' | 'ignored' | 'registered-applications';
+/// ```
+enum ChangeToRead {
+    /// A burst with a path that can alter the browser list.
+    Folder,
+    /// A burst whose paths cannot alter the browser list.
+    Ignored,
+    /// GIO emptied its own application list and may answer differently.
+    RegisteredApplications,
+}
+
+/// What:
+///     The followed folders,
+///     split into those that exist and those that do not yet,
+///     each with the source role it holds.
+/// Why:
+///     Only a folder's own source files matter when it exists,
+///     while a missing folder matters by its coming or going
+///     and by an ancestor of it being made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Followed = {
+///   existing: Map<string, Set<SourceFolder>>;
+///   missing: Map<string, Set<SourceFolder>>;
+/// };
+/// ```
+#[derive(Default)]
+struct Followed {
+    /// Folders that existed when the list was last read.
+    existing: BTreeMap<PathBuf, BTreeSet<browser_discovery::SourceFolder>>,
+    /// Folders that did not exist when the list was last read.
+    missing: BTreeMap<PathBuf, BTreeSet<browser_discovery::SourceFolder>>,
+}
+
+/// What:
+///     `Followed` with a folder's role added
+///     on the side that matches whether the folder exists.
+/// Why:
+///     A folder that appears or leaves moves the judgement from one side to the other on the next
+///     reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function record(followed: Followed, folder: string, role: SourceFolder, exists: boolean): void;
+/// ```
+impl Followed {
+    /// Adds `role` to `folder` in `existing` or `missing`.
+    fn record(
+        &mut self,
+        folder: &Path,
+        role: browser_discovery::SourceFolder,
+        exists: bool,
+    ) {
+        // What:     `if exists { &mut self.existing } else { &mut self.missing }` lends the chosen map.
+        // Why:      The same statement fills the side that matches the folder's state.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const side = exists ? followed.existing : followed.missing;
+        // ```
+        let side = if exists {
+            &mut self.existing
+        } else {
+            &mut self.missing
+        };
+        // `.entry(folder.to_path_buf()).or_default().insert(role)` makes the folder's set if missing and
+        // adds the role.
+        side.entry(folder.to_path_buf()).or_default().insert(role);
+    }
+}
 
 /// What:
 ///     The browser list the server holds in memory.
@@ -211,22 +341,43 @@ impl BrowserList {
         // `Arc::new(AtomicBool::new(true))` is a shared flag that is set.
         let followable = Arc::new(AtomicBool::new(true));
         let logged_fallback = Arc::new(AtomicBool::new(false));
-        // `mpsc::channel` makes a sender and receiver; the watcher sends one message per settled burst.
-        let (change_sender, change_receiver) = mpsc::channel::<()>();
+        // `mpsc::channel` makes a sender and receiver; each event wakes the reading thread once.
+        let (change_sender, change_receiver) = mpsc::channel::<ChangeToRead>();
+        // `Arc::new(RwLock::new(Followed::default()))` shares the followed roles with the watcher's callback.
+        let followed: Arc<RwLock<Followed>> = Arc::new(RwLock::new(Followed::default()));
+        let followed_for_changes = Arc::clone(&followed);
+        let watched_change_sender = change_sender.clone();
         // What:     `None` is "nothing" when the system gives no watcher.
         // Why:      Then no folder can be followed and the server reads the list for each link.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const watcher = FolderWatcher.new(IgnoredFolders.NONE, (change) => {
-        //   if (changeMatters(change)) changeSender.postMessage(undefined);
+        //   const matters = changeMatters(change, followed);
+        //   changeSender.postMessage(matters ? 'folder' : 'ignored');
         // });
         // ```
         let folder_watcher: Option<FolderWatcher> =
             FolderWatcher::new(IgnoredFolders::NONE, move |change: Change| {
-                if change_matters(&change) {
-                    let _sent = change_sender.send(());
-                }
+                let matters = {
+                    let state = followed_for_changes
+                        .read()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    change_matters(&change, &state)
+                };
+                // What:     `if matters { ... } else { ... }` picks the event kind.
+                // Why:      A quiet burst still wakes the reading thread to log that it was ignored.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const event = matters ? 'folder' : 'ignored';
+                // ```
+                let event = if matters {
+                    ChangeToRead::Folder
+                } else {
+                    ChangeToRead::Ignored
+                };
+                let _sent = watched_change_sender.send(event);
             });
         let Some(mut watcher) = folder_watcher else {
             let _ = followable.swap(false, Ordering::AcqRel);
@@ -246,23 +397,67 @@ impl BrowserList {
         let known: KnownFolders = watcher.watch_as_read(&gio::glib::home_dir());
         // `BTreeSet::new()` is an empty set of paths already told to the watcher.
         let mut already_told: BTreeSet<PathBuf> = BTreeSet::new();
+        // Start GIO's monitor before the first reading so a change during it is not lost.
+        let gio_change_sender = change_sender.clone();
+        if let Err(reason) = start_gio_monitor(gio_change_sender) {
+            let _ = followable.swap(false, Ordering::AcqRel);
+            log_cannot_follow(&logged_fallback, &reason);
+            drop(watcher);
+            return Self {
+                current,
+                followable,
+            };
+        }
+        // What:     Read GIO's browser map once and keep it to compare its next answer with.
+        // Why:      GIO wakes on changes in its folders that leave the browser list the same too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const initialBrowsers = registeredApplications.webBrowsers();
+        // ```
+        let initial_browsers = registered_applications::web_browsers();
+        // What:     `initial_followed` holds the write lock while the first list is read.
+        // Why:      The watcher callback waits for this state instead of judging an event against an empty one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const initialFollowed = followed.write();
+        // ```
+        let mut initial_followed = followed
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         // The first folder whose watch was refused, if any.
         let mut failed: Option<PathBuf> = None;
-        // What:     Read the list and tell the watcher of each folder before it is read.
+        // What:     Read the list and tell the watcher of each folder and its role before it is read.
         // Why:      No change made while the list is read can fall between a read and its watch.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const initial = findChoicesFollowing((folder) => { if (!followFolder(known, told, folder)) failed = folder; });
+        // const initial = findChoicesWithBrowsers(initialBrowsers, (folder, role) => {
+        //   if (!followFolder(known, told, followed, folder, role)) failed = folder;
+        // });
         // ```
-        let initial = browser_discovery::find_choices_following(&mut |folder: &Path| {
-            if !follow_folder(&known, &mut already_told, folder) && failed.is_none() {
-                failed = Some(folder.to_path_buf());
-            }
-        });
+        let initial = browser_discovery::find_choices_with_browsers(
+            initial_browsers.clone(),
+            &mut |folder: &Path, role: browser_discovery::SourceFolder| {
+                if !follow_folder(&known, &mut already_told, &mut initial_followed, folder, role)
+                    && failed.is_none()
+                {
+                    failed = Some(folder.to_path_buf());
+                }
+            },
+        );
         if failed.is_none() && known.was_refused() {
             failed = Some(PathBuf::from("a watched folder"));
         }
+        // What:     `drop(initial_followed)` lets the watcher callback read the finished roles.
+        // Why:      The roles are complete and no longer change here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // drop(initialFollowed);
+        // ```
+        drop(initial_followed);
         // `if let Some(folder) = failed` runs only when a watch was refused.
         if let Some(folder) = failed {
             let _ = followable.swap(false, Ordering::AcqRel);
@@ -294,6 +489,7 @@ impl BrowserList {
         let current_for_thread = Arc::clone(&current);
         let followable_for_thread = Arc::clone(&followable);
         let logged_for_thread = Arc::clone(&logged_fallback);
+        let followed_for_thread = Arc::clone(&followed);
         // What:     `thread::Builder::new().name(...).spawn(closure)` starts the reading thread.
         // Why:      A reading must never hold the event loop's thread or a link.
         //
@@ -312,6 +508,8 @@ impl BrowserList {
                     current_for_thread,
                     followable_for_thread,
                     logged_for_thread,
+                    followed_for_thread,
+                    initial_browsers,
                 );
             });
         // `if let Err(error)` says in the log that no thread could be started.
@@ -353,77 +551,300 @@ impl BrowserList {
 }
 
 /// What:
-///     Reads the list again after each change the watcher reports,
+///     Reads the list again after each folder burst that matters
+///     or after GIO's browser map changed,
 ///     replaces the shared list when a reading ends,
 ///     and falls back to reading for each link when a folder cannot be watched.
 /// Why:
 ///     One read at a time,
-///     off every link's path.
+///     off every link's path;
+///     a quiet burst is logged and reads nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readAgainOnChanges(watcher, known, told, changes, current, followable, logged): void;
+/// function readAgainOnChanges(
+///   watcher, known, told, changes, current, followable, logged, followed, browsers,
+/// ): void;
 /// ```
 fn read_again_on_changes(
     _watcher: FolderWatcher,
     known: KnownFolders,
     mut already_told: BTreeSet<PathBuf>,
-    changes: mpsc::Receiver<()>,
+    changes: mpsc::Receiver<ChangeToRead>,
     current: Arc<RwLock<Arc<Vec<Choice>>>>,
     followable: Arc<AtomicBool>,
     logged_fallback: Arc<AtomicBool>,
+    followed: Arc<RwLock<Followed>>,
+    mut browsers: BTreeMap<String, registered_applications::RegisteredApplication>,
 ) {
-    // What:     `for () in changes` waits for the next message; the loop ends when the sender does.
-    // Why:      The watcher owns the sender; its drop ends this thread.
+    // What:     `for change in changes` waits for the next message; the loop ends when the senders do.
+    // Why:      The watcher and GIO's monitor own the senders; their drop ends this thread.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for await (const _ of changes) { ... }
+    // for await (const change of changes) { ... }
     // ```
-    for _change in changes {
+    for change in changes {
         if !followable.load(Ordering::Acquire) {
             return;
         }
-        let began = Instant::now();
-        let mut failed: Option<PathBuf> = None;
-        // What:     Read the whole list, telling the watcher of any new folder before reading it.
-        // Why:      A folder that appeared since the last reading gets its watch too.
+        // What:     `match change` picks by event kind.
+        // Why:      A quiet burst writes one log line, a folder burst reads,
+        //           and GIO's event reads only when its browser map differs.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const fresh = findChoicesFollowing((folder) => { if (!followFolder(known, told, folder)) failed = folder; });
+        // switch (change) { ... }
         // ```
-        let fresh = browser_discovery::find_choices_following(&mut |folder: &Path| {
-            if !follow_folder(&known, &mut already_told, folder) && failed.is_none() {
+        match change {
+            ChangeToRead::Ignored => {
+                write_line(&format!("picker server: {CHANGE_IGNORED}"));
+            }
+            ChangeToRead::Folder => {
+                // `.clone()` copies the map so the thread keeps its own snapshot when the reading succeeds.
+                let folder_browsers = registered_applications::web_browsers();
+                if !read_the_list(
+                    &known,
+                    &mut already_told,
+                    &followed,
+                    folder_browsers.clone(),
+                    &current,
+                    &followable,
+                    &logged_fallback,
+                ) {
+                    return;
+                }
+                browsers = folder_browsers;
+            }
+            ChangeToRead::RegisteredApplications => {
+                // `.clone()` copies the new GIO map for the same reason as above.
+                let gio_browsers = registered_applications::web_browsers();
+                // What:     `if gio_browsers == browsers` compares the two maps by value.
+                // Why:      GIO wakes on a change that leaves the browser rows the same,
+                //           and that must not read the whole list.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (mapsEqual(freshBrowsers, browsers)) { log('browser list change ignored'); continue; }
+                // ```
+                if gio_browsers == browsers {
+                    write_line(&format!("picker server: {CHANGE_IGNORED}"));
+                    continue;
+                }
+                if !read_the_list(
+                    &known,
+                    &mut already_told,
+                    &followed,
+                    gio_browsers.clone(),
+                    &current,
+                    &followable,
+                    &logged_fallback,
+                ) {
+                    return;
+                }
+                browsers = gio_browsers;
+            }
+        }
+    }
+}
+
+/// What:
+///     Reads the browser list with `browsers`,
+///     tells the watcher of each folder and its role before reading it,
+///     and replaces the shared list and followed roles when it ends.
+///     Answers whether the reading succeeded.
+/// Why:
+///     The first reading and each later reading share the same steps and failure path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTheList(
+///   known, told, followed, browsers, current, followable, logged,
+/// ): boolean;
+/// ```
+fn read_the_list(
+    known: &KnownFolders,
+    already_told: &mut BTreeSet<PathBuf>,
+    followed: &Arc<RwLock<Followed>>,
+    browsers: BTreeMap<String, registered_applications::RegisteredApplication>,
+    current: &Arc<RwLock<Arc<Vec<Choice>>>>,
+    followable: &AtomicBool,
+    logged_fallback: &AtomicBool,
+) -> bool {
+    let began = Instant::now();
+    let mut fresh_followed = Followed::default();
+    let mut failed: Option<PathBuf> = None;
+    // What:     Read the whole list, telling the watcher of any new folder and its role before reading it.
+    // Why:      A folder that appeared since the last reading gets its watch too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fresh = findChoicesWithBrowsers(browsers, (folder, role) => {
+    //   if (!followFolder(known, told, freshFollowed, folder, role)) failed = folder;
+    // });
+    // ```
+    let fresh = browser_discovery::find_choices_with_browsers(
+        browsers,
+        &mut |folder: &Path, role: browser_discovery::SourceFolder| {
+            if !follow_folder(known, already_told, &mut fresh_followed, folder, role)
+                && failed.is_none()
+            {
                 failed = Some(folder.to_path_buf());
             }
-        });
-        if failed.is_none() && known.was_refused() {
-            failed = Some(PathBuf::from("a watched folder"));
-        }
-        // `if let Some(folder) = failed` handles a watch the system refused.
-        if let Some(folder) = failed {
-            let _ = followable.swap(false, Ordering::AcqRel);
-            log_cannot_follow(&logged_fallback, &folder.display().to_string());
-            return;
-        }
-        let elapsed: Duration = began.elapsed();
-        let rows = fresh.len();
-        // What:     Replace the shared list under the write lock.
-        // Why:      A link reads either the complete old list or the complete new one, never a part.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // *current.write().unwrap() = fresh;
-        // ```
-        *current
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(fresh);
-        write_line(&format!(
-            "picker server: {READ_AGAIN} after a change ({rows} rows, {:.1} ms)",
-            elapsed.as_secs_f64() * 1000.0
-        ));
+        },
+    );
+    if failed.is_none() && known.was_refused() {
+        failed = Some(PathBuf::from("a watched folder"));
     }
+    // `if let Some(folder) = failed` handles a watch the system refused.
+    if let Some(folder) = failed {
+        let _ = followable.swap(false, Ordering::AcqRel);
+        log_cannot_follow(logged_fallback, &folder.display().to_string());
+        return false;
+    }
+    *followed
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = fresh_followed;
+    let elapsed: Duration = began.elapsed();
+    let rows = fresh.len();
+    // What:     Replace the shared list under the write lock.
+    // Why:      A link reads either the complete old list or the complete new one, never a part.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // *current.write().unwrap() = fresh;
+    // ```
+    *current
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(fresh);
+    write_line(&format!(
+        "picker server: {READ_AGAIN} after a change ({rows} rows, {:.1} ms)",
+        elapsed.as_secs_f64() * 1000.0
+    ));
+    return true;
+}
+
+/// What:
+///     Starts a thread that owns GIO's application monitor
+///     in a GLib main context of its own and sends an event when GIO tells of a change.
+///     Answers once the monitor stands,
+///     or why it could not be started.
+/// Why:
+///     `g_app_info_monitor_get` takes the current thread-default main context,
+///     and its `changed` signal is dispatched only where that context runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startGioMonitor(changeSender: Channel<ChangeToRead>): void;
+/// ```
+fn start_gio_monitor(change_sender: mpsc::Sender<ChangeToRead>) -> Result<(), String> {
+    let (ready_sender, ready) = mpsc::channel::<Result<(), String>>();
+    // What:     `thread::Builder::new().spawn(closure)` starts the monitor thread.
+    // Why:      The GLib main loop must run on a thread that owns its context.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // new Worker(() => { const context = new GMainContext(); context.withThreadDefault(() => { ... }); });
+    // ```
+    let spawned = thread::Builder::new()
+        .name("app info monitor".into())
+        .spawn(move || {
+            // What:     `gio::glib::MainContext::new()` creates a context this thread alone owns.
+            // Why:      The server's main thread runs Slint's event loop, not a GLib main loop.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const context = new GLib.MainContext();
+            // ```
+            let context = gio::glib::MainContext::new();
+            // What:     `.with_thread_default(|| { ... })` makes `context` the thread-default context
+            //           while the closure runs.
+            // Why:      `AppInfoMonitor::get` binds the monitor to the current thread-default context.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // context.withThreadDefault(() => { ... });
+            // ```
+            let outcome = context.with_thread_default(|| {
+                // What:     `gio::AppInfoMonitor::get()` makes GIO's monitor in this thread's context.
+                // Why:      GIO fires it when it empties its application list.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const monitor = Gio.AppInfoMonitor.get();
+                // ```
+                let monitor = gio::AppInfoMonitor::get();
+                // What:     `pending` is set while one quiet timer runs for GIO's burst.
+                // Why:      A second GIO signal before the timer fires joins the same reading.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const pending = { value: false };
+                // ```
+                let pending = Arc::new(AtomicBool::new(false));
+                let callback_context = context.clone();
+                // What:     `.connect_changed(move |_| { ... })` connects a signal handler that outlives this call.
+                // Why:      Each firing starts one quiet timer whose end sends one event to the reading thread;
+                //           the handler and monitor stay alive while the main loop runs.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const handler = monitor.connect('changed', () => {
+                //   if (pending.value) return;
+                //   pending.value = true;
+                //   setTimeout(() => { pending.value = false; changeSender.send('registered-applications'); }, 500);
+                // });
+                // ```
+                let _handler = monitor.connect_changed(move |_monitor| {
+                    if pending.swap(true, Ordering::AcqRel) {
+                        return;
+                    }
+                    let pending_for_timeout = Arc::clone(&pending);
+                    let sender_for_timeout = change_sender.clone();
+                    // What:     `timeout_source_new(...).attach(Some(&callback_context))` arms a timer on the monitor's
+                    //           own GLib context.
+                    // Why:      The timer must run in the same main loop that runs the monitor.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const source = GLib.timeoutSourceNew(500); source.attach(callbackContext);
+                    // ```
+                    let quiet_timer = gio::glib::timeout_source_new(
+                        QUIET_AFTER_GIO_CHANGE,
+                        Some("app info monitor quiet time"),
+                        gio::glib::Priority::DEFAULT,
+                        move || {
+                            pending_for_timeout.store(false, Ordering::Release);
+                            let _sent = sender_for_timeout.send(ChangeToRead::RegisteredApplications);
+                            return gio::glib::ControlFlow::Break;
+                        },
+                    );
+                    let _attached = quiet_timer.attach(Some(&callback_context));
+                });
+                // What:     `MainLoop::new(Some(&context), false)` makes a main loop over `context`.
+                // Why:      The monitor's signal source runs only while that loop iterates.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const mainLoop = new GLib.MainLoop(context, false);
+                // ```
+                let main_loop = gio::glib::MainLoop::new(Some(&context), false);
+                // Tell the starting thread that the monitor stands.
+                let _sent = ready_sender.send(Ok(()));
+                main_loop.run();
+            });
+            if let Err(context_error) = outcome {
+                // `.to_string()` copies GLib's error text into owned text.
+                let _sent = ready_sender.send(Err(context_error.to_string()));
+            }
+        });
+    if let Err(spawn_error) = spawned {
+        return Err(format!("no monitor thread could be started: {spawn_error}"));
+    }
+    return match ready.recv() {
+        Ok(result) => result,
+        Err(_) => Err("the monitor thread ended before it started".to_owned()),
+    };
 }
 
 /// What:
@@ -466,7 +887,9 @@ fn log_cannot_follow(
 fn follow_folder(
     known: &KnownFolders,
     already_told: &mut BTreeSet<PathBuf>,
+    followed: &mut Followed,
     folder: &Path,
+    role: browser_discovery::SourceFolder,
 ) -> bool {
     // What:     Walk from `folder` up to the nearest folder that exists.
     // Why:      `inotify` can watch only an existing folder; its parent tells when a missing one appears.
@@ -485,6 +908,14 @@ fn follow_folder(
         }
         target = parent;
     }
+    // What:     `followed.record(folder, role, target == folder)` remembers whether `folder` exists.
+    // Why:      A missing folder matters when its ancestor appears; an existing one only by its sources.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // followed.record(folder, role, target === folder);
+    // ```
+    followed.record(folder, role, target == folder);
     if already_told.contains(target) {
         return !known.was_refused();
     }
@@ -498,20 +929,23 @@ fn follow_folder(
 /// What:
 ///     Whether a reported change can alter the browser list.
 /// Why:
-///     A browser or Helium writes many files beside the ones the list reads;
+///     A browser or desktop writes many files beside the ones the list reads;
 ///     refreshing for those would read the list again and again for nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function changeMatters(change: Change): boolean;
+/// function changeMatters(change: Change, followed: Followed): boolean;
 /// ```
-fn change_matters(change: &Change) -> bool {
+fn change_matters(
+    change: &Change,
+    followed: &Followed,
+) -> bool {
     // `match` picks by case: any path of a set must matter, and "everything" always does.
     let Change::Paths(dirty) = change else {
         return true;
     };
     for (path, structural) in dirty.sorted() {
-        if path_matters(&path, structural) {
+        if path_matters(&path, structural, followed) {
             return true;
         }
     }
@@ -519,45 +953,119 @@ fn change_matters(change: &Change) -> bool {
 }
 
 /// What:
-///     Whether a changed path is one the browser list is read from or a folder whose coming or going changes it.
+///     Whether a changed path is one of the named sources,
+///     or a folder whose coming or going changes the list.
 /// Why:
 ///     The watcher reports every entry in a watched folder;
-///     only the list's own files and folders need a reading.
+///     only the named files and folders need a reading.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pathMatters(path: string, structural: boolean): boolean;
+/// function pathMatters(path: string, structural: boolean, followed: Followed): boolean;
 /// ```
 fn path_matters(
     path: &Path,
     structural: bool,
+    followed: &Followed,
 ) -> bool {
+    // `.is_some_and(|folder| ...)` asks whether the parent exists in the followed map and passes it.
+    let parent_roles = path
+        .parent()
+        .and_then(|parent| return followed.existing.get(parent));
     // `.file_name()` is the last part of the path; `.to_str()` views it as UTF-8 or answers nothing.
     let Some(name) = path.file_name().and_then(|part| return part.to_str()) else {
-        return true;
+        return false;
     };
-    if matches!(
-        name,
-        "profiles.ini"
-            | "Local State"
-            | "mimeapps.list"
-            | "defaults.list"
-            | "mimeinfo.cache"
-            | "compatibility.ini"
-            | "Profile Groups"
-    ) {
+    // A followed folder that exists matters when it is removed or renamed.
+    if structural && followed.existing.contains_key(path) {
         return true;
     }
-    if name.ends_with("-mimeapps.list")
-        || name.ends_with(".desktop")
-        || name.ends_with(".sqlite")
-        || name.ends_with(".sqlite-wal")
-        || name.ends_with(".sqlite-shm")
-        || name.ends_with(".sqlite-journal")
-    {
+    // A followed folder that is missing matters itself or through any ancestor made for it.
+    if structural {
+        for folder in followed.missing.keys() {
+            // `.starts_with(path)` is true when `folder` lies at or below `path`.
+            if folder.starts_with(path) {
+                return true;
+            }
+        }
+    }
+    let Some(roles) = parent_roles else {
+        return false;
+    };
+    // What:     `for role in roles` checks each role the parent folder holds.
+    // Why:      The same path could belong to more than one role's folder in a test layout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const role of roles) { ... }
+    // ```
+    for role in roles {
+        // What:     `match role` picks the exact source file names of that folder's role.
+        // Why:      Firefox writes other databases in a profile all day, and they must not read the list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (role) { case 'firefoxRoot': return name === 'profiles.ini'; ... }
+        // ```
+        match role {
+            browser_discovery::SourceFolder::FirefoxRoot => {
+                if name == "profiles.ini" {
+                    return true;
+                }
+            }
+            browser_discovery::SourceFolder::ProfileGroups => {
+                if is_profile_group_database(name) {
+                    return true;
+                }
+            }
+            browser_discovery::SourceFolder::Profile => {
+                if name == "compatibility.ini" {
+                    return true;
+                }
+            }
+            browser_discovery::SourceFolder::HeliumRoot => {
+                if name == "Local State" {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/// What:
+///     Whether `name` is a Firefox profile group database or one of its SQLite side files.
+/// Why:
+///     A running Firefox keeps committed group changes in the `-wal` file until it checkpoints them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isProfileGroupDatabase(name: string): boolean;
+/// ```
+fn is_profile_group_database(name: &str) -> bool {
+    if name.ends_with(".sqlite") {
         return true;
     }
-    // An entry that appeared, left or was renamed can be a folder a profile list will be read from.
-    // A plain write to another file beside the list's own files cannot change the list.
-    return structural;
+    // What:     `for ending in [...]` checks each SQLite side-file suffix in turn.
+    // Why:      `-wal`, `-shm` and `-journal` belong to the database of that name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const ending of ['.sqlite-wal', '.sqlite-shm', '.sqlite-journal']) { ... }
+    // ```
+    for ending in [".sqlite-wal", ".sqlite-shm", ".sqlite-journal"] {
+        // What:     `name.strip_suffix(ending)` answers the text before the ending, or nothing.
+        // Why:      An empty base is no database name, so it does not count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const base = name.endsWith(ending) ? name.slice(0, -ending.length) : undefined;
+        // ```
+        if let Some(base) = name.strip_suffix(ending)
+            && !base.is_empty()
+        {
+            return true;
+        }
+    }
+    return false;
 }

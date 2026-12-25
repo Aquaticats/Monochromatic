@@ -106,6 +106,62 @@ fn wait_for_a_reading(
     return server.server_log();
 }
 
+/// How many times the server's log says a change could not alter the browser list.
+/// The words are the server's `CHANGE_IGNORED` constant
+/// (`package/browser-selector/desktop-app/src/browser_list_kept_in_memory_on_linux.rs`).
+fn ignored_changes(server: &RunningServer) -> usize {
+    return server
+        .server_log()
+        .matches("browser list change ignored")
+        .count();
+}
+
+/// Waits until the server's log has either more readings than `readings_more_than`
+/// or more ignored changes than `ignored_more_than`,
+/// and answers the log.
+fn wait_for_a_reading_or_an_ignored_change(
+    server: &mut RunningServer,
+    readings_more_than: usize,
+    ignored_more_than: usize,
+) -> String {
+    let log_path = server.folder.path.join("program.log");
+    server.session.wait_until("a reading or an ignored change", |_| {
+        let log = std::fs::read_to_string(&log_path).unwrap_or_default();
+        return log.matches("browser list read again").count() > readings_more_than
+            || log.matches("browser list change ignored").count() > ignored_more_than;
+    });
+    return server.server_log();
+}
+
+/// Makes one burst of changes and requires exactly one reading,
+/// then makes a quiet change in the home folder and requires that it reads nothing.
+fn one_reading_for_a_burst(
+    server: &mut RunningServer,
+    change: impl FnOnce(),
+) {
+    let before = reads_again(server);
+    let ignored_before = ignored_changes(server);
+    change();
+    wait_for_a_reading_or_an_ignored_change(server, before, ignored_before);
+    assert_eq!(
+        reads_again(server),
+        before + 1,
+        "the burst did not cause exactly one reading:\n{}",
+        server.server_log()
+    );
+    let after_reading = reads_again(server);
+    let ignored_before_marker = ignored_changes(server);
+    let marker = server.folder.home().join("ignored-change-marker");
+    std::fs::write(&marker, "marker").expect("make a quiet marker in the home folder");
+    wait_for_a_reading_or_an_ignored_change(server, after_reading, ignored_before_marker);
+    assert_eq!(
+        reads_again(server),
+        after_reading,
+        "a quiet change beside the burst read the list again:\n{}",
+        server.server_log()
+    );
+}
+
 /// Makes `change` and waits until the server has read the list again.
 fn after_a_change(
     server: &mut RunningServer,
@@ -491,6 +547,146 @@ fn helium_profile_changes_reach_the_next_window() {
         .expect("remove the profile from the list");
     });
     show_and_close(&mut server, "https://example.test/helium-removed", "Helium · Work", &["Helium · Fun"]);
+}
+
+/// What:
+///     Firefox's own database files and files made and renamed in the home and configuration folders
+///     cause no reading,
+///     and a change to `compatibility.ini` after them does.
+/// Why:
+///     A running Firefox writes its databases all day and a desktop writes its configuration folder;
+///     only the named sources of the list may read it again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('quiet files cause no reading', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn running_firefox_and_desktop_files_cause_no_reading() {
+    let mut server = running_server::start_with_prepared_home("browser-list-quiet", 300, make_firefox);
+    let home = server.folder.home();
+    let root = home.join(".mozilla/firefox");
+    let profile = root.join("personal");
+    let configuration = home.join(".config");
+    show_and_close(&mut server, "https://example.test/quiet-start", "Firefox · Personal", &[]);
+
+    let before = reads_again(&server);
+    let ignored_before_profile = ignored_changes(&server);
+    let places_wal = profile.join("places.sqlite-wal");
+    std::fs::write(&places_wal, "wal").expect("write places.sqlite-wal");
+    std::fs::remove_file(&places_wal).expect("remove places.sqlite-wal");
+    std::fs::write(&places_wal, "wal again").expect("write places.sqlite-wal again");
+    let cookies = profile.join("cookies.sqlite");
+    std::fs::write(&cookies, "cookie database").expect("make cookies.sqlite");
+    std::fs::remove_file(&cookies).expect("remove cookies.sqlite");
+    std::fs::write(&cookies, "cookie database again").expect("write cookies.sqlite again");
+    wait_for_a_reading_or_an_ignored_change(&mut server, before, ignored_before_profile);
+    assert_eq!(
+        reads_again(&server),
+        before,
+        "profile database files read the list again:\n{}",
+        server.server_log()
+    );
+
+    let ignored_before_home = ignored_changes(&server);
+    let home_temporary = home.join("desktop-file-coming");
+    std::fs::write(&home_temporary, "temporary").expect("make a file in the home folder");
+    std::fs::rename(&home_temporary, home.join("desktop-file-renamed"))
+        .expect("rename the home file");
+    wait_for_a_reading_or_an_ignored_change(&mut server, before, ignored_before_home);
+    assert_eq!(
+        reads_again(&server),
+        before,
+        "files made and renamed in the home folder read the list again:\n{}",
+        server.server_log()
+    );
+
+    let ignored_before_configuration = ignored_changes(&server);
+    let configuration_temporary = configuration.join("desktop-file-coming");
+    std::fs::write(&configuration_temporary, "temporary").expect("make a file in the configuration folder");
+    std::fs::rename(
+        &configuration_temporary,
+        configuration.join("desktop-file-renamed"),
+    )
+    .expect("rename the configuration file");
+    wait_for_a_reading_or_an_ignored_change(&mut server, before, ignored_before_configuration);
+    assert_eq!(
+        reads_again(&server),
+        before,
+        "files made and renamed in the configuration folder read the list again:\n{}",
+        server.server_log()
+    );
+
+    let compatibility = profile.join("compatibility.ini");
+    let compatibility_text = std::fs::read_to_string(&compatibility).expect("read compatibility.ini");
+    let before_counting_change = reads_again(&server);
+    std::fs::write(&compatibility, format!("{compatibility_text}\n"))
+        .expect("change compatibility.ini");
+    wait_for_a_reading(&mut server, before_counting_change);
+    assert_eq!(
+        reads_again(&server),
+        before_counting_change + 1,
+        "the counting change did not read the list exactly once:\n{}",
+        server.server_log()
+    );
+}
+
+/// What:
+///     A burst of changes to `compatibility.ini`,
+///     to a profile group's database,
+///     to `profiles.ini` and to Helium's `Local State`
+///     each causes exactly one reading.
+/// Why:
+///     Every named source must still be recognized after the path filter was narrowed to exact names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('each source burst reads once', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn each_source_burst_reads_once() {
+    let mut server = running_server::start_with_prepared_home("browser-list-bursts", 300, make_firefox);
+    let home = server.folder.home();
+    let installation = std::fs::canonicalize("/usr/bin/true")
+        .expect("find the fixture Firefox's program")
+        .parent()
+        .expect("a program stands in a folder")
+        .to_owned();
+    let root = home.join(".mozilla/firefox");
+    let compatibility = root.join("personal/compatibility.ini");
+    let database_path = root.join("Profile Groups/fixture.sqlite");
+    let profiles_ini = root.join("profiles.ini");
+    let local_state = home.join(".config/net.imput.helium/Local State");
+    show_and_close(&mut server, "https://example.test/burst-start", "Firefox · Personal", &[]);
+
+    one_reading_for_a_burst(&mut server, || {
+        let text = format!("[Compatibility]\nLastPlatformDir={}\n", installation.display());
+        for _ in 0..3 {
+            std::fs::write(&compatibility, &text).expect("write compatibility.ini");
+        }
+    });
+    one_reading_for_a_burst(&mut server, || {
+        let database = rusqlite::Connection::open(&database_path).expect("open the profile database");
+        for name in ["Group Burst", "Group Burst Two", "Work"] {
+            database
+                .execute("UPDATE Profiles SET name = ?1 WHERE path = 'work'", [name])
+                .expect("update the group member");
+        }
+    });
+    one_reading_for_a_burst(&mut server, || {
+        let text = std::fs::read_to_string(&profiles_ini).expect("read profiles.ini");
+        for _ in 0..3 {
+            std::fs::write(&profiles_ini, &text).expect("write profiles.ini");
+        }
+    });
+    one_reading_for_a_burst(&mut server, || {
+        let text = std::fs::read_to_string(&local_state).expect("read Local State");
+        for _ in 0..3 {
+            std::fs::write(&local_state, &text).expect("write Local State");
+        }
+    });
 }
 
 /// What:

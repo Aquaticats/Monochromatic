@@ -80,6 +80,40 @@ without a failed request.
 When the system refuses the lock,
 the server runs as before and writes one line about it in its log.
 
+The server keeps the browser list in memory too,
+and reads it again in the background only after a source of the list changes.
+The sources are `profiles.ini` in each Firefox root,
+the SQLite databases in a root's `Profile Groups` folder,
+`compatibility.ini` in each profile,
+and Helium's `Local State`.
+A source or folder that does not exist yet is followed through its nearest existing ancestor,
+so a first browser start reaches the list.
+A burst of changes to a source is one reading after half a second without another change,
+at most after five seconds.
+GIO's change also waits half a second after its last firing,
+so one reading sees every desktop folder a burst changed.
+A path that is not one of these sources,
+such as a Firefox profile's `places.sqlite-wal` or a file made in the home or configuration folder,
+reads nothing;
+the server logs `browser list change ignored`.
+
+Registered applications come from GIO.
+The server listens to `GAppInfoMonitor` in a GLib main context on a dedicated thread,
+because GIO delivers the monitor's `changed` signal only where that context runs.
+GIO's file monitors run on GLib's worker thread and wake on any change in their watched configuration
+and application folders,
+also one that leaves the browser list unchanged;
+GIO empties its cached list and fires `changed` once,
+and its next `g_app_info` lookup,
+which the server makes,
+recreates its monitor before it fires again.
+A GIO firing whose browser map matches the last one logs `browser list change ignored` and reads no file;
+a desktop entry or `mimeapps.list` change reads the list again.
+With no change in its watched folders the server makes no wake-up of its own;
+GIO's worker thread and the monitor thread sleep until a file event or a signal arrives.
+The log says once when something cannot be followed;
+then the server reads the list for each link as before.
+
 The socket is an abstract Unix socket named from `XDG_RUNTIME_DIR`,
 so each login has its own server and nothing is left behind when a server dies.
 Both ends refuse a peer of another user.
