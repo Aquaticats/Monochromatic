@@ -96,10 +96,17 @@ and a guard names the next one that does not.
 Run 51833298502 tested all of them with it:
 only `mvm/cli` is red,
 for causes it had before.
-The package tests check built each of them twice after that,
-2.9 s of each package and 19% of its time;
+The package tests check built each of them twice after that;
 `perf/monorepo-task-core-exec-a-package-that-builds-before-its-tests-is-built-once` ends that,
 and lets runs started by hand on one branch work at the same time.
+Of 123 packages 95 got faster with it,
+the median by 14%,
+while their sum grew from 32.7 to 34.5 minutes (runs 51833298502 and 51836043664):
+the packages were divided over the machines in another way,
+and two costly builds that several packages need,
+the test compositor (about 140 s) and a native library (about 45 s),
+were made on two machines instead of one.
+Nothing keeps packages that share such a build together yet.
 
 Since 2026-12-25T14:28-05:00 the limit of a check ends a task with everything it started
 (before,
@@ -159,9 +166,28 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     (the ledger of container starts and two lines of Oxlint are mended on `main` since 2026-12-25T11:43-05:00);
   - small causes in seven packages,
     mended on `main` since 2026-12-25T12:01-05:00.
-- **A whole push run of `main` takes 60 minutes**
-  (51794405876 and 51801349578)
-  where the three before took 77 to 80.
+- **A whole push run of `main` takes 35 minutes** (51828763379),
+  where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
+  What it waits for,
+  measured in that run:
+  - the first job,
+    5.1 minutes,
+    of which the plan everything waits for needs two;
+    a writer makes the plan a job of its own;
+  - the Android checks,
+    28.5 minutes,
+    seven tasks one after another;
+    a writer divides them over two machines;
+  - a free machine,
+    8 to 10 minutes for the jobs that started last:
+    the run has 25 jobs and 307 minutes of work,
+    the account 20 machines,
+    and every session's runs share them;
+  - the tests of `mvm/cli`,
+    15 minutes by themselves,
+    which is the shortest the package tests can take.
+  At 14:47 that day nine of the 20 machines worked and nothing waited,
+  so the order of the jobs held the run up more than the number of machines.
   Pushes that arrive meanwhile wait,
   and only the newest of them gets a run:
   193 of the newest 200 runs were replaced that way without starting.
