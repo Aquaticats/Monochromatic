@@ -373,6 +373,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
     'package/monorepo-task/core-exec/src/music-player-alpine-action-podman.ts',
+    // Pulls the image a package's tests need before they run; it starts no container and builds no image.
+    'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-task.ts',
     'package/monorepo-task/core-exec/src/playwright-build-context.ts',
     'package/monorepo-task/core-exec/src/playwright-image-logic.ts',
     'package/monorepo-task/core-exec/src/playwright-image-push.ts',

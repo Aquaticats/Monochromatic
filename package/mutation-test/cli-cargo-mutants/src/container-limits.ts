@@ -12,6 +12,7 @@
  */
 import {
   diskWeightArguments as sharedDiskWeightArguments,
+  type DiskWeightOptions,
   LOWEST_DISK_WEIGHT,
 } from '@monochromatic-dev/container-limit-core/ts';
 import { CargoMutantsToolingError, } from './error.ts';
@@ -271,15 +272,17 @@ export function buildLimitArguments(limits: ContainerLimits,): string[] {
  Disk-weight bound of a started container, in the two forms the two block-layer weight files need, from
  `@monochromatic-dev/container-limit-core`, which holds the one copy of the weight and of its explanation.
 
- @returns `['--blkio-weight=10', '--cgroup-conf=io.weight=10']`
+ @param options - where the disk weight reads the machine's control groups; this machine's when absent
+
+ @returns `['--blkio-weight=10', '--cgroup-conf=io.weight=10']`, or no argument where the machine has no disk weight
 
  @example
  ```ts
  const bound = diskWeightArguments();
  ```
  */
-export function diskWeightArguments(): string[] {
-  return [...sharedDiskWeightArguments(),];
+export function diskWeightArguments(options: DiskWeightOptions = {},): string[] {
+  return [...sharedDiskWeightArguments(options,),];
 }
 
 /**
@@ -288,6 +291,8 @@ export function diskWeightArguments(): string[] {
  @param limits - container limits
 
  @param withPidsLimit - whether the container has a process cap
+
+ @param diskWeight - where the disk weight reads the machine's control groups; this machine's when absent
 
  @returns memory, CPUs, the process limit when capped, and the lowest disk weight
 
@@ -299,15 +304,17 @@ export function diskWeightArguments(): string[] {
 export function runLimitArguments({
   limits,
   withPidsLimit,
+  diskWeight,
 }: {
   readonly limits: ContainerLimits;
   readonly withPidsLimit: boolean;
+  readonly diskWeight?: DiskWeightOptions | undefined;
 },): string[] {
   return [
     ...memoryArguments(limits,),
     `--cpus=${String(limits.cpus,)}`,
     ...(withPidsLimit ? [`--pids-limit=${String(limits.pidsLimit,)}`,] : []),
-    ...diskWeightArguments(),
+    ...diskWeightArguments(diskWeight,),
   ];
 }
 
