@@ -1,0 +1,188 @@
+# `@monochromatic-dev/desktop-notification-core`
+
+Posts a desktop notification from TypeScript,
+through the Rust crate [`monochromatic-desktop-notification`](../core-rust/README.md),
+which this package opens with [`node:ffi`](https://nodejs.org/api/ffi.html)
+as the shared library [`package/desktop-notification/c-library`](../c-library/README.md).
+
+It is what replaces `notify-send`
+([why](../../../doc/decision/plain-notify-send-is-deprecated-everywhere.md)).
+
+## Use
+
+The package is private to this repository.
+
+```ts
+// any workspace package
+import {
+  DesktopNotificationError,
+  postNotification,
+} from '@monochromatic-dev/desktop-notification-core/ts';
+
+try {
+  await postNotification({
+    appName: 'Disk watcher',
+    appIcon: 'drive-harddisk',
+    title: 'The disk reports errors',
+    body: 'Back it up now.',
+    urgency: 'critical',
+    channel: 'org.example.disk-errors',
+    stays: true,
+    sound: 'allowed',
+  },);
+}
+catch (error) {
+  if (!(error instanceof DesktopNotificationError))
+    throw error;
+  console.warn(error.reason, error.message,);
+}
+```
+
+Only `appName` and `title` are needed.
+The others default to no body,
+`normal` urgency,
+no channel,
+going away by itself,
+sound allowed and no icon.
+
+Await the call.
+A program that ends first loses the notification,
+and a failing call that is neither awaited nor caught ends a Node program,
+as any rejected promise does.
+
+Buttons,
+replacing,
+withdrawing and progress are left out.
+
+## Failures
+
+Every failure is a `DesktopNotificationError`.
+Its message holds the words of the crate,
+the bus or Node,
+and its `reason` is one of these:
+
+- `no-service`:
+  no bus,
+  no notification service on it,
+  or a bus that closed the connection.
+- `refused`:
+  the bus or the service does not let this program notify.
+- `no-answer`:
+  a step on the bus took longer than the crate allows it.
+- `other`:
+  anything else the service or the bus said.
+- `library-unavailable`:
+  the library file is missing,
+  not built or not this library,
+  or Node has no `node:ffi`.
+- `bad-request`:
+  plain JavaScript gave a value the library does not know.
+- `panic`:
+  a defect in the Rust code.
+  The process goes on.
+- `unreadable-answer`:
+  the library and this package do not agree,
+  as after building one and not the other.
+- `not-asked-yet` and `not-built`:
+  answers of the crate that Linux does not give.
+
+A text too long for the bus daemon ends as `no-service` with "Broken pipe" in the message:
+the daemon closes the connection.
+One longer than any D-Bus message can be ends as `other`.
+The next notification is posted on a new connection.
+
+A zero byte,
+and half of a surrogate pair left by cutting a text,
+arrive as `U+FFFD`.
+
+## Channel and body
+
+`channel` is the name of a kind of notification.
+Plasma reads it as the name of a `<channel>.notifyrc` file.
+This package writes no such file,
+so System Settings has nothing to switch until something installs one.
+
+The body is sent as it is given,
+as `notify-send` and the crate send it.
+A server that reads markup,
+as the [notification specification](https://specifications.freedesktop.org/notification-spec/latest/markup.html)
+allows,
+reads `<` and `&` in it as markup.
+
+No desktop entry is named:
+the `desktop-entry` hint is sent empty.
+
+## Building
+
+`pants --no-pantsd export-codegen //package/desktop-notification/core:build`
+compiles the Rust library for this computer into `dist/native`,
+so it needs Cargo.
+
+Nothing is loaded at import.
+Where the file is missing,
+a program starts and does its work,
+and its first `postNotification` throws `library-unavailable`.
+
+A program installed outside the checkout needs the library file beside it,
+and names it:
+
+```ts
+// a program installed as a single file
+await postNotification({
+  appName: 'Disk watcher',
+  title: 'The disk reports errors',
+  libraryFile: join(import.meta.dirname, 'desktop-notification-linux-x64.so',),
+},);
+```
+
+## What `node:ffi` asks for
+
+- Node 26.9 or newer.
+  From 26.1 on it needs the flag `--experimental-ffi`.
+  Bun and Deno have no `node:ffi`.
+- Node prints one `ExperimentalWarning` in each program that posts.
+- The names and types in `src/rust-library.ts` must match
+  [`package/desktop-notification/c-library`](../c-library/README.md).
+  Nothing checks that,
+  and a mismatch can end the process,
+  so change both together.
+
+A call through `node:ffi` holds up everything else in Node until it returns.
+The Rust side therefore posts on a thread of its own,
+and this package asks for the answer between pauses of a millisecond.
+
+## Where it differs from the filesystem identity packages
+
+The shape is that of [`package/fs-id/core`](../../fs-id/core/README.md) with these differences:
+
+- `node:ffi` is imported at the first notification and not at import,
+  so a program on a Node without it still starts,
+  gets this package's error,
+  and prints no warning until it posts.
+- A notification crosses to Rust as one JSON text and not as separate arguments:
+  only field names have to match,
+  and a name that does not is an error in words and not a crash.
+- A caller can name the library file.
+- The tests run Rust programs and a library that panics on purpose,
+  which `bin/build-test-programs.ts` builds before the first test.
+
+## Checks
+
+```text
+pants --no-pantsd export-codegen //package/desktop-notification/core:buildAndTest
+pants --no-pantsd export-codegen //package/desktop-notification/core:lint
+```
+
+The tests post on a private bus with a recording notification service,
+never on the session bus,
+and need `dbus-daemon` and Cargo.
+
+## Status
+
+Written by Claude.
+Unapproved and non-final;
+the owner has not reviewed it.
+
+Built and tested on Linux x86-64 only.
+Nothing was compiled for macOS or Windows,
+and nothing was shown on a real desktop.

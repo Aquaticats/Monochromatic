@@ -25,9 +25,9 @@ import {
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import {
-  RUST_LINT_PREREQUISITES,
-  type RustLintPrerequisite,
-} from './ci-push-checks-rust-lint-job-prerequisites.data.ts';
+  RUST_JOB_PREREQUISITES,
+  type RustJobPrerequisite,
+} from './ci-push-checks-rust-job-prerequisites.data.ts';
 import {
   runProgram,
   say,
@@ -238,7 +238,7 @@ type ShardTools = {
   /**
    What a crate needs before its targets, by folder.
    */
-  readonly prerequisites: Readonly<Record<string, RustLintPrerequisite>>;
+  readonly prerequisites: Readonly<Record<string, RustJobPrerequisite>>;
 };
 
 /**
@@ -422,7 +422,7 @@ export async function lintCrates({
   buildTextOf = crateBuildText,
   fetch = fetchCrate,
   runTask = runPantsTask,
-  prerequisites = RUST_LINT_PREREQUISITES,
+  prerequisites = RUST_JOB_PREREQUISITES,
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -433,7 +433,7 @@ export async function lintCrates({
   readonly buildTextOf?: CrateBuildReader;
   readonly fetch?: CrateFetcher;
   readonly runTask?: CrateTaskRunner;
-  readonly prerequisites?: Readonly<Record<string, RustLintPrerequisite>>;
+  readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly CrateLintOutcome[]> {

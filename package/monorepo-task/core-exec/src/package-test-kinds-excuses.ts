@@ -1,5 +1,6 @@
 /**
  The repository's one list of packages excused from a kind of test, `unit_test_exempt_packages.json`, each with why.
+ A Rust crate that cannot have its format check yet is excused there too.
 
  The unit test runner reads it for a package with no unit test to run, and the package test kinds check reads all of it.
  An entry is keyed by package folder and then by what is excused:
@@ -10,7 +11,8 @@
    "package/a/b": {
      "own-tests": "why there is nothing to test",
      "starts-the-command": { "the-command": { "closingBranch": "test/a-branch-that-adds-the-test" } },
-     "unrun-test-files": { "app/src/test/**": "why no task runs these" }
+     "unrun-test-files": { "app/src/test/**": "why no task runs these" },
+     "rust-format-check": "who is changing the crate, so it cannot be formatted yet"
    }
  }
  ```
@@ -35,6 +37,7 @@ export const PACKAGE_EXCUSE_KINDS = [
   'uses-the-built-file',
   'runs-in-a-browser',
   'large-or-hostile-input',
+  'rust-format-check',
 ] as const;
 
 /**

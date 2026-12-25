@@ -1,0 +1,6 @@
+{
+  "/dist/module-test/": "package/test-harness/core/dist/",
+  "/dist/module-logger.fuzz/": "package/logger/core.fuzz/dist/",
+  "/dist/module-fs-path/": "package/fs-path/core/dist/",
+  "/dist/module-logger/": "package/logger/core/dist/"
+}
