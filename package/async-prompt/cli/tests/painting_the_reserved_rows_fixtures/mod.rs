@@ -444,11 +444,12 @@ impl PaintedPromptScratch {
         // const newPath = withOnlyTheFixturesAsyncPrompt(bin, oldPath, root);
         // environment.set('PATH', newPath);
         // ```
-        let new_path: OsString = a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
-            &bin,
-            old_path.as_os_str(),
-            &root,
-        );
+        let new_path: OsString =
+            a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
+                &bin,
+                old_path.as_os_str(),
+                &root,
+            );
         environment.insert(OsString::from("PATH"), new_path);
         // The start script is written into the fixture and made executable.
         let start_script: PathBuf = root.join("start_a_painted_worker_in_bash.bash");
@@ -1085,9 +1086,7 @@ pub fn paint_sequences(bytes: &[u8]) -> Vec<PaintSequence> {
             None => break,
         };
         let mut raw_start: usize = save_position;
-        while raw_start >= position + 2
-            && &bytes[raw_start - 2..raw_start] == b"\x1bD"
-        {
+        while raw_start >= position + 2 && &bytes[raw_start - 2..raw_start] == b"\x1bD" {
             raw_start -= 2;
         }
         // Only count the index moves directly before the save.
@@ -1110,17 +1109,15 @@ pub fn paint_sequences(bytes: &[u8]) -> Vec<PaintSequence> {
         let moved_up_rows: usize = digits_text.parse().expect("row count is a number");
         let mut row_cursor: usize = cursor + 1;
         let mut inserted_rows: usize = 0;
-        if bytes.get(row_cursor) == Some(&0x1b)
-            && bytes.get(row_cursor + 1) == Some(&b'[')
-        {
+        if bytes.get(row_cursor) == Some(&0x1b) && bytes.get(row_cursor + 1) == Some(&b'[') {
             let count_start: usize = row_cursor + 2;
             let mut count_cursor: usize = count_start;
             while count_cursor < bytes.len() && bytes[count_cursor].is_ascii_digit() {
                 count_cursor += 1;
             }
             if count_cursor > count_start && bytes.get(count_cursor) == Some(&b'L') {
-                let count_text: &str =
-                    std::str::from_utf8(&bytes[count_start..count_cursor]).expect("digit text is UTF-8");
+                let count_text: &str = std::str::from_utf8(&bytes[count_start..count_cursor])
+                    .expect("digit text is UTF-8");
                 inserted_rows = count_text.parse().expect("insert count is a number");
                 row_cursor = count_cursor + 1;
             }

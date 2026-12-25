@@ -6,6 +6,12 @@
  */
 
 import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
+import {
+  BROWSER_TEST_SUFFIX,
+  browserSuitesOf,
+  HARNESS_PAGE_PATH,
+  HARNESS_ROUTES_PATH,
+} from './ci-push-checks-browser-tests-suite-needs.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import {
   fileTextOf,
@@ -71,6 +77,25 @@ function isPackageTaskFile(path: string,): boolean {
 }
 
 /**
+ Whether one tracked path is a browser test file of a `package/<category>/<name>` folder, whose text says what its
+ suite loads.
+
+ @param path - repository-relative path
+
+ @returns whether it is one
+
+ @example
+ ```ts
+ isBrowserTestFile('package/wc/app/src/page.browser.test.ts'); // true
+ ```
+ */
+function isBrowserTestFile(path: string,): boolean {
+  return path.endsWith(BROWSER_TEST_SUFFIX,)
+    && folderOfPath(path,)
+      .present;
+}
+
+/**
  The task one catalogue check runs, or none for a check whose job runs its own steps.
 
  @param check - one check of the catalogue
@@ -125,8 +150,8 @@ export const OTHER_CHECKS_TASKS: readonly string[] = [
 /**
  What one run's package-by-package checks read beside its manifests.
 
- Every package's `BUILD` file and `tsconfig.json` are read out of the commit under test, which is how the package tests
- check and the Rust tests check find what they can check without a list naming packages.
+ Every package's `BUILD` file, `tsconfig.json` and browser test files are read out of the commit under test, which is how
+ the package tests, browser tests and Rust tests checks find what they can check without a list naming packages.
 
  @param manifests - every manifest the commit holds, whose `Cargo.toml` files name the crates
 
@@ -138,8 +163,8 @@ export const OTHER_CHECKS_TASKS: readonly string[] = [
 
  @param namedPackages - the package folders a manual run names, as the workflow's input gives them, or an empty text
 
- @returns the testable packages and crates, the file reader, the named checks and packages and the folders the Oxlint
- check lints
+ @returns the testable packages and crates, the browser suites, the file reader, the named checks and packages and the
+   folders the Oxlint check lints
 
  @example
  ```ts
@@ -160,6 +185,7 @@ export async function packageInputsOf({
   readonly namedPackages?: string;
 },): Promise<{
   readonly testablePackages: TestablePackages;
+  readonly browserSuites: TestablePackages;
   readonly testableCrates: TestableCrates;
   readonly textAt: CommitTextReader;
   readonly namedChecks: readonly string[];
@@ -174,11 +200,24 @@ export async function packageInputsOf({
    Every package's `tsconfig.json`, by its folder.
    */
   const tsconfigTexts = new Map<string, string>();
+  /**
+   Every browser test file's text, by its path.
+   */
+  const testTexts = new Map<string, string>();
   for (const read of await packageFilesOf({
     commit,
     runner,
-    isWanted: isPackageTaskFile,
+    isWanted: function isRead(path: string,): boolean {
+      return isPackageTaskFile(path,) || isBrowserTestFile(path,);
+    },
   },)) {
+    if (isBrowserTestFile(read.path,)) {
+      testTexts.set(
+        read.path,
+        read.text,
+      );
+      continue;
+    }
     /**
      Where the file's name begins.
      */
@@ -201,17 +240,24 @@ export async function packageInputsOf({
     );
   }
   /**
-   The root \`BUILD\` of the commit under test, which declares what tests read outside their packages.
+   The root `BUILD` of the commit under test, which declares what tests read outside their packages, and the harness
+   server's page and routes, which say what a browser suite's pages load.
    */
-  const rootBuild = await fileTextOf({
-    runner,
-    commit,
-    path: BUILD_FILE_NAME,
-  },);
-  /**
-   The root `BUILD` file's text, or an empty text when the commit holds none.
-   */
-  const rootBuildText = rootBuild.present ? rootBuild.value : '';
+  const [rootBuildText = '', harnessPage = '', harnessRoutes = '',] = await Promise.all([
+    BUILD_FILE_NAME,
+    HARNESS_PAGE_PATH,
+    HARNESS_ROUTES_PATH,
+  ].map(async function textOfRootFile(path: string,): Promise<string> {
+    /**
+     The file as the commit holds it, empty when it holds none.
+     */
+    const read = await fileTextOf({
+      runner,
+      commit,
+      path,
+    },);
+    return read.present ? read.value : '';
+  },),);
   /**
    The `Cargo.toml` files, which make the crates' own dependency graph.
    */
@@ -238,6 +284,16 @@ export async function packageInputsOf({
       graph: manifestGraphOf(manifests,),
       otherChecks: CHECK_CATALOGUE,
       exemptions: CRATE_TEST_EXEMPTIONS,
+    },),
+    browserSuites: browserSuitesOf({
+      testTexts,
+      buildFiles,
+      tsconfigTexts,
+      rootBuildText,
+      harness: {
+        page: harnessPage,
+        routes: harnessRoutes,
+      },
     },),
     testablePackages: {
       ...testable,

@@ -33,11 +33,7 @@ fn words(items: &[&str]) -> Vec<Vec<u8>> {
 
 /// Roots for a fictional user whose home has two spellings.
 fn roots() -> Vec<PathBuf> {
-    return install_roots(
-        Path::new("/srv/tester"),
-        Some(Path::new("/mnt/srv/tester")),
-    )
-    .roots;
+    return install_roots(Path::new("/srv/tester"), Some(Path::new("/mnt/srv/tester"))).roots;
 }
 
 /// Classifies a fixture command line run by the executable at `exe`.

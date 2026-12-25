@@ -9,7 +9,10 @@
  @module
  */
 
-import { access, } from 'node:fs/promises';
+import {
+  access,
+  appendFile,
+} from 'node:fs/promises';
 import {
   join,
   resolve as resolvePath,
@@ -18,7 +21,6 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -33,10 +35,13 @@ import {
   createSandbox,
   installFakeSystemdRun,
   type Sandbox,
+  systemdRunCalls,
 } from '../../fixture.cli-harness.ts';
-import { CLAIM_DELAY_ENV, } from '../../fixture.fake-systemd-run.ts';
 import {
-  WAIT_CASE_TIMEOUT_MS,
+  STARTS_ARRIVED_FILE,
+  STARTS_TO_MEET_ENV,
+} from '../../fixture.fake-systemd-run.ts';
+import {
   waitForStandInCalls,
   waitForSystemdRunCalls,
 } from '../../fixture.wait-for-systemd-run-calls.ts';
@@ -46,6 +51,8 @@ import {
   prepareBeamWorld,
   readBeamWorld,
 } from './fixture.beam-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
+import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
 
 //region Fixtures
 
@@ -68,9 +75,10 @@ const REPOSITORY_ROOT = resolvePath(
 );
 
 /**
- Milliseconds the slow fake `systemd-run` waits before it answers.
+ Starts the held fake `systemd-run` waits for before it records its own: itself,
+ and the one the case stands in for by releasing it.
  */
-const SLOW_SYSTEMD_RUN_MS = 5_000;
+const STARTS_A_HELD_RECORD_NEEDS = 2;
 
 /**
  A logger that writes nothing, for direct bake calls.
@@ -381,7 +389,6 @@ await describe({
           ),),
         ).toBe(false,);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'answers already-running for a second bake while the first holds the lock, and makes one template',
@@ -400,7 +407,7 @@ await describe({
         const state = await prepareBeamWorld({
           machines: {},
           sandbox,
-          scenario: { execDelayMs: 300, },
+          scenario: { execHeld: true, },
         },);
         using _env = withBakeEnvironment({
           sandbox,
@@ -433,6 +440,7 @@ await describe({
           recipe,
           rl: QUIET_LOG,
         },);
+        await releaseStandIns(state,);
         expect(second,).toEqual({ state: 'already-running', },);
         /**
          Outcome of the first bake.
@@ -453,7 +461,6 @@ await describe({
           ),),
         ).toBe(false,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'a recipe failure removes the machine, leaves no template, and releases the lock',
@@ -507,7 +514,6 @@ await describe({
           ),),
         ).toBe(false,);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'a template creation failure removes the machine and lock and leaves no template',
@@ -571,7 +577,6 @@ await describe({
           ),),
         ).toBe(false,);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'an interrupted bake removes the machine, leaves no template, and releases the lock',
@@ -583,7 +588,7 @@ await describe({
         const state = await prepareBeamWorld({
           machines: {},
           sandbox,
-          scenario: { execDelayMs: 5_000, },
+          scenario: { execHeld: true, },
         },);
         using _env = withBakeEnvironment({
           sandbox,
@@ -642,7 +647,6 @@ await describe({
           ),),
         ).toBe(false,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'starts a detached unit and returns without waiting for a slow systemd-run',
@@ -652,13 +656,9 @@ await describe({
         using _env = withEnvironments({ values: {
           PATH: sandbox.bin,
           MVM_FAKE_VIRSH_DIR: sandbox.state,
-          [CLAIM_DELAY_ENV]: String(SLOW_SYSTEMD_RUN_MS,),
+          [STARTS_TO_MEET_ENV]: String(STARTS_A_HELD_RECORD_NEEDS,),
           [BEAM_BAKE_ROOT_ENV]: '/stand-in/root',
         }, },);
-        /**
-         When the direct start began.
-         */
-        const startedAt = Date.now();
         /**
          Whether the start spawned a unit.
          */
@@ -666,12 +666,17 @@ await describe({
           rl: QUIET_LOG,
           root: '/stand-in/root',
         },);
-        /**
-         How long the direct start took to answer.
-         */
-        const elapsedMs = Date.now() - startedAt;
         expect(started,).toBe(true,);
-        expect(elapsedMs,).toBeLessThan(SLOW_SYSTEMD_RUN_MS,);
+        // The stand-in records nothing until it is released, so a start that had
+        // waited for systemd-run to answer would have its record by now.
+        expect(await systemdRunCalls(sandbox,),).toEqual([],);
+        await appendFile(
+          join(
+            sandbox.state,
+            STARTS_ARRIVED_FILE,
+          ),
+          '.',
+        );
         /**
          The recorded call's arguments once the detached stand-in wrote them.
          */
@@ -687,7 +692,6 @@ await describe({
         expect(unitArgs,).toContain('bake-stored-image',);
         expect(unitArgs,).toContain('beam',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'reads the repository recipe from the root environment when no recipe is given',
@@ -735,7 +739,6 @@ await describe({
           expect(Object.keys(world.templates ?? {},),).toEqual([outcome.templateName,],);
         }
       },
-      timeout: 60_000,
     },),
   ],
 },);

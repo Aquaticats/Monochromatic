@@ -138,7 +138,10 @@ impl MachineThePromptRunsOn {
         // ```ts
         // return { root, environment };
         // ```
-        return MachineThePromptRunsOn { root, environment };
+        return MachineThePromptRunsOn {
+            root,
+            environment,
+        };
     }
 
     /// What:
