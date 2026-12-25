@@ -40,6 +40,61 @@ import {
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 
 /**
+ What stands before the number of the process that a program under test started.
+ */
+const HOLDER_MARK = 'holder ';
+
+/**
+ A program's first lines: it starts a process that never ends, in a group of its own and with the program's own output,
+ and names its number.
+ */
+const STARTS_A_HOLDER = 'const holder = require("node:child_process").spawn(process.execPath, ["--eval", "setInterval(() => {}, 1000)"], '
+  + `{ stdio: "inherit", detached: true }); console.log("${HOLDER_MARK}" + holder.pid);`;
+
+/**
+ What the runner says when it gives up on output.
+ */
+const STILL_HELD_MARK = 'still holds its output after ';
+
+/**
+ How long the runner under test waits for output that a left process holds.
+ */
+const SHORT_HELD_OUTPUT_MILLISECONDS = 1_000;
+
+/**
+ The limits a program that never ends is run under, until one was long enough for it to start another process.
+ */
+const GROWING_LIMITS_MILLISECONDS = [
+  1_000,
+  10_000,
+  60_000,
+] as const;
+
+/**
+ Runs a program that starts a process in a group of its own and ends for neither, under one limit after another.
+
+ @returns what each run left
+
+ @example
+ ```ts
+ for await (const run of runsUnderGrowingLimits()) console.log(run.output);
+ ```
+ */
+async function* runsUnderGrowingLimits(): AsyncGenerator<Awaited<ReturnType<typeof runStreamed>>> {
+  for (const limitMilliseconds of GROWING_LIMITS_MILLISECONDS) {
+    yield runStreamed({
+      file: process.execPath,
+      args: [
+        '--eval',
+        `${STARTS_A_HOLDER} setInterval(() => {}, 1000);`,
+      ],
+      cwd: process.cwd(),
+      limitMilliseconds,
+    },);
+  }
+}
+
+/**
  Needs that build nothing.
  */
 const NOTHING: PackageNeeds = {
@@ -525,6 +580,78 @@ await describe({
           },
         },),
         it({
+          name: 'leaves the build to a test task that runs it, and type checks after that task',
+          fn: async () => {
+            /**
+             What was built, type checked and tested, in order.
+             */
+            const done: string[] = [];
+            await testPackages({
+              folders: [
+                'package/builds-first/core',
+                'package/builds-half/core',
+                'package/builds-apart/core',
+              ],
+              cwd: '/nowhere',
+              needsOf: needsFrom({},),
+              targetsOf: async function targets({ folder, },) {
+                /**
+                 What the test task runs after: the whole build, the JavaScript one alone, or none.
+                 */
+                const [after, needsBoth,] = folder === 'package/builds-first/core'
+                  ? ['":build"', false,]
+                  : folder === 'package/builds-half/core'
+                    ? ['":build.js"', true,]
+                    : ['', false,];
+                return targetsIn([
+                  `adhoc_tool(\n    name="build",\n${needsBoth ? '' : '    execution_dependencies=[":build.js"],\n'})\n`,
+                  'adhoc_tool(\n    name="build.js",\n)\n',
+                  `adhoc_tool(\n    name="test.unit",\n    execution_dependencies=[${after}],\n)\n`,
+                  TYPE_CHECK_TARGET,
+                ].join('',),);
+              },
+              runTypeCheck: async function typeCheck({ step, },) {
+                done.push(`type checked ${step.target}`,);
+                return {
+                  status: 0,
+                  output: 'TSFILE: /checkout/.cache/typescript/tsconfig.tsbuildinfo\n',
+                };
+              },
+              runBuild: async function build({
+                folder,
+                useFullBuild,
+              },) {
+                done.push(`built ${folder} ${String(useFullBuild,)}`,);
+                return {
+                  status: 0,
+                  stdout: '',
+                };
+              },
+              runTest: async function test({ folder, },) {
+                done.push(`tested ${folder}`,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(done,).toStrictEqual([
+              'tested package/builds-first/core',
+              'type checked //package/builds-first/core:lint:types',
+              // A test task that runs one of two builds leaves both to the loop.
+              'built package/builds-half/core false',
+              'built package/builds-half/core true',
+              'type checked //package/builds-half/core:lint:types',
+              'tested package/builds-half/core',
+              'built package/builds-apart/core true',
+              'type checked //package/builds-apart/core:lint:types',
+              'tested package/builds-apart/core',
+            ],);
+          },
+        },),
+        it({
           name: 'type checks a package before its tests, names it red for a type error or a silent check, and builds a package with no tests only for what it imports',
           fn: async () => {
             /**
@@ -697,6 +824,47 @@ await describe({
               limitMilliseconds: 500,
             },);
             expect(redReasonOf({ run, },),).toBe('its test task was stopped after running for 0.5 s',);
+          },
+        },),
+        it({
+          name: 'stops what a task started in a group of its own, as Pants starts its tasks',
+          fn: async () => {
+            for await (const run of runsUnderGrowingLimits()) {
+              // A busy machine can pass a short limit before the program has started anything, so the next is longer.
+              if (!run.output
+                .includes(HOLDER_MARK,)) continue;
+              expect(run.stoppedAfterMilliseconds,).toBeGreaterThan(0,);
+              // Its output ended because the process that held it was gone, not because the run gave up on it.
+              expect(run.output,).not
+                .toContain(STILL_HELD_MARK,);
+              return;
+            }
+            throw new Error('the program started nothing under any limit',);
+          },
+        },),
+        it({
+          name: 'ends although a process that a finished program left running still holds its output',
+          fn: async () => {
+            /**
+             A program that ends at once and leaves a process that never does.
+             */
+            const run = await runStreamed({
+              file: process.execPath,
+              args: [
+                '--eval',
+                `${STARTS_A_HOLDER} holder.unref();`,
+              ],
+              cwd: process.cwd(),
+              heldOutputMilliseconds: SHORT_HELD_OUTPUT_MILLISECONDS,
+            },);
+            process.kill(
+              Number(run.output
+                .split(HOLDER_MARK,)[1]
+                ?.split('\n',)[0],),
+              'SIGKILL',
+            );
+            expect(run.output,).toContain(STILL_HELD_MARK,);
+            expect(run.status,).toBe(0,);
           },
         },),
         it({

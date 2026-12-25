@@ -6229,3 +6229,47 @@ what keeps it whole is that what is heard is read and decoded first.
 How many threads,
 and by what Android tells that the phone is in use,
 is found by the run that builds it (**Written by Claude**).
+**Written by Claude** (2026-12-25T11:19:00-05:00):
+the owner's words name the measuring,
+not one of its two jobs,
+so the foreground service and the charging job both measure with several threads while D173 allows them and one otherwise.
+
+### D174. On Windows a setup file tells the system about the player (2026-12-25T15:25:20-05:00)
+
+Asked who should write into Windows that the player exists,
+the owner chose "A setup file (Recommended)",
+over a button in Settings,
+a Windows package and nothing.
+What the question said it does:
+the person downloads it and runs it once,
+and Windows warns that it does not know the publisher;
+afterwards the player is in the Start menu,
+under "Open with" and in Default apps,
+and the media panel names it;
+the program,
+a shortcut and registry entries are stored for that person's account only,
+and all are removed under Installed apps;
+the plain program stays available beside it and writes nothing.
+The trials behind it are in
+[the plan](plan-songs-opened-from-a-file-manager.md#ways-for-windows-to-know-the-player).
+
+### D175. Every start goes to the running player (2026-12-25T15:25:20-05:00)
+
+Asked what a start without a song does while the player runs,
+the owner chose "Running player (Recommended)" over a second player.
+What the question said:
+the running window comes to the front where the system allows it,
+and asks for attention where it does not;
+two folders playing side by side are given up.
+So there is one player for each person,
+on every desktop system,
+with or without songs named (D171 said it for songs).
+
+### D176. Messages in the Android player stay where they are built (2026-12-25T15:25:20-05:00)
+
+Shown the pictures in `android-messages/`
+and the one weak spot
+(with the phone sideways,
+Android darkens the sentence beside its own question,
+and its letters then have a contrast of 3.66 to 1),
+the owner chose "Right as it is (Recommended)" over larger letters there.

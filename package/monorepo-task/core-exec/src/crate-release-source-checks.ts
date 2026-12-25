@@ -20,7 +20,7 @@
 import { join, } from 'node:path';
 
 import { USER_AGENT_HEADER, } from './crate-publish-registry.ts';
-import { curlDownloadRetryFlags, } from './download-retry.ts';
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   failWith,
   jsonAt,
@@ -200,6 +200,10 @@ export async function requirePublishedFromRunCommit(
 ): Promise<void> {
   if (releaseBranchOfRun() === '')
     return;
+  /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   /**
    The commit this run is built from.
    */

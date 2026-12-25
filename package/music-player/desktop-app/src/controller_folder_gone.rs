@@ -110,6 +110,15 @@ pub(crate) struct WaitingFailures {
     pub(crate) looked_at_nanos: u64,
 }
 
+/// What a drop of the waiting failures costs is counted on the thread that drops them,
+/// so a test sees when the controller lets a whole library of them go.
+impl Drop for WaitingFailures {
+    /// Count the failures that are freed here.
+    fn drop(&mut self) {
+        crate::walked::note(self.unreadable.len() + self.skipped.len());
+    }
+}
+
 /// The methods for a folder that goes away while the player runs.
 impl Controller {
     /// Start watching the folder that was just opened,
@@ -124,8 +133,9 @@ impl Controller {
         root: &Path,
     ) {
         self.leave_the_folder_gone();
-        // Whatever waited on the folder before has nothing to say about this one.
-        self.waiting_failures = WaitingFailures::default();
+        // Whatever waited on the folder before has nothing to say about this one, and a whole library of it is freed elsewhere.
+        let left: WaitingFailures = std::mem::take(&mut self.waiting_failures);
+        crate::prepared_track_list::free_elsewhere(left);
         self.waiting_failures.looked_at_nanos = self.listening_now_nanos();
         // What:     `Some(...)` is the present value of an `Option`; the old thread is ended by the assignment.
         // Why:      One folder is looked at.
@@ -321,11 +331,16 @@ impl Controller {
     /// ```
     fn drop_what_failed(&mut self) {
         let waiting: WaitingFailures = std::mem::take(&mut self.waiting_failures);
-        if waiting.chosen.is_none() && waiting.walked.is_none() {
+        // A failed walk or sweep waits with as many paths as the library: freed elsewhere, not on the controller.
+        let chosen: bool = waiting.chosen.is_some() || waiting.walked.is_some();
+        let moved_from: Option<usize> = waiting.moved_from;
+        let moved_by_person: bool = waiting.moved_by_person;
+        crate::prepared_track_list::free_elsewhere(waiting);
+        if !chosen {
             return;
         }
-        self.select_again(waiting.moved_from);
-        if waiting.moved_by_person {
+        self.select_again(moved_from);
+        if moved_by_person {
             self.answer_folder_gone();
             return;
         }

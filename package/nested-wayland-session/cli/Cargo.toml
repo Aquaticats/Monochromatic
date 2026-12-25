@@ -152,6 +152,9 @@ features = [
 # introspected names and signatures are compared with the real files instead of a hand-written copy.
 # It is maintained by the zbus project and already shares winnow, zvariant, and zbus_names with zbus.
 [dev-dependencies]
+# Takes turns of a headless session's first answer and the compositor's `--version` and judges the ratio
+# (tests/how_fast_a_headless_session_answers.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 zbus_xml = { workspace = true }
 
 # Release profile mirrors the sibling desktop apps: a small, fast, stripped

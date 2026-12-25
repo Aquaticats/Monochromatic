@@ -1689,8 +1689,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
-        "//:workspace_sources_package_dsh-plugin_neuralwatt",
+        ":build",
+        "//:workspace_sources_package_dsh-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing",
     ],
     workdir=".",
     environment="workspace",
