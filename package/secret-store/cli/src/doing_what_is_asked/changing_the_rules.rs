@@ -108,6 +108,20 @@ use std::process::{
 use rustix::fs::OFlags;
 
 /// What:
+/// Write a line of the answer and one beside it.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark, say } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::{
+    remark,
+    say,
+};
+
+/// What:
 /// Who the administrator is,
 /// opening the folder and a place for the copy.
 /// Why:
@@ -235,14 +249,14 @@ pub fn change_the_rules() -> Result<i32, String> {
         let after: String = read_the_copy(&copy, person.number)?;
         if after == before {
             remove_the_copy(&copy);
-            println!("Nothing was changed.");
+            say("Nothing was changed.");
             return Ok(0);
         }
         let Err(mistakes) = Rules::read(&after, &person.home.to_string_lossy()) else {
             break;
         };
         for mistake in mistakes {
-            eprintln!("{mistake}");
+            remark(&format!("{mistake}"));
         }
         if !yes("These rules have a mistake and cannot be saved. Edit them again?")? {
             remove_the_copy(&copy);
@@ -311,7 +325,7 @@ fn make_the_copy(
 /// ```
 fn remove_the_copy(copy: &Path) {
     if let Err(problem) = fs::remove_file(copy) {
-        eprintln!("secret: {} is left over: {problem}", copy.display());
+        remark(&format!("secret: {} is left over: {problem}", copy.display()));
     }
 }
 
@@ -421,7 +435,7 @@ pub fn save_the_rules(copy: &Path) -> Result<i32, String> {
         return Err(format!("the rules have a mistake: {}", mistakes[0]));
     }
     for line in what_is_different(&before, &after) {
-        println!("{line}");
+        say(&format!("{line}"));
     }
     if !yes("Save these changes?")? {
         return Err(String::from("nothing was changed"));
@@ -433,7 +447,7 @@ pub fn save_the_rules(copy: &Path) -> Result<i32, String> {
     };
     return match write_in_one_step(&path, &temporary, after.as_bytes(), everyone_may_read) {
         Ok(()) => {
-            println!("Saved. The new rules count from now on.");
+            say("Saved. The new rules count from now on.");
             Ok(0)
         }
         Err(problem) => Err(format!("the rules could not be saved: {problem}")),

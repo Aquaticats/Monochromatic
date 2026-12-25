@@ -57,6 +57,17 @@ use ssh_key::{
 use zeroize::Zeroizing;
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Everything that the service holds.
 /// Why:
 /// The keys are secrets like all others.
@@ -145,7 +156,7 @@ pub fn keys_for_ssh(
         };
         match opened {
             Ok(key) => keys.push(key),
-            Err(problem) => eprintln!("{} cannot be used for SSH: {problem}", rule.name),
+            Err(problem) => remark(&format!("{} cannot be used for SSH: {problem}", rule.name)),
         }
     }
     return keys;

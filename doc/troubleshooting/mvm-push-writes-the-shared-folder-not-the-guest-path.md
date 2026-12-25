@@ -45,6 +45,7 @@ A VM created without `virtiofsd` has no shared directory;
 there `push` copies through the QEMU guest agent and honours the absolute guest path.
 Which of the two a VM has is recorded in its metadata,
 so the same command means two different places from one VM to the next.
+Since 2026-12-25 the answer of the tool `push_to_vm` names both paths when they differ.
 
 ## The rule
 

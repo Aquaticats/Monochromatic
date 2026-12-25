@@ -47,6 +47,17 @@ use std::path::{
 use rustix::process::getuid;
 
 /// What:
+/// Writes a line of the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::say;
+
+/// What:
 /// Asking the service.
 /// Why:
 /// `secret status` is about it.
@@ -291,10 +302,10 @@ pub fn list() -> Result<i32, String> {
         } else {
             String::from("the rules have a mistake, see: secret check")
         };
-        println!("{:widest$}  {about}", name.as_text());
+        say(&format!("{:widest$}  {about}", name.as_text()));
     }
     if store.found.names.is_empty() {
-        println!("There are no secrets yet. To add one, type: secret set NAME");
+        say("There are no secrets yet. To add one, type: secret set NAME");
     }
     return Ok(0);
 }
@@ -424,20 +435,16 @@ pub fn status() -> Result<i32, String> {
     else {
         return Err(unexpected(&answer));
     };
-    println!("The service works. It is version {version}.");
+    say(&format!("The service works. It is version {version}."));
     if version != env!("CARGO_PKG_VERSION") {
-        println!(
-            "This command is version {}. To bring them together, type: sudo secret install",
-            env!("CARGO_PKG_VERSION")
-        );
+        say(&format!("This command is version {}. To bring them together, type: sudo secret install",
+            env!("CARGO_PKG_VERSION")));
     }
     if stand_ins.is_empty() {
-        println!("No rule gives a shell a stand-in.");
+        say("No rule gives a shell a stand-in.");
     } else {
-        println!(
-            "A secret shell gets stand-ins for {}.",
-            stand_ins.join(", ")
-        );
+        say(&format!("A secret shell gets stand-ins for {}.",
+            stand_ins.join(", ")));
     }
     return Ok(0);
 }
@@ -497,11 +504,11 @@ pub fn check() -> Result<i32, String> {
         }
     }
     if findings.is_empty() {
-        println!("Everything is in order.");
+        say("Everything is in order.");
         return Ok(0);
     }
     for finding in &findings {
-        println!("{finding}");
+        say(&format!("{finding}"));
     }
     return Ok(1);
 }
