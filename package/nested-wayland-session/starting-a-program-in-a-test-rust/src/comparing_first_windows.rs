@@ -5,8 +5,7 @@
 //! Turns of two programs,
 //! the counted turns each side takes,
 //! the figure compared,
-//! the ratio and the verdict all belong to
-//! `package/speed-comparison-in-turns/core-rust`.
+//! the ratio and the verdict all belong to `package/speed-comparison-in-turns/core-rust`.
 //! This file maps the two timed programs onto its sides and states the window tests' own choices:
 //! one uncounted warm-up round,
 //! five counted rounds before the first verdict,
