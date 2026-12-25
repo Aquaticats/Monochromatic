@@ -16,6 +16,15 @@ pub(crate) const REMOVE_PENDING: usize = 0x8003;
 /// it is gone.
 pub(crate) const REMOVE_COMPLETE: usize = 0x8004;
 
+/// `DBT_DEVTYP_VOLUME` of `dbt.h` (windows-sys 0.101 `Win32/UI/WindowsAndMessaging/mod.rs`):
+/// a volume broadcast,
+/// which is all a drive-letter change sends.
+pub(crate) const DEVICE_TYPE_VOLUME: u32 = 2;
+/// `DBT_DEVTYP_DEVICEINTERFACE` of `dbt.h` (windows-sys 0.101 `Win32/UI/WindowsAndMessaging/mod.rs`).
+pub(crate) const DEVICE_TYPE_DEVICEINTERFACE: u32 = 5;
+/// `DBT_DEVTYP_HANDLE` of `dbt.h` (windows-sys 0.101 `Win32/UI/WindowsAndMessaging/mod.rs`).
+pub(crate) const DEVICE_TYPE_HANDLE: u32 = 6;
+
 /// What:
 ///     An `enum` of names,
 ///     like a TypeScript union of string literals.
@@ -56,4 +65,32 @@ pub(crate) fn change_of(
         (false, ARRIVAL | REMOVE_COMPLETE) => Some(Change::Look),
         _ => None,
     };
+}
+
+/// What one `WM_DEVICECHANGE` message means for the watched volume,
+/// after checking which kind of device record it carries.
+/// A volume broadcast (`DBT_DEVTYP_VOLUME`) and a device-interface announcement
+/// both describe the computer,
+/// not our registered handle;
+/// a drive letter changed sends only the volume broadcast.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function changeOfMessage(event: number, deviceType: number, ours: boolean) {
+///   if (!ours && deviceType !== DEVICE_TYPE_VOLUME && deviceType !== DEVICE_TYPE_DEVICEINTERFACE) return undefined;
+///   return changeOf(event, ours);
+/// }
+/// ```
+pub(crate) fn change_of_message(
+    event: usize,
+    device_type: u32,
+    on_registered_handle: bool,
+) -> Option<Change> {
+    if !on_registered_handle
+        && device_type != DEVICE_TYPE_VOLUME
+        && device_type != DEVICE_TYPE_DEVICEINTERFACE
+    {
+        return None;
+    }
+    return change_of(event, on_registered_handle);
 }
