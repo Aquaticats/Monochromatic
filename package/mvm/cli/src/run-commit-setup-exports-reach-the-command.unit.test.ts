@@ -116,9 +116,9 @@ await describe({
       name: 'reach the command as the setup set them, whatever they hold',
       fn: async () => {
         expect(await printedAfterSetup({
-          command: String.raw`printf '%s\n' "$ANDROID_HOME" "$HOSTILE" "$FROM_A_COMMAND"`,
+          command: String.raw`printf '%s\n' "$FOLDER_THE_SETUP_MADE" "$HOSTILE" "$FROM_A_COMMAND"`,
           preparation: [
-            'export ANDROID_HOME=/opt/android',
+            'export FOLDER_THE_SETUP_MADE=/opt/android',
             `HOSTILE='${HOSTILE_VALUE.replaceAll("'", String.raw`'\''`,)}'`,
             'export HOSTILE',
             'export HOSTILE="$HOSTILE"',
@@ -161,8 +161,8 @@ await describe({
       name: 'of an earlier run are gone when a later setup exports nothing',
       fn: async () => {
         expect(await printedAfterSetup({
-          command: String.raw`printf '[%s]' "$ANDROID_HOME"`,
-          earlierPreparation: ['export ANDROID_HOME=/opt/android',],
+          command: String.raw`printf '[%s]' "$FOLDER_THE_SETUP_MADE"`,
+          earlierPreparation: ['export FOLDER_THE_SETUP_MADE=/opt/android',],
           preparation: [],
         },),).toBe('[]',);
       },

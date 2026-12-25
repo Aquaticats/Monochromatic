@@ -230,7 +230,10 @@ export async function prepareRunCommitPlan({
  const setup = setupScriptForPortOf({ plan, port: beamRunCommitPort });
  ```
  */
-export function setupScriptForPortOf({ plan, port, }: {
+export function setupScriptForPortOf({
+  plan,
+  port,
+}: {
   readonly plan: RunCommitPlan;
   readonly port: RunCommitPort;
 },): string {

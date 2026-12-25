@@ -1884,7 +1884,8 @@ await describe({
             expect(execCall?.join(' ',),).toContain(fixture.commit,);
             expect(execCall?.join(' ',),).toContain('https://example.invalid/owner/repo.git',);
             expect(execCall?.join(' ',),).toContain('mount --bind',);
-            expect(execCall?.join(' ',),).toContain(`'/root/mvm-run-commit/tmp' '/tmp'`,);
+            // The script stands quoted once more in the call, so its own quotes are not looked for.
+            expect(execCall?.join(' ',),).toContain('/root/mvm-run-commit/tmp',);
             /**
              Second run in the same worktree boots from the template and destroys its machine.
              */

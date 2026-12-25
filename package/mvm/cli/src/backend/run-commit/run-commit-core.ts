@@ -225,7 +225,10 @@ export async function runCommitWithPorts({
     script: (args.quietReport === true)
       ? plan.script
       : runCommitGuestScript({ script: plan.script, },),
-    setupScript: setupScriptForPortOf({ plan, port, },),
+    setupScript: setupScriptForPortOf({
+      plan,
+      port,
+    },),
     templateName: plan.templateName,
   },);
 }
