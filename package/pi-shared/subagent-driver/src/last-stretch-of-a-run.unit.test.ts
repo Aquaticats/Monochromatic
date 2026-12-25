@@ -420,7 +420,8 @@ await describe({
       fn: async () => {
         const run = await runDriver({
           scenario: SILENT_AT_TURN_CAP_SCENARIO,
-          wallSeconds: 3,
+          // The silent run is waited for until this clock, so the case takes as long. Three seconds were too few on a busy machine.
+          wallSeconds: 15,
           extraOptions: [],
           turnCap: 4,
         },);

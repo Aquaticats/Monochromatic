@@ -476,6 +476,59 @@ function siblingStatements(
 }
 
 /**
+ Finds a statement's index in its source-ordered sibling list by start offset.
+ 
+ @param statements - sibling statements ordered by start offset
+ 
+ @param node - expression statement being located
+ 
+ @returns matching index, or -1 when absent
+ */
+function statementIndexOf({
+  statements,
+  node,
+}: ForeignBorrowed<{
+  readonly statements: StatementList;
+  readonly node: ESTree.ExpressionStatement;
+}>,): number {
+  /**
+   Lowest candidate index still consistent with source order.
+   */
+  let low = 0;
+  /**
+   Highest candidate index still consistent with source order.
+   */
+  let high = statements.length - 1;
+  /**
+   Index of the matching sibling, or -1 when none matches.
+   */
+  let result = -1;
+  while (low <= high) {
+    /**
+     Midpoint statement probed this round.
+     */
+    const middle = (low + high) >> 1;
+    /**
+     Candidate sibling statement at midpoint.
+     */
+    const statement = statements[middle];
+    if (statement === undefined)
+      break;
+    if (statement.start < node.start) {
+      low = middle + 1;
+      continue;
+    }
+    if (statement.start > node.start) {
+      high = middle - 1;
+      continue;
+    }
+    result = (statement.end === node.end) ? middle : -1;
+    break;
+  }
+  return result;
+}
+
+/**
  Returns statement immediately before current expression statement, looked
  up via {@link siblingStatements}.
  
@@ -499,12 +552,11 @@ export function previousSiblingStatement(
   if (statements === NO_STATEMENT_LIST)
     return NO_PREVIOUS_STATEMENT;
   /**
-   Current statement index by object identity.
+   Current statement index found by binary search over source order.
    */
-  const currentIndex = statements.findIndex(function hasSameSpan(
-    statement: ForeignBorrowed<ESTree.Node>,
-  ): boolean {
-    return (statement.start === node.start) && (statement.end === node.end);
+  const currentIndex = statementIndexOf({
+    statements,
+    node,
   },);
   if (currentIndex <= 0)
     return NO_PREVIOUS_STATEMENT;

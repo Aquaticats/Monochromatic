@@ -124,8 +124,23 @@ export async function latestRunFolderOf({
   if (attempts.length === 0) {
     return NO_RUN_FOLDER;
   }
+  /**
+   The highest attempt number, found by one walk so a folder of very many attempts needs no spread call's stack.
+   */
+  const highest = attempts.reduce(
+    function larger(
+      largest: number,
+      attempt: number,
+    ): number {
+      return Math.max(
+        largest,
+        attempt,
+      );
+    },
+    attempts[0] ?? 0,
+  );
   return join(
     runsFolder,
-    `${runName}${ATTEMPT_SEPARATOR}${String(Math.max(...attempts,),)}`,
+    `${runName}${ATTEMPT_SEPARATOR}${String(highest,)}`,
   );
 }
