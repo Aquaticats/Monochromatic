@@ -599,8 +599,8 @@ class MusicFolderHeldListTest {
         assertFalse(files(directory, seal = { _ -> null }).write(OTHER_FOLDER, HELD))
         assertEquals(0, directory.listFiles()!!.size)
         assertTrue(
-            ShadowLog.getLogs().any { line -> line.msg.contains("could not be sealed") },
             "the refused write logged no line",
+            ShadowLog.getLogs().any { line -> line.msg.contains("could not be sealed") },
         )
         files(directory).write(OTHER_FOLDER, HELD)
         assertEquals(
