@@ -224,37 +224,6 @@ class RequireKDoc(config: Config = Config.empty) : Rule(
      * @param dcl declaration the walk reached
      */
     private fun inspect(dcl: KtDeclaration) {
-        // What:     A planted cost for showing the growth test red: reads the whole file's text
-        //           once per declaration, so twice the source reads four times as much text.
-        // Why:      The planted cost makes the test fail at the bound of 3; the next commit takes
-        //           it out again.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const wholeFileText = declaration.getContainingFile().getText();
-        // let plantedCount = 0;
-        // for (const character of wholeFileText) if (character === '\u0000') plantedCount += 1;
-        // if (plantedCount < 0) throw new Error('unreachable');
-        // ```
-        /** Planted cost: the whole file's text, read once for every declaration. */
-        val wholeFileText: String = (dcl.containingFile as KtFile).text
-        /** Planted cost: how many NUL characters the text held, always zero. */
-        var plantedCount: Int = 0
-        for (character in wholeFileText) {
-            if (character == '\u0000') {
-                plantedCount += 1
-            }
-        }
-        // What:     `error(...)` throws when the count is negative, which it never is.
-        // Why:      Keeps the planted loop from being dropped as unused work.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (plantedCount < 0) throw new Error('unreachable');
-        // ```
-        if (plantedCount < 0) {
-            error("a count of characters cannot be negative")
-        }
         /** Finding noun for this declaration, or null when it is a kind to skip. */
         val kind = documentableKind(dcl)
         if (kind != null) {
