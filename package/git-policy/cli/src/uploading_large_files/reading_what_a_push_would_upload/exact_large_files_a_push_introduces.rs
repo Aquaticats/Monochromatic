@@ -279,7 +279,9 @@ mod unix {
         }
         scan_said(GitLfsWord::ScanGaveUp);
         let began: std::time::Instant = std::time::Instant::now();
-        let mut elapsed = move || began.elapsed();
+        let mut elapsed = move || {
+            return began.elapsed();
+        };
         let supplied: Option<Vec<Vec<u8>>> = match commits {
             Some(lines) => {
                 let mut names: Vec<Vec<u8>> = Vec::with_capacity(lines.len());

@@ -228,7 +228,9 @@ pub fn new_pointer_objects(
     budget: Duration,
 ) -> Option<Vec<String>> {
     let began: Instant = Instant::now();
-    let mut elapsed = move || began.elapsed();
+    let mut elapsed = move || {
+        return began.elapsed();
+    };
     return new_pointer_objects_measured(database, format, include, stop, budget, &mut elapsed).0;
 }
 
@@ -249,8 +251,7 @@ pub fn new_pointer_objects_measured(
     budget: Duration,
     elapsed: &mut dyn FnMut() -> Duration,
 ) -> (Option<Vec<String>>, bool) {
-    let mut scan: Scan<'_> =
-        Scan::of_measured(database, format, budget, Box::new(move || elapsed()));
+    let mut scan: Scan<'_> = Scan::of_measured(database, format, budget, elapsed);
     let found: Option<Vec<String>> = objects_from_scan(&mut scan, include, stop);
     return (found, scan.ran_past_budget());
 }
@@ -283,8 +284,7 @@ pub(crate) fn new_pointer_objects_of_commits(
     budget: Duration,
     elapsed: &mut dyn FnMut() -> Duration,
 ) -> (Option<Vec<String>>, bool) {
-    let mut scan: Scan<'_> =
-        Scan::of_measured(database, format, budget, Box::new(move || elapsed()));
+    let mut scan: Scan<'_> = Scan::of_measured(database, format, budget, elapsed);
     let found: Option<Vec<String>> = objects_from_names(&mut scan, commits);
     return (found, scan.ran_past_budget());
 }

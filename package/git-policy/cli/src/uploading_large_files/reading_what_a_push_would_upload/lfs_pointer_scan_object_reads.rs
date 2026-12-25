@@ -81,7 +81,7 @@ pub(crate) struct Scan<'a> {
     budget: Duration,
     /// Reads the time the scan has spent;
     /// a control supplies a seam of its own.
-    elapsed: Box<dyn FnMut() -> Duration + 'a>,
+    elapsed: &'a mut dyn FnMut() -> Duration,
     /// Whether the over-budget line was already said.
     over_budget_said: bool,
     /// Whether the scan ran past its budget.
@@ -102,7 +102,7 @@ impl<'a> Scan<'a> {
         database: &'a ObjectDatabase,
         format: ObjectFormat,
         budget: Duration,
-        elapsed: Box<dyn FnMut() -> Duration + 'a>,
+        elapsed: &'a mut dyn FnMut() -> Duration,
     ) -> Scan<'a> {
         return Scan {
             database,
