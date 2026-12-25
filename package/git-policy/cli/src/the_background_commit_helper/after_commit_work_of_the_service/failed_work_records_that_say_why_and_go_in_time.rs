@@ -301,7 +301,7 @@ impl FailedRecordsSweep {
                 now,
                 A_FINISHED_RECORD_IS_READ,
             );
-            if (gone || old) && remove_file(path.as_path()).is_ok() {
+            if old && remove_file(path.as_path()).is_ok() {
                 slice.removals += 1;
                 slice.removed.push(name);
             }
