@@ -381,6 +381,7 @@ const LARGE_TEXT_BOUND: std::time::Duration = std::time::Duration::from_secs(20)
 
 // Both checks walk their input once:
 // the body of many lines,
+// plain up to the class on its last line,
 // and the one long pattern with classes and spaced set operators.
 // Parsing alone is timed,
 // nothing is compiled.
@@ -388,7 +389,7 @@ const LARGE_TEXT_BOUND: std::time::Duration = std::time::Duration::from_secs(20)
 fn a_large_rule_text_is_checked_in_one_pass() {
     // `.repeat` writes the piece that many times into one owned string
     let text = format!(
-        "==> qqq-tall <==\n{}==> qqq-wide <==\n/{}(?:a)/\n",
+        "==> qqq-tall <==\n{}[0-9]\n==> qqq-wide <==\n/{}(?:a)/\n",
         "abcdefgh\n".repeat(LARGE_REPEATS),
         "[ ] | ".repeat(LARGE_REPEATS),
     );
@@ -397,4 +398,75 @@ fn a_large_rule_text_is_checked_in_one_pass() {
     let took = began.elapsed();
     assert_eq!(rules.len(), 2);
     assert!(took < LARGE_TEXT_BOUND, "parsing took {took:?}");
+}
+
+// Words appended under one heading would be joined into one word that nobody wrote.
+#[test]
+fn several_lines_of_plain_text_under_one_heading_fail_closed() {
+    let err = parse_sections("==> qqq-words <==\nfirst-word\nsecond word\n").expect_err("two words");
+    assert_eq!(
+        err,
+        LoadError::PlainTextLines {
+            header_line: 1,
+            line: 3
+        }
+    );
+    // The line named is the second that counts, behind comments and blank lines, in a later section;
+    // none of `-`, `/`, `#` after the first column, `_`, `:` or `@` does anything in a pattern
+    let text = concat!(
+        "==> qqq-first <==\n",
+        "abc\n",
+        "==> qqq-second <==\n",
+        "# a note with (a group)\n",
+        "a/b-c_d:e@f\n",
+        "\n",
+        "  # another [note]\n",
+        "g #h\n",
+        "third\n",
+    );
+    let later = parse_sections(text).expect_err("words in a later section");
+    assert_eq!(
+        later,
+        LoadError::PlainTextLines {
+            header_line: 3,
+            line: 8
+        }
+    );
+}
+
+// One character that means something to the engine makes the body a pattern somebody wrote.
+#[test]
+fn a_pattern_of_several_lines_with_any_engine_syntax_stays_verbatim() {
+    for line in [
+        "(?:alpha)",
+        "alpha)",
+        "[0-9]",
+        "0-9]",
+        "a{2}",
+        "2}",
+        "alpha.",
+        "^alpha",
+        "alpha$",
+        "al\\.pha",
+        "a*",
+        "a+",
+        "colou?r",
+        "a | b",
+        "a & b",
+        "~x",
+    ] {
+        let text = format!("==> qqq-pattern <==\n{line}\nbeta\n");
+        let rules = parse_sections(&text).expect(line);
+        assert_eq!(rules[0].pattern, format!("{line}\nbeta"), "{line}");
+    }
+}
+
+// The way the README gives to write one long literal over two lines.
+#[test]
+fn a_long_literal_over_two_lines_with_a_group_loads_and_matches() {
+    let rules = parse_sections("==> qqq-long <==\n(?:the-first-half[ ]of-it)\nand-the-second\\.\n")
+        .expect("a group and an escape");
+    let set = RegexSet::new(std::slice::from_ref(&rules[0].pattern)).expect("compile long literal");
+    assert!(set.is_match(b"x the-first-half of-itand-the-second. y"));
+    assert!(!set.is_match(b"x the-first-half of-it y"));
 }
