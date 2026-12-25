@@ -27,6 +27,7 @@ import {
   vcpusArgument,
   type SizeRequest,
 } from '../size-request.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
   GCLOUD_BOOT_DISK_SIZE_GB,
@@ -100,6 +101,9 @@ const l = tagged({ tag: 'mvm', },);
 
  @param name - VM name without the mvm- prefix
 
+ @param needs - needs the job declared; `kvm` picks a machine type whose guest has `/dev/kvm` and opens it to the
+ login account
+
  @param network - whether the guest gets a network device; a Google Cloud machine
  always has the provider's network interface, so `none` is refused here
 
@@ -133,6 +137,7 @@ export async function gcloudCreate({
   location,
   memoryGiB,
   name,
+  needs,
   network,
   gcloudZoneTypes,
   overrideFlag,
@@ -148,6 +153,7 @@ export async function gcloudCreate({
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
+  readonly needs?: readonly VirtualMachineNeed[];
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
   readonly provisioningModel?: GcloudProvisioningModel;
@@ -252,6 +258,7 @@ export async function gcloudCreate({
       return await chooseGcloudCreatePlan({
         architecture: gcloudImageArchitectureOf(image,),
         named,
+        ...((needs === undefined) ? {} : { needs, }),
         ...((provisioningModel === undefined) ? {} : { model: provisioningModel, }),
         overrideOptions,
         prices: await readGcloudPriceList(),

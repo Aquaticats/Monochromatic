@@ -13,12 +13,13 @@
 import { VM_PREFIX, } from '../../config.ts';
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
-import {
-  type NetworkMode,
-  refuseNetworkNoneOnRentedMachine,
-} from '../../network-mode.ts';
+import { refuseNetworkNoneOnRentedMachine, } from '../../network-mode.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
-import type { RunOutcome, } from '../types.ts';
+import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
+import type {
+  Backend,
+  RunOutcome,
+} from '../types.ts';
 import {
   EXEC_TIMEOUT_MS,
   execResultOf,
@@ -161,20 +162,8 @@ export function beamShell({ name, }: { readonly name: string; },): Promise<void>
 /**
  Creates an ephemeral Beam machine, runs a command in it, then destroys it.
 
- @param from - source machine to clone from
-
- @param memoryGiB - least memory the fresh machine may have, in gibibytes
-
- @param network - whether the guest gets a network device; a Beam machine has the
- provider's interface, so `none` is refused here
-
- @param quotaWaitSeconds - longest the create waits for room under the account
- processor quota, in seconds, or omitted for no deadline
-
- @param vcpus - fewest virtual CPUs the fresh machine may have
-
- @param words - words the caller gave, which become the line the guest's shell
- reads
+ @param args - what the run is given; a Beam machine always has the provider's
+ network interface, so a guest without one is refused
 
  @returns captured stdout, stderr, and exit code, and whether the machine is
  confirmed gone
@@ -187,35 +176,18 @@ export function beamShell({ name, }: { readonly name: string; },): Promise<void>
  const result = await beamRun({ words: ['uname -a'] });
  ```
  */
-export function beamRun({
-  from,
-  image,
-  memoryGiB,
-  network,
-  quotaWaitSeconds,
-  vcpus,
-  words,
-}: {
-  readonly from?: string;
-  readonly image?: string;
-  readonly memoryGiB?: number;
-  readonly network?: NetworkMode;
-  readonly quotaWaitSeconds?: number;
-  readonly vcpus?: number;
-  readonly words: readonly string[];
-},): Promise<RunOutcome> {
+export function beamRun(args: Parameters<Backend['run']>[0],): Promise<RunOutcome> {
+  refuseANeedTheProviderLacks({
+    ...((args.needs === undefined) ? {} : { needs: args.needs, }),
+    provider: 'beam',
+  },);
   refuseNetworkNoneOnRentedMachine({
     backend: 'beam',
-    ...(network === undefined ? {} : { network, }),
+    ...(args.network === undefined ? {} : { network: args.network, }),
   },);
   return ephemeralRun({
-    ...(from !== undefined ? { from, } : {}),
-    ...((image === undefined) ? {} : { image, }),
-    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-    ...(network === undefined ? {} : { network, }),
-    ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-    ...((vcpus === undefined) ? {} : { vcpus, }),
-    words,
+    // Whole, so that an argument a run learns later reaches the create too.
+    ...args,
     ops: {
       clone: beamClone,
       create: beamCreate,

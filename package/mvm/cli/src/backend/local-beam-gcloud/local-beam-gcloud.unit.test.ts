@@ -570,11 +570,13 @@ async function buildWorld({
       return [{
         custom: false,
         machineType: 'n4-highcpu-4',
+        memoryGiB: 8,
         model: 'SPOT',
         priceReadOn: FIXTURE_PRICE_READ_ON,
         priceStatus: 'current',
         priceUsdPerHour: 0.05,
         region: 'stand-in-region',
+        vcpus: 4,
         zone: 'stand-in-zone-a',
       },];
     },
@@ -2094,12 +2096,14 @@ function offerFromPrices({
   return {
     custom: false,
     machineType: 'n4-highcpu-4',
+    memoryGiB: 8,
     model: 'SPOT',
     ...((priceUsdPerHour === undefined) ? {} : { priceUsdPerHour, }),
     ...((prices.readOn === undefined) ? {} : { priceReadOn: prices.readOn, }),
     ...((prices.reason === undefined) ? {} : { priceReason: prices.reason, }),
     priceStatus: prices.status,
     region: 'northamerica-northeast1',
+    vcpus: 4,
     zone: 'northamerica-northeast1-a',
   };
 }

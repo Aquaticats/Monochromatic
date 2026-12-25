@@ -7,8 +7,10 @@ updated 2026-12-22T14:15:04-05:00 for container `run-commit`,
 and its report cites no owner acceptance.
 What is done:
 a job runs in a container unless it declares a need only a virtual machine meets,
-the virtual provider orders container offers separately from virtual-machine
-offers,
+the virtual provider prefers a container that is worth its price
+and gives the job to the cheapest machine otherwise
+(since 2026-12-25,
+[decision](../../../../doc/decision/a-container-never-costs-more-than-the-machine-it-replaces.md)),
 each container host has its route
 (`podman`,
 `beam-container`,
@@ -93,7 +95,8 @@ A container job's offers are:
   priced by Beam's published CPU tier rates
   (`https://www.beam.cloud/pricing.md`,
   read 2026-12-20:
-  sandboxes use the same tier rates as VMs,
+  sandboxes use the same tier rates as VMs),
+  asked for on the spot tier first,
   so its cost line uses the performance tier's 0.05 USD per vCPU-hour
   and 0.01 USD per GiB-hour,
   which is 0.2800 USD per hour at those floors,
@@ -120,14 +123,13 @@ this workstation's libvirt while `LXO` admits it,
 Beam's spot,
 shared and performance VM tiers,
 and Google Cloud Compute Engine machine types in every zone.
-The comparator ranks a priced offer before an unpriced one,
-cheapest hourly price first,
-with ties in provider order
-(Beam before Beam container before Google Cloud before Google Cloud Run).
-`planCloudOffers` adds only offers of the needed kind,
-and no test fixture or live path can mix the two.
+`planCloudOffers` collects the offers and `offers-worth-their-price.ts` orders them:
+containers that cost no more than the same company's machine,
+then every other priced offer by price,
+then offers without a price.
+A job that needs a virtual machine is offered no container.
 
-A capacity or quota refusal moves to the next price up within the same kind.
+A capacity or quota refusal moves to the next offer.
 A name-taken or request refusal stops the create.
 
 ## The container routes
@@ -189,12 +191,12 @@ it has no container route.
 The stand-in tests in
 `src/backend/local-beam-gcloud/containers-where-a-host-offers-them.unit.test.ts`
 show:
-a container job takes the cheapest container offer and never a virtual machine,
+a container job takes a Beam container on the spot tier before a machine,
+and the cheapest machine when that container has no room,
 this workstation's Podman first while `LXO` admits it,
 a virtual-machine job takes the cheapest virtual-machine offer and never a
 container,
-and a capacity refusal moves to the next price up within containers without
-reaching a virtual machine.
+and a Cloud Run job is taken only after every cheaper machine refused.
 The fixture Cloud Run rates in
 `src/backend/price-lists/fixture.price-lists.ts` are copied from the Cloud
 Billing Catalog response read on 2026-12-20,

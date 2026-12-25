@@ -76,7 +76,6 @@ export {
 export {
   beamContainerAllocation,
   beamContainerCreate,
-  containerIdOfCreateAnswer,
 } from './create.ts';
 export {
   beamContainerExec,
