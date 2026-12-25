@@ -10,6 +10,7 @@
  */
 
 import type {
+  AgentToolResult,
   AgentToolUpdateCallback,
   ExtensionContext,
   ToolDefinition,
@@ -164,7 +165,7 @@ function createLinkupTool(
       signal?: AbortSignal,
       onUpdate?: AgentToolUpdateCallback<LinkupToolDetails>,
       _ctx?: ExtensionContext,
-    ) {
+    ): Promise<AgentToolResult<LinkupToolDetails>> {
       /**
        Logger tagged for this tool registration.
        */
