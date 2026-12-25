@@ -146,18 +146,19 @@ export async function printBackgroundMessages({
   readonly write: (text: string,) => void;
 },): Promise<void> {
   /**
-   Entries of the pending message folder.
+   Entries of the pending message folder, empty when the folder stands not yet.
    */
-  let entries: readonly string[];
-  try {
-    entries = await readdir(dir,);
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return;
-    throw error;
-  }
+  const entries = await (async function entriesOrNone(): Promise<readonly string[]> {
+    try {
+      return await readdir(dir,);
+    }
+    catch (error: unknown) {
+      if (Error.isError(error,) && ('code' in error)
+        && (error.code === 'ENOENT'))
+        return [];
+      throw error;
+    }
+  })();
   for (const entry of entries) {
     if ((!entry.startsWith(`${key}.`,)) || (!entry.endsWith('.txt',)))
       continue;
@@ -189,25 +190,32 @@ export async function printBackgroundMessages({
         continue;
       throw error;
     }
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- read the claimed message before printing it once
-      const text = await readFile(
-        claimed,
-        'utf8',
-      );
-      write(text,);
-    }
-    finally {
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- remove the claimed message file after printing
-        await unlink(claimed,);
-      }
-      catch (error: unknown) {
-        if (!(Error.isError(error,) && ('code' in error)
-          && (error.code === 'ENOENT')))
-          throw error;
-      }
-    }
+    /**
+     Claim of one message file, which removes the claimed file on scope exit.
+     A reader killed after the rename leaves its claimed dot file behind, so
+     at most that one line is lost and never printed twice.
+     */
+    await using _claimed = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        try {
+          await unlink(claimed,);
+        }
+        catch (error: unknown) {
+          if (!(Error.isError(error,) && ('code' in error)
+            && (error.code === 'ENOENT')))
+            throw error;
+        }
+      },
+    };
+    /**
+     Text of the claimed message, printed once then removed.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- read the claimed message before printing it once
+    const text = await readFile(
+      claimed,
+      'utf8',
+    );
+    write(text,);
   }
 }
 

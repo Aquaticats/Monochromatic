@@ -382,6 +382,49 @@ async function plantRecord({
 }
 
 /**
+ Whether text has the shape of a run-commit machine name with the cut-off prefix.
+
+ @param name - full machine name the listing gave
+
+ @returns whether it is `mvm-cf-e` and eight lowercase hexadecimal digits
+ */
+function isCutOffMachineName(name: string,): boolean {
+  /**
+   Head of a cut-off machine name.
+   */
+  const head = 'mvm-cf-e';
+  /**
+   Number of hexadecimal digits after the head.
+   */
+  const hexDigits = 8;
+  if ((!name.startsWith(head,)) || (name.length !== head.length + hexDigits))
+    return false;
+  return [...name.slice(head.length,),].every(function isHexDigit(char,) {
+    return '0123456789abcdef'.includes(char,);
+  },);
+}
+
+/**
+ Whether one file exists.
+
+ @param path - file path to check
+
+ @returns whether it exists
+ */
+async function fileExists(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
+}
+
+/**
  Starts one `run-commit` in a process group of its own.
 
  @param input - sandbox, stand-in state and fixture worktree
@@ -539,7 +582,7 @@ await describe({
         /**
          Process group the child leads.
          */
-        const pid = started.child.pid;
+        const { pid, } = started.child;
         if (pid === undefined)
           throw new Error('the run never started',);
         process.kill(
@@ -556,7 +599,7 @@ await describe({
          Machine name the run made.
          */
         const machineFullName = Object.keys(before.machines,)[0] ?? '';
-        expect(machineFullName,).toMatch(/^mvm-cf-e[0-9a-f]{8}$/,);
+        expect(isCutOffMachineName(machineFullName),).toBe(true,);
         /**
          Machine name without mvm's prefix.
          */
@@ -694,7 +737,8 @@ await describe({
          */
         const calls = await beamCalls({ state, },);
         expect(calls.filter(function isListCall(call,) {
-          const at = call.indexOf('vm'); return call[at + 1] === 'list';
+          const at = call.indexOf('vm',);
+          return call[at + 1] === 'list';
         },).length,).toBe(1,);
         const after = await readBeamWorld({ state, },);
         expect(Object.keys(after.machines,),).toContain(`mvm-${LIVE_MACHINE}`,);
@@ -831,7 +875,8 @@ await describe({
              */
             const calls = await beamCalls({ state, },);
             return calls.filter(function isListCall(call,) {
-              const at = call.indexOf('vm'); return call[at + 1] === 'list';
+              const at = call.indexOf('vm',);
+              return call[at + 1] === 'list';
             },).length >= 2;
           },
           what: 'the worker to look at the listing',
@@ -865,18 +910,11 @@ await describe({
         );
         await until({
           holds: async function workerDone(): Promise<boolean> {
-            return !(await access(join(
+            return !(await fileExists(join(
               recordsDir,
               'run-sweep-locks',
               'sweep-beam.lock',
-            ),).then(function present(): boolean {
-              return true;
-            }, function absent(error: unknown,): boolean {
-              if (Error.isError(error,) && ('code' in error)
-                && (error.code === 'ENOENT'))
-                return false;
-              throw error;
-            },));
+            ),));
           },
           what: 'the first worker to finish',
         },);
