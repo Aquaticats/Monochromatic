@@ -22,6 +22,7 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_observation_bound::REAPING;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -47,6 +48,8 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_loc
     home_folder,
     open_or_create_home,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
 use std::ffi::OsString;
 use std::path::{
@@ -56,6 +59,7 @@ use std::path::{
 use std::process::{
     Child,
     Command,
+    Stdio,
 };
 
 /// The slot name every control here uses.
@@ -180,23 +184,30 @@ fn claimed_by(
 }
 
 /// A process that holds a claim and is no ancestor of the command under control.
-struct Holder(Child);
+struct Holder(Option<Child>);
 
 impl Holder {
     fn start() -> Holder {
-        return Holder(
-            Command::new("sleep")
-                .arg("600")
-                .spawn()
-                .expect("the holder starts"),
-        );
+        let mut command: Command = Command::new("sleep");
+        command
+            .arg("60")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        return Holder(Some(spawn_owned(&mut command).expect("the holder starts")));
+    }
+
+    fn id(&self) -> u32 {
+        return self.0.as_ref().expect("the holder runs").id();
     }
 }
 
 impl Drop for Holder {
     fn drop(&mut self) {
-        let _killed: std::io::Result<()> = self.0.kill();
-        let _status = self.0.wait();
+        if let Some(mut child) = self.0.take() {
+            let _killed: std::io::Result<()> = child.kill();
+            let _reaped = wait_within(child, REAPING);
+        }
     }
 }
 
@@ -271,8 +282,8 @@ fn a_command_in_the_folder_of_an_add_still_at_work_is_refused() {
         let fixture: Fixture = fixture("unfinished-add-folder-at-work");
         let case: Registered = registered(&fixture, *phase);
         let holder: Holder = Holder::start();
-        claimed_by(case.repo.as_path(), holder.0.id());
-        let process: String = format!("process {}", holder.0.id());
+        claimed_by(case.repo.as_path(), holder.id());
+        let process: String = format!("process {}", holder.id());
         let words: [&str; 4] = [
             "still being made",
             process.as_str(),
@@ -338,7 +349,12 @@ fn the_removal_the_refusal_names_removes_what_a_failed_add_left() {
     let fixture: Fixture = fixture("unfinished-add-folder-removal");
     let case: Registered = registered(&fixture, Phase::Registered);
     let slot: &str = case.slot.to_str().expect("UTF-8");
-    let ran: Observed = typed(&fixture, case.repo.as_path(), &["worktree", "remove", slot]);
+    // The words the refusal prints.
+    let ran: Observed = typed(
+        &fixture,
+        case.repo.as_path(),
+        &["worktree", "remove", "--", slot],
+    );
     assert_eq!(ran.code, Some(0), "{}", stderr_of(&ran));
     assert!(!case.slot.exists(), "the folder stayed");
 }
@@ -350,7 +366,7 @@ fn an_add_and_a_removal_of_the_slot_are_not_answered_for_by_the_folder() {
     let fixture: Fixture = fixture("unfinished-add-folder-own-routes");
     let case: Registered = registered(&fixture, Phase::Registered);
     let holder: Holder = Holder::start();
-    claimed_by(case.repo.as_path(), holder.0.id());
+    claimed_by(case.repo.as_path(), holder.id());
     let slot: &str = case.slot.to_str().expect("UTF-8");
     for command in [
         &["worktree", "add", slot][..],
@@ -387,7 +403,7 @@ fn a_version_question_and_a_command_elsewhere_pass() {
     let fixture: Fixture = fixture("unfinished-add-folder-elsewhere");
     let case: Registered = registered(&fixture, Phase::Registered);
     let holder: Holder = Holder::start();
-    claimed_by(case.repo.as_path(), holder.0.id());
+    claimed_by(case.repo.as_path(), holder.id());
     for (directory, command) in [
         (case.slot.as_path(), "--version"),
         (case.repo.as_path(), "status"),

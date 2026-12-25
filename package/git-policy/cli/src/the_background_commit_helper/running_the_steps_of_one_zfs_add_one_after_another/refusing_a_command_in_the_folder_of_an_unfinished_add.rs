@@ -35,7 +35,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::stamp_of_a_file_time;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_git_directory_a_pointer_file_names::git_directory_of_a_pointer_file::directory_named_by;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git_the_process_chain::parent_of;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options;
 use std::path::Path;
 
 /// What:
@@ -195,10 +195,11 @@ fn left_unfilled(
     main: &Path,
     registered: bool,
 ) -> String {
-    // `.as_os_str().as_encoded_bytes()` lends the path's raw bytes to the shell quoting.
-    let quoted_slot: String = shell_quote(slot.as_os_str().as_encoded_bytes());
+    // `.as_os_str().as_encoded_bytes()` lends the path's raw bytes to the builder, which quotes them for a shell and
+    //  puts `--` before them.
+    let operand: String = operand_after_the_end_of_options(slot.as_os_str().as_encoded_bytes());
     let removal: String = if registered {
-        format!(", or `git worktree remove {quoted_slot}` to remove it")
+        format!(", or `git worktree remove {operand}` to remove it")
     } else {
         String::new()
     };
