@@ -181,6 +181,8 @@ The owner accepted the client and server with Slint on 2026-12-24.
   and check ways to cut down on Slint overhead more."
 - On how long the idle server stays:
   "And follow Bazel's 3h rule."
+- On other systems:
+  "We're planning to support Win and Mac for the picker too."
 - On timing real windows on the desktop:
   "I believe you have nested wayland session?"
 
@@ -238,6 +240,18 @@ All runs used hidden sessions while other work loaded the machine.
   so stopping the server never closes it.
 - The server keeps the client's file in memory,
   so that starting the client does not wait for the disk.
+- **Other systems**:
+  Windows and macOS come later and are not built yet.
+  What is only for Linux stands behind functions whose names and types do not say Linux:
+  the connection,
+  finding browsers,
+  starting them,
+  the color scheme and window focus.
+  On Linux the connection is an abstract Unix socket,
+  which is gone when its process dies.
+  Suggested for macOS is a socket file in a private folder,
+  with the Git wrapper's code for replacing a dead server's file moved to the shared library then,
+  and for Windows a named pipe.
 - An automated test times the whole path from starting the client to the shown frame,
   in a hidden session.
 
