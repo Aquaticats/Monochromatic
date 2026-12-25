@@ -4490,8 +4490,9 @@ the addresses written in the workflow and action files,
 comments aside;
 the catalogue,
 the Android app's host checks,
-the browser tests task and the drift checks' tasks;
-and what the package tests job and the Rust tests job would choose from the `BUILD` files.
+the Playwright tasks of the browser tests job and the drift checks' tasks;
+and what the package tests job and the Rust tests job would choose from the `BUILD` files,
+window tests included.
 
 `src/ci-push-checks-test-tasks-no-job-runs.data.ts` holds the list,
 one group for each thing that keeps tasks out,
