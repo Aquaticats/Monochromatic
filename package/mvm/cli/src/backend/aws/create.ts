@@ -158,7 +158,10 @@ export async function awsCreate({
   readonly serverType?: string;
   readonly storedDevToolsImage?: boolean;
   readonly vcpus?: number;
-  readonly onStoredImageChoice?: (choice: { readonly used: boolean; readonly region: string; }) => void;
+  readonly onStoredImageChoice?: (choice: {
+    readonly used: boolean;
+    readonly region: string
+  }) => void;
 },): Promise<CreatedMachine> {
   refuseNetworkNoneOnRentedMachine({
     backend: 'aws',

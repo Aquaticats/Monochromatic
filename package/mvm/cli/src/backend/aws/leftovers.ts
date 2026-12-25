@@ -145,7 +145,8 @@ async function standingInRegion({
     awsSecurityGroupIds(region,),
     listAwsStoredImages(region,),
   ],);
-  if ((groups.length === 0) && (!named) && (images.length === 0))
+  if ((groups.length === 0) && (!named)
+    && (images.length === 0))
     return [];
   /**
    Templates, schedules and machines of the region.
@@ -215,7 +216,10 @@ async function standingInRegion({
           name: machineOfSchedule(schedule,),
         },);
       },),
-    ...[...storedImages.fresh, ...storedImages.expired]
+    ...[
+      ...storedImages.fresh,
+      ...storedImages.expired
+    ]
       .map(function storedImageEntry(image,) {
         return storedImageLeftover({
           backend: 'aws',

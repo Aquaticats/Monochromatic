@@ -172,7 +172,9 @@ await describe({
         expect(result.stderr,).toContain('booting the stored AWS dev-tools image mvm-devtools-fresh in us-east-1',);
         expect(await launchedImageIdOf(made,),).toBe('ami-fresh',);
         expect(await callsOperation(made, 'create-image'),).toEqual([],);
-        expect(await filesIn(join(made.state, 'images', 'us-east-1',)),).toEqual(['ami-fresh',],);
+        expect(
+          await filesIn(join(made.state, 'images', 'us-east-1',)),
+        ).toEqual(['ami-fresh',],);
       },
     },),
     it({
@@ -260,8 +262,12 @@ await describe({
         expect(deleted.some(function namesSnapshot(call,) {
           return call.includes('snap-expired',);
         },),).toBe(true,);
-        expect(await filesIn(join(made.state, 'images', 'us-east-1',)),).toEqual([],);
-        expect(await filesIn(join(made.state, 'snapshots', 'us-east-1',)),).toEqual([],);
+        expect(
+          await filesIn(join(made.state, 'images', 'us-east-1',)),
+        ).toEqual([],);
+        expect(
+          await filesIn(join(made.state, 'snapshots', 'us-east-1',)),
+        ).toEqual([],);
       },
     },),
     it({
@@ -294,7 +300,9 @@ await describe({
         expect(leftovers.exitCode,).toBe(0,);
         expect(leftovers.stdout,).toContain('stored dev-tools image mvm-devtools-leftover in us-east-1',);
         expect(leftovers.stdout,).toContain('mvm --backend aws remove-image mvm-devtools-leftover',);
-        expect(await filesIn(join(made.state, 'images', 'us-east-1',)),).toEqual(['ami-leftover',],);
+        expect(
+          await filesIn(join(made.state, 'images', 'us-east-1',)),
+        ).toEqual(['ami-leftover',],);
       },
     },),
     it({
@@ -325,8 +333,12 @@ await describe({
          */
         const removed = await made.mvm(['remove-image', 'mvm-devtools-remove',],);
         expect(removed.exitCode,).toBe(0,);
-        expect(await filesIn(join(made.state, 'images', 'us-east-1',)),).toEqual([],);
-        expect(await filesIn(join(made.state, 'snapshots', 'us-east-1',)),).toEqual([],);
+        expect(
+          await filesIn(join(made.state, 'images', 'us-east-1',)),
+        ).toEqual([],);
+        expect(
+          await filesIn(join(made.state, 'snapshots', 'us-east-1',)),
+        ).toEqual([],);
       },
     },),
     it({
@@ -374,7 +386,9 @@ await describe({
           holds: async () => (await filesIn(join(made.state, 'images', 'us-east-1',))).length > 0,
           what: 'the bake to create its image before waiting',
         },);
-        expect(await filesIn(join(made.state, 'snapshots', 'us-east-1',)),).not.toEqual([],);
+        expect(
+          await filesIn(join(made.state, 'snapshots', 'us-east-1',)),
+        ).not.toEqual([],);
         child.kill('SIGINT',);
         await releaseStandIns(made.state,);
         await closed;
@@ -384,9 +398,15 @@ await describe({
           },),
           what: 'the bake machine to be terminated',
         },);
-        expect(await filesIn(join(made.state, 'images', 'us-east-1',)),).toEqual([],);
-        expect(await filesIn(join(made.state, 'snapshots', 'us-east-1',)),).toEqual([],);
-        expect(await filesIn(join(made.state, 'schedules', 'us-east-1',)),).toEqual([],);
+        expect(
+          await filesIn(join(made.state, 'images', 'us-east-1',)),
+        ).toEqual([],);
+        expect(
+          await filesIn(join(made.state, 'snapshots', 'us-east-1',)),
+        ).toEqual([],);
+        expect(
+          await filesIn(join(made.state, 'schedules', 'us-east-1',)),
+        ).toEqual([],);
       },
     },),
   ],

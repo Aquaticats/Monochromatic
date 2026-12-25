@@ -29,7 +29,7 @@ const l = tagged({ tag: 'mvm', },);
 
  @throws Error when no mvm-labelled image of that name exists or the delete fails
 
- * @example
+ @example
  ```ts
  await awsRemoveStoredImage({ name: 'mvm-devtools-20261223t120000z-0123456789ab' });
  ```

@@ -178,7 +178,10 @@ export async function askForOne({
   readonly requestWord: string;
   readonly storedDevToolsImage?: boolean;
   readonly templates: Map<string, string>;
-  readonly onStoredImageChoice?: (choice: { readonly used: boolean; readonly region: string; }) => void;
+  readonly onStoredImageChoice?: (choice: {
+    readonly used: boolean;
+    readonly region: string
+  }) => void;
 },): Promise<Made> {
   /**
    The loop's state: the offers open, what was refused, and until when a role

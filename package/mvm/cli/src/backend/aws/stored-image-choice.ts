@@ -56,7 +56,7 @@ export type AwsBootImageChoice = {
 
  @returns the choice and its line
 
- * @example
+ @example
  ```ts
  const choice = await awsBootImageForRegion({ nowMs: Date.now(), region: 'us-east-1', rl });
  ```
@@ -84,8 +84,10 @@ export async function awsBootImageForRegion({
     },);
     if (state.usable !== undefined) {
       return {
-        imageId: state.usable.imageId,
-        note: `booting the stored AWS dev-tools image ${state.usable.name} in ${region} (${
+        imageId: state.usable
+          .imageId,
+        note: `booting the stored AWS dev-tools image ${state.usable
+          .name} in ${region} (${
           storedImageAgeWords({
             image: state.usable,
             nowMs,
@@ -98,7 +100,9 @@ export async function awsBootImageForRegion({
     /**
      Whether the listing met an expired image.
      */
-    const anyExpired = state.expired.length > 0;
+    const anyExpired = state.expired
+      .length
+      > 0;
     return {
       note: `${
         anyExpired

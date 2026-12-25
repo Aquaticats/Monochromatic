@@ -23,13 +23,19 @@ import {
 } from '../stored-cloud-images/index.ts';
 import { AwsCallError, } from './failure.ts';
 import { isRefusedWith, } from './aws-call-refusals.ts';
-import { awsImageTagsOf, awsStoredImageOfTags, } from './stored-image-labels.ts';
+import {
+  awsImageTagsOf,
+  awsStoredImageOfTags,
+} from './stored-image-labels.ts';
 import {
   at,
   listAt,
 } from './records.ts';
 import { awsRetryMs, } from './machine-settings.ts';
-import { runAws, tellAws, } from './runner.ts';
+import {
+  runAws,
+  tellAws,
+} from './runner.ts';
 
 //region Constants
 
@@ -396,7 +402,10 @@ export async function readAwsStoredImagesAt({
 }: {
   readonly nowMs: number;
   readonly region: string;
-  readonly rl: { readonly info: (message: string,) => void; readonly debug?: (message: string,) => void; };
+  readonly rl: {
+    readonly info: (message: string,) => void;
+    readonly debug?: (message: string,) => void
+  };
 },): Promise<AwsStoredImagesState> {
   /**
    Every dev-tools image the listing holds.
@@ -412,13 +421,15 @@ export async function readAwsStoredImagesAt({
   /**
    Fresh images kept as AWS records.
    */
-  const fresh = atTime.fresh.flatMap(function asAws(image,) {
+  const fresh = atTime.fresh
+    .flatMap(function asAws(image,) {
     return (image as AwsStoredImage).imageId === undefined ? [] : [image as AwsStoredImage,];
   },);
   /**
    Expired images kept as AWS records.
    */
-  const expired = atTime.expired.flatMap(function asAws(image,) {
+  const expired = atTime.expired
+    .flatMap(function asAws(image,) {
     return (image as AwsStoredImage).imageId === undefined ? [] : [image as AwsStoredImage,];
   },);
   /**
@@ -428,7 +439,10 @@ export async function readAwsStoredImagesAt({
   /**
    Expired images that could not be removed.
    */
-  const failures: { readonly name: string; readonly reason: string; }[] = [];
+  const failures: {
+    readonly name: string;
+    readonly reason: string
+  }[] = [];
   for (const image of expired) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one expired image deleted at a time, each reported by name
@@ -499,7 +513,7 @@ export type AwsCreatedImage = {
 
  @returns the image id and snapshot ids
 
- * @throws Error when Amazon refuses or does not report the image available before the deadline
+ @throws Error when Amazon refuses or does not report the image available before the deadline
  */
 export async function createAwsStoredImage({
   digest,
@@ -516,9 +530,15 @@ export async function createAwsStoredImage({
   readonly instanceId: string;
   readonly onCreated?: (imageId: string,) => void;
   readonly region: string;
-  readonly rl: { readonly info: (message: string,) => void; readonly debug?: (message: string,) => void; };
+  readonly rl: {
+    readonly info: (message: string,) => void;
+    readonly debug?: (message: string,) => void
+  };
   readonly signal?: AbortSignal;
-  readonly tags: readonly { readonly Key: string; readonly Value: string; }[];
+  readonly tags: readonly {
+    readonly Key: string;
+    readonly Value: string
+  }[];
 },): Promise<AwsCreatedImage> {
   rl.info(`making the AWS dev-tools image ${imageName} from machine ${instanceId} in ${region}`,);
   /**
@@ -567,7 +587,7 @@ export async function createAwsStoredImage({
   /**
    Whether the bake has been interrupted.
 
-   * @returns whether it has
+   @returns whether it has
    */
   function isAborted(): boolean {
     return signal?.aborted === true;
@@ -599,7 +619,9 @@ export async function createAwsStoredImage({
       );
     }
     // oxlint-disable-next-line no-await-in-loop -- deliberate poll interval between image looks
-    await wait(((process.env.MVM_AWS_RETRY_MS ?? '') === '') ? IMAGE_POLL_MS : awsRetryMs(),);
+    await wait(((process.env
+      .MVM_AWS_RETRY_MS
+      ?? '') === '') ? IMAGE_POLL_MS : awsRetryMs(),);
   }
 }
 

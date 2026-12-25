@@ -41,7 +41,10 @@ import {
   readAwsRecord,
 } from './kept-on-this-computer.ts';
 import { streamAwsCommand, } from './run-commit-stream.ts';
-import { startDetachedProcess, } from '../background-process.ts';
+import {
+  scriptOfThisProgramsWorkers,
+  startDetachedProcess,
+} from '../background-process.ts';
 import { repositoryRootFrom, } from '../../repository-root.ts';
 
 /**
@@ -60,7 +63,7 @@ export const INTERNAL_AWS_BAKE_FLAG = '--internal-aws-bake';
 /**
  How long a bake machine may live, in the duration `--delete-after` takes. On
  2026-12-25 a run-commit setup installed the dev tools in 378 and 410 seconds,
- * and Google Cloud made an image from a halted guest in about two minutes,
+ and Google Cloud made an image from a halted guest in about two minutes,
  so an hour covers a slow mirror and the image copy many times over.
  */
 export const AWS_BAKE_DELETE_AFTER = '1h';
@@ -103,9 +106,9 @@ export type AwsStoredImageBakeOutcome =
     readonly imageName: string;
     readonly digest: string;
   }
-  | {
-    readonly state: 'already-running';
-  };
+    | {
+      readonly state: 'already-running';
+    };
 
 /**
  Removes one image this bake made, looking its snapshot ids up when it knows
@@ -132,7 +135,10 @@ async function removeBakeImage({
   readonly imageId?: string;
   readonly imageName: string;
   readonly region: string;
-  readonly rl: { readonly debug: (message: string,) => void; readonly info: (message: string,) => void; };
+  readonly rl: {
+    readonly debug: (message: string,) => void;
+    readonly info: (message: string,) => void
+  };
 },): Promise<void> {
   if (image !== undefined) {
     await deleteAwsStoredImage({
@@ -178,13 +184,13 @@ async function removeBakeImage({
 
  @param region - region the bake machine and image stand in
 
- * @param rl - logger
+ @param rl - logger
 
- * @param root - repository root holding `chromapm.lock.json`
+ @param root - repository root holding `chromapm.lock.json`
 
- * @param signal - abort signal that makes the bake remove what it made
+ @param signal - abort signal that makes the bake remove what it made
 
- * @returns the image made, or that another bake already runs
+ @returns the image made, or that another bake already runs
  */
 export async function bakeAwsDevToolsImage({
   nowMs = Date.now(),
@@ -246,7 +252,7 @@ export async function bakeAwsDevToolsImage({
   };
   /**
    Guard that removes what a failed or interrupted bake left and releases the
- * lock when this scope ends.
+ lock when this scope ends.
    */
   await using _guard = {
     async [Symbol.asyncDispose](): Promise<void> {
@@ -264,7 +270,7 @@ export async function bakeAwsDevToolsImage({
         catch (error: unknown) {
           rl.info(`removing the failed bake's image failed too: ${caughtValueText(error,)}`,);
         }
-        if (progress.machineCreated && progress.shortName !== '') {
+        if (progress.machineCreated && (progress.shortName !== '')) {
           try {
             await awsDestroy({ word: progress.shortName, },);
           }
@@ -283,8 +289,8 @@ export async function bakeAwsDevToolsImage({
   };
   /**
    Throws when the bake was interrupted at this step.
-   *
-   * @param step - step the bake was at
+   
+   @param step - step the bake was at
    */
   function throwIfAborted(step: string,): void {
     if (signal?.aborted === true)
@@ -414,11 +420,11 @@ export const AWS_BAKE_START_ENV = 'MVM_AWS_BAKE_START';
 
  @param region - region the bake machine and image stand in
 
- * @param rl - logger
+ @param rl - logger
 
- * @param root - repository root, or omitted to read the working folder's
+ @param root - repository root, or omitted to read the working folder's
 
- * @returns whether a process was started
+ @returns whether a process was started
  */
 export function startAwsDevToolsImageBake({
   region,
@@ -437,11 +443,11 @@ export function startAwsDevToolsImageBake({
     return false;
   }
   /**
-   Entry script of this running command, which the detached worker runs again.
+   Script of this program, which the detached worker runs again, when it answers a worker's words.
    */
-  const [, entry,] = process.argv;
-  if (entry === undefined) {
-    rl.debug('no entry script name, so no AWS dev-tools image bake was started',);
+  const entry = scriptOfThisProgramsWorkers();
+  if (entry === '') {
+    rl.debug('this program answers no background worker\'s words, so no AWS dev-tools image bake was started',);
     return false;
   }
   startDetachedProcess({
@@ -462,11 +468,11 @@ export function startAwsDevToolsImageBake({
 /**
  Runs the detached worker one hidden command line names.
 
- * @param taskJson - JSON object naming the region and optional root
+ @param taskJson - JSON object naming the region and optional root
 
- * @throws Error when the task names no region
+ @throws Error when the task names no region
 
- * @example
+ @example
  ```ts
  await runAwsBakeWorker({ taskJson: '{"region":"us-east-1"}' });
  ```
@@ -485,7 +491,10 @@ export async function runAwsBakeWorker({
   /**
    Region and root of the task.
    */
-  const task = parsed as { readonly region?: unknown; readonly root?: unknown; };
+  const task = parsed as {
+    readonly region?: unknown;
+    readonly root?: unknown
+  };
   if ((typeof task.region) !== 'string') throw new Error('the AWS bake task is missing its region',);
   /**
    Aborted by a termination signal, so the bake removes what it made.

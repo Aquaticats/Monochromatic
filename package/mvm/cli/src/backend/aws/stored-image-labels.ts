@@ -213,7 +213,10 @@ export function awsImageTagsOf(raw: unknown,): ReadonlyMap<string, string> {
     /**
      The entry as a record of two fields.
      */
-    const tag = entry as { readonly Key?: unknown; readonly Value?: unknown; };
+    const tag = entry as {
+      readonly Key?: unknown;
+      readonly Value?: unknown
+    };
     if (((typeof tag.Key) === 'string') && ((typeof tag.Value) === 'string'))
       tags.set(
         tag.Key,

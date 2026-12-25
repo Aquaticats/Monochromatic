@@ -798,7 +798,10 @@ export type StandInImage = {
   readonly imageId: string;
   readonly name: string;
   readonly state: string;
-  readonly tags: readonly { readonly Key: string; readonly Value: string; }[];
+  readonly tags: readonly {
+    readonly Key: string;
+    readonly Value: string
+  }[];
   readonly snapshotIds: readonly string[];
 };
 
@@ -828,7 +831,8 @@ export async function putStandInAwsImage({
       image.imageId,
     ),
     value: {
-      BlockDeviceMappings: image.snapshotIds.map(function mapping(snapshotId,) {
+      BlockDeviceMappings: image.snapshotIds
+        .map(function mapping(snapshotId,) {
         return {
           DeviceName: '/dev/sda1',
           Ebs: {
@@ -844,7 +848,8 @@ export async function putStandInAwsImage({
       Tags: image.tags,
     },
   },);
-  await Promise.all(image.snapshotIds.map(function snapshot(snapshotId,) {
+  await Promise.all(image.snapshotIds
+    .map(function snapshot(snapshotId,) {
     return keep({
       path: join(
         stateDirectory,
@@ -891,7 +896,9 @@ async function standInImagesIn(
     ),);
     return (held === NOT_STORED) ? {} : (isRecord(held.value,) ? held.value : {});
   },),)).filter(function notEmpty(record,) {
-    return Object.keys(record,).length > 0;
+    return Object.keys(record,)
+      .length
+      > 0;
   },);
 }
 
@@ -927,8 +934,12 @@ function imagePasses({
       /**
        Prefix before a trailing `*`.
        */
-      const stem = p.endsWith('*',) ? p.slice(0, -1) : p;
-      return String(record.Name ?? '',).startsWith(stem,);
+      const stem = p.endsWith('*',) ? p.slice(
+        0,
+        -1
+      ) : p;
+      return String(record.Name ?? '',)
+        .startsWith(stem,);
     },);
   if (name === 'image-id')
     return accepted.includes(String(record.ImageId ?? '',),);
@@ -937,7 +948,8 @@ function imagePasses({
      Tag key asked about.
      */
     const key = name.slice('tag:'.length,);
-    return tagsFrom(record.Tags,).some(function carries(tag,) {
+    return tagsFrom(record.Tags,)
+      .some(function carries(tag,) {
       return (tag.Key === key) && accepted.includes(tag.Value,);
     },);
   }
@@ -1179,7 +1191,10 @@ async function answerThings(call: MachineCall,): Promise<StandInAnswer> {
     /**
      Image tags of the create call.
      */
-    let imageTags: readonly { readonly Key: string; readonly Value: string; }[] = [];
+    let imageTags: readonly {
+      readonly Key: string;
+      readonly Value: string
+    }[] = [];
     if (isUnknownArray(tagSpecifications,)) {
       for (const entry of tagSpecifications) {
         if (isRecord(entry,) && (entry.ResourceType === 'image')) {

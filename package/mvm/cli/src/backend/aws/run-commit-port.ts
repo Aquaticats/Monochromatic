@@ -58,7 +58,10 @@ export function createAwsRunCommitPort(): RunCommitPort {
       /**
        Region the machine stood in and whether it booted a stored dev-tools image.
        */
-      const choice: { used?: boolean; region?: string; } = {};
+      const choice: {
+        used?: boolean;
+        region?: string
+      } = {};
       /**
        The machine Amazon made.
        */
