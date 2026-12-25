@@ -13,6 +13,7 @@ import {
   commandPath,
   runCommand,
 } from './commands.ts';
+import { COMMAND_DRAIN_AFTER_DEADLINE_MS, } from './constants.ts';
 
 /**
  The deadline of the command whose end is looked at late, short because the control holds its event loop past it.
@@ -23,6 +24,11 @@ const LATE_LOOK_DEADLINE_MS = 200;
  The deadline of the command that leaves something holding its output open.
  */
 const HELD_OUTPUT_DEADLINE_MS = 500;
+
+/**
+ How much short a wait can read: timers count whole milliseconds of the event loop's own clock.
+ */
+const TIMER_GRANULARITY_MS = 2;
 
 /**
  How long what the command started would keep the output open, far longer than the deadline and its drain.
@@ -156,6 +162,10 @@ await describe({
       name: 'ends at its deadline although something the command started still holds its output open',
       timeout: CHILD_EXIT_DEADLINE_MS,
       fn: async function heldOutput() {
+        /**
+         When the command was started, to time the wait it is given.
+         */
+        const from = performance.now();
         const result = await runCommand({
           words: ['/bin/sh', '-c', `sleep ${String(OUTPUT_HOLDER_SECONDS,)} & echo "$!"; wait`,],
           signal: new AbortController().signal,
@@ -163,6 +173,9 @@ await describe({
         },);
         expect(result.ok,).toBe(false,);
         expect(result.ok ? '' : result.why,).toContain('did not answer within',);
+        // The output never closes, so the whole drain is waited out after the deadline.
+        expect(performance.now() - from,)
+          .toBeGreaterThanOrEqual((HELD_OUTPUT_DEADLINE_MS + COMMAND_DRAIN_AFTER_DEADLINE_MS) - TIMER_GRANULARITY_MS,);
         // Still alive, so the answer did not wait for it; this also ends it.
         expect(process.kill(Number(result.text.trim(),), 'SIGKILL',),).toBe(true,);
       },

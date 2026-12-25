@@ -308,9 +308,7 @@ export async function runCommand({
              */
             const overdue = `it did not answer within ${String(deadlineMs / MILLISECONDS_PER_SECOND,)} s; it was ended`;
             state.overdue = overdue;
-            // A command that has already ended is not touched by this: its answer is on the way, and `close`
-            // hands it over. A busy machine can reach this timer before it has read that end.
-            child.kill('SIGKILL',);
+            // Armed before the kill, so a kill that fails and answers at once clears it.
             state.timer = setTimeout(
               function giveUp() {
                 finish({
@@ -325,6 +323,9 @@ export async function runCommand({
               },
               COMMAND_DRAIN_AFTER_DEADLINE_MS,
             );
+            // A command that has already ended is not touched by this: its answer is on the way, and `close`
+            // hands it over. A busy machine can reach this timer before it has read that end.
+            child.kill('SIGKILL',);
           },
           deadlineMs,
         );
