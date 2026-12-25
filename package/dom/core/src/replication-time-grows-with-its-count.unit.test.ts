@@ -46,11 +46,11 @@ type FakeClone = {
 };
 
 /**
- Document-fragment stand-in counting the copies appended to it.
+ Document-fragment stand-in holding and counting the copies appended to it.
  */
 type FakeFragment = {
-  appended: number;
-  append: (clone: FakeClone) => void;
+  readonly clones: FakeClone[];
+  readonly append: (clone: FakeClone) => void;
 };
 
 /**
@@ -85,15 +85,18 @@ function fakeTemplate(): FakeTemplate {
         /**
          Fragment the package appends every copy to.
          */
-        const fragment: FakeFragment = {
-          appended: 0,
-          append: function append(): void {
-            // The real fragment stores the node; counting it is all this
-            // timing needs, and it keeps one constant of work per copy.
-            fragment.appended += 1;
+        /**
+         Copies the fragment holds.
+         */
+        const clones: FakeClone[] = [];
+        return {
+          clones,
+          append: function append(clone: FakeClone,): void {
+            // The real fragment stores every node handed to it, so the
+            // stand-in stores and counts each copy too.
+            clones.push(clone,);
           },
         };
-        return fragment;
       },
     },
     cloneNode: function cloneNode(deep: boolean,): FakeClone {
@@ -178,7 +181,7 @@ await describe({
               parentElement: parent as unknown as HTMLElement,
               targetCount: count,
             },);
-            expect(parent.last?.appended,).toBe(count,);
+            expect(parent.last?.clones.length,).toBe(count,);
           },
           size: 200_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,

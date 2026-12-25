@@ -139,7 +139,7 @@ await describe({
               );
             expect(store.size,).toBe(entries,);
           },
-          size: 2_000,
+          size: 20_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
@@ -213,7 +213,7 @@ await describe({
               );
             expect(backend.size,).toBe(entries,);
           },
-          size: 1_000,
+          size: 5_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
