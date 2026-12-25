@@ -153,7 +153,8 @@ fn failure_time_of(
     text: &str,
     modified: Option<SystemTime>,
 ) -> Option<SystemTime> {
-    let failed_at: Option<String> = WorkItem::failure_fields_of(text).and_then(|(_reason, at)| at);
+    let failed_at: Option<String> =
+        WorkItem::failure_fields_of(text).and_then(|(_reason, at)| return at);
     if let Some(stamp) = failed_at
         && let Some(instant) = instant_of_iso(stamp.as_str())
     {
@@ -262,16 +263,18 @@ impl FailedRecordsSweep {
             };
             taken += 1;
             slice.entries += 1;
-            let Ok(entry) = entry else {
+            let Ok(record_entry) = entry else {
                 continue;
             };
-            let name: String = entry.file_name().to_string_lossy().into_owned();
+            let name: String = record_entry.file_name().to_string_lossy().into_owned();
             if is_a_staging_name(name.as_str()) {
                 continue;
             }
-            let path: PathBuf = entry.path();
-            let modified: Option<SystemTime> =
-                entry.metadata().ok().and_then(|meta| meta.modified().ok());
+            let path: PathBuf = record_entry.path();
+            let modified: Option<SystemTime> = record_entry
+                .metadata()
+                .ok()
+                .and_then(|meta| return meta.modified().ok());
             slice.opens += 1;
             let Ok(text) = read_plain_text(path.as_path()) else {
                 if old_enough(modified, now, A_FINISHED_RECORD_IS_READ)
@@ -318,6 +321,7 @@ impl FailedRecordsSweep {
 /// ```ts
 /// const removed = sweepFailedRecords(workDir, now);
 /// ```
+#[cfg(test)]
 pub(crate) fn sweep_failed_records(
     work_dir: &Path,
     now: SystemTime,
@@ -366,8 +370,10 @@ fn recent_counts(
         let Ok(item) = WorkItem::decode(text.as_str()) else {
             continue;
         };
-        let modified: Option<SystemTime> =
-            entry.metadata().ok().and_then(|meta| meta.modified().ok());
+        let modified: Option<SystemTime> = entry
+            .metadata()
+            .ok()
+            .and_then(|meta| return meta.modified().ok());
         let Some(changed) = failure_time_of(text.as_str(), modified) else {
             continue;
         };
@@ -379,11 +385,11 @@ fn recent_counts(
             continue;
         }
         let reason: String = WorkItem::failure_fields_of(text.as_str())
-            .and_then(|(last_failure, _at)| last_failure)
-            .unwrap_or_else(|| String::from("no reason recorded"));
+            .and_then(|(last_failure, _at)| return last_failure)
+            .unwrap_or_else(|| return String::from("no reason recorded"));
         let entry_counts = counts
             .entry(String::from(item.kind.name()))
-            .or_insert_with(|| (0, BTreeMap::new()));
+            .or_insert_with(|| return (0, BTreeMap::new()));
         entry_counts.0 += 1;
         let seen: usize = entry_counts.1.get(reason.as_str()).copied().unwrap_or(0);
         entry_counts.1.insert(reason, seen + 1);
