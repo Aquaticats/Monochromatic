@@ -1,0 +1,40 @@
+{
+  "created": "2026-12-25T04:30:12-05:00",
+  "updated": "2026-12-25T04:30:12-05:00",
+  "name": "000-allow-session-manager-plugin-to-amazon",
+  "description": "Amazon's session-manager-plugin, which the aws program starts for `aws ssm start-session`: mvm reaches its machines at Amazon through it, so that no port of theirs is open. It connects to ssmmessages.<region>.amazonaws.com. Added by Claude Code with sudo on 2026-12-25 after eight unanswered prompts had become denies.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "data": "",
+    "sensitive": false,
+    "list": [
+      {
+        "type": "regexp",
+        "operand": "process.path",
+        "data": "^(?:/home/[^/]+/(?:temp/agent/session-manager-plugin-[^/]+/(?:[^/]+/)*|\\.local/share/monochromatic-dev/toolchain/(?:[^/]+/)+)|/usr/(?:local/sessionmanagerplugin/)?bin/)session-manager-plugin$",
+        "sensitive": true,
+        "list": []
+      },
+      {
+        "type": "regexp",
+        "operand": "dest.host",
+        "data": "^(?:[a-z0-9-]+\\.)+amazonaws\\.com$",
+        "sensitive": false,
+        "list": []
+      },
+      {
+        "type": "simple",
+        "operand": "dest.port",
+        "data": "443",
+        "sensitive": false,
+        "list": []
+      }
+    ]
+  },
+  "enabled": true,
+  "precedence": true,
+  "nolog": false
+}

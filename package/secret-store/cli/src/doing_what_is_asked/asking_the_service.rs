@@ -31,6 +31,17 @@ use std::io;
 use std::os::unix::net::UnixStream;
 
 /// What:
+/// The type for a path.
+/// Why:
+/// A file of systemd says whether the service is installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use std::path::Path;
+
+/// What:
 /// The number of the person this program runs for.
 /// Why:
 /// Each has a service of their own.
@@ -42,15 +53,17 @@ use std::os::unix::net::UnixStream;
 use rustix::process::getuid;
 
 /// What:
-/// Where the service of a person is reached.
+/// Where the service of a person is reached,
+/// and what systemd knows about it.
 /// Why:
-/// It is a place like a file.
+/// Both are places like files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { doorOf } from '../places_on_this_computer/where_everything_is.ts';
+/// import { doorOf, unitOf, UNITS } from '../places_on_this_computer/where_everything_is.ts';
 /// ```
 use crate::places_on_this_computer::where_everything_is::{
+    UNITS,
     door_of,
     unit_of,
 };
@@ -99,11 +112,36 @@ pub fn ask_the_service(question: &Question) -> Result<Answer, String> {
 pub fn connect() -> Result<UnixStream, String> {
     return match UnixStream::connect(door_of(getuid().as_raw())) {
         Ok(connection) => Ok(connection),
-        Err(problem) if problem.kind() == io::ErrorKind::NotFound => Err(String::from(
-            "it is not installed for you yet; in the folder with this program, type: ./secret install",
-        )),
+        Err(problem) if problem.kind() == io::ErrorKind::NotFound => {
+            Err(nobody_there(Path::new(UNITS), getuid().as_raw()))
+        }
         Err(problem) => Err(no_answer(&problem)),
     };
+}
+
+/// What:
+/// The words for a service that has no place where it can be reached.
+/// `units` is the folder with the settings of systemd.
+/// Why:
+/// Somebody who switched it off should not be told to install it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nobodyThere = (units: string, person: number) => existsSync(join(units, socketOf(person))) ? '...switched off...' : '...not installed...';
+/// ```
+fn nobody_there(
+    units: &Path,
+    person: u32,
+) -> String {
+    let socket: String = format!("{}.socket", unit_of(person));
+    if units.join(&socket).exists() {
+        return format!(
+            "its service is switched off; to switch it on, type: sudo systemctl start {socket}"
+        );
+    }
+    return String::from(
+        "it is not installed for you yet; in the folder with this program, type: ./secret install",
+    );
 }
 
 /// What:
@@ -158,3 +196,17 @@ fn no_answer(problem: &io::Error) -> String {
 pub fn unexpected(answer: &Answer) -> String {
     return format!("the service gave an answer to another question: {answer:?}");
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // asking_the_service.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "asking_the_service_tests.rs"]
+mod tests;

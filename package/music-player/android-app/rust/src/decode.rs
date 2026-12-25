@@ -822,6 +822,17 @@ pub fn open_borrowed_fd(fd: RawFd) -> Result<Box<dyn Source>, PlayerError> {
     // ```ts
     // return openMediaSource(file, new Hint());
     // ```
+    // What:     `if let Some(turns)` runs the block only when there is a value.
+    // Why:      a thread of the charging job reads in turns, behind what is heard.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (turns) return openMediaSource(new TakingTurns(file, turns), new Hint());
+    // ```
+    if let Some(turns) = crate::measuring_reads_take_turns::turns_of_this_thread() {
+        let taking = crate::measuring_reads_take_turns::TakingTurns::new(file, turns);
+        return open_media_source(Box::new(taking), Hint::new());
+    }
     return open_media_source(Box::new(file), Hint::new());
 }
 

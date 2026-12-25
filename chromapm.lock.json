@@ -929,7 +929,7 @@
     },
     "cargo:monochromatic-file-enforcer-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.4-alpha.11",
+      "version": "0.1.4-alpha.12",
       "route": "archive",
       "bins": [
         "file-enforcer"
@@ -943,12 +943,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.11/monochromatic-file-enforcer-cli-0.1.4-alpha.11-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "09538ca38438f1fe5d256c8850bb5eeff56a6ea88968dbb3f5519dd7eb4a6b03"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.12/monochromatic-file-enforcer-cli-0.1.4-alpha.12-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "cbc2ff4e904325aa037185ece695b81b238f22fcaec5e7dfce0f556cd4a8e392"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.11/monochromatic-file-enforcer-cli-0.1.4-alpha.11-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "aafb5df0c6fbbeb5fc30f9f34edc2129f529e0e13004501fadebd4f490f0d1d6"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-file-enforcer-cli-v0.1.4-alpha.12/monochromatic-file-enforcer-cli-0.1.4-alpha.12-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "ce6e39cce23f1382b25710689ab784e69a0a7947310f22b478049678c538e406"
         }
       }
     },
@@ -1785,5 +1785,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:f2d5489fab148c1ebd1ecf6e03f8c075d0e8ea518586b02b445ece8df0631695"
+  "digest": "sha256:8f26f0bd81ed4f34a76205bd9f64128b2f537ffd345129461ec8c22b28567f0c"
 }

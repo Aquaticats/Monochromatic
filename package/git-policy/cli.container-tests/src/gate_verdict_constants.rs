@@ -78,6 +78,10 @@ pub const NO_VERDICT_TAIL_LINES: usize = 30;
 pub const NO_CHECKS_STARTED_SENTENCE: &str = "no Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.";
 
 /// The checks this package starts when nothing names others.
+/// Each is one Pants command of its own:
+/// one command over several of them cancels the others when one fails.
+/// Every one but `lint.types` is a target of `test.unit` in `package/git-policy/cli/BUILD`,
+/// which the test below this list holds them to.
 ///
 /// What:
 ///     `&[&str]` is a borrowed slice of borrowed static task names;
@@ -88,12 +92,18 @@ pub const NO_CHECKS_STARTED_SENTENCE: &str = "no Rust checks were started beside
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export const recordedCheckTasks = [
-///   '//package/git-policy/cli:test.unit',
+///   '//package/git-policy/cli:format.rust.check',
+///   '//package/git-policy/cli.container-tests:test',
+///   '//package/git-policy/cli.e2e:test',
+///   '//package/git-policy/cli.mutation:test',
 ///   '//package/git-policy/cli:lint.types',
 /// ];
 /// ```
 pub const RECORDED_CHECK_TASKS: &[&str] = &[
-    "//package/git-policy/cli:test.unit",
+    "//package/git-policy/cli:format.rust.check",
+    "//package/git-policy/cli.container-tests:test",
+    "//package/git-policy/cli.e2e:test",
+    "//package/git-policy/cli.mutation:test",
     "//package/git-policy/cli:lint.types",
 ];
 

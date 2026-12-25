@@ -887,7 +887,7 @@ fn a_main_checkout_without_a_rules_file_is_settled_for_a_creation() {
     let unserved: Vec<&str> = vec![
         "worktree",
         "add",
-        "--force",
+        "--no-checkout",
         "--quiet",
         "-b",
         "second",
@@ -901,7 +901,7 @@ fn a_main_checkout_without_a_rules_file_is_settled_for_a_creation() {
     assert!(facts.creates);
     assert!(
         facts.add_plan.is_none(),
-        "the ladder does not serve a forced add"
+        "the ladder does not serve an add that checks out no file"
     );
     let served: Vec<&str> = vec!["worktree", "add", "--quiet", "-b", "second", "../second"];
     let served_facts = settled_facts(plan_invocation(

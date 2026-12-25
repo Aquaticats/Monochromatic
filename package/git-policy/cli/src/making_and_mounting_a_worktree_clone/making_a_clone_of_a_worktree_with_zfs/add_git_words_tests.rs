@@ -69,6 +69,11 @@ fn a_person_lock_reason_or_checkout_is_refused() {
         "--reason=custom",
         "--checkout",
         "--no-checkout",
+        "--loc",
+        "--no-lock",
+        "--no-reason",
+        "--reas=custom",
+        "--no-check",
     ] {
         let mut given: Vec<OsString> = an_add();
         given.push(OsString::from(option));
@@ -89,6 +94,15 @@ fn a_person_lock_reason_or_checkout_is_refused() {
         person_lock_word(an_add().as_slice()),
         None,
         "an ordinary add carries none of them"
+    );
+    let mut with_others: Vec<OsString> = an_add();
+    with_others.insert(2, OsString::from("--no-track"));
+    with_others.push(OsString::from("--"));
+    with_others.push(OsString::from("--lock"));
+    assert_eq!(
+        person_lock_word(with_others.as_slice()),
+        None,
+        "another option is not one of them, and a word behind `--` is no option"
     );
 }
 

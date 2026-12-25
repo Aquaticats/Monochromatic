@@ -660,3 +660,60 @@ Its first clone,
 read with `zfs get` and `find`,
 counted `532480` written since its origin against `8192` recorded,
 and held no entry whose change time was newer than that record.
+
+## Asking the pool for the changed objects
+
+Unapproved and non-final.
+Measured on 2026-12-24 and 2026-12-25.
+
+The settle now asks the pool before it walks:
+a temporary snapshot of the clone,
+the list of the objects in the dnode blocks rewritten since the origin snapshot,
+and the change time of each of those in use.
+It asks once while the clone is mounted and once after its unmount.
+The requests need root or the `diff` permission on the clone,
+and `zfs allow -d` on the clone container's dataset gives the latter.
+`diff` on the checkout's descendants does not,
+because the clones are not below the checkout.
+The account of the owner's workstation holds `snapshot`,
+`clone`,
+`mount` and `destroy` on the checkout and no `diff` on either place there,
+so the walk answers there until that permission is given.
+
+On a guest with OpenZFS `2.4.4`,
+as the account `ubuntu`,
+over a clone of 2,000 files:
+
+- without the permission the temporary snapshot was refused (`Operation not permitted`) after 0.2 ms;
+- with it,
+  an untouched clone answered in 11 ms mounted and 13 ms unmounted,
+  with no object to ask about;
+- after a write to one file and an unmount,
+  that file was named in 17 ms,
+  after 7 objects were asked about.
+
+On the same guest,
+as root,
+in a release build,
+with no other load (load 0.9 to 5.4 on 4 processors),
+over the add test's checkout with 100,000 files beside it,
+a clone ZFS itself wrote into,
+taking turns:
+
+```text
+# guest output, package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md
+turn 1  pool: 315 ms for both questions, 32 objects asked each  walk: 880 ms
+turn 2  pool: 165 ms for both questions, 24 objects asked each  walk: 875 ms
+turn 3  pool: 379 ms for both questions, 51 objects asked each  walk: 883 ms
+```
+
+The pool's time is mostly its two temporary snapshots,
+each of which waits for a transaction group to reach the disk,
+so it does not grow with the number of files.
+It was not measured on a busy pool or on the owner's workstation.
+
+A walk of a fresh clone of the owner's checkout,
+2,006,500 entries in 334,343 folders,
+by one thread of a Python program at a load of 36 to 65 on 30 processors,
+took 380.5 s.
+The wrapper's walk of eight threads took 45.6 and 47.9 s in two real adds of release `0.6.1-alpha.142`.

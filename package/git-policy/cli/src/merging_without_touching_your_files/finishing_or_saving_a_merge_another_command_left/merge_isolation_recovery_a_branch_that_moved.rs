@@ -1,8 +1,7 @@
 //! What:
 //!  What a recovery does when the branch is not at the commit the merge was computed on:
 //!  the person's work is carried onto the head the branch moved to,
-//!  a saved merge is made again on that head,
-//!  or kept with its commit named,
+//!  a saved merge waits or is kept with its commit named,
 //!  and a partly installed merge is refused.
 //! Why:
 //!   A merge that landed and was then built on by another session is still the person's merge:
@@ -11,8 +10,8 @@
 //! which would show the merge's lines undone.
 //!  A merge kept on a side ref must not vanish,
 //! so its record goes and the side ref that keeps its commit stays and is named;
-//! one that was saved beside an open merge is made again on the head that merge concluded at when what was
-//!  typed merges cleanly there.
+//! one that can be made again is made again before recovery runs
+//!  (`saved_merges_made_again_on_a_moved_target.rs`).
 //!  One that was only recorded has nothing to promise about its commit.
 //!  The record stays until every byte of the person's is in the files,
 //!  so a deletion another command's lock blocked is retried by the next command.
@@ -47,8 +46,12 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeRecoveryAction,
     MergeRefusal,
 };
-/// The merging of a saved merge again on the head the branch moved to.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_saved_merge_made_again::the_saved_merge_made_again_awaiting;
+/// The line a saved merge waits with.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
+/// Whether recovery may write the index now.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_index_lock::may_write;
+/// Whether a merge another command left open stands in this checkout.
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::a_merge_is_open_in;
 /// The fail-closed recovery failure.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
 /// Writing the notices of what recovery did.
@@ -138,22 +141,29 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
         }
         // A merge that a command already reported as saved must not vanish: the record goes, so nothing stops a later
         //  command, and the side ref keeps its commit and is named.
-        // What: the merge a command saved beside an open merge is made again on the head the branch now names.
-        // Why:  the owner decided on 2026-12-04 that such a save lands a merge of the branch that was typed, once that
-        //       merge has concluded, when what was typed merges cleanly into the branch as it now stands
-        //       (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-        //       "After the open merge is concluded, the next git command merges the typed branch again").
-        //       Every state it cannot reach answers nothing here, and the ending below stands unchanged.
+        // What: a saved merge that still names what was typed waits here rather than ending.
+        // Why:  the pass before recovery makes it again on the moved branch, and takes the name off a record it will
+        //       not make (`saved_merges_made_again_on_a_moved_target.rs`, issue 7290). A name still here means that
+        //       pass could not try yet: the index is held, another merge is open, or the branch moved after it ran.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const madeAgain = await theSavedMergeMadeAgain({ place, root, record, intent, head, out }); if (madeAgain !== undefined) return madeAgain;
+        // if (typedRef && !carried) { if (indexHeldOrMergeOpen) out.write(waits); return waits; }
         // ```
-        if let Some(made_again) =
-            the_saved_merge_made_again_awaiting(place, root, record, intent, head, out, false)
-                .await?
-        {
-            return Ok(made_again);
+        if intent.typed_ref.is_some() && intent.carried.is_none() {
+            if a_merge_is_open_in(&place.git_dir) || !may_write(&place.git_dir, false, out) {
+                let waits: String = saved_merge_waits_for_the_index_lock(
+                    target,
+                    intent.side_ref.as_deref().unwrap_or("its side ref"),
+                    place.git_dir.join("index.lock").as_path(),
+                );
+                let _noted = out.write_all(waits.as_bytes());
+            }
+            return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: true,
+            }));
         }
         if !restore_the_capture_awaiting(place, root, intent, out).await? {
             return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
