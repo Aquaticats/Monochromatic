@@ -96,8 +96,8 @@ pub(crate) const ZFS_CLONE_PORTION_BLOCK_BOUND: u64 = 65_536;
 /// ```ts
 /// const fileIsClonedOnZfs = (sizeBytes) => sizeBytes > ZFS_CLONE_MINIMUM_FILE_BYTES;
 /// ```
-pub(crate) fn file_is_cloned_on_zfs(_size_bytes: u64) -> bool {
-    return true;
+pub(crate) fn file_is_cloned_on_zfs(size_bytes: u64) -> bool {
+    return size_bytes > ZFS_CLONE_MINIMUM_FILE_BYTES;
 }
 
 /// What:
@@ -133,7 +133,8 @@ pub(crate) fn portion_ends_before_adding(
     held_blocks: u64,
     next_file_blocks: u64,
 ) -> bool {
-    return false;
+    return held_blocks > 0
+        && held_blocks.saturating_add(next_file_blocks) > ZFS_CLONE_PORTION_BLOCK_BOUND;
 }
 
 /// What:
