@@ -249,3 +249,74 @@ fn a_previous_slots_identity_keeps_a_fresh_add_off_the_clone_route() {
         "{moved}"
     );
 }
+
+/// A pool that holds the proposed clone's dataset.
+struct CloneStands;
+
+impl DatasetReader for CloneStands {
+    /// Answer that the dataset is there.
+    fn identity(
+        &self,
+        _dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        return Ok(DatasetIdentity {
+            stats: monochromatic_zfs_request_to_openzfs_kernel_device::DmuObjsetStats {
+                dds_num_clones: 0,
+                dds_creation_txg: 1,
+                dds_guid: 1,
+                dds_type: 2,
+                dds_is_snapshot: 0,
+                dds_inconsistent: 0,
+                dds_redacted: 0,
+                dds_origin: [0; 256],
+                dds_flags: 0,
+            },
+            properties: monochromatic_zfs_request_to_openzfs_kernel_device::NvList::new(),
+        });
+    }
+
+    /// The fallback looks the dataset up by name.
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        panic!("the fallback must look up the proposed clone by name");
+    }
+}
+
+/// A standing dataset of the slot's name keeps ordinary Git away from the slot,
+/// unless it is the copy an add set aside,
+/// which holds the dataset's name and no worktree.
+#[test]
+fn a_set_aside_clone_of_the_slot_does_not_keep_ordinary_git_away() {
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::{
+        given_up_folder,
+        given_up_key,
+    };
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+    let route = test_route("add-beside-a-set-aside-clone", "topic");
+    assert!(
+        super::the_fallback_for_an_unused_slot(&route, &CloneStands, String::from("why")).is_err(),
+        "a clone nothing accounts for keeps the slot"
+    );
+    let mut record = record_naming(
+        Phase::Settling,
+        route.destination.as_path(),
+        route.common_dir.join("worktrees").join("topic").as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
+    );
+    record.clone_dataset = route.clone_dataset();
+    let key = given_up_key(record.clone_guid.expect("a settling record names its clone"));
+    let folder = given_up_folder(route.common_dir.as_path()).join(key.as_str());
+    std::fs::create_dir_all(folder.as_path()).expect("the copy's record folder");
+    let held = std::fs::File::open(folder.as_path()).expect("the folder opens");
+    write_binding(&held, key.as_str(), &record).expect("the binding writes");
+    assert!(
+        super::the_fallback_for_an_unused_slot(&route, &CloneStands, String::from("why"))
+            .expect("the set-aside copy holds no worktree")
+            .is_some()
+    );
+}
