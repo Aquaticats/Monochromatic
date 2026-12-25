@@ -175,7 +175,7 @@ pub fn host_owed_index_records_section(viewpoint: &CheckoutViewpoint<'_>) -> Str
 ///   return failedWorkLines(viewpoint.gitDir, new Date());
 /// }
 /// ```
-pub fn host_failed_work_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+pub(crate) fn host_failed_work_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     return failed_work_lines(viewpoint.git_dir, std::time::SystemTime::now());
 }
 
