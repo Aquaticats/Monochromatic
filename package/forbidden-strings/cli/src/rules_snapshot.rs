@@ -299,6 +299,42 @@ impl RulesSnapshot {
         return self.entries.iter().all(holds_what_was_read);
     }
 
+    /// What:
+    ///     Parses the joined text and fails as [`RulesSnapshot::compile`] does when the rule format refuses it.
+    ///     `Result<()>` is success with nothing to hand back,
+    ///     or the error.
+    /// Why:
+    ///     A load answered from a cached artifact compiles nothing,
+    ///     and an artifact can be older than a refusal:
+    ///     a scanner of the same version built before the refusal publishes into the same place.
+    ///     So every load parses its text before it asks the cache.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// checkRuleLines(): void
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Fails with `rules <path>: line <n>: <reason>`,
+    /// the reason carrying no rule text.
+    pub(crate) fn check_rule_lines(&self) -> Result<()> {
+        // `.is_ok()` asks only whether the parse succeeded; the parsed rules are dropped
+        if parse_runtime_rules(&self.text).is_ok() {
+            // `Ok(())` is success carrying the empty value
+            return Ok(());
+        }
+        // What:     The compile parses first, so it fails here too, and it names the file the line is in.
+        //           `.map(drop)` throws away a success value, which leaves `Result<()>`.
+        // Why:      One place words the error for a file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.compile(); // throws, naming the file and the line
+        // ```
+        return self.compile().map(drop);
+    }
+
     /// Compiles the joined text,
     /// attributing a failure to the file that caused it.
     ///
