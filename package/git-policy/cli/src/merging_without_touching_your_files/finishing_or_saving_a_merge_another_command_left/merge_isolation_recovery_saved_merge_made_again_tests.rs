@@ -462,7 +462,15 @@ fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
         .expect("the person's file");
     let mut said: Vec<u8> = Vec::new();
     let outcomes = recover_as_a_command_does(&world, &mut said);
-    assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
+    let text: String = String::from_utf8(said).expect("the notices are UTF-8");
+    assert!(
+        outcomes.is_empty(),
+        "the record waits and is not settled: {outcomes:?} {text}"
+    );
+    assert!(
+        text.contains("still waits") && text.contains("uncommitted changes"),
+        "why it waits is said: {text}"
+    );
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "main"]),
         concluded,
@@ -473,7 +481,8 @@ fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
         "the person's own line\n",
         "their bytes are exactly where they were"
     );
-    assert!(!record.exists(), "the record is gone");
+    assert!(record.exists(), "the record stays for the next command");
+    assert_eq!(kept_refs(&world), vec![String::from(THE_SIDE_REF)]);
     remove(world.parent.as_path());
 }
 

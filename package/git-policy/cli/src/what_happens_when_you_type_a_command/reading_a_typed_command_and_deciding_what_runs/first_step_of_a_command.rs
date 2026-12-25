@@ -394,7 +394,7 @@ pub fn recover_for_command_with_home(
 /// ```ts
 /// recoverForCommandForWord({ context, identity, environment, word });
 /// ```
-pub fn recover_for_command_for_word(
+pub(crate) fn recover_for_command_for_word(
     context: &GitContext,
     identity: &WorktreeIdentity,
     environment: &[(OsString, OsString)],

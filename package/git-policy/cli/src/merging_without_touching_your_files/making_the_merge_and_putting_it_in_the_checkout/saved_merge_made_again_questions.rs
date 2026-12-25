@@ -149,7 +149,7 @@ pub(super) fn answer(
     // ```
     let output: GitOutput = session
         .run(arguments)
-        .map_err(|why| GitStartFailure { why })?;
+        .map_err(|why| return GitStartFailure { why })?;
     if !output.succeeded() {
         return Ok(None);
     }

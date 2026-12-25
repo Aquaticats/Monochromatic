@@ -292,7 +292,7 @@ pub(super) fn the_tree(
             open_merge: false,
         },
     ))
-    .map_err(|error| AgainStop::Not(error.to_string()))?;
+    .map_err(|error| return AgainStop::Not(error.to_string()))?;
     return match computed {
         Ok(found) => Ok(found),
         Err(Bail::Conflict(_tree, paths, _report)) => Err(AgainStop::Wait(format!(

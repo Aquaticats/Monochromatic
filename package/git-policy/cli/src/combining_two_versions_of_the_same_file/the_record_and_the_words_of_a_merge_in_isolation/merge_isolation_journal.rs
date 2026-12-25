@@ -507,7 +507,7 @@ pub fn settled_marker(record: &Path) -> PathBuf {
 /// ```ts
 /// const waitingMarker = (record: string) => record.replace(/\.json$/, '.waiting');
 /// ```
-pub fn waiting_marker(record: &Path) -> PathBuf {
+pub(crate) fn waiting_marker(record: &Path) -> PathBuf {
     return record.with_extension(WAITING_SUFFIX);
 }
 
