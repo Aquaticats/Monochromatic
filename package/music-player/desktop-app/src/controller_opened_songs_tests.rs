@@ -1,0 +1,505 @@
+//! Tests of songs from different drives opened as one list of "Opened songs" (D171).
+
+use crate::command::{
+    Command,
+    PlaybackMode,
+    Update,
+};
+use crate::controller::Controller;
+use crate::named_paths::{
+    Ask,
+    HowToLook,
+    Kind,
+};
+use crate::peakcache::CacheHandle;
+use crate::refresh_test_support::TempTree;
+use crate::session::Session;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::sync::{
+    Arc,
+    Mutex,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// How long any test may wait for the controller to reach a state.
+const PROMPT: Duration = Duration::from_secs(20);
+/// The bar the opening of 10,000 songs is held to:
+/// the same as a visit's press bar in `controller_visit_tests`.
+const OPENING_BAR: Duration = Duration::from_millis(500);
+
+struct Rig {
+    tree: TempTree,
+    controller: Controller,
+}
+
+fn controller_with(
+    tree: &TempTree,
+    cache: CacheHandle,
+) -> (Controller, Arc<Mutex<Vec<Update>>>) {
+    let updates: Arc<Mutex<Vec<Update>>> = Arc::default();
+    let sink = Arc::clone(&updates);
+    let mut controller = Controller::new(
+        Box::new(move |update| return sink.lock().expect("sink").push(update)),
+        None,
+        cache,
+    );
+    controller.music_folder_test_paths = Some((tree.path("app"), tree.path("home")));
+    controller.folder_questions.answers_are_polled_in_a_test = true;
+    return (controller, updates);
+}
+
+fn put_song(
+    folder: &Path,
+    name: &str,
+) {
+    std::fs::create_dir_all(folder).expect("folder");
+    std::fs::copy("fixture/tone.flac", folder.join(name)).expect("copied");
+}
+
+impl Rig {
+    fn new(tag: &str) -> Rig {
+        crate::session::disposable_session_path();
+        let tree = TempTree::new(tag);
+        put_song(&tree.path("one"), "a.flac");
+        put_song(&tree.path("two"), "b.flac");
+        put_song(&tree.path("two"), "c.flac");
+        std::fs::create_dir_all(tree.path("home")).expect("home");
+        let (controller, _updates) = controller_with(&tree, CacheHandle::open_degraded());
+        return Rig {
+            tree,
+            controller,
+        };
+    }
+
+    fn two_drives(&self) -> HowToLook {
+        return HowToLook {
+            mount_points: vec![self.tree.path("one"), self.tree.path("two")],
+            ask: Arc::new(crate::named_paths::kind_of) as Ask,
+            wait: Duration::from_secs(5),
+        };
+    }
+
+    fn name(
+        &mut self,
+        paths: &[&str],
+        start_playing: bool,
+        auto_play: bool,
+    ) {
+        self.controller.named_paths_how = Some(self.two_drives());
+        let whole: Vec<PathBuf> = paths
+            .iter()
+            .map(|path| return self.tree.path(path))
+            .collect();
+        self.controller.handle_command(Command::OpenNamed {
+            paths: whole,
+            start_playing,
+            auto_play,
+            playback_mode: PlaybackMode::InOrder,
+        });
+    }
+
+    fn turn(&mut self) {
+        self.controller.poll_folder_presence();
+        self.controller.poll_folder_wait();
+        self.controller.poll_music_folder_events();
+        self.controller.poll_restore_events();
+        self.controller.poll_pending_peak();
+    }
+
+    fn turn_until(
+        &mut self,
+        what: &str,
+        done: impl Fn(&Controller) -> bool,
+    ) {
+        let deadline = Instant::now() + PROMPT;
+        while !done(&self.controller) {
+            assert!(Instant::now() < deadline, "{what}");
+            self.turn();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+}
+
+fn entries_under(root: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    let mut stack: Vec<PathBuf> = vec![root.to_path_buf()];
+    while let Some(folder) = stack.pop() {
+        let Ok(listing) = std::fs::read_dir(&folder) else {
+            continue;
+        };
+        for entry in listing.flatten() {
+            let path: PathBuf = entry.path();
+            if path.is_dir() {
+                stack.push(path.clone());
+            }
+            found.push(path);
+        }
+    }
+    found.sort();
+    return found;
+}
+
+#[test]
+fn songs_from_two_drives_make_one_page_named_by_file_name_and_next_walks_all() {
+    let mut rig = Rig::new("opened-one-page");
+    rig.name(&["two/b.flac", "one/a.flac", "two/c.flac"], false, true);
+    let first: PathBuf = rig.tree.path("two/b.flac");
+    rig.turn_until("the list did not arrive", |controller| {
+        return controller.folder_wait.is_none()
+            && controller.queue.len() == 3
+            && controller.queue.current_path() == Some(&first);
+    });
+    assert_eq!(
+        rig.controller.source_root, None,
+        "the source is a list, not a folder"
+    );
+    assert!(rig.controller.source_is_opened_songs);
+    assert!(
+        rig.controller.playing,
+        "the first named song sounds at once"
+    );
+    let names = rig.controller.queue.names();
+    assert_eq!(
+        names.to_vec(),
+        vec!["b.flac".to_string(), "a.flac".to_string(), "c.flac".to_string()],
+        "each song is shown by its file name"
+    );
+    assert_eq!(names.pages().page_count(), 1, "all songs make one page");
+    assert_eq!(names.pages().page(0).expect("a page").label, "Opened songs");
+    let mut visited: Vec<PathBuf> = vec![first.clone()];
+    for _ in 0..2 {
+        rig.controller.handle_command(Command::Next);
+        visited.push(
+            rig.controller
+                .queue
+                .current_path()
+                .cloned()
+                .expect("a current song"),
+        );
+    }
+    assert_eq!(
+        visited,
+        vec![
+            rig.tree.path("two/b.flac"),
+            rig.tree.path("one/a.flac"),
+            rig.tree.path("two/c.flac"),
+        ],
+        "\"In order\" and Next walk all three songs"
+    );
+    rig.controller.handle_command(Command::Next);
+    assert_eq!(
+        rig.controller.queue.current_path(),
+        Some(&first),
+        "Next wraps within the one page"
+    );
+    rig.controller
+        .handle_command(Command::SetPlaybackMode(PlaybackMode::ShufflePage));
+    let mut shuffled: Vec<PathBuf> = vec![
+        rig.controller
+            .queue
+            .current_path()
+            .cloned()
+            .expect("current"),
+    ];
+    for _ in 0..2 {
+        rig.controller.handle_command(Command::Next);
+        shuffled.push(
+            rig.controller
+                .queue
+                .current_path()
+                .cloned()
+                .expect("a current song"),
+        );
+    }
+    shuffled.sort();
+    assert_eq!(
+        shuffled,
+        vec![
+            rig.tree.path("one/a.flac"),
+            rig.tree.path("two/b.flac"),
+            rig.tree.path("two/c.flac"),
+        ],
+        "\"Shuffle the folder\" reaches every song of the one page"
+    );
+}
+
+#[test]
+fn nothing_is_written_under_the_songs_folders() {
+    let mut rig = Rig::new("opened-nothing-written");
+    let before_one: Vec<PathBuf> = entries_under(&rig.tree.path("one"));
+    let before_two: Vec<PathBuf> = entries_under(&rig.tree.path("two"));
+    rig.name(&["one/a.flac", "two/b.flac"], false, true);
+    rig.turn_until("the list did not arrive", |controller| {
+        return controller.queue.len() == 2 && controller.queue.current_path().is_some();
+    });
+    rig.controller.save_session();
+    assert_eq!(
+        entries_under(&rig.tree.path("one")),
+        before_one,
+        "nothing in drive one's folder"
+    );
+    assert_eq!(
+        entries_under(&rig.tree.path("two")),
+        before_two,
+        "nothing in drive two's folder"
+    );
+}
+
+#[test]
+fn the_first_song_sounds_while_a_later_drive_has_not_answered() {
+    let mut rig = Rig::new("opened-late-drive");
+    let dead: PathBuf = rig.tree.path("dead");
+    std::fs::create_dir_all(&dead).expect("dead mount point");
+    let silent: Ask = Arc::new(move |path: &Path| {
+        if path.starts_with(&dead) {
+            loop {
+                std::thread::park();
+            }
+        }
+        return crate::named_paths::kind_of(path);
+    });
+    rig.controller.named_paths_how = Some(HowToLook {
+        mount_points: vec![rig.tree.path("one"), rig.tree.path("two")],
+        ask: silent,
+        wait: Duration::from_millis(50),
+    });
+    let first: PathBuf = rig.tree.path("one/a.flac");
+    rig.controller.handle_command(Command::OpenNamed {
+        paths: vec![first.clone(), rig.tree.path("dead/z.flac")],
+        start_playing: false,
+        auto_play: true,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    rig.turn_until("the answering song did not sound", |controller| {
+        return controller.folder_wait.is_none()
+            && controller.queue.current_path() == Some(&first)
+            && controller.playing;
+    });
+    assert_eq!(
+        rig.controller.queue.len(),
+        1,
+        "only the answering drive's song is listed"
+    );
+    assert!(
+        rig.controller.source.is_some(),
+        "the first song is loaded and sounding"
+    );
+}
+
+#[test]
+fn opening_ten_thousand_songs_is_within_the_stated_bar() {
+    let mut rig = Rig::new("opened-ten-thousand");
+    let one = rig.tree.path("one");
+    let two = rig.tree.path("two");
+    std::fs::create_dir_all(&one).expect("one");
+    std::fs::create_dir_all(&two).expect("two");
+    let first: PathBuf = one.join("song00000.flac");
+    std::fs::copy("fixture/tone.flac", &first).expect("the first song is real");
+    let mut paths: Vec<PathBuf> = Vec::with_capacity(10_000);
+    paths.push(first.clone());
+    for index in 1..10_000 {
+        let drive = if index % 2 == 0 { &one } else { &two };
+        paths.push(drive.join(format!("song{index:05}.flac")));
+    }
+    let fake: Ask = Arc::new(|_: &Path| return Kind::Song);
+    rig.controller.named_paths_how = Some(HowToLook {
+        mount_points: vec![one.clone(), two.clone()],
+        ask: fake,
+        wait: Duration::from_secs(5),
+    });
+    let started: Instant = Instant::now();
+    rig.controller.handle_command(Command::OpenNamed {
+        paths,
+        start_playing: false,
+        auto_play: false,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    rig.turn_until("the ten thousand songs did not open", |controller| {
+        return controller.folder_wait.is_none()
+            && controller.queue.len() == 10_000
+            && controller.queue.current_path() == Some(&first);
+    });
+    let took: Duration = started.elapsed();
+    println!("OPENED 10000 SONGS in {took:?}");
+    assert!(
+        took < OPENING_BAR,
+        "opening 10,000 songs took {took:?}, longer than the bar {OPENING_BAR:?}"
+    );
+}
+
+#[test]
+fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
+    let tree = TempTree::new("opened-private-levels");
+    let private: PathBuf = tree.path("private");
+    put_song(&tree.path("one"), "a.flac");
+    put_song(&tree.path("two"), "b.flac");
+    std::fs::create_dir_all(tree.path("home")).expect("home");
+    let asks = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let events: Arc<Mutex<Vec<Update>>> = Arc::default();
+    let event_sink = Arc::clone(&events);
+    let cache = CacheHandle::open_counting_answering(
+        private.clone(),
+        Arc::clone(&asks),
+        truepeak_core::KeystoreAnswer::Opened([0xA5_u8; 32]),
+        crate::peakcache_events::keystore_notice_sink_from(move |event| {
+            event_sink
+                .lock()
+                .expect("events")
+                .push(Update::KeystoreEvent(event));
+        }),
+    );
+    let (mut first, _updates) = controller_with(&tree, cache);
+    let song_a: PathBuf = tree.path("one/a.flac");
+    let song_b: PathBuf = tree.path("two/b.flac");
+    first.named_paths_how = Some(HowToLook {
+        mount_points: vec![tree.path("one"), tree.path("two")],
+        ask: Arc::new(crate::named_paths::kind_of) as Ask,
+        wait: Duration::from_secs(5),
+    });
+    first.handle_command(Command::OpenNamed {
+        paths: vec![song_a.clone(), song_b.clone()],
+        start_playing: false,
+        auto_play: true,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let deadline = Instant::now() + PROMPT;
+    while !(first.queue.len() == 2
+        && first.queue.current_path() == Some(&song_a)
+        && first.peaks.get_path(&song_a).is_some()
+        && first.peaks.get_path(&song_b).is_some())
+    {
+        assert!(
+            Instant::now() < deadline,
+            "the private cache did not take the levels"
+        );
+        first.poll_folder_wait();
+        first.poll_music_folder_events();
+        first.poll_restore_events();
+        first.poll_pending_peak();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let saved_a = first
+        .peaks
+        .get_path(&song_a)
+        .expect("a level for the first song")
+        .gain;
+    first.peaks.flush();
+    let cache_handle = first.peaks.clone();
+    first.close();
+    cache_handle.close();
+    assert!(
+        private.exists(),
+        "the levels were written into the private cache"
+    );
+    assert!(
+        !tree
+            .path("one")
+            .join(crate::music_folder_cache::CACHE_FOLDER_NAME)
+            .exists()
+            && !tree
+                .path("two")
+                .join(crate::music_folder_cache::CACHE_FOLDER_NAME)
+                .exists(),
+        "no library file was written beside the songs"
+    );
+
+    let asks_second = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let cache_second = CacheHandle::open_counting_answering(
+        private,
+        Arc::clone(&asks_second),
+        truepeak_core::KeystoreAnswer::Opened([0xA5_u8; 32]),
+        crate::peakcache_events::keystore_notice_sink_from(|_event| {}),
+    );
+    let (mut second, _updates) = controller_with(&tree, cache_second);
+    put_song(&tree.path("one"), "d.flac");
+    second.named_paths_how = Some(HowToLook {
+        mount_points: vec![tree.path("one"), tree.path("two")],
+        ask: Arc::new(crate::named_paths::kind_of) as Ask,
+        wait: Duration::from_secs(5),
+    });
+    // Another list: a different song first and a different second song, one of them the same file.
+    second.handle_command(Command::OpenNamed {
+        paths: vec![tree.path("one/d.flac"), song_a.clone()],
+        start_playing: false,
+        auto_play: false,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let deadline = Instant::now() + PROMPT;
+    while !(second.queue.len() == 2 && second.peaks.get_path(&song_a).is_some()) {
+        assert!(
+            Instant::now() < deadline,
+            "the saved level was not found under another list"
+        );
+        second.poll_folder_wait();
+        second.poll_music_folder_events();
+        second.poll_restore_events();
+        second.poll_pending_peak();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(
+        second
+            .peaks
+            .get_path(&song_a)
+            .expect("the saved level")
+            .gain,
+        saved_a,
+        "the same file's level came back from the private cache under another list"
+    );
+    let cache_second_handle = second.peaks.clone();
+    second.close();
+    cache_second_handle.close();
+}
+
+#[test]
+fn the_next_ordinary_start_shows_the_chosen_folder_at_its_place_after_opened_songs() {
+    let rig = Rig::new("opened-next-start");
+    let music: PathBuf = rig.tree.path("one");
+    let chosen_song: PathBuf = rig.tree.path("one/a.flac");
+    let stored = Session {
+        source_root: Some(music.clone()),
+        selected_sealed: Some("00ff".to_string()),
+        position_secs: 41.0,
+        position_written_at_nanos: Some(5),
+        ..Session::default()
+    };
+    stored.save().expect("the session is written");
+    let (mut visitor, _updates) = controller_with(&rig.tree, CacheHandle::open_degraded());
+    visitor.named_paths_how = Some(HowToLook {
+        mount_points: vec![rig.tree.path("one"), rig.tree.path("two")],
+        ask: Arc::new(crate::named_paths::kind_of) as Ask,
+        wait: Duration::from_secs(5),
+    });
+    visitor.handle_command(Command::OpenNamed {
+        paths: vec![rig.tree.path("two/b.flac"), chosen_song.clone()],
+        start_playing: false,
+        auto_play: true,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    // Wait for the click's named path to be looked at and the list installed.
+    let deadline = Instant::now() + PROMPT;
+    while !(visitor.queue.len() == 2
+        && visitor.queue.current_path() == Some(&rig.tree.path("two/b.flac")))
+    {
+        assert!(Instant::now() < deadline, "the opened songs did not arrive");
+        visitor.poll_folder_wait();
+        visitor.poll_music_folder_events();
+        visitor.poll_restore_events();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    visitor.save_session();
+    visitor.close();
+    assert!(Session::finish_saves(PROMPT), "the saving thread is done");
+    assert_eq!(
+        Session::load().source_root,
+        Some(music.clone()),
+        "the chosen folder stays"
+    );
+    assert_eq!(Session::load().position_secs, 41.0, "its place stays");
+    assert_eq!(Session::load().position_written_at_nanos, Some(5));
+}

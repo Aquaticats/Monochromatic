@@ -26,6 +26,7 @@ impl Controller {
         self.reset_listening_for_library();
         // `None` here means: no folder is open until the next one is named.
         self.source_root = None;
+        self.source_is_opened_songs = false;
     }
 
     /// Start the restore worker;
@@ -60,7 +61,7 @@ impl Controller {
         self.rewatch_source_root();
         let _ = id;
         let previous = self.release_worker();
-        self.reset_music_folder_start(&root);
+        self.reset_music_folder_start(Some(root.as_path()));
         // A folder that refused its last write keeps everything in the private cache, which starts awake.
         self.wake_or_sleep_for(&root);
         let library = self.start_worker(request, thread::current(), previous);
@@ -105,7 +106,7 @@ impl Controller {
         self.queue.set_display_root(Some(root.to_path_buf()));
         self.rewatch_source_root();
         let previous = self.release_worker();
-        self.reset_music_folder_start(root);
+        self.reset_music_folder_start(Some(root));
         self.wake_or_sleep_for(root);
         let library = self.start_worker(request, thread::current(), previous);
         self.music_folder_start.library = Some(library);

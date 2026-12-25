@@ -125,6 +125,27 @@ pub(crate) enum Kind {
 /// ```
 pub(crate) type Ask = Arc<dyn Fn(&Path) -> Kind + Send + Sync>;
 
+/// What:
+///     `HowToLook` holds the mount points,
+///     the way of asking and the wait a test lends the look.
+/// Why:
+///     Tests play two drives with the same stand-in the named-paths and common-folder tests use,
+///     without mounting anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HowToLook = { mountPoints: string[]; ask: (path: string) => Kind; waitMs: number };
+/// ```
+#[derive(Clone)]
+pub(crate) struct HowToLook {
+    /// The mount points that make two folders different drives.
+    pub(crate) mount_points: Vec<PathBuf>,
+    /// The function that answers what a path is.
+    pub(crate) ask: Ask,
+    /// How long the others are waited for after an answer.
+    pub(crate) wait: Duration,
+}
+
 /// Ask the drive what `path` is.
 ///
 /// In TS you'd write (pseudocode):
@@ -296,15 +317,24 @@ fn chosen_from(
     mount_points: &[PathBuf],
 ) -> Looked {
     let mut named: Vec<monochromatic_common_folder::Named> = Vec::new();
+    // The songs alone, in the order they were named, for a virtual folder.
+    let mut songs: Vec<PathBuf> = Vec::new();
     for (path, kind) in answers {
         if matches!(kind, Kind::Folder | Kind::Song) {
             named.push(monochromatic_common_folder::Named {
                 path,
                 is_folder: *kind == Kind::Folder,
             });
+            if *kind == Kind::Song {
+                // `clone()` makes the owned path the list keeps.
+                songs.push(path.clone());
+            }
         }
     }
+    // A file that is no song is taken only when nothing else was named.
+    let mut only_other_file: bool = false;
     if named.is_empty() {
+        only_other_file = true;
         // The first file that is no song is taken, and `break` leaves the loop there.
         for (path, kind) in answers {
             if *kind == Kind::OtherFile {
@@ -324,10 +354,15 @@ fn chosen_from(
         }
         return Looked::Away;
     };
-    // Songs on different drives have no folder in common.
-    // Until the virtual folder is built (step 3 of the plan), the first one's folder is opened and the
-    // songs of other drives are left out.
-    let root: PathBuf = match monochromatic_common_folder::common_folder(&named, mount_points) {
+    let common: Option<PathBuf> = monochromatic_common_folder::common_folder(&named, mount_points);
+    let named_a_folder: bool = named.iter().any(|entry| return entry.is_folder);
+    if common.is_none() && !only_other_file && !named_a_folder && !songs.is_empty() {
+        // Songs on different drives share no folder, so the list itself is the source.
+        return Looked::OpenedSongs {
+            songs,
+        };
+    }
+    let root: PathBuf = match common {
         Some(folder) => folder,
         None if first.is_folder => first.path.to_path_buf(),
         None => first.path.parent().unwrap_or(first.path).to_path_buf(),

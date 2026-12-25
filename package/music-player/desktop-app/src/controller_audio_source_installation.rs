@@ -127,6 +127,13 @@ impl Controller {
                 // The walks that follow tell it each folder, so it reads none itself.
                 self.known_folders = Some(watcher.watch_as_read(&root));
             }
+        } else {
+            // No folder is open: stop watching the one before, its presence included.
+            if let Some(watcher) = self.watcher.as_mut() {
+                watcher.unwatch();
+                self.known_folders = None;
+            }
+            self.folder_presence = None;
         }
     }
 
@@ -169,6 +176,7 @@ impl Controller {
         });
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.to_path_buf());
+        self.source_is_opened_songs = false;
         // A newly opened folder starts with no file reported as unplayable, so its rows are marked again.
         {
             let mut reported =

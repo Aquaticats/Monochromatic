@@ -1209,6 +1209,9 @@ pub(crate) mod controller_chosen_folder;
 /// what is opened from outside (D171).
 pub(crate) mod controller_visit;
 
+/// The controller methods for songs from different drives opened as one list (D171).
+pub(crate) mod controller_opened_songs;
+
 /// What the paths named from outside come to:
 /// one folder and one song.
 pub(crate) mod named_paths;

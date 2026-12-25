@@ -272,7 +272,13 @@ impl Controller {
     /// emitSourceRoot(): void { this.emit({ kind: "sourceRoot", name: this.sourceRoot ? displayNameOf(this.sourceRoot) : null }); }
     /// ```
     pub(crate) fn emit_source_root(&self) {
-        let name = self.source_root.as_deref().map(display_name_of);
+        let name: Option<String> = match self.source_root.as_deref() {
+            Some(root) => Some(display_name_of(root)),
+            None if self.source_is_opened_songs => {
+                Some(crate::prepared_track_list::OPENED_SONGS_PAGE_LABEL.to_string())
+            }
+            None => None,
+        };
         self.emit(Update::SourceRoot(name));
     }
 

@@ -156,6 +156,7 @@ impl Controller {
         });
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
         self.source_root = Some(root.clone());
+        self.source_is_opened_songs = false;
         {
             let mut reported =
                 crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);

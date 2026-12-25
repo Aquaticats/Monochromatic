@@ -289,6 +289,10 @@ pub(crate) struct Controller {
     /// sourceRoot: string | null;
     /// ```
     pub(crate) source_root: Option<PathBuf>,
+    /// Whether the source is a list of opened songs in place of a folder (D171).
+    /// True only while `source_root` is `None`;
+    /// opening any folder clears it.
+    pub(crate) source_is_opened_songs: bool,
     /// What:
     ///      `watcher: Option<FolderWatcher>`.
     ///  The Source Root file watcher (`Some` in the running app,
@@ -590,6 +594,10 @@ pub(crate) struct Controller {
     /// Test-only hooks for the cache folder operations.
     #[cfg(test)]
     pub(crate) music_folder_test_hooks: Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
+    /// Test-only stand-in for the mount points,
+    /// asking and wait of named paths.
+    #[cfg(test)]
+    pub(crate) named_paths_how: Option<crate::named_paths::HowToLook>,
 }
 
 /// What:
@@ -642,6 +650,7 @@ impl Controller {
             keeper: Default::default(),
             queue: Queue::new(),
             source_root: None,
+            source_is_opened_songs: false,
             watcher: None,
             known_folders: None,
             source: None,
@@ -696,6 +705,8 @@ impl Controller {
             music_folder_test_paths: None,
             #[cfg(test)]
             music_folder_test_hooks: None,
+            #[cfg(test)]
+            named_paths_how: None,
         };
     }
 

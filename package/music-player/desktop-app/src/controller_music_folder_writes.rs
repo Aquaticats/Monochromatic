@@ -102,18 +102,19 @@ impl Controller {
         self.music_folder_start.flush_wanted = true;
     }
 
-    /// Forget the previous library's look and carry-over state for one opened folder.
+    /// Forget the previous library's look and carry-over state for one opened folder,
+    /// or for a list of opened songs when `root` is `None`.
     pub(crate) fn reset_music_folder_start(
         &mut self,
-        root: &Path,
+        root: Option<&Path>,
     ) {
         // `if let ... &&` is false at the launch's first folder, which follows no other.
-        if let Some(before) = self.music_folder_start.root.as_deref()
-            && before != root
+        if let (Some(before), Some(now)) = (self.music_folder_start.root.as_deref(), root)
+            && before != now
         {
             self.emit(Update::AnotherFolderOpened);
         }
-        self.music_folder_start.root = Some(root.to_path_buf());
+        self.music_folder_start.root = root.map(Path::to_path_buf);
         self.music_folder_start.last_observed.clear();
         self.music_folder_start.look_retry = None;
         self.music_folder_start.look_retries = 0;
@@ -130,6 +131,7 @@ impl Controller {
         self.music_folder_start.kept_in_private.clear();
         self.music_folder_start.sweep_started = false;
         self.music_folder_start.cache_folder = None;
+        self.music_folder_start.folder_gone = false;
     }
 
     /// Work the controller does on its own thread between worker messages.

@@ -298,7 +298,18 @@ impl Controller {
         };
         let name: String = crate::controller_measures::display_name_of(first);
         let then = OnceThere::Visit { start_playing, auto_play };
-        self.wait_for_a_folder(name, then, move || return crate::named_paths::look_at_named_paths(&paths));
+        // Tests may lend the mount points, asking and wait; otherwise this computer's are used.
+        #[cfg(test)]
+        let how: Option<crate::named_paths::HowToLook> = self.named_paths_how.clone();
+        self.wait_for_a_folder(name, then, move || {
+            #[cfg(test)]
+            {
+                if let Some(how) = how.as_ref() {
+                    return crate::named_paths::look_with(&paths, &how.mount_points, &how.ask, how.wait);
+                }
+            }
+            return crate::named_paths::look_at_named_paths(&paths);
+        });
     }
 
     /// Waits for a folder that was opened and turned out to be denied:
@@ -421,6 +432,18 @@ impl Controller {
             Heard::Answered(Looked::NothingToOpen) => {
                 self.folder_wait = None;
                 self.emit_source_root();
+            }
+            Heard::Answered(Looked::OpenedSongs { songs }) => {
+                // `take()` moves the wait out and leaves `None`.
+                let Some(finished) = self.folder_wait.take() else {
+                    return false;
+                };
+                match finished.then {
+                    OnceThere::Visit { start_playing, auto_play } => {
+                        self.visit_the_opened_songs(songs, start_playing, auto_play);
+                    }
+                    _ => tracing::warn!("songs named from outside came for an opening that was not a visit"),
+                }
             }
             Heard::Answered(Looked::Found { root, select }) => {
                 // `take()` moves the wait out and leaves `None`.

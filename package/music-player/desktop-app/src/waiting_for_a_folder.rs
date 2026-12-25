@@ -102,6 +102,13 @@ pub enum Looked {
         /// when a file was asked for.
         select: Option<PathBuf>,
     },
+    /// Songs named from outside that share no folder because they lie on different drives:
+    /// the list itself is the source in place of a folder (D171).
+    OpenedSongs {
+        /// The songs in the order they were named;
+        /// the first is the one selected.
+        songs: Vec<PathBuf>,
+    },
     /// The folder is not there now.
     Away,
     /// The folder is there and the system does not let the player read it.

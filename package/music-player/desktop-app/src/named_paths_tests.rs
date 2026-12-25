@@ -151,13 +151,15 @@ fn nothing_that_is_there_is_away_and_nothing_readable_is_denied() {
 }
 
 #[test]
-fn songs_on_different_drives_open_the_first_ones_folder() {
+fn songs_on_different_drives_make_one_list_of_songs_in_the_order_named() {
     let tree = tree_of("drives", &["one/x/a.flac", "two/b.flac"]);
     let mounts = [tree.path("one"), tree.path("two")];
     let paths = [tree.path("two/b.flac"), tree.path("one/x/a.flac")];
     assert_eq!(
         look(&paths, &mounts),
-        found(tree.path("two"), Some(tree.path("two/b.flac")))
+        Looked::OpenedSongs {
+            songs: vec![tree.path("two/b.flac"), tree.path("one/x/a.flac")],
+        }
     );
     // A folder named first is itself what opens.
     assert_eq!(
