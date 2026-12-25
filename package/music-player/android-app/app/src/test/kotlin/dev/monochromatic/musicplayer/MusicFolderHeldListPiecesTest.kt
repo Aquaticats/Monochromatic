@@ -173,21 +173,23 @@ private const val FOLDER_A: String = "content://dev.probe.files.docs/tree/first"
 private const val FOLDER_B: String = "content://dev.probe.files.docs/tree/second"
 
 /**
- * Most bytes a thread may allocate between two pieces while writing or reading a million rows.
+ * Most bytes a thread may allocate between two piece marks while writing or reading a million rows.
  *
- * Measured on a rented machine on 2026-12-25: one piece, including its copy for sealing and row work, allocated
- * about [bar updated after the measurement] bytes; before the mend, one allocation of the whole list made the
- * write allocate hundreds of megabytes in one mark.
+ * Measured on a rented Beam machine (4 vCPUs) on 2026-12-25 in `MusicFolderHeldListPiecesTest`: one write piece
+ * allocated at most 45,628,576 bytes and one read piece at most 30,734,536 bytes, with the invented rows of that
+ * test. 64 MiB leaves about 1.4 times the larger measurement; a copy of the whole list would pass it by far, as
+ * the old writer's 148,897,808-byte allocation failed in the running app.
  */
 private const val MOST_BYTES_PER_PIECE: Long = 64L * 1024L * 1024L
 
 /**
  * Most milliseconds writing and reading a million rows may take together.
  *
- * Measured on a rented machine on 2026-12-25: [bar updated after the measurement] ms; the bar leaves room for a
- * loaded machine while catching a writer that copies the list whole.
+ * Measured on a rented Beam machine (4 vCPUs) on 2026-12-25 in `MusicFolderHeldListPiecesTest`: the test's own
+ * write and read took 3,954 ms for 58 pieces. 20,000 ms is about five times that, leaving room for a loaded
+ * machine or several test processes at once while catching a far slower writer or reader.
  */
-private const val MOST_MILLION_WRITE_READ_MS: Long = 120_000L
+private const val MOST_MILLION_WRITE_READ_MS: Long = 20_000L
 
 /** A seal that shows in the file as something else than what went in, and opens again. */
 private fun scramble(bytes: ByteArray): ByteArray = ByteArray(bytes.size) { index -> (bytes[index] + 1).toByte() }

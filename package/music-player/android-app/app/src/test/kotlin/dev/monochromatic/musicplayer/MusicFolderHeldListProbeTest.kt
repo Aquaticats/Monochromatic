@@ -134,7 +134,6 @@ class MusicFolderHeldListProbeTest {
             "run=$round size=$size writeMs=$writeMs writeOpens=${writeIo.opens} writes=${writeIo.writes} " +
                 "writeBytes=${writeIo.bytes} readMs=$readMs readOpens=${readIo.opens} readBytes=${readIo.bytes}",
         )
-        read.forEach { pair -> pair.first.length }
         directory.deleteRecursively()
     }
 
@@ -142,6 +141,8 @@ class MusicFolderHeldListProbeTest {
     @Test
     fun whatKeptListsCost() {
         assumeTrue(report.isNotEmpty())
+        // A prepared machine keeps an earlier run's results file; this run starts it fresh.
+        File(report).writeText("")
         measure(size = 100, round = 1)
         measure(size = MANY, round = 1)
         measure(size = MILLION, round = 1)
