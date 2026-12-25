@@ -33,6 +33,7 @@ use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_log::service_log;
 use crate::support_observation::{
     Observed,
+    observe,
     observe_without_waiting_for_the_after_commit_work,
 };
 use crate::support_observation_waiting_for_the_after_commit_work::{
@@ -1852,6 +1853,177 @@ fn a_merge_with_no_creation_marker_keeps_the_linked_worktree_and_names_the_missi
 fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes() {
     let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-landed-sweep");
     let _said: String = the_landing_merge_control(&scene, HANDOVER_PATIENCE);
+    remove(&scene.fixture);
+}
+
+/// What:
+///  A repository whose linked worktree's branch lands in a merge,
+///  and when its `FETCH_HEAD` holds one line from `address` naming a commit nothing else names.
+/// Why:
+///  A landed worktree is removed when a network remote names its fetched commit and stays when a path on
+///  this computer does,
+///  so the fixture differs in that address alone.
+struct FetchHeadScene {
+    /// The throwaway folder and its service.
+    fixture: Fixture,
+    /// The main checkout the merge runs in.
+    repo: PathBuf,
+    /// The linked worktree whose branch lands.
+    linked: PathBuf,
+}
+
+/// What:
+///  The scene described by `FetchHeadScene`,
+///  with Git 2.56.1's own line shape for the fetched commit.
+/// Why:
+///  `FETCH_HEAD` is the only name that commit has,
+///  so the merge's sweep answers about the address alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scene = aFetchHeadCommitAMergeLands('label', 'https://example.invalid/owner/repo.git');
+/// ```
+fn a_fetch_head_commit_a_merge_lands(
+    label: &str,
+    address: &str,
+) -> FetchHeadScene {
+    let fixture: Fixture = fixture(label);
+    let repo: PathBuf = fixture.root.join("repo");
+    let linked: PathBuf = fixture.root.join("linked");
+    std::fs::create_dir(repo.as_path()).expect("the repository directory");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(repo.join("base.txt"), b"base\n").expect("the base file");
+    git(&fixture, repo.as_path(), &["add", "--", "base.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let linked_text: String = linked.display().to_string();
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            linked_text.as_str(),
+            "-b",
+            BRANCH,
+        ],
+    );
+    record(repo.join(".git").as_path(), linked.as_path())
+        .expect("the record of a worktree this program made");
+    std::fs::write(linked.join(LANDED), b"the landed work\n").expect("the landed edit");
+    git(&fixture, linked.as_path(), &["add", "--", LANDED]);
+    git(
+        &fixture,
+        linked.as_path(),
+        &["commit", "--quiet", "--message=the landed work"],
+    );
+    let tree: String = git_said(&fixture, &linked, &["rev-parse", "HEAD^{tree}"]);
+    let fetched: String = git_said(
+        &fixture,
+        &linked,
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            "HEAD",
+            "-m",
+            "the fetched commit",
+        ],
+    );
+    let common: PathBuf = repo.join(".git");
+    let admin: PathBuf = common.join("worktrees/linked");
+    let line: String = format!("{fetched}\t\tbranch 'main' of {address}\n");
+    std::fs::write(admin.join("FETCH_HEAD").as_path(), line.as_bytes())
+        .expect("the fetched head line");
+    std::fs::write(repo.join("main.txt"), b"the main work\n").expect("the main work");
+    git(&fixture, repo.as_path(), &["add", "--", "main.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=the main work"],
+    );
+    return FetchHeadScene {
+        fixture,
+        repo,
+        linked,
+    };
+}
+
+/// What:
+///  The merge that lands the scene's branch,
+///  the service settling its work,
+///  and what the merge and the next command said.
+/// Why:
+///  The removal happens in the commit service after the merge returned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = landAndSettle(scene);
+/// ```
+fn land_and_settle(scene: &FetchHeadScene) -> String {
+    let merged: Observed = observe(
+        &mut wrapped_commit(
+            &scene.fixture,
+            scene.repo.as_path(),
+            &[
+                "merge",
+                "--no-edit",
+                "--no-ff",
+                "--message=land the feature",
+                BRANCH,
+            ],
+        ),
+        b"",
+    );
+    assert_eq!(merged.code, Some(0), "{}", stderr_of(&merged));
+    settle_service_work(scene.repo.as_path());
+    let later: Observed = run_wrapped(&scene.fixture, &scene.repo, &["status", "--short"]);
+    return format!("{}\n{}", stderr_of(&merged), stderr_of(&later));
+}
+
+/// What:
+///  Through the built program a landed worktree goes when its `FETCH_HEAD` line came from a network remote.
+/// Why:
+///  Fetching that commit again costs nothing,
+///  so keeping the worktree for it kept it for ever.
+#[test]
+fn a_landed_worktree_goes_for_a_network_fetched_commit_through_the_executable() {
+    let scene: FetchHeadScene = a_fetch_head_commit_a_merge_lands(
+        "binary-landed-fetch-network",
+        "https://example.invalid/owner/repo.git",
+    );
+    let said: String = land_and_settle(&scene);
+    assert!(
+        !scene.linked.exists(),
+        "the landed worktree goes for a network fetched commit: {said}"
+    );
+    remove(&scene.fixture);
+}
+
+/// What:
+///  Through the built program a landed worktree stays when its `FETCH_HEAD` line came from a folder on this computer.
+/// Why:
+///  That folder may be gone,
+///  so the commit cannot be fetched again.
+#[test]
+fn a_landed_worktree_stays_for_a_local_fetched_commit_through_the_executable() {
+    let scene: FetchHeadScene = a_fetch_head_commit_a_merge_lands(
+        "binary-landed-fetch-local",
+        "/a/folder/on/this/computer/remote.git",
+    );
+    let said: String = land_and_settle(&scene);
+    assert!(
+        scene.linked.exists(),
+        "the landed worktree stays for a local fetched commit: {said}"
+    );
     remove(&scene.fixture);
 }
 

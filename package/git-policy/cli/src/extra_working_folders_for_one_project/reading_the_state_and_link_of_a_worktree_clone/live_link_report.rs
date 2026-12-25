@@ -200,6 +200,16 @@ fn the_links_report_of(
         record.clone_dataset.as_str(),
         slot_path,
     );
+    // A clone whose binding is still settling was never handed to anybody, and its copied .git folder is
+    //  the administration the add has not exchanged yet: the binding, its registration and its mount prove
+    //  the slot, so the pointer is not reported as a damaged link there. A clone in any other phase keeps
+    //  the pointer check, and so does any other slot whose .git is a folder.
+    if record.phase
+        == crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase::Settling
+        && matches!(mount, CloneMount::AtItsSlot)
+    {
+        return None;
+    }
     let link = recorded_link_of(&record);
     let facts: LinkFacts = link_facts_of(slot, &link, &mount);
     // An intact link is nothing a person must read.

@@ -344,6 +344,58 @@ fn different_branches_push_separately_and_upkeep_runs_once() {
     remove(repo.root.as_path());
 }
 
+/// What:
+///  More maintenance items than one wave holds,
+///  all for one repository,
+///  run its upkeep once
+///  and settle every item as done.
+/// Why:
+///  Issue 7315's wave claiming split maintenance items of one repository across waves,
+///  so each wave ran the repository's upkeep again.
+///  The one run covers every pending item of that repository,
+///  so each one is settled done after that run and none is left claimed or pending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// enqueueFiveMaintenancesOfOneRepo(); drain(repo); expect(upkeeps.length).toBe(1); expect(done.length).toBe(5)
+/// ```
+#[test]
+fn upkeep_runs_once_for_more_items_than_one_wave_holds() {
+    let repo: Repo = repo("work-upkeep-more-than-one-wave");
+    let items: Vec<WorkItem> = (0..5)
+        .map(|at| {
+            return item(
+                &repo,
+                WorkKind::Maintenance,
+                format!("{at:040x}").as_str(),
+                BRANCH,
+            );
+        })
+        .collect();
+    enqueue_all(&repo, items.as_slice());
+    let recorder: Recorder = Recorder::answering(Verdict::Done);
+    drain(repo.common.as_path(), &recorder, &ClaimTime::read());
+    assert_eq!(
+        recorder
+            .upkeeps
+            .lock()
+            .expect("the control's own list")
+            .len(),
+        1,
+        "one repository's upkeep runs once however many items one wave holds"
+    );
+    assert_eq!(
+        names(&repo, DONE).len(),
+        items.len(),
+        "every maintenance item is settled done after the one upkeep ran"
+    );
+    assert!(
+        names(&repo, PENDING).is_empty() && names(&repo, CLAIMED).is_empty(),
+        "no maintenance item is left behind"
+    );
+    remove(repo.root.as_path());
+}
+
 /// A failed push is settled as failed and leaves one record that names the branch,
 /// the commit and what Git said,
 /// shown once.
@@ -5115,4 +5167,294 @@ fn the_line_of_a_try_that_did_not_land_says_each_step_which_try_it_was_and_what_
         assert_eq!(read.git_lfs, "not_started", "{}", lines[0]);
         remove(repo.root.as_path());
     }
+}
+
+/// What:
+///  A handler that records the order in which a relink and a maintenance item begin.
+/// Why:
+///  A relink is work a person or a program waits for,
+///  and the upkeep is housekeeping;
+///  the order of the two beginnings is the property the drain must have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Order { order: string[] = []; }
+/// ```
+struct WaitedAndHousekeepingOrder {
+    /// The names of the handlers as they began,
+    /// in order.
+    order: Mutex<Vec<&'static str>>,
+}
+
+impl WorkHandlers for WaitedAndHousekeepingOrder {
+    fn push(
+        &self,
+        _items: &[WorkItem],
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn maintenance(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn maintenance_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            tokio::time::sleep(ONE_ITEM_TAKES).await;
+            self.order
+                .lock()
+                .expect("the control's own order")
+                .push("maintenance");
+            return Verdict::Done;
+        });
+    }
+
+    fn review(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn relink_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            self.order
+                .lock()
+                .expect("the control's own order")
+                .push("relink");
+            return Verdict::Done;
+        });
+    }
+}
+
+/// What:
+///  A relink pending beside a slow upkeep runs first.
+/// Why:
+///  Issue 7315:
+///  the service ran housekeeping before a relink that a person or a program waited for.
+///  The control queues both at once and records which handler began first;
+///  the slow upkeep sleeps so a mistake in the order is visible.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await drain(twoItems); expect(order[0]).toBe('relink')
+/// ```
+#[test]
+fn a_relink_is_taken_before_housekeeping() {
+    let repo: Repo = repo("work-relink-before-housekeeping");
+    enqueue_all(
+        &repo,
+        &[
+            item(&repo, WorkKind::Maintenance, OID, BRANCH),
+            item(&repo, WorkKind::Relink, OTHER_OID, BRANCH),
+        ],
+    );
+    let order: WaitedAndHousekeepingOrder = WaitedAndHousekeepingOrder {
+        order: Mutex::new(Vec::new()),
+    };
+    drain(repo.common.as_path(), &order, &ClaimTime::read());
+    let seen: Vec<&'static str> = order.order.lock().expect("the control's own order").clone();
+    assert_eq!(
+        seen.first().copied(),
+        Some("relink"),
+        "a relink is taken before the upkeep: {seen:?}"
+    );
+    assert_eq!(seen.len(), 2, "both items ran: {seen:?}");
+    remove(repo.root.as_path());
+}
+
+/// How long one of a hundred housekeeping items of the controls below takes.
+const A_HUNDREDS_ITEM_TAKES: Duration = Duration::from_millis(100);
+
+/// What:
+///  A handler of a hundred slow trashes that also records when a relink begins,
+///  how many housekeeping items were inside their work at once,
+///  and the most that ever were.
+/// Why:
+///  The three facts are read while the drain runs:
+///  whether the relink begins within the bound one item's length gives,
+///  whether housekeeping left a worker free,
+///  and whether the batch claimed more than it began.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SlowHousekeeping { firstTrash = channel(); relinkBegan = channel(); inside = 0; most = 0; }
+/// ```
+struct SlowHousekeeping {
+    /// The sender that says the first trash began.
+    first_trash: Mutex<Option<std::sync::mpsc::Sender<()>>>,
+    /// The sender that carries the moment the relink began.
+    relink_began: Mutex<Option<std::sync::mpsc::Sender<Instant>>>,
+    /// How many trashes are inside their work now.
+    inside: std::sync::atomic::AtomicUsize,
+    /// The most trashes that were inside their work at one moment.
+    most: std::sync::atomic::AtomicUsize,
+}
+
+impl WorkHandlers for SlowHousekeeping {
+    fn push(
+        &self,
+        _items: &[WorkItem],
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn maintenance(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn review(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn trash_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            use std::sync::atomic::Ordering;
+            let now: usize = self.inside.fetch_add(1, Ordering::SeqCst) + 1;
+            self.most.fetch_max(now, Ordering::SeqCst);
+            if now == 1
+                && let Some(tell) = self
+                    .first_trash
+                    .lock()
+                    .expect("the control's own sender")
+                    .take()
+            {
+                let _ = tell.send(());
+            }
+            tokio::time::sleep(A_HUNDREDS_ITEM_TAKES).await;
+            self.inside.fetch_sub(1, Ordering::SeqCst);
+            return Verdict::Done;
+        });
+    }
+
+    fn relink_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            if let Some(tell) = self
+                .relink_began
+                .lock()
+                .expect("the control's own sender")
+                .take()
+            {
+                let _ = tell.send(Instant::now());
+            }
+            return Verdict::Done;
+        });
+    }
+}
+
+/// What:
+///  A relink that arrives while a hundred slow housekeeping items are waiting and running begins
+///  within a bound derived from one item's length,
+///  and the look claims only what its workers begin,
+///  and housekeeping leaves one worker free.
+/// Why:
+///  Issue 7315:
+///  the service held 249 claimed housekeeping items while relinks stayed pending for minutes.
+///  One item takes `A_HUNDREDS_ITEM_TAKES`,
+///  so the bound is ten of those,
+///  far below the hundred items' time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// drainHundredSlowTrashes(); await firstTrash(); enqueue(relink); expect(relinkBeganWithin(10 * item)).toBe(true); expect(claimed).toBeLessThanOrEqual(3)
+/// ```
+#[test]
+fn a_relink_during_a_hundred_slow_housekeeping_items_begins_within_one_items_bound() {
+    let repo: Repo = repo("work-hundred-housekeeping-relink");
+    let mut items: Vec<WorkItem> = Vec::new();
+    for at in 0..100 {
+        let worktree: PathBuf = repo.root.join(format!("housekeeping-{at}"));
+        std::fs::create_dir_all(worktree.as_path()).expect("the worktree directory");
+        let mut entry: WorkItem = item(
+            &repo,
+            WorkKind::Trash,
+            format!("{at:040x}").as_str(),
+            format!("refs/cli-git/trash-{at}").as_str(),
+        );
+        entry.repository = worktree;
+        items.push(entry);
+    }
+    enqueue_all(&repo, items.as_slice());
+    let (trash_started, trash_started_rx) = std::sync::mpsc::channel::<()>();
+    let (relink_began, relink_began_rx) = std::sync::mpsc::channel::<Instant>();
+    let handler: std::sync::Arc<SlowHousekeeping> = std::sync::Arc::new(SlowHousekeeping {
+        first_trash: Mutex::new(Some(trash_started)),
+        relink_began: Mutex::new(Some(relink_began)),
+        inside: std::sync::atomic::AtomicUsize::new(0),
+        most: std::sync::atomic::AtomicUsize::new(0),
+    });
+    let common: PathBuf = repo.common.clone();
+    let drain_handler: std::sync::Arc<SlowHousekeeping> = std::sync::Arc::clone(&handler);
+    let drain_thread = std::thread::spawn(move || {
+        let _answer: Option<Duration> = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+            async move {
+                let mut replanning: Replanning = Replanning {
+                    first: None,
+                    changes: Vec::new(),
+                    plans: None,
+                };
+                return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_pending_claims::drain_pending_awaiting(
+                    common.as_path(),
+                    drain_handler.as_ref(),
+                    &ClaimTime::read(),
+                    CLAIM_LEASE,
+                    Renewal::Timed,
+                    &mut replanning,
+                    SERVICE_KINDS,
+                    crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
+                    TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
+                )
+                .await;
+            },
+        )
+        .expect("the process runtime runs the drain");
+    });
+    assert!(
+        trash_started_rx
+            .recv_timeout(Duration::from_secs(5))
+            .is_ok(),
+        "the first slow trash began"
+    );
+    let claimed_while_running: usize = claimed_ids(&repo).len();
+    let work: PathBuf = work_directory(repo.common.as_path());
+    let relink: WorkItem = item(&repo, WorkKind::Relink, OTHER_OID, BRANCH);
+    enqueue(work.as_path(), &relink).expect("the relink is queued");
+    let bound: Duration = A_HUNDREDS_ITEM_TAKES * 10;
+    let began = relink_began_rx.recv_timeout(bound);
+    drain_thread.join().expect("the drain thread ends");
+    let most: usize = handler.most.load(std::sync::atomic::Ordering::SeqCst);
+    assert!(
+        claimed_while_running <= crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::HOUSEKEEPING_ITEMS_CEILING,
+        "the look claims only what its workers begin: {claimed_while_running} claimed while the first wave ran"
+    );
+    assert!(
+        most <= crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::HOUSEKEEPING_ITEMS_CEILING,
+        "housekeeping leaves one worker free: {most} ran at once"
+    );
+    assert!(
+        began.is_ok(),
+        "the relink began within {bound:?} of arriving among a hundred housekeeping items"
+    );
+    remove(repo.root.as_path());
 }

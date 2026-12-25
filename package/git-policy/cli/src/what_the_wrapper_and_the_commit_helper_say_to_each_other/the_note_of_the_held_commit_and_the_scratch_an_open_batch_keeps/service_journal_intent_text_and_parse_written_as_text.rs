@@ -198,6 +198,12 @@ pub fn intent_text(intent: &Intent) -> String {
                 .join("\t")
         ),
         format!("derived={}", u8::from(intent.derived)),
+        format!(
+            "corrections={}",
+            path_bytes::hex_of_bytes(
+                crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_json(intent.corrections.as_slice()).as_bytes()
+            )
+        ),
     ]);
     lines.extend(cleanup_lines(intent.cleanup.as_ref()));
     lines.extend(path_lines("index", intent.index.as_path()));

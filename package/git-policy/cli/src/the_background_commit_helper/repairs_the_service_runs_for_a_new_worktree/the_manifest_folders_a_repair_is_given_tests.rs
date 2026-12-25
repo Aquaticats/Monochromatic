@@ -20,6 +20,11 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::{
+    recorded_starts,
+    recording_context,
+};
 use std::path::PathBuf;
 
 /// The tracked manifests are named from the top of the worktree and found whatever pathspec modes the caller set:
@@ -121,4 +126,54 @@ fn the_manifest_directories_are_read_as_a_job_of_the_pool() {
             );
         },
     );
+}
+
+/// What:
+///  The manifest listing of a plain checkout starts no Git process:
+///  the in-process reader answers it from the index.
+/// Why:
+///  An add repairs the packages of the new worktree,
+///  and the listing's answer stands in the index the add has just written.
+///  The pathspec is written here and by the reader,
+///  and this control fails when the two differ.
+///  The recording Git's context switches the readers off,
+///  so this control takes the switch out again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await manifestDirectories(git, destination)).toEqual([root, member]); expect(starts('ls-files')).toEqual([]);
+/// ```
+#[test]
+fn the_manifest_listing_of_a_plain_checkout_starts_no_git() {
+    let root: PathBuf = fixture("cargo-manifests-no-git-start");
+    let destination: PathBuf = repository(root.as_path(), "destination");
+    std::fs::write(destination.join(MANIFEST), b"").expect("manifest");
+    std::fs::create_dir(destination.join("member")).expect("member directory");
+    std::fs::write(destination.join("member").join(MANIFEST), b"").expect("member manifest");
+    git(
+        destination.as_path(),
+        &["add", "--", MANIFEST, "member/Cargo.toml"],
+    );
+    let (mut context, log) = recording_context(root.as_path());
+    context
+        .overlay
+        .retain(|(name, _value)| return name != SWITCH_VARIABLE);
+    let directories: Vec<PathBuf> = run_on_runtime(manifest_directories_awaiting(
+        &context,
+        destination.as_path(),
+    ))
+    .expect("this process's runtime starts")
+    .expect("the tracked manifests are listed");
+    assert_eq!(
+        directories,
+        vec![destination.clone(), destination.join("member")]
+    );
+    assert_eq!(
+        recorded_starts(log.as_path())
+            .into_iter()
+            .filter(|start| return start.contains("ls-files"))
+            .collect::<Vec<String>>(),
+        Vec::<String>::new()
+    );
+    remove(root.as_path());
 }

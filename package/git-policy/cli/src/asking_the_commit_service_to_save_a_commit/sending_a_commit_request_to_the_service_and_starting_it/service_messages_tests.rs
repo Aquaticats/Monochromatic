@@ -831,16 +831,17 @@ fn a_request_that_reached_the_service_is_not_described_as_one_that_never_can_lan
         "the words allow a service that wakes to land it: {not_made}"
     );
     assert!(
-        not_made.contains(CHECK_COMMANDS[0]),
-        "they name the read that shows whether it has: {not_made}"
+        not_made.contains("This command read the branch afterwards")
+            && !not_made.contains(CHECK_COMMANDS[0]),
+        "the command read the branch itself and asks nobody to: {not_made}"
     );
     assert!(
         !not_made.contains("dropped before it lands"),
         "they do not claim a drop the landing does not promise: {not_made}"
     );
     assert!(
-        not_made.contains("once `git log -1` has shown that it was not made"),
-        "and the step that runs it again waits for that read: {not_made}"
+        not_made.contains("Run the same commit again. A commit is never made twice"),
+        "and the step that runs it again says why that is safe: {not_made}"
     );
     // The other way round: a request that never reached the service whole says the reason that is true.
     for never_arrived in [

@@ -15,6 +15,18 @@
 //! ```
 
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
+/// Import the removal of a second clone a comparison left.
+/// What:
+///  `clean_up_compare_clone` unmounts and destroys the second clone one record names.
+/// Why:
+///  A second clone keeps the origin snapshot it was made from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { cleanUpCompareClone } from './add_proof_compare_clone_cleanup';
+/// ```
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_compare_clone_cleanup::clean_up_compare_clone;
+use std::path::Path;
 use super::settling_clone_pool::{
     CloneAtName,
     ListedSnapshot,
@@ -225,6 +237,47 @@ impl SettlingClonePool for TheLiveSettlingClonePool {
             guid,
             txg,
             record.origin_snapshot.as_str(),
+        );
+    }
+
+    fn destroy_the_origin_snapshot_of_a_given_up_clone(
+        &self,
+        home: &Path,
+        key: &str,
+        record: &BindingRecord,
+    ) -> Result<(), String> {
+        // `let ... else` returns when the record names no slot path or repository.
+        let (Some(common_dir), Some(slot_path)) = (record.repository_path(), record.slot_path())
+        else {
+            return Err(String::from(
+                "the record names no repository and slot path, so the origin snapshot stays",
+            ));
+        };
+        let Some(worktrees_parent) = slot_path.parent() else {
+            return Err(String::from(
+                "the slot path has no parent folder, so the origin snapshot stays",
+            ));
+        };
+        // A comparison this service was stopped in left its second clone's record beside the clone's own.
+        clean_up_compare_clone(
+            common_dir.as_path(),
+            home,
+            key,
+            record,
+            worktrees_parent,
+            &self.device,
+        )?;
+        let (Some(guid), Some(createtxg)) = (
+            record.origin_snapshot_guid,
+            record.origin_snapshot_createtxg,
+        ) else {
+            return Ok(());
+        };
+        return self.device.destroy_the_added_snapshot(
+            record.pool.as_str(),
+            record.origin_snapshot.as_str(),
+            guid,
+            createtxg,
         );
     }
 

@@ -89,8 +89,21 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::{
     ClaimEnd,
+    RemovalClaim,
     release_at_the_last_step,
+    take_the_claim_over_a_try_to_settle,
     take_the_removals_claim,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+    Attempt,
+    AttemptState,
+    give_way_if_asked,
+    watch_for_the_word,
+    write_attempt,
+};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    fixture,
+    remove,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::Pool;
@@ -741,4 +754,46 @@ fn a_release_that_cannot_rewrite_its_file_is_reported_and_leaves_the_owner_named
         ClaimRecord::Released,
         "the file was not rewritten as released"
     );
+}
+
+/// A removal that meets the claim of a running try to settle asks it to let go and takes the claim when it has;
+/// a claim no try holds is refused as before.
+#[test]
+fn a_removal_takes_the_claim_over_from_a_try_that_lets_go() {
+    let root: PathBuf = fixture("removal-over-a-try");
+    let common: PathBuf = root.join(".git");
+    std::fs::create_dir_all(common.as_path()).expect("the repository folder");
+    let held: RemovalClaim = take_the_removals_claim(common.as_path(), "topic").expect("the claim");
+    let home: PathBuf = home_folder(common.as_path());
+    let refused: RemovalStop = take_the_claim_over_a_try_to_settle(common.as_path(), "topic")
+        .expect_err("no record says the owner is a try");
+    assert!(
+        matches!(refused, RemovalStop::TheSlotIsClaimed { .. }),
+        "{refused:?}"
+    );
+    let running: Attempt = Attempt {
+        state: AttemptState::Running,
+        pid: std::process::id(),
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), "topic", "any", &running).expect("the record writes");
+    let watched: PathBuf = home.clone();
+    let holder: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        watch_for_the_word(Some((watched.as_path(), "topic")));
+        while give_way_if_asked().is_ok() {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        drop(held);
+    });
+    let taken: RemovalClaim =
+        take_the_claim_over_a_try_to_settle(common.as_path(), "topic").expect("the try let go");
+    holder.join().expect("the holder ends");
+    assert!(
+        std::fs::symlink_metadata(home.join("topic.give-way")).is_err(),
+        "the word is withdrawn"
+    );
+    drop(taken);
+    remove(root.as_path());
 }

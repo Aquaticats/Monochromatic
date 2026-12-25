@@ -1,0 +1,1 @@
+auth [default=ignore] pam_exec.so quiet quiet_log /usr/bin/bash -c [/usr/bin/setsid --fork /usr/bin/node /usr/local/lib/sudo-request-notice/show-sudo-request.mjs $PPID $$]

@@ -90,10 +90,10 @@ const ANSWER_BYTES: usize = 24;
 /// Why:
 ///  The owner's rule is that nothing waits forever,
 ///  and the child makes three calls that answer at once.
-///  100 ms is the companion's own measured bound
-///  (`making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/companion_deadline.rs`,
-///  the slowest run of five interleaved rounds plus that deadline's margin),
-///  repeated here because this folder may not use that one.
+///  100 ms is the slowest whole companion run of five interleaved rounds plus a margin over their spread
+///  (`doc/planning/cli-git-zfs-account-companion-cost.md`).
+///  A probe that misses it only leaves `doctor` saying the drop could not be read:
+///  no add waits for this probe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
