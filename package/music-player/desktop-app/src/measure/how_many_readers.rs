@@ -114,13 +114,6 @@ impl ReaderCount {
         return ReaderCount { rates_jump: true, ..ReaderCount::new(most) };
     }
 
-    /// The smaller number a trial tries:
-    /// one reader less,
-    /// or half where rates jump.
-    fn fewer_than(&self, readers: usize) -> usize {
-        return if self.rates_jump { (readers / 2).max(1) } else { readers - 1 };
-    }
-
     pub(crate) fn trace(&self) -> String {
         let trial: String = match self.trial {
             Trial::Kept => "kept".to_string(),
@@ -159,8 +152,7 @@ impl ReaderCount {
                     // Why:      Doubling can pass the number that was enough.
                     let overshot: bool = self.doubling;
                     self.doubling = false;
-                    // Where rates jump the next trial doubles again, so nothing is walked back.
-                    if overshot && self.kept > 1 && !self.rates_jump {
+                    if overshot && self.kept > 1 {
                         self.trial = Trial::Fewer(self.kept - 1);
                     } else {
                         self.stay();
@@ -171,7 +163,7 @@ impl ReaderCount {
                 if !worth_it(readers, self.kept, rate, self.rate) {
                     self.kept = readers;
                     if readers > 1 {
-                        self.trial = Trial::Fewer(self.fewer_than(readers));
+                        self.trial = Trial::Fewer(readers - 1);
                     } else {
                         self.stay();
                     }
@@ -202,7 +194,7 @@ impl ReaderCount {
                         self.try_more();
                     } else {
                         self.up_next = true;
-                        self.trial = Trial::Fewer(self.fewer_than(self.kept));
+                        self.trial = Trial::Fewer(self.kept - 1);
                     }
                 }
             }

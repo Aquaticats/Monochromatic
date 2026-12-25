@@ -125,12 +125,11 @@ fn where_rates_jump_one_slow_window_takes_no_reader() {
 }
 
 #[test]
-fn where_rates_jump_readers_that_bring_nothing_are_halved_away() {
+fn where_rates_jump_readers_that_bring_nothing_are_still_taken_away() {
     let mut count = ReaderCount::for_rates_that_jump(16);
     fed(&mut count, 6, only_waits);
     assert_eq!(count.allowed(), 16);
-    let allowed = fed(&mut count, 100, |_readers| return only_waits(16));
-    assert!(allowed.contains(&8), "{allowed:?}");
+    let allowed = fed(&mut count, 400, |_readers| return only_waits(16));
     assert_eq!(allowed.last(), Some(&1), "{allowed:?}");
 }
 
