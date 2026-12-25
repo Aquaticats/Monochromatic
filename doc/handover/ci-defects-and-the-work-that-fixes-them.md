@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T15:52-05:00.
+as of 2026-12-25T15:54-05:00.
 
 With a writer:
 
@@ -66,7 +66,6 @@ With a writer:
   Lands when its last run on GitHub is green.
 - speed tests,
   one writer for each group:
-  seven more commands in TypeScript,
   six more packages in Rust,
   six more small libraries,
   five commands and watchers,
@@ -324,7 +323,7 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **72 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **65 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
