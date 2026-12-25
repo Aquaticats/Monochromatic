@@ -21,6 +21,11 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 };
 /// The folder a forced removal keeps its receipts and lines in.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::FORCED_ACTS_FOLDER;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::{
+    ATTEMPT_SUFFIX,
+    CLEAN_REMOVES_SUFFIX,
+    GIVE_WAY_SUFFIX,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::FILL_TREE_SUFFIX;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLAIM_PREFIX_SEPARATOR,
@@ -172,6 +177,9 @@ fn add_record_slot(name: &str) -> Option<&str> {
         RESTORE_CHANGES_SUFFIX,
         CLONE_WRITTEN_SUFFIX,
         COMPARE_CLONE_SUFFIX,
+        CLEAN_REMOVES_SUFFIX,
+        ATTEMPT_SUFFIX,
+        GIVE_WAY_SUFFIX,
     ] {
         if let Some(slot) = name.strip_suffix(suffix) {
             return Some(slot);

@@ -77,7 +77,8 @@ and fails loudly on:
 4.  Rehearse first when the change is more than a version bump:
     a dry run (see "Dry run") on the branch gives the same build without a tag or a release.
 5.  Watch the run:
-    `gh run list --workflow ide-release.yml` and `gh run watch <run id>`.
+    `gh run list --workflow ide-release.yml` and `gh run watch <run id> --interval 60`
+    ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
     The build job is the long one,
     because it builds the container images and the program from empty.
 6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/ide-v<version>` and check that

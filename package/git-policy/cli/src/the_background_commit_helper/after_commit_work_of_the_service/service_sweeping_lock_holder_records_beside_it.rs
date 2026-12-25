@@ -35,19 +35,18 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::idl
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 /// Import the sweep.
 /// What:
-///  `WholeFolderSweep` reads and removes a slice at a time,
-///  and `sweep_is_due` says whether to begin.
+///  `WholeFolderSweep` begins when a sweep is due and no other one runs,
+///  and reads and removes a slice at a time.
 /// Why:
-///  This file only decides when.
+///  This file only decides when to look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { WholeFolderSweep, sweepIsDue } from './sweeping-every-holder-record';
+/// import { WholeFolderSweep, type Slice } from './sweeping-every-holder-record';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::sweeping_every_holder_record_a_slice_at_a_time::{
     Slice,
     WholeFolderSweep,
-    sweep_is_due,
 };
 /// Import the name of the file a person states boots in.
 /// What:
@@ -173,6 +172,8 @@ pub(crate) struct SweepTimes {
     /// How long after a finished sweep the next one is due.
     pub(crate) between_sweeps: Duration,
     /// How old the note of a running sweep is when its service is taken to have ended.
+    /// It decides only where no service holds the note:
+    /// a running sweep of this release holds it however old its last word grows.
     pub(crate) abandoned_after: Duration,
 }
 
@@ -292,7 +293,7 @@ pub(crate) fn start_sweeping_holder_records_beside_the_service(
 /// What:
 ///  Run one whole sweep,
 ///  slice by slice,
-///  when one is due.
+///  when one is due and no other sweep of the repository runs.
 ///  `async fn` returns a promise.
 /// Why:
 ///  The pauses between slices leave the disk to others.
@@ -305,19 +306,21 @@ async fn sweep_once_if_due(
     common_dir: &Path,
     times: SweepTimes,
 ) {
-    if !sweep_is_due(common_dir, times.between_sweeps, times.abandoned_after) {
-        return;
-    }
-    // What: `let Some(..) else` leaves when there is nothing to sweep.
-    // Why:  A repository without the folder costs one look.
+    // What: `let Some(..) else` leaves when there is nothing to sweep now.
+    // Why:  No sweep is due, another service's sweep runs, or the repository has no record folder.
+    //       The sweep holds the note until it is dropped at the end of this function.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let sweep = WholeFolderSweep.begin(commonDir); if (!sweep) return;
+    // const sweep = WholeFolderSweep.beginIfDue(commonDir, ...); if (!sweep) return;
     // ```
-    let Some(mut sweep) = WholeFolderSweep::begin(common_dir) else {
+    let Some(mut sweep) =
+        WholeFolderSweep::begin_if_due(common_dir, times.between_sweeps, times.abandoned_after)
+    else {
         return;
     };
+    log("a sweep of the lock-holder records begins");
+    let mut read: usize = 0;
     let mut removed: usize = 0;
     let mut unjudged: BTreeMap<String, usize> = BTreeMap::new();
     loop {
@@ -345,6 +348,7 @@ async fn sweep_once_if_due(
             }
         };
         sweep = handed_back;
+        read += slice.read;
         removed += slice.removed;
         // What: `.entry(boot).or_insert(0)` is the counter of that boot, made at zero when new; `*` writes through it.
         // Why:  Count the records each boot keeps.
@@ -362,9 +366,11 @@ async fn sweep_once_if_due(
         tokio::time::sleep(times.between_slices).await;
     }
     sweep.note_done();
-    if removed > 0 {
-        log(format!("lock-holder records of ended processes removed: {removed}").as_str());
-    }
+    // The line that says the sweep ended, with what it read, so the log answers what a sweep cost.
+    log(
+        format!("lock-holder records of ended processes removed: {removed}, records read: {read}")
+            .as_str(),
+    );
     // What: `.iter().take(n)` walks at most the first `n` pairs.
     // Why:  Tell a person which boot keeps records and how to state that it is over.
     //

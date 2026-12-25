@@ -77,7 +77,7 @@ Walked from the caller to the server reply.
    The block is `libnotificationmanager/server_p.cpp:220-231` in plasma-workspace 6.8.2,
    [commit `30beb0095873`](https://github.com/KDE/plasma-workspace/blob/30beb0095873364c6b34ebcfd292ecafd4db7f61/libnotificationmanager/server_p.cpp#L220-L231).
    Eight fields must match and the gap must be under 1000 ms.
-   `m_lastNotification` is the last notification the server accepted or refused,
+   `m_lastNotification` is the last notification the server accepted,
    not the last one from the same application,
    so an unrelated notification in between breaks the comparison and the next identical request is accepted.
 4. The D-Bus error reply makes `notify_notification_show` return `FALSE`,
@@ -97,6 +97,12 @@ recorded so they are not re-derived:
   Wrong:
   the same refusal appeared with `DBUS_SESSION_BUS_ADDRESS` removed,
   and the accepted calls ran with the full environment.
+- "`m_lastNotification` is the last notification the server accepted or refused."
+  Wrong:
+  the refusal returns before `m_lastNotification = notification;` is reached,
+  so a refused request does not move the 1000 ms window
+  ([plasma-workspace v6.8.4, the comparison and the assignment](https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/libnotificationmanager/server_p.cpp#L220-L233),
+  read on 2026-12-25 through the GitHub API).
 
 ## Verification
 
@@ -182,6 +188,25 @@ patterns that fail.
    Tradeoff:
    the first notification of a burst is shown and the rest are lost,
    which is what the extension did before this work.
+
+## The settled-agent extension no longer starts `notify-send`
+
+Written by Claude on 2026-12-25.
+
+`package/pi-plugin/agent-settled-notification` posts through `package/desktop-notification/core`.
+The comparison is the server's,
+so it applies whichever program sends:
+plasma-workspace v6.8.4 still makes it
+([the comparison](https://github.com/KDE/plasma-workspace/blob/11d97cc50dbfdbaead5b41d2145e26e1e4735d6f/libnotificationmanager/server_p.cpp#L220-L233)).
+The notification crate reports the refusal with the reason `other`,
+and the extension posts such a notification again after 1 500 ms and then 3 000 ms.
+Tradeoff:
+`other` holds every error the server answers with,
+so those are repeated too.
+
+Not run against a real Plasma.
+The private-bus test refuses with `org.freedesktop.DBus.Error.Failed`,
+because the recording service cannot answer with Plasma's error name.
 
 ## What does not work
 

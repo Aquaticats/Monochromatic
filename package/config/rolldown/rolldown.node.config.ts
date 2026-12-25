@@ -19,6 +19,7 @@ const config: NodeFlavorConfig = nodeConfig({
     index: './src/index.ts',
     'index.node': './src/index.node.ts',
     'index.client': './src/index.client.ts',
+    'build-beside-and-move-in': './src/build-beside-and-move-in.ts',
   },
   extraPlugins: [
     // The client flavor resolves `canvg` beside its own module file, so the

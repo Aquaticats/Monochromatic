@@ -141,6 +141,21 @@ and this package as a devDependency.
   a config cleaning the shared output directory would delete its siblings' files.
   Nothing removes a file an earlier build emitted and this one does not,
   so a stale bundle stays until something deletes it.
+- A build of several steps,
+  such as a static site's or an Electron app's,
+  never empties its output folder when it goes through `buildBesideAndMoveIn`
+  (`./build-beside-and-move-in.ts`):
+  its steps write into a folder of this run's own beside the output folder,
+  and when all have succeeded each file is renamed in and what the build did not make is removed.
+  A build that fails leaves the last one as it was,
+  a build that wrote nothing is refused,
+  and `leftAlone` keeps what another task puts into the same folder.
+- A Node and a neutral build keep each module's side effects as its package declares them
+  (`side-effects-as-the-package-says.ts`).
+  Without that the declaration plugin's early load made some modules of a `"sideEffects": false` package count
+  as having side effects,
+  differently from build to build
+  ([the record](../../../doc/troubleshooting/rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md)).
 - A Node,
   neutral or client build refuses any bare import it would bundle when that import does not resolve
   (`bundle-import-resolution.ts`).

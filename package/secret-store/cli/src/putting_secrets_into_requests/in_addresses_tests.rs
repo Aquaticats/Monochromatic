@@ -63,6 +63,30 @@ fn the_right_field_is_replaced() {
     );
 }
 
+/// Signs without a special meaning stay as they are,
+/// because a site may compare the key without putting them back.
+#[test]
+fn only_signs_with_a_meaning_are_encoded() {
+    let key: &str = "7:AA-b_c.d~e+f=g&h/i?j#k%l é";
+    let store = StoreForTests::with(
+        RULES,
+        &[("FIELD", key.as_bytes()), ("PATH", key.as_bytes())],
+    );
+    let address: String = format!(
+        "/bot{}/getMe?key={}",
+        store.stand_in("PATH"),
+        store.stand_in("FIELD")
+    );
+    let replaced = replace_in_address(&address, &mut store.swap_for("a.example"))
+        .expect("goes through")
+        .expect("something changes");
+    assert_eq!(
+        replaced.as_str(),
+        "/bot7:AA-b_c.d~e+f=g&h%2Fi%3Fj%23k%25l%20%C3%A9/getMe\
+         ?key=7%3AAA-b_c.d~e%2Bf%3Dg%26h%2Fi%3Fj%23k%25l%20%C3%A9"
+    );
+}
+
 /// The name of the field can be encoded.
 #[test]
 fn an_encoded_field_name_is_understood() {
@@ -75,7 +99,7 @@ fn an_encoded_field_name_is_understood() {
 fn a_secret_in_the_path_is_replaced() {
     assert_eq!(
         sent("/botPATH/getMe?x=1").as_deref(),
-        Some("/bot1%3Ax%2Fy/getMe?x=1")
+        Some("/bot1:x%2Fy/getMe?x=1")
     );
     assert_eq!(sent("/other/PATH/getMe"), None);
 }
@@ -85,7 +109,7 @@ fn a_secret_in_the_path_is_replaced() {
 fn path_and_field_together() {
     assert_eq!(
         sent("/botPATH?key=FIELD").as_deref(),
-        Some("/bot1%3Ax%2Fy?key=a%26b")
+        Some("/bot1:x%2Fy?key=a%26b")
     );
 }
 

@@ -130,13 +130,14 @@ pub(crate) fn ask(
     return Ok((output.code, output.stdout));
 }
 
-/// The words of the query that lists the untracked paths the clean removes.
+/// The words of the query that lists the untracked paths the clean removes,
+/// empty folders included,
+/// which `--no-empty-directory` would leave out and `git clean -d` removes.
 const UNTRACKED_WORDS: &[&str] = &[
     "ls-files",
     "--others",
     "--exclude-standard",
     "--directory",
-    "--no-empty-directory",
     "-z",
 ];
 
@@ -144,7 +145,8 @@ const UNTRACKED_WORDS: &[&str] = &[
 ///  The untracked paths of the stage that `git clean --force -d` removes,
 ///  with a whole untracked directory collapsed to its path.
 /// Why:
-///  The restore record names them so a rollback accepts their absence only as the restore's own removal.
+///  The add writes them down before the clean,
+///  so a rollback accepts their absence as the clean's own removal.
 ///
 /// # Errors
 /// Git could not list them.

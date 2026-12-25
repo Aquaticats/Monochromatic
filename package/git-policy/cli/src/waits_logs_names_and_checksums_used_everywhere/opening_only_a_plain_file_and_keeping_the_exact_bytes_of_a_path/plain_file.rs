@@ -422,6 +422,40 @@ pub fn write_plain_file(
     return file.write_all(bytes);
 }
 
+/// What:
+///  Open the plain file at `path` for reading and writing without changing a byte of it,
+///  created empty when it is not there,
+///  without blocking and without following a link,
+///  and refused when the name holds anything else.
+///  `std::io::Result<std::fs::File>` is the open file or the reason there is none.
+/// Why:
+///  A process takes a hold on such a file (an exclusive `flock`),
+///  and some file systems give that hold only on a file opened for writing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file = openPlainFileToHold(path); // throws when the name holds a link, a pipe, a device or a directory
+/// ```
+pub(crate) fn open_plain_file_to_hold(path: &Path) -> std::io::Result<std::fs::File> {
+    // What: `OpenOptions` is the builder of an open; `?` returns the error to the caller at once.
+    //       No `.truncate(true)`, so what the file holds stays.
+    //       `custom_flags` adds the Linux flags: do not block, close in child programs, do not follow a link.
+    // Why:  See the function's own comment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = await open(path, O_RDWR | O_CREAT | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+    // ```
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC | libc::O_NOFOLLOW)
+        .open(path)?;
+    return require_plain(file);
+}
+
 // What: The plain files this thread has read, and the writer that records them.
 // Why:  A control says how many files a step opens, which is the cost that a machine under I/O pressure makes a person wait
 //       for; a step that reads a queue of thousands of records to use one of them shows here

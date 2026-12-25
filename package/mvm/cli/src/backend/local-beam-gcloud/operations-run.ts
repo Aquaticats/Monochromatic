@@ -16,11 +16,13 @@ import type {
 } from '../types.ts';
 import {
   localOnlyReason,
+  localRefusalReason,
   type VirtualContext,
 } from './chain.ts';
 import { offerPriceLine, } from './create-offer-lines.ts';
 import { planCloudOffers, } from './create-offers.ts';
 import { imageExclusions, } from './image-exclusions.ts';
+import { jobAsk, } from './job-ask.ts';
 import {
   machineKindForNeeds,
   validateVirtualMachineNeeds,
@@ -75,10 +77,18 @@ export async function sizesOverChain({
        This machine's readings, which say whether local admits the work.
        */
       const probe = await ctx.probeResources();
-      if (!probe.atOrAboveThreshold)
+      if (localRefusalReason({
+        ask: jobAsk({
+          kind,
+          ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+          ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+        },),
+        probe,
+      },) === '') {
         return await ctx.providers
           .podman
           .sizes(args,);
+      }
     }
     /**
      Beam's published tier prices read at this listing's choice.
@@ -115,7 +125,7 @@ export async function sizesOverChain({
     },);
     return {
       lines: [
-        'the cheapest container offers this workstation, Beam and Google Cloud offer, in hourly price order; this workstation`s Podman is first while the LXO probe admits it and costs nothing by the hour:',
+        'the cheapest container offers this workstation, Beam and Google Cloud offer, in hourly price order; this workstation`s Podman is first while the LXO lines admit the job, last when its load passed it over, and costs nothing by the hour:',
         ...plan.notes,
         ...plan.offers
           .map(function oneOffer(offer,) {
@@ -137,10 +147,19 @@ export async function sizesOverChain({
      This machine's readings, which say whether local admits the work.
      */
     const probe = await ctx.probeResources();
-    if (!probe.atOrAboveThreshold)
+    if (localRefusalReason({
+      ask: jobAsk({
+        kind,
+        ...((args.image === undefined) ? {} : { image: args.image, }),
+        ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+        ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+      },),
+      probe,
+    },) === '') {
       return await ctx.providers
         .libvirt
         .sizes(args,);
+    }
   }
   /**
    Beam's published tier prices read at this listing's choice.
@@ -198,7 +217,7 @@ export async function sizesOverChain({
   },);
   return {
     lines: [
-      'the cheapest available machines this workstation, Beam and Google Cloud offer, in hourly price order; this workstation is first while the LXO probe admits it and costs nothing by the hour:',
+      'the cheapest available machines this workstation, Beam and Google Cloud offer, in hourly price order; this workstation is first while the LXO lines admit the job, last when its load passed it over, and costs nothing by the hour:',
       ...plan.notes,
       ...plan.offers
         .map(function oneOffer(offer,) {

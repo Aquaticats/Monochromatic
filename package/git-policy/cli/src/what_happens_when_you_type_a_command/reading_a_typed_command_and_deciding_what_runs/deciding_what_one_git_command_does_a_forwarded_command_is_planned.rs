@@ -297,6 +297,16 @@ pub(super) fn plan_with_real_git(
     } else {
         None
     };
+    // What: whether the typed subcommand is `worktree`, with whatever action follows it.
+    // Why:  Only such a command prints a line about an unfinished add of another worktree; every other command asks the
+    //  commit service and says nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const aWorktreeCommand = layout.outcome === 'command' && args[layout.prefixLen] === 'worktree';
+    // ```
+    let a_worktree_command: bool = layout.outcome == GlobalOutcome::Command
+        && global_clean[layout.prefix_len].as_encoded_bytes() == b"worktree";
     // Explicit repository and worktree paths can name another slot even when the shell is in main.
     // Git resolves relative selections after applying the complete sequence of -C arguments.
     let mut explicit_targets = Vec::new();
@@ -328,6 +338,7 @@ pub(super) fn plan_with_real_git(
             &explicit_targets,
             direct_add_destination.as_deref(),
             direct_removal_destination.as_deref(),
+            a_worktree_command,
         ) {
             Ok(lines) if !lines.is_empty() => Some(lines.concat()),
             Ok(_none) => None,

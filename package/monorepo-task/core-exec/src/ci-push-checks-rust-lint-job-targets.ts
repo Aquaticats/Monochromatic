@@ -11,6 +11,9 @@
  @module
  */
 
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   targetsIn,
   type BuildTarget,
@@ -49,6 +52,67 @@ const FORMAT_CHECK_TARGET = 'format.rust.check';
 const TARGET_FLAG = '--target';
 
 //endregion Constants
+
+//region Reading a crate's task file
+
+/**
+ Whether a failed read found no file.
+
+ @param error - what the read threw
+
+ @returns whether the file is absent
+
+ @example
+ ```ts
+ isMissingFile({ code: 'ENOENT' }); // true
+ ```
+ */
+function isMissingFile(error: unknown,): boolean {
+  return ((typeof error) === 'object')
+    && (error !== null)
+    && ('code' in error)
+    && (error.code === 'ENOENT');
+}
+
+/**
+ One crate's `BUILD` file, or an empty string when the folder holds none.
+
+ @param folder - the crate folder
+
+ @param cwd - the checkout root
+
+ @returns the file's text
+
+ @example
+ ```ts
+ await crateBuildText({ folder: 'package/a/b', cwd: process.cwd() });
+ ```
+ */
+export async function crateBuildText({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+},): Promise<string> {
+  try {
+    return await readFile(
+      join(
+        cwd,
+        folder,
+        'BUILD',
+      ),
+      'utf8',
+    );
+  }
+  catch (error) {
+    // A crate with no BUILD file declares no target, which the run reports as its problem.
+    if (isMissingFile(error,)) return '';
+    throw error;
+  }
+}
+
+//endregion Reading a crate's task file
 
 //region Reading a target and the steps it runs first
 
@@ -196,6 +260,10 @@ export type CrateLintTargets = {
    The compiler targets the Clippy commands name, which the toolchain must hold.
    */
   readonly compilerTargets: readonly string[];
+  /**
+   The cargo arguments of the Clippy commands, which a run for another system is made from.
+   */
+  readonly clippyCommands: readonly (readonly string[])[];
 };
 
 /**
@@ -254,7 +322,18 @@ export function crateLintTargetsOf({
    Every Clippy target of the crate.
    */
   const clippyTargets = clippyTargetsOf({ targets, },);
+  /**
+   The Clippy commands those targets run.
+   */
+  const clippyCommands = clippyTargets.flatMap(function commandsOfName(name: string,): readonly (readonly string[])[] {
+    return cargoCommandsOf({
+      targets,
+      name,
+    },)
+      .filter(isClippyCommand,);
+  },);
   return {
+    clippyCommands,
     clippyTasks: clippyTargets.map(function taskOfName(name: string,): string {
       return taskOfTarget({
         folder,
@@ -267,15 +346,7 @@ export function crateLintTargetsOf({
         name: FORMAT_CHECK_TARGET,
       },)
       : '',
-    compilerTargets: [
-      ...new Set(clippyTargets.flatMap(function targetsOfName(name: string,): readonly string[] {
-        return cargoCommandsOf({
-          targets,
-          name,
-        },)
-          .flatMap(namedCompilerTargetsOf,);
-      },),),
-    ],
+    compilerTargets: [...new Set(clippyCommands.flatMap(namedCompilerTargetsOf,),),],
   };
 }
 

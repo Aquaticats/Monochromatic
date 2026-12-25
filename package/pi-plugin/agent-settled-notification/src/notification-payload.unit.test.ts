@@ -1,5 +1,5 @@
 /**
- Tests for the notification payload a settled agent sends.
+ Tests for the notification a settled agent posts.
 
  @module
  */
@@ -11,13 +11,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  NOTIFICATION_APP_NAME,
   NOTIFICATION_BODY_WITHOUT_FOLDER,
-  NOTIFICATION_COMMAND,
-  NOTIFICATION_TITLE,
-  notificationArguments,
   notificationBody,
-  notificationInvocation,
+  settledNotification,
 } from '../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -33,14 +29,26 @@ const AGENT_FOLDER = '/var/mnt/encrypted/repository/example/.claude/worktrees/ag
 const OTHER_AGENT_FOLDER = '/var/mnt/encrypted/repository/example/.claude/worktrees/agent-8';
 
 /**
- Folder holding shell syntax that would split or expand if the payload were one argument.
- */
-const HOSTILE_FOLDER = '/work/agent with space; $(reboot)';
-
-/**
  Folder Pi reports as whitespace only, which must read as absent.
  */
 const BLANK_FOLDER = '   ';
+
+/**
+ What an agent settled in {@link AGENT_FOLDER} posts: the words the extension has always shown, on the channel the
+ owner reads in System Settings, popping up.
+ */
+const POSTED_FOR_AGENT_FOLDER = {
+  appName: 'Pi',
+  title: 'Pi agent finished',
+  body: `Idle in ${AGENT_FOLDER}`,
+  channel: {
+    name: 'monochromatic-pi-agent-finished',
+    title: 'Pi agent finished',
+    description: 'An agent is idle and ready for input',
+    icon: '',
+    startsWithoutPopUp: false,
+  },
+} as const;
 
 //endregion Fixtures
 
@@ -69,85 +77,33 @@ await describe({
     },),
 
     describe({
-      name: notificationArguments.name,
+      name: settledNotification.name,
       children: [
         it({
-          name: 'carries the application name, the shared title and the body',
+          name: 'keeps the words it always showed and puts them on the channel "Pi agent finished"',
           fn: async () => {
-            /**
-             Body this case sends.
-             */
-            const body = `Idle in ${AGENT_FOLDER}`;
-
-            expect(notificationArguments({ body, },),).toEqual([
-              `--app-name=${NOTIFICATION_APP_NAME}`,
-              NOTIFICATION_TITLE,
-              body,
-            ],);
-          },
-        },),
-
-        it({
-          name: 'keeps every value in its own argument, outside shell syntax',
-          fn: async () => {
-            /**
-             Arguments built for a folder holding shell syntax.
-             */
-            const { args, } = notificationInvocation({ folder: HOSTILE_FOLDER, },);
-
-            expect(args,).toHaveLength(3,);
-            expect(args.at(-1,),).toBe(`Idle in ${HOSTILE_FOLDER}`,);
-          },
-        },),
-      ],
-    },),
-
-    describe({
-      name: notificationInvocation.name,
-      children: [
-        it({
-          name: 'names the desktop executable and the agent folder',
-          fn: async () => {
-            expect(notificationInvocation({ folder: AGENT_FOLDER, },),).toEqual({
-              command: NOTIFICATION_COMMAND,
-              args: [
-                `--app-name=${NOTIFICATION_APP_NAME}`,
-                NOTIFICATION_TITLE,
-                `Idle in ${AGENT_FOLDER}`,
-              ],
-            },);
-          },
-        },),
-
-        it({
-          name: 'invokes the executable that implements the Freedesktop boundary',
-          fn: async () => {
-            expect(NOTIFICATION_COMMAND,).toBe('notify-send',);
+            expect(settledNotification({ folder: AGENT_FOLDER, },),).toStrictEqual(POSTED_FOR_AGENT_FOLDER,);
           },
         },),
 
         it({
           name: 'surrounding whitespace never reaches the body',
           fn: async () => {
-            expect(notificationInvocation({ folder: `  ${AGENT_FOLDER}\n`, },),).toEqual(
-              notificationInvocation({ folder: AGENT_FOLDER, },),
-            );
+            expect(settledNotification({ folder: `  ${AGENT_FOLDER}\n`, },),).toStrictEqual(POSTED_FOR_AGENT_FOLDER,);
           },
         },),
 
         it({
           name: 'falls back to the folderless body when no folder is reported',
           fn: async () => {
-            expect(notificationInvocation({},).args.at(-1,),).toBe(NOTIFICATION_BODY_WITHOUT_FOLDER,);
+            expect(settledNotification({},).body,).toBe(NOTIFICATION_BODY_WITHOUT_FOLDER,);
           },
         },),
 
         it({
           name: 'falls back to the folderless body when the folder is blank',
           fn: async () => {
-            expect(notificationInvocation({ folder: BLANK_FOLDER, },).args.at(-1,),).toBe(
-              NOTIFICATION_BODY_WITHOUT_FOLDER,
-            );
+            expect(settledNotification({ folder: BLANK_FOLDER, },).body,).toBe(NOTIFICATION_BODY_WITHOUT_FOLDER,);
           },
         },),
       ],

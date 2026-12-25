@@ -23,6 +23,10 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     restore_changes_name,
     unanswered_proof_name,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::{
+    attempt_name,
+    clean_removes_name,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
@@ -110,6 +114,8 @@ fn the_inventories_go_before_the_binding_and_the_plan_after_them() {
         restore_changes_name(SLOT),
         unanswered_proof_name(SLOT),
         clone_written_name(SLOT),
+        clean_removes_name(SLOT),
+        attempt_name(SLOT),
         binding_name(SLOT),
     ];
     assert_eq!(

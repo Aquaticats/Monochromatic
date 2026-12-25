@@ -24,6 +24,8 @@ import {
 } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+
 /**
  One corpus document: a human-readable label and its source text.
  */
@@ -185,23 +187,36 @@ export async function discoverRepoToml(
 ): Promise<readonly CorpusEntry[]> {
   if (!campaign) return [];
   /**
-   Admissible absolute paths discovered under the repo root.
+   Every TOML file Git tracks, so a campaign's corpus is the commit's and a
+   finding reproduces from it. Asked of Git: a walk from the repository root
+   lists every folder of every dependency and build output.
    */
-  const paths: string[] = [];
-  for await (const path of glob(
-    '**/*.toml',
-    { cwd: repoRootDir, },
-  )) {
-    /**
-     Absolute path so the exclusion check sees the full fragment context.
-     */
-    const absolute = join(
-      repoRootDir,
-      path,
-    );
-    if (isAdmissiblePath({ path: absolute, },)) paths.push(absolute,);
-    if (paths.length >= limit) break;
-  }
+  const tracked = await listFilesWithGit({
+    repositoryRoot: repoRootDir,
+    filesAskedFor: 'tracked',
+    pathspecs: [':(glob)**/*.toml',],
+  },);
+  /**
+   Admissible absolute paths, absolute so the exclusion check sees the full
+   fragment context.
+   */
+  const admissible = tracked
+    .map(function fromRoot(path,): string {
+      return join(
+        repoRootDir,
+        path,
+      );
+    },)
+    .filter(function isAdmissible(path,): boolean {
+      return isAdmissiblePath({ path, },);
+    },);
+  /**
+   As many of them as the caller takes.
+   */
+  const paths = admissible.slice(
+    0,
+    limit,
+  );
   return Promise.all(
     paths.map(async function read(absolute,) {
       return {

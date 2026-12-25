@@ -143,6 +143,59 @@ pub(super) fn names_the_same_slot(
     return left_canonical.is_some() && left_canonical == right_canonical;
 }
 
+/// Whether a typed add or removal is for this record's slot,
+/// so its own route settles the add and prints what it did.
+pub(super) fn a_route_of_its_own_settles(
+    record: &BindingRecord,
+    add_destination: Option<&Path>,
+    removal_destination: Option<&Path>,
+) -> bool {
+    let Some(slot_path) = record.slot_path() else {
+        return false;
+    };
+    for destination in [add_destination, removal_destination].into_iter().flatten() {
+        if names_the_same_slot(destination, slot_path.as_path()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  The folder of the slot named `slot` of the repository at `common`,
+///  when the command stands in it or names it.
+///  `stood_in` holds a checkout and a slot's folder for each such place.
+/// Why:
+///  A command inside a worktree hears of that worktree's add,
+///  and a command inside another worktree does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theSlotStoodIn(stoodIn: [string, string][], common: string, slot: string): string | undefined;
+/// ```
+pub(super) fn the_slot_stood_in<'a>(
+    stood_in: &'a [(PathBuf, PathBuf)],
+    common: &Path,
+    slot: &str,
+) -> Option<&'a Path> {
+    // What: `for (a, b) in list` walks borrowed pairs.
+    // Why:  The first place that is this slot of this repository answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [checkout, selected] of stoodIn) if (basename(selected) === slot && checkout === dirname(common)) return selected;
+    // ```
+    for (checkout, selected) in stood_in {
+        // `Some(..)` wraps a value that is there, so it compares with what `file_name` and `parent` answer.
+        if selected.file_name() == Some(std::ffi::OsStr::new(slot))
+            && Some(checkout.as_path()) == common.parent()
+        {
+            return Some(selected.as_path());
+        }
+    }
+    return None;
+}
+
 /// What:
 ///  Every record this command must settle,
 ///  one repository's home at a time.

@@ -1,6 +1,6 @@
 // What:     Controller tests for a selected file that is replaced on disk (D113), pulled in by `controller_reload.rs`.
 //           They use a real WAV decoder and a hand-made ring buffer whose consumer plays the part of the output callback.
-// Why:      A replaced playing file must keep its place, state, page and volume while its audio, peak and gain follow the new
+// Why:      A replaced playing file must keep its place, state and page while its audio, peak and gain follow the new
 //           file; a paused one keeps its place when the new file has it; a replacement that does not open yet changes
 //           nothing and shows nothing.
 
