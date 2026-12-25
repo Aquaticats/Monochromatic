@@ -1073,6 +1073,25 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
+  Until the add has ended,
+  a Git command typed in the new folder does not run,
+  except the add or removal of that slot and `git worktree list`:
+  one line says what state of the add it met.
+  While a running `git worktree add` holds the slot's claim,
+  the line says the worktree is still being made,
+  by which process and since when,
+  and it is ready when `git worktree add` has ended with 0
+  (`git rev-parse HEAD` answering is no sign of that).
+  When the add was cut off and the commit service holds the claim to settle it,
+  the line says that the commit service is settling it,
+  and what a person can do meanwhile:
+  wait for it to finish,
+  or remove the slot from the main checkout,
+  which makes the try let go.
+  In the folder a failed add left with nobody holding it,
+  the line names `git worktree add` to finish it and `git worktree remove` to remove it,
+  typed from the main checkout.
+  Commands the add itself or the commit service starts run as usual.
   An unfinished add whose clone already stands costs the commands of other worktrees one record read:
   they take no claim,
   open no folder of it and wait for no settle.

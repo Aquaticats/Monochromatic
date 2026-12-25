@@ -307,6 +307,12 @@ pub(super) fn plan_with_real_git(
     // ```
     let a_worktree_command: bool = layout.outcome == GlobalOutcome::Command
         && global_clean[layout.prefix_len].as_encoded_bytes() == b"worktree";
+    // A worktree listing is read-only and is never stopped by a folder refusal.
+    let a_worktree_list: bool = a_worktree_command
+        && matches!(
+            global_clean.get(layout.prefix_len + 1),
+            Some(word) if word.as_encoded_bytes() == b"list"
+        );
     // Explicit repository and worktree paths can name another slot even when the shell is in main.
     // Git resolves relative selections after applying the complete sequence of -C arguments.
     let mut explicit_targets = Vec::new();
@@ -339,6 +345,7 @@ pub(super) fn plan_with_real_git(
             direct_add_destination.as_deref(),
             direct_removal_destination.as_deref(),
             a_worktree_command,
+            a_worktree_list,
         ) {
             Ok(lines) if !lines.is_empty() => Some(lines.concat()),
             Ok(_none) => None,
