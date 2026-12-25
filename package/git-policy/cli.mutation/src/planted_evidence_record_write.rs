@@ -193,7 +193,7 @@ pub fn sync_command_for(path: &Path) -> Command {
 /// ```ts
 /// runSync({ command: 'sync', args: ['--data', '--', path], deadlineMilliseconds: 60_000 })
 /// ```
-fn run_default_sync(
+pub fn run_default_sync(
     path: &Path,
     deadline_milliseconds: u64,
 ) -> Result<(), PlantedEvidenceError> {

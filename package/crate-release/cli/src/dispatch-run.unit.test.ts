@@ -12,10 +12,20 @@ import {
 } from './constants.ts';
 import type { DispatchOptions } from './dispatch-options.ts';
 import { dispatchRelease } from './dispatch-run.ts';
+import { CrateReleaseError } from './error.ts';
 import type {
   ProgramCall,
   ProgramResult,
 } from './run-program.ts';
+import {
+  answered,
+  compared,
+  refAt,
+  refNotFound,
+  standInRunner,
+  type StandInRule,
+  succeeded,
+} from './stand-in-runner.ts';
 
 /**
  Options of the fixture dispatch.
@@ -27,6 +37,7 @@ const options: DispatchOptions = {
   to: '0.6.1',
   note: 'Skip the generated rule sources.',
   dryRun: false,
+  hasGithubRelease: true,
 };
 
 /**
@@ -36,18 +47,6 @@ const requiredInputCount = Object.keys(releaseWorkflowInputs)
   .filter(function isRequired(name) {
     return name !== 'dryRun';
   }).length;
-
-/**
- What the canned `git` answers for each subcommand the origin check runs; every field defaults to the answer of a
- checkout whose default branch origin holds completely.
- */
-type GitReplies = {
-  readonly lsRemote?: ProgramResult;
-  readonly fetch?: ProgramResult;
-  readonly isAncestor?: ProgramResult;
-  readonly revList?: ProgramResult;
-  readonly log?: ProgramResult;
-};
 
 /**
  The program a crate's dispatch gate runs in these tests, which is neither `git` nor `gh`, so its calls are told apart
@@ -70,6 +69,12 @@ const gateCall: ProgramCall = {
 const defaultBranch = 'trunk';
 
 /**
+ Made-up object names: the head of origin's default branch, and an older commit a person or a gate names.
+ */
+const originHead = '1'.repeat(40);
+const named = '2'.repeat(40);
+
+/**
  A finished program with the given status and output.
 
  @param status - exit status
@@ -90,75 +95,171 @@ function finished({
 }
 
 /**
- Answer one `git` call the way a checkout whose default branch origin holds completely would, unless overridden.
+ What a checkout whose default branch origin holds completely, and a repository with nothing released and no release
+ branch, answer to the dispatch.
 
- @param call - the program call
- @param replies - overrides by subcommand
- @returns the canned result
+ @returns the rules, which a test's own rules come before
  */
-function answerGit({
-  call,
-  replies,
-}: {
-  readonly call: ProgramCall;
-  readonly replies: GitReplies;
-}): ProgramResult {
-  /**
-   Canned answers by the subcommand that asks.
-   */
-  const answers: Readonly<Record<string, ProgramResult>> = {
-    'ls-remote': replies.lsRemote ?? finished({
-      stdout: `ref: refs/heads/${defaultBranch}\tHEAD\n0123456789abcdef0123456789abcdef01234567\tHEAD\n`,
-    }),
-    'fetch': replies.fetch ?? finished(),
-    'merge-base': replies.isAncestor ?? finished(),
-    'rev-list': replies.revList ?? finished({ stdout: '1\n' }),
-    'log': replies.log ?? finished({ stdout: 'abc1234\tAdd the thing\n' }),
-  };
-  /**
-   The answer for this call's subcommand.
-   */
-  const answer = answers[call.args[0] ?? ''];
-  if (answer === undefined)
-    throw new Error(`Unexpected git call: ${call.args.join(' ')}`);
-  return answer;
+function usualWorld(): readonly StandInRule[] {
+  return [
+    {
+      when: 'git ls-remote',
+      answers: [finished({ stdout: `ref: refs/heads/${defaultBranch}\tHEAD\n${originHead}\tHEAD\n` })],
+    },
+    {
+      when: 'git fetch',
+      answers: [succeeded()],
+    },
+    {
+      when: 'git merge-base',
+      answers: [succeeded()],
+    },
+    {
+      when: 'git rev-list',
+      answers: [succeeded('1\n')],
+    },
+    {
+      when: 'git log',
+      answers: [succeeded('abc1234\tAdd the thing\n')],
+    },
+    {
+      when: `git rev-parse --verify refs/remotes/origin/${defaultBranch}`,
+      answers: [succeeded(`${originHead}\n`)],
+    },
+    {
+      when: 'git rev-parse --verify HEAD',
+      answers: [succeeded(`${originHead}\n`)],
+    },
+    {
+      when: 'git rev-parse --verify',
+      answers: [succeeded(`${named}\n`)],
+    },
+    {
+      when: 'git status',
+      answers: [succeeded()],
+    },
+    {
+      when: 'gh repo view',
+      answers: [succeeded('o/r\n')],
+    },
+    {
+      when: '/compare/',
+      answers: [compared({ status: 'ahead' })],
+    },
+    {
+      when: 'release-machinery-generation.json',
+      answers: [answered({ generation: 1 })],
+    },
+    {
+      when: 'curl ',
+      answers: [answered({ errors: [{ detail: 'crate `forbidden-strings` does not have a version `0.6.1`' }] })],
+    },
+    {
+      when: 'git/ref/tags/',
+      answers: [refNotFound],
+    },
+    {
+      when: 'git/matching-refs/',
+      answers: [answered([])],
+    },
+    {
+      when: 'git/ref/heads/release/',
+      answers: [refNotFound],
+    },
+    {
+      when: '--method=POST',
+      answers: [succeeded()],
+    },
+  ];
 }
 
 /**
- Run a dispatch against a canned `git` and a canned `gh`.
+ What the canned `git` answers for each call the origin check runs, where it differs from a checkout whose default branch
+ origin holds completely.
+ */
+type GitReplies = {
+  readonly lsRemote?: ProgramResult;
+  readonly fetch?: ProgramResult;
+  readonly isAncestor?: ProgramResult;
+  readonly revList?: ProgramResult;
+  readonly log?: ProgramResult;
+};
+
+/**
+ The rules of the replies a test gives.
+
+ @param git - the replies
+ @returns one rule per reply given
+ */
+function gitRules(git: GitReplies): readonly StandInRule[] {
+  return Object.entries({
+    'git ls-remote': git.lsRemote,
+    'git fetch': git.fetch,
+    'git merge-base': git.isAncestor,
+    'git rev-list': git.revList,
+    'git log': git.log,
+  }).flatMap(function ruleOf([when, answer]) {
+    return answer === undefined ? [] : [{
+      when,
+      answers: [answer],
+    }];
+  });
+}
+
+/**
+ Run a dispatch against canned `git`, `gh` and `curl`.
 
  @param dispatchOptions - options of the run
- @param result - what `gh` prints and exits with
- @param git - overrides of what `git` answers
- @returns the exit status, every call in order, the calls `gh` got and the printed lines
+ @param result - what `gh workflow run` prints and exits with
+ @param gate - what the gate program ends with
+ @param rules - answers that replace the usual ones
+ @param assertSource - stands in for the check of the commit's manifests
+ @returns the exit status, every call, the calls that start the workflow, the gate calls and the printed lines
  */
 async function record({
   dispatchOptions = options,
-  result = { status: 0, stdout: '', stderr: '' },
-  gate = { status: 0, stdout: '', stderr: '' },
+  result = finished(),
+  gate = finished(),
   git = {},
+  rules = [],
+  assertSource,
 }: {
   readonly dispatchOptions?: DispatchOptions;
   readonly result?: ProgramResult;
   readonly gate?: ProgramResult;
   readonly git?: GitReplies;
+  readonly rules?: readonly StandInRule[];
+  readonly assertSource?: (commit: string) => Promise<void>;
 } = {}) {
   const allCalls: ProgramCall[] = [];
   const printed: string[] = [];
+  const stand = standInRunner([
+    ...rules,
+    ...gitRules(git),
+    {
+      when: 'gh workflow run',
+      answers: [result],
+    },
+    {
+      when: `${gateProgram} `,
+      answers: [gate],
+    },
+    ...usualWorld(),
+  ]);
   const status = await dispatchRelease({
     options: dispatchOptions,
+    generation: 1,
+    ...(assertSource === undefined ? {} : { assertSource }),
     run: async function run(call) {
       allCalls.push(call);
-      if (call.program === gateProgram)
-        return gate;
-      return call.program === 'git' ? answerGit({ call, replies: git }) : result;
+      return await stand.run(call);
     },
     print: function print(line) {
       printed.push(line);
     },
   });
-  const calls = allCalls.filter(function isGh(call) {
-    return call.program === 'gh';
+  const calls = allCalls.filter(function startsTheWorkflow(call) {
+    return (call.program === 'gh') && (call.args[0] === 'workflow');
   });
   const gateCalls = allCalls.filter(function isGate(call) {
     return call.program === gateProgram;
@@ -166,10 +267,59 @@ async function record({
   return {
     status,
     allCalls,
+    lines: stand.calls,
     calls,
     gateCalls,
     printed,
   };
+}
+
+/**
+ Run a dispatch that has to be refused by a thrown refusal, and hand back what it said and did.
+
+ @param input - as `record` takes it
+ @returns the message and every call made
+ */
+async function refusal(input: Parameters<typeof record>[0]): Promise<{
+  readonly message: string;
+  readonly lines: readonly string[];
+}> {
+  const lines: string[] = [];
+  const stand = standInRunner([
+    ...(input?.rules ?? []),
+    ...usualWorld(),
+  ]);
+  try {
+    await dispatchRelease({
+      options: input?.dispatchOptions ?? options,
+      generation: 1,
+      run: async function run(call) {
+        lines.push([call.program, ...call.args].join(' '));
+        return await stand.run(call);
+      },
+      print: function ignore() {},
+    });
+  }
+  catch (error) {
+    expect(error).toBeInstanceOf(CrateReleaseError);
+    return {
+      message: (error as Error).message,
+      lines,
+    };
+  }
+  throw new Error('nothing was refused');
+}
+
+/**
+ The calls that change something on GitHub.
+
+ @param lines - every call
+ @returns the writes
+ */
+function writes(lines: readonly string[]): readonly string[] {
+  return lines.filter(function changes(line) {
+    return line.includes('--method=') || line.startsWith('gh workflow');
+  });
 }
 
 await describe({
@@ -199,6 +349,7 @@ await describe({
                   `--raw-field=${releaseWorkflowInputs.crate}=${options.crate}`,
                   `--raw-field=${releaseWorkflowInputs.from}=${options.from}`,
                   `--raw-field=${releaseWorkflowInputs.to}=${options.to}`,
+                  `--raw-field=${releaseWorkflowInputs.commit}=${originHead}`,
                   `--raw-field=${releaseWorkflowInputs.note}=${options.note}`,
                 ],
                 cwd: '/repo',
@@ -215,7 +366,7 @@ await describe({
             expect(result.printed.find(function isGhLine(line) {
               return line.startsWith('$ gh ');
             })).toBe(
-              `$ gh workflow run ${releaseWorkflow} --raw-field=${releaseWorkflowInputs.crate}=${options.crate} --raw-field=${releaseWorkflowInputs.from}=${options.from} --raw-field=${releaseWorkflowInputs.to}=${options.to} '--raw-field=${releaseWorkflowInputs.note}=${options.note}'`,
+              `$ gh workflow run ${releaseWorkflow} --raw-field=${releaseWorkflowInputs.crate}=${options.crate} --raw-field=${releaseWorkflowInputs.from}=${options.from} --raw-field=${releaseWorkflowInputs.to}=${options.to} --raw-field=${releaseWorkflowInputs.commit}=${originHead} '--raw-field=${releaseWorkflowInputs.note}=${options.note}'`,
             );
           },
         }),
@@ -273,14 +424,17 @@ await describe({
                 const result = await record();
                 expect(result.status).toBe(0);
                 expect(result.calls).toHaveLength(1);
-                expect(result.allCalls.map(function programAndSubcommand(call) {
-                  return `${call.program} ${call.args[0]}`;
+                expect(result.allCalls.filter(function isGit(call) {
+                  return call.program === 'git';
+                }).map(function subcommandOf(call) {
+                  return call.args[0];
                 })).toEqual([
-                  'git ls-remote',
-                  'git fetch',
-                  'git merge-base',
-                  'gh workflow',
+                  'ls-remote',
+                  'fetch',
+                  'merge-base',
+                  'rev-parse',
                 ]);
+                expect(result.allCalls.at(-1)?.args[0]).toBe('workflow');
                 expect(result.allCalls.every(function inRoot(call) {
                   return call.cwd === options.root;
                 })).toBe(true);
@@ -555,11 +709,17 @@ await describe({
                  */
                 const streamed: ProgramCall[] = [];
                 const printed: string[] = [];
+                const stand = standInRunner([
+                  {
+                    when: 'gh workflow run',
+                    answers: [succeeded()],
+                  },
+                  ...usualWorld(),
+                ]);
                 const status = await dispatchRelease({
                   options: { ...options, dispatchGate: gateCall },
-                  run: async function run(call) {
-                    return call.program === 'git' ? answerGit({ call, replies: {} }) : { status: 0, stdout: '', stderr: '' };
-                  },
+                  generation: 1,
+                  run: stand.run,
                   runGate: async function runGate(call) {
                     streamed.push(call);
                     return { status: 0, stdout: '', stderr: '' };
@@ -571,6 +731,65 @@ await describe({
                 expect(status).toBe(0);
                 expect(streamed).toEqual([gateCall]);
                 expect(printed.at(-1)).toContain('RELEASE STARTED');
+              },
+            }),
+            it({
+              name: 'refuses before the gate when the checkout is not at the commit released, because the gate would test another source',
+              fn: async () => {
+                const result = await record({
+                  dispatchOptions: { ...options, commit: named, dispatchGate: gateCall },
+                });
+                expect(result.status).toBe(failureExitCode);
+                expect(result.gateCalls).toHaveLength(0);
+                expect(writes(result.lines)).toEqual([]);
+                const text = result.printed.join('\n');
+                expect(text).toContain(originHead);
+                expect(text).toContain(`git switch --detach ${named}`);
+              },
+            }),
+            it({
+              name: 'refuses before the gate when the checkout holds uncommitted changes to tracked files',
+              fn: async () => {
+                const result = await record({
+                  dispatchOptions: { ...options, dispatchGate: gateCall },
+                  rules: [{
+                    when: 'git status',
+                    answers: [succeeded(' M package/forbidden-strings/cli/src/main.rs\n')],
+                  }],
+                });
+                expect(result.status).toBe(failureExitCode);
+                expect(result.gateCalls).toHaveLength(0);
+                expect(result.printed.join('\n')).toContain('package/forbidden-strings/cli/src/main.rs');
+              },
+            }),
+            it({
+              name: 'refuses after the gate when the checkout moved while it ran',
+              fn: async () => {
+                const result = await record({
+                  dispatchOptions: { ...options, dispatchGate: gateCall },
+                  rules: [{
+                    when: 'git rev-parse --verify HEAD',
+                    answers: [
+                      succeeded(`${originHead}\n`),
+                      succeeded(`${named}\n`),
+                    ],
+                  }],
+                });
+                expect(result.status).toBe(failureExitCode);
+                expect(result.gateCalls).toHaveLength(1);
+                expect(writes(result.lines)).toEqual([]);
+              },
+            }),
+            it({
+              name: 'asks nothing about the checkout for an alpha, whose gate does not run',
+              fn: async () => {
+                const result = await record({
+                  dispatchOptions: { ...options, commit: named, to: '0.6.1-alpha.11', dispatchGate: gateCall },
+                });
+                expect(result.status).toBe(0);
+                expect(result.lines.filter(function asksStatus(line) {
+                  return line.startsWith('git status') || line.startsWith('git rev-parse --verify HEAD');
+                })).toEqual([]);
               },
             }),
             it({
@@ -586,6 +805,138 @@ await describe({
         }),
 
         //endregion The crate's own release gate
+
+        //region The commit released
+
+        describe({
+          name: 'the commit released',
+          children: [
+            it({
+              name: 'is the head of the default branch at the dispatch, fixed then as a commit',
+              fn: async () => {
+                const result = await record();
+                expect(result.calls[0]?.args).toContain(`--raw-field=${releaseWorkflowInputs.commit}=${originHead}`);
+              },
+            }),
+            it({
+              name: 'is the one named, although the local default branch holds commits origin lacks and origin moved on in the crate',
+              fn: async () => {
+                const result = await record({
+                  dispatchOptions: { ...options, commit: 'abc1234' },
+                  git: { isAncestor: finished({ status: 1 }) },
+                  rules: [{
+                    when: `compare/${named}...${originHead}`,
+                    answers: [compared({
+                      status: 'ahead',
+                      files: ['package/forbidden-strings/cli/Cargo.toml', 'package/forbidden-strings/cli/src/main.rs'],
+                    })],
+                  }],
+                });
+                expect(result.status).toBe(0);
+                expect(result.lines).toContain('git rev-parse --verify abc1234^{commit}');
+                expect(result.calls[0]?.args).toContain(`--raw-field=${releaseWorkflowInputs.commit}=${named}`);
+              },
+            }),
+            it({
+              name: 'gets the branch release/<crate>-<version> before the workflow is started',
+              fn: async () => {
+                const result = await record({ dispatchOptions: { ...options, commit: named } });
+                expect(writes(result.lines)[0]).toBe(
+                  `gh api repos/o/r/git/refs --method=POST --raw-field=ref=refs/heads/release/forbidden-strings-0.6.1 --raw-field=sha=${named}`,
+                );
+                expect(writes(result.lines)[1]).toContain('gh workflow run');
+              },
+            }),
+            it({
+              name: 'gets the branches of a dry run and no release branch in a dry run',
+              fn: async () => {
+                const result = await record({ dispatchOptions: { ...options, commit: named, dryRun: true } });
+                expect(writes(result.lines).join('\n')).toContain('refs/heads/release/dry-run-forbidden-strings-0.6.1');
+                expect(writes(result.lines).join('\n')).toContain('refs/heads/release/dry-run-target-forbidden-strings-0.6.1');
+                expect(writes(result.lines).join('\n')).not.toContain('refs/heads/release/forbidden-strings-0.6.1');
+              },
+            }),
+            it({
+              name: 'is refused when the default branch does not hold it, and nothing is made or started',
+              fn: async () => {
+                const { message, lines } = await refusal({
+                  dispatchOptions: { ...options, commit: named },
+                  rules: [{
+                    when: '/compare/',
+                    answers: [compared({ status: 'diverged' })],
+                  }],
+                });
+                expect(message).toContain(`${named} is not on ${defaultBranch}`);
+                expect(writes(lines)).toEqual([]);
+              },
+            }),
+            it({
+              name: 'is refused when the checkout holds no such commit',
+              fn: async () => {
+                const result = await record({
+                  dispatchOptions: { ...options, commit: 'nope' },
+                  rules: [{
+                    when: 'git rev-parse --verify nope',
+                    answers: [finished({ status: 128, stderr: 'fatal: Needed a single revision' })],
+                  }],
+                });
+                expect(result.status).toBe(failureExitCode);
+                expect(result.calls).toHaveLength(0);
+                expect(result.printed.join('\n')).toContain('no commit nope');
+              },
+            }),
+            it({
+              name: 'is refused for a version released already, before the gate runs and before anything is made',
+              fn: async () => {
+                const { message, lines } = await refusal({
+                  dispatchOptions: { ...options, dispatchGate: gateCall },
+                  rules: [{
+                    when: 'git/ref/tags/',
+                    answers: [refAt(named)],
+                  }],
+                });
+                expect(message).toContain('forbidden-strings-v0.6.1');
+                expect(lines.some(function ranTheGate(line) {
+                  return line.startsWith(gateProgram);
+                })).toBe(false);
+                expect(writes(lines)).toEqual([]);
+              },
+            }),
+            it({
+              name: 'has its manifests checked as it holds them, not as the checkout does',
+              fn: async () => {
+                const checked: string[] = [];
+                await record({
+                  dispatchOptions: { ...options, commit: named },
+                  assertSource: async (commit) => {
+                    checked.push(commit);
+                  },
+                });
+                expect(checked).toEqual([named]);
+              },
+            }),
+            it({
+              name: 'is dispatched on the branch --ref names and has to be on it',
+              fn: async () => {
+                const result = await record({
+                  dispatchOptions: { ...options, dryRun: true, ref: 'feat/release-steps' },
+                  rules: [{
+                    when: 'git rev-parse --verify refs/remotes/origin/feat/release-steps',
+                    answers: [succeeded(`${originHead}\n`)],
+                  }],
+                });
+                expect(result.status).toBe(0);
+                expect(result.lines.join('\n')).toContain('refs/heads/feat/release-steps:refs/remotes/origin/feat/release-steps');
+                expect(result.calls[0]?.args).toContain('--ref=feat/release-steps');
+                expect(result.lines.filter(function asksContainment(line) {
+                  return line.startsWith('git merge-base');
+                })).toEqual([]);
+              },
+            }),
+          ],
+        }),
+
+        //endregion The commit released
 
         ...adversarialLines.map(function noteCase(note) {
           return it({

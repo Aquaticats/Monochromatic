@@ -158,6 +158,20 @@ and it rewrites store directories other sessions resolve through.
 After the repair,
 `mise run //package/ssg/aquati.cat:test:unit` exited 0 with 31 passing suite lines across the twenty test files.
 
+## Every checkout gets entries of its own, and they stay
+
+The same overrides give each checkout path its own graph hash,
+so a package version under `links/` collects one entry for every checkout that ever installed it,
+most of them leading into folders that are gone.
+How many there are,
+how to tell that one is dead,
+and what would end the growth:
+[a `link:` override gives every checkout its own store entries](pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md).
+
+A sandboxed Pants step is linked to the entries the checkout's own install links
+([the sandbox setup](../../package/monorepo-task/pants-build/README.md#the-sandbox-setup)),
+so it takes neither another checkout's entry nor a dangling one of a folder that is gone.
+
 ## Limits
 
 - The store link directory is machine-global state,
