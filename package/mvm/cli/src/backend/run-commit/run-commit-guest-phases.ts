@@ -169,7 +169,12 @@ export async function runRunCommitGuestPhases({
       lost: true,
     };
   }
-  // Red without the repair: a failed setup falls through and saves a template.
+  if (setup.code !== 0) {
+    return {
+      code: setup.code,
+      lost: false,
+    };
+  }
   if ((!templatePresent) && (!interrupted.flag)) {
     try {
       await port.createTemplate({
@@ -196,7 +201,6 @@ export async function runRunCommitGuestPhases({
     signal,
   },);
   if (ran.kind === 'connection-lost') {
-    lost.happened = true;
     rl.error(`the connection to the machine was lost (${ran.detail}), so no template is saved from this run`,);
   }
   if (lost.happened || interrupted.flag) {
