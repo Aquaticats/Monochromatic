@@ -1986,3 +1986,26 @@ taken with the owner's veto open:
 
 How it is built:
 [the package tests check](../../package/monorepo-task/core-exec/README.md#the-package-tests-check).
+
+## Amended on 2026-12-24: every Rust crate's tests
+
+Status:
+unapproved and non-final;
+**Written by Claude**.
+The owner accepted none of the choices under this heading.
+
+The owner's words of 2026-12-24 under "Amended on 2026-12-24:
+every TypeScript package's unit tests" widen the tests the push checks run.
+Read for Rust,
+taken with the owner's veto open:
+
+- A push tests every Rust crate it can have changed,
+  by the crate's own `test` target,
+  found from its `BUILD` file and never from a list of crates to include.
+- A crate another check already tests is left to that check.
+- The daily run tests every crate,
+  as it starts every Linux check over the whole tree.
+
+How it is built,
+what it measured and what a cache would cost:
+[the Rust tests check](../../package/monorepo-task/core-exec/README.md#the-rust-tests-check).
