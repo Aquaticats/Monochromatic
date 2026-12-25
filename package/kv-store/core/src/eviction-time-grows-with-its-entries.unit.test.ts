@@ -1,0 +1,226 @@
+/**
+ Time to fill and evict a key-value store grows with its entries, not with its
+ square.
+
+ Both store variants track LRU order, so every write to a full cache drops its
+ oldest entry. Each timing fills one store at two cache sizes in turns on this
+ thread's processor time and checks the ratio of the two, never an absolute
+ time. Work in proportion to the calls measures near 2 and work in proportion
+ to their square near 4.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  expectLinearTimeGrowth,
+  expectLinearTimeGrowthAsync,
+  type TwoSizeMeasurement,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+
+import {
+  createStore,
+  createSyncStore,
+  type Store,
+} from '../dist/final/node/index.mjs';
+
+//region Bound
+
+/**
+ Time ratio per doubling that separates the two growths. The bound is the
+ repository's usual one; the spread measured on a rented machine goes here
+ once it has run.
+ */
+const MAX_GROWTH_PER_DOUBLING = 3;
+
+/**
+ Calls made for each cache entry, so the cache fills and then evicts for every
+ call after the first pass.
+ */
+const CALLS_PER_ENTRY = 2;
+
+//endregion Bound
+
+/**
+ Prints what one shape measured, so a passing run shows how far the ratio
+ stands from the bound.
+
+ @param shape - What the shape is
+
+ @param measurement - Timings of its two sizes
+ */
+function printMeasurement({
+  shape,
+  measurement: {
+    base,
+    doubled,
+    ratio,
+  },
+}: {
+  readonly shape: string;
+  readonly measurement: TwoSizeMeasurement;
+},): void {
+  console.log(
+    `${shape}: size ${String(base.size,)} best ${base.bestMs.toFixed(1,)} ms, size ${
+      String(doubled.size,)
+    } best ${doubled.bestMs.toFixed(1,)} ms, ratio ${ratio.toFixed(2,)}`,
+  );
+}
+
+/**
+ Keys of one size, made once so their creation does not land on a timed call.
+
+ @param entries - Cache capacity the keys fill and then overflow
+
+ @returns Distinct keys, twice the cache capacity
+ */
+function keysOfSize(entries: number,): readonly string[] {
+  return Array.from(
+    { length: entries * CALLS_PER_ENTRY, },
+    function keyAt(_unused, index,) {
+      return `key-${String(index,)}`;
+    },
+  );
+}
+
+await describe({
+  name: createSyncStore.name,
+  concurrency: 1,
+  children: [
+    it({
+      name: 'fills and evicts a full synchronous cache in time that grows with its entries',
+      fn: async () => {
+        // Twice as many distinct writes as the cache holds: the first half
+        // fills it and every write of the second half evicts the least
+        // recently used entry. Looking through the tracked keys for the oldest
+        // one on each write would take the square of the entries.
+        /**
+         Keys by size, made once.
+         */
+        const keysBySize = new Map<number, readonly string[]>();
+        /**
+         Timings of the two sizes.
+         */
+        const measurement = expectLinearTimeGrowth({
+          grow: (entries,) => {
+            /**
+             Keys of this size, made on the first round that asks.
+             */
+            const keys = keysBySize.get(entries,) ?? keysOfSize(entries,);
+            keysBySize.set(
+              entries,
+              keys,
+            );
+            return {
+              store: createSyncStore({
+                storeId: 'sync-eviction-growth',
+                eviction: [{
+                  policy: 'lru',
+                  maxSize: entries,
+                },],
+              },),
+              keys,
+              entries,
+            };
+          },
+          run: ({
+            store,
+            keys,
+            entries,
+          },) => {
+            for (const key of keys)
+              store.set(
+                key,
+                1,
+              );
+            expect(store.size,).toBe(entries,);
+          },
+          size: 2_000,
+          maxRatio: MAX_GROWTH_PER_DOUBLING,
+        },);
+        printMeasurement({
+          shape: 'sync fill and evict',
+          measurement,
+        },);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: createStore.name,
+  concurrency: 1,
+  children: [
+    it({
+      name: 'fills and evicts a full asynchronous cache in time that grows with its entries',
+      fn: async () => {
+        // The asynchronous twin writes every entry through awaited backend
+        // calls: the same full cache that evicts on every later write.
+        /**
+         Keys by size, made once.
+         */
+        const keysBySize = new Map<number, readonly string[]>();
+        /**
+         Timings of the two sizes.
+         */
+        const measurement = await expectLinearTimeGrowthAsync({
+          grow: async (entries,) => {
+            /**
+             Keys of this size, made on the first round that asks.
+             */
+            const keys = keysBySize.get(entries,) ?? keysOfSize(entries,);
+            keysBySize.set(
+              entries,
+              keys,
+            );
+            /**
+             In-memory backend the store writes to.
+             */
+            const backend = new Map<string, string>();
+            /**
+             Store at this size; creating one is setup, not the work being
+             timed.
+             */
+            const store: Store = await createStore({
+              storeId: 'async-eviction-growth',
+              backends: [backend,],
+              eviction: [{
+                policy: 'lru',
+                maxSize: entries,
+              },],
+            },);
+            return {
+              store,
+              backend,
+              keys,
+              entries,
+            };
+          },
+          run: async ({
+            store,
+            backend,
+            keys,
+            entries,
+          },) => {
+            for (const key of keys)
+              await store.set(
+                key,
+                1,
+              );
+            expect(backend.size,).toBe(entries,);
+          },
+          size: 1_000,
+          maxRatio: MAX_GROWTH_PER_DOUBLING,
+        },);
+        printMeasurement({
+          shape: 'async fill and evict',
+          measurement,
+        },);
+      },
+    },),
+  ],
+},);
