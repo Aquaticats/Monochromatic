@@ -26,6 +26,26 @@ const MISSING_BUNDLE_PATH = join(
   'missing-bundle.mjs',
 );
 
+/**
+ Reads what reading the missing bundle throws.
+
+ @returns the thrown value, or nothing when it did not throw
+
+ @example
+ ```ts
+ await missingBundleError();
+ ```
+ */
+async function missingBundleError(): Promise<unknown> {
+  try {
+    await bundleAsGlobalAssignment({ bundlePath: MISSING_BUNDLE_PATH, },);
+  }
+  catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
 await describe({
   name: '',
   children: [
@@ -35,13 +55,7 @@ await describe({
         /**
          Error thrown when the bundle is missing.
          */
-        let caught: unknown;
-        try {
-          await bundleAsGlobalAssignment({ bundlePath: MISSING_BUNDLE_PATH, },);
-        }
-        catch (error) {
-          caught = error;
-        }
+        const caught = await missingBundleError();
         expect(caught,).toBeInstanceOf(Error,);
         /**
          What the harness says about the missing bundle.
