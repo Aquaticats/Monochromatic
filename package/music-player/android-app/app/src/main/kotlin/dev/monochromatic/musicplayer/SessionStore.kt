@@ -1,6 +1,5 @@
-// Android persistence boundary for the pure Session model. New writes hold the
-// playback-mode key and drop the former volume key. Former shuffle and repeat keys
-// are read only for migration.
+// Android persistence boundary for the pure Session model. New writes contain one
+// playback-mode key. Former shuffle and repeat keys are read only for migration.
 
 // What:     `package ...musicplayer` places this Android-specific object beside the
 //           service that calls it.
@@ -252,9 +251,6 @@ object SessionStore {
 
     /** Key of the time the stored place was written, in nanoseconds since 1970. */
     private const val KEY_PLACE_WRITTEN_AT: String = "place_written_at"
-
-    /** Former volume key, removed on save because D43 removed the in-app control. */
-    private const val LEGACY_KEY_VOLUME: String = "volume"
 
     /** Current single playback-mode key. */
     private const val KEY_PLAYBACK_MODE: String = "playback_mode"
@@ -818,8 +814,8 @@ object SessionStore {
     }
 
     /**
-     * What:     Stores the playback mode and drops the former volume key, and nothing else. `copy(...)` makes a
-     *           record with some fields changed; `?.` acts only on a value that is not null.
+     * What:     Stores the playback mode and nothing else. `copy(...)` makes a record with some fields changed;
+     *           `?.` acts only on a value that is not null.
      * Why:      While a song opened from outside is showing, the saved track and position must stay those of
      *           the person's own folder (decision D171). A save still waiting for its writer is given the new
      *           settings, so it does not bring back old ones.
@@ -839,7 +835,6 @@ object SessionStore {
             }
             prefs(context.applicationContext).edit {
                 putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
-                remove(LEGACY_KEY_VOLUME)
             }
         } finally {
             saveLock.unlock()
@@ -1131,7 +1126,6 @@ object SessionStore {
                 }
             }
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
-            remove(LEGACY_KEY_VOLUME)
             remove(LEGACY_KEY_SHUFFLE)
             remove(LEGACY_KEY_REPEAT)
         }
