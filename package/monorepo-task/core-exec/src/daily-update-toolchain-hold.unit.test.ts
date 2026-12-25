@@ -16,6 +16,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  GITHUB_CHECK_IDS,
   dailyUpdateGroups,
   type DailyUpdateEffects,
   type CommandOutcome,
@@ -412,8 +413,9 @@ await describe({
         // The night is not a failure: nothing is counted failed and the exit status is the clean one.
         expect(result.exitCode,).toBe(0,);
         expect(result.reports.filter((report,) => report.outcome === 'failed',),).toEqual([],);
-        // The report of GitHub's checks is read, which a night that failed would not have reached.
-        expect(night.world.apiCalls.length,).toBeGreaterThan(0,);
+        // The commit waits for GitHub's checks, whose results a later night reads.
+        expect(night.world.checkState.kind === 'present' ? night.world.checkState.waiting.map(entry => entry.check) : [],)
+          .toEqual([...GITHUB_CHECK_IDS,],);
       },
     },),
     //endregion The night that lands
@@ -646,8 +648,9 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(night.world.notifications,).toEqual([],);
         expect(callsOf(night,),).toEqual([],);
-        // GitHub's checks are still read.
-        expect(night.world.apiCalls.length,).toBeGreaterThan(0,);
+        // The commit still waits for GitHub's checks.
+        expect(night.world.checkState.kind === 'present' ? night.world.checkState.waiting.map(entry => entry.check) : [],)
+          .toEqual([...GITHUB_CHECK_IDS,],);
       },
     },),
     //endregion The nights nothing was held

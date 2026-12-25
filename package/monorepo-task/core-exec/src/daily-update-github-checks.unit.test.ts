@@ -205,8 +205,8 @@ async function night({
   },);
   world.history
     .set(
-      BEFORE,
-      new Map([[`${BROKEN}/Cargo.lock`, cargoLock('5.19.0',),],],),
+    BEFORE,
+    new Map([[`${BROKEN}/Cargo.lock`, cargoLock('5.19.0',),],],),
     );
   // Built once, because two of its commands carry the instant the plan was built.
   const groups = dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },);
@@ -247,7 +247,8 @@ await describe({
         expect(bodies.length,).toBe(1,);
         expect(bodies[0],).toContain(BROKEN,);
         expect(bodies[0],).not.toContain(OLD_RED,);
-        expect(bodies[0],).toContain(`passed the package at \`${BEFORE}\` and found it red at \`${UPDATED}\``,);
+        expect(bodies[0],).toContain(`passed the package at \`${BEFORE}\``,);
+        expect(bodies[0],).toContain(`found it red at \`${UPDATED}\``,);
         expect(bodies[0],).toContain('`zbus` 5.19.0 to 6.2.1',);
         expect(bodies[0],).toContain('clippy ended with status 101',);
         expect(bodies[0],).toContain(rerunCommand({ check: 'rust-lint', package: BROKEN, },),);
@@ -278,7 +279,7 @@ await describe({
         const { world, } = await night({
           runs: [],
           checkState: { kind: 'missing', },
-          edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': '{"tools":{}}', }, },
+          edits: { 'launcher exec -- cargo-shadow update': { [`${BROKEN}/Cargo.lock`]: cargoLock('7.0.0',), }, },
         },);
         expect(world.commits.length,).toBeGreaterThan(0,);
         expect(waitingOf(world.checkState,),).toEqual(GITHUB_CHECK_IDS.map(check => ({
@@ -592,8 +593,13 @@ await describe({
           },],
         };
         for (const state of [WAITING, narrowed,]) {
-          if (state.kind === 'present')
-            expect(decodeCheckState(encodeCheckState(state,),),).toEqual(state,);
+          if (state.kind === 'present') {
+            /**
+             The text the state is written as.
+             */
+            const written = encodeCheckState(state,);
+            expect(decodeCheckState(written,),).toEqual(state,);
+          }
         }
         for (const other of [
           '{"failedPackages":[],"lastFullRustPassAt":"x"}',

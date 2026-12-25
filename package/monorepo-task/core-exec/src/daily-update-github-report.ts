@@ -63,6 +63,43 @@ export const NO_CHECK_REPORT: CheckReport = {
 const SHORT_COMMIT_LENGTH = 11;
 
 /**
+ A reader of one run's records that reads each run at most once, so two entries never read one run's jobs twice.
+
+ @param checkEffects - the outside world of the report
+
+ @returns the reader
+
+ @example
+ ```ts
+ const recordsOf = recordsReaderOf({ checkEffects, },);
+ ```
+ */
+function recordsReaderOf({
+  checkEffects,
+}: {
+  readonly checkEffects: CheckEffects;
+},): RecordsOfRun {
+  /**
+   Each run's records as they are read, by the run's identifier.
+   */
+  const read = new Map<number, ReturnType<RecordsOfRun>>();
+  return async function recordsOfRun(run: PushCheckRun,): ReturnType<RecordsOfRun> {
+    /**
+     The read an earlier entry asked for, or this one.
+     */
+    const records = read.get(run.id,) ?? readRunRecords({
+      checkEffects,
+      run,
+    },);
+    read.set(
+      run.id,
+      records,
+    );
+    return await records;
+  };
+}
+
+/**
  Judges everything that waits, over one reading of the push runs.
 
  @param checkEffects - the outside world of the report
@@ -94,26 +131,9 @@ async function judgeAll({
      */
     const runs = await listPushRuns({ checkEffects, },);
     /**
-     Each run's records as they are read, so no run's jobs are read twice.
+     Reads one run's records at most once.
      */
-    const read = new Map<number, ReturnType<RecordsOfRun>>();
-    /**
-     Reads one run's records once.
-     */
-    const recordsOf: RecordsOfRun = async function recordsOfRun(run: PushCheckRun,) {
-      /**
-       The read an earlier entry asked for, or this one.
-       */
-      const records = read.get(run.id,) ?? readRunRecords({
-        checkEffects,
-        run,
-      },);
-      read.set(
-        run.id,
-        records,
-      );
-      return await records;
-    };
+    const recordsOf = recordsReaderOf({ checkEffects, },);
     return await Promise.all(waiting.map(async function judge(entry: Waiting,): Promise<Judged> {
       return await judgeWaiting({
         checkEffects,
@@ -149,6 +169,9 @@ async function judgeAll({
  ```
  */
 function noticeLine(judged: Judged,): string {
+  /**
+   The check and the update's commits.
+   */
   const {
     check,
     commits,

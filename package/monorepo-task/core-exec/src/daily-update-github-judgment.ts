@@ -105,6 +105,9 @@ async function baselineOf({
       descendant: before,
     },)))
       continue;
+    /**
+     What the push's job says of the check.
+     */
     // oxlint-disable-next-line eslint/no-await-in-loop -- the same walk.
     const record = (await recordsOf(run,)).get(check,);
     if (record !== undefined) {
@@ -200,6 +203,9 @@ async function judgeOverRuns({
   readonly recordsOf: RecordsOfRun;
   readonly problems: string[];
 },): Promise<Judged> {
+  /**
+   The entry's check, the commit before and the update's commits.
+   */
   const {
     check,
     before,
@@ -308,7 +314,8 @@ async function judgeOverRuns({
     };
   }
   return walk.pending
-    .length === 0
+    .length
+    === 0
     ? {
       waiting,
       broken,

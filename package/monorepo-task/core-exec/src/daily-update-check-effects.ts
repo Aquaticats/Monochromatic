@@ -352,7 +352,7 @@ export function realCheckEffects(repository: string,): CheckEffects {
     commitsBetween: function commitsBetween({
       from,
       to,
-    },) {
+    },): ReturnType<CheckEffects['commitsBetween']> {
       return readCommitsBetween({
         repository,
         from,
