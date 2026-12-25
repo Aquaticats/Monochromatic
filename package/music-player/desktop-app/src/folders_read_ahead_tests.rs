@@ -4,9 +4,9 @@
 // ```ts
 // // folders_read_ahead.test.ts
 // ```
-use super::{AsksFolders, FoldersReadAhead, HowFoldersAreAsked};
+use super::{AsksFolders, FoldersReadAhead, HowFoldersAreAsked, Waited};
 use crate::folder_listing::{FolderRead, ScannedFolder};
-use crate::scan_stream::{BatchListener, scan_streaming};
+use crate::scan_stream::{BatchListener, LATER_BATCH_AFTER, scan_streaming};
 use crate::what_is_heard_goes_first::HeardFirst;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -90,30 +90,37 @@ fn drive_of(wide: &[usize]) -> Arc<DriveInMemory> {
     return Arc::new(DriveInMemory { folders, counted: Mutex::new(Counted::default()) });
 }
 
-/// A drive in memory whose folder `held` is answered only once `release` is called.
+/// A drive in memory whose held folders are answered only once `release` is called for them,
+/// one call for each folder,
+/// in the order they were named.
 struct DriveWithAHeldFolder {
     /// The tree.
     tree: Arc<DriveInMemory>,
-    /// The folder held back.
-    held: PathBuf,
-    /// Set by `release`,
+    /// The folders held back.
+    held: Vec<PathBuf>,
+    /// How many of them `release` has let go,
     /// and the bell that says so.
-    released: (Mutex<bool>, std::sync::Condvar),
+    released: (Mutex<usize>, std::sync::Condvar),
 }
 
 impl DriveWithAHeldFolder {
     /// Hold the folder `held` of the tree of `wide`.
     fn new(wide: &[usize], held: &str) -> Arc<DriveWithAHeldFolder> {
+        return DriveWithAHeldFolder::holding(wide, &[held]);
+    }
+
+    /// Hold every folder of `held`.
+    fn holding(wide: &[usize], held: &[&str]) -> Arc<DriveWithAHeldFolder> {
         return Arc::new(DriveWithAHeldFolder {
             tree: drive_of(wide),
-            held: PathBuf::from(held),
-            released: (Mutex::new(false), std::sync::Condvar::new()),
+            held: held.iter().map(PathBuf::from).collect(),
+            released: (Mutex::new(0), std::sync::Condvar::new()),
         });
     }
 
-    /// Answer the held folder.
+    /// Answer the next held folder.
     fn release(&self) {
-        *self.released.0.lock().expect("the sign is not poisoned") = true;
+        *self.released.0.lock().expect("the sign is not poisoned") += 1;
         self.released.1.notify_all();
     }
 
@@ -126,9 +133,9 @@ impl DriveWithAHeldFolder {
 impl AsksFolders for DriveWithAHeldFolder {
     fn ask(&self, folder: &Path, opened: &Path) -> FolderRead {
         let read: FolderRead = self.tree.ask(folder, opened);
-        if folder == self.held {
+        if let Some(place) = self.held.iter().position(|held| return held == folder) {
             let released = self.released.0.lock().expect("the sign is not poisoned");
-            drop(self.released.1.wait_while(released, |done| return !*done).expect("the sign is not poisoned"));
+            drop(self.released.1.wait_while(released, |let_go| return *let_go <= place).expect("the sign is not poisoned"));
         }
         return read;
     }
@@ -140,6 +147,8 @@ struct OnTheHeldDrive {
     drive: Arc<DriveWithAHeldFolder>,
     abandoned: Arc<AtomicBool>,
     heard: Arc<HeardFirst>,
+    /// Each batch the walk has reported.
+    batches: Arc<Mutex<Vec<Vec<PathBuf>>>>,
 }
 
 impl BatchListener for OnTheHeldDrive {
@@ -152,7 +161,20 @@ impl BatchListener for OnTheHeldDrive {
         };
     }
 
-    fn on_batch(&mut self, _batch: &[PathBuf]) {}
+    fn on_batch(&mut self, batch: &[PathBuf]) {
+        self.batches.lock().expect("the batches are not poisoned").push(batch.to_vec());
+    }
+
+    /// Kept also when it is empty.
+    fn on_walk_waits(&mut self, batch: &[PathBuf]) {
+        self.batches.lock().expect("the batches are not poisoned").push(batch.to_vec());
+    }
+}
+
+/// The rows of every batch reported so far,
+/// in the order they were reported.
+fn rows_reported(batches: &Mutex<Vec<Vec<PathBuf>>>) -> Vec<PathBuf> {
+    return batches.lock().expect("the batches are not poisoned").concat();
 }
 
 /// Walk on a thread;
@@ -181,6 +203,7 @@ fn a_silent_folder_holds_up_no_other_folder() {
         drive: drive.clone(),
         abandoned: Arc::new(AtomicBool::new(false)),
         heard: Arc::new(HeardFirst::default()),
+        batches: Arc::default(),
     };
     let answer = walk_on_a_thread(listener);
     // All but the three folders below the silent one.
@@ -200,6 +223,7 @@ fn a_closed_folder_is_asked_nothing_more_and_leaves_no_asker() {
         drive: drive.clone(),
         abandoned: abandoned.clone(),
         heard: Arc::new(HeardFirst::default()),
+        batches: Arc::default(),
     };
     let answer = walk_on_a_thread(listener);
     wait_until("the silent folder is asked", || return drive.asked() == 1);
@@ -219,6 +243,7 @@ fn nothing_is_read_ahead_while_what_is_heard_goes_first() {
         drive: drive.clone(),
         abandoned: Arc::new(AtomicBool::new(false)),
         heard: heard.clone(),
+        batches: Arc::default(),
     };
     let answer = walk_on_a_thread(listener);
     let most = || return drive.tree.counted.lock().expect("the counts are not poisoned").most_at_once;
@@ -230,6 +255,105 @@ fn nothing_is_read_ahead_while_what_is_heard_goes_first() {
     let found: Vec<PathBuf> = answer.recv_timeout(Duration::from_secs(60)).expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
     assert_eq!(most(), 1, "one folder at a time while a click waits");
+}
+
+/// Walk a tree of `wide` whose held folders do not answer,
+/// wait until `rows` rows are listed,
+/// then answer the next held folder.
+/// Returns the walk's answer and the batches,
+/// so the caller goes on holding the rest.
+fn walk_until_listed(
+    drive: &Arc<DriveWithAHeldFolder>,
+) -> (std::sync::mpsc::Receiver<Vec<PathBuf>>, Arc<Mutex<Vec<Vec<PathBuf>>>>) {
+    let batches: Arc<Mutex<Vec<Vec<PathBuf>>>> = Arc::default();
+    let listener = OnTheHeldDrive {
+        drive: drive.clone(),
+        abandoned: Arc::new(AtomicBool::new(false)),
+        heard: Arc::new(HeardFirst::default()),
+        batches: batches.clone(),
+    };
+    return (walk_on_a_thread(listener), batches);
+}
+
+#[test]
+fn songs_found_before_a_folder_that_does_not_answer_are_listed() {
+    // The folders before the held one answer at once, well before a first batch is due.
+    let drive = DriveWithAHeldFolder::new(&[4], "/in-memory/0002");
+    let (answer, batches) = walk_until_listed(&drive);
+    let all: Vec<PathBuf> = rows_in_walk_order(&drive.tree);
+    // The root and the two folders before the held one.
+    wait_until("the songs before the held folder are listed", || return rows_reported(&batches).len() == 3);
+    assert_eq!(rows_reported(&batches), all[..3]);
+    drive.release();
+    let found: Vec<PathBuf> = answer.recv_timeout(Duration::from_secs(10)).expect("the walk ends");
+    assert_eq!(found, all);
+    assert_eq!(rows_reported(&batches), all, "every row is reported once, in walk order");
+}
+
+#[test]
+fn songs_found_after_a_batch_are_listed_while_a_later_folder_does_not_answer() {
+    let drive = DriveWithAHeldFolder::holding(&[8], &["/in-memory/0004", "/in-memory/0006"]);
+    let (answer, batches) = walk_until_listed(&drive);
+    let all: Vec<PathBuf> = rows_in_walk_order(&drive.tree);
+    // The root and the four folders before the first held one.
+    wait_until("the songs before the first held folder are listed", || return rows_reported(&batches).len() == 5);
+    drive.release();
+    // Two more songs, fewer than are listed, so their arrival alone reports no batch.
+    wait_until("the songs before the second held folder are listed", || return rows_reported(&batches).len() == 7);
+    assert_eq!(rows_reported(&batches), all[..7]);
+    drive.release();
+    let found: Vec<PathBuf> = answer.recv_timeout(Duration::from_secs(10)).expect("the walk ends");
+    assert_eq!(found, all);
+    assert_eq!(rows_reported(&batches), all);
+}
+
+#[test]
+fn a_walk_says_it_waits_when_songs_went_in_batches_too_small_to_be_listed() {
+    let drive = DriveWithAHeldFolder::new(&[4], "/in-memory/0002");
+    let batches: Arc<Mutex<Vec<Vec<PathBuf>>>> = Arc::default();
+    let mut listener = OnTheHeldDrive {
+        drive: drive.clone(),
+        abandoned: Arc::new(AtomicBool::new(false)),
+        heard: Arc::new(HeardFirst::default()),
+        batches: batches.clone(),
+    };
+    // Every song goes on arrival, so the third one goes in a batch smaller than all before it.
+    let each_on_arrival: usize = 1;
+    let walk = std::thread::spawn(move || return scan_streaming(Path::new("/in-memory"), each_on_arrival, &mut listener));
+    wait_until("the walk says it waits", || {
+        return batches.lock().expect("the batches are not poisoned").iter().any(Vec::is_empty);
+    });
+    assert_eq!(rows_reported(&batches), rows_in_walk_order(&drive.tree)[..3]);
+    drive.release();
+    let found: Vec<PathBuf> = walk.join().expect("the walk ends");
+    assert_eq!(rows_reported(&batches), found);
+}
+
+#[test]
+fn a_walk_that_waits_for_every_folder_reports_few_batches() {
+    let folders: usize = 200;
+    let drive = DriveWithAHeldFolder::new(&[folders], "/not-in-the-tree");
+    // Raised so that nothing is read ahead: the walk waits for each folder in turn.
+    let heard = Arc::new(HeardFirst::default());
+    let _click = heard.raise();
+    let batches: Arc<Mutex<Vec<Vec<PathBuf>>>> = Arc::default();
+    let listener = OnTheHeldDrive {
+        drive: drive.clone(),
+        abandoned: Arc::new(AtomicBool::new(false)),
+        heard,
+        batches: batches.clone(),
+    };
+    let started: std::time::Instant = std::time::Instant::now();
+    let found: Vec<PathBuf> = walk_on_a_thread(listener).recv_timeout(Duration::from_secs(60)).expect("the walk ends");
+    let took: Duration = started.elapsed();
+    assert_eq!(rows_reported(&batches), found);
+    assert!(took >= LATER_BATCH_AFTER, "the walk is long enough to report while it waits, took {took:?}");
+    // A first batch, one each time the list doubled, one for each interval of waiting, and the rest at the end.
+    let doublings: usize = usize::try_from(found.len().ilog2()).expect("small") + 1;
+    let intervals: usize = usize::try_from(took.as_millis() / LATER_BATCH_AFTER.as_millis()).expect("small");
+    let most: usize = 1 + doublings + intervals + 1;
+    let reported: usize = batches.lock().expect("the batches are not poisoned").len();
+    assert!(reported <= most, "{reported} batches for {folders} folders, at most {most} expected");
 }
 
 /// A restart asks for the saved song's folder under the name it was saved with.
@@ -248,7 +372,9 @@ fn a_folder_no_listing_named_leaves_every_other_folder_its_place() {
         let root = PathBuf::from("/in-memory");
         let mut folders = FoldersReadAhead::new(how, &root);
         for folder in ["", "0001/0000", "0000", "0001", "0002", "0000/0001", "0001/0000/0001"] {
-            let read = folders.get(&root.join(folder)).expect("the folder stays open");
+            let Waited::Answered(read) = folders.get(&root.join(folder), None) else {
+                panic!("the folder stays open");
+            };
             let _sent = done_in.send(read.folder.expect("a listing").paths.len());
         }
     });

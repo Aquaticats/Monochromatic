@@ -255,3 +255,38 @@ tasks.register<JavaExec>("detektCheck") {
         },
     )
 }
+
+// What the tests of very large and very deeply nested sources need on top of the settings for every
+// test task. A block of its own, at the end, so it can change without touching those.
+// What:     `configureEach` runs the braces for each task of the type `Test`. Inside:
+//           `events("standardOut")` adds what a test prints to the log, beside the names;
+//           `jvmArgumentProviders` adds `-Dname=value` arguments when the tests start, here what
+//           RequireKDocThroughDetektCommandLineTest starts (detekt's command line program,
+//           `detektCli`, this build's jar of the rule, and detekt.yml); `inputs` makes a change
+//           to any of the three run the tests again.
+// Why:      The timing tests print how long the walk took and how far two equal runs differ, and
+//           the command line test loads the rule the way a user's detekt does, from the jar.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test.env = { DETEKT_CLI: cliClasspath, DETEKT_RULE_JAR: ruleJar, DETEKT_CONFIG: configPath };
+// ```
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("standardOut")
+    }
+    val ruleJar = tasks.jar.flatMap { it.archiveFile }
+    val configFile = layout.projectDirectory.file("detekt.yml")
+    inputs.files(detektCli)
+    inputs.file(ruleJar)
+    inputs.file(configFile)
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Ddetekt.cli.classpath=${detektCli.asPath}",
+                "-Ddetekt.rule.jar=${ruleJar.get().asFile.absolutePath}",
+                "-Ddetekt.config=${configFile.asFile.absolutePath}",
+            )
+        },
+    )
+}

@@ -27,6 +27,7 @@ import {
   fastSubsetTasksOf,
   jobVariableOf,
   recordStepNameOf,
+  repeatCommandsOf,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
@@ -79,6 +80,21 @@ const QUICK_JOB = 'quick';
  The job that turns every result into the commit's status.
  */
 const STATUS_JOB = 'status';
+/**
+ How every job with a check starts its last step.
+ */
+const GATE_RUN = 'node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts';
+/**
+ The checks whose command for a person is not the line their step runs: the scan and the manifest policy are run through
+ the installed Git wrapper, since their steps read the runner's variables and a secret, and the Oxlint and closure rule
+ checks are run one named package at a time.
+ */
+const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
+  'forbidden-strings',
+  'catalog-specifiers',
+  'oxlint-packages',
+  'closure-rust',
+]);
 /**
  The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own
  deepening refreshes.
@@ -932,8 +948,8 @@ await describe({
             expect(theJobText,).toContain('strategy:');
             expect(theJobText,).toContain('fail-fast: false');
             expect(theJobText,).toContain(`include: \${{ fromJSON(needs.quick.outputs.check-oxlint-packages-matrix) }}`,);
-            expect(theJobText,).toContain(`if: \${{ !cancelled() && steps.oxlint-packages.outcome == 'failure' }}`,);
-            expect(theJobText,).toContain('run: exit 1',);
+            // A shard whose step failed ends red through the job's last step, which every job with a check carries.
+            expect(steps.at(-1,)?.fields.get('run',),).toBe(GATE_RUN,);
             // The quick job's checks and the heavy Linux job do not carry the linter and do not need its job.
             expect(stepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
               .some(function isOxlint(candidate: WorkflowStep,): boolean {
@@ -976,8 +992,7 @@ await describe({
             expect(jobText,).toContain('strategy:');
             expect(jobText,).toContain('fail-fast: false');
             expect(jobText,).toContain(`include: \${{ fromJSON(needs.quick.outputs.check-closure-rust-matrix) }}`,);
-            expect(jobText,).toContain(`if: \${{ !cancelled() && steps.closure-rust.outcome == 'failure' }}`,);
-            expect(jobText,).toContain('run: exit 1',);
+            expect(steps.at(-1,)?.fields.get('run',),).toBe(GATE_RUN,);
             /**
              The step that installs the Rust toolchain and the component the closure rule reads.
              */
@@ -1174,7 +1189,7 @@ await describe({
           },
         },),
         it({
-          name: 'carries every check step as continue-on-error, so no check result fails a job and the last job decides',
+          name: 'carries every check step as continue-on-error, so a failed check stops no step behind it before the job\'s last step turns the job red',
           fn: async () => {
             for (const job of JOBS) {
               /**
@@ -1730,6 +1745,94 @@ await describe({
       ],
     },),
     //endregion The setup only the heavy jobs need
+    //region The step that turns a job red
+    describe({
+      name: 'the last step of each job with a check',
+      children: [
+        it({
+          name: 'ends every job that runs a check with the step that names what failed, so a new job cannot leave a failed check green',
+          fn: async () => {
+            for (const id of [QUICK_JOB, ...HEAVY_JOB_IDS,]) {
+              /**
+               The job's last step, which must run whatever the steps before it did.
+               */
+              const last = stepsOf({ job: jobOf({ id, },), },).at(-1,);
+              expect(last?.fields.get('run',),).toBe(GATE_RUN,);
+              expect(last?.fields.get('if',),).toBe(`\${{ !cancelled() }}`,);
+              expect(last?.fields.get('continue-on-error',),).toBeUndefined();
+              /**
+               The step's whole text, which holds its environment block.
+               */
+              const text = (last?.lines ?? []).join('\n',);
+              expect(text,).toContain(`CHECKS_RUN: \${{ ${id === QUICK_JOB ? 'steps.plan' : 'needs.quick'}.outputs.checks-run }}`,);
+              expect(text,).toContain(`STEPS: \${{ toJSON(steps) }}`,);
+            }
+          },
+        },),
+        it({
+          name: 'finds every check under the id that step looks for, a step of the check\'s own id or the loop\'s step',
+          fn: async () => {
+            for (const check of CHECK_CATALOGUE) {
+              /**
+               The ids of the steps the check's job declares.
+               */
+              const ids = stepsOf({ job: jobOf({ id: check.job, },), },).map(function idOf(step: WorkflowStep,): string {
+                return step.fields.get('id',) ?? '';
+              },);
+              expect(ids,).toContain((check.job !== QUICK_JOB) && LOOPED_TASK_IDS.has(check.id,) ? 'tasks' : check.id,);
+            }
+          },
+        },),
+        it({
+          name: 'can say how to run every check again, with the program and settings the check\'s own step runs',
+          fn: async () => {
+            for (const check of CHECK_CATALOGUE) {
+              /**
+               The step that runs the check, or nothing for a task of the loop.
+               */
+              const step = stepsOf({ job: jobOf({ id: check.job, },), },).find(function isCheckStep(candidate: WorkflowStep,): boolean {
+                return candidate.fields.get('id',) === check.id;
+              },);
+              // A step that runs a list of tasks publishes the commands of the ones that failed.
+              if ((step?.fields.get('run',) ?? '').endsWith('ci-push-checks-check-tasks.ts',)) continue;
+              /**
+               The command that step's failure is answered with.
+               */
+              const commands = repeatCommandsOf({
+                check,
+                published: '',
+                since: 'whole-tree',
+              },);
+              expect(commands.length,).toBe(1,);
+              if ((step === undefined) || NOT_THE_STEPS_OWN_COMMAND.has(check.id,)) continue;
+              /**
+               The command's words: the variables set in front of the program, then the program and its arguments.
+               */
+              const words = (commands[0] ?? '').split(' ',);
+              /**
+               Where the program's own name stands.
+               */
+              const programAt = words.findIndex(function isProgram(word: string,): boolean {
+                return !word.includes('=',);
+              },);
+              expect(step.fields.get('run',),).toBe(words.slice(programAt,).join(' ',),);
+              for (const assignment of words.slice(0, programAt,)) {
+                /**
+                 The variable's name and the value the command gives it.
+                 */
+                const [name, value,] = assignment.split('=',);
+                /**
+                 The step's whole text, which holds its environment block.
+                 */
+                const text = step.lines.join('\n',);
+                expect(text,).toContain(name === 'SINCE' ? `SINCE: \${{ ` : `${String(name,)}: ${String(value,)}`,);
+              }
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The step that turns a job red
     //region The one status
     describe({
       name: 'the last job',

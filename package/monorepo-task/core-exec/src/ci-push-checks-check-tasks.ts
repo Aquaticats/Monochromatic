@@ -4,8 +4,9 @@
  One check of `.github/workflows/push-checks.yml` whose work is several Pants tasks, run as one step.
 
  The list and its running are `ci-push-checks-task-list-logic.ts` beside this file; this entry reads the workflow's own
- `TASKS` variable and ends the step with the list's status. Imports only `node:` modules and sibling files that do,
- because the job runs it with the runner's Node.
+ `TASKS` variable and ends the step with the list's status. A failed step publishes `repeat`, the commands of the tasks
+ that failed, which the job's last step (`ci-push-checks-job-gate.ts`) prints. Imports only `node:` modules and sibling
+ files that do, because the job runs it with the runner's Node.
 
  @example
  ```bash
@@ -14,6 +15,7 @@
  */
 
 import {
+  commandLineOfTask,
   runTasks,
   taskLinesOf,
 } from './ci-push-checks-task-list-logic.ts';
@@ -22,6 +24,7 @@ import {
   pantsTaskInvocationOf,
 } from './pants-task-invocation.ts';
 import {
+  appendToRunnerFile,
   requiredEnvironment,
   runProgram,
   runStep,
@@ -100,12 +103,26 @@ async function runCheckTasks(): Promise<void> {
     runOneTask,
   },);
   /**
-   The tasks that did not pass.
+   The task lines that did not pass.
    */
-  const failed = statuses.filter(function isFailed(status: number,): boolean {
-    return status !== NO_FAILURES;
+  const failed = tasks.filter(function isFailed(
+    _words: readonly string[],
+    at: number,
+  ): boolean {
+    return statuses[at] !== NO_FAILURES;
   },);
   if (failed.length !== NO_FAILURES) {
+    // Only a runner names a file for step outputs; a person who runs the program reads the log above.
+    if (process.env
+      .GITHUB_OUTPUT
+      !== undefined) {
+      await appendToRunnerFile({
+        variable: 'GITHUB_OUTPUT',
+        text: `repeat=${JSON.stringify(failed.map(function commandOf(words: readonly string[],): string {
+          return commandLineOfTask({ words, },);
+        },),)}\n`,
+      },);
+    }
     sayOnStandardError(`${String(failed.length,)} of this check's ${String(tasks.length,)} tasks failed.`,);
     throw new StepExitError(1,);
   }
