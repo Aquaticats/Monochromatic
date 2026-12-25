@@ -597,6 +597,9 @@ impl Poster {
         may_show(id)?;
         let stays = notice.after_press == AfterPress::Stays;
         // Low urgency waits in the notification center without a banner.
+        // `Critical` is posted as `Normal` is, with its banner: Windows' `urgent` scenario is left unused,
+        // because it breaks through only as the person's settings for the app allow.
+        // `notice.channel` is not read: channels are Linux only.
         let quietly = notice.urgency == Urgency::Low;
         // `None`: the texts are whole on the first try.
         let mut limit: Option<usize> = None;

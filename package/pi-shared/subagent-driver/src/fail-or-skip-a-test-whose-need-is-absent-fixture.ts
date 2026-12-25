@@ -31,6 +31,11 @@ export const CONTAINER_IMAGE_ABSENT_VARIABLE = 'PI_SUBAGENT_CONTAINER_IMAGE_ABSE
  */
 export const SYSTEM_MANAGER_TOOLS_ABSENT_VARIABLE = 'PI_SUBAGENT_SYSTEM_MANAGER_TOOLS_ABSENT_ACKNOWLEDGED';
 
+/**
+ States that the `git` on this run's `PATH` is not this repository's wrapper, so no commit service starts.
+ */
+export const GIT_WRAPPER_ABSENT_VARIABLE = 'PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED';
+
 //endregion The variables a run states an absence through
 
 /**

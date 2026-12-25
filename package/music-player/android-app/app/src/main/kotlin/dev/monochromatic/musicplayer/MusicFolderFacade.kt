@@ -94,6 +94,10 @@ internal sealed interface MusicFolderAnswer {
         val failed: Boolean = false,
         /** Last track and position this device wrote there, its track named by path only. */
         val lastPlace: FolderPlace? = null,
+        /** Whether this is the first run of the file's rows; a long list comes in several answers, in its order. */
+        val first: Boolean = true,
+        /** Whether no run of rows follows. */
+        val last: Boolean = true,
     ) : MusicFolderAnswer
 
     /** A look or a write was answered. It carries what changed since the answer before and takes nothing else away. */
@@ -153,6 +157,9 @@ internal interface MusicFolderFacade {
 
     /** Track URI of one path below the opened folder, or null when the provider cannot name it yet. */
     fun trackUriOf(path: String): String?
+
+    /** Told the list the app holds, so that an equal one kept for naming is let go of. */
+    fun appHolds(rows: PackedTracks) {}
 
     /** Holds one measured level for the next write, and returns at once. */
     fun recordMeasured(level: MusicFolderMeasuredLevel) {}
