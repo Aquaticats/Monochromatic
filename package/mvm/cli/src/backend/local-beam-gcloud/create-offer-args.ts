@@ -75,6 +75,7 @@ export function beamContainerOfferArgs({
   readonly vcpus: number;
 },): VirtualCreateRequest {
   return {
+    ...((args.forOneCommand === undefined) ? {} : { forOneCommand: args.forOneCommand, }),
     memoryGiB,
     name: args.name,
     vcpus,
@@ -109,6 +110,7 @@ export function gcloudOfferArgs({
   readonly offer: GcloudPricedOffer;
 },): VirtualCreateRequest {
   return {
+    ...((args.forOneCommand === undefined) ? {} : { forOneCommand: args.forOneCommand, }),
     location: offer.zone,
     name: args.name,
     provisioningModel: offer.model,
