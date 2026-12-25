@@ -7236,3 +7236,30 @@ which did the same for the container tests.
   the library in the main checkout had been built again at 03:17 and takes a channel.
 - **Rounds:**
   one.
+
+### A cut-off worktree add costs other commands nothing, 2026-12-25
+
+- **Asked:**
+  only the commit service tries to settle an unfinished ZFS add,
+  once,
+  and a typed removal wins;
+  then,
+  in a second round,
+  a short notice for `git worktree` commands alone and the reason in `doctor`.
+- **Time:**
+  80 minutes for the second round,
+  a restart of the harness included;
+  322,854 tokens.
+- **Done:**
+  everything that was asked,
+  with every guard shown red once on a rented machine.
+- **Report against diff:**
+  the session read the second round's source and it bore the report out.
+- **What to watch:**
+  the tests that need a ZFS guest were changed and not run,
+  which it said itself.
+  A wider run had failures it did not explain,
+  and it named them instead of leaving them out.
+- **Rounds:**
+  two;
+  the second because the first one's notice was long and stood beside every command.
