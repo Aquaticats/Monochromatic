@@ -14,7 +14,7 @@
  by their own link, which is the layout of `node_modules` and not this start's work.
  So are looks at files, which are Node's own search for each import.
  The shared logger's file sink is off in the counted start, as the launcher's other tests set it:
- a plain start logs no record, and the sink's probe and retention sweep belong to logger-core, not to this start.
+ the sink's probe, retention sweep and log file belong to logger-core, not to this start.
 
  Linux and `strace` only.
 

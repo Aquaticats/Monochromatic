@@ -111,7 +111,6 @@ export async function computeEnvironment(
    Committed repository declaration.
    */
   const declaration = await readRepositoryDeclaration({ root, },);
-  await readRepositoryDeclaration({ root, },);
   /**
    Tool variables written by `chromapm install`.
    */
