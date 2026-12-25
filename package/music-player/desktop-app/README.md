@@ -425,10 +425,19 @@ and `music-player` takes any number of songs and folders there.
 - Songs of the folder that is already yours are not a visit:
   your place moves to them.
 - Songs on different drives have no folder in common.
-  For now the first one's folder opens and the songs of other drives are left out.
+  They open as one list named "Opened songs" on one page,
+  with the file names as shown paths,
+  and Next,
+  "In order" and "Shuffle the folder" walk all of them.
+  The list keeps no walk,
+  watcher,
+  library file or place in the songs' folders.
 - A path that is not there and a file that is no song are passed over when something else opens.
-  A drive that has not answered after a second and a half is passed over too,
-  once another has answered.
+  When the answered songs make a list,
+  a song whose drive has not answered after a second and a half
+  stays in the list at its named place,
+  and the first song that answered is selected and sounds meanwhile.
+  A path that is not a song is passed over.
 - On Linux a start with songs hands them to a player already running on the session bus
   through `org.freedesktop.Application.Open`
   ([`opened-files`](../../opened-files/core-rust/README.md),
