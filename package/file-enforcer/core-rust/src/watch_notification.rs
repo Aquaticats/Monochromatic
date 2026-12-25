@@ -527,8 +527,9 @@ fn report(
 ///  `pub` lets the other files of this crate name the type.
 /// Why:
 ///  A desktop that is slow,
-/// refusing or absent must not hold the file watching,
-/// yet a notification still on its way when the watch ends is waited for so it is not cut off.
+/// refusing or absent must not hold the round that puts a file back,
+/// yet a notification still on its way when the next round starts or the watch ends is waited for,
+/// so it is not cut off.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -666,6 +667,7 @@ impl WatchNotifier {
     /// Why:
     ///  A watch round calls it before it reads the files,
     /// so at most one round's notifications are ever on their way.
+    ///  The wait ends with the library's limit on each bus step.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
