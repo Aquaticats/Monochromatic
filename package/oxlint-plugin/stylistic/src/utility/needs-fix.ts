@@ -13,10 +13,6 @@ import {
  */
 export type NeedsPerLineFixParams = {
   /**
-   Full file source text.
-   */
-  readonly sourceText: string;
-  /**
    Ascending offset where each source line begins.
    */
   readonly lineStarts: readonly number[];
@@ -42,11 +38,10 @@ export type NeedsPerLineFixParams = {
  
  @example
  ```ts
- if (needsPerLineFix({ sourceText, lineStarts, container, items })) { /* report *\/ }
+ if (needsPerLineFix({ lineStarts, container, items })) { /* report *\/ }
  ```
  */
 export function needsPerLineFix({
-  sourceText,
   lineStarts,
   container,
   boundary,

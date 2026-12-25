@@ -131,13 +131,11 @@ export function checkItemsPerLine({
    */
   const needsFix = boundary === undefined
     ? needsPerLineFix({
-      sourceText,
       lineStarts,
       container,
       items,
     },)
     : needsPerLineFix({
-      sourceText,
       lineStarts,
       container,
       boundary,

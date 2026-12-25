@@ -337,12 +337,16 @@ export function bodyContent({
   openBrace,
   closeBrace,
 }: ForeignBorrowed<Readonly<BodyContentParams>>,): BodyContent | null {
+  /* oxlint-disable typescript/no-unsafe-type-assertion -- Brace units came from SourceCode token lookups and carry every host token field, though SyntaxUnit keeps only the fields this rule reads */
+  const openToken = openBrace as unknown as Parameters<Context['sourceCode']['getTokenAfter']>[0];
+  const closeToken = closeBrace as unknown as Parameters<Context['sourceCode']['getTokenBefore']>[0];
+  /* oxlint-enable typescript/no-unsafe-type-assertion */
   /**
    First token or comment after the opening brace.
    */
   const first = context.sourceCode
     .getTokenAfter(
-      openBrace,
+      openToken,
       { includeComments: true, },
     );
   /**
@@ -350,7 +354,7 @@ export function bodyContent({
    */
   const last = context.sourceCode
     .getTokenBefore(
-      closeBrace,
+      closeToken,
       { includeComments: true, },
     );
   if ((first === null) || (last === null))
