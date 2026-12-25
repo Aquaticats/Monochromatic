@@ -2,15 +2,19 @@
  Temporary probe of the site build's steps and of growth at larger sizes.
  */
 import {
+  cpSync,
   existsSync,
 } from 'node:fs';
 import {
   spawnSync,
 } from 'node:child_process';
 import {
+  mkdir,
   mkdtemp,
+  writeFile,
 } from 'node:fs/promises';
 import {
+  basename,
   join,
 } from 'node:path';
 
@@ -128,7 +132,7 @@ function codeTree(language: string, code: string) {
 /**
  Times one command with bash's `time` keyword.
  */
-function timeStep(label: string, command: string, args: readonly string[], env: NodeJS.ProcessEnv): void {
+function timeStep(label: string, command: string, args: readonly string[], env: NodeJS.ProcessEnv, cwd: string): void {
   const started = performance.now();
   const result = spawnSync(
     'bash',
@@ -140,7 +144,7 @@ function timeStep(label: string, command: string, args: readonly string[], env: 
       ...args,
     ],
     {
-      cwd: packageDir,
+      cwd,
       env,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
@@ -158,6 +162,8 @@ function timeStep(label: string, command: string, args: readonly string[], env: 
   },);
   if (errOut.length > 0)
     console.log(`STEP ${label} stderr_tail="${errOut.at(-1,)}"`,);
+  if (result.status !== 0)
+    console.log(`STEP ${label} full_stderr="${errLines.join(' | ',)}"`,);
 }
 
 //region Step timings
@@ -185,17 +191,41 @@ if (!existsSync(pagefindCandidate,)) {
   if (installed.status !== 0)
     console.log(`pagefind install stderr="${installed.stderr}"`,);
 }
-const stepEnv: NodeJS.ProcessEnv = {
+/**
+ Fixture site folder holding the real article sources without LFS pointer images.
+ */
+const fixtureRoot = await mkdtemp('/root/probe-site-build-',);
+await mkdir(join(fixtureRoot, 'src', 'content',), { recursive: true, },);
+await mkdir(join(fixtureRoot, 'src', 'lib',), { recursive: true, },);
+await mkdir(join(fixtureRoot, 'public',), { recursive: true, },);
+await writeFile(join(fixtureRoot, 'src', 'lib', 'pipeline-placeholder.ts',), 'export {};\n', 'utf8',);
+for (const target of ['favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-mask.png', 'manifest.webmanifest',]) {
+  await writeFile(join(fixtureRoot, 'public', target,), '', 'utf8',);
+}
+cpSync(
+  join(packageDir, 'src', 'content',),
+  join(fixtureRoot, 'src', 'content',),
+  {
+    recursive: true,
+    filter: function keepDirectoriesAndMdx(source,) {
+      return source.endsWith('.mdx',) || !basename(source,).includes('.',);
+    },
+  },
+);
+const bundleEnv: NodeJS.ProcessEnv = {
   ...process.env,
   PATH: `${pagefindCandidate.slice(0, -'pagefind'.length,)}:/root/mvm-run-commit/repository/node_modules/.bin:${process.env.PATH ?? ''}`,
   MONOCHROMATIC_LOG_FILE: 'off',
-  SITE_BUILD_FOLDER: 'probe-dist',
 };
-timeStep('rolldown-client', 'rolldown', ['--configLoader', 'native', '--config', 'rolldown.client.config.ts',], stepEnv,);
-timeStep('rolldown-node', 'rolldown', ['--configLoader', 'native', '--config', 'rolldown.node.config.ts',], stepEnv,);
-timeStep('build-site', process.execPath, ['src/build.ts',], stepEnv,);
-timeStep('postprocess', process.execPath, ['src/build/postprocess.ts',], stepEnv,);
-timeStep('compress', process.execPath, ['src/build/compress.ts',], stepEnv,);
+const siteEnv: NodeJS.ProcessEnv = {
+  ...bundleEnv,
+  SITE_BUILD_FOLDER: 'dist',
+};
+timeStep('rolldown-client', 'rolldown', ['--configLoader', 'native', '--config', 'rolldown.client.config.ts',], bundleEnv, packageDir,);
+timeStep('rolldown-node', 'rolldown', ['--configLoader', 'native', '--config', 'rolldown.node.config.ts',], bundleEnv, packageDir,);
+timeStep('build-site', process.execPath, [join(packageDir, 'src', 'build.ts',),], siteEnv, fixtureRoot,);
+timeStep('postprocess', process.execPath, [join(packageDir, 'src', 'build', 'postprocess.ts',),], siteEnv, fixtureRoot,);
+timeStep('compress', process.execPath, [join(packageDir, 'src', 'build', 'compress.ts',),], siteEnv, fixtureRoot,);
 
 //endregion Step timings
 
@@ -208,47 +238,41 @@ const rehypeHighlight = rehypeHighlightModule.default;
 const { generateLanguageRss, } = await import('./src/lib/rss.ts');
 const { wordsOutsideCodeBlocks, textChangedWords, } = await import('./src/lib/git-dates-words.ts');
 
-// 1. Number of articles: generatePages
-await mkdir(join(packageDir, '.cache',), { recursive: true, },);
-const outputRoot = await mkdtemp(join(packageDir, '.cache', 'probe-pages-',),);
-process.env.SITE_BUILD_FOLDER = outputRoot;
-const { generatePages, } = await import('./src/build/pages.ts');
-await probeAsync(
-  'generatePages',
-  [500, 1_000,],
-  function growPages(size,) {
-    const posts = Array.from(
-      { length: size, },
-      function postAt(_value, index) {
-        return makePost(index, ['design',],);
-      },
-    );
-    const renderedContent = new Map(posts.map(function entry(post,) {
-      return [`${post.lang}/${post.name}`, '<p>Body</p>',];
-    },),);
-    const byLang = new Map([['en', posts,],]);
-    return { posts, renderedContent, byLang, };
-  },
-  async function runPages(input,) {
-    const { posts, renderedContent, byLang, } = input as {
-      readonly posts: readonly ReturnType<typeof makePost>[];
-      readonly renderedContent: Map<string, string>;
-      readonly byLang: Map<string, readonly ReturnType<typeof makePost>[]>;
-    };
-    await generatePages({
-      posts,
-      renderedContent,
-      siteUrl: 'https://example.com',
-      byLang,
-      validLangs: ['en',],
-      l: {
-        info() {},
-        warn() {},
-        error() {},
-      } as never,
-    },);
-  },
-);
+// 1. Number of articles: page writes
+const { pageWritesOf, } = await import('./src/build/page-writes.ts');
+for (const [base, doubled,] of [[200, 400,], [1_000, 2_000,],] as const) {
+  probeSync(
+    `pageWritesOf-${String(base)}`,
+    [base, doubled,],
+    function growPages(size,) {
+      const posts = Array.from(
+        { length: size, },
+        function postAt(_value, index) {
+          return makePost(index, ['design',],);
+        },
+      );
+      const renderedContent = new Map(posts.map(function entry(post,) {
+        return [`${post.lang}/${post.name}`, '<p>Body</p>',];
+      },),);
+      const byLang = new Map([['en', posts,],]);
+      return { posts, renderedContent, byLang, };
+    },
+    function runPages(input,) {
+      const { posts, renderedContent, byLang, } = input as {
+        readonly posts: readonly ReturnType<typeof makePost>[];
+        readonly renderedContent: Map<string, string>;
+        readonly byLang: Map<string, readonly ReturnType<typeof makePost>[]>;
+      };
+      pageWritesOf({
+        posts,
+        renderedContent,
+        siteUrl: 'https://example.com',
+        byLang,
+        validLangs: ['en',],
+      },);
+    },
+  );
+}
 
 // 1b. Number of articles with a distinct tag each: groupByTag
 probeSync(
