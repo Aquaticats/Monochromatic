@@ -82,15 +82,8 @@ async function reportEverything({ root, }: { readonly root: string; },): Promise
    */
   const tree = await checkoutTreeOf({ root, },);
   /**
-   Whether a package lacks a kind of test.
-   */
-  const kinds = await reportPackageTestKinds({ tree, },);
-  /**
-   Whether a test task is run by nobody, or the list says wrong.
-   */
-  const tasks = await reportTestTasks({ tree, },);
-  /**
-   Whether Pants cannot read the `BUILD` files, asked of a checkout Pants is set up in.
+   Whether Pants cannot read the `BUILD` files, asked of a checkout Pants is set up in. Asked first: its error names the
+   file and the line, which reading a broken file another way would not.
    */
   const unreadable = tree.paths
     .includes('pants.toml',)
@@ -100,9 +93,19 @@ async function reportEverything({ root, }: { readonly root: string; },): Promise
         ?? '',
       cwd: root,
     },));
-  return kinds
-    || tasks
-    || unreadable;
+  /**
+   Whether a package lacks a kind of test.
+   */
+  const kinds = await reportPackageTestKinds({ tree, },);
+  if (unreadable) {
+    console.error('test tasks: not judged, since a file Pants cannot read may have lost targets',);
+    return true;
+  }
+  /**
+   Whether a test task is run by nobody, or the list says wrong.
+   */
+  const tasks = await reportTestTasks({ tree, },);
+  return kinds || tasks;
 }
 
 if (import.meta.main && (await reportEverything({ root: resolve(process.argv[2] ?? '.',), },))) process.exitCode = 1;

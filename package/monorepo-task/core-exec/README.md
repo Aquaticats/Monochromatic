@@ -4425,6 +4425,11 @@ which reads every `BUILD` file,
 and fails when it ends with an error or lists no target.
 Pants prints the file and the line;
 the listing itself is counted and not printed.
+It asks before the other parts of the check,
+and then leaves the test tasks unjudged,
+since a file that cannot be read may have lost targets.
+A break that loses a target another one runs after stops the plan itself before any check,
+with an error that names the target and not the line.
 On 2026-12-24 a line cut in one `BUILD` file left Pants unable to read that package,
 and no check named it.
 
