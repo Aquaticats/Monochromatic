@@ -178,8 +178,14 @@ fn a_sink_taken_away_is_a_pull_out_and_nothing_reaches_the_other_sink() {
     in_a_private_server(module_path!(), "a_sink_taken_away_is_a_pull_out_and_nothing_reaches_the_other_sink", || {
         let (output, _ring) = playing_output();
         let recording = Recording::of(OTHER);
+        let taken = std::time::Instant::now();
         output_of("pw-cli", &["destroy", SINK]);
         wait_until("the verdict", || return output.take_pulled_out());
+        // The wait before a verdict is waited, and not much more than it.
+        let waited = taken.elapsed();
+        println!("the verdict came after {} ms", waited.as_millis());
+        assert!(waited >= sound_output_recovery::SETTLE_BEFORE_VERDICT, "a verdict before the system had its time");
+        assert!(waited < sound_output_recovery::SETTLE_BEFORE_VERDICT + Duration::from_secs(1), "a late verdict");
         wait_until("the stream in the other sink", || return linked_into(OTHER));
         let heard = recording.frames_heard();
         println!("frames heard at the other sink: {heard}");
