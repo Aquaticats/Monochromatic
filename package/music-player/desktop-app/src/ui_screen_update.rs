@@ -211,7 +211,7 @@ pub(crate) fn apply_update(
         Update::Analysis {
             done,
             total,
-        } => crate::ui_notification_reason::measuring(app, done, total),
+        } => crate::ui_notification_reason::measuring(app, *done, *total),
         Update::SourceRoot(name) => {
             {
                 let mut state = write_screen();

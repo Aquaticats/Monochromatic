@@ -142,8 +142,8 @@ fn it_goes_with_a_press_and_with_its_close_control() {
 
 #[test]
 fn a_button_going_down_is_a_press_and_a_release_or_a_redraw_is_none() {
-    // SAFETY: the id is only compared, never handed to winit or the system.
-    let device = unsafe { DeviceId::dummy() };
+    // The id is only compared, never handed to winit or the system.
+    let device = DeviceId::dummy();
     let button = |state| {
         return WindowEvent::MouseInput {
             device_id: device,
