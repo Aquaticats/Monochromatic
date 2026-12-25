@@ -172,8 +172,6 @@ object MusicFolderProcessOwner {
         val known = MusicFolderKnownLevels()
         // The rows on screen read their length and peak again.
         known.changed = { uris -> MeasureInvalidation.report(uris) }
-        // The private cache serves this folder now, so it learns the tracks the screen showed.
-        known.becamePrivate = { MusicFolderPrivateViews.register(app) }
         /** The owner being made. */
         val made = MusicFolderOwner(
             facadeFor = { folder -> MusicFolderCacheFacade(app, folder.toUri()) },
@@ -183,8 +181,9 @@ object MusicFolderProcessOwner {
             // Left out of Android's backup: another device's provider hands out other addresses.
             heldLists = MusicFolderHeldListFiles(
                 directory = File(app.noBackupFilesDir, HELD_LISTS_FOLDER_NAME),
-                // The key the private cache uses, as for the saved selection and the sweep ledger.
-                seal = { clear -> TruePeakGain.sealSelected(app, clear) },
+                // The key the private cache uses, as for the saved selection and the sweep ledger; only a folder
+                // that does not hold its own facts file seals its kept list, so the cache is awake by then.
+                seal = { clear -> sealHeldList(app, clear) },
                 unseal = { sealed -> unsealHeldList(app, sealed) },
             ),
             heldWork = Executors.newSingleThreadExecutor { task ->
@@ -200,6 +199,11 @@ object MusicFolderProcessOwner {
                 Thread(task, "music-folder-owner").also { thread -> thread.isDaemon = true }
             },
         )
+        // The private cache serves this folder now, so it learns the tracks the screen showed and seals its list.
+        known.becamePrivate = { folder ->
+            MusicFolderPrivateViews.register(app)
+            made.dropHeldList(folder)
+        }
         owner = made
         return made
     }

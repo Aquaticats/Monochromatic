@@ -1236,9 +1236,17 @@ pub(crate) mod controller_chosen_folder;
 /// what is opened from outside (D171).
 pub(crate) mod controller_visit;
 
+/// The controller methods for songs from different drives opened as one list (D171).
+pub(crate) mod controller_opened_songs;
+
+/// The asking threads of a list of opened songs:
+/// what the drives answer and when.
+pub(crate) mod controller_opened_songs_asking;
+
 /// What the paths named from outside come to:
-/// one folder and one song.
-pub(crate) mod named_paths;
+/// one folder and one song,
+/// and whether an opening names a song the document portal lent.
+pub mod named_paths;
 
 /// What is remembered about the music folder's drive,
 /// and the mark in the hidden folder.

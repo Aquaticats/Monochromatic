@@ -570,6 +570,27 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
         crate::drive_of_the_folder::remembered_for(&rig.tree.path("app"), &music).is_some(),
         "the drive remembered is still the chosen folder's"
     );
+    // Songs from two drives opened at once are a visit too, and keep the chosen folder and place.
+    let (mut songs, _songs_updates) = controller_of(&rig.tree);
+    songs.named_paths_how = Some(crate::named_paths::HowToLook {
+        mount_points: vec![rig.tree.path("music"), rig.tree.path("other")],
+        ask: Arc::new(crate::named_paths::kind_of) as crate::named_paths::Ask,
+        wait: Duration::from_secs(5),
+    });
+    songs.handle_command(Command::OpenNamed {
+        paths: vec![rig.tree.path("other/p.flac"), rig.tree.path("music/b.flac")],
+        start_playing: false,
+        auto_play: true,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let first_of_list = rig.tree.path("other/p.flac");
+    turn_until(&mut songs, "the opened songs were not listed", |controller| {
+        return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first_of_list);
+    });
+    quit(songs);
+    assert_eq!(Session::load().source_root, Some(music.clone()));
+    assert!(Session::load().visited_since_the_place);
+    assert_eq!(Session::load().last_place, stored.last_place);
     let (mut again, _updates) = controller_of(&rig.tree);
     let next = Session::load();
     again.handle_command(Command::Restore {

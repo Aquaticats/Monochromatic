@@ -58,6 +58,24 @@ pub trait SupportingLine {
         &self,
         track: &TrackFields,
     ) -> Option<String>;
+
+    /// What:
+    /// `evaluate_at` shows the line for the track at a queue index,
+    /// by default the same as `evaluate`.
+    /// Why:
+    /// a list with two songs of one name tells them apart by the folder each queue index lies in.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// evaluateAt(track: TrackFields, index: number): string | null { return this.evaluate(track); }
+    /// ```
+    fn evaluate_at(
+        &self,
+        track: &TrackFields,
+        _index_in_library: usize,
+    ) -> Option<String> {
+        return self.evaluate(track);
+    }
 }
 
 /// A plain function of the same shape is a supporting-line maker too,

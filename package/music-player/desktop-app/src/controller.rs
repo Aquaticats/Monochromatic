@@ -289,6 +289,43 @@ pub(crate) struct Controller {
     /// sourceRoot: string | null;
     /// ```
     pub(crate) source_root: Option<PathBuf>,
+    /// Whether the source is a list of opened songs in place of a folder (D171).
+    /// True only while `source_root` is `None`;
+    /// opening any folder clears it.
+    pub(crate) source_is_opened_songs: bool,
+    /// The songs a list of opened songs was made from,
+    /// in the order named,
+    /// including songs that later vanished so Undo can bring them back in place.
+    /// It is empty in a folder.
+    /// Why:
+    /// a refresh asks each of them whether it is there,
+    /// and a song that comes back returns at its old index.
+    pub(crate) opened_songs: Vec<PathBuf>,
+    /// The paths of `opened_songs` that the last refresh found definitively gone.
+    /// Why:
+    /// the visible list leaves them out while the remembered list keeps their place.
+    pub(crate) opened_songs_removed: std::collections::HashSet<PathBuf>,
+    /// The one refresh of opened songs in flight,
+    /// if any.
+    /// Why:
+    /// its answers arrive from asking threads one by one and are applied on the controller thread.
+    pub(crate) opened_songs_refresh: Option<crate::controller_opened_songs_asking::OpenedSongsRefresh>,
+    /// Whether each folder holding an opened song may be written,
+    /// as the drive's own thread answered;
+    /// absent until it has.
+    /// Why:
+    /// the menu reads these answers on the window thread,
+    /// never the disk.
+    pub(crate) opened_folder_writable: std::collections::HashMap<PathBuf, bool>,
+    /// Drives whose opened-song ask thread has not finished yet.
+    /// Why:
+    /// a silent drive is not asked again on every rescan,
+    /// piling up threads in it.
+    pub(crate) opened_songs_pending_drives: std::collections::HashSet<Option<PathBuf>>,
+    /// Drives asked again as soon as their pending ask thread ends.
+    /// Why:
+    /// a refresh asked for while a drive still answers must not be lost.
+    pub(crate) opened_songs_refresh_wanted: std::collections::HashSet<Option<PathBuf>>,
     /// What:
     ///      `watcher: Option<FolderWatcher>`.
     ///  The Source Root file watcher (`Some` in the running app,
@@ -590,6 +627,10 @@ pub(crate) struct Controller {
     /// Test-only hooks for the cache folder operations.
     #[cfg(test)]
     pub(crate) music_folder_test_hooks: Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
+    /// Test-only stand-in for the mount points,
+    /// asking and wait of named paths.
+    #[cfg(test)]
+    pub(crate) named_paths_how: Option<crate::named_paths::HowToLook>,
 }
 
 /// What:
@@ -642,6 +683,13 @@ impl Controller {
             keeper: Default::default(),
             queue: Queue::new(),
             source_root: None,
+            source_is_opened_songs: false,
+            opened_songs: Vec::new(),
+            opened_songs_removed: std::collections::HashSet::new(),
+            opened_songs_refresh: None,
+            opened_folder_writable: std::collections::HashMap::new(),
+            opened_songs_pending_drives: std::collections::HashSet::new(),
+            opened_songs_refresh_wanted: std::collections::HashSet::new(),
             watcher: None,
             known_folders: None,
             source: None,
@@ -696,6 +744,8 @@ impl Controller {
             music_folder_test_paths: None,
             #[cfg(test)]
             music_folder_test_hooks: None,
+            #[cfg(test)]
+            named_paths_how: None,
         };
     }
 
