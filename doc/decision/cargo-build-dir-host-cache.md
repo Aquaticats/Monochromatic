@@ -466,6 +466,35 @@ and subject to change".
 A layout change that the sweep does not recognise therefore makes it remove nothing,
 and the sweep's tests name the layouts they know.
 
+## Amendment 2026-12-24: a filling leaves out what a new worktree cannot use
+
+The commit service fills a new worktree's build directory from the source checkout's.
+Cloning the whole directory made the pool carry entries for units no build could use,
+so it was decided on 2026-12-24 that the filling stays and is filtered.
+The clone now leaves out,
+before it clones them,
+each `incremental` folder of a profile and each package folder (`<profile>/build/<package>`) of a local package:
+the workspace's members and the packages it uses by path.
+
+This reads names of the layout,
+and it stays inside the rule of "The build-dir layout is internal" because no code decides which entries belong to the
+worktree's own crates:
+
+- `cargo clean --package <members>` still runs on the copy and has the last word on the members.
+- The filter only leaves out what it surely knows by name,
+  inside a folder that holds Cargo's lock of a profile (`.cargo-build-lock`,
+  or `.cargo-lock` of older releases).
+- A layout other than the expected one matches nothing or less,
+  so more is cloned and the result is still right.
+- A wrong omission costs a compilation in the new worktree and never a wrong result.
+
+The path packages are those `cargo metadata --offline --locked` lists without a source,
+asked by the service and not by the add;
+a name that a sourced package bears too is kept.
+When the question fails,
+as with a stale lock,
+only the members are left out.
+
 ## Sources
 
 - [Build cache, The Cargo Book][build-cache]

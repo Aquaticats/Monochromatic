@@ -189,6 +189,17 @@ clone the source's build directory into `<destination>.monochromatic-prewarm`,
 - `WorkKind::Prewarm` in `work_item_kinds_and_their_names.rs`,
   drained before the trashes in `service_work_drain_pending_claims.rs`.
 
+Since 2026-12-24 the clone leaves out,
+before it clones them,
+each `incremental` folder of a profile and each package folder of a member or a path package
+(`package_repair_prewarm_job_what_the_clone_leaves_out.rs` of
+`package/fix-packages-after-copying-a-folder/core-rust`);
+the service asks Cargo which packages are used by path,
+and the record is unchanged
+([decision](../decision/cargo-build-dir-host-cache.md),
+"Amendment 2026-12-24:
+a filling leaves out what a new worktree cannot use").
+
 What stays on the add's waiting path is the plan:
 `cargo metadata` for each workspace and its source counterpart,
 which is the 70 metadata runs of the trace,

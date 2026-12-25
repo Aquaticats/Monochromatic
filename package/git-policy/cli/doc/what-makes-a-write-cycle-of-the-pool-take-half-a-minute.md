@@ -20,7 +20,7 @@ the guest runs OpenZFS `2.4.4-1` and kernel `7.3.5-1-cachyos`,
 not the host's `2.4.5-1` and `7.3.9-2-cachyos`;
 the guest has one vCPU and 3 GiB,
 so its times are a single-threaded lower bound beside this busy host;
-and no option in the ranked list was built or measured.
+and the options of the ranking that followed are replaced by what was built.
 
 ## What a write cycle is
 
@@ -1121,219 +1121,64 @@ The sample is one day on which most writers build in a folder of their own
 (`CARGO_BUILD_BUILD_DIR`) or on a rented machine;
 a person who builds in a new worktree by hand uses a filling more often than this count says.
 
-## What the Git wrapper could do, ranked
+## What was built, and the options left
 
-Each option says how it works,
-what it costs,
-what it gives up,
-and what the user would see.
-None of these options was built or measured.
+Decided on 2026-12-24:
+the filling stays,
+because agents otherwise build everything again or call themselves blocked,
+and it is filtered,
+so that nothing is cloned that the new worktree cannot use.
+A count of the same day,
+for the largest workspace:
+1,821,483 blocks cloned,
+1,523,172 of them in the folders of its own and other local packages
+(648 old test programs),
+277,504 in `incremental`,
+and 20,807 libraries from the registry.
 
-### Option A: Pace the prewarm so one write cycle carries fewer BRT entries
+Built:
+the clone leaves out each `incremental` folder of a profile and each package folder of a member or a path package,
+before it clones them,
+and Cargo's clean still runs on the copy
+([decision](../../../../doc/decision/cargo-build-dir-host-cache.md),
+"Amendment 2026-12-24:
+a filling leaves out what a new worktree cannot use").
+One filling of `package/git-policy/cli.container-tests` from its real source folder,
+with a debug build,
+asked 3,384 files and 20,767 blocks of 32 KiB (file sizes rounded up to whole blocks) in 13.1 s,
+and the clean removed nothing.
+The first `cargo test --no-run` at the lock that folder was built with compiled the local packages and no library
+from the registry.
 
-How it works:
-the service would clone and clean one workspace at a time,
-or stop a prewarm record after a fixed number of new BRT entries and continue in a later txg.
-At the guest rate of 41.7 ms per 1,000 cloned blocks,
-a cap of 50,000 entries per txg would keep that prewarm's extra sync work to about
-2.1 s per cycle,
-and the 984,756 entries of the 17:25 cycle would spread over about twenty txgs.
-The visible result is a worktree that still gets warm build directories,
-but in smaller pieces over more cycles.
+A filling carries only what the source folder holds:
+where the source was last built before a change of the lock or of a profile,
+the first build compiles what changed,
+filtered or not.
 
-- Pros:
-  it directly bounds the largest measured term in the 38.7 s cycle;
-  it keeps every workspace's warm build;
-  it needs no new datasets or mounts;
-  it also covers a worktree removal that frees many clone blocks if the wrapper
-  paces files removed from a staged folder the same way.
-- Cons:
-  prewarm finishes later,
-  and a build that starts in the worktree first makes the destination exist and
-  causes the staged copy to be dropped
-  (`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_prewarm_job_filling.rs:377` to `:381`),
-  so the cloning spent so far can be wasted;
-  the snapshot and clone waits unchanged when a cycle is already busy.
-- Gives up:
-  the prompt warming of every build directory in one burst.
+Left out,
+with the reason for each:
 
-### Option B: Hold each worktree's build directories in a ZFS dataset clone
-
-How it works:
-the source checkout's target directories would live in ZFS datasets of their own,
-snapshotted for a new worktree,
-and each worktree's target directory would be a ZFS clone of that snapshot
-mounted where Cargo expects it.
-The blocks are shared by the dataset clone,
-not by per-block BRT references,
-so prewarm creates no BRT entry and removing the worktree destroys a dataset
-instead of decrementing BRT references.
-The visible result is that a new worktree's target directories are mounted datasets,
-and `bcloneused` and `bclonesaved` do not grow during prewarm.
-
-- Pros:
-  removes both the clone side and the free side of the measured BRT work
-  for build directories;
-  keeps warm builds and needs no delay.
-- Cons:
-  creates nested datasets and mountpoints inside every worktree;
-  removal and trash must unmount and destroy them in order;
-  the source target dataset needs snapshots and pruning,
-  or space holds until snapshots go;
-  existing worktrees need a migration;
-  Cargo writes into a dataset clone normally with copy on write.
-- Gives up:
-  target directories as ordinary folders in the worktree dataset,
-  and adds ZFS dataset and snapshot lifetime to the wrapper's worktree handling.
-
-### Option C: Fill fewer workspaces
-
-How it works:
-an add would hand over only the workspaces a build will need,
-or only the ones whose dependency builds cost the most,
-instead of the 80 calls the 17:08 add recorded in `cargoRepairWorkspace`
-and the 86 in `cargoMetadataWorktree`.
-The BRT entries per prewarm fall in proportion to the workspaces left out.
-The visible result is a warm build for the chosen workspaces and a cold first build
-for the others.
-
-- Pros:
-  small change to the prewarm payload;
-  no new datasets;
-  directly reduces the number of cloned blocks per cycle when fewer are chosen.
-- Cons:
-  unfilled workspaces compile their dependencies on first build,
-  which is the cost prewarm was made to avoid;
-  filling all 80 still produces the full burst,
-  so this only helps where the selection is actually small.
-- Gives up:
-  a warm build for every workspace in a new worktree.
-
-### Option D: Ask for the snapshot and clone in one channel program and drop the third pool sync
-
-How it works:
-OpenZFS exposes `snapshot` and `clone` in the `zfs.sync` library of a channel program
-(`module/zfs/zcp_synctask.c:118` and `:603` to `:615`).
-One channel program could create the snapshot and the clone in one syncing context
-so the add waits for one cycle rather than two.
-After the clone the add calls `sync_pool`
-(`package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_zfs.rs:287`),
-also at
-`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fresh_clone.rs:281`,
-which sends `ZFS_IOC_POOL_SYNC`
-(`package/zfs/request-to-openzfs-kernel-device/src/kernel_device/read_requests.rs:126` to `:134`)
-and waits for a whole-pool sync;
-removing or narrowing that third wait would cut the add's waits further.
-The visible result is an add whose snapshot and clone steps wait once instead of
-up to three times,
-while the pool's 38.7 s cycle itself is unchanged.
-
-- Pros:
-  targets the add's own wait directly;
-  keeps prewarm and warm builds;
-  is an implementation change in the ZFS requests the wrapper already sends.
-- Cons:
-  it does not make the write cycle shorter,
-  so commits and other adds still wait for it;
-  removing `sync_pool` weakens the written-since check the fresh-clone proof uses
-  (`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fresh_clone.rs:280` to `:289`),
-  unless another proof replaces it;
-  whether a snapshot made in the same syncing context is visible to `zfs.sync.clone`
-  needs a guest measurement.
-- Gives up:
-  the whole-pool sync proof as it stands,
-  and portability to features without channel programs.
-
-### Option E: Remove prewarm and warm the worktree at its first build
-
-How it works:
-the wrapper would stop handing build-directory filling to the service
-and let the worktree's first `cargo build` compile dependencies itself.
-The visible result is no prewarm records and no BRT entries from prewarm,
-but the first build in a worktree takes the compile time of its dependencies.
-
-- Pros:
-  removes the whole prewarm BRT cost;
-  no new datasets or mounts;
-  removes the service's prewarm housekeeping from the commit service.
-- Cons:
-  gives up the reason prewarm exists:
-  the previous page measured a workspace's build-directory clone as the heaviest repair step
-  (`package/git-policy/cli/src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm.rs` top doc),
-  and the first build now pays that compile;
-  worktree removal of existing cloned build folders would still free clone blocks.
-- Gives up:
-  warm build directories for new worktrees.
-
-### Option F: Copy the build directories as plain bytes
-
-How it works:
-the wrapper's `copy_file_exclusive_with` already falls back to `std::io::copy` when the clone
-refuses
-(`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs:298` to `:299`);
-prewarm could pass a clone that always refuses.
-The visible result is normal data blocks instead of BRT entries,
-and `bclonesaved` stops growing.
-
-- Pros:
-  no BRT entries from prewarm.
-- Cons:
-  the guest's plain rate is 210 ms per 1,000 blocks against 42 ms for cloning,
-  so a 985,000-block worktree would need about 207 s of sync work
-  and write its whole build tree instead of 1.2 MiB of metadata per 1,000 blocks;
-  it gives up the space saving the pool reports as `bclonesaved` 1.04 TiB.
-- Gives up:
-  the space and time saving of block cloning.
-
-### Hard links left out
-
-Hard links cannot replace the clone across datasets:
-`zfs_link` returns `EXDEV` when source and destination have different superblocks
-(`module/os/linux/zfs/zfs_vnops_os.c:3595` to `:3598`),
-and the worktree is its own dataset.
-Within one dataset a hard link would share the source build artifact's inode,
-so a build that truncates or writes the file would change the source artifact.
-
-### Option G: Fill one workspace when somebody asks for it
-
-How it works:
-the add fills nothing,
-and a command of the wrapper fills the build folder of one named workspace before a build.
-
-- Pros:
-  nothing is cloned that nobody uses;
-  the build that asks starts as warm as today.
-- Cons:
-  somebody has to know the command and type it before the first build.
-- Gives up:
-  a warm folder without asking.
-
-### Ranking
-
-Ranking:
-E > G > B > C > A > D > F.
-The agent's own ranking put B first and E last but one;
-it had no count of the fillings that are used.
-
-- E before G:
-  the one filling in 38 that was used would have been asked for only by somebody who thinks of it first.
-- G before B:
-  B makes several more datasets and mounts for each worktree and keeps old build data alive in their snapshots,
-  for folders of which nearly none is used.
-- B before C:
-  B needs no entry per block at all,
-  and C has to guess which workspace somebody will build.
-- C before A:
-  A still clones every block that nobody uses and only spreads the work.
-- A before D:
-  A shortens the cycles,
-  and D leaves them as they are for everybody but the add.
-- D before F:
-  F writes every build folder whole.
-
-E is a change a person notices,
-a slower first build in a new worktree,
-so it waits for the owner's answer.
+- Removing the filling,
+  or filling one workspace when somebody asks:
+  the decision keeps the filling without asking.
+- A ZFS dataset clone for each build folder:
+  it puts datasets and mounts into every worktree and keeps old build data alive in their snapshots,
+  to save entries that are no longer made.
+- Filling fewer workspaces:
+  it has to guess which workspace somebody will build.
+- Pacing the clones over several write cycles:
+  it spreads work that is now mostly not done.
+- One channel program for the add's snapshot and clone:
+  it shortens the add's own wait and no write cycle,
+  and stays open as a change of its own.
+- Copying as plain bytes:
+  it writes every build folder whole.
+- Hard links:
+  refused across datasets,
+  and within one a build would write into the source's file.
+- Leaving out old generations of registry libraries too:
+  Cargo names no current unit without a build,
+  and a wrong guess compiles a library again.
 
 ## What is open
 
@@ -1346,4 +1191,4 @@ so it waits for the owner's answer.
   this page attributes the 17:08:48 event and the 17:25 addref cycle from the journal,
   the service process I/O and the BRT deltas,
   and does not claim every slow cycle in the half hour has only this cause.
-- No option in the ranked list was built or measured.
+- The write cycle of a filtered filling was not measured on the pool.
